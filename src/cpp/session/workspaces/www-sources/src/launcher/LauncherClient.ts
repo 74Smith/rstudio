@@ -1,4 +1,4 @@
-import { RStudio, Workbenches } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from '../client/HomepageClient';
@@ -166,9 +166,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   customName = false;
 
   sessionPrereqs: Record<string, boolean> = { 
-    lang: true,
-    databricks: true,
-    snowflake: true
+    lang: true
   };
 
   workbench = '';
@@ -205,6 +203,44 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (rpcUrlPrefix) {
       this.rpcUrlPrefix = rpcUrlPrefix.replace(/\/$/, '') + '/';
     }
+
+    this.aws.on('set-active-credential', role => {
+      if (!this.aws.use) { 
+        this.updateLaunchSpec({ aws_role: undefined });
+        return;
+      }
+      this.updateLaunchSpec({ aws_role: role });
+    });
+    this.aws.on('set-use-credential', use => {
+      if (use && !this.aws.canUse()) { this.updateLaunchSpec({ aws_role: undefined }); }
+    });
+    this.databricks.on('set-active-credential', instance => {
+      if (!this.databricks.use) { 
+        this.updateLaunchSpec({ databricks_instance: undefined });
+        return;
+      }
+      this.updateLaunchSpec({ databricks_instance: instance });
+    });
+    this.databricks.on('set-use-credential', use => {
+      if (use && !this.databricks.canUse()) { this.updateLaunchSpec({ databricks_instance: undefined }); }
+    });
+    this.snowflake.on('set-active-credential', accountId => {
+      if (!this.snowflake.use) { 
+        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined });
+        return;
+      }
+      const [ , account ] = this.snowflake.getCredential(accountId);
+      if (!account) {
+        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined });
+        return;
+      }
+      this.updateLaunchSpec({ snowflake_account: accountId, snowflake_role: account.role });
+    });
+    this.snowflake.on('set-use-credential', use => {
+      if (use && !this.snowflake.canUse()) { 
+        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined });
+      }
+    });
   }
 
   async init({
@@ -230,6 +266,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (!this.info) { return; }
     }
 
+    if (!this.workbenches?.length) {
+      this.workbenches = Object.keys(this.info?.workbenches || {});
+    }
+
     if (workbench) { 
       this.spec.name = this.getDefaultName(workbench);
       this.setWorkbench(workbench);
@@ -247,14 +287,28 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const defaultImage = this.getDefaultImage();
     if (defaultImage) { this.spec.container_image = defaultImage; }
 
-    if (!this.workbenches?.length) {
-      this.workbenches = Object.keys(this.info?.workbenches || {});
-    }
-
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
     } else if (this.spec.cluster) {
       this.setCluster(this.spec.cluster);
+    }
+
+    await this.aws.init();
+    await this.databricks.init();
+    await this.snowflake.init();
+
+    if (![ JupyterLab, JupyterNotebook ].includes(workbench || '')) {
+      if (this.spec.aws_role) {
+        this.aws.setUseCredential(true, this.spec.aws_role);
+      }
+
+      if (this.spec.databricks_instance) {
+        this.databricks.setUseCredential(true, this.spec.databricks_instance);
+      }
+
+      if (this.spec.snowflake_account) {
+        this.snowflake.setUseCredential(true, this.spec.snowflake_account);
+      }
     }
 
     this.fire('spec-updated', this.spec);
@@ -309,8 +363,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire('spec-updated', this.spec);
   }
 
-  getCluster(cluster = this.spec.cluster) {
-    return this.getAvailableClusters().find(clust => clust.name === cluster);
+  getCluster(clusterName = this.spec.cluster) {
+    return this.getAvailableClusters().find(cluster => cluster.name === clusterName);
   }
 
   setProject(project?: IRecentProject) {
@@ -323,6 +377,14 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     const updates: Partial<LaunchSpec> = {};
 
+    if ([ JupyterLab, JupyterNotebook ].includes(workbench)) {
+      // clear the spec of any credential
+      updates.aws_role = undefined;
+      updates.databricks_instance = undefined;
+      updates.snowflake_role= undefined;
+      updates.snowflake_account = undefined;
+    }
+
     if (!this.customName) {
       updates.name = this.getDefaultName(workbench);
     }
@@ -330,9 +392,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workbenchInfo = this.info?.workbenches?.[workbench];
     if (workbenchInfo) {
       const workbenchAvailable = workbenchInfo.lang?.available ?? true;
-      if (!workbenchAvailable) {
-        this.updateSessionPrereqs({ lang: workbenchAvailable });
-      }
+      this.updateSessionPrereqs({ lang: workbenchAvailable });
       
       const workbenchDefaultImage = workbenchInfo.default_image;
       if (workbenchDefaultImage) {
@@ -392,8 +452,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       return { 
         name: '',
         ...defaultProfile,
-        limits: (defaultProfile?.limits || cluster.resourceLimits).map(limit => ({ ...limit })),
-        placementConstraints: (defaultProfile?.placementConstraints || cluster.placementConstraints).map(con => ({ ...con }))
+        limits: (defaultProfile?.limits || cluster.resourceLimits || []).map(limit => ({ ...limit })),
+        placementConstraints: (defaultProfile?.placementConstraints || cluster.placementConstraints || []).map(con => ({ ...con }))
       };
     }
 
@@ -404,7 +464,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
   
   validateProfile(cluster: Cluster, profile: ResourceProfile) {
-    for (const baseLimit of cluster.resourceLimits) {
+    for (const baseLimit of cluster.resourceLimits || []) {
       if (typeof baseLimit.maxValue !== 'string') { continue; }
 
       const profileLimit = profile.limits.find(limit => limit.type === baseLimit.type);
@@ -426,6 +486,14 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     for (const key in this.sessionPrereqs) {
       if (!this.sessionPrereqs[key]) { return false; }
     }
+
+    const credentials = [ this.spec.aws_role, this.spec.databricks_instance, this.spec.snowflake_account ];
+    for (const [ index, provider ] of [ this.aws, this.databricks, this.snowflake ].entries()) {
+      if (!credentials[index]) { continue; }
+      if (!provider.use) { continue; }
+      if (!provider.canUse(credentials[index])) { return false; }
+    }
+
     return true;
   }
 
@@ -551,7 +619,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   getResourceLimit(type: string) {
     const existingLimit = this.spec.resource_limits.find(limit => limit.type === type);
-    const clusterLimit = this.getCluster()?.resourceLimits.find(limit => limit.type === type);
+    const clusterLimit = this.getCluster()?.resourceLimits?.find(limit => limit.type === type);
     if (!existingLimit) { return; }
     return { ...clusterLimit, ...existingLimit };
   }
@@ -615,7 +683,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // add any placement constraints from the cluster that aren't in the profile
-    for (const placementConstraint of cluster.placementConstraints) {
+    for (const placementConstraint of cluster.placementConstraints || []) {
       let values = result.get(placementConstraint.name);
       if (!values) { 
         values = [];
@@ -676,10 +744,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const lastUsedImages = this.getLastUsedImages() || {};
 
     for (const cluster of info.clusters) {
-      for (const resourceLimit of cluster.resourceLimits) {
+      for (const resourceLimit of cluster.resourceLimits || []) {
         adjustLimit(resourceLimit);
       }
-      for (const placementConstraint of cluster.placementConstraints) {
+      for (const placementConstraint of cluster.placementConstraints || []) {
         // highly cursed name trimming
         placementConstraint.name = placementConstraint.name.trim();
       }
@@ -717,6 +785,12 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (!units) { continue; }
       result.resource_limits[index] = { ...resourceLimit, value: unFormatNumber(resourceLimit.value, units) };
     }
+
+    // final cleanup in case something strange happened
+    if (!this.aws.canUse(result.aws_role)) { delete result.aws_role; }
+    if (!this.databricks.canUse(result.databricks_instance)) { delete result.databricks_instance; }
+    if (!this.snowflake.canUse(result.snowflake_account)) { delete result.snowflake_account; delete result.snowflake_role; }
+
     return result;
   }
 
@@ -777,7 +851,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const errors: [string, string][] = [];
     for (const limit of spec.resource_limits) {
 
-      const clusterLimit = cluster.resourceLimits.find(lim => lim.type === limit.type);
+      const clusterLimit = cluster.resourceLimits?.find(lim => lim.type === limit.type);
 
       const units = resourceUnits(limit.type);
       const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);

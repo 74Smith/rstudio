@@ -6,25 +6,29 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
+import logoUrl from '../images/snowflake_logo.svg';
 
 export interface SnowflakeControlProps {
-  accountId?: string
   snowflake?: Snowflake
-  onChange: (id: string, role: string, authenticated: boolean) => void
+  show?: boolean
+  select?: boolean
+  canUse?: boolean
 }
 
 export function SnowflakeControl({ 
-  accountId: propAccountId,
   snowflake: propSnowflake,
-  onChange 
+  show,
+  ...props
 }: SnowflakeControlProps) {
 
   const id = 'rstudio_label_snowflake_account';
 
   const [ snowflake ] = useState(propSnowflake || new Snowflake());
 
-  const [ accounts, setAccounts ] = useState([ ...snowflake.credentials ]);
-  const [ accountId, setAccountId ] = useState(propAccountId ?? (snowflake.getDefaultCredential() || ''));
+  const [ accounts, setAccounts ] = useState(
+    snowflake.credentials.filter(account => props.canUse ? snowflake.canUse(account.role) : true)
+  );
+  const [ accountId, setAccountId ] = useState(snowflake.activeCredential ?? (snowflake.getDefaultCredential() || ''));
 
   const [ pending, setPending ] = useState(snowflake.pendingSignIns.has(accountId));
   const [ error, setError ] = useState('');
@@ -36,34 +40,26 @@ export function SnowflakeControl({
   }, [ accounts, accountId ]);
 
   useEffect(() => {
-    if (!accounts.length) { return; }
-    const account = accounts.find(account => account.accountId === accountId);
-    if (!account) { return; }
-    onChange(accountId, account.role, account.authenticated);
-  }, [ accounts, accountId, onChange ]);
-
-  useEffect(() => {
     setPending(snowflake.pendingSignIns.has(accountId));
   }, [ accountId, snowflake ]);
 
   useEffect(() => {
-    if (typeof propAccountId === 'undefined') { return; }
-    setAccountId(propAccountId);
-  }, [ propAccountId ]);
-
-  useEffect(() => {
-    const onEndSignIn = (account: SnowflakeAccount, authenticated?: boolean) => {
+    const onEndSignIn = () => {
       setPending(snowflake.pendingSignIns.has(accountId));
-      if (typeof authenticated === 'undefined') { return; }
-      onChange(account.accountId, account.role, authenticated);
+    };
+
+    const onSetActive = (id?: string) => {
+      setAccountId(id || '');
     };
 
     snowflake.on('end-sign-in', onEndSignIn);
+    snowflake.on('set-active-credential', onSetActive);
 
     return () => {
       snowflake.off('end-sign-in', onEndSignIn);
+      snowflake.off('set-active-credential', onSetActive);
     };
-  }, [ snowflake, accountId, onChange ]);
+  }, [ snowflake, accountId ]);
 
   useEffect(() => {
     const onError = (error: string) => {
@@ -71,7 +67,8 @@ export function SnowflakeControl({
     };
 
     const onCredentials = (accounts: SnowflakeAccount[]) => {
-      setAccounts([ ...accounts ]);
+      setAccounts(accounts.filter(account => props.canUse ? snowflake.canUse(account.accountId) : true));
+      setAccountId(id => id ?? (snowflake.getDefaultCredential() || ''));
     };
 
     snowflake.on('credentials', onCredentials);
@@ -83,19 +80,12 @@ export function SnowflakeControl({
       snowflake.off('credentials', onCredentials);
       snowflake.off('error', onError);
     };
-  }, [ snowflake ]);
+  }, [ snowflake, props.canUse ]);
 
   const onInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
     setError('');
     const id = evt.currentTarget.value;
-    if (!id) {
-      onChange(id, '', true);
-      return;
-    }
-
-    const account = accounts.find(account => account.accountId === id);
-    if (!account) { return; }
-    onChange(id, account.role, account.authenticated);
+    snowflake.setActiveCredential(id);
   };
 
   const onClick = () => {
@@ -106,33 +96,40 @@ export function SnowflakeControl({
     snowflake.signIn(accountId);
   };
 
-  return !accounts.length ? null :
+  const select = (
+    <select
+      id={ id }
+      value={ accountId }
+      onInput={ onInput }
+    >
+      { accounts.map(account => 
+        <option key={ account.accountId } value={ account.accountId }>
+          { account.display_name || prettifyName(account.accountId) }
+        </option>
+      ) }
+    </select>
+  );
+
+  if (props.select) { return select; }
+
+  return (!accounts.length && !show) ? null :
     (
-      <div className="resource-limit credential-control" id="rstudio_group_snowflake_account">
+      <div 
+        className={ `resource-limit credential-control ${!accounts.length ? 'disabled': ''}` } 
+        id="rstudio_group_snowflake_account"
+        { ...!accounts.length && { inert: 'true' } }
+      >
         <label htmlFor={ id }>Snowflake Account</label> 
-        <div className="flex center" style={ { gap: '4px' } }>
-          <select
-            id={ id }
-            value={ accountId }
-            onInput={ onInput }
-            style={ { flex: 1 } }
-          >
-            { accounts.map(account => 
-              <option key={ account.accountId } value={ account.accountId }>
-                { account.display_name || prettifyName(account.accountId) }
-              </option>
-            ) }
-            <option value="">None</option>
-          </select>
-          <button 
-            className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-            disabled={ !accountId || pending }
-            style={ { pointerEvents: authenticated ? 'none' : undefined } }
-            onClick={ onClick }
-          >
-            { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-          </button>
-        </div>
+        <SnowflakeLogo/>
+        { select }
+        <button 
+          className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ !accountId || pending }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onClick }
+        >
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+        </button>
         <Show when={ error }>
           <div className="decoration error">
             { error }
@@ -141,3 +138,5 @@ export function SnowflakeControl({
       </div>
     );
 }
+
+export const SnowflakeLogo = () => <img className="vendor-logo" src={ logoUrl }/>;

@@ -6,25 +6,29 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
+import logoUrl from '../images/databricks_logo.svg';
 
 export interface DatabricksControlProps {
-  instanceUrl?: string
   databricks?: Databricks
-  onChange: (url: string, authenticated: boolean) => void
+  show?: boolean
+  select?: boolean
+  canUse?: boolean
 }
 
 export function DatabricksControl({ 
-  instanceUrl: propInstanceUrl,
   databricks: propDatabricks,
-  onChange 
+  show,
+  ...props
 }: DatabricksControlProps) {
 
   const id = 'rstudio_label_databricks_workspace';
 
   const [ databricks ] = useState(propDatabricks || new Databricks());
 
-  const [ instances, setInstances ] = useState([ ...databricks.credentials ]);
-  const [ instanceUrl, setInstanceUrl ] = useState(propInstanceUrl ?? (databricks.getDefaultCredential() || ''));
+  const [ instances, setInstances ] = useState(
+    databricks.credentials.filter(instance => props.canUse ? databricks.canUse(instance.url) : true)
+  );
+  const [ instanceUrl, setInstanceUrl ] = useState(databricks.activeCredential ?? (databricks.getDefaultCredential() || ''));
 
   const [ pending, setPending ] = useState(databricks.pendingSignIns.has(instanceUrl));
   const [ error, setError ] = useState('');
@@ -36,34 +40,26 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
-    if (!instances.length) { return; }
-    const instance = instances.find(instance => instance.url === instanceUrl);
-    if (!instance) { return; }
-    onChange(instanceUrl, instance.authenticated);
-  }, [ instances, instanceUrl, onChange ]);
-
-  useEffect(() => {
     setPending(databricks.pendingSignIns.has(instanceUrl));
   }, [ instanceUrl, databricks ]);
 
   useEffect(() => {
-    if (typeof propInstanceUrl === 'undefined') { return; }
-    setInstanceUrl(propInstanceUrl);
-  }, [ propInstanceUrl ]);
-
-  useEffect(() => {
-    const onEndSignIn = (instance: DatabricksInstance, authenticated?: boolean) => {
+    const onEndSignIn = () => {
       setPending(databricks.pendingSignIns.has(instanceUrl));
-      if (typeof authenticated === 'undefined') { return; }
-      onChange(instance.url, authenticated);
+    };
+
+    const onSetActive = (id?: string) => {
+      setInstanceUrl(id || '');
     };
 
     databricks.on('end-sign-in', onEndSignIn);
+    databricks.on('set-active-credential', onSetActive);
 
     return () => {
       databricks.off('end-sign-in', onEndSignIn);
+      databricks.off('set-active-credential', onSetActive);
     };
-  }, [ databricks, instanceUrl, onChange ]);
+  }, [ databricks, instanceUrl ]);
 
   useEffect(() => {
     const onError = (error: string) => {
@@ -71,7 +67,8 @@ export function DatabricksControl({
     };
 
     const onCredentials = (instances: DatabricksInstance[]) => {
-      setInstances([ ...instances ]);
+      setInstances(instances.filter(instance => props.canUse ? databricks.canUse(instance.url) : true));
+      setInstanceUrl(url => url ?? (databricks.getDefaultCredential() || ''));
     };
 
     databricks.on('credentials', onCredentials);
@@ -83,19 +80,12 @@ export function DatabricksControl({
       databricks.off('credentials', onCredentials);
       databricks.off('error', onError);
     };
-  }, [ databricks ]);
+  }, [ databricks, props.canUse ]);
 
   const onInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
     setError('');
     const url = evt.currentTarget.value;
-    if (!url) {
-      onChange(url, true);
-      return;
-    }
-
-    const instance = instances.find(instance => instance.url === url);
-    if (!instance) { return; }
-    onChange(url, instance.authenticated);
+    databricks.setActiveCredential(url);
   };
 
   const onClick = () => {
@@ -106,33 +96,41 @@ export function DatabricksControl({
     databricks.signIn(instanceUrl);
   };
 
-  return !instances.length ? null :
+  const select = (
+    <select
+      id={ id }
+      value={ instanceUrl }
+      onInput={ onInput }
+      style={ { flex: 1 } }
+    >
+      { instances.map(instance => 
+        <option key={ instance.url } value={ instance.url }>
+          { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
+        </option>
+      ) }
+    </select>
+  );
+
+  if (props.select) { return select; }
+
+  return (!instances.length && !show) ? null :
     (
-      <div className="resource-limit credential-control" id="rstudio_group_databricks_workspace">
+      <div 
+        className={ `resource-limit credential-control ${!instances.length ? 'disabled': ''}` } 
+        id="rstudio_group_databricks_workspace"
+        { ...!instances.length && { inert: 'true' } }
+      >
         <label htmlFor={ id }>Databricks Workspace</label> 
-        <div className="flex center" style={ { gap: '4px' } }>
-          <select
-            id={ id }
-            value={ instanceUrl }
-            onInput={ onInput }
-            style={ { flex: 1 } }
-          >
-            { instances.map(instance => 
-              <option key={ instance.url } value={ instance.url }>
-                { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
-              </option>
-            ) }
-            <option value="">None</option>
-          </select>
-          <button 
-            className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-            disabled={ !instanceUrl || pending }
-            style={ { pointerEvents: authenticated ? 'none' : undefined } }
-            onClick={ onClick }
-          >
-            { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-          </button>
-        </div>
+        <DatabricksLogo/>
+        { select }
+        <button 
+          className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ !instanceUrl || pending }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onClick }
+        >
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+        </button>
         <Show when={ error }>
           <div className="decoration error">
             { error }
@@ -141,3 +139,9 @@ export function DatabricksControl({
       </div>
     );
 }
+
+export const DatabricksLogo = () => (
+  <svg className="vendor-logo" viewBox="0 0 22 22">
+    <use href={ `${logoUrl}#logo` }/>
+  </svg>
+);

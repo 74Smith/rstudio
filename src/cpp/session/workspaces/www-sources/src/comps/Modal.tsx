@@ -71,53 +71,26 @@ function findFocus(parentEl: HTMLElement, focusedElement: HTMLElement | null, re
   return false;
 }
 
-const LAYERS: HTMLDivElement[] = [];
-async function pushLayer(layer: HTMLDivElement) {
-  LAYERS.push(layer);
-  for (const layer of LAYERS.slice(0, -1)) {
-    layer.setAttribute('inert', '');
-    const evaluated = getComputedStyle(layer);
+const LAYERS: ((layer?: number) => void)[] = [];
+function addLayer(onSetLayer: (layer?: number) => void) {
+  if (LAYERS.includes(onSetLayer)) { return; }
 
-    const from = { opacity: evaluated.getPropertyValue('opacity') };
-    const to = { opacity: 0.2 };
-
-    const anim = layer.animate?.([
-      { offset: 0, ...from },
-      { offset: 0.1, ...from },
-      { offset: 0.9, ...to },
-      { offset: 1, ...to }
-    ], { easing, duration: 200, fill: 'forwards' });
-    if (!anim) { return; }
-    await anim.finished;
-    if (!anim) { return; }
-    anim.commitStyles();
-    anim.cancel();
+  LAYERS.push(onSetLayer);
+  for (const [ index, layer ] of LAYERS.entries()) {
+    layer(LAYERS.length - 1 - index);
   }
 }
 
-async function removeLayer(layer: HTMLDivElement | null) {
-  if (!layer) { return; }
-  const index = LAYERS.findIndex(el => el === layer);
+function removeLayer(onSetLayer: (layer?: number) => void) {
+  const index = LAYERS.indexOf(onSetLayer);
   if (index === -1) { return; }
-  LAYERS.splice(index, 1);
-  const lastLayer = LAYERS.at(-1);
-  if (!lastLayer) { return; } 
-  lastLayer.removeAttribute('inert');
-  const evaluated = getComputedStyle(lastLayer);
 
-  const from = { opacity: evaluated.getPropertyValue('opacity') };
-  const to = { opacity: 1 };
+  const [ layer ] = LAYERS.splice(index, 1);
+  if (layer) { layer(); }
 
-  const anim = lastLayer.animate?.([
-    { offset: 0, ...from },
-    { offset: 0.1, ...from },
-    { offset: 0.9, ...to },
-    { offset: 1, ...to }
-  ], { easing, duration: 200, fill: 'forwards' });
-  if (!anim) { return; }
-  await anim.finished;
-  anim.commitStyles();
-  anim.cancel();
+  for (const [ index, layer ] of LAYERS.entries()) {
+    layer(LAYERS.length - 1 - index);
+  }
 }
 
 export interface IModalProps {
@@ -159,11 +132,18 @@ export default function Modal({
 }: IModalProps): JSX.Element | null {
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [ hash ] = useState(Math.random().toString(36).slice(2, 10));
+
   const [ checked, setChecked ] = useState(false);
   const [ input, setInput ] = useState(propInput || '');
   const [ openerEl, setOpenerEl ] = useState<HTMLElement | null>();
 
   const [ rendered, setRendered ] = useState(propVisible ?? false);
+  const [ layer, setLayer ] = useState<number | undefined>();
+
+  const onSetLayers = useCallback((layer?: number) => {
+    setLayer(layer);
+  }, [ setLayer ]);
 
   const dialogRef = createRef<HTMLDivElement>();
   const modalLayer = createRef<HTMLDivElement>();
@@ -174,8 +154,17 @@ export default function Modal({
   useEffect(() => {
     if (propVisible) {
       setOpenerEl(document.activeElement as HTMLElement);
+      setRendered(true);
     }
-  }, [ propVisible ]);
+  }, [ propVisible, onSetLayers ]);
+
+  useEffect(() => {
+    if (propVisible) {
+      addLayer(onSetLayers);
+    } else {
+      removeLayer(onSetLayers);
+    }
+  }, [ propVisible, onSetLayers ]);
 
   useEffect(() => {
     let timerId = -1;
@@ -195,11 +184,10 @@ export default function Modal({
 
   useEffect(() => {
     const setModalVisible = (show = true) => {
-      if (show) {
-        setRendered(true);
-      }
-
       if (!modalLayer.current) { return; }
+
+      modalLayer.current.inert = !!layer;
+
       const evaluated = getComputedStyle(modalLayer.current);
 
       const from = {
@@ -207,35 +195,33 @@ export default function Modal({
         transform: evaluated.getPropertyValue('transform')
       };
       const to = {
-        opacity: show ? 1 : 0,
-        transform: `translate3d(0, ${show ? 0 : -10}px, 0)`
+        opacity: show ? (layer ? '0.2' : '1') : '0',
+        transform: `translate3d(0, ${typeof layer === 'number' ? (layer * 10) : (show ? 0 : -10)}px, 0)`
       };
 
-      const anim = modalLayer.current?.animate?.([
+      const anim = modalLayer.current.animate?.([
         { offset: 0, ...from },
         { offset: 0.1, ...from },
         { offset: 0.9, ...to },
         { offset: 1, ...to }
       ], { easing, duration: 200, fill: 'forwards' });
 
+      // for jest
       if (!anim) { setRendered(show); return; }
 
       anim.addEventListener('finish', () => {
-        anim.commitStyles();
-        anim.cancel();
         setRendered(show);
         changeModalsVisible();
+        anim.cancel();
+        if (!modalLayer.current) { return; }
+        modalLayer.current.style.opacity = to.opacity.toString();
+        modalLayer.current.style.transform = to.transform;
       });
     };
 
-    setModalVisible(propVisible ?? false);
-
-    const modalLayerEl = modalLayer.current;
-    if (modalLayerEl && propVisible) { pushLayer(modalLayerEl); }
-    if (modalLayerEl && !propVisible) { removeLayer(modalLayerEl); }
-
-    return (() => { removeLayer(modalLayerEl); });
-  }, [ propVisible, modalLayer ]);
+    if (typeof propVisible === 'undefined') { return; }
+    setModalVisible(propVisible);
+  }, [ propVisible, modalLayer, layer ]);
 
   useEffect(() => {
     setInput(propInput || '');
@@ -262,7 +248,7 @@ export default function Modal({
   useEffect(() => {
     const onKeyUp = (evt: KeyboardEvent) => {
       if (evt.code !== 'Escape') { return; }
-      if (LAYERS.at(-1) !== modalLayer.current) { return; }
+      if (LAYERS.at(-1) !== onSetLayers) { return; }
       onDismiss?.(false, false, '', true);
     };
 
@@ -289,7 +275,7 @@ export default function Modal({
       window.removeEventListener('keyup', onKeyUp);
       dialogEl?.removeEventListener('focus', onFocus);
     };
-  }, [ propVisible, onDismiss, dialogRef, modalLayer ]);
+  }, [ propVisible, onDismiss, dialogRef, onSetLayers ]);
 
   const onRef = useCallback((el: HTMLElement | null) => {
     el?.focus();
@@ -305,6 +291,7 @@ export default function Modal({
         className="rstudio-modal modal-layer visible"
         tabIndex={ 0 }
         ref={ modalLayer }
+        data-hash={ hash }
       >
         <div 
           className="modal-dialog visible"

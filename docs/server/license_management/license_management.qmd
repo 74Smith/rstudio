@@ -80,7 +80,7 @@ You can change the length of the 15-day warning period with the `license-warning
 license-warning-days=0
 ```
 
-::: callout-caution
+:::{.callout-warning}
 Disabling license warnings will cause your license to expire without warning to you or your users. We recommend changing this setting *only* if you have other processes in place to ensure that the license is renewed prior to expiration.
 :::
 

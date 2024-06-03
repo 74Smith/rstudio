@@ -58,11 +58,11 @@ export interface Image {
 export interface Cluster {
    name: string;
    type: string;
-   placementConstraints: PlacementConstraint[];
+   placementConstraints: PlacementConstraint[] | null;
    queues: string[];
    defaultQueue?: string;
    images: Image[];
-   resourceLimits: ResourceLimit[];
+   resourceLimits: ResourceLimit[] | null;
    supportsContainers: boolean; 
    defaultImage: string;
    allowUnknownImages: boolean;

@@ -99,10 +99,6 @@ if [[ -f "$USER_DIAG_CONFIG" ]] ; then
          LOG_PATTERN="--log"
          LOG_ARG="--log trace"
          LOG_DIR="$HOME/.vscode-server/data/logs"
-      else
-         LOG_PATTERN="--verbose"
-         LOG_ARG="--verbose"
-         LOG_DIR="$USER_DATA_HOME/code-server/logs"
       fi
 
       if [[ ! "$VSCODE_ARGS" =~ .*"$LOG_PATTERN".* ]] ; then 

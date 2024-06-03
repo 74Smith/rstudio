@@ -185,7 +185,7 @@ sudo useradd --home-dir /nfs/workbench/home/$NAME -s /bin/bash $NAME
 echo -e "${PASSWORD}\n${PASSWORD}" | sudo passwd $NAME
 ```
 
-:::{.callout-caution}
+:::{.callout-warning}
 Do not use `password` as your password; set a unique and secure password for each user.
 :::
 

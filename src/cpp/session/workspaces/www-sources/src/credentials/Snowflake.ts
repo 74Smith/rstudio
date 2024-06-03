@@ -12,6 +12,15 @@ export interface SnowflakeEvents {
 export class Snowflake extends Credential<SnowflakeAccount> {
   constructor() { super(DEFAULT_SNOWFLAKE_ACCOUNT, 'accountId'); }
 
+  getCredentialName(accountId?: string) {
+    const [ , account ] = this.getCredential(accountId);
+
+    const accountName = account?.display_name || account?.accountId;
+    if (accountName && account.role) { return `${accountName}:${account.role}`; }
+
+    return account?.display_name || account?.accountId || 'Snowflake';
+  }
+
   /**
    * Populates available Snowflake accounts.
    */

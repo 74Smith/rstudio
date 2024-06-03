@@ -54,7 +54,7 @@ export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.E
           visible={ menuVisible }
           nodeRef={ mainRef }
           active="0"
-          modal={ false }
+          modal
           onDismiss={ handleOnDismiss }
         >
           <MenuItem index="0">

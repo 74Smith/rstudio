@@ -8,7 +8,7 @@ aliases:
 
 It is possible to transfer existing users who were provisioned locally or through `sssd`/Active Directory (AD) to Workbench user provisioning.
 
-::: callout-caution
+:::{.callout-warning}
 If you are upgrading from version 2023.06 or earlier and are turning on Workbench user provisioning for the first time, it is recommended to back up your database before proceeding with transferring existing local users. For more information, see the [Existing user transfer when coming from 2023.06 or earlier](#existing-user-transfer-when-coming-from-2023.06-or-earlier) section below.
 :::
 

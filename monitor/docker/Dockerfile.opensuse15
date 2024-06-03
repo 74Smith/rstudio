@@ -1,4 +1,4 @@
-FROM opensuse/leap:15.0
+FROM opensuse/leap:15.5
 
 # refresh repos and install required packages
 RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
@@ -21,7 +21,7 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     wget \
     which \
     zlib-devel && \
-    zypper clean
+    zypper clean -a
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools

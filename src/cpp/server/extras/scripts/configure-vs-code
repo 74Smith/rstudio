@@ -103,7 +103,8 @@ fi
 
 INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
 CODE_SERVER_DIR=pwb-code-server
-VSCODE_VERSION=${new_version:-2024.04-b38}
+VSCODE_VERSION=${new_version:-2024.07-b2393}
+
 
 # Check for existing version; if found and version matches, we're done; otherwise
 # delete existing folder before reinstalling
