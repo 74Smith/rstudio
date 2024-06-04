@@ -66,7 +66,7 @@ Error createUser(const std::string& username,
          return Success();
       }
       else
-         return systemError(boost::system::errc::file_exists, "User already exists with different uid: " + username, ERROR_LOCATION);
+         return systemError(boost::system::errc::file_exists, "User already exists with different uid or gid: " + username, ERROR_LOCATION);
    }
 
    error = createGroup(username, gid);
