@@ -52,11 +52,12 @@ while [ ! -z "$1" ]; do
             shift
             ;;
       --version)
-            new_version=${OPTARG};
+            new_version="$2";
             if [[ ! "$new_version" =~ ^[0-9]+\.[0-9]+\-[a-z0-9]+$ ]]; then
                echo "Invalid version: $new_version"
                exit 1
             fi
+            shift
             ;;
       --help|-h)
             help
