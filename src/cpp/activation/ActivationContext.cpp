@@ -263,6 +263,7 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Custom-Branding");
    maybePrintLicenseField("Anonymous-Branding");
    maybePrintLicenseField("Anonymous-Servers");
+   maybePrintLicenseField("Unrestricted-Servers");
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
 }
@@ -294,6 +295,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("custom-branding", &statusJson);
    maybeAddLicenseField("anonymous-branding", &statusJson);
    maybeAddLicenseField("anonymous-servers", &statusJson);
+   maybeAddLicenseField("unrestricted-servers", &statusJson);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
