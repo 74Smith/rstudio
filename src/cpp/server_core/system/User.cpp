@@ -56,7 +56,15 @@ Error createUser(const std::string& username,
 
    pwd = getpwnam(username.c_str());
    if (pwd != nullptr)
-      return systemError(boost::system::errc::file_exists, "User already exists: " + username, ERROR_LOCATION);
+   {
+      // Previous uses of this api require that it succeed when the user already exists (overrideExisting=true was the only usage)
+      if (pwd->pw_uid == uid && pwd->pw_gid == gid)
+      {
+         return Success();
+      }
+      else
+         return systemError(boost::system::errc::file_exists, "User already exists with different uid: " + username, ERROR_LOCATION);
+   }
 
    error = createGroup(username, gid);
    if (error)
