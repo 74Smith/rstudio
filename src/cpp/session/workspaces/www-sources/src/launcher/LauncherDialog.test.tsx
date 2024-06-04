@@ -25,7 +25,7 @@ import { LauncherDialog, LauncherDialogProps } from './LauncherDialog';
 import userEvent from '@testing-library/user-event';
 import { JupyterLab, JupyterNotebook, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import LauncherClient from './LauncherClient';
-import { InfoResult, LaunchSpec } from './LauncherModel';
+import { InfoResult } from './LauncherModel';
 
 const modelData: IModel[] = [];
 
@@ -234,7 +234,6 @@ function checkStartButtonDisabled(document: Document): boolean {
 }
 
 test('no launcher options appear when no workbench is selected', async () => {
-
   const info = await loadLauncherGetInfo('multi_workbench.json');
 
   const output = await testModal({
@@ -950,4 +949,43 @@ test('launcher displays options for third-party Launcher plugin correctly', asyn
   const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
   expect(queueSelect.disabled).toBe(false);
   expect(queueSelect.value).toBe('interactive');
+});
+
+test('launcher uses default_cluster from workbench if defined', async () => {
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  // change the default cluster here
+  info.workbenches[JupyterLab].default_cluster = 'Local';
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+
+  const output = await testModal({
+    remote,
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  let clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  expect(clusterSelect.value).toBe('Kubernetes');
+
+  await act(async () => {
+    const setWorkbench = launcherClient.waitFor('set-workbench'); 
+    launcherClient.setWorkbench(JupyterLab);
+
+    await setWorkbench;
+  });
+
+  clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  expect(clusterSelect.value).toBe('Local');
+
+  await act(async () => {
+    const setWorkbench = launcherClient.waitFor('set-workbench'); 
+    launcherClient.setWorkbench(JupyterNotebook);
+
+    await setWorkbench;
+  });
+
+  clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  expect(clusterSelect.value).toBe('Kubernetes');
+
 });
