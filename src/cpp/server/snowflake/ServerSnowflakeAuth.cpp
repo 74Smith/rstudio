@@ -18,12 +18,14 @@
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "../openid_auth/OAuthUtils.hpp"
 #include "../openid_auth/TokenStore.hpp"
+#include "SnowflakeConfig.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::server::openid_auth;
@@ -32,79 +34,69 @@ namespace rstudio {
 namespace server {
 namespace snowflake {
 
-struct Account
+static constexpr const char* kSnowflakeConfigFile = "snowflake.conf";
+
+SnowflakeConfig& config()
 {
-   std::string accountId;
-   OAuthClient client;
-   std::string displayName;
+   static SnowflakeConfig s_config;
+   return s_config;
+}
 
-   Account(
-      const std::string& accountId = std::string(),
-      const std::string& clientId = std::string(),
-      const std::string& clientSecret = std::string(),
-      const std::string& displayName = std::string())
-      : accountId(accountId),
-        client(OAuthClient(clientId, clientSecret)),
-        displayName(displayName)
-   {
-      client.issuer = "https://" + accountId + ".snowflakecomputing.com/oauth";
-      client.authUrl = client.issuer + "/authorize";
-      client.tokenUrl = client.issuer + "/token-request";
-      if (displayName.empty())
-      {
-         // Construct an account display name like "ACCOUNT_NAME" (which will
-         // match Snowflake user expectations) from an account identifier of the
-         // form <orgname>-<account-name>, when possible.
-         const auto& it = accountId.find("-");
-         if (it != std::string::npos)
-         {
-            this->displayName = accountId.substr(it + 1);
-            boost::replace_all(this->displayName, "-", "_");
-            boost::to_upper(this->displayName);
-         }
-      }
-   }
-
-   core::json::Object toJson(bool authenticated,
-                             const std::string& role = "") const
-   {
-      core::json::Object out;
-      out["accountId"] = accountId;
-      out["authenticated"] = authenticated;
-      out["client_id"] = client.id;
-      out["issuer"] = client.issuer;
-      out["auth_url"] = client.authUrl;
-      out["token_url"] = client.tokenUrl;
-      out["role"] = role;
-      if (!displayName.empty())
-      {
-         out["display_name"] = displayName;
-      }
-      return out;
-   }
-
-   bool operator==(const Account& other) const
-   {
-      return accountId == other.accountId;
-   }
-};
-
-std::vector<Account> getAccounts()
+Error loadSnowflakeConfig()
 {
-   std::vector<Account> out;
-   if (system::getenv("SNOWFLAKE_ACCOUNT").empty() ||
-       system::getenv("SNOWFLAKE_CLIENT_ID").empty())
-   {
-      return out;
-   }
-
    // Pick up ambient credentials from e.g. Snowpark Container Services.
-   out.push_back(
-      Account(system::getenv("SNOWFLAKE_ACCOUNT"),
-              system::getenv("SNOWFLAKE_CLIENT_ID"),
-              system::getenv("SNOWFLAKE_CLIENT_SECRET")));
+   const std::string accountId = system::getenv("SNOWFLAKE_ACCOUNT");
+   const std::string clientId = system::getenv("SNOWFLAKE_CLIENT_ID");
+   const std::string clientSecret = system::getenv("SNOWFLAKE_CLIENT_SECRET");
+   if (!accountId.empty() && !clientId.empty())
+   {
+      LOG_INFO_MESSAGE("Loading ambient Snowflake credentials: " + accountId);
+      auto account = SnowflakeAccount(
+         accountId, clientId, clientSecret, "Environment");
+      auto error = config().addAccount(account);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE(
+            "Failed to add Snowflake account from environment: " +
+               error.getMessage());
+      }
+   }
 
-   return out;
+   // Load additional accounts from the configuration file
+   const FilePath configPath = 
+      core::system::xdg::systemConfigFile(kSnowflakeConfigFile);
+   if (configPath.exists())
+   {
+      LOG_INFO_MESSAGE("Loading Snowflake accounts from " +
+          configPath.getAbsolutePath());
+
+      auto errors = config().load(configPath);
+      if (errors)
+      {
+         for (const auto& error : errors.getErrors())
+         {
+            LOG_ERROR(error);
+         }
+         return systemError(boost::system::errc::protocol_error,
+                            "Failed to load snowflake config",
+                            ERROR_LOCATION);
+      }
+   }
+
+   // Register OAuth clients for each Snowflake account.
+   for (const auto& it : config().getAccounts())
+   {
+      Error error = registerOAuthClient(it.client.issuer,
+                                        it.client.tokenUrl,
+                                        it.client.id,
+                                        it.client.secret);
+      if (error)
+      {
+         return error;
+      }
+   }
+
+   return Success();
 }
 
 void handleListAccounts(const std::string& username,
@@ -138,7 +130,7 @@ void handleListAccounts(const std::string& username,
 
    // If there are no Snowflake accounts available, inform the client via the
    // 'false' result.
-   const auto& accounts = getAccounts();
+   const auto& accounts = config().getAccounts();
    response.setResult(!accounts.empty());
    if (accounts.empty())
    {
@@ -208,20 +200,15 @@ Error initialize()
    };
    session_rpc::addHttpProxyHandler("/snowflake_accounts", listAccounts);
 
-   // Register OAuth clients for each Snowflake account.
-   for (const auto& it : getAccounts())
-   {
-      Error error = registerOAuthClient(it.client.issuer,
-                                        it.client.tokenUrl,
-                                        it.client.id,
-                                        it.client.secret);
-      if (error)
-      {
-         return error;
-      }
-   }
+   return loadSnowflakeConfig();
+}
 
-   return Success();
+bool reloadConfiguration()
+{
+   Error error = loadSnowflakeConfig();
+   if (error)
+      LOG_ERROR(error);
+   return !error;
 }
 
 } // namespace snowflake

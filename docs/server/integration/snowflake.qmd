@@ -66,7 +66,50 @@ Refer to Snowflake's own [Configure Snowflake OAuth for custom clients](https://
 
 ### Workbench configuration
 
-Workbench-managed Snowflake credentials currently have no configuration file. Instead, set the following environment variables to your Snowflake account ID and the client ID and secret recorded above. For example:
+Configure available Snowflake accounts using one of the methods described below.
+
+Once configured, verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
+
+![Snowflake accounts in session launcher dialog](./images/snowflake_managed_credentials.png)
+
+Workbench-managed credentials are refreshed automatically when sessions are actively using them.
+
+#### Configure using a configuration file
+
+Configure available Snowflake accounts in the `/etc/rstudio/snowflake.conf` file. Below is an example of what this file could contain:
+
+```{.ini filename=/etc/rstudio/snowflake.conf"}
+[dev-partner-account]
+name=Dev Partner Account
+account=zfsccal-dev_partner_account
+client-id=UF9wv/BhnkZBZtInBclix+tugSg=
+client-secret=PxeYuXNL9d1yGshicrkpUOUxxSKjzxtC=
+
+[prod]
+account=zfsccal-production_account
+client-id=bCoqbnU3YiYiIiNsIkA=
+client-secret=Zk0qaDc0XjxhajpEMCVzeyA2ViVsZGM=
+```
+
+Each `[header]` names a section with the following properties:
+
+| Key             | Value  | Description                                                                                                            | Required   |
+|-----------------|--------|------------------------------------------------------------------------------------------------------------------------|------------|
+| `account`       | string | The account ID of a Snowflake account within your organization.                                                        | Yes        |
+| `client-id`     | string | The client ID of the OAuth integration created for Workbench. See [Snowflake configuration](#snowflake-configuration) above.        | Yes        |
+| `client-secret` | string | The client secret of the OAuth integration created for Workbench. See [Snowflake configuration](#snowflake-configuration) above.    | Yes        |
+| `name`          | string | An optional user-friendly name for this Snowflake account. If not specified, Workbench will use a formatted version of the `account` property.   | No         |
+: {.striped .bordered}
+
+- Reload the Workbench service for the changes to take effect:
+
+  ```{.bash filename="Terminal"}
+  $ sudo rstudio-server reload
+  ```
+
+#### Configure using envionment variables
+
+Set the following environment variables to your Snowflake account ID and the client ID and secret recorded above. For example:
 
 ```bash
 SNOWFLAKE_ACCOUNT=zfsccal-my_organization
@@ -85,12 +128,6 @@ Restart the Workbench service for the changes to take effect:
 ```{.bash filename="Terminal"}
 $ sudo rstudio-server restart
 ```
-
-Verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
-
-![Snowflake accounts in session launcher dialog](/images/databricks_session_launch.png)
-
-Workbench-managed credentials are refreshed automatically when sessions are actively using them.
 
 ### Limitations
 
