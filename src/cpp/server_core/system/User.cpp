@@ -16,6 +16,7 @@
 #include <server_core/system/User.hpp>
 
 #include <core/FileUtils.hpp>
+#include <core/Log.hpp>
 #include <shared_core/FilePath.hpp>
 
 #include <boost/algorithm/string_regex.hpp>
@@ -56,7 +57,19 @@ Error createUser(const std::string& username,
 
    pwd = getpwnam(username.c_str());
    if (pwd != nullptr)
-      return systemError(boost::system::errc::file_exists, "User already exists: " + username, ERROR_LOCATION);
+   {
+      // Previous uses of this api require that it succeed when the user already exists (overrideExisting=true was the only usage)
+      if (pwd->pw_uid == uid && pwd->pw_gid == gid)
+      {
+         if (homeDir != pwd->pw_dir)
+            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different home dir. Using: " + std::string(pwd->pw_dir) + " and ignoring supplied homedir: " + homeDir);
+         if (shell != pwd->pw_shell)
+            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different shell. Using: " + std::string(pwd->pw_shell) + " and ignoring supplied shell: " + shell);
+         return Success();
+      }
+      else
+         return systemError(boost::system::errc::file_exists, "User already exists with different uid or gid: " + username, ERROR_LOCATION);
+   }
 
    error = createGroup(username, gid);
    if (error)
