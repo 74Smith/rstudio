@@ -141,9 +141,6 @@ class AppRolesStore : public IAppRolesStore
                                   const Role& role) override;
 
  private:
-   core::Result<int>
-   getUserId(const std::string& username,
-             const core::database::DatabaseConnection dbConn) const;
    core::database::DatabaseConnectionFactory getConnection_;
 };
 

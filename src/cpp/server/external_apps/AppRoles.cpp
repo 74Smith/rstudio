@@ -15,6 +15,8 @@
 
 #include "AppRoles.hpp"
 
+#include <server/auth/ServerAuthHandler.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -38,7 +40,7 @@ AppRolesStore::getRoles(const std::string& username,
                       "Failed to get database connection",
                       ERROR_LOCATION));
 
-   auto idResult = getUserId(username, dbConn);
+   auto idResult = auth::handler::getUserId(username, dbConn);
    if (!idResult)
       return Unexpected(idResult.error());
 
@@ -74,7 +76,7 @@ AppRolesStore::getRoles(const std::string& username,
    }
 
    return roles;
-}
+} 
 
 Error AppRolesStore::setInstanceRoles(const std::string& username,
                                      const std::string& appName,
@@ -87,7 +89,7 @@ Error AppRolesStore::setInstanceRoles(const std::string& username,
                          "Failed to get database connection",
                          ERROR_LOCATION);
 
-   auto idResult = getUserId(username, dbConn);
+   auto idResult = auth::handler::getUserId(username, dbConn);
    if (!idResult)
       return idResult.error();
 
@@ -131,7 +133,7 @@ Error AppRolesStore::addRole(const std::string& username,
                          "Failed to get database connection",
                          ERROR_LOCATION);
 
-   auto idResult = getUserId(username, dbConn);
+   auto idResult = auth::handler::getUserId(username, dbConn);
    if (!idResult)
       return idResult.error();
 
@@ -164,7 +166,7 @@ Error AppRolesStore::removeRole(const std::string& username, const Role& role)
                          "Failed to get database connection",
                          ERROR_LOCATION);
 
-   auto idResult = getUserId(username, dbConn);
+   auto idResult = auth::handler::getUserId(username, dbConn);
    if (!idResult)
       return idResult.error();
 
@@ -186,30 +188,6 @@ Error AppRolesStore::removeRole(const std::string& username, const Role& role)
       return error;
 
    return Success();
-}
-
-Result<int>
-AppRolesStore::getUserId(const std::string& username,
-                         const database::DatabaseConnection dbConn) const
-{
-   int userId = -1;
-   auto idQuery = dbConn
-                      ->query("SELECT id FROM licensed_users WHERE (user_name "
-                              "= :un OR posix_name = :pn)")
-                      .withInput(username)
-                      .withInput(username)
-                      .withOutput(userId);
-
-   Error error = dbConn->execute(idQuery);
-   if (error)
-      return Unexpected(error);
-
-   if (userId == -1)
-      return Unexpected(systemError(boost::system::errc::invalid_argument,
-                                    "User does not exist",
-                                    ERROR_LOCATION));
-
-   return userId;
 }
 
 } // namespace external_app_roles

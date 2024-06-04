@@ -178,7 +178,7 @@ parseSetInstanceRolesParams(const json::Array& params)
       if (!requestObj["roles"].isArray())
          return Unexpected(Error(json::errc::ParamInvalid,
                                  "Invalid roles parameter for set_roles "
-                                 "request, must be an array.",
+                                 "request, must be an array of strings.",
                                  ERROR_LOCATION));
       json::Array rolesArray = requestObj["roles"].getArray();
       for (const auto& value : rolesArray)
@@ -186,7 +186,7 @@ parseSetInstanceRolesParams(const json::Array& params)
          if (!value.isString())
             return Unexpected(Error(json::errc::ParamInvalid,
                                     "Invalid role parameter for set_roles "
-                                    "request, must be a string.",
+                                    "request," + value.write() + " must be a string.",
                                     ERROR_LOCATION));
          setInstanceRolesParams.roles.push_back(value.getString());
       }

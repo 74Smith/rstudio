@@ -494,6 +494,16 @@ std::string getUsernameDbColumnName()
    return "posix_name";
 }
 
+database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
+                                        const std::string& statement,
+                                        const std::string& username)
+{
+   const auto queryString = statement + " WHERE (user_name = :un OR posix_name = :pn)";
+   return connection->query(queryString)
+         .withInput(username)
+         .withInput(username);
+}
+
 Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
                bool force)
