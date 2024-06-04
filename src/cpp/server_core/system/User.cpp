@@ -16,6 +16,7 @@
 #include <server_core/system/User.hpp>
 
 #include <core/FileUtils.hpp>
+#include <core/Log.hpp>
 #include <shared_core/FilePath.hpp>
 
 #include <boost/algorithm/string_regex.hpp>
@@ -60,6 +61,8 @@ Error createUser(const std::string& username,
       // Previous uses of this api require that it succeed when the user already exists (overrideExisting=true was the only usage)
       if (pwd->pw_uid == uid && pwd->pw_gid == gid)
       {
+         if (homeDir != pwd->pw_dir)
+            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different homde dir. Using: " + std::string(pwd->pw_dir) + " and ignoring supplied homedir: " + homeDir);
          return Success();
       }
       else

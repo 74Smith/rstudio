@@ -184,6 +184,17 @@ TEST_CASE("Creating Users")
       error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/testuser", "/bin/bash");
       expect_false(error);
    }
+
+   test_that("We can create a user that already exists with the same uid and get a warning about the homedir")
+   {
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists());
+
+      error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/ignoredtestuser", "/bin/bash");
+      expect_false(error);
+   }
 }
 
 TEST_CASE("Creating Groups")
