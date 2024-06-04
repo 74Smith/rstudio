@@ -62,7 +62,9 @@ Error createUser(const std::string& username,
       if (pwd->pw_uid == uid && pwd->pw_gid == gid)
       {
          if (homeDir != pwd->pw_dir)
-            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different homde dir. Using: " + std::string(pwd->pw_dir) + " and ignoring supplied homedir: " + homeDir);
+            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different home dir. Using: " + std::string(pwd->pw_dir) + " and ignoring supplied homedir: " + homeDir);
+         if (shell != pwd->pw_shell)
+            LOG_WARNING_MESSAGE("Warning - createUser found existing matching user with different shell. Using: " + std::string(pwd->pw_shell) + " and ignoring supplied shell: " + shell);
          return Success();
       }
       else

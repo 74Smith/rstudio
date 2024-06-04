@@ -185,14 +185,14 @@ TEST_CASE("Creating Users")
       expect_false(error);
    }
 
-   test_that("We can create a user that already exists with the same uid and get a warning about the homedir")
+   test_that("We can create a user that already exists with the same uid and get warnings about the homedir and shell not matching")
    {
       User user;
       Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
       expect_true(user.exists());
 
-      error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/ignoredtestuser", "/bin/bash");
+      error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/ignoredtestuser", "/bin/ignoredshell");
       expect_false(error);
    }
 }
