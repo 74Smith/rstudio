@@ -38,26 +38,26 @@ IAppRolesStore& appRolesStore()
 Error initialize()
 {
    session_rpc::addHttpProxyHandler(
-       "/external_apps/get_roles",
+       "/api/get_app_roles",
        [](const std::string& username,
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
        { return getRolesHandler(username, pConnection, appRolesStore()); });
 
    session_rpc::addHttpProxyHandler(
-       "/external_apps/set_roles",
+       "/api/set_app_roles",
        [](const std::string& username,
           boost::shared_ptr<core::http::AsyncConnection> pConnection) {
           return setInstanceRolesHandler(username, pConnection, appRolesStore());
        });
 
    session_rpc::addHttpProxyHandler(
-       "/external_apps/add_role",
+       "/api/add_app_role",
        [](const std::string& username,
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
        { return addRoleHandler(username, pConnection, appRolesStore()); });
 
    session_rpc::addHttpProxyHandler(
-       "/external_apps/remove_role",
+       "/api/remove_app_role",
        [](const std::string& username,
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
        { return removeRoleHandler(username, pConnection, appRolesStore()); });

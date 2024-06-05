@@ -36,7 +36,7 @@ namespace external_apps {
  *
  * The request should be of the form:
  *  {
- *    "method": "/external_apps/get_roles",
+ *    "method": "get_app_roles",
  *    "params": [
  *      {
  *        "username": string (optional),
@@ -79,7 +79,7 @@ void getRolesHandler(const std::string& username,
  *
  * The request should be of the form:
  * {
- *   "method": "/external_apps/set_roles",
+ *   "method": "set_app_roles",
  *   "params": [
  *     {
  *       "username": string (optional),
@@ -114,7 +114,7 @@ void setInstanceRolesHandler(
  * The request should be of the form:
  *
  * {
- *   "method": "/external_apps/add_role",
+ *   "method": "add_app_role",
  *   "params": [
  *     {
  *       "username": string (optional),
@@ -149,7 +149,7 @@ void addRoleHandler(const std::string& username,
  *
  * The request should be of the form:
  * {
- *   "method": "/external_apps/remove_role",
+ *   "method": "remove_app_role",
  *   "params": [
  *     {
  *       "username": string (optional),

@@ -161,7 +161,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": []
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
@@ -216,7 +216,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": []
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
@@ -239,7 +239,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": []
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
@@ -267,7 +267,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": [
                {
                   "app_name": "app1"
@@ -317,7 +317,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": [
                {
                   "username": "user1"
@@ -367,7 +367,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": []
          })");
 
@@ -393,7 +393,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/get_roles",
+            "method": "/get_app_roles",
             "params": [
                {
                   "username": "user2"
@@ -424,7 +424,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "app_name": "app1",
@@ -464,7 +464,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "app_name": "app1",
@@ -496,7 +496,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "instsance_id": "instance1",
@@ -528,7 +528,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "app_name": "app1",
@@ -560,7 +560,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "app_name": "app1",
@@ -588,7 +588,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "username": "user1",
@@ -627,7 +627,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "app_name": "app1",
@@ -660,7 +660,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/set_roles",
+            "method": "/set_app_roles",
             "params": [
                {
                   "username": "user2",
@@ -693,7 +693,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -726,7 +726,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -756,7 +756,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "role_name": "role2",
@@ -786,7 +786,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -816,7 +816,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -845,7 +845,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "username": "user1",
@@ -878,7 +878,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -909,7 +909,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/add_role",
+            "method": "/add_app_role",
             "params": [
                {
                   "username": "user2",
@@ -940,7 +940,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -972,7 +972,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -1001,7 +1001,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "role_name": "role1",
@@ -1030,7 +1030,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -1058,7 +1058,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -1086,7 +1086,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "username": "user1",
@@ -1118,7 +1118,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "app_name": "app1",
@@ -1148,7 +1148,7 @@ test_context("External App Roles RPC tests")
       http::Request request;
       request.setBody(
           R"({
-            "method": "/external_apps/remove_role",
+            "method": "/remove_app_role",
             "params": [
                {
                   "username": "user2",
