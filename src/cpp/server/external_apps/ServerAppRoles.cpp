@@ -46,9 +46,6 @@ Error initialize()
    session_rpc::addHttpProxyHandler(
        "/api/set_app_roles",
        [](const std::string& username,
-          boost::shared_ptr<core::http::AsyncConnection> pConnection) {
-          return setInstanceRolesHandler(username, pConnection, appRolesStore());
-       });
 
    session_rpc::addHttpProxyHandler(
        "/api/add_app_role",
@@ -56,15 +53,4 @@ Error initialize()
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
        { return addRoleHandler(username, pConnection, appRolesStore()); });
 
-   session_rpc::addHttpProxyHandler(
-       "/api/remove_app_role",
-       [](const std::string& username,
-          boost::shared_ptr<core::http::AsyncConnection> pConnection)
-       { return removeRoleHandler(username, pConnection, appRolesStore()); });
-
-   return Success();
-}
-
-} // namespace external_apps
-} // namespace server
-} // namespace rstudio
+   session_rpc
