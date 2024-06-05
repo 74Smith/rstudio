@@ -398,6 +398,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (workbenchDefaultImage) {
         updates.container_image = workbenchDefaultImage;
       }
+      
+      if (workbenchInfo.default_cluster) {
+        this.setCluster(workbenchInfo.default_cluster);
+      }
     }
 
     if (Object.keys(updates).length) {
