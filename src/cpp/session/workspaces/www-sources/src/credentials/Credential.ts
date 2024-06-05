@@ -8,7 +8,7 @@ export interface CredentialEvents<T> {
   'set-active-credential': (credential?: string) => void
   'set-use-credential': (useCredential: boolean) => void
   'add-credential': (instance: T) => void
-  'end-sign-in': (instance: T, authenticated?: boolean) => void
+  'end-sign-in': (instance: T, authenticated?: boolean, cancelled?: boolean) => void
   'start-sign-in': (instance: T) => void
 }
 
@@ -32,7 +32,7 @@ export function isAuthenticated(credential: unknown) {
   return true;
 }
 
-export class Credential<T extends string | CanAuthenticate> extends Evt<CredentialEvents<T>> {
+export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   // Store the last Credential instance select, if any, as the default.
   storageKey: string;
   credentialKey?: string & keyof T;
@@ -113,7 +113,7 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
                           this.credentials.find(cred => canAuthenticate(cred));
       if (typeof firstUsable === 'string') {
         credential = firstUsable;
-      } else if (typeof firstUsable === 'object' && this.credentialKey && this.credentialKey in firstUsable) {
+      } else if (firstUsable && typeof firstUsable === 'object' && this.credentialKey && this.credentialKey in firstUsable) {
         credential = String(firstUsable[this.credentialKey]);
       }
     }
@@ -139,7 +139,7 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     const credentialIndex = this.credentials.findIndex(credential => { 
       if (typeof credential === 'string') {
         return credential === targetCredential;
-      } else if (typeof credential === 'object' && this.credentialKey && this.credentialKey in credential) {
+      } else if (credential && typeof credential === 'object' && this.credentialKey && this.credentialKey in credential) {
         return credential[this.credentialKey] === targetCredential;
       }
     });
@@ -201,11 +201,12 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
       } catch (err) {
         // clear the auth mark if there is an error
         this.fire('error', (err as Error).message);
+        pending.reject((err as Error).message);
       }
 
-      this.credentials.splice(instanceIndex, 1, Object.assign({}, instance, { authenticated }));
-      //  Set the credentials property to it's own value so react notices the change
+      // Set the credentials property to it's own value so react notices the change
       this.credentials = [ ...this.credentials ];
+      this.credentials[instanceIndex] = Object.assign({}, instance, { authenticated });
       this.pendingSignIns.delete(targetCredential);
       this.fire('end-sign-in', instance, authenticated);
       this.fire('credentials', this.credentials);
@@ -213,5 +214,28 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     })();
 
     return pending;
+  }
+
+  async cancelSignIn(targetCredential?: string) {
+    console.log(targetCredential);
+    if (!targetCredential) { return; }
+
+    const pending = this.pendingSignIns.get(targetCredential);
+    if (!pending) { return; }
+
+    this.pendingSignIns.delete(targetCredential);
+
+    const [ instanceIndex, instance ] = this.getCredential(targetCredential);
+    if (!instance) { return; }
+
+    if (canAuthenticate(instance)) {
+      instance.oauth_client?.cancel();
+    }
+
+    this.credentials = [ ...this.credentials ];
+    this.credentials[instanceIndex] = Object.assign({}, instance, { authenticated: false });
+    
+    this.fire('end-sign-in', instance, false, true);
+    this.fire('credentials', this.credentials);
   }
 }

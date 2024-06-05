@@ -14,6 +14,7 @@
  */
 
 import { ServerError } from 'launcher/LauncherModel';
+import { Deferred } from './Deferred';
 
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for
@@ -22,6 +23,7 @@ import { ServerError } from 'launcher/LauncherModel';
  * client and we make sure to use PKCE.
  */
 export class WorkbenchOAuthClient {
+  pollingTimer = -1;
   constructor(readonly clientId: string,
               readonly authUrl: string,
               readonly issuer: string,
@@ -36,39 +38,7 @@ export class WorkbenchOAuthClient {
     params.set('client_id', this.clientId);
     params.set('redirect_uri', this.serverUrl + '/oauth_redirect_callback');
 
-    const win = window.open(this.authUrl + '?' + params, '_blank');
-
-    let timerId = -1;
-
-    // deferred promise pattern
-    let resolver = (error = '') => { error; };
-    const deferred = new Promise<string | undefined>(resolve => { 
-      resolver = resolve; 
-      // contingency for if it takes too long
-      // this could happen if, for whatever reason, the redirects invalidate
-      // our ability to use the window handle as we expect to be able to
-      timerId = window.setTimeout(() => { resolver(''); }, 60_000);
-    });
-
-    // use the window handle to listen for incoming messages posted within
-    // the window itself. This will let us know when the page has loaded,
-    // because our OAuth completed page includes a `postMessage` call
-    win?.addEventListener('message', evt => {
-      if (!evt.isTrusted) { return; }
-      if (evt.data.prefix !== 'oauth2_auth_complete') { return; }
-      window.clearTimeout(timerId);
-
-      // remotely resolve the deferred promise
-      resolver(evt.data.result === 'succeeded' ? '' : evt.data.message);
-    });
-
-    // Wait for the deferred promise to be resolved either by the auth
-    // completed page or by the timeout after ten seconds.
-    // Any truthy (non-empty) string is treated as an error
-    const result = await deferred;
-    if (result) {
-      throw Error(result);
-    }
+    window.open(this.authUrl + '?' + params, '_blank');
 
     // Fetch the code that was sent to Workbench's general-purpose OAuth2
     // redirect URL. We could do this on the backend, but it seems more fair
@@ -80,6 +50,10 @@ export class WorkbenchOAuthClient {
     // the backend.
     const token = await this.exchangeAuthCode(code, codeVerifier);
     return token;
+  }
+
+  async cancel() {
+    window.clearTimeout(this.pollingTimer);
   }
 
   private async fetchAuthCode(state: string): Promise<string> {
@@ -101,21 +75,35 @@ export class WorkbenchOAuthClient {
       return result.code;
     };
 
+    window.clearTimeout(this.pollingTimer);
     // Poll Workbench for the authorization code (with exponential backoff).
     let tries = 0;
-    while (tries < 7) {
+    const start = Date.now();
+    const result = new Deferred<string>();
+
+    const poll = async() => {
+      if (tries >= 7) { result.reject(Error('Timed out waiting for OAuth2 authorization code flow to finish')); }
+
       const code = await getCode();
       if (code !== null) {
-        return code;
+        result.resolve(code);
+        return;
       }
-      // Generate a waiting period in the range of [1, 2^i) seconds. This
-      // injects some "jitter" intro retries.
-      const delay = 1 + Math.random() * (Math.pow(2, tries) - 1);
-      await wait(delay);
-      tries += 1;
-    }
 
-    throw Error('Timed out waiting for OAuth2 authorization code flow to finish');
+      // poll every five seconds for the first 30 seconds, then exp back-off
+      // Generate a waiting period in the range of [1, 2^i) seconds. This
+      // injects some "jitter" into retries.
+      let delay = 5;
+      if (Date.now() - start > 30_000) {
+        delay = 1 + Math.max(5, Math.random() * (Math.pow(2, tries) - 1));
+        tries += 1;
+      }
+      
+      this.pollingTimer = window.setTimeout(() => poll(), delay * 1000); 
+    };
+
+    poll();
+    return await result;
   }
 
   private async exchangeAuthCode(code: string, codeVerifier: string) : Promise<string> {
@@ -185,10 +173,6 @@ const base64UrlEncode = (buf: Uint8Array) => {
   return btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
-
-async function wait(delaySeconds: number) {
-  return new Promise(resolve => window.setTimeout(resolve, delaySeconds * 1000));
-}
 
 interface IOAuthExchangeResult {
   error?: ServerError;

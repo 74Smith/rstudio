@@ -121,8 +121,6 @@ export function SnowflakeControl({
     snowflake.on('credentials', onCredentials);
     snowflake.on('error', onError);
 
-    snowflake.init();
-
     return () => {
       snowflake.off('credentials', onCredentials);
       snowflake.off('error', onError);
@@ -142,6 +140,11 @@ export function SnowflakeControl({
     setPending(true);
     if (!roleSelectValue) { return; }
     snowflake.signIn(roleSelectValue);
+  };
+
+  const onCancel = () => {
+    setError('');
+    snowflake.cancelSignIn(roleSelectValue);
   };
 
   const select = (
@@ -177,39 +180,53 @@ export function SnowflakeControl({
       } }
       onCanceled={ () => setAddRoleMode(false) }
     />
-  ) : 
-    (
-      <div 
-        className={ `resource-limit credential-control ${!options.length ? 'disabled': ''}` } 
-        id="rstudio_group_snowflake_account"
-        { ...!options.length && { inert: 'true' } }
-      >
-        <label htmlFor={ id }>Snowflake Role</label> 
-        <SnowflakeLogo/>
-        <div className="flex center" style={ { gap: '4px' } }>
-          { select }
-          <button 
-            className={ `btn ${(!signInDisabled) ? 'btn-primary' : 'btn-secondary'}` }
-            disabled={ signInDisabled }
-            style={ { pointerEvents: authenticated ? 'none' : undefined } }
-            onClick={ onSignIn }
-          >
-            { signInText }
-          </button>
-          <button
-            className='btn btn-secondary'
-            onClick={ () => setAddRoleMode(true) }
-          >
+  ) : (
+    <div 
+      className={ `resource-limit credential-control ${!options.length ? 'disabled': ''}` } 
+      id="rstudio_group_snowflake_account"
+      { ...!options.length && { inert: 'true' } }
+    >
+      <label htmlFor={ id }>Snowflake Role</label> 
+      <SnowflakeLogo/>
+      { select }
+      <div className="credential-actions">
+        <button 
+          className={ `btn ${(!signInDisabled) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ signInDisabled }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onSignIn }
+        >
+          { signInText }
+        </button>
+        <button
+          className='btn btn-secondary'
+          onClick={ () => setAddRoleMode(true) }
+        >
             Add Role
+        </button>
+        <Show when={ pending }>
+          <button 
+            title="Cancel sign-in" 
+            style={ {
+              color: 'var(--red)',
+              borderColor: 'var(--red)',
+              minWidth: 0
+            } }
+            className="btn btn-secondary" 
+            onClick={ onCancel }
+          >
+            &#10005;
           </button>
-        </div>
-        <Show when={ error }>
-          <div className="decoration error">
-            { error }
-          </div>
         </Show>
       </div>
-    );
+      <Show when={ error }>
+        <div className="decoration error">
+          { error }
+        </div>
+      </Show>
+    </div>
+  );
 }
 
-export const SnowflakeLogo = () => <img className="vendor-logo" src={ logoUrl }/>;
+export const SnowflakeLogo = ({ grey }: { grey?: boolean }) => 
+  <img style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" src={ logoUrl }/>;
