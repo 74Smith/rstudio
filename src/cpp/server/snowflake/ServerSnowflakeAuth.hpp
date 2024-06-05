@@ -31,6 +31,7 @@ void handleListAccounts(const std::string& username,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error initialize();
+bool reloadConfiguration();
 
 } // namespace snowflake
 } // namespace server

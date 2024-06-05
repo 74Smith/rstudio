@@ -1,5 +1,8 @@
 ---
 title: "Integrate Workbench with Databricks"
+format:
+  html:
+    toc-depth: 4
 ---
 
 {{< tier Workbench >}} | {{< tier Enhanced >}}

@@ -1,12 +1,14 @@
 ## RStudio 2024.07.0 "Cranberry Hibiscus" Release Notes
 
-
 ### New
+
+- Posit Product Documentation theme v4.0.2; adds dark mode and several accessibility improvements (rstudio-pro#6373)
 
 #### RStudio
 
 - Restart commands are now run after restoring the search path + global environment by default. (#14636)
 - The "Soft-wrap R source files" preference now applies to all source files, and has been re-labelled appropriately. (#10940)
+
 
 #### Posit Workbench
 
@@ -25,6 +27,7 @@
 
 #### RStudio
 
+- Fixed an issue where Build output from 'Run Tests' was not appropriately coloured. (#13088)
 - Fixed an issue where various editor commands (Reindent Lines; Run Chunks) could fail in a document containing Quarto callout blocks. (#14640)
 - Fixed an issue where end fold markers were not rendered correctly in Quarto documents. (#14699)
 - Fixed an issue where the context menu sometimes did not display when right-clicking a word in the editor. (#14575)
@@ -48,3 +51,4 @@
 
 - Updated MathJax to version 2.7.9 (#11535)
 - Updated Electron to version 30.0.8 (#14582; Desktop)
+- Updated Quarto to version 1.4.555 (#14779)

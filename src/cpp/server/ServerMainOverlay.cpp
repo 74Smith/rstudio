@@ -312,6 +312,9 @@ bool reloadConfiguration()
    if (!databricks::reloadConfiguration())
       success = false;
 
+   if (!snowflake::reloadConfiguration())
+      success = false;
+
    return success;
 }
 

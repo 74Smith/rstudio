@@ -128,6 +128,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
    snowflake/ServerSnowflakeAuth.cpp
+   snowflake/SnowflakeConfig.cpp
    user_service/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/ScimClient.cpp
@@ -464,6 +465,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
+     snowflake/SnowflakeConfigTests.cpp
      user_service/AuthTokenStoreTests.cpp
      user_service/NssConfigTests.cpp
      user_service/ScimClientTests.cpp
