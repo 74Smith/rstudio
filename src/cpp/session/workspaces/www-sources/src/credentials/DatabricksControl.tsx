@@ -125,7 +125,7 @@ export function DatabricksControl({
       { select }
       <div className="credential-actions">
         <button 
-          className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+          className={ `btn ${(instanceUrl && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
           disabled={ !instanceUrl || pending }
           style={ { pointerEvents: authenticated ? 'none' : undefined } }
           onClick={ onClick }

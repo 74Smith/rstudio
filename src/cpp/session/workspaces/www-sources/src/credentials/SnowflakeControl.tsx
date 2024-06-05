@@ -191,7 +191,7 @@ export function SnowflakeControl({
       { select }
       <div className="credential-actions">
         <button 
-          className={ `btn ${(!signInDisabled) ? 'btn-primary' : 'btn-secondary'}` }
+          className={ `btn ${(!signInDisabled && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
           disabled={ signInDisabled }
           style={ { pointerEvents: authenticated ? 'none' : undefined } }
           onClick={ onSignIn }
@@ -202,7 +202,7 @@ export function SnowflakeControl({
           className='btn btn-secondary'
           onClick={ () => setAddRoleMode(true) }
         >
-            Add Role
+          Add Role
         </button>
         <Show when={ pending }>
           <button 
