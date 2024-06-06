@@ -72,8 +72,6 @@ export function DatabricksControl({
     databricks.on('credentials', onCredentials);
     databricks.on('error', onError);
 
-    databricks.init();
-
     return () => {
       databricks.off('credentials', onCredentials);
       databricks.off('error', onError);
@@ -92,6 +90,11 @@ export function DatabricksControl({
     setError('');
     setPending(true);
     databricks.signIn(instanceUrl);
+  };
+
+  const onCancel = () => {
+    setError('');
+    databricks.cancelSignIn(instanceUrl);
   };
 
   const select = (
@@ -118,16 +121,32 @@ export function DatabricksControl({
       { ...!instances.length && { inert: 'true' } }
     >
       <label htmlFor={ id }>Databricks Workspace</label>
-      <DatabricksLogo />
+      <DatabricksLogo/>
       { select }
-      <button
-        className={ `btn ${( instanceUrl && !pending ) ? 'btn-primary' : 'btn-secondary'}` }
-        disabled={ !instanceUrl || pending }
-        style={ { pointerEvents: authenticated ? 'none' : undefined } }
-        onClick={ onClick }
-      >
-        { authenticated ? 'Signed In' : ( error ? 'Retry' : ( pending ? 'Signing in...' : 'Sign In' ) ) }
-      </button>
+      <div className="credential-actions">
+        <button 
+          className={ `btn ${(instanceUrl && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ !instanceUrl || pending }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onClick }
+        >
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+        </button>
+        <Show when={ pending }>
+          <button 
+            title="Cancel sign-in" 
+            style={ {
+              color: 'var(--red)',
+              borderColor: 'var(--red)',
+              minWidth: 0
+            } }
+            className="btn btn-secondary" 
+            onClick={ onCancel }
+          >
+            &#10005;
+          </button>
+        </Show>
+      </div>
       <Show when={ error }>
         <div className="decoration error">
           { error }
@@ -137,8 +156,8 @@ export function DatabricksControl({
   );
 }
 
-export const DatabricksLogo = () => (
-  <svg className="vendor-logo" viewBox="0 0 22 22">
+export const DatabricksLogo = ({ grey }: { grey?: boolean }) => (
+  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 22 22">
     <use href={ `${logoUrl}#logo` }/>
   </svg>
 );

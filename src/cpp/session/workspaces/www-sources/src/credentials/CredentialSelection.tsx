@@ -1,7 +1,8 @@
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { CSSProperties, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import LauncherClient from '../launcher/LauncherClient';
 import { LauncherContext } from '../launcher/LauncherProvider';
 import { AwsControl, AwsLogo } from './AwsControl';
+import { Credential } from './Credential';
 import { DatabricksControl, DatabricksLogo } from './DatabricksControl';
 import { SnowflakeControl, SnowflakeLogo } from './SnowflakeControl';
 import { Show } from '../comps/Show';
@@ -21,51 +22,22 @@ export function CredentialSelection({
 
   const launcherClient = useMemo(() => propClient || contextClient || new LauncherClient({}), [ propClient, contextClient ]);
 
-  const providers = useMemo(() => [ launcherClient.aws, launcherClient.databricks, launcherClient.snowflake ], [ launcherClient ]);
-  const [ showProviders, setShowProviders ] = useState<boolean[]>([]); 
-  const [ usingProviders, setUsingProviders ] = useState<boolean[]>([]);
-  const [ activeCredentials, setActiveCredentials ] = useState<(string|undefined)[]>([]);
-  const [ canAuthenticate, setCanAuthenticate ] = useState<boolean[]>([]);
+  const providers = useMemo(() => [ launcherClient.aws, launcherClient.databricks, launcherClient.snowflake ] as Credential[], [ launcherClient ]);
+  const logos = useMemo(() => [ AwsLogo, DatabricksLogo, SnowflakeLogo ], []);
+  const [ showProviders, setShowProviders ] = useState(providers.some(provider => !!provider.credentials.length)); 
 
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onCredentials = providers.map((_, index) => 
-      (credentials: unknown[]) => {
-        setShowProviders(showProviders => showProviders.with(index, !!credentials.length));
-        setCanAuthenticate(canAuth => canAuth.with(index, providers[index].canAuthenticate()));
-      }
-    );
+    const onCredentials = () => setShowProviders(providers.some(provider => !!provider.credentials.length));
 
-    const onUse = providers.map((_, index) => 
-      (use: boolean) => {
-        setUsingProviders(usingProviders => usingProviders.with(index, use));
-      }
-    );
-
-    const onSetActiveCredential = providers.map((_, index) => 
-      (credential?: string) => {
-        setActiveCredentials(activeCredentials => activeCredentials.with(index, credential));
-        setCanAuthenticate(canAuth => canAuth.with(index, providers[index].canAuthenticate()));
-      }
-    );
-
-    setShowProviders(providers.map(provider => !!provider.credentials.length));
-    setUsingProviders(providers.map(provider => provider.use));
-    setActiveCredentials(providers.map(provider => provider.activeCredential));
-    setCanAuthenticate(providers.map( (provider => provider.canAuthenticate())));
-
-    for (const [ index, provider ] of providers.entries()) { 
-      provider.on('credentials', onCredentials[index]); 
-      provider.on('set-use-credential', onUse[index]); 
-      provider.on('set-active-credential', onSetActiveCredential[index]); 
+    for (const provider of providers) { 
+      provider.on('credentials', onCredentials); 
     }
 
     return () => {
-      for (const [ index, provider ] of providers.entries()) {
-        provider.off('credentials', onCredentials[index]); 
-        provider.off('set-use-credential', onUse[index]); 
-        provider.off('set-active-credential', onSetActiveCredential[index]); 
+      for (const provider of providers) {
+        provider.off('credentials', onCredentials); 
       }
     };
   }, [ launcherClient, providers ]);
@@ -99,7 +71,7 @@ export function CredentialSelection({
   }, [ mainRef ]);
 
   return (
-    <Show when={ showProviders.some(show => show) }>
+    <Show when={ showProviders }>
       <div 
         { ...rest } 
         ref={ mainRef } 
@@ -107,54 +79,36 @@ export function CredentialSelection({
         tabIndex={ -1 }
         onKeyDown={ onKeyDown }
       >
-        <Show when={ showProviders[0] }>
-          <SelectButton
-            logo={ <AwsLogo/> }
-            name={ providers[0].getCredentialName(activeCredentials[0]) }
-            active={ usingProviders[0] }
-            canAuthenticate={ canAuthenticate[0] }
-            onClick={ useCallback(()=> { 
-              providers[0].setUseCredential(!usingProviders[0]);
-            }, [ providers, usingProviders ]) }
-            select={ <AwsControl 
-              select 
-              aws={ launcherClient.aws } 
-            /> }
-            aria-label="Select AWS Credential"
-          />
-        </Show>
-        <Show when={ showProviders[1] }>
-          <SelectButton
-            logo={ <DatabricksLogo/> }
-            name={ providers[1].getCredentialName(activeCredentials[1]) }
-            active={ usingProviders[1] }
-            canAuthenticate={ canAuthenticate[1] }
-            onClick={ useCallback(()=> { 
-              providers[1].setUseCredential(!usingProviders[1]);
-            }, [ providers, usingProviders ]) }
-            select={ <DatabricksControl 
-              select 
-              databricks={ launcherClient.databricks } 
-            /> }
-            aria-label="Select Databricks Credential"
-          />
-        </Show>
-        <Show when={ showProviders[2] }>
-          <SelectButton
-            logo={ <SnowflakeLogo/> }
-            name={ providers[2].getCredentialName(activeCredentials[2]) }
-            active={ usingProviders[2] }
-            canAuthenticate={ canAuthenticate[2] }
-            onClick={ useCallback(()=> { 
-              providers[2].setUseCredential(!usingProviders[2]);
-            }, [ providers, usingProviders ]) }
-            select={ <SnowflakeControl 
-              select 
-              snowflake={ launcherClient.snowflake }
-            /> }
-            aria-label="Select Snowflake Credential"
-          />
-        </Show>
+        <SelectButton
+          logo={ logos[0] }
+          provider={ providers[0] }
+          select={ <AwsControl 
+            select 
+            aws={ launcherClient.aws } 
+          /> }
+          id="aws-credential-selection"
+          aria-label="AWS Credential Selection"
+        />
+        <SelectButton
+          logo={ logos[1] }
+          provider={ providers[1] }
+          select={ <DatabricksControl 
+            select 
+            databricks={ launcherClient.databricks } 
+          /> }
+          id="databricks-credential-selection"
+          aria-label="Databricks Credential Selection"
+        />
+        <SelectButton
+          logo={  logos[2] }
+          provider={ providers[2] }
+          select={ <SnowflakeControl 
+            select 
+            snowflake={ launcherClient.snowflake }
+          /> }
+          id="snowflake-credential-selection"
+          aria-label="Snowflake Credential Selection"
+        />
       </div>
     </Show>
   );
@@ -162,50 +116,149 @@ export function CredentialSelection({
 }
 
 interface SelectButtonProps {
-  defaultRole?: string
-  logo: React.ReactNode
+  logo: ({ grey }: { grey?: boolean }) => JSX.Element
   select: React.ReactNode
-  name: React.ReactNode 
-  canAuthenticate?: boolean
-  active?: boolean
+  provider: Credential
+  launcherClient?: LauncherClient
 }
 
 function SelectButton({ 
-  logo,
+  logo: Logo,
   select,
-  name,
-  active,
-  canAuthenticate,
+  provider,
+  launcherClient: propClient,
   ...rest 
 }: SelectButtonProps & React.HTMLAttributes<HTMLButtonElement>) {
 
+  const contextClient = useContext(LauncherContext);
+
+  const launcherClient = useMemo(() => propClient || contextClient || new LauncherClient({}), [ propClient, contextClient ]);
+
+  const [ showProvider, setShowProvider ] = useState(!!provider.credentials.length);
+  const [ usingProvider, setUsingProvider ] = useState(provider.use);
+  const [ activeCredential, setActiveCredential ] = useState(provider.activeCredential);
+  const [ canAuthenticate, setCanAuthenticate ] = useState(provider.canAuthenticate());
+  const [ pending, setPending ] = useState(provider.pendingSignIns.has(activeCredential || ''));
+
+  useEffect(() => {
+    const onSignInEvent = () => {
+      setPending(provider.pendingSignIns.has(activeCredential || ''));
+    };
+
+    provider.on('start-sign-in', onSignInEvent); 
+    provider.on('end-sign-in', onSignInEvent); 
+    
+    onSignInEvent();
+    setCanAuthenticate(provider.canAuthenticate());
+    setUsingProvider(provider.canUse(activeCredential) ? provider.use : false);
+
+    return () => {
+      provider.off('start-sign-in', onSignInEvent); 
+      provider.off('end-sign-in', onSignInEvent); 
+    };
+  }, [ provider, activeCredential ]);
+
+  useEffect(() => {
+    const onCredentials = (credentials: unknown[]) => {
+      setShowProvider(!!credentials.length);
+      setCanAuthenticate(provider.canAuthenticate());
+    };
+
+    const onUse = (use: boolean) => {
+      setUsingProvider(use);
+    };
+
+    const onSetActiveCredential = (credential?: string) => {
+      setActiveCredential(credential);
+    };
+
+    provider.on('credentials', onCredentials); 
+    provider.on('set-use-credential', onUse); 
+    provider.on('set-active-credential', onSetActiveCredential); 
+
+    return () => {
+      provider.off('credentials', onCredentials); 
+      provider.off('set-use-credential', onUse); 
+      provider.off('set-active-credential', onSetActiveCredential); 
+    };
+  }, [ launcherClient, provider ]);
+
+  const stateIcon = useMemo(() => {
+    const style: CSSProperties = { 
+    };
+
+    if (pending) {
+      return <svg className="credential-state" style={ style } viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="7" fill="none" stroke="var(--primary)" strokeWidth="2" pathLength="100" />
+      </svg>;
+    }
+
+    let icon = 'bi bi-circle';
+    if (usingProvider) {
+      icon = 'bi bi-check-circle-fill';
+    } else if (canAuthenticate) {
+      style.color = 'var(--black)';
+      icon = 'bi bi-exclamation-circle';
+    }
+    return <i style={ style } className={ `credential-state ${icon}` }/>;
+  }, [ usingProvider, canAuthenticate, pending ]);
+
+  const tooltip = useMemo(() => {
+    if (canAuthenticate) { 
+      return `Not signed in. Click to sign in to ${provider.getCredentialName(activeCredential)}`;
+    }
+    if (usingProvider) {
+      return `Do not use ${provider.getCredentialName(activeCredential)}`;
+    }
+    return `Use ${provider.getCredentialName(activeCredential)}`;
+  }, [ usingProvider, canAuthenticate, provider, activeCredential ]);
+
+  const ariaLabel = useMemo(() => {
+    if (pending) { 
+      return `${rest['aria-label']} - Pending sign-in`;
+    }
+    if (canAuthenticate) { 
+      return `${rest['aria-label']} - Not signed in`;
+    }
+    if (usingProvider) {
+      return `${rest['aria-label']} - Enabled`;
+    }
+
+    return `${rest['aria-label']} - Disabled`;
+  }, [ usingProvider, canAuthenticate, pending, rest ]);
+
   return (
-    <button 
-      className={ `${active ? 'active' : ''} ${canAuthenticate ? 'not-signed-in' : ''}` } 
-      { ...rest } 
-      aria-selected={ active }
-    >
-      <div 
-        className="credential-background"
-        tabIndex={ -1 }
-        onClick={ evt => { evt.stopPropagation(); } }
+    <Show when={ showProvider }>
+      <button 
+        className={ `${usingProvider ? 'active' : ''} ${canAuthenticate ? 'not-signed-in' : ''}` } 
+        { ...rest } 
+        onClick={ useCallback(()=> { 
+          provider.setUseCredential(!usingProvider);
+        }, [ provider, usingProvider ]) }
+        title={ tooltip }
+        aria-selected={ usingProvider }
+        aria-label={ ariaLabel }
       >
-        { select }
-      </div>
-      <div className="credential-foreground">
-        { logo }
-        <div className="credential-name">{ name }</div>
-        <Show when={ canAuthenticate }>
-          <div className="credential-sign-in-indicator">
-            <i className="bi bi-box-arrow-in-right"/>
+        <div 
+          className="credential-background"
+          tabIndex={ -1 }
+          onClick={ evt => { evt.stopPropagation(); } }
+        >
+          { select }
+        </div>
+        <div className="credential-foreground">
+          <Logo grey={ canAuthenticate }/>
+          <div className="credential-name">
+            { provider.getCredentialName(activeCredential) }
           </div>
-        </Show>
-      </div>
-      <div className="flex drop-down-button" >
-        <svg viewBox="0 0 10 5">
-          <path d="M 0 0 L 10 0 L 5 5z" /> 
-        </svg>
-      </div>
-    </button>
+          { stateIcon }
+        </div>
+        <div className="flex drop-down-button" >
+          <svg viewBox="0 0 10 5">
+            <path d="M 0 0 L 10 0 L 5 5z" /> 
+          </svg>
+        </div>
+      </button>
+    </Show>
   );
 }

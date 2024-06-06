@@ -101,6 +101,7 @@ export interface ErrorResult {
 
 export interface OAuthClient {
    startAuthCodeFlow(): Promise<string>;
+   cancel(): void;
 }
 
 export interface DatabricksInstance {

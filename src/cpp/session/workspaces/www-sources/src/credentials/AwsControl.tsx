@@ -43,8 +43,6 @@ export function AwsControl({
     aws.on('error', onError);
     aws.on('set-active-credential', onSetActive);
 
-    aws.init();
-
     return () => {
       aws.off('credentials', onCredentials);
       aws.off('error', onError);
@@ -93,8 +91,8 @@ export function AwsControl({
   );
 }
 
-export const AwsLogo = () => (
-  <svg className="vendor-logo" viewBox="0 0 304 182">
+export const AwsLogo = ({ grey }: { grey?: boolean }) => (
+  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 304 182">
     <use href={ `${logoUrl}#text` } style={ { fill: 'var(--black)' } }/>
     <use href={ `${logoUrl}#smile` } style={ { fill: '#FF9900' } }/>
   </svg>

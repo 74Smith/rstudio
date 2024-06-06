@@ -15,7 +15,12 @@ export interface SnowflakeAddRoleProps {
   onCanceled: () => void;
 }
 
-export function SnowflakeAddRole( { accountOptions, snowflake: propSnowflake, onRoleAdded, onCanceled }: SnowflakeAddRoleProps ) {
+export function SnowflakeAddRole({ 
+  accountOptions,
+  snowflake: propSnowflake,
+  onRoleAdded,
+  onCanceled 
+}: SnowflakeAddRoleProps) {
   const id = 'rstudio_label_snowflake_account';
 
   const [ snowflake ] = useState(new Snowflake(propSnowflake.accounts));
@@ -44,6 +49,13 @@ export function SnowflakeAddRole( { accountOptions, snowflake: propSnowflake, on
     snowflake.addRole(accountId, role);
   };
 
+  const onCancel = () => {
+    setError('');
+    const uid = snowflake.getSnowflakeCredUid(accountId, role);
+    if (!uid) { return; }
+    snowflake.cancelSignIn(uid);
+  };
+
   useEffect(() => {
     const onError = (err: string) => {
       setError(err);
@@ -56,12 +68,18 @@ export function SnowflakeAddRole( { accountOptions, snowflake: propSnowflake, on
       onRoleAdded(role);
     };
 
+    const onEndSignIn = () => {
+      setPending(false);
+    };
+
     snowflake.on('error', onError);
     snowflake.on('add-credential', onCredentialAdded);
+    snowflake.on('end-sign-in', onEndSignIn);
 
     return () => {
       snowflake.off('error', onError);
       snowflake.off('add-credential', onCredentialAdded);
+      snowflake.off('end-sign-in', onEndSignIn);
     };
 
   }, [ snowflake, onRoleAdded ]);
@@ -69,33 +87,32 @@ export function SnowflakeAddRole( { accountOptions, snowflake: propSnowflake, on
   return (
     <div 
       className={ `resource-limit credential-control ${!accountOptions.length ? 'disabled': ''}` } 
+      style={ { gridTemplateColumns: ' 2.5rem 1fr 1fr max-content' } }
       id="rstudio_group_snowflake_account"
       { ...!accountOptions.length && { inert: 'true' } }
     >
       <label htmlFor={ id }>Snowflake Account</label>
       <SnowflakeLogo />
-      <div className="flex center" style={ { gap: '4px' } }>
-        <select
-          id={ id }
-          style={ { flex: 1 } }
-          value={ accountId }
-          onInput={ onAccountSelectInput }
-          disabled={ pending }
-        >
-          { accountOptions.map(account =>
-            <option key={ account.id } value={ account.id }>
-              { account.display_name || prettifyName(account.id) }
-            </option>
-          ) }
-        </select>
-        <input
-          title='Role Name (Optional)'
-          placeholder="Role Name (Optional)"
-          style={ { flex: 1 } }
-          value={ role }
-          onInput={ onAddRoleNameInput }
-          disabled={ pending }
-        />
+      <select
+        id={ id }
+        value={ accountId }
+        onInput={ onAccountSelectInput }
+        disabled={ pending }
+      >
+        { accountOptions.map(account =>
+          <option key={ account.id } value={ account.id }>
+            { account.display_name || prettifyName(account.id) }
+          </option>
+        ) }
+      </select>
+      <input
+        title='Role Name (Optional)'
+        placeholder="Role Name (Optional)"
+        value={ role }
+        onInput={ onAddRoleNameInput }
+        disabled={ pending }
+      />
+      <div className="credential-actions">
         <button
           className='btn btn-secondary'
           onClick={ onCanceled }
@@ -104,12 +121,26 @@ export function SnowflakeAddRole( { accountOptions, snowflake: propSnowflake, on
           Cancel
         </button>
         <button
-          className='btn btn-primary'
+          className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
           onClick={ onAddRole }
           disabled={ pending }
         >
           { pending ? 'Signing in...' : 'Add Role' }
         </button>
+        <Show when={ pending }>
+          <button 
+            title="Cancel sign-in" 
+            style={ {
+              color: 'var(--red)',
+              borderColor: 'var(--red)',
+              minWidth: 0
+            } }
+            className="btn btn-secondary" 
+            onClick={ onCancel }
+          >
+            &#10005;
+          </button>
+        </Show>
       </div>
       <Show when={ error }>
         <div className="decoration error">
