@@ -15,6 +15,9 @@
 
 #include <tests/TestThat.hpp>
 
+#include <boost/date_time/posix_time/posix_time.hpp>
+#include <boost/thread.hpp>
+
 #include <server_core/system/User.hpp>
 
 #include <core/system/PosixGroup.hpp>
@@ -69,6 +72,8 @@ TEST_CASE("Creating Users", "[requiresDocker]")
       Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       expect_false(error);
 
+      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
+
       User user;
       error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
@@ -99,6 +104,8 @@ TEST_CASE("Creating Users", "[requiresDocker]")
    {
       Error error = createUser("testuser2", 10001, 10010, "/mnt/home/tu2", "/bin/zsh");
       expect_false(error);
+
+      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
 
       User user;
       error = User::getUserFromIdentifier("testuser2", user);
@@ -131,6 +138,8 @@ TEST_CASE("Creating Users", "[requiresDocker]")
       Error error = createUser("testuser3@posit.co", 10003, 10003, "/home/testuser3@posit.co", "/bin/sh");
       expect_false(error);
 
+      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
+
       User user;
       error = User::getUserFromIdentifier("testuser3@posit.co", user);
       expect_false(error);
@@ -157,15 +166,37 @@ TEST_CASE("Creating Users", "[requiresDocker]")
       expect_true(group.members.empty());
    }
 
-   test_that("We fail to create a user that already exists")
+   test_that("We fail to create a user that already exists with a different uid")
+   {
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists());
+
+      error = createUser("testuser", 10066, 10000, "/home/testuser", "/bin/bash");
+      expect_true(error);
+   }
+
+   test_that("We can create a user that already exists with the same uid")
    {
       User user;
       Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
       expect_true(user.exists()); 
       
-      error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      expect_true(error);
+      error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/testuser", "/bin/bash");
+      expect_false(error);
+   }
+
+   test_that("We can create a user that already exists with the same uid and get warnings about the homedir and shell not matching")
+   {
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists());
+
+      error = createUser("testuser", user.getUserId(), user.getGroupId(), "/home/ignoredtestuser", "/bin/ignoredshell");
+      expect_false(error);
    }
 }
 

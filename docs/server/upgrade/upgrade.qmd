@@ -96,6 +96,8 @@ Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
 :::
 
+<!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
+
 ## Upgrade Procedures {#upgrade-procedures}
 
 1.  Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).

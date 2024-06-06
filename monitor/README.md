@@ -29,6 +29,7 @@ To test changes or produce a Monitor Package locally (without configuring your m
 The command takes (1) an Linux flavor, (2) the product for which to build binaries, and (3) the version to give the resultant package. For example, to produce the Monitor Package for Posit Connect and give it the version 2021-07.0.200:
 
 ```bash
+export CONTAINER_ARCH=amd64
 ./docker-compile-monitor.sh jammy connect 2023-11.0.100
 
 # After an initial build, you can iterate with:
