@@ -358,6 +358,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
     if (typeof profile?.queue === 'string') {
       this.spec.queues = [ profile.queue ];
+    } else if (cluster?.defaultQueue) {
+      this.spec.queues = [ cluster.defaultQueue ];
     }
 
     this.fire('spec-updated', this.spec);

@@ -474,6 +474,34 @@ test('using resource profiles changes the behaviour of resource inputs', async (
 
 });
 
+test('launcher uses defaultQueue from cluster when resource profile does not specify default queue', async () => {
+  const info = await loadLauncherGetInfo('resource_profiles_with_queues.json');
+
+  // place a default queue at the cluster level and remove
+  // the queue specification from the resource profile
+  info.clusters[0].defaultQueue = 'normal';
+  delete info.clusters[0].resourceProfiles![0].queue;
+  expect(info.clusters[0].resourceProfiles![0]).not.toHaveProperty('queue');
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+
+  const output = await testModal({
+    remote,
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  expect(launcherClient.spec.resource_profile).toBe('default');
+  expect(launcherClient.spec.queues).toEqual([ 'normal' ]);
+
+  const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+  expect(queueSelect.value).toBe('normal');
+  expect(queueSelect).toHaveTextContent('(default)');
+
+});
+
 test('using resource profiles with queues changes the behaviour of queue inputs', async () => {
   const info = await loadLauncherGetInfo('resource_profiles_with_queues.json');
 
