@@ -92,6 +92,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    auth/ServerLoginStateStore.cpp
    databricks/ServerDatabricksAuth.cpp
    databricks/DatabricksConfig.cpp
+   external_apps/AppRoles.cpp
+   external_apps/AppRolesRpc.cpp
+   external_apps/ServerAppRoles.cpp
    gatekeeper/FeatureGating.cpp
    gatekeeper/Gatekeeper.cpp
    gatekeeper/feature_gates/FeatureGate.cpp
@@ -455,6 +458,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerEnvVarsTests.cpp
      auth/ServerLoginStateStoreTests.cpp
      databricks/DatabricksConfigTests.cpp
+     external_apps/AppRolesTests.cpp
+     external_apps/AppRolesRpcTests.cpp
      gatekeeper/GatekeeperTests.cpp
      jupyter/JupyterTests.cpp
      openid_auth/OAuthRedirectHandlerTests.cpp

@@ -110,8 +110,6 @@ struct Token
    bool isEphemeral;
 };
 
-typedef boost::shared_ptr<core::database::IConnection> DatabaseConnection;
-typedef std::function<DatabaseConnection()> DatabaseConnectionFactory;
 /* In memory cache a map of Tokens keyed on the hashed key of the token */
 typedef std::unordered_map<std::string, Token> TokenMap;
 /* In memory cache of Tokens to prevent running the hashing algorithm on every check, maps plain text keys to hashed keys */

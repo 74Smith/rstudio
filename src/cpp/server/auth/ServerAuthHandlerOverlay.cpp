@@ -498,8 +498,9 @@ database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
                                         const std::string& statement,
                                         const std::string& username)
 {
-   const auto queryString = statement + " WHERE user_name = :un";
+   const auto queryString = statement + " WHERE (user_name = :un OR posix_name = :pn)";
    return connection->query(queryString)
+         .withInput(username)
          .withInput(username);
 }
 
