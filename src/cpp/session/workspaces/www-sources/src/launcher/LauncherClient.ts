@@ -317,6 +317,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setCluster(clusterName: string) {
+    const cluster = this.getCluster(clusterName);
+    if (!cluster) { return; }
+
     this.spec = { 
       ...this.spec,
       cluster: clusterName,
@@ -325,8 +328,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       container_image: ''
     };
 
-    const cluster = this.getCluster(clusterName);
-    if (cluster?.resourceProfiles) {
+    if (cluster.resourceProfiles) {
       const firstValidProfile = cluster.resourceProfiles.find(profile => profile.valid ?? true);
       if (firstValidProfile) {
         this.spec.resource_profile = firstValidProfile.name;
@@ -334,7 +336,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // if unknown images are allowed, then use the image directly from the session if it's there
-    if (cluster?.allowUnknownImages && this.session?.launch_parameters?.container_image) {
+    if (cluster.allowUnknownImages && this.session?.launch_parameters?.container_image) {
       this.spec.container_image = this.session.launch_parameters.container_image;
     } else {
       let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
