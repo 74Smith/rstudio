@@ -231,20 +231,30 @@ export interface IDatabricksInstancesResult {
 }
 
 export interface ISnowflakeAccount {
-   accountId: string;
-   authenticated: boolean;
-   client_id: string;
-   issuer: string;
-   auth_url: string;
-   token_url: string;
-   role: string;
-   display_name?: string;
+  account_id: string;
+  client_id: string;
+  issuer: string;
+  auth_url: string;
+  token_url: string;
+  display_name?: string;
 }
 
 export interface ISnowflakeAccountsResult {
   error?: IError;
   result: boolean;
   accounts?: ISnowflakeAccount[];
+}
+
+export interface ISnowflakeRole {
+   account_id: string;
+   authenticated: boolean;
+   name: string;
+}
+
+export interface ISnowflakeRolesResult {
+  error?: IError;
+  result: boolean;
+  roles?: ISnowflakeRole[];
 }
 
 export interface IModel {

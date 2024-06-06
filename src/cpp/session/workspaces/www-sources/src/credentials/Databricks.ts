@@ -63,7 +63,7 @@ export class Databricks extends Credential<DatabricksInstance> {
     const serverUrl = window.location.href.split('/s/')[0];
     const instances: DatabricksInstance[] = [];
     for (const entry of result.instances) {
-      const instance: DatabricksInstance = { ...entry };
+      const instance: DatabricksInstance = { ...entry, oauth_client: null };
       if (!instance.authenticated) {
         // Create an OAuth client for instances that we aren't already signed in
         // to.

@@ -108,15 +108,31 @@ export interface DatabricksInstance {
    url: string;
    display_name?: string;
    authenticated: boolean;
-   oauth_client?: OAuthClient;
+   oauth_client: OAuthClient | null;
+}
+
+export interface SnowflakeAccountOptions {
+  id: string;
+  display_name?: string;
+  roles: SnowflakeRole[];
 }
 
 export interface SnowflakeAccount {
-   accountId: string;
-   role: string;
-   display_name?: string;
+  account_id: string;
+  client_id: string;
+  auth_url: string;
+  issuer: string;
+  display_name?: string;
+}
+
+export interface SnowflakeRole {
+   account_id: string;
+   name: string;
    authenticated: boolean;
-   oauth_client?: OAuthClient;
+   account_display_name?: string;
+   oauth_client: OAuthClient | null;
+   uid: string;
+   registered: boolean;
 }
 
 export const ShowClusterTypes = {
@@ -138,7 +154,7 @@ export interface LaunchInput {
    databricks_instances?: DatabricksInstance[];
    default_databricks_instance?: string | null;
    last_used_container_images?: Record<string, string>;
-   snowflake_accounts?: SnowflakeAccount[];
+   snowflake_roles?: SnowflakeRole[];
    default_snowflake_account?: string | null;
 }
 

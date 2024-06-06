@@ -1,55 +1,103 @@
 import React, { useMemo } from 'react';
 import { Snowflake } from './Snowflake';
-import { SnowflakeAccount } from 'launcher/LauncherModel';
+import { SnowflakeRole, SnowflakeAccountOptions } from 'launcher/LauncherModel';
+import { SnowflakeAddRole } from './SnowflakeAddRole';
 import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
 import logoUrl from '../images/snowflake_logo.svg';
+import { isAuthenticated } from './Credential';
 
 export interface SnowflakeControlProps {
-  snowflake?: Snowflake
-  show?: boolean
+  snowflake: Snowflake
   select?: boolean
   canUse?: boolean
 }
 
 export function SnowflakeControl({ 
-  snowflake: propSnowflake,
-  show,
+  snowflake,
   ...props
 }: SnowflakeControlProps) {
 
-  const id = 'rstudio_label_snowflake_account';
+  const id = 'rstudio_label_snowflake_role';
 
-  const [ snowflake ] = useState(propSnowflake || new Snowflake());
-
-  const [ accounts, setAccounts ] = useState(
-    snowflake.credentials.filter(account => props.canUse ? snowflake.canUse(account.role) : true)
+  const [ roles, setRoles ] = useState(
+    snowflake.credentials.filter(role => props.canUse ? snowflake.canUse(role.uid) : true)
   );
-  const [ accountId, setAccountId ] = useState(snowflake.activeCredential ?? (snowflake.getDefaultCredential() || ''));
+  const [ roleSelectValue, setRoleSelectValue ] = useState<string|undefined>(snowflake.activeCredential || snowflake.getDefaultCredential());
 
-  const [ pending, setPending ] = useState(snowflake.pendingSignIns.has(accountId));
+  const [ pending, setPending ] = useState(roleSelectValue ? snowflake.pendingSignIns.has(roleSelectValue) : false);
   const [ error, setError ] = useState('');
+  const [ addRoleMode, setAddRoleMode ] = useState(false);
 
   const authenticated = useMemo(() => {
-    const account = accounts.find(account => account.accountId === accountId);
-    if (!account) { return false; }
-    return account.authenticated;
-  }, [ accounts, accountId ]);
+    const role = roles.find(role => role.uid === roleSelectValue);
+    return isAuthenticated(role);
+  }, [ roles, roleSelectValue ]);
+
+  const isCurrentRoleDefault = useMemo(() => {
+    const role = roles.find(role => role.uid === roleSelectValue);
+    return role?.name === '';
+  }, [ roles, roleSelectValue ]);
+
+  const signInDisabled = useMemo(() => {
+    if (roleSelectValue === undefined) return false;
+    return pending || authenticated;
+  }, [ roleSelectValue, pending, authenticated ]);
+
+  const signInText = useMemo(() => {
+    if (authenticated) {
+      return 'Signed In';
+    } else if (error) {
+      return 'Retry';
+    } else if (pending) {
+      return 'Signing in...';
+    } else {
+      return 'Sign In';
+    }
+  }, [ authenticated, error, pending ]);
+
+  const options = useMemo(() => {
+    const accounts: SnowflakeAccountOptions[] = [];
+    for (const role of roles) {
+      const account = accounts.find(account => account.id === role.account_id);
+      if (!account) {
+        accounts.push({ id: role.account_id, display_name: role.account_display_name, roles: [ role ] });
+      } else {
+        account.roles.push(role);
+      }
+    }
+    // sort by account name
+    accounts.sort((a, b) => a.id.localeCompare(b.id));
+    // sort by role name
+    for (const account of accounts) {
+      account.roles.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return accounts;
+  }, [ roles ]);
 
   useEffect(() => {
-    setPending(snowflake.pendingSignIns.has(accountId));
-  }, [ accountId, snowflake ]);
+    // if the active snowflake credential is undefined, set it to the first credential now
+    if ( snowflake.activeCredential === undefined && options.length > 0 ) {
+      snowflake.setActiveCredential(options[0].roles[0].uid);
+    }
+  }, [ snowflake, options ]);
+
+  useEffect(() => {
+    if (!roleSelectValue) { return; }
+    setPending(snowflake.pendingSignIns.has(roleSelectValue));
+  }, [ roleSelectValue, snowflake ]);
 
   useEffect(() => {
     const onEndSignIn = () => {
-      setPending(snowflake.pendingSignIns.has(accountId));
+      if (!roleSelectValue) { return; }
+      setPending(snowflake.pendingSignIns.has(roleSelectValue));
     };
 
     const onSetActive = (id?: string) => {
-      setAccountId(id || '');
+      setRoleSelectValue(id);
     };
 
     snowflake.on('end-sign-in', onEndSignIn);
@@ -59,16 +107,15 @@ export function SnowflakeControl({
       snowflake.off('end-sign-in', onEndSignIn);
       snowflake.off('set-active-credential', onSetActive);
     };
-  }, [ snowflake, accountId ]);
+  }, [ snowflake, roleSelectValue ]);
 
   useEffect(() => {
     const onError = (error: string) => {
       setError(error);
     };
 
-    const onCredentials = (accounts: SnowflakeAccount[]) => {
-      setAccounts(accounts.filter(account => props.canUse ? snowflake.canUse(account.accountId) : true));
-      setAccountId(id => id ?? (snowflake.getDefaultCredential() || ''));
+    const onCredentials = (roles: SnowflakeRole[]) => {
+      setRoles(roles.filter(role => props.canUse ? snowflake.canUse(role.uid) : true));
     };
 
     snowflake.on('credentials', onCredentials);
@@ -88,48 +135,74 @@ export function SnowflakeControl({
     snowflake.setActiveCredential(id);
   };
 
-  const onClick = () => {
+  const onSignIn = () => {
     if (pending || authenticated) { return; }
 
     setError('');
     setPending(true);
-    snowflake.signIn(accountId);
+    if (!roleSelectValue) { return; }
+    snowflake.signIn(roleSelectValue);
   };
 
   const select = (
     <select
       id={ id }
-      value={ accountId }
+      value={ roleSelectValue }
       onInput={ onInput }
+      style={ { flex: 1 } }
+      className={ isCurrentRoleDefault ? 'default-option' : '' }
     >
-      { accounts.map(account => 
-        <option key={ account.accountId } value={ account.accountId }>
-          { account.display_name || prettifyName(account.accountId) }
-        </option>
+      { options.map(account =>
+        <optgroup key={ account.id } label={ account.display_name || prettifyName(account.id) }>
+          { account.roles.length && account.roles.map(role => 
+            <option key={ role.uid } value={ role.uid } >
+              { role.name || 'Default Role' }
+            </option>
+          ) }
+        </optgroup>
       ) }
-    </select>
+    </select> 
   );
 
   if (props.select) { return select; }
 
-  return (!accounts.length && !show) ? null :
+  return addRoleMode ? (
+    <SnowflakeAddRole
+      accountOptions={ options }
+      snowflake={ snowflake }
+      onRoleAdded={ role => {
+        setAddRoleMode(false);
+        const uid = snowflake.pushRole(role);
+        snowflake.setActiveCredential(uid);
+      } }
+      onCanceled={ () => setAddRoleMode(false) }
+    />
+  ) : 
     (
       <div 
-        className={ `resource-limit credential-control ${!accounts.length ? 'disabled': ''}` } 
+        className={ `resource-limit credential-control ${!options.length ? 'disabled': ''}` } 
         id="rstudio_group_snowflake_account"
-        { ...!accounts.length && { inert: 'true' } }
+        { ...!options.length && { inert: 'true' } }
       >
-        <label htmlFor={ id }>Snowflake Account</label> 
+        <label htmlFor={ id }>Snowflake Role</label> 
         <SnowflakeLogo/>
-        { select }
-        <button 
-          className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ !accountId || pending }
-          style={ { pointerEvents: authenticated ? 'none' : undefined } }
-          onClick={ onClick }
-        >
-          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-        </button>
+        <div className="flex center" style={ { gap: '4px' } }>
+          { select }
+          <button 
+            className={ `btn ${(!signInDisabled) ? 'btn-primary' : 'btn-secondary'}` }
+            disabled={ signInDisabled }
+            style={ { pointerEvents: authenticated ? 'none' : undefined } }
+            onClick={ onSignIn }
+          >
+            { signInText }
+          </button>
+          <button
+            className='btn btn-secondary'
+            onClick={ () => setAddRoleMode(true) }
+          >
+            Add Role
+          </button>
+        </div>
         <Show when={ error }>
           <div className="decoration error">
             { error }

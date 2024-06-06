@@ -63,17 +63,14 @@ struct SnowflakeAccount
       }
    }
 
-   core::json::Object toJson(bool authenticated,
-                             const std::string& role = "") const
+   core::json::Object toJson() const
    {
       core::json::Object out;
-      out["accountId"] = accountId;
-      out["authenticated"] = authenticated;
+      out["account_id"] = accountId;
       out["client_id"] = client.id;
       out["issuer"] = client.issuer;
       out["auth_url"] = client.authUrl;
       out["token_url"] = client.tokenUrl;
-      out["role"] = role;
       if (!displayName.empty())
       {
          out["display_name"] = displayName;
@@ -85,6 +82,30 @@ struct SnowflakeAccount
    {
       return accountId == other.accountId;
    }
+};
+
+struct SnowflakeRole {
+
+   std::string accountId;
+   std::string name;
+   bool authenticated;
+
+   SnowflakeRole(const std::string& accountId, const std::string& name, bool authenticated = false)
+      : accountId(accountId),
+        name(name),
+       authenticated(authenticated)
+   {
+   }
+
+   core::json::Object toJson() const
+   {
+      core::json::Object out;
+      out["account_id"] = accountId;
+      out["authenticated"] = authenticated;
+      out["name"] = name;
+      return out;
+   }
+
 };
 
 class ConfigErrors

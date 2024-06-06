@@ -8,14 +8,12 @@ import logoUrl from '../images/aws_logo.svg';
 
 export interface AwsControlProps {
   aws?: AWS
-  show?: boolean
   select?: boolean
   icon?: boolean
 }
 
 export function AwsControl({ 
   aws: propAws,
-  show,
   ...props
 }: AwsControlProps) {
 
@@ -77,23 +75,22 @@ export function AwsControl({
 
   if (props.select) { return select; }
 
-  return (!roles.length && !show) ? null :
-    (
-      <div 
-        className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
-        id="rstudio_group_aws_role"
-        { ...!roles.length && { inert: 'true' } }
-      >
-        <label htmlFor={ id }>AWS Role</label> 
-        <AwsLogo/>
-        { select }
-        <Show when={ error }>
-          <div className="decoration error">
-            { error }
-          </div>
-        </Show>
-      </div>
-    );
+  return (
+    <div 
+      className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
+      id="rstudio_group_aws_role"
+      { ...!roles.length && { inert: 'true' } }
+    >
+      <label htmlFor={ id }>AWS Role</label> 
+      <AwsLogo/>
+      { select }
+      <Show when={ error }>
+        <div className="decoration error">
+          { error }
+        </div>
+      </Show>
+    </div>
+  );
 }
 
 export const AwsLogo = () => (

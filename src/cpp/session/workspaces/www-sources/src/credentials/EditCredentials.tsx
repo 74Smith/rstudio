@@ -24,15 +24,12 @@ export function EditCredentialsDialog({
       <LauncherContext.Provider value={ launcherClient }>
         <div className="launcher-ui">
           <AwsControl
-            show
             aws={ launcherClient.aws }
           />
           <DatabricksControl 
-            show
             databricks={ launcherClient.databricks }
           />
           <SnowflakeControl
-            show
             snowflake={ launcherClient.snowflake }
           />
         </div>

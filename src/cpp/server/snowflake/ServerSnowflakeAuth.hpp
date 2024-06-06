@@ -30,6 +30,15 @@ void handleListAccounts(const std::string& username,
                         core::http::Response* pResponse,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+
+// RPC handler for querying available Snowflake roles, if any, from the
+// homepage.
+void handleListRoles(const std::string& username,
+                        const core::http::Request& request,
+                        core::http::Response* pResponse,
+                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+                        
+
 core::Error initialize();
 bool reloadConfiguration();
 

@@ -23,4 +23,11 @@ then
 fi
 
 printf "Copying new files to $LIB_WWW_WORKSPACES\n\n"
-sudo cp -R ../www-workspaces "$LIB_RSTUDIO"
+CURR_USER=$(whoami)
+CURR_OWNER=$(ls -ld $LIB_RSTUDIO | awk '{print $3}')
+if [[ "$CURR_USER" != "$CURR_OWNER" ]]; 
+then
+   sudo cp -R ../www-workspaces "$LIB_RSTUDIO"
+else
+   cp -R ../www-workspaces "$LIB_RSTUDIO"
+fi
