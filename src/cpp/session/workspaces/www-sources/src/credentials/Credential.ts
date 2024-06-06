@@ -217,7 +217,6 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   }
 
   async cancelSignIn(targetCredential?: string) {
-    console.log(targetCredential);
     if (!targetCredential) { return; }
 
     const pending = this.pendingSignIns.get(targetCredential);
