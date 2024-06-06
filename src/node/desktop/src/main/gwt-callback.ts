@@ -29,7 +29,7 @@ import {
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
-import { existsSync, writeFileSync } from 'fs';
+import { existsSync, writeFile, writeFileSync } from 'fs';
 import { platform, release } from 'os';
 import i18next from 'i18next';
 import { findFontsSync } from 'node-system-fonts';
@@ -47,13 +47,7 @@ import { GwtWindow } from './gwt-window';
 import { MainWindow } from './main-window';
 import { openMinimalWindow } from './minimal-window';
 import { defaultFonts, ElectronDesktopOptions } from './preferences/electron-desktop-options';
-import {
-  parseFilter,
-  findRepoRoot,
-  getAppPath,
-  handleLocaleCookies,
-  resolveAliasedPath,
-} from './utils';
+import { parseFilter, findRepoRoot, getAppPath, handleLocaleCookies, resolveAliasedPath } from './utils';
 import { activateWindow, focusedWebContents } from './window-utils';
 import { getenv } from '../core/environment';
 import { safeError } from '../core/err';
@@ -126,7 +120,6 @@ export class GwtCallback extends EventEmitter {
     }
 
     ipcMain.on('desktop_browse_url', (event, url: string) => {
-
       // shell.openExternal() seems unreliable on Windows
       // https://github.com/electron/electron/issues/31347
       if (process.platform === 'win32' && url.startsWith('file:///')) {
@@ -135,7 +128,6 @@ export class GwtCallback extends EventEmitter {
       } else {
         void shell.openExternal(url);
       }
-
     });
 
     ipcMain.handle(
@@ -534,16 +526,14 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.handle(
       'desktop_copy_page_region_to_clipboard',
-      (_event, x: number, y: number, width: number, height: number) => {
-        const rect: Rectangle = { x, y, width, height };
-        this.mainWindow.window
-          .capturePage(rect)
-          .then((image) => {
-            clipboard.writeImage(image);
-          })
-          .catch((error) => {
-            logger().logError(error);
-          });
+      async (_event, x: number, y: number, width: number, height: number) => {
+        try {
+          const rect: Rectangle = { x, y, width, height };
+          const image = await this.mainWindow.window.capturePage(rect);
+          clipboard.writeImage(image);
+        } catch (e: unknown) {
+          logger().logError(e);
+        }
       },
     );
 
@@ -556,24 +546,20 @@ export class GwtCallback extends EventEmitter {
       }
     });
 
-    ipcMain.on('desktop_export_page_region_to_file', (event, targetPath, format, left, top, width, height) => {
-      const rect: Rectangle = { x: left, y: top, width, height };
-      targetPath = resolveAliasedPath(targetPath);
-      this.mainWindow.window
-        .capturePage(rect)
-        .then((image) => {
-          let buffer: Buffer;
-          if (format == 'jpeg') {
-            buffer = image.toJPEG(100);
-          } else {
-            buffer = image.toPNG();
-          }
+    ipcMain.handle(
+      'desktop_export_page_region_to_file',
+      async (event, targetPath, format, left, top, width, height) => {
+        try {
+          const rect: Rectangle = { x: left, y: top, width, height };
+          targetPath = resolveAliasedPath(targetPath);
+          const image = await this.mainWindow.window.capturePage(rect);
+          const buffer = format == 'jpeg' ? image.toJPEG(100) : image.toPNG();
           writeFileSync(targetPath, buffer);
-        })
-        .catch((error) => {
-          logger().logError(error);
-        });
-    });
+        } catch (e: unknown) {
+          logger().logError(e);
+        }
+      },
+    );
 
     ipcMain.handle('desktop_supports_clipboard_metafile', () => {
       return process.platform === 'win32';
