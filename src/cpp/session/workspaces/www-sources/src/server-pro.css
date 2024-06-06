@@ -466,8 +466,21 @@ input[type="text"], select.form-control {
   border: 1px solid var(--grey68);
 }
 
-select.form-control > option {
-  height: 2em;
+select :is(option, optgroup) {
+  background-color: var(--white);
+  font-size: var(--font-regular);
+}
+
+select optgroup {
+  color: var(--grey50);
+}
+
+select option {
+  color: var(--black);
+}
+
+select option[disabled] {
+  color: var(--grey68);
 }
 
 input.useDialog,

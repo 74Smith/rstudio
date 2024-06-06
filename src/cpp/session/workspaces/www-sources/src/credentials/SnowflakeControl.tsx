@@ -190,6 +190,12 @@ export function SnowflakeControl({
       <SnowflakeLogo/>
       { select }
       <div className="credential-actions">
+        <button
+          className='btn btn-secondary'
+          onClick={ () => setAddRoleMode(true) }
+        >
+          Add Role
+        </button>
         <button 
           className={ `btn ${(!signInDisabled && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
           disabled={ signInDisabled }
@@ -197,12 +203,6 @@ export function SnowflakeControl({
           onClick={ onSignIn }
         >
           { signInText }
-        </button>
-        <button
-          className='btn btn-secondary'
-          onClick={ () => setAddRoleMode(true) }
-        >
-          Add Role
         </button>
         <Show when={ pending }>
           <button 
