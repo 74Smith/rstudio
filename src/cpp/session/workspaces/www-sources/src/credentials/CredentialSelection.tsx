@@ -197,7 +197,7 @@ function SelectButton({
     if (usingProvider) {
       icon = 'bi bi-check-circle-fill';
     } else if (canAuthenticate) {
-      style.color = 'var(--gold)';
+      style.color = 'var(--black)';
       icon = 'bi bi-exclamation-circle';
     }
     return <i style={ style } className={ `credential-state ${icon}` }/>;
