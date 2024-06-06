@@ -41,38 +41,34 @@ export class WorkbenchOAuthClient {
     let timerId = -1;
 
     // deferred promise pattern
-    // let resolver = (error = '') => { error; };
-    // const deferred = new Promise<string | undefined>(resolve => { 
-    //   resolver = resolve; 
-    //   // contingency for if it takes too long
-    //   // this could happen if, for whatever reason, the redirects invalidate
-    //   // our ability to use the window handle as we expect to be able to
-    //   timerId = window.setTimeout(() => { resolver(''); }, 60_000);
-    // });
+    let resolver = (error = '') => { error; };
+    const deferred = new Promise<string | undefined>(resolve => { 
+      resolver = resolve; 
+      // contingency for if it takes too long
+      // this could happen if, for whatever reason, the redirects invalidate
+      // our ability to use the window handle as we expect to be able to
+      timerId = window.setTimeout(() => { resolver(''); }, 60_000);
+    });
 
-    // // use the window handle to listen for incoming messages posted within
-    // // the window itself. This will let us know when the page has loaded,
-    // // because our OAuth completed page includes a `postMessage` call
-    // if (!win) {
-    //   throw Error('Failed to open the OAuth2 authorization page');
-    // }
-    // win?.addEventListener('message', evt => {
-    //   console.log(evt);
-    //   if (!evt.isTrusted) { return; }
-    //   if (evt.data.prefix !== 'oauth2_auth_complete') { return; }
-    //   window.clearTimeout(timerId);
+    // use the window handle to listen for incoming messages posted within
+    // the window itself. This will let us know when the page has loaded,
+    // because our OAuth completed page includes a `postMessage` call
+    win?.addEventListener('message', evt => {
+      if (!evt.isTrusted) { return; }
+      if (evt.data.prefix !== 'oauth2_auth_complete') { return; }
+      window.clearTimeout(timerId);
 
-    //   // remotely resolve the deferred promise
-    //   resolver(evt.data.result === 'succeeded' ? '' : evt.data.message);
-    // });
+      // remotely resolve the deferred promise
+      resolver(evt.data.result === 'succeeded' ? '' : evt.data.message);
+    });
 
     // Wait for the deferred promise to be resolved either by the auth
     // completed page or by the timeout after ten seconds.
     // Any truthy (non-empty) string is treated as an error
-    // const result = await deferred;
-    // if (result) {
-    //   throw Error(result);
-    // }
+    const result = await deferred;
+    if (result) {
+      throw Error(result);
+    }
 
     // Fetch the code that was sent to Workbench's general-purpose OAuth2
     // redirect URL. We could do this on the backend, but it seems more fair

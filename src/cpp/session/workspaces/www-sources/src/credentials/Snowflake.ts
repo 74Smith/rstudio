@@ -161,7 +161,6 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
   public async addRole( accountId: string, roleName: string ) {
     if ( !this.csrfToken || this.csrfToken === '' ) {
-      console.log( 'No CSRF token available' );
       return;
     }
     const uid = this.newUid();
@@ -181,9 +180,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         uid,
         registered: false
       } );
-
-      console.log( this.credentials );
-
+      
       // attempt to sign in to the new role
       await this.signIn( uid );
 
@@ -200,21 +197,22 @@ export class Snowflake extends Credential<SnowflakeRole> {
         throw Error( 'Could not register new Snowflake role' );
       }
 
-      this.fire( 'add-credential', newRole );
+      this.fire('add-credential', newRole);
+      this.fire('credentials', this.credentials);
     } catch ( err ) {
       this.fire( 'error', ( err as Error ).message );
     }
     this.credentials = [];
   }
 
-  getSnowflakeCredUid( accountId?: string, roleName?: string ): string | undefined {
+  getSnowflakeCredUid( accountId?: string, roleName?: string ) {
     if (!this.credentials || this.credentials.length === 0) { return; }
     if ( !accountId ) { return; }
     const role = this.credentials.find( r => r.account_id === accountId && r.name === roleName );
     return role?.uid;
   };
 
-  async signIn(targetUid: string): Promise<string | undefined> {
+  async signIn(targetUid: string) {
     const roleIndex = this.credentials.findIndex(role => role.uid === targetUid);
     if (roleIndex === -1) { return; }
 
@@ -259,7 +257,6 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
     if (!this.credentials[roleIndex].registered) {
       try {
-        console.log(`Attempting to register role ${roleName}`);
         await this.registerRole(this.credentials[roleIndex]);
         this.credentials[roleIndex].registered = true;
       } catch (err) {
@@ -273,6 +270,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
 
     this.fire('credentials', this.credentials);
+    return scope;
   }
 
   private newUid() {

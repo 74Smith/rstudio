@@ -306,7 +306,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         this.databricks.setUseCredential(true, this.spec.databricks_instance);
       }
 
-      if (this.spec.snowflake_account) {
+      if (this.spec.snowflake_account && this.spec.snowflake_role) {
         this.snowflake.setUseCredential(true, this.snowflake.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role));
       }
     }

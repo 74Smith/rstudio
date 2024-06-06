@@ -111,7 +111,11 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
    std::vector<SnowflakeRole> roles;
    if (!rolesResult)
    {
-      LOG_ERROR(rolesResult.error());
+      LOG_ERROR(
+          Error(json::errc::ExecutionError,
+                "Failed to get roles for user " + username + " from database",
+                rolesResult.error(),
+                ERROR_LOCATION));
    }
    else
    {
@@ -121,8 +125,7 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
          bool exists = false;
 
          // For each token, check if we have existing, non-expired credentials
-         // or if
-         // we need to re-authenticate.
+         // or if we need to re-authenticate.
          const boost::posix_time::ptime deadline =
              boost::posix_time::second_clock::universal_time() -
              boost::posix_time::minutes(5);

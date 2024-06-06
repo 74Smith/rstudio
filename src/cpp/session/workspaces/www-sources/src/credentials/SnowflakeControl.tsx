@@ -60,7 +60,7 @@ export function SnowflakeControl({
   }, [ authenticated, error, pending ]);
 
   const options = useMemo(() => {
-    const accounts = [] as SnowflakeAccountOptions[];
+    const accounts: SnowflakeAccountOptions[] = [];
     for (const role of roles) {
       const account = accounts.find(account => account.id === role.account_id);
       if (!account) {
