@@ -1015,5 +1015,29 @@ test('launcher uses default_cluster from workbench if defined', async () => {
 
   clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
   expect(clusterSelect.value).toBe('Kubernetes');
+});
 
+test('launcher will not allow non-existent cluster from config', async () => {
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+
+  // remove Kubernetes from the clusters
+  // the workbenches all use 'Kubernetes' as the default cluster
+  const indexOf = info.clusters.findIndex(cluster => cluster.name === 'Kubernetes');
+  if (indexOf !== -1) { info.clusters.splice(indexOf, 1); }
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  launcherClient.setCluster = jest.fn(launcherClient.setCluster);
+
+  const output = await testModal({
+    remote,
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  expect(launcherClient.setCluster).toHaveBeenCalledWith('Local');
+  expect(launcherClient.setCluster).toHaveBeenCalledWith('Kubernetes');
+  expect(launcherClient.canStartSession()).toBe(true);
+  expect(launcherClient.spec.cluster).toBe('Local');
 });
