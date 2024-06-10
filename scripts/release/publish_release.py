@@ -68,8 +68,8 @@ RSTUDIO_RELEASE_NOTES_PATH = "docs/news/index.qmd"
 RSTUDIO_NEWS_FILE_PATH_TEMPLATE="version/news/NEWS-{short_release}-{flower_name}.md"
 RSTUDIO_NEWS_FILES = [RSTUDIO_RELEASE_NOTES_PATH]
 
-DOCS_VARS_PATH = "docs_variables/vars/server_pro.yml"
-DOCS_PREVIOUS_VERSIONS_PATH = "docs/previous-versions/rstudio.md"
+DOCS_VARS_PATH = "_variables.yml"
+DOCS_PREVIOUS_VERSIONS_PATH = "previous-versions/rstudio.md"
 DOCS_FILES = [DOCS_VARS_PATH, DOCS_PREVIOUS_VERSIONS_PATH]
 
 ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH = "docs/server/upgrade/upgrade.qmd"
@@ -543,8 +543,8 @@ def rstudio_docs_update_vars(
             contents = f.read()
 
         data = yaml.safe_load(contents)
-        data["rsp"]["fileversion"] = file_version(release)
-        data["rsp"]["version"] = release
+        data.setdefault("rsp", {})["fileversion"] = file_version(release)
+        data.setdefault("rsp", {})["version"] = release
 
         contents = yaml.dump(data, indent=2, default_flow_style=False)
         with open(filename, "w") as f:
