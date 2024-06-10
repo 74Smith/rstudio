@@ -54,3 +54,4 @@ build/src/cpp/cpAll
 
 /.luarc.json
 dependencies/common/code-server/
+rstudio-automation-results.xml
