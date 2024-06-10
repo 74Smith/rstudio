@@ -19,6 +19,8 @@
   border: 1px solid rgba(var(--black-s), 0.3);
   background-color: var(--white);
   font-size: var(--font-regular);
+  max-height: calc(100vh - 128px);
+  overflow: auto;
 }
 
 div.rstudio-modal.modal-layer {
@@ -43,7 +45,6 @@ div.modal-dialog {
    width: 94ch;
    min-width: 400px;
    max-width: calc(100vw - 128px);
-   max-height: calc(100vh - 128px);
 }
 
 div.rstudio-modal.modal-layer > .modal-dialog:not(:last-child) {

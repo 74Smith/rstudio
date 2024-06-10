@@ -1,0 +1,30 @@
+.select-wrapper {
+  position: relative;
+  min-height: 2.5em;
+  box-sizing: border-box;
+  font-size: var(--font-regular);
+  cursor: pointer;
+  border-radius: 4px;
+
+  & select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    position: absolute;
+    inset: 0;
+  }
+
+  & .select-wrapper-arrow {
+    position: absolute;
+    right: 0.5em;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    height: 0.5em;
+    width: 0.5em;
+    pointer-events: none;
+    fill: var(--black);
+    stroke: none;
+  }
+
+}

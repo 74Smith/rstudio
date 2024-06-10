@@ -5,10 +5,11 @@ import { SnowflakeAddRole } from './SnowflakeAddRole';
 import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
+import { Select } from '../comps/Select';
+import { isAuthenticated } from './Credential';
 
 import './Credentials.css';
 import logoUrl from '../images/snowflake_logo.svg';
-import { isAuthenticated } from './Credential';
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake
@@ -148,7 +149,7 @@ export function SnowflakeControl({
   };
 
   const select = (
-    <select
+    <Select
       id={ id }
       value={ roleSelectValue }
       onInput={ onInput }
@@ -164,7 +165,7 @@ export function SnowflakeControl({
           ) }
         </optgroup>
       ) }
-    </select> 
+    </Select> 
   );
 
   if (props.select) { return select; }

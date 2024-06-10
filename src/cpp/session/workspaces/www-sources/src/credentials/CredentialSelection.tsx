@@ -253,11 +253,7 @@ function SelectButton({
           </div>
           { stateIcon }
         </div>
-        <div className="flex drop-down-button" >
-          <svg viewBox="0 0 10 5">
-            <path d="M 0 0 L 10 0 L 5 5z" /> 
-          </svg>
-        </div>
+        <div className="drop-down-button"/>
       </button>
     </Show>
   );

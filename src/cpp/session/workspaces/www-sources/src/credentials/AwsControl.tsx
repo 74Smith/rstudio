@@ -2,6 +2,7 @@ import React from 'react';
 import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 import { Show } from '../comps/Show';
+import { Select } from '../comps/Select';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';
@@ -58,7 +59,7 @@ export function AwsControl({
   };
 
   const select = (
-    <select
+    <Select
       id={ id }
       value={ role }
       onInput={ onInput }
@@ -68,7 +69,7 @@ export function AwsControl({
           { role }
         </option>
       ) }
-    </select>
+    </Select>
   );
 
   if (props.select) { return select; }

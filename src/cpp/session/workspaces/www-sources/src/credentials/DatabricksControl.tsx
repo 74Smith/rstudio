@@ -4,6 +4,7 @@ import { Databricks } from './Databricks';
 import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
+import { Select } from '../comps/Select';
 
 import './Credentials.css';
 import logoUrl from '../images/databricks_logo.svg';
@@ -98,7 +99,7 @@ export function DatabricksControl({
   };
 
   const select = (
-    <select
+    <Select
       id={ id }
       value={ instanceUrl }
       onInput={ onInput }
@@ -109,7 +110,7 @@ export function DatabricksControl({
           { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
         </option>
       ) }
-    </select>
+    </Select>
   );
 
   if (props.select) { return select; }
