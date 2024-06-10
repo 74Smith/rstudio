@@ -3,6 +3,7 @@ import { Workbenches } from '../client/Workbenches';
 import { LaunchSpec } from './LauncherModel';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
+import { Select } from 'comps/Select';
 
 export function ClusterList() {
 
@@ -33,7 +34,7 @@ export function ClusterList() {
       <label htmlFor="rstudio_label_cluster">
         Cluster
       </label>
-      <select 
+      <Select 
         id="rstudio_label_cluster"
         value={ cluster }
         onChange={ evt => { launcherClient.setCluster(evt.currentTarget.value); } }
@@ -48,7 +49,7 @@ export function ClusterList() {
             </option>
           ))
         }
-      </select>
+      </Select>
     </Show>
   );
 }

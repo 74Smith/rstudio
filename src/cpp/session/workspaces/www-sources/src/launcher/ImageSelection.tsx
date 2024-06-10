@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
 import { Cluster, LaunchSpec } from './LauncherModel';
 import { Show } from '../comps/Show';
+import { Select } from 'comps/Select';
 
 export interface ImageSelectionProps {
   cluster: Cluster
@@ -118,9 +119,9 @@ export function ImageSelection({
       <Show 
         when={ images.length && !disabled }
         fallback={ 
-          <select disabled id={ id } className="input disabled" defaultValue={ image }>
+          <Select disabled id={ id } className="input disabled" defaultValue={ image }>
             <option value={ image }>{ image }</option>
-          </select>
+          </Select>
         }
       >
         <div className="flex center">
@@ -138,7 +139,7 @@ export function ImageSelection({
               </>
             }
           >
-            <select
+            <Select
               id={ id }
               value={ image }
               onInput={ onInput }
@@ -156,7 +157,7 @@ export function ImageSelection({
                   }
                 </optgroup>
               ) }
-            </select>
+            </Select>
           </Show>
           <Show when={ cluster.allowUnknownImages }>
             <button 

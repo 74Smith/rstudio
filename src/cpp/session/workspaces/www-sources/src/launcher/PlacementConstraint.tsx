@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { idName } from './LauncherClient';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
+import { Select } from 'comps/Select';
 
 export interface PlacementConstraintFieldProps {
   name: string
@@ -52,7 +53,7 @@ export function PlacementConstraintField({
             />
           }
         >
-          <select
+          <Select
             id={ id }
             value={ value }
             onChange={ onChange }
@@ -61,7 +62,7 @@ export function PlacementConstraintField({
             { values.map(value =>
               <option key={ value } value={ value }>{ value }</option>
             ) }
-          </select>
+          </Select>
         </Show>
       </Show>
     </>

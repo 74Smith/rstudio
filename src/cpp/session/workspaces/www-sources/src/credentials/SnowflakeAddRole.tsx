@@ -5,6 +5,7 @@ import { SnowflakeRole, SnowflakeAccountOptions } from 'launcher/LauncherModel';
 import { useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
+import { Select } from 'comps/Select';
 
 import './Credentials.css';
 
@@ -93,7 +94,7 @@ export function SnowflakeAddRole({
     >
       <label htmlFor={ id }>Snowflake Account</label>
       <SnowflakeLogo />
-      <select
+      <Select
         id={ id }
         value={ accountId }
         onInput={ onAccountSelectInput }
@@ -104,7 +105,7 @@ export function SnowflakeAddRole({
             { account.display_name || prettifyName(account.id) }
           </option>
         ) }
-      </select>
+      </Select>
       <input
         title='Role Name (Optional)'
         placeholder="Role Name (Optional)"

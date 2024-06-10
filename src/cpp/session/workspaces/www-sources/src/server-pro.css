@@ -466,23 +466,6 @@ input[type="text"], select.form-control {
   border: 1px solid var(--grey68);
 }
 
-select :is(option, optgroup) {
-  background-color: var(--white);
-  font-size: var(--font-regular);
-}
-
-select optgroup {
-  color: var(--grey50);
-}
-
-select option {
-  color: var(--black);
-}
-
-select option[disabled] {
-  color: var(--grey68);
-}
-
 input.useDialog,
 textarea.useDialog {
   background-image: url(./images/inputDialog.svg);
@@ -588,25 +571,6 @@ a.button {
 }
 a.button:hover {
   text-decoration: none;
-}
-
-select {
-  border: 1px solid #c8c8c8;
-  box-sizing: border-box;
-  font-size: var(--font-regular);
-  background-color: var(--white);
-  color: var(--grey25);
-  cursor: pointer;
-}
-
-select.full {
-  width: 100%;
-}
-
-select:disabled {
-  border: 1px solid var(--grey93);
-  color: var(--grey62);
-  cursor: default;
 }
 
 :focus {
@@ -2888,4 +2852,31 @@ table.contentListing.sortableColumns th.unsortable:hover {
 
 .alert-warning code {
   color: #9f0e56;
+}
+
+select.full {
+  width: 100%;
+}
+
+select:disabled {
+  border: 1px solid var(--grey93);
+  color: var(--grey62);
+  cursor: default;
+}
+
+select :is(option, optgroup) {
+  background-color: var(--white);
+  font-size: var(--font-regular);
+}
+
+select optgroup {
+  color: var(--grey50);
+}
+
+select option {
+  color: var(--black);
+}
+
+select option[disabled] {
+  color: var(--grey68);
 }

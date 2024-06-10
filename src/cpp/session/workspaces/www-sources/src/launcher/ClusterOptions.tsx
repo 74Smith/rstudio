@@ -7,6 +7,7 @@ import { QueueSelection } from './QueueSelection';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
 import { idName } from './LauncherClient';
+import { Select } from 'comps/Select';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -94,7 +95,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
         <Show when={ profileSelectionVisible }>
           <div className="resource-limit full-width">
             <label htmlFor="rstudio_label_resource_profile">Resource Profile</label>
-            <select 
+            <Select 
               id="rstudio_label_resource_profile"
               onInput={ evt => { launcherClient.setProfile(evt.currentTarget.value); } }
               value={ profileName }
@@ -108,7 +109,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
                   { profile.displayName || profile.name }
                 </option>
               )) }
-            </select>
+            </Select>
           </div>
         </Show>
         { 
