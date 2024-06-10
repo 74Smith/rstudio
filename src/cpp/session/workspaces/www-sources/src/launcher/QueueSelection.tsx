@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 export interface QueueSelectionProps {
   queue?: string

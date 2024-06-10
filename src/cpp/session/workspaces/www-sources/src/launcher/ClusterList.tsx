@@ -3,7 +3,7 @@ import { Workbenches } from '../client/Workbenches';
 import { LaunchSpec } from './LauncherModel';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 export function ClusterList() {
 

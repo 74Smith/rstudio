@@ -4,7 +4,7 @@ import { Databricks } from './Databricks';
 import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 import './Credentials.css';
 import logoUrl from '../images/databricks_logo.svg';

@@ -5,7 +5,7 @@ import { SnowflakeRole, SnowflakeAccountOptions } from 'launcher/LauncherModel';
 import { useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 import './Credentials.css';
 

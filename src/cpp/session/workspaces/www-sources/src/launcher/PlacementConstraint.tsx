@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { idName } from './LauncherClient';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 export interface PlacementConstraintFieldProps {
   name: string

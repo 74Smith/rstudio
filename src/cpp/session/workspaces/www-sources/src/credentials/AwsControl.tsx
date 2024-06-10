@@ -2,7 +2,7 @@ import React from 'react';
 import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';

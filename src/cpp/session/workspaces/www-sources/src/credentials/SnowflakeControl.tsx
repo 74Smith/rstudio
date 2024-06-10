@@ -5,7 +5,7 @@ import { SnowflakeAddRole } from './SnowflakeAddRole';
 import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 import { isAuthenticated } from './Credential';
 
 import './Credentials.css';

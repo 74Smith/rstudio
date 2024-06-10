@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
 import { Cluster, LaunchSpec } from './LauncherModel';
 import { Show } from '../comps/Show';
-import { Select } from 'comps/Select';
+import { Select } from '../comps/Select';
 
 export interface ImageSelectionProps {
   cluster: Cluster
