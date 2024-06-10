@@ -138,7 +138,7 @@ There are no additional requirements to upgrade to version {short_release}+. Con
 
 
 # rstudio-pro/docs/server/upgrade/upgrade.qmd
-ADMIN_GUIDE_UPGRADE_PROCEDURES_TEMPLATE = """::: {.callout-note collapse="true" appearance="simple"}
+ADMIN_GUIDE_UPGRADE_PROCEDURES_TEMPLATE = """::: {{.callout-note collapse="true" appearance="simple"}}
 ## {short_release}
 <!--# Add upgrade steps here -->
 :::
@@ -545,6 +545,7 @@ def rstudio_docs_update_vars(
         data = yaml.safe_load(contents)
         data.setdefault("rsp", {})["fileversion"] = file_version(release)
         data.setdefault("rsp", {})["version"] = release
+        data.setdefault("rsp", {})["versionNumber"] = short_version(release)
 
         contents = yaml.dump(data, indent=2, default_flow_style=False)
         with open(filename, "w") as f:
