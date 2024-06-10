@@ -26,7 +26,7 @@ The `scripts/release/release.env` file is in `.gitignore` so you cannot accident
 
 If you want the release script to tag and escrow the release for you, you'll need to give it the open source and pro commits the release binaries were built from. The easiest way to get these is by looking at the build on the dailies page. Open source binaries will list the open source commit, and pro binaries will list the pro commit. They will not be the same commit hash. If you give the script a hash that doesn't match the version you're releasing, it will tell you once you get to the tagging step.
 
-Before running the release script, be sure to update the list of platforms in the `build-deploy` [script](https://github.com/rstudio/rstudio-ext/blob/master/ec2/build-deploy) if any were added or dropped for this release.
+Before running the release script, be sure to update the list of platforms in the `build-deploy` [script](https://github.com/rstudio/rstudio-ext/blob/main/ec2/build-deploy) if any were added or dropped for this release.
 
 This is required before running the release script, as the first step triggers the `stable-builds-deploy` [pipeline](https://build.posit.it/job/IDE/job/stable-build-deploy/), which promotes the listed binaries. If a platform is missing from the `build-deploy` script, it won't be copied over to the release bucket.
 
