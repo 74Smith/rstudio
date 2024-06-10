@@ -808,7 +808,7 @@ def wait_for_pull_requests_to_merge(
         (rstudio_docs_repo, get_docs_branch_name(release), True),
         (rstudio_pro_repo, get_rstudio_pro_admin_guide_branch_name(release), False),
         (rstudio_dash_com_repo, get_rstudio_dash_com_branch_name(release), True),
-        (rstudio_aws_main_repo, get_rstudio_aws_main_branch_name(release), True)
+        (rstudio_aws_main_repo, get_rstudio_aws_main_branch_name(release), True),
         (rstudio_latest_builds_repo, get_rstudio_latest_builds_branch_name(release), True)
     ]
 
