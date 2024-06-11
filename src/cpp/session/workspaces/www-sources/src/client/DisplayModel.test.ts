@@ -161,7 +161,8 @@ const exampleModel: IModel = {
   active_jobs: [],
   completed_jobs: [],
   short_commit: '',
-  workbenches: []
+  workbenches: [],
+  clear_vscode_db_on_logout: true
 };
 
 test('transform models correctly', () => {

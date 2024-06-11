@@ -86,6 +86,11 @@ public:
       return codeServerUserDataDir_;
    }
 
+   bool clearVSCodeDbOnLogout() const
+   {
+      return clearVSCodeDbOnLogout_ == "1";
+   }
+
    core::FilePath sharedStoragePath()
    {
       return core::FilePath(sharedStoragePath_.c_str());
@@ -164,6 +169,7 @@ private:
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
    core::FilePath codeServerUserDataDir_;
+   std::string clearVSCodeDbOnLogout_;
    std::string sharedStoragePath_;
    int sessionLimit_;
    std::string wwwPath_;

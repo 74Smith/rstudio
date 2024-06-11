@@ -1024,7 +1024,11 @@ private:
          workbenches.push_back(json::Value(kWorkbenchJupyterNotebook));
 
       if (options().vscodeEnabled())
+      {
          workbenches.push_back(json::Value(kWorkbenchVSCode));
+         if (!options().clearVSCodeDbOnLogout())
+            modelJson["clear_vscode_db_on_logout"] = false;
+      }
 
       modelJson["workbenches"] = workbenches;
 

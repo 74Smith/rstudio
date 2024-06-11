@@ -138,7 +138,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    user_service/TokenFile.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
+   vscode/VSCodeDb.cpp
    vscode/VSCodeOptions.cpp
+   vscode/VSCodeRpc.cpp
    workbench-api/ExternalAPI.cpp
    workbench-api/VersionEndpoint.cpp
    workbench-api/AuthToken.cpp

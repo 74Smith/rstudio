@@ -246,6 +246,7 @@ export function createModel(): IModel {
     active_jobs: [],
     completed_jobs: [],
     short_commit: '99999999',
-    workbenches: [ RStudio ]
+    workbenches: [ RStudio ],
+    clear_vscode_db_on_logout: true
   };
 }

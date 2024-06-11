@@ -1,0 +1,22 @@
+/* Stores user state for VS Code sessions */
+CREATE TABLE vscode_state(
+   /* Auto incrementing ID for each user for internal FK relationships. */
+   id integer PRIMARY KEY,
+
+   /* The ID of the row in licensed_users which corresponds to the user that owns this session */
+   user_id integer,
+
+   /* The last time this state was updated */
+   last_updated text NOT NULL,
+
+   /* The VS Code IndexedDB name */
+   db_name text NOT NULL,
+
+   /* The contents of the VS Code IndexedDB */
+   db_contents text NOT NULL,
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+/* Update the version to the latest after all alter statements are applied */
+UPDATE schema_version SET current_version = '20240530203457584402486', release_name = 'Cranberry Hibiscus';

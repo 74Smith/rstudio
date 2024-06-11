@@ -56,6 +56,7 @@ export interface FavoriteWorkbenches {
 }
 
 const NEW_SESSIONS = 'new-sessions';
+const CLEAR_VSCODE_DB_ON_LOGOUT = 'clear-vscode-db-on-logout';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
@@ -208,6 +209,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
+  // VS Code browser options set by server
+  private clearVSCodeDbOnLogout = true;
 
   protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
@@ -1382,6 +1385,13 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
         window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
         this.fire('set-new-sessions', this.newSessions);
+
+        // save the clear-vscode-db-on-logout option so it can be accessed by PWB Code Server
+        if (result.clear_vscode_db_on_logout !== undefined && !result.clear_vscode_db_on_logout) {
+           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
+        } else {
+           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, "true");
+        }
 
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list

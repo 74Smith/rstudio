@@ -26,6 +26,8 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionRpc.hpp>
+#include <server/vscode/VSCodeRpc.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
@@ -543,6 +545,8 @@ Error initialize()
                                                                             authFunc,
                                                                             true,
                                                                             true));
+   
+      session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&handleWriteStateRpc, _1, _2));
    }
 
    return Success();

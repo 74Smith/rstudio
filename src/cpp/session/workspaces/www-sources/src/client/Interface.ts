@@ -295,6 +295,7 @@ export interface IModel {
   completed_jobs: IJob[];
   short_commit: string;
   workbenches: string[];
+  clear_vscode_db_on_logout: boolean;
   error?: string;
 }
 

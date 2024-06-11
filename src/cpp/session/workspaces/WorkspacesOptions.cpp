@@ -117,6 +117,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("code-server-user-data-dir",
           value<std::string>(&codeServerUserDataDir)->default_value("~/.vscode-server"),
           "path to code-server user data directory")
+         ("clear-vscode-db-on-logout",
+          value<std::string>(&clearVSCodeDbOnLogout_)->default_value("1"),
+          "whether to clear the user's browser state on logout")
          ("session-use-file-storage",
           value<std::string>(&sessionUseFileStorage_)->default_value("1"),
           "whether to use file system storage for sessions, or database storage")

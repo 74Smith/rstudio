@@ -394,6 +394,26 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
+CREATE TABLE vscode_state(
+   /* Auto incrementing ID for each user for internal FK relationships. */
+   id SERIAL NOT NULL,
+   
+   /* The ID of the row in licensed_users which corresponds to the user that owns this session */
+   user_id integer,
+
+   /* The last time this state was last updated */
+   last_updated text NOT NULL,
+
+   /* The VS Code IndexedDB name */
+   db_name text NOT NULL,
+
+   /* The contents of the VS Code IndexedDB */
+   db_contents text NOT NULL,
+
+   PRIMARY KEY(id),
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
 /* Create notify for when licensed_users table is updated. */
 CREATE OR REPLACE FUNCTION notify_licensed_users_updated() RETURNS TRIGGER
     LANGUAGE plpgsql
@@ -409,4 +429,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240522192244560054586', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240530203457584402486', 'Cranberry Hibiscus');

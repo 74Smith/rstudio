@@ -62,6 +62,8 @@ public:
    bool allowFileDownloads() const { return allowFileDownloads_; }
    bool allowFileUploads() const { return allowFileUploads_; }
 
+   bool clearBrowserState() const { return clearBrowserState_; }
+
    void setUserDataDir(const std::string& userDataDir) { userDataDir_ = userDataDir; }
 
 private:
@@ -83,6 +85,8 @@ private:
 
    bool allowFileDownloads_;
    bool allowFileUploads_;
+
+   bool clearBrowserState_;
 };
 
 } // namespace vscode
