@@ -106,7 +106,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   
   setUseCredential(use: boolean, credential = this.activeCredential) {
 
-    const attemptSignIn = !!this.activeCredential;
+    const attemptSignIn = !!this.activeCredential && use;
     if (!this.activeCredential) {
       // find first available "usable" credential or pick the default
       const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
@@ -125,7 +125,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     this.fire('set-use-credential', this.use);
     this.fire('set-active-credential', this.activeCredential);
 
-    if (attemptSignIn && this.canAuthenticate()) { this.signIn(credential); }
+    if (attemptSignIn && this.exists(credential) && this.canAuthenticate()) { this.signIn(credential); }
   }
 
   /**
@@ -157,6 +157,11 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     if (this.credentialKey) { return credential[this.credentialKey]; }
   }
 
+  exists(targetCredential = this.activeCredential) {
+    const [ , instance ] = this.getCredential(targetCredential); 
+    return !!instance;
+  }
+
   canAuthenticate(targetCredential = this.activeCredential) {
     const [ , instance ] = this.getCredential(targetCredential); 
     if (!instance) { return false; }
@@ -170,6 +175,11 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     if (!instance) { return false; }
 
     return isAuthenticated(instance);
+  }
+
+  pending(targetCredential = this.activeCredential) {
+    if (!targetCredential) { return false; }
+    return this.pendingSignIns.has(targetCredential);
   }
 
   async signIn(targetCredential?: string) {
@@ -191,6 +201,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
 
     (async () => {
       let authenticated = false;
+      let rejected = false;
       let result = '';
       try {
         // Trigger the OAuth-based sign-in flow.
@@ -201,7 +212,8 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
       } catch (err) {
         // clear the auth mark if there is an error
         this.fire('error', (err as Error).message);
-        pending.reject((err as Error).message);
+        pending.reject(err);
+        rejected = true;
       }
 
       // Set the credentials property to it's own value so react notices the change
@@ -210,6 +222,9 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
       this.pendingSignIns.delete(targetCredential);
       this.fire('end-sign-in', instance, authenticated);
       this.fire('credentials', this.credentials);
+
+      if (rejected) { return; }
+
       pending.resolve(result);
     })();
 

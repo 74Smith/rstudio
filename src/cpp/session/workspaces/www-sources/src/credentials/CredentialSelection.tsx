@@ -138,11 +138,12 @@ function SelectButton({
   const [ usingProvider, setUsingProvider ] = useState(provider.use);
   const [ activeCredential, setActiveCredential ] = useState(provider.activeCredential);
   const [ canAuthenticate, setCanAuthenticate ] = useState(provider.canAuthenticate());
-  const [ pending, setPending ] = useState(provider.pendingSignIns.has(activeCredential || ''));
+  const [ credentialExists, setCredentialExists ] = useState(provider.exists());
+  const [ pending, setPending ] = useState(provider.pending(activeCredential || ''));
 
   useEffect(() => {
     const onSignInEvent = () => {
-      setPending(provider.pendingSignIns.has(activeCredential || ''));
+      setPending(provider.pending(activeCredential || ''));
     };
 
     provider.on('start-sign-in', onSignInEvent); 
@@ -150,6 +151,7 @@ function SelectButton({
     
     onSignInEvent();
     setCanAuthenticate(provider.canAuthenticate());
+    setCredentialExists(provider.exists());
     setUsingProvider(provider.canUse(activeCredential) ? provider.use : false);
 
     return () => {
@@ -162,6 +164,7 @@ function SelectButton({
     const onCredentials = (credentials: unknown[]) => {
       setShowProvider(!!credentials.length);
       setCanAuthenticate(provider.canAuthenticate());
+      setCredentialExists(provider.exists());
     };
 
     const onUse = (use: boolean) => {
@@ -199,38 +202,46 @@ function SelectButton({
     } else if (canAuthenticate) {
       style.color = 'var(--black)';
       icon = 'bi bi-exclamation-circle';
+    } else if (!credentialExists) {
+      style.color = 'var(--red)';
+      icon = 'bi bi-exclamation-circle';
     }
+
     return <i style={ style } className={ `credential-state ${icon}` }/>;
-  }, [ usingProvider, canAuthenticate, pending ]);
+  }, [ usingProvider, canAuthenticate, pending, credentialExists ]);
 
   const tooltip = useMemo(() => {
-    if (canAuthenticate) { 
+    if (!credentialExists) {
+      return 'Selected credential is invalid';
+    } else if (pending) {
+      return `Pending sign-in to ${provider.getCredentialName(activeCredential)}`;
+    } else if (canAuthenticate) { 
       return `Not signed in. Click to sign in to ${provider.getCredentialName(activeCredential)}`;
-    }
-    if (usingProvider) {
+    } else if (usingProvider) {
       return `Do not use ${provider.getCredentialName(activeCredential)}`;
-    }
+    }     
+
     return `Use ${provider.getCredentialName(activeCredential)}`;
-  }, [ usingProvider, canAuthenticate, provider, activeCredential ]);
+  }, [ usingProvider, canAuthenticate, pending, activeCredential, credentialExists, provider ]);
 
   const ariaLabel = useMemo(() => {
-    if (pending) { 
+    if (!credentialExists) {
+      return `${rest['aria-label']} - Selected credential is invalid`;
+    } else if (pending) { 
       return `${rest['aria-label']} - Pending sign-in`;
-    }
-    if (canAuthenticate) { 
+    } else if (canAuthenticate) { 
       return `${rest['aria-label']} - Not signed in`;
-    }
-    if (usingProvider) {
+    } else if (usingProvider) {
       return `${rest['aria-label']} - Enabled`;
     }
 
     return `${rest['aria-label']} - Disabled`;
-  }, [ usingProvider, canAuthenticate, pending, rest ]);
+  }, [ usingProvider, canAuthenticate, pending, rest, credentialExists ]);
 
   return (
     <Show when={ showProvider }>
       <button 
-        className={ `${usingProvider ? 'active' : ''} ${canAuthenticate ? 'not-signed-in' : ''}` } 
+        className={ `${usingProvider ? 'active' : ''} ${canAuthenticate || !credentialExists ? 'not-signed-in' : ''}` } 
         { ...rest } 
         onClick={ useCallback(()=> { 
           provider.setUseCredential(!usingProvider);
@@ -247,7 +258,7 @@ function SelectButton({
           { select }
         </div>
         <div className="credential-foreground">
-          <Logo grey={ canAuthenticate }/>
+          <Logo grey={ canAuthenticate || !credentialExists }/>
           <div className="credential-name">
             { provider.getCredentialName(activeCredential) }
           </div>
