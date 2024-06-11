@@ -36,9 +36,7 @@ if [ -z "${FLAVOR}" ]; then
 fi
 
 # install compatible binaries when launcher does not generate a build for the given flavor
-if [[ "${FLAVOR}" == "focal" ]]; then
-   FLAVOR="bionic"
-elif [[ "${FLAVOR}" == "rhel8" ]]; then
+if [[ "${FLAVOR}" == "rhel8" ]]; then
    FLAVOR="centos8"
 fi
 
@@ -51,7 +49,7 @@ fi
 
 # vars
 LAUNCHER_ROOT_URL=https://cdn.rstudio.com/launcher/releases
-LAUNCHER_VERSION=2.16.2-187
+LAUNCHER_VERSION=2.17.0-216
 LAUNCHER_BIN_DIR="launcher"
 LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_ARCH}-${LAUNCHER_VERSION}"
 LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
