@@ -158,7 +158,12 @@ export function DatabricksControl({
 }
 
 export const DatabricksLogo = ({ grey }: { grey?: boolean }) => (
-  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 22 22">
+  <svg 
+    style={ { filter: grey ? 'saturate(0)' : undefined } } 
+    className="vendor-logo" 
+    viewBox="0 0 22 22"
+    aria-hidden="true"
+  >
     <use href={ `${logoUrl}#logo` }/>
   </svg>
 );
