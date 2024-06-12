@@ -27,7 +27,7 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-   constexpr const char * kWriteSessionState = "/vscode/store_session_state";
+   constexpr const char * kWriteSessionState = "/storage/vscode_session_state";
 
    void handleWriteStateRpc(const std::string& username,
                             boost::shared_ptr<core::http::AsyncConnection> pConnection);
