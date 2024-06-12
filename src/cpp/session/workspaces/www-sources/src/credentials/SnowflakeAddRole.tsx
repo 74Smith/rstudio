@@ -18,13 +18,11 @@ export interface SnowflakeAddRoleProps {
 
 export function SnowflakeAddRole({ 
   accountOptions,
-  snowflake: propSnowflake,
+  snowflake,
   onRoleAdded,
   onCanceled 
 }: SnowflakeAddRoleProps) {
   const id = 'rstudio_label_snowflake_account';
-
-  const [ snowflake ] = useState(new Snowflake(propSnowflake.accounts));
 
   const [ accountId, setAccountId ] = useState(accountOptions[0]?.id || '');
   const [ role, setRole ] = useState('');
@@ -61,7 +59,6 @@ export function SnowflakeAddRole({
     const onError = (err: string) => {
       setError(err);
       setPending(false);
-      snowflake.credentials = [];
     };
 
     const onCredentialAdded = (role: SnowflakeRole) => {
@@ -72,6 +69,13 @@ export function SnowflakeAddRole({
     const onEndSignIn = () => {
       setPending(false);
     };
+
+    const [ , pendingAddRole ] = snowflake.getCredential(Array.from(snowflake.pendingAddRoles)[0] || '');
+    if (pendingAddRole) {
+      setRole(pendingAddRole.name);
+      setAccountId(pendingAddRole.account_id);
+      setPending(true);
+    }
 
     snowflake.on('error', onError);
     snowflake.on('add-credential', onCredentialAdded);
@@ -117,9 +121,8 @@ export function SnowflakeAddRole({
         <button
           className='btn btn-secondary'
           onClick={ onCanceled }
-          disabled={ pending }
         >
-          Cancel
+          Back
         </button>
         <button
           className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
@@ -130,7 +133,7 @@ export function SnowflakeAddRole({
         </button>
         <Show when={ pending }>
           <button 
-            title="Cancel sign-in" 
+            title="Cancel add role" 
             style={ {
               color: 'var(--red)',
               borderColor: 'var(--red)',

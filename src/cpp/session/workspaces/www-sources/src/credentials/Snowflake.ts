@@ -141,23 +141,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     return roles;
   }
 
-  public pushRole(role: SnowflakeRole): string {
-    const uid = this.newUid();
-    // either push the role or update the existing role
-    const existingRole = this.credentials.find(r => r.account_id === role.account_id && r.name === role.name);
-    if (existingRole) {
-      this.credentials = this.credentials.map( r => {
-        if (r.account_id === role.account_id && r.name === role.name) {
-          return { ...role, uid };
-        }
-        return r;
-      });
-    } else {
-      this.credentials.push({ ...role, uid });
-    }
-    this.fire('credentials', this.credentials);
-    return uid;
-  }
+  pendingAddRoles = new Set<string>();
 
   public async addRole( accountId: string, roleName: string ) {
     if ( !this.csrfToken || this.csrfToken === '' ) {
@@ -171,7 +155,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         throw Error( 'Could not find Snowflake account' );
       }
 
-      this.credentials.push( {
+      this.credentials = [ ...this.credentials, {
         account_id: accountId,
         name: roleName,
         account_display_name: roleAccount.display_name,
@@ -179,30 +163,50 @@ export class Snowflake extends Credential<SnowflakeRole> {
         oauth_client: null,
         uid,
         registered: false
-      } );
+      } ];
+      this.pendingAddRoles.add(uid);
+      this.setUseCredential(false);
+      this.fire('credentials', this.credentials);
       
       // attempt to sign in to the new role
       await this.signIn( uid );
 
-      const newRole = this.credentials.find( role => role.uid === uid );
-      if ( !newRole ) {
+      const newRole = this.credentials.find(role => role.uid === uid);
+      this.clearPendingAddRoles();
+
+      if (!newRole) {
         throw Error( 'Could not sign in to Snowflake role' );
       }
 
-      if ( !newRole.name ) {
+      if (!newRole.name) {
         throw Error( 'Could not resolve Snowflake role name' );
       }
 
-      if ( !newRole.registered ) {
+      if (!newRole.registered) {
         throw Error( 'Could not register new Snowflake role' );
       }
 
+      // promote temporary role to permanent role
+      newRole.uid = this.newUid();
+      this.credentials = [ ...this.credentials, newRole ];
       this.fire('add-credential', newRole);
       this.fire('credentials', this.credentials);
     } catch ( err ) {
+      this.clearPendingAddRoles();
+      this.fire('credentials', this.credentials);
       this.fire( 'error', ( err as Error ).message );
     }
-    this.credentials = [];
+  }
+
+  clearPendingAddRoles() {
+    for (const uid of this.pendingAddRoles) {
+      const [ index ] = this.getCredential(uid);
+      if (index !== -1) {
+        this.credentials.splice(index, 1);
+        this.credentials = [ ...this.credentials ];
+      }
+    }
+    this.pendingAddRoles = new Set<string>();
   }
 
   getSnowflakeCredUid( accountId?: string, roleName?: string ) {
@@ -246,10 +250,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
     const updatedRole = this.credentials[roleIndex];
     // If we signed in to the default role, we either want to filter out 
     // a duplicate role (if it exists) or add the resolved role the backend.
-    const duplicateRole = this.credentials.find( ( r, idx ) => r.account_id === updatedRole.account_id && r.name === roleName && idx !== roleIndex );
+    const duplicateRole = this.credentials.find((r, idx) => r.account_id === updatedRole.account_id && r.name === roleName && idx !== roleIndex);
 
-    this.credentials = this.credentials.map( ( role, index ) => {
-      if ( index === roleIndex ) {
+    this.credentials = this.credentials.map((role, index) => {
+      if (index === roleIndex) {
         return { ...role, authenticated: true, name: roleName, registered: duplicateRole ? duplicateRole.registered : role.registered };
       }
       return role;
@@ -265,12 +269,21 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
 
     if (duplicateRole) {
-      this.credentials = this.credentials.filter( ( _r, idx ) => idx !== roleIndex );
+      this.credentials = this.credentials.filter((_r, idx) => idx !== roleIndex);
       this.setActiveCredential(duplicateRole.uid);
     }
 
     this.fire('credentials', this.credentials);
     return scope;
+  }
+
+  async cancelSignIn(targetUid?: string) {
+    try {
+      await super.cancelSignIn(targetUid);
+    } finally {
+      this.clearPendingAddRoles();
+      this.fire('credentials', this.credentials);
+    }
   }
 
   private newUid() {
@@ -305,7 +318,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
 
     let result;
-    try {      result = await response.json();
+    try {      
+      result = await response.json();
     } catch (err) {
       throw Error('There was an error parsing the response from the server');
     }

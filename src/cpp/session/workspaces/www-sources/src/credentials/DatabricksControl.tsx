@@ -29,7 +29,7 @@ export function DatabricksControl({
   );
   const [ instanceUrl, setInstanceUrl ] = useState(databricks.activeCredential ?? (databricks.getDefaultCredential() || ''));
 
-  const [ pending, setPending ] = useState(databricks.pendingSignIns.has(instanceUrl));
+  const [ pending, setPending ] = useState(databricks.pending(instanceUrl));
   const [ error, setError ] = useState('');
 
   const authenticated = useMemo(() => {
@@ -39,12 +39,12 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
-    setPending(databricks.pendingSignIns.has(instanceUrl));
+    setPending(databricks.pending(instanceUrl));
   }, [ instanceUrl, databricks ]);
 
   useEffect(() => {
     const onEndSignIn = () => {
-      setPending(databricks.pendingSignIns.has(instanceUrl));
+      setPending(databricks.pending(instanceUrl));
     };
 
     const onSetActive = (id?: string) => {

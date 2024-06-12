@@ -29,9 +29,9 @@ export function SnowflakeControl({
   );
   const [ roleSelectValue, setRoleSelectValue ] = useState<string|undefined>(snowflake.activeCredential || snowflake.getDefaultCredential());
 
-  const [ pending, setPending ] = useState(roleSelectValue ? snowflake.pendingSignIns.has(roleSelectValue) : false);
+  const [ pending, setPending ] = useState(roleSelectValue ? snowflake.pending(roleSelectValue) : false);
   const [ error, setError ] = useState('');
-  const [ addRoleMode, setAddRoleMode ] = useState(false);
+  const [ addRoleMode, setAddRoleMode ] = useState(snowflake.pendingAddRoles.size > 0);
 
   const authenticated = useMemo(() => {
     const role = roles.find(role => role.uid === roleSelectValue);
@@ -88,13 +88,13 @@ export function SnowflakeControl({
 
   useEffect(() => {
     if (!roleSelectValue) { return; }
-    setPending(snowflake.pendingSignIns.has(roleSelectValue));
+    setPending(snowflake.pending(roleSelectValue));
   }, [ roleSelectValue, snowflake ]);
 
   useEffect(() => {
     const onEndSignIn = () => {
       if (!roleSelectValue) { return; }
-      setPending(snowflake.pendingSignIns.has(roleSelectValue));
+      setPending(snowflake.pending(roleSelectValue));
     };
 
     const onSetActive = (id?: string) => {
@@ -159,7 +159,11 @@ export function SnowflakeControl({
       { options.map(account =>
         <optgroup key={ account.id } label={ account.display_name || prettifyName(account.id) }>
           { account.roles.length && account.roles.map(role => 
-            <option key={ role.uid } value={ role.uid } >
+            <option 
+              key={ role.uid } 
+              value={ role.uid } 
+              disabled={ snowflake.pendingAddRoles.has(role.uid) }
+            >
               { role.name || 'Default Role' }
             </option>
           ) }
@@ -175,11 +179,14 @@ export function SnowflakeControl({
       accountOptions={ options }
       snowflake={ snowflake }
       onRoleAdded={ role => {
+        setError('');
         setAddRoleMode(false);
-        const uid = snowflake.pushRole(role);
-        snowflake.setActiveCredential(uid);
+        snowflake.setActiveCredential(role.uid);
       } }
-      onCanceled={ () => setAddRoleMode(false) }
+      onCanceled={ () => { 
+        setError('');
+        setAddRoleMode(false);
+      } }
     />
   ) : (
     <div 
@@ -193,7 +200,10 @@ export function SnowflakeControl({
       <div className="credential-actions">
         <button
           className='btn btn-secondary'
-          onClick={ () => setAddRoleMode(true) }
+          onClick={ () => { 
+            setError('');
+            setAddRoleMode(true); 
+          } }
         >
           Add Role
         </button>
