@@ -404,6 +404,23 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
          t.join();
       }
    }
+
+   test_that("Trailing slashes are stripped from workspace URLs")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.azuredatabricks.net/
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      const auto& instances = config.getInstances();
+      expect_true(instances.size() == 1);
+      auto it = instances.begin();
+      expect_true(it->url == "https://adb-1234567890.12.azuredatabricks.net");
+   }
 }
 
 } // namespace databricks

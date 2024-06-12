@@ -159,6 +159,13 @@ ConfigErrors DatabricksConfig::parseConfig()
       if (error)
          errors.addError(error);
 
+      // Strip trailing slashes from the Workspace URL so we can unconditionally
+      // append various endpoints to it later.
+      if (boost::algorithm::ends_with(url, "/"))
+      {
+         url.pop_back();
+      }
+
       auto instance =
           DatabricksInstance(name, url, clientId, clientSecret, displayName);
       error = addInstance(instance);
