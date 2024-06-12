@@ -81,10 +81,11 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     if (item) { return item; }
     let cred = this.defaultCredential;
     if (typeof cred === 'undefined') {
+      const credType = typeof this.credentials[0];
       if (this.credentialKey) {
         cred = this.credentials.at(0)?.[this.credentialKey] ? String(this.credentials[0][this.credentialKey]) : undefined;
       } else {
-        cred = typeof this.credentials[0] !== 'undefined' ? String(this.credentials[0]) : undefined;
+        cred = credType !== 'undefined' && credType !== 'object' ? String(this.credentials[0]) : undefined;
       }
     }
     return cred;
@@ -97,7 +98,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
 
   setActiveCredential(credential?: string) {
     this.activeCredential = credential;
-    if (!credential) {
+    if (!this.canUse(credential)) {
       this.use = false;
       this.fire('set-use-credential', false);
     }
@@ -106,7 +107,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   
   setUseCredential(use: boolean, credential = this.activeCredential) {
 
-    if (!this.activeCredential) {
+    if (!credential && use) {
       // find first available "usable" credential or pick the default
       const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
                           this.credentials.find(cred => canAuthenticate(cred));
