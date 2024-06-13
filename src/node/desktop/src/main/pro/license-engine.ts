@@ -39,7 +39,7 @@ import { findLicenseManagerPath } from './utils-pro';
 import { executeJavaScript, getNumericEnvVar } from '../utils';
 
 // See src/cpp/desktop/pro/DesktopLocalLicensePro.cpp - localRefreshIntervalMS
-const LICENSE_INTERVAL_SECONDS = 30;
+const LICENSE_INTERVAL_SECONDS = 3600; // recheck license every hour
 const LICENSE_RETRY_SECONDS = 50;
 
 /**
