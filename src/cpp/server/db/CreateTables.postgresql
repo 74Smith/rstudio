@@ -330,21 +330,29 @@ CREATE TABLE oauth2_clients(
 /* Stores user roles for external applications */
 CREATE TABLE external_app_roles (
   /* Auto-incrementing id */
-  id INTEGER PRIMARY KEY,
+  id SERIAL NOT NULL,
+  
   /* Foreign key relating to id column of licensed_users */
   user_id INTEGER NOT NULL,
+
   /* The name of the app the role is associated with, e.g. snowflake */
   app_name TEXT NOT NULL,
+
   /* The name of the role, e.g. ADMIN */
   role_name TEXT NOT NULL,
+
   /* The unique identifier for the app instance the role is associated with */
   instance_identifier TEXT NOT NULL,
+
   /* Whether the role is set as the default role */
   is_default BOOLEAN NOT NULL DEFAULT '0',
+
   /* Enforce uniqueness for each user, app, role, and instance id combination */
   UNIQUE (user_id, app_name, role_name, instance_identifier),
+
   /* We don't currently delete users from the database, but once we support deleting users, we'll want to delete their associated roles */
-  FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+  FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+  PRIMARY KEY (id)
 );
 
 /* Stores information about the load balancing cluster */
@@ -429,4 +437,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240530203457584402486', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240612201031515197356', 'Cranberry Hibiscus');

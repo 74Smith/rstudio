@@ -139,21 +139,59 @@ Error AppRolesStore::addRole(const std::string& username,
 
    int userId = idResult.value();
 
-   auto insertQuery =
+   // Check if the role already exists
+   int count;
+   auto selectQuery =
        dbConn
-           ->query("INSERT INTO external_app_roles (user_id, app_name, role_name, "
-                   "instance_identifier, is_default) VALUES (:uid, :an, :rn, :acn, :def)"
-                   "ON CONFLICT (user_id, app_name, role_name, instance_identifier) DO UPDATE "
-                   "SET is_default = :def")
+           ->query("SELECT COUNT(*) FROM external_app_roles WHERE user_id = "
+                   ":uid AND app_name = :an AND role_name = :rn AND "
+                   "instance_identifier = :id")
            .withInput(userId)
            .withInput(role.appName)
            .withInput(role.name)
            .withInput(role.instanceId)
-           .withInput(role.isDefault ? 1 : 0);
+           .withOutput(count);
 
-   Error error = dbConn->execute(insertQuery);
+   Error error = dbConn->execute(selectQuery);
    if (error)
       return error;
+
+   if (count > 0)
+   {
+      auto updateQuery =
+          dbConn
+              ->query(
+                  "UPDATE external_app_roles SET is_default = :df WHERE "
+                  "user_id = :uid AND app_name = :an AND role_name = :rn AND "
+                  "instance_identifier = :id")
+              .withInput(role.isDefault ? 1 : 0)
+              .withInput(userId)
+              .withInput(role.appName)
+              .withInput(role.name)
+              .withInput(role.instanceId);
+
+      error = dbConn->execute(updateQuery);
+      if (error)
+         return error;
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Adding role " + role.name + " for user " + username);
+      auto insertQuery = dbConn
+                             ->query("INSERT INTO external_app_roles (user_id, "
+                                     "app_name, role_name, "
+                                     "instance_identifier, is_default) VALUES "
+                                     "(:uid, :an, :rn, :acn, :df)")
+                             .withInput(userId)
+                             .withInput(role.appName)
+                             .withInput(role.name)
+                             .withInput(role.instanceId)
+                             .withInput(role.isDefault ? 1 : 0);
+
+      Error error = dbConn->execute(insertQuery);
+      if (error)
+         return error;
+   }
 
    return Success();
 }
