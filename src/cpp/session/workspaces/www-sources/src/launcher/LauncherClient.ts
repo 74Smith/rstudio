@@ -314,7 +314,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
     } else if (this.spec.cluster) {
-      this.setCluster(this.spec.cluster);
+      // force an update by clearing the cluster and setting it again
+      const clusterName = this.spec.cluster;
+      this.spec.cluster = '';
+      this.setCluster(clusterName);
     }
 
     this.fire('spec-updated', this.spec);
@@ -323,6 +326,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setCluster(clusterName: string) {
+    if (this.spec.cluster === clusterName) { return; }
+
     const cluster = this.getCluster(clusterName);
     if (!cluster) { return; }
 
@@ -383,6 +388,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setWorkbench(workbench: typeof Workbenches[number]) {
+    if (this.workbench === workbench) { return; }
+
     this.workbench = workbench;
 
     const updates: Partial<LaunchSpec> = {};
