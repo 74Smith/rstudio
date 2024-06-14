@@ -1,0 +1,2 @@
+/* Update the version to the latest after all alter statements are applied */
+UPDATE schema_version SET current_version = '20240612201031515197356', release_name = 'Cranberry Hibiscus';
