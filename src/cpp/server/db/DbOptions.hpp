@@ -29,6 +29,18 @@ namespace core {
 namespace rstudio {
 namespace db {
 
+struct ApiTokenArgs {
+   std::string type;
+   std::string name;
+   int duration;
+   std::string token;
+   std::string tokenEnv;
+   std::string tokenHash;
+   std::string tokenHashEnv;
+   int readOnly;   // 0 by default or > 0 if --read-only is provided
+   std::string permission; // the strings: 'READ' or 'WRITE'
+};
+
 // singleton
 class Options;
 Options& options();
@@ -42,6 +54,10 @@ private:
    
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
+
+   core::ProgramStatus readGenerateApiTokenArgs(int argc, char * const argv[]);
+
+   core::ProgramStatus readRevokeApiTokenArgs(int argc, char * const argv[]);
 
    std::string command() const
    {
@@ -73,6 +89,11 @@ public:
       return force_;
    }
 
+   ApiTokenArgs& apiTokenArgs()
+   {
+      return apiTokenArgs_;
+   }
+
 private:
    std::string command_;
    std::string user_;
@@ -82,6 +103,9 @@ private:
 
    bool isAdmin_;
    bool force_;
+
+   // For generate-api-token
+   ApiTokenArgs apiTokenArgs_;
 };
 
 } // namespace db

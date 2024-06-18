@@ -27,16 +27,13 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <server/auth/api/TokenService.hpp>
+
 using namespace rstudio;
 using namespace rstudio::core;
+using namespace rstudio::server::auth::api;
 
 FilePath s_executablePath;
-static constexpr const char* kUserServiceGenerateTokenEndpoint =
-    "/user_service/generate_token";
-static constexpr const char* kUserServiceListTokensEndpoint =
-    "/user_service/list_tokens";
-static constexpr const char* kUserServiceRevokeTokenEndpoint =
-    "/user_service/revoke_token";
 
 void printUsage()
 {
@@ -140,7 +137,7 @@ int generateTokenCommand(std::vector<std::string>& opts, bool help)
    json::JsonRpcResponse response;
    Error error =
        server_core::runRpcSend(FilePath("/usr/lib/rstudio-server/bin/"),
-                               kUserServiceGenerateTokenEndpoint,
+                               kAuthApiGenerateTokenEndpoint,
                                &response,
                                params);
 
@@ -203,9 +200,14 @@ int listTokensCommand(std::vector<std::string> opts, bool help)
       return EXIT_SUCCESS;
    }
 
+   json::Array params = json::Array();
+   json::Object requestObject;
+   requestObject["type"] = "user-service";
+   params.push_back(requestObject);
+
    json::JsonRpcResponse response;
    Error error = server_core::runRpcSend(
-       s_executablePath, kUserServiceListTokensEndpoint, &response);
+       s_executablePath, kAuthApiListTokensEndpoint, &response, params);
    if (error)
    {
       LOG_ERROR(error);
@@ -341,7 +343,7 @@ int revokeTokenCommand(std::vector<std::string> opts, bool help)
 
    json::JsonRpcResponse response;
    Error error = server_core::runRpcSend(
-       s_executablePath, kUserServiceRevokeTokenEndpoint, &response, params);
+       s_executablePath, kAuthApiRevokeTokenEndpoint, &response, params);
    if (error)
    {
       LOG_ERROR(error);

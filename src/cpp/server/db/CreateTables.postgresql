@@ -283,6 +283,11 @@ CREATE TABLE user_service_tokens(
    /* The permission of the token */
    permission integer NOT NULL DEFAULT 0,
 
+   /* Type of api token - 0 = user_service token */
+   api_token_type integer NOT NULL DEFAULT 0,
+
+   /* Optional username for management or owner for api tokens */
+   username TEXT,
 
    PRIMARY KEY (key)
 );
@@ -437,4 +442,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240612201031515197356', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240613225529675903762', 'Cranberry Hibiscus');

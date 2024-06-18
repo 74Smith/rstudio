@@ -101,6 +101,18 @@ userService() {
   ${CMAKE_INSTALL_PREFIX}/bin/workbench-user-service-helper "$@"
 }
 
+generateApiToken() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db generate-api-token "$@"
+}
+
+listApiTokens() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-api-tokens "$@"
+}
+
+revokeApiToken() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db revoke-api-token "$@"
+}
+
 stopNode() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db stop-node
 }
@@ -473,6 +485,18 @@ case "$1" in
     user-service)
         userService "$${EMPTY}{@:2}"
         ;;
+
+    generate-api-token)
+        generateApiToken "$${EMPTY}{@:2}"
+        ;;
+
+    list-api-tokens)
+        listApiTokens "$${EMPTY}{@:2}"
+        ;;
+
+    revoke-api-token)
+        revokeApiToken "$${EMPTY}{@:2}"
+        ;;
     
     list-nodes)
        listNodes
@@ -534,7 +558,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|node-status|delete-node|reset-cluster|user-service}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|node-status|delete-node|reset-cluster|user-service|generate-api-token|list-api-tokens|revoke-api-token}"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

@@ -266,6 +266,12 @@ CREATE TABLE user_service_tokens(
    /* The permission of the token */
    permission integer NOT NULL DEFAULT 0,
 
+   /* Type of api token - 0 = user_service token */
+   api_token_type integer NOT NULL DEFAULT 0,
+
+   /* Optional username for management or owner for api tokens */
+   username TEXT,
+
    PRIMARY KEY (key)
 );
 
@@ -356,4 +362,4 @@ CREATE TABLE vscode_state(
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240612201031515197356', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240613225529675903762', 'Cranberry Hibiscus');

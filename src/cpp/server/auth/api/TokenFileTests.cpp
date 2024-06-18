@@ -13,7 +13,6 @@
  *
  */
 
-#include "TokenFile.hpp"
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
@@ -22,15 +21,17 @@
 
 #include <tests/TestThat.hpp>
 
-#include "IAuthTokenStore.hpp"
-#include "AuthTokenStore.hpp"
+#include <server/auth/api/TokenFile.hpp>
+#include <server/auth/api/IAuthTokenStore.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
 
 using namespace rstudio::core;
 using namespace boost::posix_time;
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 namespace {
 
@@ -52,7 +53,13 @@ namespace {
 
       TokenMap tokenMap_;
 
-      virtual bool validateRequest(const core::http::Request& request) override
+      virtual bool validateRequest(const core::http::Request& request,
+                                   const ApiTokenType apiTokeType = ApiTokenType::USER_SERVICE) override
+      {
+         return false;
+      }
+
+      virtual bool validateStoredToken(const std::string& plainTextToken, Token* pToken) override
       {
          return false;
       }
@@ -63,9 +70,17 @@ namespace {
                                  const std::string& plainTextToken = std::string(),
                                  bool shouldHash = true,
                                  bool isEphemeral = false,
-                                 const std::string& filePath = std::string()) override
+                                 const std::string& filePath = std::string(),
+                                 const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE,
+                                 const std::string& username = std::string(),
+                                 const std::string& tokenHash = std::string()) override
       {
-         if (findToken(plainTextToken))
+         if (findTokenByKey(plainTextToken))
+            return Unexpected(systemError(boost::system::errc::file_exists,
+                                          "Token already exists",
+                                          ERROR_LOCATION));
+
+         if (findTokenByHash(plainTextToken))
             return Unexpected(systemError(boost::system::errc::file_exists,
                                           "Token already exists",
                                           ERROR_LOCATION));
@@ -107,7 +122,13 @@ namespace {
       }
 
     private:
-      bool findToken(const std::string& plainTextToken)
+      bool findTokenByKey(const std::string& plainTextToken)
+      {
+         return tokenMap_.find(plainTextToken) != tokenMap_.end();
+      }
+
+      // TODO: would be nice to use two maps and tease apart the usages in the tests
+      bool findTokenByHash(const std::string& plainTextToken)
       {
          return tokenMap_.find(plainTextToken) != tokenMap_.end();
       }
@@ -357,7 +378,8 @@ test_context("Token File Reader Tests")
    }
 }
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio
 

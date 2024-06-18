@@ -26,53 +26,14 @@
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
 
+#include <server/auth/api/AuthToken.hpp>
+
+using namespace rstudio::server::auth::api;
+
 namespace rstudio {
 namespace server {
-namespace user_service {
-
-/**
- * @brief The permission of a token
- * A token with a READ permission will be able to
- * make http requests with the following methods:
- * GET, HEAD, OPTIONS
- * 
- * A token with a WRITE permission has the same permissions
- * as a token with a READ permission, but can also make
- * http requests with the following methods:
- * POST, PUT, PATCH
- * 
-*/
-enum class Permission
-{
-   READ,
-   WRITE
-};
-
-/**
- * @brief The access level of a token
- * A token with a USER access level will be able to
- * access all user information except for the user's
- * shadow password.
- * 
- * A token with an ADMIN access level will be able to
- * access all user information including the user's
- * shadow password.
-*/
-enum class AccessLevel
-{
-   USER,
-   ADMIN
-};
-
-/**
- * @brief A struct representing the scope of a token
- * 
-*/
-struct Scope
-{
-   Permission permission;
-   AccessLevel accessLevel;
-};
+namespace auth {
+namespace api {
 
 /**
  * @brief The columns of the token table
@@ -89,26 +50,10 @@ enum TokenColumn
    LAST_USED,
    ACCESS_LEVEL,
    PERMISSION,
+   API_TOKEN_TYPE,
+   USERNAME
 };
 
-/**
- * @brief A struct representing a token
- * 
- * This struct represents a token in the token store.
-*/
-struct Token
-{
-   std::string key;
-   std::string identity;
-   std::string name;
-   std::string filePath;
-   boost::posix_time::ptime expiry;
-   boost::posix_time::ptime lastUsed;
-   boost::posix_time::ptime created;
-   Scope scope;
-   bool isHashed;
-   bool isEphemeral;
-};
 
 /* In memory cache a map of Tokens keyed on the hashed key of the token */
 typedef std::unordered_map<std::string, Token> TokenMap;
@@ -122,15 +67,16 @@ class IAuthTokenStore
     * @brief Validates a request
     *
     * @param request The request to validate
+    * @param apiTokenType The type of token, defaulting to the user service that uses this method with the default.
     * @return bool True if the request is valid, false otherwise
     *
     * Validates a request by checking the Authorization header for a valid token
     * and comparing the scope of the token to the scope of the request and the
     * expiry of the token. If the token is valid, the last used time of the
     * token is updated.
-    *
     */
-   virtual bool validateRequest(const core::http::Request& request) = 0;
+   virtual bool validateRequest(const core::http::Request& request,
+                                const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE) = 0;
 
    /**
     * @brief Adds a valid token to the token store
@@ -143,7 +89,9 @@ class IAuthTokenStore
     * @param shouldHash Whether to hash the token before adding it to the token
     * store. If false, the token will be added as an unhashed token (only valid for ephemeral tokens).
     * @param isEphemeral Whether the token is ephemeral or not.
-    * @param filePath The path to the file where the token is stored, if any.
+    * @param filePath The path to the file where the token is stored, if any that's not stored in the db.
+    * @param apiTokenType Describes what the token is for - user service, user api key, admin api key etc.
+    * @param username Optional owner of the token, used for enforcing access permissions for api keys
     * 
     * @return core::Result<std::string> A Result object containing the token string or a core::Error.
     * If the token already exists, the existing token will be returned in an error property named "token".
@@ -151,7 +99,6 @@ class IAuthTokenStore
     * Ephemeral tokens are not persisted to the database. They are only stored
     * in memory and are removed when the server is restarted. Non-ephermeral
     * tokens are not allowed to be added as unhashed tokens.
-    *
     */
    virtual core::Result<std::string> addValidToken(const std::string& name,
                                                    Scope scope,
@@ -159,7 +106,10 @@ class IAuthTokenStore
                                                    const std::string& plainTextToken = std::string(),
                                                    bool shouldHash = true,
                                                    bool isEphemeral = false,
-                                                   const std::string& filePath = std::string()) = 0;
+                                                   const std::string& filePath = std::string(),
+                                                   const ApiTokenType apiTokenType  = ApiTokenType::USER_SERVICE,
+                                                   const std::string& username = std::string(),
+                                                   const std::string& tokenHash = std::string()) = 0;
 
    /**
     * @brief Revokes a token
@@ -185,12 +135,21 @@ class IAuthTokenStore
     * @brief Gets all tokens
     *
     * @return const TokenMap& A map of all tokens
-    *
     */
    virtual const TokenMap& getTokens() = 0;
+
+   /**
+    * @brief Validates the token string to see if it's a valid token in the database. Use this variant for
+    * more control over token validation than permission/accessLevel as implemented in validateRequest. 
+    * Be sure to check the apiTokenType in the returned token to be sure it matches the use case.
+    *
+    * @return bool True if the token value. The pToken param is only populated if true is returned;
+    */
+   virtual bool validateStoredToken(const std::string& plainTextToken, Token* pToken) = 0;
 };
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio
 
