@@ -143,10 +143,15 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
   pendingAddRoles = new Set<string>();
 
-  public async addRole( accountId: string, roleName: string ) {
+  public async addRole(accountId: string, roleName: string) {
     if ( !this.csrfToken || this.csrfToken === '' ) {
       return;
     }
+
+    // a user could potentially try to add a role that they already have
+    const existingUid = this.getSnowflakeCredUid(accountId, roleName);
+    if (typeof existingUid === 'string') { return; }
+
     const uid = this.newUid();
 
     try {
@@ -217,11 +222,12 @@ export class Snowflake extends Credential<SnowflakeRole> {
   };
 
   async signIn(targetUid: string) {
-    const roleIndex = this.credentials.findIndex(role => role.uid === targetUid);
-    if (roleIndex === -1) { return; }
+    const [ roleIndex, role ] = this.getCredential(targetUid);
+    if (!role) { return; }
+    if (!this.canAuthenticate(role.uid)) { return; }
 
     const serverUrl = window.location.href.split('/s/')[0];
-    const role = this.credentials[roleIndex];
+
     const scopes = [ 'refresh_token' ];
     if (role.name !== '') {
       scopes.push(`session:role:${role.name}`);
@@ -237,7 +243,13 @@ export class Snowflake extends Credential<SnowflakeRole> {
       serverUrl,
       this.csrfToken);
 
-    const scope = await super.signIn(targetUid);
+    let scope: string | undefined;
+    try {
+      scope = await super.signIn(targetUid);
+    } catch (err) {
+      this.fire('error', (err as Error).message);
+      return;
+    }
     if (typeof scope === 'undefined') { return; }
 
     let roleName = '';

@@ -261,8 +261,32 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.project = project;
     }
 
+    await this.aws.init();
+    await this.databricks.init();
+    await this.snowflake.init();
+
+    if (![ JupyterLab, JupyterNotebook ].includes(workbench || '')) {
+      if (this.spec.aws_role) {
+        this.aws.setActiveCredential(this.spec.aws_role);
+      }
+
+      if (this.spec.databricks_instance) {
+        this.databricks.setActiveCredential(this.spec.databricks_instance);
+      }
+
+      const snowflakeRoleUid = this.snowflake.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role);
+      if (snowflakeRoleUid) {
+        this.snowflake.setActiveCredential(snowflakeRoleUid);
+      }
+    }
+
     if (!this.info) {
       this.info = await this.getInfo();
+
+      this.aws.setUseCredential(true);
+      this.databricks.setUseCredential(true);
+      this.snowflake.setUseCredential(true);
+
       if (!this.info) { return; }
     }
 
@@ -291,24 +315,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.setCluster(this.info.clusters[0].name);
     } else if (this.spec.cluster) {
       this.setCluster(this.spec.cluster);
-    }
-
-    await this.aws.init();
-    await this.databricks.init();
-    await this.snowflake.init();
-
-    if (![ JupyterLab, JupyterNotebook ].includes(workbench || '')) {
-      if (this.spec.aws_role) {
-        this.aws.setUseCredential(true, this.spec.aws_role);
-      }
-
-      if (this.spec.databricks_instance) {
-        this.databricks.setUseCredential(true, this.spec.databricks_instance);
-      }
-
-      if (this.spec.snowflake_account && this.spec.snowflake_role) {
-        this.snowflake.setUseCredential(true, this.snowflake.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role));
-      }
     }
 
     this.fire('spec-updated', this.spec);

@@ -104,9 +104,8 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     this.fire('set-active-credential', credential);
   }
   
-  setUseCredential(use: boolean, credential = this.activeCredential) {
+  async setUseCredential(use: boolean, credential = this.activeCredential) {
 
-    const attemptSignIn = !!this.activeCredential && use;
     if (!this.activeCredential) {
       // find first available "usable" credential or pick the default
       const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
@@ -124,8 +123,6 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
 
     this.fire('set-use-credential', this.use);
     this.fire('set-active-credential', this.activeCredential);
-
-    if (attemptSignIn && this.exists(credential) && this.canAuthenticate()) { this.signIn(credential); }
   }
 
   /**
