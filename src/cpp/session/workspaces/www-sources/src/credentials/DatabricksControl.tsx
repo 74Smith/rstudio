@@ -5,6 +5,7 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/databricks_logo.svg';
@@ -149,9 +150,7 @@ export function DatabricksControl({
         </Show>
       </div>
       <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        <Errors error={ error }/>
       </Show>
     </div>
   );

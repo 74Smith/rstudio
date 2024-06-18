@@ -136,7 +136,12 @@ export class WorkbenchOAuthClient {
     if (!result.error) {
       return result.scope ?? '';
     }
-    throw Error(`Error ${result.error?.code}: ${result.error?.message}`);
+    let description = result.error.properties?.description;
+    const oauthErrorCode = (result.error.properties?.oauth2_error_code as string) || '';
+    if (oauthErrorCode.startsWith('invalid_client')) {
+      description += '. Client ID or Secret may be incorrect for this credential.';
+    }
+    throw Error(`Error ${result.error?.code}: ${result.error?.message}${description ? `\n${description}` : ''}`);
   }
 }
 
@@ -170,7 +175,7 @@ const generateOAuthParamsWithPKCE = async () => {
 
 const base64UrlEncode = (buf: Uint8Array) => {
   // return btoa(String.fromCharCode.apply(null, buf))
-  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+  return window.btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 

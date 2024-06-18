@@ -3,6 +3,7 @@ import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';
@@ -84,9 +85,7 @@ export function AwsControl({
       <AwsLogo/>
       { select }
       <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        <Errors error={ error }/>
       </Show>
     </div>
   );

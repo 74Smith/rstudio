@@ -7,6 +7,7 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
 import { isAuthenticated } from './Credential';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/snowflake_logo.svg';
@@ -230,9 +231,7 @@ export function SnowflakeControl({
         </Show>
       </div>
       <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        <Errors error={ error }/>
       </Show>
     </div>
   );
