@@ -191,6 +191,13 @@ void ProcessMonitor::onProcessStdout(Process process,
       {
          if (line.empty())
             continue;
+         if (line.find(processName) != std::string::npos)
+         {
+            // Pass through already-formatted log messages. This method also
+            // respects the existing log level.
+            LOG_PASSTHROUGH_MESSAGE("rserver", line + "\n");
+            continue;
+         }
          LOG_INFO_MESSAGE(processName + ": " + line);
       }
    }

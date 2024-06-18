@@ -17,7 +17,7 @@ package api
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"os/user"
 	"time"
 
@@ -65,7 +65,7 @@ func WorkbenchFilter(db db.DB) filter.ByResource {
 	if err != nil {
 		minUserId = defaultMinUserId
 	}
-	log.Printf("INFO using a minimum uid of %d", minUserId)
+	slog.Info("Using a minimum uid", "value", minUserId)
 	// find the highest uid in the database
 	nextId := minUserId
 	max := func(a, b int) int {
