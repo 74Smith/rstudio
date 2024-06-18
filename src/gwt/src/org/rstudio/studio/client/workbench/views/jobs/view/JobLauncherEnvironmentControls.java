@@ -26,6 +26,7 @@ import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
@@ -35,6 +36,7 @@ import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobScriptSelectedEvent;
 import org.rstudio.studio.client.launcher.events.LaunchSpecModifiedEvent;
 
@@ -93,13 +95,34 @@ public class JobLauncherEnvironmentControls extends Composite
                rHome_.setText("");
       });
 
-      String rString = RStudioGinjector.INSTANCE.getSession().getSessionInfo().getRVersionsInfo().getRVersion();
+      SessionInfo sessionInfo = RStudioGinjector.INSTANCE.getSession().getSessionInfo();
+      String rString = sessionInfo.getRVersionsInfo().getRVersion();
       rString = "/opt/R/" + rString;
       rHome_.setPlaceholder("e.g. " + rString);
       rHome_.setVisible(false);
 
       initWidget(uiBinder.createAndBindUi(this));
       RStudioGinjector.INSTANCE.getEventBus().addHandler(LaunchSpecModifiedEvent.TYPE, this);
+
+      // Don't show the Credentials section unless the job supervisor is enabled.
+      if (!sessionInfo.getJobSupervisorEnabled())
+      {
+         credentialsHeader_.setVisible(false);
+         shareCredentials_.setValue(false);
+         shareCredentials_.setVisible(false);
+      }
+      else if (sessionInfo.getAwsRoleArn().isEmpty() &&
+               sessionInfo.getDatabricksInstance().isEmpty() &&
+               sessionInfo.getSnowflakeRole().isEmpty())
+      {
+         // Disable the checkbox if there are no credentials to share.
+         shareCredentials_.setValue(false);
+         shareCredentials_.setEnabled(false);
+      }
+      else
+      {
+         shareCredentials_.setValue(true);
+      }
    }
 
    public void setScriptPath(FileSystemItem path)
@@ -186,10 +209,17 @@ public class JobLauncherEnvironmentControls extends Composite
    }
 
    private LaunchSpec cachedLaunchSpec_;
+
+   public boolean shareCredentials()
+   {
+      return shareCredentials_.getValue();
+   }
  
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
    @UiField Label rVersionWarning_;
    @UiField(provided=true) RVersionSelectWidget rVersion_;
    @UiField(provided=true) TextBoxWithButton rHome_;
+   @UiField CheckBox shareCredentials_;
+   @UiField Label credentialsHeader_;
 }

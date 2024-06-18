@@ -36,6 +36,7 @@
 
 #include <core/gatekeeper/GateFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
+#include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
@@ -1594,6 +1595,11 @@ void submitJob(const std::string& username,
       onError(error);
       return;
    }
+
+   // Add an auth cookie with a generously-long lifetime to the job so that it
+   // can make RPC calls.
+   addRpcEnvVars(username, boost::posix_time::time_duration(24 * 7, 0, 0, 0),
+                 pJob->environment);
 
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {

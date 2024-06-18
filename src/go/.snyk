@@ -4,4 +4,5 @@ ignore: {}
 patch: {}
 exclude:
   global:
+    - ./supervisor/launchprofile_test.go
     - ./user_service/store/db_test.go
