@@ -87,10 +87,11 @@ export function SnowflakeControl({
   }, [ snowflake, options ]);
 
   useEffect(() => {
-    const onSignInEvent = (role: SnowflakeRole) => {
-      if (role.uid !== roleSelectValue) { return; }
+    const onSignInEvent = () => {
       setPending(snowflake.pending(roleSelectValue));
     };
+
+    setPending(snowflake.pending(roleSelectValue));
 
     snowflake.on('start-sign-in', onSignInEvent);
     snowflake.on('end-sign-in', onSignInEvent);
