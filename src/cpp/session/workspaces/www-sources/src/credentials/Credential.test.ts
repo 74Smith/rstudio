@@ -1,3 +1,4 @@
+import { Deferred } from '../client/Deferred';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
 
@@ -33,6 +34,11 @@ describe('credential provider gets default credential from loaded credentials', 
 
     expect(provider.getDefaultCredential()).toBe('role1');
     expect(provider.activeCredential).not.toBeDefined();
+
+    // init will update activeCredential to default
+    // if one isn't already set
+    provider.init();
+    expect(provider.activeCredential).toBe('role1');
   });
 
   describe('credential is object', () => {
@@ -43,6 +49,9 @@ describe('credential provider gets default credential from loaded credentials', 
 
       expect(provider.getDefaultCredential()).toBe('role1');
       expect(provider.activeCredential).not.toBeDefined();
+
+      provider.init();
+      expect(provider.activeCredential).toBe('role1');
     });
 
     test('credential has invalid credentialKey', () => {
@@ -54,6 +63,9 @@ describe('credential provider gets default credential from loaded credentials', 
 
       expect(provider.getDefaultCredential()).not.toBeDefined();
       expect(provider.activeCredential).not.toBeDefined();
+
+      provider.init();
+      expect(provider.activeCredential).not.toBeDefined();
     });
 
     test('credential has blank credentialKey', () => {
@@ -62,6 +74,9 @@ describe('credential provider gets default credential from loaded credentials', 
       provider.credentials = testCredentials();
 
       expect(provider.getDefaultCredential()).not.toBeDefined();
+      expect(provider.activeCredential).not.toBeDefined();
+
+      provider.init();
       expect(provider.activeCredential).not.toBeDefined();
     });
   });
@@ -447,6 +462,10 @@ class OauthClientFailure extends WorkbenchOAuthClient {
     );
   }
   async startAuthCodeFlow(): Promise<string> {
+    const wait = new Deferred<boolean>();
+    // push the error event to the end of the event loop
+    this.pollingTimer = window.setTimeout(() => wait.resolve(false));
+    await wait;
     throw new Error('fake error');
   }
 }
@@ -460,7 +479,7 @@ describe('sign in', () => {
     expect(provider.pending()).toBe(false);
   });
 
-  test('no credentials, credential specified ', async () => {
+  test('no credentials, valid credential specified ', async () => {
     const provider = new Credential<TestCredential>('credential', 'id');
 
     expect(await provider.signIn('role1')).not.toBeDefined();
@@ -468,7 +487,7 @@ describe('sign in', () => {
     expect(provider.pending()).toBe(false);
   });
 
-  test('credentials, no credential specified ', async () => {
+  test('has credentials, no credential specified ', async () => {
     const provider = new Credential<TestCredential>('credential', 'id');
     provider.fetchedCredentials = true;
     provider.credentials = testCredentials();
@@ -478,7 +497,17 @@ describe('sign in', () => {
     expect(provider.pending()).toBe(false);
   });
 
-  test('credentials, credential specified, successful', async () => {
+  test('has credentials, invalid credential specified ', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+
+    expect(await provider.signIn('role3')).not.toBeDefined();
+    expect(provider.pendingSignIns.size).toBe(0);
+    expect(provider.pending()).toBe(false);
+  });
+
+  test('has credentials, valid credential specified, successful', async () => {
     const provider = new Credential<TestCredential>('credential', 'id');
     provider.fetchedCredentials = true;
     provider.credentials = testCredentials();
@@ -501,9 +530,10 @@ describe('sign in', () => {
     expect(result).toBe('fake token');
     expect(provider.pending('role1')).toBe(false);
     expect(provider.pendingSignIns.size).toBe(0);
+    expect(provider.credentials[0].authenticated).toBe(true);
   }, 200);
 
-  test('credentials, credential specified, unsuccessful', async () => {
+  test('has credentials, valid credential specified, unsuccessful', async () => {
     const provider = new Credential<TestCredential>('credential', 'id');
     provider.fetchedCredentials = true;
     provider.credentials = testCredentials();
@@ -533,5 +563,61 @@ describe('sign in', () => {
     expect(error).toBe('fake error');
     expect(provider.pending('role1')).toBe(false);
     expect(provider.pendingSignIns.size).toBe(0);
+    expect(provider.credentials[0].authenticated).toBe(false);
   }, 200);
+});
+
+describe('cancel sign in', () => {
+  test('has credentials, no credential specified', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+    provider.credentials[0].oauth_client = new OauthClientSuccess();
+
+    provider.signIn('role1'); 
+    expect(provider.pending('role1')).toBe(true); 
+    expect(provider.pendingSignIns.size).toBe(1);
+
+    provider.cancelSignIn();
+    expect(provider.pending('role1')).toBe(true);
+    expect(provider.pendingSignIns.size).toBe(1);
+  });
+
+  test('has credentials, invalid credential specified', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+    provider.credentials[0].oauth_client = new OauthClientSuccess();
+
+    provider.signIn('role1'); 
+    expect(provider.pending('role1')).toBe(true); 
+    expect(provider.pendingSignIns.size).toBe(1);
+
+    provider.cancelSignIn('role3');
+    expect(provider.pending('role1')).toBe(true);
+    expect(provider.pendingSignIns.size).toBe(1);
+  });
+
+  test('has credentials, valid credential specified', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+    provider.credentials[0].oauth_client = new OauthClientFailure();
+
+    // canceling a sign in should also fire the following events
+    // there also should be no error fired from the failure client
+    const checkEvents = [
+      provider.waitFor('credentials'),
+      provider.waitFor('end-sign-in')
+    ];
+
+    provider.signIn('role1'); 
+    expect(provider.pending('role1')).toBe(true); 
+    expect(provider.pendingSignIns.size).toBe(1);
+
+    provider.cancelSignIn('role1');
+    await Promise.all(checkEvents);
+    expect(provider.pending('role1')).toBe(false);
+    expect(provider.pendingSignIns.size).toBe(0);
+  });
 });
