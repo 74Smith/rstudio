@@ -144,7 +144,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   pendingAddRoles = new Set<string>();
 
   public async addRole(accountId: string, roleName: string) {
-    if ( !this.csrfToken || this.csrfToken === '' ) {
+    if (!this.csrfToken || this.csrfToken === '') {
       return;
     }
 
@@ -155,9 +155,9 @@ export class Snowflake extends Credential<SnowflakeRole> {
     const uid = this.newUid();
 
     try {
-      const roleAccount = this.accounts.get( accountId );
-      if ( !roleAccount ) {
-        throw Error( 'Could not find Snowflake account' );
+      const roleAccount = this.accounts.get(accountId);
+      if (!roleAccount) {
+        throw Error('Could not find Snowflake account');
       }
 
       this.credentials = [ ...this.credentials, {
@@ -174,21 +174,21 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.fire('credentials', this.credentials);
       
       // attempt to sign in to the new role
-      await this.signIn( uid );
+      await this.signIn(uid);
 
       const newRole = this.credentials.find(role => role.uid === uid);
       this.clearPendingAddRoles();
 
       if (!newRole) {
-        throw Error( 'Could not sign in to Snowflake role' );
+        throw Error('Could not sign in to Snowflake role');
       }
 
       if (!newRole.name) {
-        throw Error( 'Could not resolve Snowflake role name' );
+        throw Error('Could not resolve Snowflake role name');
       }
 
       if (!newRole.registered) {
-        throw Error( 'Could not register new Snowflake role' );
+        throw Error('Could not register new Snowflake role');
       }
 
       // promote temporary role to permanent role
@@ -196,10 +196,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.credentials = [ ...this.credentials, newRole ];
       this.fire('add-credential', newRole);
       this.fire('credentials', this.credentials);
-    } catch ( err ) {
+    } catch (err) {
       this.clearPendingAddRoles();
       this.fire('credentials', this.credentials);
-      this.fire( 'error', ( err as Error ).message );
+      this.fire('error', (err as Error).message);
     }
   }
 
@@ -214,10 +214,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
     this.pendingAddRoles = new Set<string>();
   }
 
-  getSnowflakeCredUid( accountId?: string, roleName?: string ) {
+  getSnowflakeCredUid(accountId?: string, roleName?: string) {
     if (!this.credentials || this.credentials.length === 0) { return; }
-    if ( !accountId ) { return; }
-    const role = this.credentials.find( r => r.account_id === accountId && r.name === roleName );
+    if (!accountId) { return; }
+    const role = this.credentials.find(r => r.account_id === accountId && r.name === roleName);
     return role?.uid;
   };
 
@@ -262,13 +262,13 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
     // If we signed in to the default role, we either want to select the resolved role
     // or add the new role to the list of credentials.
-    if ( role.name === '' ) {
+    if (role.name === '') {
       const defaultRole = this.credentials[roleIndex];
       const existingRole = this.credentials.find(
-        ( r, idx ) => r.account_id === (role?.account_id) && r.name === roleName && idx !== roleIndex );
-      if ( existingRole ) {
+        (r, idx) => r.account_id === (role?.account_id) && r.name === roleName && idx !== roleIndex);
+      if (existingRole) {
         // We already have a credential for this role, so we can just select it.
-        this.setActiveCredential( existingRole.uid );
+        this.setActiveCredential(existingRole.uid);
         targetUid = existingRole.uid;
       } else {
         // We need to add this role to the list of credentials.
@@ -282,7 +282,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
           uid: newRoleUid,
           registered: false
         } ];
-        this.setActiveCredential( newRoleUid );
+        this.setActiveCredential(newRoleUid);
         targetUid = newRoleUid;
       }
     }
