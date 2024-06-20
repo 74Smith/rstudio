@@ -534,7 +534,7 @@ test('using resource profiles with queues changes the behaviour of queue inputs'
   // changing the profile triggers a re-render of the queue select, so query for it again
   // since react has replaced it with a new element
   queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
-  expect(profileSelect.options[3].value).toBe('custom');
+  expect(profileSelect.options[4].value).toBe('custom');
   expect(queueSelect.disabled).toBe(false);
 
   // modify the queue
@@ -548,6 +548,11 @@ test('using resource profiles with queues changes the behaviour of queue inputs'
   expect(queueSelect.disabled).toBe(true);
   expect(queueSelect.value).toBe('interactive');
 
+  // ensure that an empty queue in the profile is treated the same as a missing queue
+  userEvent.selectOptions(profileSelect, 'empty-queue');
+  queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+  expect(queueSelect.disabled).toBe(false);
+  expect(launcherClient.spec.queues).toEqual([ 'interactive' ]);
 });
 
 

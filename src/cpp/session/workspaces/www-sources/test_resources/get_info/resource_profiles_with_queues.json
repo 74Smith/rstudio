@@ -73,6 +73,24 @@
           "queue": "batch"
         },
         {
+          "name": "empty-queue",
+          "limits": [
+            {
+              "type": "memory",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "16384"
+            },
+            {
+              "type": "cpuCount",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "4"
+            }
+          ],
+          "queue": ""
+        },
+        {
           "name": "custom",
           "displayName": "Custom",
           "limits": null

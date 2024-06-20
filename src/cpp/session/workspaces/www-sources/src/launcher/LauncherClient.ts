@@ -364,7 +364,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (profile?.limits?.length) {
       this.spec.resource_limits.push(...profile.limits.map(limit => ({ ...limit })));
     }
-    if (typeof profile?.queue === 'string') {
+    if (profile?.queue) {
       this.spec.queues = [ profile.queue ];
     } else if (cluster?.defaultQueue) {
       this.spec.queues = [ cluster.defaultQueue ];
@@ -442,7 +442,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (resourceProfile.placementConstraints?.length) {
         updates.placement_constraints = resourceProfile.placementConstraints.map(con => ({ ...con }));
       }
-      if(typeof resourceProfile.queue === 'string') {
+      if (resourceProfile.queue) {
         updates.queues = [ resourceProfile.queue ];
       }
     }
