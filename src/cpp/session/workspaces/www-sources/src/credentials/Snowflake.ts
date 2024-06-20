@@ -274,11 +274,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
         // We need to add this role to the list of credentials.
         const newRoleUid = this.newUid();
         this.credentials = [ ...this.credentials, {
-          account_id: defaultRole.account_id,
+          ...defaultRole,
           name: roleName,
-          account_display_name: defaultRole.account_display_name,
-          authenticated: defaultRole.authenticated,
-          oauth_client: defaultRole.oauth_client,
           uid: newRoleUid,
           registered: false
         } ];
