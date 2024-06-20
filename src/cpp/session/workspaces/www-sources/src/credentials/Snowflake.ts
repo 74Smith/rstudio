@@ -222,7 +222,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   };
 
   async signIn(targetUid: string) {
-    const [ roleIndex, role ] = this.getCredential(targetUid);
+    let [ roleIndex, role ] = this.getCredential(targetUid);
     if (!role) { return; }
     if (!this.canAuthenticate(role.uid)) { return; }
 
@@ -259,30 +259,45 @@ export class Snowflake extends Credential<SnowflakeRole> {
         break;
       }
     }
-    const updatedRole = this.credentials[roleIndex];
-    // If we signed in to the default role, we either want to filter out 
-    // a duplicate role (if it exists) or add the resolved role the backend.
-    const duplicateRole = this.credentials.find((r, idx) => r.account_id === updatedRole.account_id && r.name === roleName && idx !== roleIndex);
 
-    this.credentials = this.credentials.map((role, index) => {
-      if (index === roleIndex) {
-        return { ...role, authenticated: true, name: roleName, registered: duplicateRole ? duplicateRole.registered : role.registered };
+    // If we signed in to the default role, we either want to select the resolved role
+    // or add the new role to the list of credentials.
+    if ( role.name === '' ) {
+      const defaultRole = this.credentials[roleIndex];
+      const existingRole = this.credentials.find(
+        ( r, idx ) => r.account_id === (role?.account_id) && r.name === roleName && idx !== roleIndex );
+      if ( existingRole ) {
+        // We already have a credential for this role, so we can just select it.
+        this.setActiveCredential( existingRole.uid );
+        targetUid = existingRole.uid;
+      } else {
+        // We need to add this role to the list of credentials.
+        const newRoleUid = this.newUid();
+        this.credentials = [ ...this.credentials, {
+          account_id: defaultRole.account_id,
+          name: roleName,
+          account_display_name: defaultRole.account_display_name,
+          authenticated: defaultRole.authenticated,
+          oauth_client: defaultRole.oauth_client,
+          uid: newRoleUid,
+          registered: false
+        } ];
+        this.setActiveCredential( newRoleUid );
+        targetUid = newRoleUid;
       }
-      return role;
-    });
+    }
+    
+    // Get the updated role after signing in
+    [ roleIndex, role ] = this.getCredential(targetUid);
+    if (!role) { return; }
 
-    if (!this.credentials[roleIndex].registered) {
+    if (!role.registered) {
       try {
         await this.registerRole(this.credentials[roleIndex]);
         this.credentials[roleIndex].registered = true;
       } catch (err) {
         this.fire('error', (err as Error).message);
       }
-    }
-
-    if (duplicateRole) {
-      this.credentials = this.credentials.filter((_r, idx) => idx !== roleIndex);
-      this.setActiveCredential(duplicateRole.uid);
     }
 
     this.fire('credentials', this.credentials);
