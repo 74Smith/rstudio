@@ -92,7 +92,12 @@ export function AwsControl({
 }
 
 export const AwsLogo = ({ grey }: { grey?: boolean }) => (
-  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 304 182">
+  <svg 
+    style={ { filter: grey ? 'saturate(0)' : undefined } } 
+    className="vendor-logo" 
+    viewBox="0 0 304 182"
+    aria-hidden="true"
+  >
     <use href={ `${logoUrl}#text` } style={ { fill: 'var(--black)' } }/>
     <use href={ `${logoUrl}#smile` } style={ { fill: '#FF9900' } }/>
   </svg>

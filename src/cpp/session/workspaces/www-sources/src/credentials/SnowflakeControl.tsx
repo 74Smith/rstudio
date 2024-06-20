@@ -238,4 +238,10 @@ export function SnowflakeControl({
 }
 
 export const SnowflakeLogo = ({ grey }: { grey?: boolean }) => 
-  <img style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" src={ logoUrl }/>;
+  <img 
+    alt="" 
+    src={ logoUrl }
+    style={ { filter: grey ? 'saturate(0)' : undefined } } 
+    className="vendor-logo" 
+    aria-hidden="true"
+  />;

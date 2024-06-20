@@ -42,42 +42,12 @@ export function CredentialSelection({
     };
   }, [ launcherClient, providers ]);
 
-  const onKeyDown = useCallback((evt: React.KeyboardEvent<HTMLDivElement>) => {
-    switch (evt.key) {
-    case 'ArrowLeft': {
-      evt.preventDefault();
-      const prevButton = mainRef.current?.querySelector('button:is(:focus, :focus-visible)')?.previousElementSibling as HTMLElement;
-      if (prevButton) { prevButton.focus(); }
-      break;
-    }
-    case 'ArrowRight': {
-      evt.preventDefault();
-      const nextButton = mainRef.current?.querySelector('button:is(:focus, :focus-visible)')?.nextElementSibling as HTMLElement;
-      if (nextButton) { nextButton.focus(); }
-      break;
-    }
-    case 'End': {
-      evt.preventDefault();
-      const lastButton = mainRef.current?.lastElementChild as HTMLElement;
-      if (lastButton) { lastButton.focus(); }
-      break;
-    }
-    case 'Home': {
-      evt.preventDefault();
-      const firstButton = mainRef.current?.firstElementChild as HTMLElement;
-      if (firstButton) { firstButton.focus(); }
-      break;
-    } }
-  }, [ mainRef ]);
-
   return (
     <Show when={ showProviders }>
       <div 
         { ...rest } 
         ref={ mainRef } 
         className="credential-selection"
-        tabIndex={ -1 }
-        onKeyDown={ onKeyDown }
       >
         <SelectButton
           logo={ logos[0] }
@@ -238,10 +208,12 @@ function SelectButton({
     return `${rest['aria-label']} - Disabled`;
   }, [ usingProvider, canAuthenticate, pending, rest, credentialExists ]);
 
+  const notSignedIn = canAuthenticate || !credentialExists;
+
   return (
     <Show when={ showProvider }>
       <button 
-        className={ `${usingProvider ? 'active' : ''} ${canAuthenticate || !credentialExists ? 'not-signed-in' : ''}` } 
+        className={ `${usingProvider ? 'active' : ''} ${notSignedIn ? 'not-signed-in' : ''}` } 
         { ...rest } 
         onClick={ useCallback(async ()=> { 
           provider.setUseCredential(!usingProvider);
@@ -254,8 +226,9 @@ function SelectButton({
           }
         }, [ provider, usingProvider ]) }
         title={ tooltip }
-        aria-selected={ usingProvider }
+        aria-pressed={ notSignedIn ? undefined: usingProvider }
         aria-label={ ariaLabel }
+        aria-describedby={ `${rest.id}-label` }
       >
         <div 
           className="credential-background"
@@ -265,8 +238,11 @@ function SelectButton({
           { select }
         </div>
         <div className="credential-foreground">
-          <Logo grey={ canAuthenticate || !credentialExists }/>
-          <div className="credential-name">
+          <Logo grey={ notSignedIn }/>
+          <div 
+            id={ `${rest.id}-label` }
+            className="credential-name"
+          >
             { provider.getCredentialName(activeCredential) }
           </div>
           { stateIcon }
