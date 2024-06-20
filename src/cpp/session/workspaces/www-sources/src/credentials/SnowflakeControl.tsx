@@ -29,7 +29,7 @@ export function SnowflakeControl({
   );
   const [ roleSelectValue, setRoleSelectValue ] = useState<string|undefined>(snowflake.activeCredential || snowflake.getDefaultCredential());
 
-  const [ pending, setPending ] = useState(roleSelectValue ? snowflake.pending(roleSelectValue) : false);
+  const [ pending, setPending ] = useState(snowflake.pending(roleSelectValue));
   const [ error, setError ] = useState('');
   const [ addRoleMode, setAddRoleMode ] = useState(snowflake.pendingAddRoles.size > 0);
 
@@ -87,26 +87,18 @@ export function SnowflakeControl({
   }, [ snowflake, options ]);
 
   useEffect(() => {
-    if (!roleSelectValue) { return; }
-    setPending(snowflake.pending(roleSelectValue));
-  }, [ roleSelectValue, snowflake ]);
-
-  useEffect(() => {
-    const onEndSignIn = () => {
-      if (!roleSelectValue) { return; }
+    const onSignInEvent = () => {
       setPending(snowflake.pending(roleSelectValue));
     };
 
-    const onSetActive = (id?: string) => {
-      setRoleSelectValue(id);
-    };
+    setPending(snowflake.pending(roleSelectValue));
 
-    snowflake.on('end-sign-in', onEndSignIn);
-    snowflake.on('set-active-credential', onSetActive);
+    snowflake.on('start-sign-in', onSignInEvent);
+    snowflake.on('end-sign-in', onSignInEvent);
 
     return () => {
-      snowflake.off('end-sign-in', onEndSignIn);
-      snowflake.off('set-active-credential', onSetActive);
+      snowflake.off('start-sign-in', onSignInEvent);
+      snowflake.off('end-sign-in', onSignInEvent);
     };
   }, [ snowflake, roleSelectValue ]);
 
@@ -119,10 +111,17 @@ export function SnowflakeControl({
       setRoles(roles.filter(role => props.canUse ? snowflake.canUse(role.uid) : true));
     };
 
+    const onSetActive = (id?: string) => {
+      setRoleSelectValue(id);
+      setPending(snowflake.pending(id));
+    };
+
+    snowflake.on('set-active-credential', onSetActive);
     snowflake.on('credentials', onCredentials);
     snowflake.on('error', onError);
 
     return () => {
+      snowflake.off('set-active-credential', onSetActive);
       snowflake.off('credentials', onCredentials);
       snowflake.off('error', onError);
     };

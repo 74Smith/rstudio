@@ -243,8 +243,15 @@ function SelectButton({
       <button 
         className={ `${usingProvider ? 'active' : ''} ${canAuthenticate || !credentialExists ? 'not-signed-in' : ''}` } 
         { ...rest } 
-        onClick={ useCallback(()=> { 
+        onClick={ useCallback(async ()=> { 
           provider.setUseCredential(!usingProvider);
+          if (usingProvider) { return; }
+          const credential = provider.activeCredential;
+          if (provider.canAuthenticate(credential)) {
+            await provider.signIn(credential);
+            if (provider.activeCredential !== credential) { return; }
+            provider.setUseCredential(true, credential);
+          }
         }, [ provider, usingProvider ]) }
         title={ tooltip }
         aria-selected={ usingProvider }

@@ -44,6 +44,18 @@ export function SnowflakeAddRole({
   const onAddRole = () => {
     if (accountId === '') { return; }
     setError('');
+
+    // the reason why this logic is here and not in Snowflake.ts is because
+    // addRole should only be responsible for preventing duplicate roles
+    // and not for handling this specific UX case
+    const uid = snowflake.getSnowflakeCredUid(accountId, role);
+    if (uid) {
+      snowflake.setActiveCredential(uid); 
+      snowflake.signIn(uid);
+      onCanceled();
+      return;
+    }
+
     setPending(true);
     snowflake.addRole(accountId, role);
   };
