@@ -21,7 +21,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"regexp"
 	"strconv"
 	"time"
@@ -217,10 +217,11 @@ func NewUserDB(o *DBOptions) (*UserStore, error) {
 		conn, err = sql.Open("pgx", cstr)
 		listener = NewDbUpdateListener("licensed_users_updated")
 		listener.Listen(conn, func(notification *pgconn.Notification) {
-			log.Printf("DEBUG: Received update from database, clearing user service cache")
+			slog.Debug("Received update from database, clearing user service cache")
 			store.queryResourceCache.Clear()
 		}, func(err error) {
-			log.Printf("ERROR: Error listening for database updates, disabling user service cache, restart required to re-enable: %v", err)
+			slog.Error("Error listening for database updates, disabling user service cache, restart required to re-enable",
+				"error", err)
 			store.queryResourceCache.Disable()
 		})
 
@@ -317,7 +318,8 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	err = tx.QueryRowContext(ctx, `
 	SELECT id, posix_name FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName)
 	if err == nil {
-		log.Printf("DEBUG: Found existing user with uid %d and POSIX name %s", u.UserID, posixName)
+		slog.Debug("Found existing user", "uid", u.UserID, "posix_name",
+			posixName)
 		if posixName == u.POSIXName {
 			// We are in a migration path
 			// We need to update the existing database entry instead of creating a new one

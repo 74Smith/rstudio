@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/rstudio/rstudio-pro/src/go/slogger"
 	"github.com/rstudio/rstudio-pro/src/go/supervisor/rpc"
-	"github.com/rstudio/rstudio-pro/src/go/supervisor/slogger"
 )
 
 func main() {

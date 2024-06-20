@@ -23,7 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
@@ -98,8 +98,8 @@ func spConfigHandler(providerConfig *spec.ServiceProviderConfig) httprouter.Hand
 		// TODO: Set cache headers?
 		w.Header().Set("Content-Type", spec.ApplicationScimJson)
 		if _, err := w.Write(bytes); err != nil {
-			log.Printf("INFO method=%s path=%s err=\"%v\"",
-				r.Method, params.MatchedRoutePath(), err)
+			slog.Error("Error writing response", "method", r.Method,
+				"path", params.MatchedRoutePath(), "error", err)
 			return
 		}
 	})
@@ -121,8 +121,8 @@ func schemasHandler() httprouter.Handle {
 			return nil
 		})
 		if err != nil {
-			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
-				err)
+			slog.Error("Error serving schemas", "method", "GET",
+				"path", path, "error", err)
 			_ = handlerutil.WriteError(res, spec.ErrInternal)
 			return
 		}
@@ -131,8 +131,8 @@ func schemasHandler() httprouter.Handle {
 		// TODO: Set cache headers?
 		err = handlerutil.WriteSearchResultToResponse(res, result)
 		if err != nil {
-			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
-				err)
+			slog.Error("Error writing response", "method", "GET",
+				"path", path, "error", err)
 			_ = handlerutil.WriteError(res, spec.ErrInternal)
 			return
 		}
@@ -151,16 +151,16 @@ func schemaByIdHandler() httprouter.Handle {
 		}
 		raw, err := scimjson.Serialize(scimjson.SchemaToSerializable(schema))
 		if err != nil {
-			log.Printf("ERROR method=GET path=%s id=%s err=\"%v\"",
-				path, id, err)
+			slog.Error("Error serializing schema", "method", "GET",
+				"path", path, "id", id, "error", err)
 			_ = handlerutil.WriteError(res, spec.ErrInternal)
 			return
 		}
 		// TODO: Set cache headers?
 		res.Header().Set("Content-Type", spec.ApplicationScimJson)
 		if _, err = res.Write(raw); err != nil {
-			log.Printf("INFO method=GET path=%s id=%s err=\"%v\"",
-				path, id, err)
+			slog.Error("Error writing response", "method", "GET",
+				"path", path, "id", id, "error", err)
 			return
 		}
 	})
@@ -180,8 +180,8 @@ func resourceTypesHandler() httprouter.Handle {
 		// TODO: Set cache headers?
 		err := handlerutil.WriteSearchResultToResponse(res, result)
 		if err != nil {
-			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
-				err)
+			slog.Error("Error serving request", "method", "GET",
+				"path", path, "error", err)
 			_ = handlerutil.WriteError(res, spec.ErrInternal)
 			return
 		}
@@ -203,8 +203,8 @@ func resourceTypeByIdHandler() httprouter.Handle {
 		// TODO: Set cache headers?
 		res.Header().Set("Content-Type", spec.ApplicationScimJson)
 		if _, err := res.Write(raw); err != nil {
-			log.Printf("INFO method=GET path=%s id=%s err=\"%v\"",
-				path, id, err)
+			slog.Error("Error writing response", "method", "GET",
+				"path", path, "id", id, "error", err)
 			return
 		}
 	})
@@ -230,8 +230,9 @@ func getHandler(database db.DB) httprouter.Handle {
 		opt := optsFromProjection(proj)
 		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource, opt...)
 		if err != nil {
-			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
-				req.Method, params.MatchedRoutePath(), id, err)
+			slog.Error("Error writing response", "method",
+				req.Method, "path", params.MatchedRoutePath(),
+				"id", id, "error", err)
 			return
 		}
 	})
@@ -255,8 +256,9 @@ func queryHandler(config *spec.ServiceProviderConfig, database db.DB) httprouter
 		opt := optsFromProjection(resp.Projection)
 		err = handlerutil.WriteSearchResultToResponse(res, resp, opt...)
 		if err != nil {
-			log.Printf("INFO method=%s path=%s err=\"%v\"",
-				req.Method, params.MatchedRoutePath(), err)
+			slog.Error("Error writing response", "method",
+				req.Method, "path", params.MatchedRoutePath(),
+				"error", err)
 			return
 		}
 	})
@@ -323,10 +325,9 @@ func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.
 				res.Header().Set("ETag", version)
 			}
 			res.WriteHeader(201)
-			_, err = res.Write(raw)
-			if err != nil {
-				log.Printf("INFO method=%s path=%s err=\"%v\"", req.Method,
-					path, err)
+			if _, err := res.Write(raw); err != nil {
+				slog.Error("Error writing response", "method",
+					req.Method, "path", path, "error", err)
 			}
 		}
 
@@ -344,11 +345,11 @@ func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.
 			scimRes, err := svc.Do(req.Context(), scimReq)
 			if err != nil {
 				if _, ok := err.(*store.RetryError); ok {
-					log.Printf("INFO Retrying create for user")
+					slog.Info("Retrying create for user")
 					continue
 				} else if errors.Is(err, spec.ErrInternal) {
-					log.Printf("ERROR method=%s path=%s err=\"%v\"",
-						req.Method, path, err)
+					slog.Error("Error creating user", "method",
+						req.Method, "path", path, "error", err)
 				}
 				_ = handlerutil.WriteError(res, err)
 				return
@@ -391,8 +392,8 @@ func replaceHandler(config *spec.ServiceProviderConfig, rt *spec.ResourceType, d
 		}
 		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource)
 		if err != nil {
-			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
-				req.Method, path, id, err)
+			slog.Error("Error writing response", "method",
+				req.Method, "path", path, "id", id, "error", err)
 		}
 	})
 }
@@ -425,8 +426,8 @@ func patchHandler(config *spec.ServiceProviderConfig, database db.DB, propFilter
 		}
 		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource)
 		if err != nil {
-			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
-				req.Method, path, id, err)
+			slog.Error("Error writing response", "method",
+				req.Method, "path", path, "id", id, "error", err)
 		}
 	}
 }
@@ -505,12 +506,12 @@ func logMiddleware(handle httprouter.Handle) httprouter.Handle {
 		wrapper := &writerWrapper{res, http.StatusOK}
 		handle(wrapper, req, params)
 		if id != "" {
-			log.Printf("DEBUG method=%s path=%s id=%s status=%d",
-				req.Method, params.MatchedRoutePath(), id,
-				wrapper.status)
+			slog.Debug("Serving request", "method", req.Method,
+				"path", params.MatchedRoutePath(), "id", id,
+				"status", wrapper.status)
 		} else {
-			log.Printf("DEBUG method=%s path=%s status=%d",
-				req.Method, params.MatchedRoutePath(),
+			slog.Debug("Serving request", "method", req.Method,
+				"path", params.MatchedRoutePath(), "status",
 				wrapper.status)
 		}
 	}

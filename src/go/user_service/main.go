@@ -16,31 +16,22 @@
 package main
 
 import (
-	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/http/pprof"
 	"os"
-	"time"
+	"path"
 
+	"github.com/rstudio/rstudio-pro/src/go/slogger"
 	"github.com/rstudio/rstudio-pro/src/go/user_service/cmd"
 )
 
-type logWriter struct{}
-
-// Emulate the existing log format of Workbench.
-func (lw *logWriter) Write(bs []byte) (int, error) {
-	ts := time.Now().UTC().Format(time.RFC3339)
-	return fmt.Printf("%s [rserver-scim] %s", ts, string(bs))
-}
-
 func main() {
-
-	log.SetFlags(0)
-	log.SetOutput(new(logWriter))
+	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
+	slog.SetDefault(lgr)
 
 	if os.Getenv("USER_SERVICE_ENABLE_PROFILING") != "" {
-		log.Printf("INFO User service profiling enabled")
+		lgr.Info("Profiling enabled")
 		mux := http.NewServeMux()
 
 		mux.HandleFunc("/debug/pprof/", pprof.Index)
@@ -55,7 +46,10 @@ func main() {
 		}
 
 		go func() {
-			log.Println(server.ListenAndServe())
+			if err := server.ListenAndServe(); err != nil {
+				lgr.Error("Error start profiling server",
+					"error", err)
+			}
 		}()
 	}
 
