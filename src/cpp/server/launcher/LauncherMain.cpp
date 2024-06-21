@@ -320,7 +320,18 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
          continue;
 
       if (FilePath(env.second).exists())
+      {
+         LOG_DEBUG_MESSAGE("Using module initialization script: " + env.second);
          modulesBinPath = env.second;
+      }
+      else
+      {
+         // We want to issue a warning here because this is *probably* caused by
+         // a Singularity misconfiguration like failing to mount the script into
+         // the container.
+         LOG_WARNING_MESSAGE("Module initialization script " + env.second +
+                             " is missing, falling back to ~/.bashrc");
+      }
 
       break;
    }
