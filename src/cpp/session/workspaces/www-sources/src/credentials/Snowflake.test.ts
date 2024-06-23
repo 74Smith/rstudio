@@ -1,3 +1,4 @@
+import { Deferred } from '../client/Deferred';
 import { SnowflakeAccount, SnowflakeRole } from '../launcher/LauncherModel';
 import { Snowflake } from './Snowflake';
 
@@ -199,6 +200,176 @@ describe('Snowflake credential uid resolution', () => {
 
     expect(provider.getSnowflakeCredUid('posit-software-pbc-dev', 'DEVELOPER')).toBe('snowflake-role-1');
     expect(provider.getSnowflakeCredUid('posit-software-pbc', 'DEVELOPER')).toBe('snowflake-role-3');
+  });
+});
+
+describe('Snowflake add role', () => {
+  test('no csrfToken', async () => {
+    const provider = new Snowflake();
+    provider.fetchedCredentials = true;
+    provider.newUid = jest.fn();
+
+    provider.addRole('account', 'role');
+    expect(provider.newUid).not.toHaveBeenCalled();
+  });
+
+  test('empty account', async () => {
+    const provider = new Snowflake();
+    provider.csrfToken = 'token';
+    provider.fetchedCredentials = true;
+    provider.newUid = jest.fn();
+
+    const error = provider.waitFor('error');
+    provider.addRole('', 'role');
+
+    const [ errorString ] = await error;
+    expect(errorString).toBeDefined();
+    expect(provider.newUid).not.toHaveBeenCalled();
+  });
+
+  test('invalid account', async () => {
+    const provider = new Snowflake();
+    provider.csrfToken = 'token';
+    provider.fetchedCredentials = true;
+    provider.newUid = jest.fn();
+
+    const error = provider.waitFor('error');
+    provider.addRole('account', 'role');
+
+    const [ errorString ] = await error;
+    expect(errorString).toBeDefined();
+    expect(provider.newUid).not.toHaveBeenCalled();
+  });
+
+  test('role uid already exists', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.csrfToken = 'token';
+    provider.fetchedCredentials = true;
+    provider.credentials = testRoles();
+    provider.newUid = jest.fn();
+
+    provider.addRole('posit-software-pbc-dev', '');
+    provider.addRole('posit-software-pbc-dev', 'DEVELOPER');
+    provider.addRole('posit-software-pbc', '');
+    provider.addRole('posit-software-pbc', 'DEVELOPER');
+    expect(provider.newUid).not.toHaveBeenCalled();
+  });
+
+  test('valid account, non-duplicate role, valid sign in', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+    provider.use = true;
+    provider.newUid = jest.fn(() => 'new-uid');
+
+    const deferSignIn = new Deferred<string>();
+    // pretend to sign in and register new role
+    // we aren't testing signIn here
+    provider.signIn = async () => {
+      const result = await deferSignIn;
+      const lastRole = provider.credentials.at(-1);
+      if (lastRole) {
+        lastRole.authenticated = true;
+        lastRole.registered = true;
+      }
+      return result;
+    };
+
+    const credentials = provider.waitFor('credentials');
+    const added = provider.waitFor('add-credential');
+    const setUse = provider.waitFor('set-use-credential');
+
+    provider.addRole('posit-software-pbc-dev', 'NEW_ROLE');
+
+    await setUse;
+    await credentials;
+    expect(provider.newUid).toHaveBeenCalled();
+    expect(provider.pendingAddRoles.size).toBe(1);
+    expect(provider.credentials.at(-1)?.name).toBe('NEW_ROLE');
+    expect(provider.credentials.at(-1)?.authenticated).toBe(false);
+    expect(provider.credentials.at(-1)?.registered).toBe(false);
+    expect(provider.credentials.length).toBe(5);
+
+    deferSignIn.resolve('token');
+    // expect not to time out here
+    await added;
+
+    // should clear pending add roles
+    expect(provider.pendingAddRoles.size).toBe(0);
+    expect(provider.credentials.length).toBe(5);
+    expect(provider.use).toBe(false);
+  });
+
+  test('valid account, non-duplicate role, sign in failure', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+    provider.newUid = jest.fn(() => 'new-uid');
+
+    provider.signIn = async () => {
+      provider.credentials.pop();
+      return 'token';
+    };
+
+    const error = provider.waitFor('error');
+
+    provider.addRole('posit-software-pbc-dev', 'NEW_ROLE');
+
+    const [ message ] = await error;
+    expect(message).toBe('Could not sign in to Snowflake role');
+    expect(provider.credentials.length).toBe(4);
+    expect(provider.pendingAddRoles.size).toBe(0);
+  });
+
+  test('valid account, non-duplicate role, unresolved name', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+
+    provider.signIn = async () => {
+      const lastRole = provider.credentials.at(-1);
+      if (lastRole) {
+        lastRole.name = '';
+      }
+      return 'token';
+    };
+
+    const error = provider.waitFor('error');
+
+    provider.addRole('posit-software-pbc-dev', 'NEW_ROLE');
+
+    const [ message ] = await error;
+    expect(message).toBe('Could not resolve Snowflake role name');
+    expect(provider.credentials.length).toBe(4);
+    expect(provider.pendingAddRoles.size).toBe(0);
+  });
+
+  test('valid account, non-duplicate role, unregistered', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+    provider.newUid = jest.fn(() => 'new-uid');
+
+    provider.signIn = async () => {
+      const lastRole = provider.credentials.at(-1);
+      if (lastRole) {
+        lastRole.registered = false;
+      }
+      return 'token';
+    };
+
+    const error = provider.waitFor('error');
+
+    provider.addRole('posit-software-pbc-dev', 'NEW_ROLE');
+
+    const [ message ] = await error;
+    expect(message).toBe('Could not register new Snowflake role');
+    expect(provider.credentials.length).toBe(4);
+    expect(provider.pendingAddRoles.size).toBe(0);
   });
 });
 
