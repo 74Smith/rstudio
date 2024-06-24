@@ -177,9 +177,10 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request, const std:
    return true;
 }
 
-bool shouldHashToken(const std::string& name, const ApiTokenType apiTokenType)
+bool shouldHashToken(const std::string& name, const ApiTokenType apiTokenType, bool isEphemeral)
 {
-   return apiTokenType != ApiTokenType::USER_SERVICE || (name != user_service::nss::kNssAdminTokenName && name != user_service::nss::kNssUserTokenName);
+   return apiTokenType != ApiTokenType::USER_SERVICE ||
+          (!isEphemeral && name != user_service::nss::kNssAdminTokenName && name != user_service::nss::kNssUserTokenName);
 }
 
 Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
@@ -195,7 +196,7 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
 {
    // Need to make sure the token is being added in the right format for the api queries expected.
    // In 2024.04/CC, the lookup would work either way but now it needs to match
-   if (shouldHash != shouldHashToken(name, apiTokenType))
+   if (shouldHash != shouldHashToken(name, apiTokenType, isEphemeral))
    {
       if (shouldHash)
          LOG_WARNING_MESSAGE("Token added with hashing that is accessed directly by key: " + name);
@@ -282,9 +283,6 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    else
       return Unexpected(existingTokenInDatabase.error());
 
-   if (!shouldHash)
-     LOG_WARNING_MESSAGE("About to test with: " + std::to_string(alreadyHashed));
-
    if (!alreadyHashed && !shouldHash && !isEphemeral && scope.permission == Permission::WRITE)
    {
       LOG_WARNING_MESSAGE("Returning error");
@@ -348,8 +346,6 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
                                 apiTokenType,
                                 username};
 
-   if (!shouldHash)
-      LOG_WARNING_MESSAGE("Returning successful key: " + tokenKey);
    return tokenKey;
 }
 
@@ -567,7 +563,7 @@ bool AuthTokenStore::validateStoredToken(const std::string& plainTextToken, cons
       {
          // make sure it's ok to use the unhashed value - i.e. that it's an nss token, and not trying to
          // use the hash to get in for a hashed-key.
-         if (shouldHashToken(tokenOptional->name, tokenOptional->apiTokenType))
+         if (shouldHashToken(tokenOptional->name, tokenOptional->apiTokenType, tokenOptional->isEphemeral))
          {
             LOG_WARNING_MESSAGE("Ignoring attempt to validate a hashed token with it's hash instead of it's original key: " + tokenOptional->name);
             tokenOptional = boost::none;
