@@ -81,8 +81,7 @@ core::Error setAdmin(boost::asio::io_service& ioService,
 
 OverlayResult addUser(boost::asio::io_service& ioService,
                       const std::string& username,
-                      bool isAdmin = false,
-                      int userId = -1);
+                      bool isAdmin = false);
 
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,
                              const core::system::User& user);

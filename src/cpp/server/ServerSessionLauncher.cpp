@@ -172,7 +172,7 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
    {
       if (useJobLauncher() && !launcherSsl())
       {
-         // if we are launching sessions through a remote job launcher, we can only safely forward
+         // if we are launching sessions through the job launcher, we can only safely forward
          // the user's password over an SSL connection, otherwise it could be sniffed
          // if SSL is not enabled, do not forward the password
          return Success();
@@ -649,46 +649,6 @@ void doAdminAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    pConnection->writeResponse();
 }
 
-void doAddUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                   const boost::function<Error(boost::asio::io_service&, const std::string&, bool, int)>& func)
-{
-   json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
-   if (error)
-   {
-      LOG_ERROR(error);
-      json::setJsonRpcError(error, &pConnection->response());
-      pConnection->writeResponse();
-      return;
-   }
-
-   std::string username;
-   bool isAdmin = false;
-   int userId = -1;
-   error = json::readParams(request.params, &username, &isAdmin, &userId);
-   if (error)
-   {
-      LOG_ERROR(error);
-      json::setJsonRpcError(error, &pConnection->response());
-      pConnection->writeResponse();
-      return;
-   }
-
-   json::JsonRpcResponse response;
-   json::Object result;
-
-   error = func(server()->ioService(), username, isAdmin, userId);
-   if (error)
-   {
-      LOG_ERROR(error);
-      result["error"] = error.getProperty("description");
-   }
-
-   response.setResult(result);
-   json::setJsonRpcResponse(response, &pConnection->response());
-   pConnection->writeResponse();
-}
-
 void lockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    doUserAction(pConnection, auth::handler::overlay::lockUser);
@@ -706,7 +666,7 @@ void setAdmin(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void addUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   doAddUserAction(pConnection, auth::handler::addUser);
+   doAdminAction(pConnection, auth::handler::addUser);
 }
 
 void applyLicenseWarning(r_util::SessionLaunchProfile& profile)
