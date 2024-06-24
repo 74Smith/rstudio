@@ -320,20 +320,22 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
    }
 
    std::string tokenStr;
-   bool shouldHash = false;
+   // Nss tokens, and pre-hashed use false here
+   bool shouldHash = true;
 
    if (!params.tokenHash.empty())
    {
       tokenStr = params.tokenHash;
+      shouldHash = false;
    }
    else if (!params.token.empty())
    {
       tokenStr = params.token;
-      shouldHash = true;
    }
    
    const auto tokenResult = tokenStore.addValidToken(params.name, params.scope, expiry,
-                                                     tokenStr, shouldHash, false, std::string(),
+                                                     tokenStr, shouldHash,
+                                                     false /* not ephemeral */, std::string() /* path */,
                                                      params.apiTokenType, params.username);
    if (!tokenResult)
    {

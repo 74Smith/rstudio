@@ -500,9 +500,10 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
 
 Error addUser(boost::asio::io_service& ioService,
               const std::string& username,
-              bool isAdmin)
+              bool isAdmin,
+              int userId)
 {
-   const auto result = overlay::addUser(ioService, username, isAdmin);
+   const auto result = overlay::addUser(ioService, username, isAdmin, userId);
    Error overlayError;
    bool wasHandled;
    std::tie(overlayError, wasHandled) = result;

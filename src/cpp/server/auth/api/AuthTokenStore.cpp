@@ -25,6 +25,8 @@
 
 #include "../../user_service/NssConfig.hpp"
 
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace rstudio::core;
 using namespace rstudio::core::database;
 using namespace boost::posix_time;
@@ -73,7 +75,7 @@ AuthTokenStore::AuthTokenStore(DatabaseConnectionFactory getConnection)
       LOG_ERROR(error);
 }
 
-bool AuthTokenStore::validateRequest(const http::Request& request, const ApiTokenType apiTokenType)
+bool getAuthToken(const http::Request& request, std::string* pApiToken)
 {
    // parse token from Authorization header
    const auto authHeader = request.headerValue("Authorization");
@@ -84,6 +86,16 @@ bool AuthTokenStore::validateRequest(const http::Request& request, const ApiToke
    boost::split(bearerParts, authHeader, boost::is_any_of(" "));
 
    if (bearerParts.size() != 2 || bearerParts[0] != "Bearer")
+      return false;
+
+   *pApiToken = bearerParts[1];
+   return true;
+}
+
+bool AuthTokenStore::validateRequest(const http::Request& request, const ApiTokenType apiTokenType)
+{
+   std::string requestToken;
+   if (!getAuthToken(request, &requestToken))
       return false;
 
    // set the scope
@@ -97,7 +109,72 @@ bool AuthTokenStore::validateRequest(const http::Request& request, const ApiToke
       requestedScope.accessLevel = AccessLevel::ADMIN;
 
    // validate the token
-   return validateToken(bearerParts[1], requestedScope, apiTokenType);
+   return validateToken(requestToken, requestedScope, apiTokenType);
+}
+
+bool AuthTokenStore::validateApiRequest(const http::Request& request, const std::string& usernameParam, const Permission perm, std::string* pTokenUser)
+{
+   std::string username = usernameParam;
+
+   // JsonRpc will always use POST
+   if (request.method() != "POST")
+      return false;
+
+   std::string requestToken;
+   if (!getAuthToken(request, &requestToken))
+   {
+      LOG_DEBUG_MESSAGE("Invalid api request - no Authorization header or incorrect format for: " + request.debugInfo());
+      return false;
+   }
+
+   Token token;
+   if (!validateStoredToken(requestToken, false, &token))
+   {
+      LOG_WARNING_MESSAGE("Attempt to use invalid api token: " + requestToken + " in request: " + request.debugInfo());
+      return false;
+   }
+
+   if (token.apiTokenType != ApiTokenType::USER_API &&
+       token.apiTokenType != ApiTokenType::ADMIN_API &&
+       token.apiTokenType != ApiTokenType::SUPER_ADMIN_API)
+      return false; // Don't let user service tokens be used for api requests
+
+   if (token.scope.permission < perm)
+      return false;
+
+   if (username.empty())
+   {
+      if (token.username.empty())
+      {
+         LOG_WARNING_MESSAGE("No user provided either in the api or api token: " + token.name + " in request: " + request.debugInfo());
+         return false;
+      }
+      username = token.username;
+   }
+   if (token.username == username)
+   {
+      LOG_DEBUG_MESSAGE("Api token: " + token.name + " valid for request with matching user: " + username + " for: " +
+                        request.debugInfo());
+   }
+   else if (token.apiTokenType == ApiTokenType::SUPER_ADMIN_API)
+   {
+      LOG_INFO_MESSAGE("Super-admin api token: " + token.name + ":" + token.username +
+                       " used to impersonate: " + username + " for: " + request.debugInfo());
+   }
+   else if (token.apiTokenType == ApiTokenType::ADMIN_API)
+   {
+      // Requiring super-admin for modifying the user's information - e.g. launch_session but allow reads like get_session
+      if (perm != Permission::READ)
+         return false;
+      if (!username.empty())
+         LOG_DEBUG_MESSAGE("Admin api token: " + token.name + ":" + token.username +
+                           " used on behalf of: " + username + " for: " + request.debugInfo());
+      else
+         LOG_DEBUG_MESSAGE("Admin api token: " + token.name + ":" + token.username +
+                           " used for request: " + request.debugInfo());
+   }
+   *pTokenUser = token.username;
+   return true;
 }
 
 bool shouldHashToken(const std::string& name, const ApiTokenType apiTokenType)
@@ -109,17 +186,22 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
                                                   Scope scope,
                                                   ptime expiry,
                                                   const std::string& plainTextToken,
-                                                  bool shouldHashArg,
+                                                  bool shouldHash,
                                                   bool isEphemeral,
                                                   const std::string& filePath,
                                                   ApiTokenType apiTokenType,
                                                   const std::string& username,
                                                   const std::string& tokenHash)
 {
-   bool shouldHash = shouldHashToken(name, apiTokenType) && shouldHashArg;
-
-   if (!shouldHash)
-     LOG_WARNING_MESSAGE("Adding token without hash: " + name);
+   // Need to make sure the token is being added in the right format for the api queries expected.
+   // In 2024.04/CC, the lookup would work either way but now it needs to match
+   if (shouldHash != shouldHashToken(name, apiTokenType))
+   {
+      if (shouldHash)
+         LOG_WARNING_MESSAGE("Token added with hashing that is accessed directly by key: " + name);
+      else
+         LOG_WARNING_MESSAGE("Token added directly, without hashing that is accessible only by hash: " + name);
+   }
 
    const auto connection = getConnection_();
    if (!connection)
@@ -167,15 +249,15 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
           systemError(boost::system::errc::invalid_argument, "Specify only one of tokenHash or token", ERROR_LOCATION));
    }
 
-   // check if token already exists with this key
-   const auto existingTokenByKey = findTokenByKey(tokenKey);
-   if (existingTokenByKey)
-      return Unexpected(tokenExistsError(existingTokenByKey.get(), "key"));
+   // check if token's hash already exists
+   const auto existingHashedToken = findTokenByHashedKey(tokenKey);
+   if (existingHashedToken)
+      return Unexpected(tokenExistsError(existingHashedToken.get(), "key"));
 
-   // or hash
-   const auto existingTokenByHash = findTokenByHash(tokenKey);
-   if (existingTokenByHash)
-      return Unexpected(tokenExistsError(existingTokenByHash.get(), "hash"));
+   // or if there's an unhashed token with this key
+   const auto existingUnhashedToken = findTokenByUnhashedKey(tokenKey);
+   if (existingUnhashedToken)
+      return Unexpected(tokenExistsError(existingUnhashedToken.get(), "hash"));
 
    // check if the token exists by name
    const auto existingTokenByName = findTokenByName(name);
@@ -326,15 +408,15 @@ boost::optional<Token&> AuthTokenStore::findTokenByName(const std::string& name)
    return boost::none;
 }
 
-boost::optional<Token&> AuthTokenStore::findTokenByHash(const std::string& keyHash)
+boost::optional<Token&> AuthTokenStore::findTokenByUnhashedKey(const std::string& key)
 {
-   auto tokenIt = validTokens_.find(keyHash);
+   auto tokenIt = validTokens_.find(key);
    if (tokenIt == validTokens_.end())
       return boost::none;
    return tokenIt->second;
 }
 
-boost::optional<Token&> AuthTokenStore::findTokenByKey(const std::string& plainTextToken)
+boost::optional<Token&> AuthTokenStore::findTokenByHashedKey(const std::string& plainTextToken)
 {
    auto hashedToken = hashToken(plainTextToken);
    if (!hashedToken) {
@@ -343,7 +425,11 @@ boost::optional<Token&> AuthTokenStore::findTokenByKey(const std::string& plainT
    }
    auto tokenIt = validTokens_.find(hashedToken.value());
    if (tokenIt == validTokens_.end())
+   {
+      LOG_DEBUG_MESSAGE("Did not find token with hash: " + hashedToken.value() + " in memory store that has: " + std::to_string(validTokens_.size()));
       return boost::none;
+   }
+   LOG_DEBUG_MESSAGE("Found token with hash: " + hashedToken.value() + " in memory store that has: " + std::to_string(validTokens_.size()));
    return tokenIt->second;
 }
 
@@ -388,6 +474,8 @@ Result<Token> AuthTokenStore::findTokenInDatabase(FindTokenBy findTokenBy,
       break;
    }
 
+   LOG_DEBUG_MESSAGE("Looking for token in db: " + queryString + ": " + searchValueString);
+
    Query query = connection->query(queryString)
                      .withInput(searchValueString)
                      .withOutput(key)
@@ -431,6 +519,28 @@ Result<Token> AuthTokenStore::findTokenInDatabase(FindTokenBy findTokenBy,
       LOG_WARNING_MESSAGE("Failed to parse last used time for token named: " +
                           tokenName);
 
+   if (apiTokenType == ApiTokenType::USER_API && !server::getServerBoolOption(kAuthApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Found user api token in database but workbench-api-enabled=1 not found in rserver.conf. Enable it or revoke token: " + tokenName);
+      return Unexpected(systemError(boost::system::errc::operation_not_supported,
+                        "User api tokens disabled: workbench-api-enabled=1 must be added to rserver.conf - not loading token: " +
+                        tokenName, ERROR_LOCATION));
+   }
+   if (apiTokenType == ApiTokenType::ADMIN_API && !server::getServerBoolOption(kAuthAdminApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Found admin api token in database but workbench-api-admin-enabled=1 not found in rserver.conf. Enable it or revoke token: " + tokenName);
+      return Unexpected(systemError(boost::system::errc::operation_not_supported,
+                        "Admin api tokens disabled: workbench-api-admin-enabled=1 must be added to rserver.conf - not loading token: " +
+                        tokenName, ERROR_LOCATION));
+   }
+   if (apiTokenType == ApiTokenType::SUPER_ADMIN_API && !server::getServerBoolOption(kAuthSuperAdminApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Found super-admin api token in database but workbench-api-super-admin-enabled=1 not found in rserver.conf. Enable it or revoke token: " + tokenName);
+      return Unexpected(systemError(boost::system::errc::operation_not_supported,
+                       "Super-admin api tokens disabled: workbench-api-super-admin-enabled=1 must be added to rserver.conf - not loading token: " +
+                        tokenName, ERROR_LOCATION));
+   }
+
    return Token{key,
                 getTokenIdentity(key),
                 tokenName,
@@ -445,9 +555,27 @@ Result<Token> AuthTokenStore::findTokenInDatabase(FindTokenBy findTokenBy,
                 username};
 }
 
-bool AuthTokenStore::validateStoredToken(const std::string& plainTextToken, Token* pToken)
+bool AuthTokenStore::validateStoredToken(const std::string& plainTextToken, const bool checkUnhashedKey, Token* pToken)
 {
-   auto tokenOptional = findTokenByKey(plainTextToken);
+   boost::optional<Token&> tokenOptional;
+
+   if (checkUnhashedKey)
+   {
+      // Nss tokens are stored directly by the key so user-service token lookups need to do this check
+      tokenOptional = findTokenByUnhashedKey(plainTextToken);
+      if (tokenOptional)
+      {
+         // make sure it's ok to use the unhashed value - i.e. that it's an nss token, and not trying to
+         // use the hash to get in for a hashed-key.
+         if (shouldHashToken(tokenOptional->name, tokenOptional->apiTokenType))
+         {
+            LOG_WARNING_MESSAGE("Ignoring attempt to validate a hashed token with it's hash instead of it's original key: " + tokenOptional->name);
+            tokenOptional = boost::none;
+         }
+      }
+   }
+   if (!tokenOptional)
+     tokenOptional = findTokenByHashedKey(plainTextToken);
    Token token;
    if (!tokenOptional)
    {
@@ -471,6 +599,25 @@ bool AuthTokenStore::validateStoredToken(const std::string& plainTextToken, Toke
 
    if (token.key.empty())
       return false;
+
+   // Just in case config was reloaded and the test in findTokenInDatabase did not catch it, repeat those tests here
+   if (token.apiTokenType == ApiTokenType::USER_API && !server::getServerBoolOption(kAuthApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Rejecting valid user token: " kAuthApiEnabled "=1 missing in rserver.conf");
+      return false;
+   }
+
+   if (token.apiTokenType == ApiTokenType::ADMIN_API && !server::getServerBoolOption(kAuthAdminApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Rejecting valid admin token: " kAuthAdminApiEnabled "=1 missing in rserver.conf");
+      return false;
+   }
+
+   if (token.apiTokenType == ApiTokenType::SUPER_ADMIN_API && !server::getServerBoolOption(kAuthSuperAdminApiEnabled))
+   {
+      LOG_WARNING_MESSAGE("Rejecting valid super-admin token : " kAuthSuperAdminApiEnabled "=1 missing in rserver.conf");
+      return false;
+   }
 
    const auto now = second_clock::universal_time();
    if (token.expiry != not_a_date_time && token.expiry < now)
@@ -510,7 +657,9 @@ bool AuthTokenStore::validateToken(const std::string& plainTextToken,
                                    ApiTokenType tokenType)
 {
    Token token;
-   if (!validateStoredToken(plainTextToken, &token))
+
+   // Need checkUnhashedKeys = true for user-service nss tokens
+   if (!validateStoredToken(plainTextToken, tokenType == ApiTokenType::USER_SERVICE, &token))
       return false;
 
    if (token.apiTokenType != tokenType)

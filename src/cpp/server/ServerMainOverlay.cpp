@@ -51,6 +51,7 @@
 #include "ServerMonitor.hpp"
 #include "ServerMetrics.hpp"
 #include "user_service/UserService.hpp"
+#include "auth/api/TokenServiceRpc.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerSharedStorage.hpp"
@@ -248,6 +249,7 @@ Error initialize()
       (server::admin::initialize)
       (server::monitor::initialize)
       (server::nginx::initialize)
+      (server::auth::api::initialize)
       (server::user_service::initialize)
       (server::session_launcher::initialize)
       (server::proxy_auth::initialize)

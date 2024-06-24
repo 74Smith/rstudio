@@ -728,18 +728,38 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    return connection->execute(query);
 }
 
-
-
 OverlayResult addUser(boost::asio::io_service& ioService,
                       const std::string& username,
-                      bool isAdmin)
+                      bool isAdmin,
+                      int userId)
 {
-   // if user provisioning is enabled, we do not allow users to be added via rserver
-   if (getServerBoolOption(kUserProvisioningEnabled))
+   if (getServerBoolOption(kUserProvisioningEnabled) || userId != -1)
    {
-      return std::make_tuple(
-               userProvisioningEnabledError("Cannot add user", username, ERROR_LOCATION),
-               true);
+      // if user provisioning is enabled, we do not allow users to be added via rserver unless there's a userid
+      if (userId == -1)
+         return std::make_tuple(
+                  userProvisioningEnabledError("Cannot add user without userId", username, ERROR_LOCATION),
+                  true);
+      else
+      {
+         int locked = 0;
+         boost::shared_ptr<IConnection> connection;
+         if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+         {
+            return std::make_tuple(dbUnavailableError("Cannot get db connection to add user", username, ERROR_LOCATION), true);
+         }
+         Query insertQuery = connection->query(
+            "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+            "VALUES (:un, :ui, :lk, '', :ia, '', :pn, :dn, '', '')")
+               .withInput(username)
+               .withInput(userId)
+               .withInput(locked)
+               .withInput(static_cast<int>(isAdmin))
+               .withInput(username)
+               .withInput(username);
+
+         return std::make_tuple(connection->execute(insertQuery), true);
+      }
    }
 
    return std::make_tuple(Success(), false);

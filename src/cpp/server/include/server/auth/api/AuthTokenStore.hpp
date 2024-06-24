@@ -69,6 +69,11 @@ class AuthTokenStore : public IAuthTokenStore
    virtual bool validateRequest(const core::http::Request& request,
                                 const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE) override;
 
+   virtual bool validateApiRequest(const core::http::Request& request,
+                                   const std::string& username,
+                                   const Permission readWrite,
+                                   std::string* pTokenName) override;
+
    virtual core::Result<std::string> addValidToken(const std::string& name,
                                                    Scope scope,
                                                    boost::posix_time::ptime expiry,
@@ -86,7 +91,7 @@ class AuthTokenStore : public IAuthTokenStore
 
    virtual const TokenMap& getTokens() override;
 
-   virtual bool validateStoredToken(const std::string& plainTextToken, Token* pToken) override;
+   virtual bool validateStoredToken(const std::string& plainTextToken, bool checkForUnhashed, Token* pToken) override;
 
  private:
    enum class FindTokenBy
@@ -96,8 +101,8 @@ class AuthTokenStore : public IAuthTokenStore
    };
 
    static std::string getTokenIdentity(const std::string& token);
-   boost::optional<Token&> findTokenByKey(const std::string& plainTextToken);
-   boost::optional<Token&> findTokenByHash(const std::string& tokenHash);
+   boost::optional<Token&> findTokenByHashedKey(const std::string& hashedTokenText);
+   boost::optional<Token&> findTokenByUnhashedKey(const std::string& unhashedTokenText);
    boost::optional<Token&> findTokenByName(const std::string& name);
    core::Result<Token>
    findTokenInDatabase(FindTokenBy findTokenBy,

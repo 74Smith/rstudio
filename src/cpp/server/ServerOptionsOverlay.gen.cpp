@@ -425,7 +425,16 @@ void Options::addOverlayOptions(
       "Indicates whether or not to close the PAM session when the RStudio Pro Session exits.")
       (kLauncherPath,
       value<std::string>(&overlayOptions_[kLauncherPath])->default_value("bin/rserver-launcher"),
-      "The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located.");
+      "The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located.")
+      (kAuthApiEnabled,
+      value<std::string>(&overlayOptions_[kAuthApiEnabled])->default_value("0"),
+      "Enable use of the workbench API - that allows user specific api-tokens to enable additional apis to manage that user's sessions (preview feature - see doc for details).")
+      (kAuthAdminApiEnabled,
+      value<std::string>(&overlayOptions_[kAuthAdminApiEnabled])->default_value("0"),
+      "Enables used of the workbench API with admin-level tokens. These permit read-only access to user information but do not allow launching of sessions or impersonation of users to modify their information (preview feature - see doc for details).")
+      (kAuthSuperAdminApiEnabled,
+      value<std::string>(&overlayOptions_[kAuthSuperAdminApiEnabled])->default_value("0"),
+      "Enables used of the workbench API with super-admin-level tokens that do permit api tokens that start sessions on the user's behalf (preview feature - see doc for details)");
 
    pMonitor->add_options()
       (kMonitorPath,

@@ -78,6 +78,12 @@ class IAuthTokenStore
    virtual bool validateRequest(const core::http::Request& request,
                                 const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE) = 0;
 
+   /** For validating workbench-api requests */
+   virtual bool validateApiRequest(const core::http::Request& request,
+                                   const std::string& username,
+                                   const Permission readWrite,
+                                   std::string* pTokenName) = 0;
+
    /**
     * @brief Adds a valid token to the token store
     *
@@ -139,13 +145,12 @@ class IAuthTokenStore
    virtual const TokenMap& getTokens() = 0;
 
    /**
-    * @brief Validates the token string to see if it's a valid token in the database. Use this variant for
-    * more control over token validation than permission/accessLevel as implemented in validateRequest. 
-    * Be sure to check the apiTokenType in the returned token to be sure it matches the use case.
+    * @brief Validates the token string to see if it's a valid token in the database. 
+    * If the use case requires direct use of keys, without hashing, set checkUnhashedKeys = true
     *
     * @return bool True if the token value. The pToken param is only populated if true is returned;
     */
-   virtual bool validateStoredToken(const std::string& plainTextToken, Token* pToken) = 0;
+   virtual bool validateStoredToken(const std::string& plainTextToken, const bool checkUnhashedKeys, Token* pToken) = 0;
 };
 
 } // namespace api

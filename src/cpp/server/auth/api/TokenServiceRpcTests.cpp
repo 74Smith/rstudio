@@ -75,7 +75,15 @@ class MockTokenStore : public IAuthTokenStore
       return true;
    }
 
-   virtual bool validateStoredToken(const std::string& plainTextToken, Token* pToken) override
+   virtual bool validateApiRequest(const core::http::Request& request,
+                                   const std::string& username,
+                                   const Permission perm,
+                                   std::string* pTokenName) override
+   {
+      return true;
+   }
+
+   virtual bool validateStoredToken(const std::string& plainTextToken, const bool checkUnhashedKeys, Token* pToken) override
    {
       return false;
    }

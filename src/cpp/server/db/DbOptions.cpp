@@ -35,17 +35,18 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    if (argc > 2)
    {
-      if (std::string(argv[1]) == "generate-api-token")
+      std::string cmd = std::string(argv[1]);
+      if (cmd == "generate-api-token")
       {
          return readGenerateApiTokenArgs(argc, argv);
       }
-      else if (std::string(argv[1]) == "revoke-api-token")
+      else if (cmd == "revoke-api-token")
       {
          return readRevokeApiTokenArgs(argc, argv);
       }
-      else if (std::string(argv[1]) == "list-api-tokens")
+      else if (cmd == "list-api-tokens" || cmd == "add-user")
       {
-         command_ = "list-api-tokens";
+         command_ = cmd;
          return ProgramStatus::run();
       }
    }
@@ -212,6 +213,7 @@ ProgramStatus Options::readRevokeApiTokenArgs(int argc, char * const argv[])
    command_ = "revoke-api-token";
    return ProgramStatus::run();
 }
+
 
 } // namespace launcher
 } // namespace rstudio

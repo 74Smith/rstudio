@@ -48,6 +48,7 @@ FilePath s_executablePath;
 
 namespace
 {
+
 bool handleLicenseRestrictedOutput(const Error& error)
 {
    if (error.getCode() == core::gatekeeper::errc::InvalidLicense)
@@ -62,6 +63,19 @@ bool handleLicenseRestrictedOutput(const Error& error)
 
    return false;
 }
+
+bool askingForHelp(int argc, char * const argv[])
+{
+   bool help = false;
+   for (int i = 2; i < argc; i++)
+   {
+      std::string arg(argv[i]);
+      if (arg == "--help")
+         help = true;
+   }
+   return help;
+}
+
 } // anonymous namespace
 
 Error userExists(const std::string& username)
@@ -105,20 +119,73 @@ Error listUsers()
    return Success();
 }
 
-Error addUser(const std::string& user, bool isAdmin)
+int addUser(int argc, char * const argv[])
 {
-   Error error = userExists(user);
-   if (error)
-      return error;
+   if (askingForHelp(argc, argv))
+   {
+      std::cout
+          << "Usage: rstudio-server add-user NAME [--is-admin] [--user-id <uid>]"
+          << std::endl;
+      std::cout << std::endl;
+      std::cout << "Adds a user with username provided by the first argument to the database." << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --is-admin   If provided, the user is given Posit Workbench admin privileges." << std::endl;
+      std::cout << "  --user-id <integer>  Use this when user-provisioning-enabled=1 to provide an initial unix UID for the user." << std::endl;
+      std::cout << "  --help  Print this help message and exit." << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   boost::program_options::options_description desc("add-user options");
+   desc.add_options()
+       ("command", boost::program_options::value<std::string>()->default_value("add-user"), "The command")
+       ("username", boost::program_options::value<std::string>()->default_value(""), "The username of the user to create.")
+       ("user-id", boost::program_options::value<int>()->default_value(-1), "The user-id for the new user when user-provisioning is enabled.")
+       ("is-admin", boost::program_options::value<int>()->default_value(0)->implicit_value(1), "When provided, the user is given admin privileges for Posit Workbench.")
+     ;
+
+   boost::program_options::positional_options_description positionalOptions;
+   positionalOptions.add("command", 1);
+   positionalOptions.add("username", 1);
+   boost::program_options::variables_map variables;
+   boost::program_options::store(
+       boost::program_options::command_line_parser(argc, argv)
+           .options(desc)
+           .positional(positionalOptions)
+           .run(),
+       variables);
+   boost::program_options::notify(variables);
+
+   std::string username = variables["username"].as<std::string>();
+   bool isAdmin = variables.count("is-admin") > 0;  
+   int userId = variables["user-id"].as<int>();
+
+   if (username.empty())
+   {
+      std::cout << "Provide a username for the new user as the first argument with no options" << std::endl;
+      return EXIT_FAILURE;
+   }
+   Error error = userExists(username);
+   if (!error)
+   {
+      std::cout << " User already exists" << std::endl;
+      return EXIT_FAILURE;
+   }
 
    json::Array params;
-   params.push_back(user);
+   params.push_back(username);
    params.push_back(isAdmin);
+   params.push_back(userId);
 
    json::JsonRpcResponse response;
    error = server_core::runRpcSend(s_executablePath, "/add-user", &response, params);
    if (error)
-      return error;
+   {
+      LOG_ERROR(error);
+      std::cout << "Error contacting rstudio-server service" << std::endl;
+      return EXIT_FAILURE;
+   }
 
    json::Value result = response.result();
    if (result.isObject())
@@ -127,14 +194,13 @@ Error addUser(const std::string& user, bool isAdmin)
       if (obj.hasMember("error"))
       {
          std::string errMsg = obj["error"].getString();
-         return systemError(boost::system::errc::operation_canceled,
-                            "Error adding user: " + errMsg,
-                            ERROR_LOCATION);
+         std::cout << "Error returned from rstudio-server service: " + errMsg << std::endl;
+         return EXIT_FAILURE;
       }
    }
 
    std::cout << "User added" << std::endl;
-   return Success();
+   return EXIT_SUCCESS;
 }
 
 Error lockUser(const std::string& user, bool force)
@@ -740,18 +806,6 @@ Error generateApiToken(const std::string& user, const db::ApiTokenArgs& args)
    return Success();
 }
 
-bool askingForHelp(int argc, char * const argv[])
-{
-   bool help = false;
-   for (int i = 2; i < argc; i++)
-   {
-      std::string arg(argv[i]);
-      if (arg == "--help")
-         help = true;
-   }
-   return help;
-}
-
 int listApiTokens(int argc, char * const argv[])
 {
    using namespace server::auth::api;
@@ -1054,12 +1108,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "add-user")
       {
-         Error error = addUser(options.user(), options.isAdmin());
-         if (error)
-         {
-            LOG_ERROR(error);
-            return EXIT_FAILURE;
-         }
+         return addUser(argc, argv);
       }
       else if (options.command() == "set-admin")
       {
