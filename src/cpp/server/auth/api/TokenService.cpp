@@ -501,7 +501,10 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
          return;
       }
 
-      LOG_DEBUG_MESSAGE("Revoking all tokens: " + typeToRevokeName + ": " + std::to_string(static_cast<int>(typeToRevoke)));
+      if (!filterByType)
+         LOG_DEBUG_MESSAGE("Revoking all tokens");
+      else
+         LOG_DEBUG_MESSAGE("Revoking all tokens of type: " + typeToRevokeName);
          
       for (const auto& token : tokens)
       {

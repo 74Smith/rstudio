@@ -561,7 +561,7 @@ bool AuthTokenStore::validateStoredToken(const std::string& plainTextToken, cons
       tokenOptional = findTokenByUnhashedKey(plainTextToken);
       if (tokenOptional)
       {
-         // make sure it's ok to use the unhashed value - i.e. that it's an nss token, and not trying to
+         // make sure it's ok to use the unhashed value - i.e. that it's an nss or ephemeral token, and not trying to
          // use the hash to get in for a hashed-key.
          if (shouldHashToken(tokenOptional->name, tokenOptional->apiTokenType, tokenOptional->isEphemeral))
          {
@@ -654,7 +654,7 @@ bool AuthTokenStore::validateToken(const std::string& plainTextToken,
 {
    Token token;
 
-   // Need checkUnhashedKeys = true for user-service nss tokens
+   // Need checkUnhashedKeys = true for user-service nss tokens and ephemeral tokens (stored in the file)
    if (!validateStoredToken(plainTextToken, tokenType == ApiTokenType::USER_SERVICE, &token))
       return false;
 
