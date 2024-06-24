@@ -455,5 +455,48 @@ describe('Snowflake control sign in button states', () => {
     expect(signInBtn).toHaveTextContent('Retry');
     expect(signInBtn).not.toBeDisabled();
   });
+});
 
+describe('Snowflake control switches to add role mode', () => {
+  test('user clicks "Add Role"', () => {
+    const snowflake = new Snowflake(testAccountsMap());
+    snowflake.credentials = testRoles();
+    const output = render(
+      <SnowflakeControl
+        snowflake={ snowflake }
+      />
+    );
+
+    const addRoleBtn = output.container.querySelector('button[data-action="add-role"]');
+    expect(addRoleBtn).not.toBeNull();
+
+    userEvent.click(addRoleBtn!);
+
+    const cancelAddRoleBtn = output.container.querySelector('button[data-action="submit-add-role"]');
+    expect(cancelAddRoleBtn).not.toBeNull();
+
+    const backBtn = output.container.querySelector('button[data-action="back"]');
+    expect(backBtn).not.toBeNull();
+  });
+
+  test('automatically switches mode if add role is already pending', () => {
+    const snowflake = new Snowflake(testAccountsMap());
+    snowflake.credentials = testRoles();
+    snowflake.pendingAddRoles.add(snowflake.credentials[0].uid);
+
+    const output = render(
+      <SnowflakeControl
+        snowflake={ snowflake }
+      />
+    );
+
+    const addRoleBtn = output.container.querySelector('button[data-action="add-role"]');
+    expect(addRoleBtn).toBeNull();
+
+    const cancelAddRoleBtn = output.container.querySelector('button[data-action="submit-add-role"]');
+    expect(cancelAddRoleBtn).not.toBeNull();
+
+    const backBtn = output.container.querySelector('button[data-action="back"]');
+    expect(backBtn).not.toBeNull();
+  });
 });

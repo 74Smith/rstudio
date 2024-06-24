@@ -191,6 +191,7 @@ export function SnowflakeControl({
       { select }
       <div className="credential-actions">
         <button
+          data-action="add-role"
           className='btn btn-secondary'
           onClick={ () => { 
             setError('');
