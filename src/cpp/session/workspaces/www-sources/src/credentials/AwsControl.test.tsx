@@ -1,5 +1,6 @@
 import React from 'react';
-import { act, fireEvent, render } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { act, render } from '@testing-library/react';
 import { AwsControl } from './AwsControl';
 import { AWS } from './AWS';
 import userEvent from '@testing-library/user-event';
@@ -22,8 +23,8 @@ test('AWS control renders roles, client contains roles', () => {
 
   const options = select?.children;
   expect(options).toHaveLength(2);
-  expect(options?.item(0)?.textContent).toBe('role1');
-  expect(options?.item(1)?.textContent).toBe('role2');
+  expect(options?.item(0)).toHaveTextContent('role1');
+  expect(options?.item(1)).toHaveTextContent('role2');
 });
 
 test('AWS control renders roles, no initial roles, client updates roles after mount', async () => {
@@ -51,8 +52,8 @@ test('AWS control renders roles, no initial roles, client updates roles after mo
   expect(select).not.toBeNull();
 
   expect(options).toHaveLength(2);
-  expect(options?.item(0)?.textContent).toBe('role1');
-  expect(options?.item(1)?.textContent).toBe('role2');
+  expect(options?.item(0)).toHaveTextContent('role1');
+  expect(options?.item(1)).toHaveTextContent('role2');
 });
 
 test('AWS control responds to changing roles', async () => {
@@ -69,8 +70,8 @@ test('AWS control responds to changing roles', async () => {
 
   const options = select?.children;
   expect(options).toHaveLength(2);
-  expect(options?.item(0)?.textContent).toBe('role1');
-  expect(options?.item(1)?.textContent).toBe('role2');
+  expect(options?.item(0)).toHaveTextContent('role1');
+  expect(options?.item(1)).toHaveTextContent('role2');
 
   aws.credentials = [ ...aws.credentials, 'role3' ];
   const credentials = aws.waitFor('credentials');
@@ -82,7 +83,7 @@ test('AWS control responds to changing roles', async () => {
 
   expect(select).not.toBeNull();
   expect(options).toHaveLength(3);
-  expect(options?.item(2)?.textContent).toBe('role3');
+  expect(options?.item(2)).toHaveTextContent('role3');
 });
 
 test('AWS control renders an error', async () => {
@@ -105,7 +106,7 @@ test('AWS control renders an error', async () => {
 
   errorEl = output.container.querySelector('.decoration.error');
   expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
+  expect(errorEl).toHaveTextContent('error');
 });
 
 test('AWS control clears error on select input', async () => {
@@ -129,7 +130,7 @@ test('AWS control clears error on select input', async () => {
 
   errorEl = output.container.querySelector('.decoration.error');
   expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
+  expect(errorEl).toHaveTextContent('error');
 
   const select = output.container.querySelector<HTMLSelectElement>('#rstudio_label_aws_role');
   expect(select).not.toBeNull();
