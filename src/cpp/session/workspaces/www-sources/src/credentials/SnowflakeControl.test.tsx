@@ -11,7 +11,7 @@ test('Snowflake control smoke test', () => {
   render(<SnowflakeControl snowflake={ snowflake }/>);
 });
 
-test('Snowflake control renders instances, client contains instances', () => {
+test('Snowflake control renders roles, client contains roles', () => {
   const snowflake = new Snowflake(testAccountsMap());
   snowflake.credentials = testRoles();
   const output = render(
@@ -36,7 +36,7 @@ test('Snowflake control renders instances, client contains instances', () => {
   expect(groups?.item(1)).toHaveAttribute('label', 'Posit Software Pbc Dev');
 });
 
-test('Snowflake control renders instances, no initial instances, client updates instances after mount', async () => {
+test('Snowflake control renders roles, no initial roles, client updates roles after mount', async () => {
   const snowflake = new Snowflake(testAccountsMap());
   const output = render(
     <SnowflakeControl
@@ -184,7 +184,7 @@ test('Snowflake control updates active role', async () => {
 });
 
 describe('Snowflake control sign in button states', () => {
-  test('displays "Sign In" if instance is not authed', () => {
+  test('displays "Sign In" if role is not authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     const output = render(
@@ -200,7 +200,7 @@ describe('Snowflake control sign in button states', () => {
     expect(signInBtn).not.toBeDisabled();
   });
 
-  test('cancel sign in button hidden if instance is not authed', () => {
+  test('cancel sign in button hidden if role is not authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     const output = render(
@@ -213,7 +213,7 @@ describe('Snowflake control sign in button states', () => {
     expect(cancelSignInBtn).toBeNull();
   });
 
-  test('displays "Signing In..." (disabled) if instance is already pending', () => {
+  test('displays "Signing In..." (disabled) if role is already pending', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
 
@@ -233,7 +233,7 @@ describe('Snowflake control sign in button states', () => {
     expect(signInBtn).toBeDisabled();
   });
 
-  test('displays cancel sign in button if instance is already pending', () => {
+  test('displays cancel sign in button if role is already pending', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
 
@@ -307,7 +307,7 @@ describe('Snowflake control sign in button states', () => {
 
   describe('responds to end-sign-in-event', () => {
 
-    test('instance not authed, displays "Sign In"', async () => {
+    test('role not authed, displays "Sign In"', async () => {
       const snowflake = new Snowflake(testAccountsMap());
       snowflake.credentials = testRoles();
 
@@ -400,7 +400,7 @@ describe('Snowflake control sign in button states', () => {
     });
   });
 
-  test('displays "Signed in" (disabled) if instance is already authed', () => {
+  test('displays "Signed in" (disabled) if role is already authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     snowflake.credentials[0].authenticated = true;
@@ -418,7 +418,7 @@ describe('Snowflake control sign in button states', () => {
     expect(signInBtn).toBeDisabled();
   });
 
-  test('cancel sign in button hidden if instance is already authed', () => {
+  test('cancel sign in button hidden if role is already authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     snowflake.credentials[0].authenticated = true;
