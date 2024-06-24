@@ -27,7 +27,7 @@ export function isAuthenticated(credential: unknown) {
   if (!credential) { return false; }
   if (typeof credential === 'object' && 
       'authenticated' in credential &&
-      typeof credential.authenticated === 'boolean' ) { return credential.authenticated; }
+      typeof credential.authenticated === 'boolean') { return credential.authenticated; }
 
   return true;
 }
@@ -91,8 +91,12 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     return cred;
   }
 
-  setDefaultCredential(cred: string) {
+  setDefaultCredential(cred?: string) {
     this.defaultCredential = cred;
+    if (!cred) {
+      localStorage.removeItem(this.storageKey);
+      return;
+    }
     window.localStorage.setItem(this.storageKey, cred);
   }
 

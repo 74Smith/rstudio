@@ -1,60 +1,5 @@
 import { Deferred } from '../client/Deferred';
-import { SnowflakeAccount, SnowflakeRole } from '../launcher/LauncherModel';
-import { Snowflake } from './Snowflake';
-
-const testAccounts = (): SnowflakeAccount[] => ([
-  {
-    'account_id': 'posit-software-pbc-dev',
-    'client_id': 'NKMV',
-    'issuer': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth',
-    'auth_url': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize',
-    'display_name': 'POSIT_SOFTWARE_PBC_DEV'
-  },
-  {
-    'account_id': 'posit-software-pbc',
-    'client_id': '3bot',
-    'issuer': 'https://posit-software-pbc.snowflakecomputing.com/oauth',
-    'auth_url': 'https://posit-software-pbc.snowflakecomputing.com/oauth/authorize',
-    'display_name': 'POSIT_SOFTWARE_PBC'
-  }
-]);
-
-const testAccountsMap = () => new Map(testAccounts().map(account => [ account.account_id, account ]));
-
-const testRoles = (): SnowflakeRole[] => ([ 
-  {
-    account_id: 'posit-software-pbc-dev',
-    name: '',
-    authenticated: false,
-    oauth_client: null,
-    uid: 'snowflake-role-0',
-    registered: false
-  },
-  {
-    account_id: 'posit-software-pbc-dev',
-    name: 'DEVELOPER',
-    authenticated: false,
-    oauth_client: null,
-    uid: 'snowflake-role-1',
-    registered: false
-  },
-  {
-    account_id: 'posit-software-pbc',
-    name: '',
-    authenticated: false,
-    oauth_client: null,
-    uid: 'snowflake-role-2',
-    registered: false
-  },
-  {
-    account_id: 'posit-software-pbc',
-    name: 'DEVELOPER',
-    authenticated: false,
-    oauth_client: null,
-    uid: 'snowflake-role-3',
-    registered: false
-  }
-]);
+import { Snowflake, testRoles, testAccountsMap } from './Snowflake';
 
 const localStore = (account?: string, role?: string) => window.localStorage.setItem(
   'default-snowflake-role',
@@ -94,11 +39,11 @@ describe('Snowflake provider gets default credential', () => {
     provider.fetchedCredentials = true;
     provider.credentials = testRoles();
 
-    expect(provider.getDefaultCredential()).not.toBeDefined();
+    expect(provider.getDefaultCredential()).toBeDefined();
     expect(provider.activeCredential).not.toBeDefined();
 
     provider.init();
-    expect(provider.activeCredential).not.toBeDefined();
+    expect(provider.activeCredential).toBeDefined();
   });
 
   test('credentials loaded, invalid key in storage', () => {

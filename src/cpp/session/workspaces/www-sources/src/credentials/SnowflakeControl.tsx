@@ -28,7 +28,7 @@ export function SnowflakeControl({
   const [ roles, setRoles ] = useState(
     snowflake.credentials.filter(role => props.canUse ? snowflake.canUse(role.uid) : true)
   );
-  const [ roleSelectValue, setRoleSelectValue ] = useState<string|undefined>(snowflake.activeCredential || snowflake.getDefaultCredential());
+  const [ roleSelectValue, setRoleSelectValue ] = useState(snowflake.activeCredential ?? (snowflake.getDefaultCredential() || ''));
 
   const [ pending, setPending ] = useState(snowflake.pending(roleSelectValue));
   const [ error, setError ] = useState('');
@@ -45,8 +45,7 @@ export function SnowflakeControl({
   }, [ roles, roleSelectValue ]);
 
   const signInDisabled = useMemo(() => {
-    if (roleSelectValue === undefined) return false;
-    return pending || authenticated;
+    return !(roleSelectValue && !pending && !authenticated);
   }, [ roleSelectValue, pending, authenticated ]);
 
   const signInText = useMemo(() => {
@@ -55,7 +54,7 @@ export function SnowflakeControl({
     } else if (error) {
       return 'Retry';
     } else if (pending) {
-      return 'Signing in...';
+      return 'Signing In...';
     } else {
       return 'Sign In';
     }
@@ -81,23 +80,23 @@ export function SnowflakeControl({
   }, [ roles ]);
 
   useEffect(() => {
-    // if the active snowflake credential is undefined, set it to the first credential now
-    if ( snowflake.activeCredential === undefined && options.length > 0 ) {
-      snowflake.setActiveCredential(options[0].roles[0].uid);
-    }
-  }, [ snowflake, options ]);
-
-  useEffect(() => {
     const onSignInEvent = () => {
       setPending(snowflake.pending(roleSelectValue));
     };
 
+    const onSetActive = (id?: string) => {
+      setRoleSelectValue(id || '');
+      setPending(snowflake.pending(id));
+    };
+
     setPending(snowflake.pending(roleSelectValue));
 
+    snowflake.on('set-active-credential', onSetActive);
     snowflake.on('start-sign-in', onSignInEvent);
     snowflake.on('end-sign-in', onSignInEvent);
 
     return () => {
+      snowflake.off('set-active-credential', onSetActive);
       snowflake.off('start-sign-in', onSignInEvent);
       snowflake.off('end-sign-in', onSignInEvent);
     };
@@ -112,17 +111,10 @@ export function SnowflakeControl({
       setRoles(roles.filter(role => props.canUse ? snowflake.canUse(role.uid) : true));
     };
 
-    const onSetActive = (id?: string) => {
-      setRoleSelectValue(id);
-      setPending(snowflake.pending(id));
-    };
-
-    snowflake.on('set-active-credential', onSetActive);
     snowflake.on('credentials', onCredentials);
     snowflake.on('error', onError);
 
     return () => {
-      snowflake.off('set-active-credential', onSetActive);
       snowflake.off('credentials', onCredentials);
       snowflake.off('error', onError);
     };
@@ -208,7 +200,8 @@ export function SnowflakeControl({
           Add Role
         </button>
         <button 
-          className={ `btn ${(!signInDisabled && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
+          data-action="sign-in"
+          className={ `btn ${!signInDisabled ? 'btn-primary' : 'btn-secondary'}` }
           disabled={ signInDisabled }
           style={ { pointerEvents: authenticated ? 'none' : undefined } }
           onClick={ onSignIn }
@@ -218,6 +211,7 @@ export function SnowflakeControl({
         <Show when={ pending }>
           <button 
             title="Cancel sign-in" 
+            data-action="cancel-sign-in"
             style={ {
               color: 'var(--red)',
               borderColor: 'var(--red)',

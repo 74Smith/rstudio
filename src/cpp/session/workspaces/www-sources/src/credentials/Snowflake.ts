@@ -26,17 +26,21 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
   getDefaultCredential(): string | undefined {
     const defaultCred = localStorage.getItem(this.storageKey);
-    if (!defaultCred) { return undefined; }
+    if (!defaultCred) {
+      return this.credentials.at(0)?.uid;
+    }
     const { defaultAccountId, defaultRole } = JSON.parse(defaultCred) as DefaultCredential;
     return this.getSnowflakeCredUid(defaultAccountId, defaultRole);
   }
 
   setDefaultCredential(credential?: string) {
-    if (!credential) {
-      localStorage.removeItem(this.storageKey);
-      return;
+    super.setDefaultCredential(credential);
+    try  {
+      const { defaultAccountId, defaultRole } = JSON.parse(credential || '{}') as DefaultCredential;
+      this.defaultCredential = this.getSnowflakeCredUid(defaultAccountId, defaultRole);
+    } catch (err) {
+      // do nothing
     }
-    localStorage.setItem(this.storageKey, credential);
   }
 
   getCredentialName(uid?: string) {
@@ -354,5 +358,59 @@ export class Snowflake extends Credential<SnowflakeRole> {
       throw Error(`Could not add Snowflake role: ${result.error?.message}`);
     }
   }
-
 }
+
+export const testAccounts = (): SnowflakeAccount[] => ([
+  {
+    'account_id': 'posit-software-pbc-dev',
+    'client_id': 'NKMV',
+    'issuer': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth',
+    'auth_url': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize',
+    'display_name': 'POSIT_SOFTWARE_PBC_DEV'
+  },
+  {
+    'account_id': 'posit-software-pbc',
+    'client_id': '3bot',
+    'issuer': 'https://posit-software-pbc.snowflakecomputing.com/oauth',
+    'auth_url': 'https://posit-software-pbc.snowflakecomputing.com/oauth/authorize',
+    'display_name': 'POSIT_SOFTWARE_PBC'
+  }
+]);
+
+export const testAccountsMap = () => new Map(testAccounts().map(account => [ account.account_id, account ]));
+
+export const testRoles = (): SnowflakeRole[] => ([ 
+  {
+    account_id: 'posit-software-pbc-dev',
+    name: '',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-0',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc-dev',
+    name: 'DEVELOPER',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-1',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc',
+    name: '',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-2',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc',
+    name: 'DEVELOPER',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-3',
+    registered: false
+  }
+]);
+

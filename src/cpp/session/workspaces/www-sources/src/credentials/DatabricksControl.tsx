@@ -40,17 +40,16 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
-    setPending(databricks.pending(instanceUrl));
-  }, [ instanceUrl, databricks ]);
-
-  useEffect(() => {
     const onSignInEvent = () => {
       setPending(databricks.pending(instanceUrl));
     };
 
     const onSetActive = (id?: string) => {
       setInstanceUrl(id || '');
+      setPending(databricks.pending(id));
     };
+
+    setPending(databricks.pending(instanceUrl));
 
     databricks.on('start-sign-in', onSignInEvent);
     databricks.on('end-sign-in', onSignInEvent);
