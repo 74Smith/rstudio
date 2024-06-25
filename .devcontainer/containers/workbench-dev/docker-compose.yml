@@ -20,6 +20,7 @@ services:
                 - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
+            - "4001:4001"
         tty: true
         privileged: true
         volumes:
