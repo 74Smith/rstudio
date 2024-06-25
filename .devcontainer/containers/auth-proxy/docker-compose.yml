@@ -1,0 +1,6 @@
+services:
+    auth_proxy:
+        build:
+            context: .
+        ports:
+            - "8787:8787"

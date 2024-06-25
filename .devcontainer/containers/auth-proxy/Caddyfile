@@ -1,0 +1,28 @@
+:8787 {
+  handle /login {
+    reverse_proxy github_auth_server:9091
+  }
+  handle /logout {
+    reverse_proxy github_auth_server:9091
+  }
+  handle /callback {
+    reverse_proxy github_auth_server:9091
+  }
+  handle /static* {
+    reverse_proxy github_auth_server:9091
+  }
+  handle /scim/v2* {
+    reverse_proxy workbench:8787
+  }
+  handle {
+    forward_auth github_auth_server:9091 {
+      header_up -Connection
+      uri /verify
+      copy_headers X-RStudio-Username
+    }
+    reverse_proxy workbench:8787
+  }
+  log {
+    level DEBUG
+  }
+}

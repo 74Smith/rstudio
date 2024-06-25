@@ -1,9 +1,12 @@
-version: '3'
+include:
+    - ${GITHUB_AUTH_SERVICE}
+    - ${AUTH_PROXY_SERVICE}
+    - ${POSTGRES_SERVICE}
 services:
-    vscode:
+    workbench:
         command: ["--cap-add=SYS_PTRACE"]
         build:
-            context: ..
+            context: .
             dockerfile: Dockerfile
             args: 
                 - USERNAME=${USER}
@@ -11,18 +14,21 @@ services:
                 - BRANCH_NAME=${BRANCH_NAME}
                 - OS_ARCH=${OS_ARCH}
                 - AWS_ARCH=${AWS_ARCH}
+                - GH_AUTH_PROXY=${GH_AUTH_PROXY}
         environment:
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
                 - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
         ports:
-            - "8787:8787"
+            - "${EXTERNAL_WORKBENCH_PORT}:8787"
         tty: true
         privileged: true
         volumes:
-            - ../..:/workspace
+            - ../../..:/workspace
             - build_dir:/build
+            - build_cache:/build_cache
             - ~/.aws:/home/${USER}/.aws
             - ~/.ssh:/home/${USER}/.ssh
             - /var/run/docker.sock:/var/run/docker.sock
 volumes:
     build_dir:
+    build_cache:

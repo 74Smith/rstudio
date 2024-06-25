@@ -1,0 +1,75 @@
+import os
+import sys
+import tomllib
+
+# Create .env file for docker-compose
+
+# Read in the config.toml file if it exists
+config = {}
+if os.path.exists(".devcontainer/config.toml"):
+    with open(".devcontainer/config.toml", 'rb') as config_file:
+        config = tomllib.load(config_file)
+
+
+env = {}
+
+env['EXTERNAL_WORKBENCH_PORT'] = "8787"
+
+env['AUTH_PROXY_SERVICE'] = "../docker-compose.yml"
+env['GITHUB_AUTH_SERVICE'] = "../docker-compose.yml"
+env['POSTGRES_SERVICE'] = "../docker-compose.yml"
+auth = config.get("auth") 
+if auth:
+    proxy = auth.get("proxy")
+    if proxy:
+        env['GITHUB_AUTH_CLIENT_ID'] = proxy.get("github-client-id") or ""
+        env['GITHUB_AUTH_CLIENT_SECRET'] = proxy.get("github-client-secret") or ""
+        env['SESSION_SECRET'] = os.urandom(64).hex()
+        env['AUTH_PROXY_SERVICE']="../auth-proxy/docker-compose.yml"
+        env['GITHUB_AUTH_SERVICE']="../github-auth-server/docker-compose.yml"
+        env['GH_AUTH_PROXY']="1"
+        # Set something abritrarily high because we aren't going to use it.
+        env['EXTERNAL_WORKBENCH_PORT'] = "60000"
+
+# exit 1 if not 2 arguments
+if len(sys.argv) != 2:
+    print("Usage: {} <OS-ARCH>".format(sys.argv[0]))
+    sys.exit(1)
+
+# Check if current directory is either rstudio or rstudio-pro and exit otherwise using basename
+if os.path.basename(os.getcwd()) not in ["rstudio", "rstudio-pro"]:
+    print("Error: This script must be run from either the rstudio or rstudio-pro directory")
+    sys.exit(1)
+
+# Set OS-ARCH
+env['OS_ARCH'] = sys.argv[1]
+env['ARCH'] = env['OS_ARCH'].split('-')[1]
+
+# Get the branch name from the release file make lowercase and replace spaces with -
+with open('version/RELEASE') as release_file:
+    env['BRANCH_NAME'] = release_file.read().lower().replace(' ', '-')
+
+# Get username and set USERNAME variable
+env['USERNAME'] = os.getlogin()
+# Get USER_ID
+env['UID'] = os.getuid()
+
+# Set AWS_ARCH based on ARCH. x86_64 stays the same, arm64 becomes aarch64
+if env['ARCH'] == "x86_64":
+    env['AWS_ARCH'] = "x86_64"
+elif env['ARCH'] == "arm64":
+    env['AWS_ARCH'] = "aarch64"
+
+# Set NODE_PATH
+env['RSTUDIO_NODE_VERSION'] = os.getenv("RSTUDIO_NODE_VERSION")
+env['RSTUDIO_NODE_PATH'] = "/opt/rstudio-tools/dependencies/common/node/{}/bin".format(env['RSTUDIO_NODE_VERSION'])
+
+# Set GO_PATH
+env['RSTUDIO_GO_PATH'] = "/opt/rstudio-tools/dependencies/common/overlay/go/bin"
+
+# iterate through containers folder and set .env file for each container
+for container in os.listdir(".devcontainer/containers"):
+    if os.path.isdir(".devcontainer/containers/{}".format(container)):
+        with open(".devcontainer/containers/{}/.env".format(container), "w") as env_file:
+            for key, value in env.items():
+                env_file.write("{}={}\n".format(key, value))
