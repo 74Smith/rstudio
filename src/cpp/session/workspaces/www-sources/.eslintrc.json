@@ -10,6 +10,7 @@
       "before": false,
       "after": true
     }],
-    "comma-dangle": ["error", "never"]
+    "comma-dangle": ["error", "never"],
+    "space-in-parens": ["error", "never"]
   }
 }

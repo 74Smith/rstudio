@@ -7,6 +7,7 @@
 #### RStudio
 
 - You can now toggle between R and Python in the Console by clicking on the language's logo in the Console pane header. (#11613)
+- Allow customization of the project scratch path location. (#14875)
 - Restart commands are now run after restoring the search path + global environment by default. (#14636)
 - The "Save as Image" dialog now includes a checkbox "Use device pixel ratio", controlling whether plots are scaled according to the current display's DPI. (#14727)
 - The "Soft-wrap R source files" preference now applies to all source files, and has been re-labelled appropriately. (#10940)
@@ -45,6 +46,9 @@
 - Fixed an issue where breakpoints could not be added to an already-sourced file in some cases. (#14682)
 - Fixed an issue where autocompletion results did not display for datasets imported via `haven::read_sav()` in some scenarios. (#14672)
 - Fixed an issue where paths were not tilde-aliased after selection in certain desktop dialogs. (#14851)
+- Fixed an issue where the RStudio diagnostics system could emit spurious errors for documents using the R pipebind placeholder `_`. (#14713)
+- Fixed an issue where RStudio incorrectly modified the PATH when "Automatically activate project-local Python environments" was checked. (#14659)
+- Fixed an issue where column name completions could be very slow for SQL tables with dbplyr (>= 2.4.0). (#14864)
 - Remove superfluous Uninstall shortcut and Start Menu folder (#1900; Desktop installer on Windows)
 - Hide Refresh button while Replace All operation is running in the Find in Files pane (#13873)
 - Stop the File Pane's "Copy To" operation from deleting the file when source and destination are the same (#14525)
@@ -65,4 +69,5 @@
 ### Dependencies
 
 - Updated MathJax to version 2.7.9 (#11535)
-- Updated Electron to version 30.1.0 (#14582; Desktop)
+- Updated node.js to version 20.15.0 (#14826)
+- Updated Electron to version 30.1.2 (#14582; Desktop)

@@ -5,6 +5,7 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/databricks_logo.svg';
@@ -39,23 +40,24 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
-    setPending(databricks.pending(instanceUrl));
-  }, [ instanceUrl, databricks ]);
-
-  useEffect(() => {
-    const onEndSignIn = () => {
+    const onSignInEvent = () => {
       setPending(databricks.pending(instanceUrl));
     };
 
     const onSetActive = (id?: string) => {
       setInstanceUrl(id || '');
+      setPending(databricks.pending(id));
     };
 
-    databricks.on('end-sign-in', onEndSignIn);
+    setPending(databricks.pending(instanceUrl));
+
+    databricks.on('start-sign-in', onSignInEvent);
+    databricks.on('end-sign-in', onSignInEvent);
     databricks.on('set-active-credential', onSetActive);
 
     return () => {
-      databricks.off('end-sign-in', onEndSignIn);
+      databricks.off('start-sign-in', onSignInEvent);
+      databricks.off('end-sign-in', onSignInEvent);
       databricks.off('set-active-credential', onSetActive);
     };
   }, [ databricks, instanceUrl ]);
@@ -89,7 +91,6 @@ export function DatabricksControl({
     if (pending || authenticated) { return; }
 
     setError('');
-    setPending(true);
     databricks.signIn(instanceUrl);
   };
 
@@ -126,16 +127,18 @@ export function DatabricksControl({
       { select }
       <div className="credential-actions">
         <button 
+          data-action="sign-in"
           className={ `btn ${(instanceUrl && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ !instanceUrl || pending }
+          disabled={ !(instanceUrl && !pending && !authenticated) }
           style={ { pointerEvents: authenticated ? 'none' : undefined } }
           onClick={ onClick }
         >
-          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
         </button>
         <Show when={ pending }>
           <button 
             title="Cancel sign-in" 
+            data-action="cancel-sign-in"
             style={ {
               color: 'var(--red)',
               borderColor: 'var(--red)',
@@ -149,16 +152,19 @@ export function DatabricksControl({
         </Show>
       </div>
       <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        <Errors error={ error }/>
       </Show>
     </div>
   );
 }
 
 export const DatabricksLogo = ({ grey }: { grey?: boolean }) => (
-  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 22 22">
+  <svg 
+    style={ { filter: grey ? 'saturate(0)' : undefined } } 
+    className="vendor-logo" 
+    viewBox="0 0 22 22"
+    aria-hidden="true"
+  >
     <use href={ `${logoUrl}#logo` }/>
   </svg>
 );

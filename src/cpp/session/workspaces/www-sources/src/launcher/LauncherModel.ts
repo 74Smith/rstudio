@@ -91,8 +91,9 @@ export interface InternalError {
 
 export interface ServerError {
    code: number;
-   error: InternalError;
    message: string;
+   error: InternalError;
+   properties?: Record<string, unknown>;
 }
 
 export interface ErrorResult {

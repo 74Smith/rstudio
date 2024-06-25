@@ -701,12 +701,28 @@ public class SessionInfo extends JavaScriptObject
       return this.databricks_enabled;
    }-*/;
 
+   public final native String getDatabricksInstance() /*-{
+      return this.databricks_instance;
+   }-*/;
+
    public final native String getAwsRoleArn() /*-{
       return this.aws_role_arn;
    }-*/;
 
+   public final native String getAwsRoleSessionName() /*-{
+      return this.aws_role_session_name;
+   }-*/;
+
    public final native String getSnowflakeRole() /*-{
       return this.snowflake_role;
+   }-*/;
+
+   public final native String getSnowflakeAccount() /*-{
+      return this.snowflake_account;
+   }-*/;
+
+   public final native boolean getJobSupervisorEnabled() /*-{
+      return this.job_supervisor_enabled;
    }-*/;
 
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);

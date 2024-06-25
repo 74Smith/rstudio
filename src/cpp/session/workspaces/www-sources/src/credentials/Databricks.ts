@@ -5,13 +5,6 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 
-export interface DatabricksEvents {
-  'error': (error: string) => void
-  'instances': (instances: DatabricksInstance[]) => void
-  'end-sign-in': (instance: DatabricksInstance, authenticated?: boolean) => void
-  'start-sign-in': (instance: DatabricksInstance) => void
-}
-
 export class Databricks extends Credential<DatabricksInstance> {
   constructor() { super(DEFAULT_DATABRICKS_INSTANCE, 'url'); }
 

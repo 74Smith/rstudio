@@ -16,7 +16,7 @@
 package cmd
 
 import (
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -50,7 +50,7 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 		socketPath := os.Getenv("WORKBENCH_USER_SERVICE_SOCKET_PATH")
 		if socketPath != "" {
 			_ = os.Remove(socketPath)
-			log.Printf("INFO msg=listening at socket " + socketPath)
+			slog.Info("Starting user service", "socket", socketPath)
 			l, err := net.Listen("unix", socketPath)
 			if err != nil {
 				return err
@@ -59,7 +59,7 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 			defer l.Close()
 			return http.Serve(l, router)
 		} else {
-			log.Printf("INFO msg=listening addr=%s", ":23579")
+			slog.Info("Starting user service", "address", ":23579")
 			return http.ListenAndServe(":23579", router)
 		}
 	}

@@ -3,6 +3,7 @@ import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';
@@ -84,16 +85,19 @@ export function AwsControl({
       <AwsLogo/>
       { select }
       <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        <Errors error={ error }/>
       </Show>
     </div>
   );
 }
 
 export const AwsLogo = ({ grey }: { grey?: boolean }) => (
-  <svg style={ { filter: grey ? 'saturate(0)' : undefined } } className="vendor-logo" viewBox="0 0 304 182">
+  <svg 
+    style={ { filter: grey ? 'saturate(0)' : undefined } } 
+    className="vendor-logo" 
+    viewBox="0 0 304 182"
+    aria-hidden="true"
+  >
     <use href={ `${logoUrl}#text` } style={ { fill: 'var(--black)' } }/>
     <use href={ `${logoUrl}#smile` } style={ { fill: '#FF9900' } }/>
   </svg>

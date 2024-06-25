@@ -188,6 +188,10 @@ void initializeClusterCache(const std::string& username);
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
 createLauncherClient(boost::asio::io_service& ioService);
 
+void addRpcEnvVars(const std::string& username,
+                   const boost::posix_time::time_duration& validDuration,
+                   core::system::Options& env);
+
 core::Error initialize();
 
 } // namespace job_launcher

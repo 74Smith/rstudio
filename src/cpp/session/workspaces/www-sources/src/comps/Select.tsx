@@ -6,7 +6,7 @@ export function Select({ style, ...props }: React.SelectHTMLAttributes<HTMLSelec
   return (
     <div className="select select-wrapper" style={ style }>
       <select { ...props } />
-      <svg className="select-wrapper-arrow" viewBox="0 0 10 5">
+      <svg aria-hidden="true" className="select-wrapper-arrow" viewBox="0 0 10 5">
         <path d="M 0 0 L 10 0 L 5 5z" /> 
       </svg>
     </div>

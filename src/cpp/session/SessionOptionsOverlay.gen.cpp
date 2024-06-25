@@ -81,7 +81,10 @@ void Options::addOverlayOptions(
       "Specifies the port that the session proxy should listen on. Used for Launcher sessions.")
       (kLauncherAvailable,
       value<std::string>(&overlayOptions_[kLauncherAvailable])->default_value("0"),
-      "Indicates whether or not the Launcher is available to the session.");
+      "Indicates whether or not the Launcher is available to the session.")
+      (kManagedCredentialsInJobsEnabled,
+      value<std::string>(&overlayOptions_[kManagedCredentialsInJobsEnabled])->default_value("0"),
+      "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro.");
 
    pWww->add_options()
       (kSessionSslCertOption,

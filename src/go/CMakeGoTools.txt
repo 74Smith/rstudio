@@ -37,3 +37,5 @@ get_filename_component(GO_PATH ${GO} DIRECTORY CACHE)
 # cache variables
 set(GO "${GO}" CACHE INTERNAL "")
 
+# A global target for Go unit tests. Use via add_dependencies(go-test <target>).
+add_custom_target(go-test)

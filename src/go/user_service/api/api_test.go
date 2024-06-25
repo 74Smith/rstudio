@@ -20,7 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -504,9 +504,9 @@ func resourceValueAt(p *prop.Resource, keys ...string) interface{} {
 
 func Test(t *testing.T) {
 	// Disable standard library logging during tests.
-	writer := log.Default().Writer()
-	log.Default().SetOutput(io.Discard)
-	defer log.Default().SetOutput(writer)
+	orig := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	defer slog.SetDefault(orig)
 	suite, err := NewApiSuite(db.Memory())
 	if err != nil {
 		t.Fatalf("failed to set up test suite: %v", err)

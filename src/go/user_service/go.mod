@@ -1,12 +1,13 @@
 module github.com/rstudio/rstudio-pro/src/go/user_service
 
-go 1.18
+go 1.21.0
 
 require (
 	github.com/imulab/go-scim/pkg/v2 v2.2.0
 	github.com/jackc/pgx/v5 v5.5.4
 	github.com/julienschmidt/httprouter v1.3.1-0.20200921135023-fe77dd05ab5a
 	github.com/mattn/go-sqlite3 v1.14.18
+	github.com/rstudio/rstudio-pro/src/go/slogger v0.0.0
 	github.com/spf13/cobra v1.4.0
 	github.com/spf13/pflag v1.0.5
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c
@@ -28,3 +29,5 @@ require (
 )
 
 replace github.com/imulab/go-scim/pkg/v2 => github.com/posit-dev/go-scim/pkg/v2 v2.2.1-0.20230928161400-0d164afa78da
+
+replace github.com/rstudio/rstudio-pro/src/go/slogger => ../slogger

@@ -1446,23 +1446,6 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
       pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
    }
    
-   // env variables require for VS Code Jobs
-   std::string serverAddress = options().getOverlayOption(kLauncherSessionsCallbackAddress);
-   http::URL url(serverAddress);
-   if (!url.isValid())
-   {
-      // not a valid url - we assume this is just a hostname or IP address
-      protocol.append("://");
-      serverAddress.insert(0, protocol);
-
-      boost::regex urlRegex("http(s)?://[^:]+:(.*)");
-      if (!boost::regex_match(serverAddress, urlRegex))
-      {
-         serverAddress.append(":" + options().wwwPort());
-      }
-   }
-
-   pProfile->config.environment.push_back({kServerAddressEnvVar, serverAddress});
    pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
    pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, py_versions::rVersionPathToPyVersionPath()});
 }
@@ -1483,11 +1466,9 @@ Error setProfile(const std::string& sessionUrl,
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
    // to continue to log in to their session
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie(kUserIdCookie, pProfile->context.username,
-                                                 http::Request(),
-                                                 boost::posix_time::time_duration(24 * 365, 0, 0, 0));
-   pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
+   addRpcEnvVars(pProfile->context.username,
+                 boost::posix_time::time_duration(24 * 365, 0, 0, 0),
+                 pProfile->config.environment);
 
    if (isSessionSslEnabled(pProfile->context.scope.isVSCode()))
    {
@@ -2625,6 +2606,28 @@ createLauncherClient(boost::asio::io_service& ioService)
                getServerBoolOption(kLauncherUseSsl),
                getServerBoolOption(kLauncherVerifySslCerts));
    }
+}
+
+void addRpcEnvVars(const std::string& username,
+                   const boost::posix_time::time_duration& validDuration,
+                   system::Options& env)
+{
+   const http::Cookie cookie = http::secure_cookie::createSecureCookie(
+      kUserIdCookie, username, http::Request(), validDuration);
+   env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
+
+   std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
+   if (addr.rfind("http", 0) != 0)
+   {
+      // Handle raw hostnames or IP addresses.
+      addr.insert(0, getServerBoolOption(kSslEnabled) ? "https://" : "http://");
+   }
+   const boost::regex urlRegex("http(s)?://[^:]+:(.*)");
+   if (!boost::regex_match(addr, urlRegex))
+   {
+      addr.append(":" + options().wwwPort());
+   }
+   env.push_back({kServerAddressEnvVar, addr});
 }
 
 Error initialize()
