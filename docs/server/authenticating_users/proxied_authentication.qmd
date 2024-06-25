@@ -10,7 +10,7 @@ You can configure Posit Workbench to participate in an existing web-based single
 
 The fact that Workbench can only receive traffic from the aforementioned proxied server allows it to trust a special HTTP header indicating the username making requests. It will launch and direct traffic to a session owned by that user.
 
-The user must have a local system account on the server. You should set up local system accounts manually and then map authenticating users to these accounts.
+The user must have a local system account on the server. [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd) can be configured in Workbench to automatically register users in Workbench. Otherwise, you should set up local system accounts manually and then map authenticating users to these accounts.
 
 ### Enabling proxied authentication
 
@@ -28,9 +28,12 @@ auth-proxy-sign-in-url=http://example.com/sign-in
 :::
 
 ::: {.callout-important}
-Proxied authentication still requires [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
-:::
+Proxied authentication still requires that users exist on the local system. Workbench supports the following methods for user provisioning with proxied authentication:
 
+- [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd) can be configured to automatically create local system accounts for users
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts.
+- Manual creation of local system accounts
+:::
 
 ### Implementing the proxy
 
@@ -62,7 +65,7 @@ During proxied authentication in Workbench, there is a brief transition page tha
 auth-proxy-sign-in-delay=4
 ```
 
-#### Forwarding the username
+#### Forwarding the username {#forwarding-the-username}
 
 When proxying pre-authenticated traffic to Workbench you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
 
