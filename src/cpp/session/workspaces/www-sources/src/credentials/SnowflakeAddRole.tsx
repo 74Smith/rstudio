@@ -131,20 +131,23 @@ export function SnowflakeAddRole({
       />
       <div className="credential-actions">
         <button
+          data-action="back"
           className='btn btn-secondary'
           onClick={ onCanceled }
         >
           Back
         </button>
         <button
+          data-action="submit-add-role"
           className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
           onClick={ onAddRole }
           disabled={ pending }
         >
-          { pending ? 'Signing in...' : 'Add Role' }
+          { pending ? 'Signing In...' : 'Add Role' }
         </button>
         <Show when={ pending }>
           <button 
+            data-action="cancel-add-role"
             title="Cancel add role" 
             style={ {
               color: 'var(--red)',
