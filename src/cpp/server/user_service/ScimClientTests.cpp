@@ -85,6 +85,60 @@ static constexpr const char* responseBodyIncorrectUsername = R"(
   ]
 })";
 
+static constexpr const char* responseBodyUserExists = R"(
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+  "totalResults": 1,
+  "Resources": [
+   {
+      "id": "2",
+      "meta": {
+         "resourceType": "User",
+         "created": "2024-06-25T13:11:15",
+         "lastModified": "2024-06-25T13:11:15",
+         "location": "/Users/2",
+         "version": "cea2c5deff652a90"
+      },
+      "userName": "testuser@test.com",
+      "active": true,
+      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+         "admin": false,
+         "posixUserId": 1001,
+         "posixUserName": "testuser",
+         "homeDirectory": "/home/testuser",
+         "locked": false,
+         "lastSignIn": ""
+      }
+   }]
+})";
+
+static constexpr const char* reponseBodyCreateUser = R"(
+{
+  "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:User",
+    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+  ],
+  "id": "2",
+  "meta": {
+    "resourceType": "User",
+    "created": "2024-06-25T13:11:15",
+    "lastModified": "2024-06-25T13:11:15",
+    "location": "/Users/2",
+    "version": "cea2c5deff652a90"
+  },
+  "userName": "testuser@test.com",
+  "active": true,
+  "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+    "admin": false,
+    "posixUserId": 1001,
+    "posixUserName": "testuser",
+    "homeDirectory": "/home/testuser",
+    "locked": false,
+    "lastSignIn": ""
+  }
+}
+)";
+
 std::string encodeFilter(std::string filterString)
 {
    boost::replace_all(filterString, " ", "%20");
@@ -226,6 +280,29 @@ void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::s
       }
     }
   ]
+})");
+}
+
+void expectedGetUserRequest(http::Request& expectedGetRequest, const std::string& username) {
+   expectedGetRequest.setMethod("GET");
+   expectedGetRequest.setUri(encodeFilter("/Users?filter=userName eq \"" + username + "\""));
+   expectedGetRequest.setHeader("Content-Type", "application/json");
+   expectedGetRequest.setHeader("Accept", "application/json");
+}
+
+void expectedPostUserRequest(http::Request& expectedPostRequest, const std::string& username) {
+   expectedPostRequest.setMethod("POST");
+   expectedPostRequest.setUri("/Users");
+   expectedPostRequest.setHeader("Content-Type", "application/json");
+   expectedPostRequest.setHeader("Accept", "application/json");
+   expectedPostRequest.setBody(R"(
+{
+  "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", ")" + std::string(kUserExtSchema) + R"("],
+  "userName": ")" + username + R"(",
+  "active": true,
+   ")" + std::string(kUserExtSchema) + R"(": {
+      "locked": false
+   }
 })");
 }
 
@@ -733,6 +810,144 @@ test_context("ScimClient Tests")
       Error error = scimClient.updateLastSignIn(
           "testuser", boost::posix_time::second_clock::universal_time());
       expect_true(error);
+   }
+
+   test_that("Can ensure user from username, user does not exist")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "testuser@test.com");
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      http::Request expectedPostRequest;
+      expectedPostUserRequest(expectedPostRequest, "testuser@test.com");
+      http::Response postResponse;
+      postResponse.setBody(reponseBodyCreateUser);
+      postResponse.setStatusCode(http::status::Created);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+      MockTransaction mockPostTransaction;
+      mockPostTransaction.when(expectedPostRequest).thenReturn(postResponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      const auto ensureUserResult = scimClient.ensureUser("testuser@test.com");
+      expect_true(ensureUserResult);
+      const auto user = ensureUserResult.value();
+      expect_equal(user.id, "2");
+      expect_equal(user.version, "cea2c5deff652a90");
+      expect_equal(user.userName, "testuser@test.com");
+      expect_equal(user.email, "");
+      expect_equal(user.givenName, "");
+      expect_equal(user.familyName, "");
+      expect_equal(user.displayName, "");
+      expect_equal(user.active, true);
+      expect_equal(user.admin, false);
+      expect_equal(user.userId, 1001);
+      expect_equal(user.posixName, "testuser");
+      expect_equal(user.password, "");
+      expect_equal(user.homeDirectory, "/home/testuser");
+      expect_equal(user.locked, false);
+      expect_equal(user.lastSignIn, "");
+      expect_equal(user.created, "2024-06-25T13:11:15");
+      expect_equal(user.lastModified, "2024-06-25T13:11:15");
+      
+   }
+
+   test_that("Can ensure user from username, user exists")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(responseBodyUserExists);
+      getResponse.setStatusCode(http::status::Ok);
+      
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
+      expect_true(ensureUserResult);
+      const auto user = ensureUserResult.value();
+      expect_equal(user.id, "2");
+      expect_equal(user.version, "cea2c5deff652a90");
+      expect_equal(user.userName, "testuser@test.com");
+      expect_equal(user.email, "");
+      expect_equal(user.givenName, "");
+      expect_equal(user.familyName, "");
+      expect_equal(user.displayName, "");
+      expect_equal(user.active, true);
+      expect_equal(user.admin, false);
+      expect_equal(user.userId, 1001);
+      expect_equal(user.posixName, "testuser");
+      expect_equal(user.password, "");
+      expect_equal(user.homeDirectory, "/home/testuser");
+      expect_equal(user.locked, false);
+      expect_equal(user.lastSignIn, "");
+      expect_equal(user.created, "2024-06-25T13:11:15");
+      expect_equal(user.lastModified, "2024-06-25T13:11:15");
+   }
+
+   test_that("Ensure user returns error if get request fails")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
+      expect_true(!ensureUserResult);
+   }
+
+   test_that("Ensure user returns error if post request fails")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      http::Request expectedPostRequest;
+      expectedPostUserRequest(expectedPostRequest, "test.user@test.com");
+      http::Response postResponse;
+      postResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+      MockTransaction mockPostTransaction;
+
+      mockPostTransaction.when(expectedPostRequest).thenReturn(postResponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
+      expect_true(!ensureUserResult);
    }
 }
 

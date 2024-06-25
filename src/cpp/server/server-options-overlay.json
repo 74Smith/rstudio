@@ -1024,6 +1024,12 @@
             "type": "int",
             "defaultValue": 1000,
             "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
+         },
+         {
+            "name": {"constant": "kUserProvisioningRegisterOnFirstLogin", "value": "register-on-first-login"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "When user provisioning is enabled, indicates whether or not to automatically register users the first time they log in. Supported only for proxied authentication, OpenID, and SAML."
          }
       ]
    }

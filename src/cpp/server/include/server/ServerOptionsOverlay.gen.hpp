@@ -170,6 +170,7 @@
 #define kUserServiceProfiling                        "user-service-profiling"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
+#define kUserProvisioningRegisterOnFirstLogin        "register-on-first-login"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"

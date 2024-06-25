@@ -15,9 +15,10 @@
 
 project (UserServiceCommands)
 
+file(GLOB_RECURSE USER_SERVICE_HEADER_FILES "*.h*")
 
 # source files
-set(DB_SOURCE_FILES
+set(USER_SERVICE_SOURCE_FILES
    UserServiceHelperMain.cpp
 )
 
@@ -33,7 +34,7 @@ include_directories(
 
 # define executable
 add_stripped_executable(workbench-user-service-helper
-               ${DB_SOURCE_FILES} ${DB_HEADER_FILES})
+               ${USER_SERVICE_SOURCE_FILES} ${USER_SERVICE_HEADER_FILES})
 
 # set link dependencies
 target_link_libraries(workbench-user-service-helper
