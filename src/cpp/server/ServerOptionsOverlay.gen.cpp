@@ -526,10 +526,10 @@ void Options::addOverlayOptions(
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
-      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.")
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must be greater than or equal to 1000.")
       (kUserProvisioningRegisterOnFirstLogin,
       value<std::string>(&overlayOptions_[kUserProvisioningRegisterOnFirstLogin])->default_value("0"),
-      "When user provisioning is enabled, indicates whether or not to automatically register users the first time they log in. Supported only for proxied authentication, OpenID, and SAML.");
+      "When enabled, users are automatically provisioned the first time they log in. Otherwise, users must be provisioned through the SCIM API before they can log in. Requires `user-provisioning-enabled=1`. Not supported by all authentication methods.");
 }
 
 } // namespace server

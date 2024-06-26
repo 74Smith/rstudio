@@ -757,6 +757,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       overlayOptions_[kUserProvisioningEnabled] = "0";
    }
 
+   if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin) &&
+       !getServerBoolOption(kUserProvisioningEnabled))
+   {
+      LOG_WARNING_MESSAGE(
+          "The " + std::string(kUserProvisioningRegisterOnFirstLogin) +
+          " option cannot be used without the " +
+          std::string(kUserProvisioningEnabled) + " option. Disabling " +
+          std::string(kUserProvisioningRegisterOnFirstLogin) + ".");
+      setOverlayOption(kUserProvisioningRegisterOnFirstLogin, false);
+   }
+
    return true;
 }
 

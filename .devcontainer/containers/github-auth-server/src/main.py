@@ -60,7 +60,7 @@ def callback():
     
     access_token = response.json().get("access_token")
     if not access_token:
-        return "Failed to get access token"
+        return "Access token was not in the response"
     
     # Get user info 
     response = requests.get(

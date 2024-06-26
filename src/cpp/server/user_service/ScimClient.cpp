@@ -25,6 +25,16 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
+namespace {
+
+Error malformedScimError(ErrorLocation loc, const std::string& message)
+{
+   return systemError(
+       json::errc::ParseError, "SCIM response is malformed. " + message, loc);
+}
+
+} // anonymous namespace
+
 ScimClient::ScimClient(SendRequestFunction sendRequest)
     : sendRequest_(sendRequest)
 {
@@ -133,7 +143,6 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName) const
    if (existingUser)
       return existingUser.value();
    
-   LOG_DEBUG_MESSAGE("User " + userName + " not found, provisioning user.");
    ScimUser user;
    user.userName = userName;
    return provisionUser(user);
@@ -152,7 +161,6 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
    http::Response response;
 
    Error error = sendRequest_(getRequest, &response);
-
    if (error)
    {
       return Unexpected(error);
@@ -163,7 +171,7 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
       return Unexpected(
           systemError(
               json::errc::ExecutionError,
-              "Unable to find user, SCIM response failed with status code " +
+              "Unable to find user, SCIM request failed with status code " +
                   std::to_string(response.statusCode()),
               ERROR_LOCATION));
    }
@@ -176,11 +184,6 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
       return Unexpected(error);
    }
 
-   Error malformedScimResponseError = systemError(
-       boost::system::errc::not_supported,
-       "SCIM response is malformed",
-       ERROR_LOCATION);
-
    if (result.hasMember("totalResults") && result["totalResults"].isInt())
    {
       if (result["totalResults"].getInt() == 0)
@@ -191,28 +194,31 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
 
 
    if (!result["Resources"].isArray())
-      return Unexpected(malformedScimResponseError);
+      return Unexpected(malformedScimError(
+          ERROR_LOCATION, "Resources is not an array: " + result.write()));
 
    json::Array resources = result["Resources"].getArray();
 
    if (resources.getSize() != 1)
    {
       return Unexpected(
-          systemError(boost::system::errc::not_supported,
+          systemError(json::errc::ExecutionError,
                       "SCIM response returned more than one user",
                       ERROR_LOCATION));
    }
 
    if (!resources[0].isObject())
-      return Unexpected(malformedScimResponseError);
+      return Unexpected(malformedScimError(ERROR_LOCATION,
+                                           "Resource is not an object: " +
+                                               resources[0].write()));
 
    json::Object userObject = resources[0].getObject();
-
    return parseUser(userObject);
 }
 
 Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 {
+   LOG_DEBUG_MESSAGE("Provisioning user: " + user.userName);
    json::Object scimUser;
    json::Array schemas;
    schemas.push_back("urn:ietf:params:scim:schemas:core:2.0:User");
@@ -228,7 +234,8 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
    }
    scimUser["userName"] = user.userName;
 
-   if (!user.email.empty()) {
+   if (!user.email.empty()) 
+   {
       scimUser["emails"] = json::Array();
       json::Object email;
       email["type"] = "work";
@@ -274,10 +281,6 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
    {
       scimUser[kUserExtSchema].getObject()["lastSignIn"] = user.lastSignIn;
    }
-   if (scimUser[kUserExtSchema].getObject().getSize() == 0)
-   {
-      scimUser.erase(kUserExtSchema);
-   }
 
    http::Request postRequest;
    postRequest.setMethod("POST");
@@ -298,7 +301,7 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
    if (response.statusCode() != http::status::Created)
    {
       return Unexpected(
-          systemError(boost::system::errc::not_supported,
+          systemError(json::errc::ExecutionError,
                       "Unable to provision user, SCIM request failed with status " +
                           std::to_string(response.statusCode()),
                       ERROR_LOCATION));
@@ -318,16 +321,17 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 Result<ScimUser> ScimClient::parseUser(json::Object& userJson) const
 {
    ScimUser user;
-   Error malformedScimResponseError = systemError(
-       boost::system::errc::not_supported,
-       "SCIM response is malformed",
-       ERROR_LOCATION);
 
-      // get username from user
    if (userJson.hasMember("userName") && userJson["userName"].isString())
+   {
       user.userName = userJson["userName"].getString();
+   }
    else
-      return Unexpected(malformedScimResponseError);
+   {
+      return Unexpected(malformedScimError(
+          ERROR_LOCATION,
+          "userName is missing or not a string: " + userJson.write()));
+   }
 
    if (userJson.hasMember("meta") && userJson["meta"].isObject())
    {
@@ -342,18 +346,28 @@ Result<ScimUser> ScimClient::parseUser(json::Object& userJson) const
          user.lastModified = meta["lastModified"].getString();
    }
    else
-      return Unexpected(malformedScimResponseError);
+   {
+      return Unexpected(malformedScimError(
+          ERROR_LOCATION,
+          "meta object is missing or invalid: " + userJson.write()));
+   }
 
    if (userJson.hasMember("id") && userJson["id"].isString())
+   {
       user.id = userJson["id"].getString();
+   }
    else
-      return Unexpected(malformedScimResponseError);
+   {
+      return Unexpected(malformedScimError(ERROR_LOCATION,
+                                           "id is missing or not a string: " +
+                                               userJson.write()));
+   }
 
-   // get displayName from user
    if (userJson.hasMember("displayName") && userJson["displayName"].isString())
+   {
       user.displayName = userJson["displayName"].getString();
+   }
 
-   // get email from user
    if (userJson.hasMember("emails") && userJson["emails"].isArray())
    {
       json::Array emails = userJson["emails"].getArray();
@@ -361,45 +375,103 @@ Result<ScimUser> ScimClient::parseUser(json::Object& userJson) const
       {
          json::Object email = emails[0].getObject();
          if (email.hasMember("value") && email["value"].isString())
+         {
             user.email = email["value"].getString();
+         }
          else
-            return Unexpected(malformedScimResponseError);
+         {
+            return Unexpected(malformedScimError(
+                ERROR_LOCATION,
+                "email value attribute is missing or not a string: " +
+                    userJson.write()));
+         }
       }
    }
 
-   // get active from user
    if (userJson.hasMember("active") && userJson["active"].isBool())
-      user.active = userJson["active"].getBool();
-   else
-      return Unexpected(malformedScimResponseError);
-
-   // get posixName from user
-   if (userJson.hasMember(kUserExtSchema) && userJson[kUserExtSchema].isObject())
    {
-      json::Object extension = userJson[kUserExtSchema].getObject();
-      if (extension.hasMember("posixUserName") && extension["posixUserName"].isString())
-         user.posixName = extension["posixUserName"].getString();
-      else
-         return Unexpected(malformedScimResponseError);
-      if (extension.hasMember("posixUserId") && extension["posixUserId"].isInt())
-         user.userId = extension["posixUserId"].getInt();
-      else 
-         return Unexpected(malformedScimResponseError);
-      if (extension.hasMember("homeDirectory") && extension["homeDirectory"].isString())
-         user.homeDirectory = extension["homeDirectory"].getString();
-      else
-         return Unexpected(malformedScimResponseError);
-      if (extension.hasMember("locked") && extension["locked"].isBool())
-         user.locked = extension["locked"].getBool();
-      else
-         return Unexpected(malformedScimResponseError);
-      if (extension.hasMember("lastSignIn") && extension["lastSignIn"].isString())
-         user.lastSignIn = extension["lastSignIn"].getString();
-      else
-         return Unexpected(malformedScimResponseError);
+      user.active = userJson["active"].getBool();
    }
    else
-      return Unexpected(malformedScimResponseError);
+   {
+      return Unexpected(malformedScimError(
+          ERROR_LOCATION,
+          "active attribute is missing or not a boolean: " + userJson.write()));
+   }
+
+   if (userJson.hasMember(kUserExtSchema) &&
+       userJson[kUserExtSchema].isObject())
+   {
+      json::Object extension = userJson[kUserExtSchema].getObject();
+
+      if (extension.hasMember("posixUserName") &&
+          extension["posixUserName"].isString())
+      {
+         user.posixName = extension["posixUserName"].getString();
+      }
+      else
+      {
+         return Unexpected(malformedScimError(
+             ERROR_LOCATION,
+             "posixUserName attribute is missing or not a string: " +
+                 userJson.write()));
+      }
+
+      if (extension.hasMember("posixUserId") &&
+          extension["posixUserId"].isInt())
+      {
+         user.userId = extension["posixUserId"].getInt();
+      }
+      else
+      {
+         return Unexpected(malformedScimError(
+             ERROR_LOCATION,
+             "posixUserId attribute is missing or not an integer: " +
+                 userJson.write()));
+      }
+
+      if (extension.hasMember("homeDirectory") &&
+          extension["homeDirectory"].isString())
+      {
+         user.homeDirectory = extension["homeDirectory"].getString();
+      }
+      else
+      {
+         return Unexpected(malformedScimError(
+             ERROR_LOCATION,
+             "homeDirectory attribute is missing or not a string: " +
+                 userJson.write()));
+      }
+
+      if (extension.hasMember("locked") && extension["locked"].isBool())
+      {
+         user.locked = extension["locked"].getBool();
+      }
+      else
+      {
+         return Unexpected(malformedScimError(
+             ERROR_LOCATION,
+             "locked attribute is missing or not a boolean: " +
+                 userJson.write()));
+      }
+
+      if (extension.hasMember("lastSignIn") &&
+          extension["lastSignIn"].isString())
+      {
+         user.lastSignIn = extension["lastSignIn"].getString();
+      }
+      else
+      {
+         return Unexpected(malformedScimError(
+             ERROR_LOCATION,
+             "lastSignIn attribute is missing or not a string: " +
+                 userJson.write()));
+      }
+   }
+   else
+      return Unexpected(malformedScimError(
+          ERROR_LOCATION,
+          "extension object is missing or invalid: " + userJson.write()));
 
    return user;
 }
@@ -434,7 +506,7 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
    if (response.statusCode() != http::status::Ok)
    {
       return systemError(
-          boost::system::errc::not_supported,
+          json::errc::ExecutionError,
           "Unable to find user, SCIM response failed with status code " +
               std::to_string(response.statusCode()),
           ERROR_LOCATION);
@@ -450,7 +522,7 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
 
    if (!result["Resources"].isArray())
    {
-      return systemError(boost::system::errc::not_supported,
+      return systemError(json::errc::Unavailable,
                          "SCIM response contained no users",
                          ERROR_LOCATION);
    }
@@ -458,16 +530,16 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
    json::Array resources = result["Resources"].getArray();
    if (resources.getSize() != 1)
    {
-      return systemError(boost::system::errc::not_supported,
+      return systemError(json::errc::ExecutionError,
                          "SCIM response returned more than one user",
                          ERROR_LOCATION);
    }
 
    if (!resources[0].isObject())
    {
-      return systemError(boost::system::errc::not_supported,
-                         "SCIM response is malformed",
-                         ERROR_LOCATION);
+      return malformedScimError(ERROR_LOCATION,
+                                "Resources is not an object: " +
+                                    resources[0].write());
    }
 
    json::Object user = resources[0].getObject();
@@ -475,34 +547,34 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
    // get username from user
    if (!user[kUserExtSchema].isObject())
    {
-      return systemError(boost::system::errc::not_supported,
-                         "SCIM response is malformed",
-                         ERROR_LOCATION);
+      return malformedScimError(
+          ERROR_LOCATION,
+          std::string(kUserExtSchema) +
+              " object is missing or invalid: " + user.write());
    }
 
    json::Object extension = user[kUserExtSchema].getObject();
 
    if (!extension["posixUserName"].isString())
    {
-      return systemError(boost::system::errc::not_supported,
-                         "SCIM response is malformed",
-                         ERROR_LOCATION);
+      return malformedScimError(ERROR_LOCATION,
+                                "posixUserName is missing or not a string: " +
+                                    extension.write());
    }
 
    if (extension["posixUserName"].getString() != posixName)
    {
-      return systemError(boost::system::errc::not_supported,
+      return systemError(json::errc::ExecutionError,
                          "SCIM response returned wrong user",
                          ERROR_LOCATION);
    }
 
    if (!user["id"].isString())
    {
-      return systemError(boost::system::errc::not_supported,
-                         "SCIM response is malformed",
-                         ERROR_LOCATION);
+      return malformedScimError(
+          ERROR_LOCATION, "id is missing or not a string: " + user.write());
    }
-   
+
    userId = user["id"].getString();
 
    return Success();
@@ -533,7 +605,7 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
          return Success();
       default:
          return systemError(
-             boost::system::errc::not_supported,
+             json::errc::ExecutionError,
              "Unable to patch user, SCIM request failed: Status " +
                  std::to_string(response.statusCode()) + ": " + response.body(),
              ERROR_LOCATION);

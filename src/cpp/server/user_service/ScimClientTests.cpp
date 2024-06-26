@@ -857,7 +857,6 @@ test_context("ScimClient Tests")
       expect_equal(user.lastSignIn, "");
       expect_equal(user.created, "2024-06-25T13:11:15");
       expect_equal(user.lastModified, "2024-06-25T13:11:15");
-      
    }
 
    test_that("Can ensure user from username, user exists")
@@ -900,7 +899,7 @@ test_context("ScimClient Tests")
       expect_equal(user.lastModified, "2024-06-25T13:11:15");
    }
 
-   test_that("Ensure user returns error if get request fails")
+   test_that("Ensure user returns an error if the GET request fails")
    {
       http::Request expectedGetRequest;
       expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
@@ -921,7 +920,7 @@ test_context("ScimClient Tests")
       expect_true(!ensureUserResult);
    }
 
-   test_that("Ensure user returns error if post request fails")
+   test_that("Ensure user returns an error if the POST request fails")
    {
       http::Request expectedGetRequest;
       expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
@@ -941,6 +940,55 @@ test_context("ScimClient Tests")
       mockPostTransaction.when(expectedPostRequest).thenReturn(postResponse);
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
+      expect_true(!ensureUserResult);
+   }
+
+   test_that("Ensure user returns an error if the SCIM response contains malformed json")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(R"(
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+  "totalResults": 1,
+  "Resources": [
+   {
+      "id": "2",
+      "meta": {
+         "resourceType": "User",
+         "created": "2024-06-25T13:11:15",
+         "lastModified": "2024-06-25T13:11:15",
+         "location": "/Users/2",
+         "version": "cea2c5deff652a90"
+      },
+      "userName": 12345,
+      "active": true,
+      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+         "admin": false,
+         "posixUserId": 1001,
+         "posixUserName": "testuser",
+         "homeDirectory": "/home/testuser",
+         "locked": false,
+         "lastSignIn": ""
+      }
+   }]
+})"
+      );
+      
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)

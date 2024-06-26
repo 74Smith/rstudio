@@ -279,8 +279,7 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       return;
    }
 
-   if (getServerBoolOption(kUserProvisioningEnabled) &&
-       getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+   if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
    {
       const auto userResult =
           user_service::userServiceClient().ensureUser(proxyUsername);

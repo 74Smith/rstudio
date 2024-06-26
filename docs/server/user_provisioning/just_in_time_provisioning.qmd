@@ -12,7 +12,7 @@ When using JIT provisioning, SCIM provisioning does not need to be configured wi
 
 ## Supported authentication mechanisms
 
-JIT provisioning is supported for the following authentication mechanisms:
+JIT provisioning is supported only for the following authentication mechanisms:
 
 - [Proxied Authentication](../authenticating_users/proxied_authentication.qmd)
 

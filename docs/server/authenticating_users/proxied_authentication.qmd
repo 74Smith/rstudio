@@ -28,11 +28,11 @@ auth-proxy-sign-in-url=http://example.com/sign-in
 :::
 
 ::: {.callout-important}
-Proxied authentication still requires that users exist on the local system. Workbench supports the following methods for user provisioning with proxied authentication:
+Proxied authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
 
-- [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd) can be configured to automatically create local system accounts for users
-- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts.
-- Manual creation of local system accounts
+- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
+- Local system accounts can be created manually. We do not recommend this in production deployments.
 :::
 
 ### Implementing the proxy
