@@ -26,17 +26,21 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
   getDefaultCredential(): string | undefined {
     const defaultCred = localStorage.getItem(this.storageKey);
-    if (!defaultCred) { return undefined; }
+    if (!defaultCred) {
+      return this.credentials.at(0)?.uid;
+    }
     const { defaultAccountId, defaultRole } = JSON.parse(defaultCred) as DefaultCredential;
     return this.getSnowflakeCredUid(defaultAccountId, defaultRole);
   }
 
   setDefaultCredential(credential?: string) {
-    if (!credential) {
-      localStorage.removeItem(this.storageKey);
-      return;
+    super.setDefaultCredential(credential);
+    try  {
+      const { defaultAccountId, defaultRole } = JSON.parse(credential || '{}') as DefaultCredential;
+      this.defaultCredential = this.getSnowflakeCredUid(defaultAccountId, defaultRole);
+    } catch (err) {
+      // do nothing
     }
-    localStorage.setItem(this.storageKey, credential);
   }
 
   getCredentialName(uid?: string) {
@@ -152,13 +156,13 @@ export class Snowflake extends Credential<SnowflakeRole> {
     const existingUid = this.getSnowflakeCredUid(accountId, roleName);
     if (typeof existingUid === 'string') { return; }
 
-    const uid = this.newUid();
-
     try {
       const roleAccount = this.accounts.get(accountId);
       if (!roleAccount) {
         throw Error('Could not find Snowflake account');
       }
+
+      const uid = this.newUid();
 
       this.credentials = [ ...this.credentials, {
         account_id: accountId,
@@ -169,6 +173,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         uid,
         registered: false
       } ];
+
       this.pendingAddRoles.add(uid);
       this.setUseCredential(false);
       this.fire('credentials', this.credentials);
@@ -219,9 +224,11 @@ export class Snowflake extends Credential<SnowflakeRole> {
     if (!accountId) { return; }
     const role = this.credentials.find(r => r.account_id === accountId && r.name === roleName);
     return role?.uid;
-  };
+  }
 
   async signIn(targetUid: string) {
+    if (!this.csrfToken) { return; }
+
     let [ roleIndex, role ] = this.getCredential(targetUid);
     if (!role) { return; }
     if (!this.canAuthenticate(role.uid)) { return; }
@@ -234,7 +241,6 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
     const account = this.accounts.get(role.account_id);
     if (!account) { return; }
-    if (!this.csrfToken) { return; }
     role.oauth_client = new WorkbenchOAuthClient(
       account.client_id,
       account.auth_url,
@@ -265,7 +271,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     if (role.name === '') {
       const defaultRole = this.credentials[roleIndex];
       const existingRole = this.credentials.find(
-        (r, idx) => r.account_id === (role?.account_id) && r.name === roleName && idx !== roleIndex);
+        (r, idx) => r.account_id === role?.account_id && r.name === roleName && idx !== roleIndex);
       if (existingRole) {
         // We already have a credential for this role, so we can just select it.
         this.setActiveCredential(existingRole.uid);
@@ -310,11 +316,11 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
   }
 
-  private newUid() {
+  newUid() {
     return `snowflake-role-${this.idIdx++}`;
   }
 
-  private async registerRole(role: SnowflakeRole) {
+  async registerRole(role: SnowflakeRole) {
     if (!this.csrfToken || this.csrfToken === '') {
       return;
     }
@@ -352,5 +358,59 @@ export class Snowflake extends Credential<SnowflakeRole> {
       throw Error(`Could not add Snowflake role: ${result.error?.message}`);
     }
   }
-
 }
+
+export const testAccounts = (): SnowflakeAccount[] => ([
+  {
+    'account_id': 'posit-software-pbc-dev',
+    'client_id': 'NKMV',
+    'issuer': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth',
+    'auth_url': 'https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize',
+    'display_name': 'POSIT_SOFTWARE_PBC_DEV'
+  },
+  {
+    'account_id': 'posit-software-pbc',
+    'client_id': '3bot',
+    'issuer': 'https://posit-software-pbc.snowflakecomputing.com/oauth',
+    'auth_url': 'https://posit-software-pbc.snowflakecomputing.com/oauth/authorize',
+    'display_name': 'POSIT_SOFTWARE_PBC'
+  }
+]);
+
+export const testAccountsMap = () => new Map(testAccounts().map(account => [ account.account_id, account ]));
+
+export const testRoles = (): SnowflakeRole[] => ([ 
+  {
+    account_id: 'posit-software-pbc-dev',
+    name: '',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-0',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc-dev',
+    name: 'DEVELOPER',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-1',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc',
+    name: '',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-2',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc',
+    name: 'DEVELOPER',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-3',
+    registered: false
+  }
+]);
+

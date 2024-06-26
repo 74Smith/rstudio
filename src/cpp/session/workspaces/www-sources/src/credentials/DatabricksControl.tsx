@@ -40,23 +40,24 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
-    setPending(databricks.pending(instanceUrl));
-  }, [ instanceUrl, databricks ]);
-
-  useEffect(() => {
-    const onEndSignIn = () => {
+    const onSignInEvent = () => {
       setPending(databricks.pending(instanceUrl));
     };
 
     const onSetActive = (id?: string) => {
       setInstanceUrl(id || '');
+      setPending(databricks.pending(id));
     };
 
-    databricks.on('end-sign-in', onEndSignIn);
+    setPending(databricks.pending(instanceUrl));
+
+    databricks.on('start-sign-in', onSignInEvent);
+    databricks.on('end-sign-in', onSignInEvent);
     databricks.on('set-active-credential', onSetActive);
 
     return () => {
-      databricks.off('end-sign-in', onEndSignIn);
+      databricks.off('start-sign-in', onSignInEvent);
+      databricks.off('end-sign-in', onSignInEvent);
       databricks.off('set-active-credential', onSetActive);
     };
   }, [ databricks, instanceUrl ]);
@@ -90,7 +91,6 @@ export function DatabricksControl({
     if (pending || authenticated) { return; }
 
     setError('');
-    setPending(true);
     databricks.signIn(instanceUrl);
   };
 
@@ -127,16 +127,18 @@ export function DatabricksControl({
       { select }
       <div className="credential-actions">
         <button 
+          data-action="sign-in"
           className={ `btn ${(instanceUrl && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ !instanceUrl || pending }
+          disabled={ !(instanceUrl && !pending && !authenticated) }
           style={ { pointerEvents: authenticated ? 'none' : undefined } }
           onClick={ onClick }
         >
-          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
         </button>
         <Show when={ pending }>
           <button 
             title="Cancel sign-in" 
+            data-action="cancel-sign-in"
             style={ {
               color: 'var(--red)',
               borderColor: 'var(--red)',
