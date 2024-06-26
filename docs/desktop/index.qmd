@@ -11,7 +11,6 @@ This manual describes *RStudio Desktop Professional Edition* which adds the foll
 
 - A commercial license for organizations not able to use AGPL software
 - Access to priority Posit Support
-- Ability to connect to remote sessions running on an RStudio Server Pro server
 - Tools for license activation and management
 - RStudio Professional Database Drivers for connecting to many of the most popular databases
 

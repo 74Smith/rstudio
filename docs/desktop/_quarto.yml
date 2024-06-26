@@ -53,11 +53,6 @@ website:
             href: settings/settings.qmd
           - settings/preferences.qmd
           - settings/other_settings.qmd
-      - text: "---"
-      - section: "Remote Desktop"
-        contents:
-          - text: "Overview"
-            href: remote_desktop/remote_desktop.qmd
   page-footer:
     left: |
       Copyright © 2018-2024 Posit Software, PBC. All Rights Reserved.
