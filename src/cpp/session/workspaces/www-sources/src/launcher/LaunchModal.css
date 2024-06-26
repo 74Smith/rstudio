@@ -35,7 +35,6 @@
   box-shadow: inset 0 0 0 1px rgb(var(--black-s), 75%) !important;
 }
 
-
 .auto-join::before {
   content: "";
   position: absolute;
@@ -62,8 +61,4 @@
   pointer-events: none;
   opacity: 60%; 
   filter: saturate(0);
-}
-
-.launcher-ui:not(:empty) {
-  margin-top: 1em;
 }

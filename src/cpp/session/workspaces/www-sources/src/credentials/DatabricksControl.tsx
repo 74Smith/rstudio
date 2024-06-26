@@ -154,6 +154,9 @@ export function DatabricksControl({
       <Show when={ error }>
         <Errors error={ error }/>
       </Show>
+      <Show when={ !instances.length }>
+        <Errors error="Databricks workspaces are not configured"/>
+      </Show>
     </div>
   );
 }

@@ -87,6 +87,9 @@ export function AwsControl({
       <Show when={ error }>
         <Errors error={ error }/>
       </Show>
+      <Show when={ !roles.length }>
+        <Errors error="AWS roles are not configured"/>
+      </Show>
     </div>
   );
 }
