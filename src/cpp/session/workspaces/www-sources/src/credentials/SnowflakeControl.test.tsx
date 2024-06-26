@@ -163,7 +163,7 @@ test('Snowflake control clears error on select input', async () => {
   expect(errorEl).toBeNull();
 });
 
-test('Databricks control renders info about no workspaces', () => {
+test('Snowflake control renders info about no roles', () => {
   const snowflake = new Snowflake();
   const output = render(
     <SnowflakeControl
