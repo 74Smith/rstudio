@@ -421,11 +421,7 @@ boost::optional<Token&> AuthTokenStore::findTokenByHashedKey(const std::string& 
    }
    auto tokenIt = validTokens_.find(hashedToken.value());
    if (tokenIt == validTokens_.end())
-   {
-      LOG_DEBUG_MESSAGE("Did not find token with hash: " + hashedToken.value() + " in memory store that has: " + std::to_string(validTokens_.size()));
       return boost::none;
-   }
-   LOG_DEBUG_MESSAGE("Found token with hash: " + hashedToken.value() + " in memory store that has: " + std::to_string(validTokens_.size()));
    return tokenIt->second;
 }
 
@@ -469,8 +465,6 @@ Result<Token> AuthTokenStore::findTokenInDatabase(FindTokenBy findTokenBy,
       queryString += "key = :key";
       break;
    }
-
-   LOG_DEBUG_MESSAGE("Looking for token in db: " + queryString + ": " + searchValueString);
 
    Query query = connection->query(queryString)
                      .withInput(searchValueString)
@@ -707,7 +701,9 @@ Error AuthTokenStore::loadTokensFromConnection()
       const auto accessLevel = static_cast<AccessLevel>(row.get<int>(TokenColumn::ACCESS_LEVEL));
       const auto permission = static_cast<Permission>(row.get<int>(TokenColumn::PERMISSION));
       const auto apiTokenType = static_cast<ApiTokenType>(row.get<int>(TokenColumn::API_TOKEN_TYPE));
-      const auto username = row.get<std::string>(TokenColumn::USERNAME);
+      std::string username;
+      if (row.get_indicator(TokenColumn::USERNAME) != soci::i_null)
+         username = row.get<std::string>(TokenColumn::USERNAME);
 
       if (!date_time::parseUtcTimeFromIso8601String(expiryString, &expiry))
       {
@@ -747,6 +743,7 @@ Error AuthTokenStore::loadTokensFromConnection()
                            apiTokenType,
                            username};
    }
+
    return Success();
 }
 
