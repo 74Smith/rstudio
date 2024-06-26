@@ -3,3 +3,4 @@ dev-*
 init-dev.sh
 devcontainer_dev.json
 *.lic
+config.toml

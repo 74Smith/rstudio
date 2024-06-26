@@ -71,5 +71,10 @@ if os.path.exists("/etc/rstudio/rserver.conf"):
         # ConfigParser/ConfigUpdater needs a section header, so we get creative and add one temporarily, then remove it when writing the file back out
         rserver_config.read_string("[*]\n" + f.read())
         rserver_config["*"]["auth-minimum-user-id"] = "100"
+        if os.getenv("GH_AUTH_PROXY", "") == "1":
+            rserver_config["*"]["auth-proxy"] = "1"
+            rserver_config["*"]["auth-proxy-sign-in-url"] = "http://localhost:8787/login"
+            rserver_config["*"]["auth-proxy-sign-out-url"] = "http://localhost:8787/logout"
+            rserver_config["*"]["auth-proxy-sign-in-delay"] = "2"
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])

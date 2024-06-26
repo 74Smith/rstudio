@@ -109,6 +109,7 @@ website:
         - user_provisioning/configuration.qmd
         - user_provisioning/okta.qmd
         - user_provisioning/azure.qmd
+        - user_provisioning/just_in_time_provisioning.qmd
         - user_provisioning/managing_tokens.qmd
         - user_provisioning/managing_users.qmd
         - user_provisioning/transferring_existing_users.qmd

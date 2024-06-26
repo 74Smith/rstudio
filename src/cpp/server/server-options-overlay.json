@@ -1023,7 +1023,13 @@
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,
-            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
+            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must be greater than or equal to 1000."
+         },
+         {
+            "name": {"constant": "kUserProvisioningRegisterOnFirstLogin", "value": "user-provisioning-register-on-first-login"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "When enabled, users are automatically provisioned the first time they log in. Otherwise, users must be provisioned through the SCIM API before they can log in. Requires `user-provisioning-enabled=1`. Not supported by all authentication methods."
          }
       ]
    }

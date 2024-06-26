@@ -9,6 +9,7 @@ ARG UID
 ARG USER_UID=$UID
 ARG USER_GID=$UID
 ARG AWS_ARCH=x86_64
+ARG GH_AUTH_PROXY
 
 # Create the user
 RUN groupadd --gid $USER_GID $USERNAME \
@@ -56,6 +57,9 @@ RUN chmod 777 /tmp/supervisor.sock
 
 # Create user home directory
 RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME}
+
+# Create build cache
+RUN mkdir -p /build_cache && chown ${USER_UID}:${USER_GID} /build_cache
 
 USER ${USERNAME}
 

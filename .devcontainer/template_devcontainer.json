@@ -1,12 +1,13 @@
 {
   "name": "RStudio-{PLATFORM}",
 
-  "dockerComposeFile": "./docker-compose-vscode.yml",
-  "service": "vscode",
+  "dockerComposeFile": "../containers/workbench-dev/docker-compose.yml",
+  "service": "workbench",
   "shutdownAction": "stopCompose",
-  "initializeCommand": ".devcontainer/docker-env.sh {PLATFORM_LOWERCASE}",
+  "initializeCommand": ".devcontainer/utils/docker-env.sh {PLATFORM_LOWERCASE}",
   "remoteEnv": {
-    "PATH": "${containerEnv:RSTUDIO_NODE_PATH}:${containerEnv:RSTUDIO_GO_PATH}:${containerEnv:PATH}"
+    "PATH": "${containerEnv:RSTUDIO_NODE_PATH}:${containerEnv:RSTUDIO_GO_PATH}:${containerEnv:PATH}",
+    "SCCACHE_DIR": "/build_cache"
   },
   "overrideCommand": false,
   "workspaceFolder": "/workspace",
@@ -15,8 +16,8 @@
   ],
   "customizations": {
     "vscode": {
-      "settings": {   
-        "cmake.configureArgs": ["-DRSTUDIO_TARGET=Server"],
+      "settings": {
+        "cmake.configureArgs": ["-DRSTUDIO_TARGET=Server", "-DSCCACHE_ENABLED=True"],
         "cmake.configureEnvironment": {
           "GWT_XMX": "-Xmx1000M",
           "GWT_XSS": "-Xss16M",

@@ -1,0 +1,8 @@
+services:
+    github_auth_server:
+        build:
+            context: .
+        environment:
+            GITHUB_AUTH_CLIENT_ID: ${GITHUB_AUTH_CLIENT_ID}
+            GITHUB_AUTH_CLIENT_SECRET: ${GITHUB_AUTH_CLIENT_SECRET}
+            SESSION_SECRET: ${SESSION_SECRET}

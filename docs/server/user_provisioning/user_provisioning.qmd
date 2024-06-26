@@ -21,7 +21,7 @@ Workbench currently supports the following IdPs for user provisioning (support f
 - A mechanism for provisioning user home directories must be configured in the system. See the [Home directories](./configuration.qmd#home-directories) section of this guide for more information.
 - Workbench, or an external proxy in front of Workbench, must be configured to use HTTPS with a Certificate Authority (CA) signed certificate. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section of this guide for more information on how to configure Workbench to use a proxy, and the [Set Up SSL](../hardening/set_up_ssl.qmd) section of this guide for more information on how to configure Workbench to use HTTPS.
 
-## How it works
+## How it works {#how-it-works}
 
 ### Provisioning
 

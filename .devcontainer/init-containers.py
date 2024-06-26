@@ -57,14 +57,11 @@ for platform in platforms:
         with open(f"{platform_dir}/devcontainer.json", "w") as platform_file:
             platform_file.write(template)
 
-    # move docker-compose-vscode.yml to $PLATFORM_DIR
-    shutil.copy("template_docker-compose-vscode.yml", f"{platform_dir}/docker-compose-vscode.yml")
-
 # create init-dev.sh script if it doesn't exist
-if not os.path.isfile("init-dev.sh"):
-    with open("init-dev.sh", "w") as init_dev_file:
+if not os.path.isfile("containers/workbench-dev/init-dev.sh"):
+    with open("containers/workbench-dev/init-dev.sh", "w") as init_dev_file:
         init_dev_file.write("""#!/usr/bin/env bash
 
 # This script is used for developers to add custom commands to run when initializing a dev container
 # It is run by the .devcontainer/Dockerfile""")
-    os.chmod("init-dev.sh", 0o755)
+    os.chmod("containers/workbench-dev/init-dev.sh", 0o755)

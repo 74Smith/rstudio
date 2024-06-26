@@ -1,0 +1,38 @@
+---
+title: "Just-in-Time Provisioning"
+---
+
+{{< tier Workbench >}}
+
+Posit Workbench can be configured to use Just-in-Time Provisioning (JIT) to automatically create users upon their first successful login attempt. JIT can be used as an alternative to configuring your Identity Provider (IdP) with SCIM provisioning.
+
+::: {.callout-note}
+When using JIT provisioning, SCIM provisioning does not need to be configured within your IdP. However, JIT provisioning does not support the full user lifecycle management capabilities of SCIM provisioning. If you need to manage user lifecycle events through your IdP, such as user unassignment and deactivation, you should use SCIM provisioning.
+:::
+
+## Supported authentication mechanisms
+
+JIT provisioning is supported only for the following authentication mechanisms:
+
+- [Proxied Authentication](../authenticating_users/proxied_authentication.qmd)
+
+## Prerequisites
+
+- A supported authentication mechanism must be configured in Workbench.
+- User provisioning must be enabled and configured. Reference the [Configuration](./configuration.qmd) section of this guide for more information.
+
+## Configuration
+
+JIT provisioning is disabled by default in Workbench. To enable JIT provisioning, set the `register-on-first-login` configuration option.
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+register-on-first-login=1
+```
+
+## User provisioning
+
+Users provisioned with JIT follow the same process as users provisioned with SCIM. See the [How it works](./user_provisioning.qmd#how-it-works) section of this guide for more information on how users are provisioned and the user attributes that are stored by Workbench.
+
+## Proxied Authentication
+
+When using Proxied Authentication with JIT, Workbench will create a new user account for the authenticated user based on the user's username header. See the [Proxied Authentication](../authenticating_users/proxied_authentication.qmd#forwarding-the-username) section of this guide for more information on how to forward the user's username to Workbench.

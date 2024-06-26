@@ -34,6 +34,8 @@
 #include <server_core/ServerLicense.hpp>
 
 #include "../ServerLoginPages.hpp"
+#include "../user_service/ScimClient.hpp"
+#include "../user_service/UserService.hpp"
 
 using namespace rstudio::core;
 
@@ -277,9 +279,25 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
       return;
    }
 
-   // transform to local username
-   proxyUsername = auth::handler::userIdentifierToLocalUsername(proxyUsername);
-
+   if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+   {
+      const auto userResult =
+          user_service::userServiceClient().ensureUser(proxyUsername);
+      if (!userResult)
+      {
+         LOG_ERROR(userResult.error());
+         redirectToLoginPage(request, pResponse, appUri, kErrorServer);
+         return;
+      }
+      const auto scimUser = userResult.value();
+      proxyUsername = scimUser.posixName;
+   }
+   else
+   {
+      // transform to local username
+      proxyUsername =
+          auth::handler::userIdentifierToLocalUsername(proxyUsername);
+   }
    // this request was presented without an auth cookie so we need to
    // generate a new one for the user - this auth cookie will be used
    // to ensure that we can periodically force the user to relogin
