@@ -1,0 +1,21 @@
+name: 'Pull upstream from rstudio/rstudio to the current branch'
+on:
+  workflow_dispatch:
+        inputs:
+          branch:
+            description: 'Branch to pull upstream'
+            required: false
+            default: ''
+
+jobs:
+  pull_upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Pull upstream
+        run: |
+             ${PWD}/upstream/add-upstream-remote.sh
+             ${PWD}/upstream/pull-upstream.sh ${{ github.event.inputs.branch }}
+             git push origin HEAD:${GITHUB_REF#refs/heads/}
