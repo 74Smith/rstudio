@@ -164,6 +164,19 @@ test('Databricks control clears error on select input', async () => {
   expect(errorEl).toBeNull();
 });
 
+test('Databricks control renders info about no workspaces', () => {
+  const databricks = new Databricks();
+  const output = render(
+    <DatabricksControl
+      databricks={ databricks }
+    />
+  );
+
+  const decoEl = output.container.querySelector('.decoration:not(.error)');
+  expect(decoEl).not.toBeNull();
+  expect(decoEl).not.toBeEmptyDOMElement();
+});
+
 test('Databricks control updates active role', async () => {
   const databricks = new Databricks();
   databricks.credentials = testInstances();
