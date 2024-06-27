@@ -58,11 +58,7 @@ listUsers() {
 }
 
 addUser() {
-  isAdmin=$2
-  if [ -z "$isAdmin" ]; then
-    isAdmin="0"
-  fi
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db add-user $1 --is-admin=$isAdmin
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db add-user "$@"
 }
 
 setAdmin() {
@@ -99,6 +95,18 @@ unsetAwsRoleArns() {
 
 userService() {
   ${CMAKE_INSTALL_PREFIX}/bin/workbench-user-service-helper "$@"
+}
+
+generateApiToken() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db generate-api-token "$@"
+}
+
+listApiTokens() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-api-tokens "$@"
+}
+
+revokeApiToken() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db revoke-api-token "$@"
 }
 
 stopNode() {
@@ -443,7 +451,7 @@ case "$1" in
         ;;
 
     add-user)
-        addUser $2 $3
+        addUser "$${EMPTY}{@:2}"
         ;;
 
     set-admin)
@@ -472,6 +480,18 @@ case "$1" in
       
     user-service)
         userService "$${EMPTY}{@:2}"
+        ;;
+
+    generate-api-token)
+        generateApiToken "$${EMPTY}{@:2}"
+        ;;
+
+    list-api-tokens)
+        listApiTokens "$${EMPTY}{@:2}"
+        ;;
+
+    revoke-api-token)
+        revokeApiToken "$${EMPTY}{@:2}"
         ;;
     
     list-nodes)
@@ -534,7 +554,24 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|node-status|delete-node|reset-cluster|user-service}"
+        echo -e "Usage: rstudio-server <command> <args>"
+        echo -e "       rstudio-server <command> --help\n"
+        echo "Where <command> is one of:"
+        echo "   Server control:"
+        echo "      status, start, stop, restart, reload, offline, online"
+        echo "   Diagnostics:"
+        echo "      version, test-config, verify-installation, run-diagnostics, upload-minidump" 
+        echo "   Session control:"
+        echo "      active-sessions, suspend-session, suspend-all, force-suspend-session,"
+        echo "      force-suspend, kill-session, kill-all"
+        echo "   Configure VS Code:"
+        echo "      configure-vs-code, install-vs-code-ext"
+        echo "   User management:"
+        echo "      list-users, add-user, set-admin, lock-user, unlock-user, user-service"
+        echo "   Load balancing:"
+        echo "      list-nodes, node-status, delete-node, reset-cluster"
+        echo "   API Tokens:"
+        echo "      generate-api-token, list-api-tokens, revoke-api-token"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

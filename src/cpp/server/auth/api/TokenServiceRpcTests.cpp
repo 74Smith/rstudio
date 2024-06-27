@@ -21,7 +21,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include "UserServiceRpc.hpp"
+#include "TokenServiceRpc.hpp"
 
 #include "../test_mocks/MockAsyncConnection.hpp"
 
@@ -30,7 +30,8 @@ using namespace rstudio::server::test_mocks;
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 namespace {
 
@@ -68,9 +69,23 @@ class MockTokenStore : public IAuthTokenStore
 
    TokenMap tokenMap_;
 
-   virtual bool validateRequest(const core::http::Request& request) override
+   virtual bool validateRequest(const core::http::Request& request,
+                                const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE) override
    {
       return true;
+   }
+
+   virtual bool validateApiRequest(const core::http::Request& request,
+                                   const std::string& username,
+                                   const Permission perm,
+                                   std::string* pTokenName) override
+   {
+      return true;
+   }
+
+   virtual bool validateStoredToken(const std::string& plainTextToken, const bool checkUnhashedKeys, Token* pToken) override
+   {
+      return false;
    }
 
    virtual Result<std::string> addValidToken(const std::string& name,
@@ -79,7 +94,10 @@ class MockTokenStore : public IAuthTokenStore
                               const std::string& plainTextToken = std::string(),
                               bool shouldHash = true,
                               bool isEphemeral = false,
-                              const std::string& filePath = std::string()) override
+                              const std::string& filePath = std::string(),
+                              const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE,
+                              const std::string& username = std::string(),
+                              const std::string& tokenHash = std::string()) override
    {
       tokenMap_[name] =
           Token{name,
@@ -781,6 +799,7 @@ test_context("User Service RPC Tests")
    }
 }
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio

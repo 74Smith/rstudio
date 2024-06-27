@@ -1,7 +1,7 @@
 /*
  * AuthTokenStore.hpp
  *
- * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2024 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -26,11 +26,12 @@
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
 
-#include "IAuthTokenStore.hpp"
+#include <server/auth/api/IAuthTokenStore.hpp>
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 class AuthTokenStore : public IAuthTokenStore
 {
@@ -65,7 +66,13 @@ class AuthTokenStore : public IAuthTokenStore
    */
    AuthTokenStore(core::database::DatabaseConnectionFactory getConnection);
 
-   virtual bool validateRequest(const core::http::Request& request) override;
+   virtual bool validateRequest(const core::http::Request& request,
+                                const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE) override;
+
+   virtual bool validateApiRequest(const core::http::Request& request,
+                                   const std::string& username,
+                                   const Permission readWrite,
+                                   std::string* pTokenName) override;
 
    virtual core::Result<std::string> addValidToken(const std::string& name,
                                                    Scope scope,
@@ -73,13 +80,18 @@ class AuthTokenStore : public IAuthTokenStore
                                                    const std::string& plainTextToken = std::string(),
                                                    bool shouldHash = true,
                                                    bool isEphemeral = false,
-                                                   const std::string& filePath = std::string()) override;
+                                                   const std::string& filePath = std::string(),
+                                                   ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE,
+                                                   const std::string& username = std::string(),
+                                                   const std::string& tokenHash = std::string()) override;
 
    virtual bool revokeToken(const std::string& name) override;
 
    virtual bool isTokenEphemeral(const std::string& name) override;
 
    virtual const TokenMap& getTokens() override;
+
+   virtual bool validateStoredToken(const std::string& plainTextToken, bool checkForUnhashed, Token* pToken) override;
 
  private:
    enum class FindTokenBy
@@ -89,21 +101,25 @@ class AuthTokenStore : public IAuthTokenStore
    };
 
    static std::string getTokenIdentity(const std::string& token);
-   boost::optional<Token&> findToken(const std::string& plainTextToken);
+   boost::optional<Token&> findTokenByHashedKey(const std::string& hashedTokenText);
+   boost::optional<Token&> findTokenByUnhashedKey(const std::string& unhashedTokenText);
    boost::optional<Token&> findTokenByName(const std::string& name);
    core::Result<Token>
    findTokenInDatabase(FindTokenBy findTokenBy,
                        const std::string& searchValue,
                        core::database::DatabaseConnection connection = nullptr);
-   bool validateToken(const std::string& plainTextToken, Scope scope);
+   bool validateToken(const std::string& plainTextToken, Scope scope, const ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE);
    core::Error loadTokensFromConnection();
-   core::Error tokenExistsError(const Token& token);
+   core::Error tokenExistsError(const Token& token, const std::string& keyName);
    core::database::DatabaseConnectionFactory getConnection_;
    TokenMap validTokens_;
    TokenCacheMap checkedTokens_;
 };
 
-} // namespace user_service
+IAuthTokenStore& tokenStore();
+
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio
 

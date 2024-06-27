@@ -13,9 +13,9 @@
  *
  */
 
-#include "TokenFile.hpp"
+#include <server/auth/api/TokenFile.hpp>
 
-#include "AuthTokenStore.hpp"
+#include <server/auth/api/AuthTokenStore.hpp>
 #include <boost/regex.hpp>
 
 #include <core/FileSerializer.hpp>
@@ -25,7 +25,8 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 Result<std::string> readTokenFile(const std::string tokenPath)
 {
@@ -149,7 +150,7 @@ Error addToken(std::string tokenPath,
                Scope scope,
                IAuthTokenStore& tokenStore)
 {
-    // Validate token path
+   // Validate token path
    const auto result = readTokenFile(tokenPath);
    if (!result)
       return result.error();
@@ -191,6 +192,7 @@ Error addToken(std::string tokenPath,
    return Success();
 }
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio

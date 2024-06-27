@@ -1,0 +1,9 @@
+
+ALTER TABLE user_service_tokens
+   ADD COLUMN api_token_type integer NOT NULL DEFAULT '0';
+
+ALTER TABLE user_service_tokens
+   ADD COLUMN username TEXT; 
+
+/* Update the version to the latest after all alter statements are applied */
+UPDATE schema_version SET current_version = '20240613225529675903762', release_name = 'Cranberry Hibiscus';

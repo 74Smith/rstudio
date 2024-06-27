@@ -823,6 +823,24 @@
             "defaultValue": "bin/rserver-launcher",
             "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located."
+         },
+         {
+            "name": {"constant": "kAuthApiEnabled", "value": "workbench-api-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enable use of the workbench API - that allows user specific api-tokens to enable additional apis to manage that user's sessions (preview feature - see doc for details)."
+         },
+         {
+            "name": {"constant": "kAuthAdminApiEnabled", "value": "workbench-api-admin-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables used of the workbench API with admin-level tokens. These permit read-only access to user information but do not allow launching of sessions or impersonation of users to modify their information (preview feature - see doc for details)."
+         },
+         {
+            "name": {"constant": "kAuthSuperAdminApiEnabled", "value": "workbench-api-super-admin-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables used of the workbench API with super-admin-level tokens that do permit api tokens that start sessions on the user's behalf (preview feature - see doc for details)"
          }
       ],
       "monitor": [

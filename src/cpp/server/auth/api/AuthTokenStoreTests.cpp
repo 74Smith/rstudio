@@ -22,18 +22,21 @@
 #include <core/DateTime.hpp>
 #include <core/system/Crypto.hpp>
 
-#include "../ServerDatabaseTests.hpp"
+#include <server/auth/api/AuthTokenStore.hpp>
 
-#include "AuthTokenStore.hpp"
+#include "../../ServerDatabaseTests.hpp"
+
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
 using namespace rstudio::server::test;
 using namespace boost::posix_time;
+using namespace rstudio::server::auth::api;
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 namespace {
 
@@ -920,6 +923,7 @@ test_context("User Service Token Store Tests")
    }
 }
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio

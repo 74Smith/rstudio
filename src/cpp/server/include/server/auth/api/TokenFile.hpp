@@ -19,11 +19,12 @@
 #include <shared_core/Error.hpp>
 #include <core/Result.hpp>
 
-#include "IAuthTokenStore.hpp"
+#include <server/auth/api/IAuthTokenStore.hpp>
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 /**
  * @brief Reads a token from a file, validates it, and stores it in the
@@ -74,7 +75,8 @@ core::Error writeNewTokenFile(const std::string& tokenPath,
                               const Scope& scope,
                               bool force = false);
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio
 

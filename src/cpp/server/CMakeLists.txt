@@ -129,13 +129,13 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/TokenStore.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeConfig.cpp
-   user_service/AuthTokenStore.cpp
+   auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/ScimClient.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
-   user_service/UserServiceRpc.cpp
-   user_service/TokenFile.cpp
+   auth/api/TokenService.cpp
+   auth/api/TokenFile.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeDb.cpp
@@ -468,12 +468,12 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
      snowflake/SnowflakeConfigTests.cpp
-     user_service/AuthTokenStoreTests.cpp
+     auth/api/AuthTokenStoreTests.cpp
      user_service/NssConfigTests.cpp
      user_service/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp
-     user_service/UserServiceRpcTests.cpp
-     user_service/TokenFileTests.cpp
+     auth/api/TokenServiceRpcTests.cpp
+     auth/api/TokenFileTests.cpp
      vscode/VSCodeTests.cpp
   )
 

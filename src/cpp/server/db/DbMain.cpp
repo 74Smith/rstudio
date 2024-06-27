@@ -21,8 +21,10 @@
 #include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/ProgramOptions.hpp>
 #include <core/gatekeeper/GateFeatures.hpp>
 
+#include <core/system/Environment.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -33,6 +35,9 @@
 #include <shared_core/system/User.hpp>
 
 #include <core/json/JsonRpc.hpp>
+
+#include <server/auth/api/AuthToken.hpp>
+#include <server/auth/api/TokenService.hpp>
 
 #include "DbOptions.hpp"
 
@@ -605,6 +610,394 @@ Error resetCluster()
    return Success();
 }
 
+Error generateApiToken(const std::string& user, const db::ApiTokenArgs& args)
+{
+   using namespace server::auth::api;
+   ApiTokenType apiTokenType;
+
+   if (!getTokenTypeFromName(args.type, &apiTokenType))
+      return systemError(boost::system::errc::invalid_argument, "Invalid api token type: " + args.type, ERROR_LOCATION);
+
+   if (user.empty() && apiTokenType == ApiTokenType::USER_API)
+      return systemError(boost::system::errc::invalid_argument,
+                         "Username required for api-token type user",
+                         ERROR_LOCATION);
+
+   if (!user.empty())
+   {
+      Error error = userExists(user);
+      if (error)
+         return error;
+   }
+
+   std::string accessLevel = apiTokenType == ApiTokenType::ADMIN_API ||
+                             apiTokenType == ApiTokenType::SUPER_ADMIN_API ? "ADMIN" : "USER";
+
+   json::Object requestObject;
+   requestObject["apiTokenType"] = server::auth::api::getNameFromTokenType(apiTokenType);
+   requestObject["username"] = user;
+   requestObject["name"] = args.name;
+   requestObject["permission"] = args.permission;
+   requestObject["access_level"] = accessLevel;
+   requestObject["duration"] = args.duration;
+
+   std::string token, tokenHash;
+   if (!args.tokenEnv.empty())
+   {
+      token = core::system::getenv(args.tokenEnv);
+      if (token.empty())
+         return systemError(boost::system::errc::invalid_argument, "No value for tokenEnv environment variable: " + args.tokenEnv, ERROR_LOCATION);
+   }
+   if (!args.tokenHashEnv.empty())
+   {
+      tokenHash = core::system::getenv(args.tokenHashEnv);
+      if (tokenHash.empty())
+         return systemError(boost::system::errc::invalid_argument, "No value for tokenHashEnv environment variable: " + args.tokenHashEnv, ERROR_LOCATION);
+   }
+   if (!args.token.empty())
+   {
+      if (!token.empty())
+         return systemError(boost::system::errc::invalid_argument, "Specify only one of token or tokenEnv args", ERROR_LOCATION);
+      token = args.token;
+   }
+   if (!args.tokenHash.empty())
+   {
+      if (!tokenHash.empty())
+         return systemError(boost::system::errc::invalid_argument, "Specify only one of tokenHash or tokenHashEnv args", ERROR_LOCATION);
+      tokenHash = args.tokenHash;
+   }
+   if (!tokenHash.empty() && !token.empty())
+      return systemError(boost::system::errc::invalid_argument, "Specify only the token hash or the token value", ERROR_LOCATION);
+
+   bool tokenValueSupplied = false;
+   if (!token.empty())
+   {
+      requestObject["token"] = token;
+      tokenValueSupplied = true;
+   }
+
+   if (!tokenHash.empty())
+   {
+      requestObject["tokenHash"] = tokenHash;
+      tokenValueSupplied = true;
+   }
+
+   json::Array params;
+   params.push_back(requestObject);
+
+   json::JsonRpcResponse response;
+   Error error =
+       server_core::runRpcSend(FilePath("/usr/lib/rstudio-server/bin/"),
+                               kAuthApiGenerateTokenEndpoint,
+                               &response,
+                               params);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating token: " << error.getMessage()
+                << std::endl;
+      return error;
+   }
+
+   error = server_core::rpcResponseToError(response, "Error generating token");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating token: " << error.getMessage()
+                << std::endl;
+      return error;
+   }
+
+   std::cout << "API Token generated successfully.  Name: " << args.name << ", type: " << server::auth::api::getNameFromTokenType(apiTokenType) << ", username: " << user << std::endl;
+   std::string durString = (args.duration == -1 ? "unlimited" : std::to_string(args.duration) + " days");
+   std::cout << "Duration: " << durString << ", permissions: " << args.permission << ", access level: " << accessLevel << std::endl;
+
+   if (!tokenValueSupplied)
+   {
+      std::string token;
+      error = response.getField("token", &token);
+      if (error)
+      {
+         LOG_ERROR(error);
+         std::cout << "Error generating token: " << error.getMessage()
+                   << std::endl;
+         return error;
+      }
+
+      std::cout << std::endl;
+      std::cout << "Here is the generated private key. This value is not stored! Copy it now as it cannot be retrieved." << std::endl;
+      std::cout << "------------------------------------" << std::endl;
+      std::cout << "| " << token << " |" << std::endl;
+      std::cout << "------------------------------------" << std::endl;
+
+      std::cout << "Revoke this token at any time by running "
+                   "'rstudio-server revoke-api-token '"
+                << args.name << "'" << std::endl;
+      std::cout << "Treat this token like a password. Do not share it with anyone."
+                << std::endl;
+   }
+   return Success();
+}
+
+bool askingForHelp(int argc, char * const argv[])
+{
+   bool help = false;
+   for (int i = 2; i < argc; i++)
+   {
+      std::string arg(argv[i]);
+      if (arg == "--help")
+         help = true;
+   }
+   return help;
+}
+
+int listApiTokens(int argc, char * const argv[])
+{
+   using namespace server::auth::api;
+
+   if (askingForHelp(argc, argv))
+   {
+      std::cout << "Usage: rstudio-server list-api-tokens [OPTIONS]"
+                << std::endl;
+      std::cout << std::endl;
+      std::cout << "List stored info about api access tokens" << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --help  Print this help message and exit" << std::endl;
+      std::cout << "  --type <One of: user, admin, super-admin, user-service> to show only tokens of that type" << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   json::Array params;
+   json::Object requestObject;
+   if (argc == 4 && std::string(argv[2]) == "--type")
+   {
+      requestObject["type"] = std::string(argv[3]);
+      params.push_back(requestObject);
+   }
+
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(
+       s_executablePath, kAuthApiListTokensEndpoint, &response, params);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error listing tokens: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+   error = server_core::rpcResponseToError(response, "Error listing tokens");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating tokens: " << error.getMessage()
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+   if(!response.hasField("tokens"))
+   {
+      std::cout << "No tokens found" << std::endl;
+      return EXIT_SUCCESS;
+   }
+   json::Array resultArray;
+   error = response.getField("tokens", &resultArray);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error listing tokens: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+
+    // Get the longest name
+    unsigned int longestName = 0;
+    for (const auto& val : resultArray)
+    {
+        json::Object tokenObj = val.getObject();
+        std::string name = tokenObj["name"].getString();
+        if (name.length() > longestName)
+            longestName = name.length();
+    }
+    longestName += 2;
+
+    unsigned int longestPath = 0;
+    for (const auto& val : resultArray)
+    {
+      json::Object tokenObj = val.getObject();
+      if (tokenObj.hasMember("path"))
+      {
+         std::string path = tokenObj["path"].getString();
+         if (path.length() > longestPath)
+            longestPath = path.length();
+      }
+    }
+
+    std::cout << std::endl;
+    std::cout << std::setw(14) << std::left << "Type"
+              << std::setw(longestName) << std::left << "Name"
+              << std::setw(22) << std::left << "Username"
+              << std::setw(34) << std::left << "Token"
+              << std::setw(22) << std::left << "Created"
+              << std::setw(22) << std::left << "Expires"
+              << std::setw(22) << std::left << "Last Used"
+              << std::setw(longestPath) << std::left << "Path"
+              << std::endl;
+
+    for (const auto& val : resultArray)
+    {
+       json::Object tokenObj = val.getObject();
+       std::string type = tokenObj["apiTokenType"].getString();
+       std::string name = tokenObj["name"].getString();
+       std::string username = tokenObj["username"].getString();
+       std::string token = tokenObj["token"].getString();
+       std::string created = tokenObj["created"].getString();
+       std::string expires = tokenObj["expires"].getString();
+       std::string lastUsed = tokenObj["last_used"].getString();
+       std::string path =
+           tokenObj.hasMember("path") ? tokenObj["path"].getString() : "";
+       std::cout << std::setw(14) << std::left << type
+                 << std::setw(longestName) << std::left << name
+                 << std::setw(22) << std::left << username
+                 << std::setw(34) << std::left << token
+                 << std::setw(22) << std::left << created
+                 << std::setw(22) << std::left << expires
+                 << std::setw(22) << std::left << lastUsed
+                 << std::setw(12)  << path
+                 << std::endl;
+    }
+
+   return EXIT_SUCCESS;
+}
+
+int revokeApiToken(int argc, char * const argv[])
+{
+   using namespace server::auth::api;
+
+   if (askingForHelp(argc, argv))
+   {
+      std::cout
+          << "Usage: rstudio-server revoke-api-token [OPTIONS] NAME"
+          << std::endl;
+      std::cout << std::endl;
+      std::cout << "Revoke an existing access token" << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --all   Revoke all tokens" << std::endl;
+      std::cout << "  --all --type <one of: user,admin,super-admin,user-service>  When used with --all revokes all tokens of a particular type" << std::endl;
+      std::cout << "  --help  Print this help message and exit" << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   boost::program_options::options_description desc("revoke-token options");
+   desc.add_options()
+       ("command", boost::program_options::value<std::string>()->default_value("revoke-api-token"), "The command")
+       ("name", boost::program_options::value<std::string>()->default_value(""), "The name of the token to revoke")
+       ("type", boost:: program_options::value<std::string>()->default_value(""), "Revoke all tokens")
+       ("all", "Revoke all tokens");
+
+   boost::program_options::positional_options_description positionalOptions;
+   positionalOptions.add("command", 1);
+   positionalOptions.add("name", 1);
+   boost::program_options::variables_map variables;
+   boost::program_options::store(
+       boost::program_options::command_line_parser(argc, argv)
+           .options(desc)
+           .positional(positionalOptions)
+           .run(),
+       variables);
+   boost::program_options::notify(variables);
+
+   std::string name = variables["name"].as<std::string>();
+   std::string type = variables["type"].as<std::string>();
+   const auto revokeAll = variables.count("all");
+
+   if (name.empty() && !revokeAll)
+   {
+      std::cout << "Provide a name of the token to remove as the first argument with no options" << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   json::Array params = json::Array();
+   json::Object requestObject;
+   bool needsObject = false;
+   if (!revokeAll)
+   {
+      requestObject["name"] = name;
+      needsObject = true;
+   }
+   else if (!type.empty())
+   {
+      requestObject["type"] = type;
+      needsObject = true;
+   }
+
+   if (needsObject)
+      params.push_back(requestObject);
+
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(
+       s_executablePath, kAuthApiRevokeTokenEndpoint, &response, params);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error revoking token: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+   error = server_core::rpcResponseToError(response, "Error revoking token(s)");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error revoking token(s): " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   if (!response.hasField("revoked"))
+   {
+      std::cout << "No tokens revoked" << std::endl;
+      return EXIT_SUCCESS;
+   }
+   if (!response.hasField("revoked") && !response.hasField("failed"))
+   {
+      LOG_ERROR_MESSAGE("Invalid JSON response - missing revoked or failed fields in result");
+      std::cout << "Error revoking token - invalid JSON rpc response" << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   bool hasFailures = false;
+   json::Array failedTokens;
+   if (response.hasField("failed"))
+   {
+      json::Array failedTokens;
+      error = response.getField("failed", &failedTokens);
+      if (error)
+         return EXIT_FAILURE;
+      std::cerr << "Error: Database error revoking tokens: " << std::endl;
+      for (const auto& token : failedTokens)
+      {
+         std::cerr << "\t" << token.getString() << std::endl;
+         hasFailures = true;
+      }
+   }
+
+   json::Array revokedTokens;
+   if (response.hasField("revoked"))
+   {
+      error = response.getField("revoked", &revokedTokens);
+      if (error)
+         return EXIT_FAILURE;
+      std::cout << "Tokens successfully revoked: " << std::endl;
+      for (const auto& token : revokedTokens)
+      {
+         std::cout << "\t" << token.getString() << std::endl;
+      }
+   }
+   if (hasFailures)
+      return EXIT_FAILURE;
+   else
+      return EXIT_SUCCESS;
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -769,6 +1162,19 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
+      else if (options.command() == "generate-api-token")
+      {
+         Error error = generateApiToken(options.user(), options.apiTokenArgs());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "list-api-tokens")
+         return listApiTokens(argc, argv);
+      else if (options.command() == "revoke-api-token")
+         return revokeApiToken(argc, argv);
       else
       {
          LOG_ERROR_MESSAGE("Invalid command: " + options.command());

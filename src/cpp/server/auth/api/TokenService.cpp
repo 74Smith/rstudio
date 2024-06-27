@@ -1,7 +1,7 @@
 /*
- * UserServiceRpc.cpp
+ * TokenService.cpp
  *
- * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2024 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -13,21 +13,30 @@
  *
  */
 
-#include "UserServiceRpc.hpp"
+#include "TokenServiceRpc.hpp"
 
 #include <shared_core/DateTime.hpp>
 
+#include <core/Database.hpp>
+#include <server_core/ServerDatabase.hpp>
 #include <core/Log.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
-#include "AuthTokenStore.hpp"
-#include "NssConfig.hpp"
+#include <server/auth/api/IAuthTokenStore.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <server/auth/api/TokenFile.hpp>
+
+#include "../../user_service/NssConfig.hpp"
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 namespace {
 
@@ -37,6 +46,10 @@ struct GenerateTokenParams
    Scope scope;
    int durationInDays;
    bool force;
+   ApiTokenType apiTokenType;
+   std::string username;
+   std::string tokenHash; 
+   std::string token;
 };
 
 void writeErrorResponse(
@@ -129,38 +142,84 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       force = requestObject["force"].getBool();
    }
 
-   return GenerateTokenParams{tokenName, scope, durationInDays, force};
+   ApiTokenType apiTokenType = ApiTokenType::USER_SERVICE;
+   if (requestObject.hasMember("apiTokenType"))
+   {
+      json::Value typeValue = requestObject["apiTokenType"];
+      if (!typeValue.isString())
+         return boost::none;
+
+      std::string apiTokenStr = typeValue.getString();
+      if (!getTokenTypeFromName(apiTokenStr, &apiTokenType))
+         return boost::none;
+   }
+   std::string username;
+   if (requestObject.hasMember("username"))
+   {
+      json::Value usernameVal = requestObject["username"];
+      if (!usernameVal.isString())
+         return boost::none;
+      username = usernameVal.getString();
+   }
+
+   std::string tokenHash;
+   if (requestObject.hasMember("tokenHash"))
+   {
+      json::Value tokenHashVal = requestObject["tokenHash"];
+      if (!tokenHashVal.isString())
+         return boost::none;
+      tokenHash = tokenHashVal.getString();
+   }
+
+   std::string token;
+   if (requestObject.hasMember("token"))
+   {
+      json::Value tokenVal = requestObject["token"];
+      if (!tokenVal.isString())
+         return boost::none;
+      token = tokenVal.getString();
+   }
+
+   if (!tokenHash.empty() && !token.empty())
+      return boost::none;
+
+   return GenerateTokenParams{tokenName, scope, durationInDays, force, apiTokenType, username, tokenHash, token};
 }
 
-boost::optional<std::string> validateRevokeTokenParams(
+bool validateRevokeTokenParams(
     const json::Array& params,
-    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+    boost::shared_ptr<core::http::AsyncConnection> pConnection,
+    std::string* pName,
+    std::string* pType)
 {
-   if (params.getSize() == 0)
-   {
-      // indicates that we should revoke all non-ephemeral tokens
-      return std::string();
-   }
-
-   json::Value requestValue = params.getValueAt(0);
-   if (!requestValue.isObject())
-   {
-      return boost::none;
-   }
+   *pName = std::string();
+   *pType = std::string();
+   json::Value requestValue;
+   if (params.getSize() == 0 || !(requestValue = params.getValueAt(0)).isObject())
+      return true; // remove all
 
    json::Object requestObject = requestValue.getObject();
 
-   if (!requestObject.hasMember("name"))
-   {
-      return boost::none;
-   }
+   bool hasName = requestObject.hasMember("name");
+   bool hasType = requestObject.hasMember("type");
+   if (!hasName && !hasType)
+      return false; // Invalid parameters object
 
-   json::Value tokenValue = requestObject["name"];
-   if (!tokenValue.isString())
+   if (hasName)
    {
-      return boost::none;
+      json::Value tokenValue = requestObject["name"];
+      if (!tokenValue.isString())
+         return false;
+      *pName = tokenValue.getString();
    }
-   return tokenValue.getString();
+   if (hasType)
+   {
+      json::Value tokenValue = requestObject["type"];
+      if (!tokenValue.isString())
+         return false;
+      *pType = tokenValue.getString();
+   }
+   return true;
 }
 
 /**
@@ -179,13 +238,46 @@ std::vector<Token> getFilteredTokens(IAuthTokenStore& tokenStore)
    for (const auto& tokenPair : tokenStore.getTokens())
    {
       const auto& name = tokenPair.second.name;
-      if (name != nss::kNssAdminTokenName && name != nss::kNssUserTokenName)
+      if (name != user_service::nss::kNssAdminTokenName && name != user_service::nss::kNssUserTokenName)
          tokens.push_back(tokenPair.second);
    }
    return tokens;
 }
 
 } // anonymous namespace
+
+
+IAuthTokenStore& tokenStore()
+{
+   static const auto getConnection = []()
+   { return server_core::database::getConnection(); };
+   static AuthTokenStore store(getConnection);
+   return store;
+}
+
+Error initialize()
+{
+   session_rpc::addHandler(
+         kAuthApiGenerateTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { generateTokenHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kAuthApiListTokensEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { listTokensHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kAuthApiRevokeTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { revokeTokenHandler(pConnection, tokenStore()); },
+         false);
+
+   return Success();
+}
 
 void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore)
 {
@@ -226,14 +318,32 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       const auto now = boost::posix_time::second_clock::universal_time();
       expiry = now + boost::posix_time::hours(params.durationInDays * 24);
    }
-   const auto tokenResult = tokenStore.addValidToken(params.name, params.scope, expiry);
+
+   std::string tokenStr;
+   // Nss tokens, and pre-hashed use false here
+   bool shouldHash = true;
+
+   if (!params.tokenHash.empty())
+   {
+      tokenStr = params.tokenHash;
+      shouldHash = false;
+   }
+   else if (!params.token.empty())
+   {
+      tokenStr = params.token;
+   }
+   
+   const auto tokenResult = tokenStore.addValidToken(params.name, params.scope, expiry,
+                                                     tokenStr, shouldHash,
+                                                     false /* not ephemeral */, std::string() /* path */,
+                                                     params.apiTokenType, params.username);
    if (!tokenResult)
    {
-      error = systemError(boost::system::errc::protocol_error,
-                          "Unable to add authentication token for the user service.",
-                          tokenResult.error(),
-                          ERROR_LOCATION);
-      writeErrorResponse(pConnection, error);
+      //error = systemError(boost::system::errc::protocol_error,
+      //                    "Unable to add authentication token",
+      //                    tokenResult.error(),
+      //                    ERROR_LOCATION);
+      writeErrorResponse(pConnection, tokenResult.error());
       return;
    }
    const auto token = tokenResult.value();
@@ -250,6 +360,48 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
 void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore)
 {
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   bool filterTokensByType = false;
+   ApiTokenType filterType;
+   if (request.params.getSize() > 0)
+   {
+      json::Value requestValue;
+      if (request.params.getSize() != 1 || !(requestValue = request.params.getValueAt(0)).isObject())
+      {
+         Error error =
+             core::Error(boost::system::errc::invalid_argument,
+                         "Invalid request. Params should contain an Object value "
+                         "with an option type field.",
+                         ERROR_LOCATION);
+         writeErrorResponse(pConnection, error);
+         return;
+      }
+      json::Object requestObject = requestValue.getObject();
+      if (requestObject.hasMember("type"))
+      {
+         json::Value tokenValue = requestObject["type"];
+         if (tokenValue.isString())
+         {
+            filterTokensByType = true;
+            if (!getTokenTypeFromName(tokenValue.getString(), &filterType))
+            {
+               Error error =
+                   core::Error(boost::system::errc::invalid_argument,
+                         "Invalid api token type", ERROR_LOCATION);
+               writeErrorResponse(pConnection, error);
+               return;
+            }
+         }
+      }
+   }
+
    std::vector<Token> tokens = getFilteredTokens(tokenStore);
    std::sort(tokens.begin(), tokens.end(), [](const Token& lhs, const Token& rhs)
    {
@@ -260,8 +412,12 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    json::Array tokenArray;
    for(const auto& token : tokens)
    {
+      if (filterTokensByType && token.apiTokenType != filterType)
+         continue;
       json::Object tokenObject;
       tokenObject["name"] = token.name;
+      tokenObject["apiTokenType"] = getNameFromTokenType(token.apiTokenType);
+      tokenObject["username"] = token.username;
       tokenObject["token"] = token.identity + "****************************";
       tokenObject["created"] = date_time::format(token.created, date_time::kIso8601Format);
       tokenObject["expires"] = date_time::format(token.expiry, date_time::kIso8601Format);
@@ -296,32 +452,29 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    std::vector<std::string> tokensToRevoke;
    std::vector<Token> tokens = getFilteredTokens(tokenStore);
 
-   const auto paramsOptional = validateRevokeTokenParams(request.params, pConnection);
-   if (!paramsOptional)
+   std::string nameToRevoke, typeToRevokeName;
+   if (!validateRevokeTokenParams(request.params, pConnection, &nameToRevoke, &typeToRevokeName))
    {
+      LOG_ERROR_MESSAGE("revokeToken parameters invalid");
       Error error =
           core::Error(boost::system::errc::invalid_argument,
-                      "Invalid request. Params should either be an empty array "
-                      "to revoke all tokens, or an array with a single object "
-                      "with a name field indicating the token to revoke.",
+                      "Invalid request. Expecting either no parameters to revoke all tokens, or one parameter with name and type.",
                       ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }
 
-   std::string tokenName = paramsOptional.get();
-
-   if (!tokenName.empty())
+   if (!nameToRevoke.empty())
    {
       auto tok = std::find_if(tokens.begin(),
                               tokens.end(),
-                              [&tokenName](const Token& token)
-                              { return token.name == tokenName; });
+                              [&nameToRevoke](const Token& token)
+                              { return token.name == nameToRevoke; });
 
       if (tok != tokens.end())
       {
          if (!tok->isEphemeral)
-            tokensToRevoke.push_back(tokenName);
+            tokensToRevoke.push_back(nameToRevoke);
          else
          {
             Error error = core::Error(boost::system::errc::invalid_argument,
@@ -337,21 +490,42 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    }
    else
    {
+      ApiTokenType typeToRevoke;
+      bool filterByType = !typeToRevokeName.empty();
+      if (filterByType && !getTokenTypeFromName(typeToRevokeName, &typeToRevoke))
+      {
+         Error error =
+             core::Error(boost::system::errc::invalid_argument,
+                         "Invalid request. API token type unrecognized: " + typeToRevokeName, ERROR_LOCATION);
+         writeErrorResponse(pConnection, error);
+         return;
+      }
+
+      if (!filterByType)
+         LOG_DEBUG_MESSAGE("Revoking all tokens");
+      else
+         LOG_DEBUG_MESSAGE("Revoking all tokens of type: " + typeToRevokeName);
+         
       for (const auto& token : tokens)
       {
-         if (!token.isEphemeral)
+         if (!token.isEphemeral && (!filterByType || typeToRevoke == token.apiTokenType))
             tokensToRevoke.push_back(token.name);
       }
    }
 
    json::JsonRpcResponse response;
    json::Array revokedTokens;
+   json::Array failedTokens;
 
-   for(const auto& tokenName : tokensToRevoke)
+   for(const auto& tokenToRevoke : tokensToRevoke)
    {
-      if (tokenStore.revokeToken(tokenName))
+      if (tokenStore.revokeToken(tokenToRevoke))
       {
-         revokedTokens.push_back(tokenName);
+         revokedTokens.push_back(tokenToRevoke);
+      }
+      else
+      {
+         failedTokens.push_back(nameToRevoke);
       }
    }
 
@@ -360,11 +534,16 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    {
       response.setField("revoked", revokedTokens);
    }
+   if(!failedTokens.isEmpty())
+   {
+      response.setField("failed", failedTokens);
+   }
 
    json::setJsonRpcResponse(response, &(pConnection->response()));
    pConnection->writeResponse();
 }
 
-} // namespace user_service
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio

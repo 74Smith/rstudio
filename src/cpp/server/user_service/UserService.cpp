@@ -47,13 +47,15 @@
 
 #include "NssConfig.hpp"
 #include "UserServiceProcessOptions.hpp"
-#include "UserServiceRpc.hpp"
-#include "IAuthTokenStore.hpp"
-#include "AuthTokenStore.hpp"
-#include "TokenFile.hpp"
+
+#include <server/auth/api/IAuthTokenStore.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <server/auth/api/TokenFile.hpp>
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
+using namespace rstudio::server::auth::api;
 
 namespace rstudio {
 namespace server {
@@ -66,12 +68,6 @@ static constexpr const char* kWorkbenchNssConfigPath =
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
-static constexpr const char* kUserServiceGenerateTokenEndpoint =
-    "/user_service/generate_token";
-static constexpr const char* kUserServiceListTokensEndpoint =
-    "/user_service/list_tokens";
-static constexpr const char* kUserServiceRevokeTokenEndpoint =
-    "/user_service/revoke_token";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
@@ -80,14 +76,6 @@ static constexpr const char* kAuthTokenEnvVar =
 static  constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
 
 static const int minStartUid = 1000;
-
-IAuthTokenStore& tokenStore()
-{
-   static const auto getConnection = []()
-   { return server_core::database::getConnection(); };
-   static AuthTokenStore store(getConnection);
-   return store;
-}
 
 Error registerUserServiceProcess()
 {
@@ -389,28 +377,6 @@ const ScimClient& userServiceClient()
 
 Error initialize()
 {
-
-   // Always register the user service RPCs, even if the user service is not
-   // enabled. This allows admins to set up tokens for the user service before enabling it
-   session_rpc::addHandler(
-         kUserServiceGenerateTokenEndpoint,
-         [](const std::string& username,
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-         { generateTokenHandler(pConnection, tokenStore()); },
-         false);
-   session_rpc::addHandler(
-         kUserServiceListTokensEndpoint,
-         [](const std::string& username,
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-         { listTokensHandler(pConnection, tokenStore()); },
-         false);
-   session_rpc::addHandler(
-         kUserServiceRevokeTokenEndpoint,
-         [](const std::string& username,
-            boost::shared_ptr<core::http::AsyncConnection> pConnection)
-         { revokeTokenHandler(pConnection, tokenStore()); },
-         false);
-
    // only register the user service if the config enables it and the nss config
    // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))

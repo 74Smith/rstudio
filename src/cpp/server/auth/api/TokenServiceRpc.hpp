@@ -1,5 +1,5 @@
 /*
- * UserServiceRpc.hpp
+ * TokenServiceRpc.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,16 +13,18 @@
  *
  */
 
-#ifndef USER_SERVICE_RPC
-#define USER_SERVICE_RPC
+#ifndef TOKEN_SERVICE_RPC
+#define TOKEN_SERVICE_RPC
 
 #include <core/http/AsyncConnection.hpp>
 
-#include "IAuthTokenStore.hpp"
+#include <server/auth/api/IAuthTokenStore.hpp>
+#include <server/auth/api/TokenService.hpp>
 
 namespace rstudio {
 namespace server {
-namespace user_service {
+namespace auth {
+namespace api {
 
 /**
  * @brief Generates a new token for the user.
@@ -36,9 +38,11 @@ namespace user_service {
  * 
  * The request should be of the form:
  * {
- *    "method":"/user_service/generate_token",
+ *    "method":"/api/auth/generate_token",
  *    "params":[{
  *                "name"    : string,
+ *                "api_token_type" : string, (one of: user, admin, super-admin, user-service)
+ *                "username" : string,
  *                "permission"   : "WRITE"|"READ",
  *                "access_level": "USER"|"ADMIN",
  *                "duration": int (days),
@@ -67,7 +71,7 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *
  * The request should be of the form:
  * {
- *   "method":"/user_service/list_tokens",
+ *   "method":"/api/auth/list_tokens",
  *   "params":[]
  * }
  *
@@ -105,7 +109,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * 
  * The request should be of the form:
  * {
- *    "method":"/user_service/revoke_token",
+ *    "method":"/api/auth/revoke_token",
  *    "params":[{
  *               "name" : string
  *              }]
@@ -113,7 +117,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * 
  * Or, to revoke all tokens, simply pass an empty array as the params:
  * {
- *   "method":"/user_service/revoke_token",
+ *   "method":"/api/auth/revoke_token",
  *   "params":[]
  * }
  * 
@@ -126,8 +130,11 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
 */
 void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore);
 
-} // namespace user_service
+core::Error initialize();
+
+} // namespace api
+} // namespace auth
 } // namespace server
 } // namespace rstudio
 
-#endif // USER_SERVICE_HELPERS
+#endif // TOKEN_SERVICE_RPC
