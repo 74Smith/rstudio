@@ -155,7 +155,6 @@ website:
           - text: "Notifications"
             href: rstudio_pro_sessions/notifications.qmd
           - rstudio_pro_sessions/rstudio_connect_server.qmd
-          - rstudio_pro_sessions/rstudio_desktop_pro.qmd
           - rstudio_pro_sessions/terminal_websockets.qmd
           - rstudio_pro_sessions/customizing_session_settings.qmd
       - section: "VS Code Sessions"
