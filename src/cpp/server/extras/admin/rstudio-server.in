@@ -58,7 +58,11 @@ listUsers() {
 }
 
 addUser() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db add-user "$@"
+  isAdmin=$2
+  if [ -z "$isAdmin" ]; then
+    isAdmin="0"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db add-user $1 --is-admin=$isAdmin
 }
 
 setAdmin() {
@@ -451,7 +455,7 @@ case "$1" in
         ;;
 
     add-user)
-        addUser "$${EMPTY}{@:2}"
+        addUser $2 $3
         ;;
 
     set-admin)
