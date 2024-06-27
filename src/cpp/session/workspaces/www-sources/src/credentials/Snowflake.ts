@@ -303,6 +303,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
       }
     }
 
+    // Now that we have a credential, attempt to refresh the roles
+    // if it errors, we will still have the new role
+    await this.refreshRoles();
+    
     this.fire('credentials', this.credentials);
     return scope;
   }
@@ -314,6 +318,74 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.clearPendingAddRoles();
       this.fire('credentials', this.credentials);
     }
+  }
+
+  async refreshRoles() {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return;
+    }
+
+    // Query Worbench to refresh the Snowflake roles
+    const response = await fetch(`${this.urlPrefix}refresh_snowflake_roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'refresh_snowflake_roles'
+      })
+    });
+
+    let rolesResult: ISnowflakeRolesResult;
+    try {
+      rolesResult = await response.json();
+    } catch (err) {
+      this.fire('error', 'Could not refresh Snowflake roles: error parsing refresh roles response');
+      return;
+    }
+
+    if (rolesResult.error) {
+      this.fire('error', `Could not refresh Snowflake roles: ${rolesResult.error?.message}`);
+      return;
+    }
+
+    if (!rolesResult.result || !rolesResult.roles) {
+      // No Snowflake roles configured.
+      return;
+    }
+
+    // Create refreshed roles
+    const refreshedRoles: SnowflakeRole[] = [];
+    for (const entry of rolesResult.roles) {
+      const roleAccount = this.accounts.get(entry.account_id);
+      const role: SnowflakeRole = {
+        ...entry,
+        account_display_name: roleAccount?.display_name,
+        uid: this.getSnowflakeCredUid(roleAccount?.account_id, entry.name) || this.newUid(),
+        oauth_client: null,
+        registered: true
+      };
+      refreshedRoles.push(role);
+    }
+
+    // Iterate through accounts and re-add a default role for each
+    for (const account of this.accounts.values()) {
+      const defaultRole: SnowflakeRole = {
+        account_id: account.account_id,
+        account_display_name: account.display_name,
+        name: '',
+        authenticated: false,
+        oauth_client: null,
+        uid: this.getSnowflakeCredUid(account.account_id, '') || this.newUid(),
+        registered: false
+      };
+      refreshedRoles.push(defaultRole);
+    }
+
+    // Update the credentials with the refreshed roles
+    this.credentials = refreshedRoles;
+    this.fire('credentials', this.credentials);
   }
 
   newUid() {

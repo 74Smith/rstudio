@@ -18,8 +18,10 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/Result.hpp>
 
 #include <server_core/ServerDatabase.hpp>
 
@@ -78,6 +80,10 @@ core::Error oauthToken(const std::string& username,
                        bool* pExists,
                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+core::Result<core::json::Array> oauthTokens(const std::string& username,
+                                            const std::string& issuer,
+                                            boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 core::Error registerOAuthClient(const std::string& issuer,
                                 const std::string& tokenUrl,
                                 const std::string& clientId,
@@ -90,6 +96,14 @@ core::Error oauthClient(const std::string& issuer,
                         std::string* clientSecret,
                         bool* pExists,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// Queries the database for a valid token for the given user and issuer.
+core::Error validTokenForIssuer(const std::string& username,
+                                const std::string& issuer,
+                                std::string* pToken,
+                                std::string* pScope,
+                                bool* pExists,
+                                boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 // RPC handler for querying a user's AWS roles, if any, from the homepage.
 void handleListAwsRoles(const std::string& username,

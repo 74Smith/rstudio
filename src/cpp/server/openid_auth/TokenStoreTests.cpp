@@ -210,6 +210,42 @@ void run(boost::shared_ptr<IConnection> connection)
             CHECK(clientSecret == "cf9075bca107d70217d97caa344c8db1");
          }
       }
+   
+      WHEN("Multiple OAuth tokens are registered for a user and issuer")
+      {
+         REQUIRE_FALSE(registerOAuthToken("noboby", "issuer", "scope1",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+         REQUIRE_FALSE(registerOAuthToken("noboby", "issuer", "scope2",
+                                          "872efb02407248b048718f952d9e9f55",
+                                          expiry,
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          connection));
+
+         THEN("They will be available for that user and issuer")
+         {
+            auto oauthTokensResult = oauthTokens("noboby", "issuer", connection);
+            REQUIRE(oauthTokensResult);
+            json::Array tokens = oauthTokensResult.value();
+            REQUIRE(tokens.getSize() == 2);
+            json::Object token1 = tokens[0].getObject();
+            json::Object token2 = tokens[1].getObject();
+            REQUIRE(token1.hasMember("token_scope"));
+            REQUIRE(token1.hasMember("access_token"));
+            REQUIRE(token1.hasMember("token_expiry"));
+            REQUIRE(token2.hasMember("token_scope"));
+            REQUIRE(token2.hasMember("access_token"));
+            REQUIRE(token2.hasMember("token_expiry"));
+            CHECK(token1["token_scope"].getString() == "scope1");
+            CHECK(token1["access_token"].getString() == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(token1["token_expiry"].getString() == date_time::format(expiry, date_time::kIso8601Format));
+            CHECK(token2["token_scope"].getString() == "scope2");
+            CHECK(token2["access_token"].getString() == "872efb02407248b048718f952d9e9f55");
+            CHECK(token2["token_expiry"].getString() == date_time::format(expiry, date_time::kIso8601Format));
+         }
+      }
    }
 }
 
@@ -382,6 +418,46 @@ TEST_CASE("Token Store (Registration)", "[auth]")
 })__STR_LITERAL"));
       REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
    }
+}
+
+TEST_CASE("Token Store (Valid OAuth Token for Issuer)", "[auth]")
+{
+   FilePath dbPath;
+   REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+   // Register a token that is expired
+   boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() -
+      boost::posix_time::minutes(1);
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope1",
+                                    "cf9075bca107d70217d97caa344c8db1",
+                                    expiry,
+                                    "d78f7c0635c66b4564d13278e5a38480",
+                                    connection));
+
+   // We should not get any valid token back
+   std::string scope, token;
+   bool exists;
+   REQUIRE_FALSE(validTokenForIssuer("nobody", "issuer", &token, &scope,
+                                     &exists, connection));
+   REQUIRE_FALSE(exists);
+
+   // Register a valid token (not expired)
+   expiry = boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::minutes(60);
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope2",
+                                    "872efb02407248b048718f952d9e9f55",
+                                    expiry,
+                                    "cf9075bca107d70217d97caa344c8db1",
+                                    connection));
+
+   // We should get the valid token
+   REQUIRE_FALSE(validTokenForIssuer("nobody", "issuer", &token, &scope,
+                                     &exists, connection));
+
+   REQUIRE(exists);
+   CHECK(scope == "scope2");
+   CHECK(token == "872efb02407248b048718f952d9e9f55");
 }
 
 TEST_CASE("Token Store (RPC Handlers)", "[rpc]")

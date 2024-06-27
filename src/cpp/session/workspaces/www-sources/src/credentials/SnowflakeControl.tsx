@@ -10,6 +10,7 @@ import { isAuthenticated } from './Credential';
 import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
+import './SnowflakeControl.css';
 import logoUrl from '../images/snowflake_logo.svg';
 
 export interface SnowflakeControlProps {
@@ -140,6 +141,11 @@ export function SnowflakeControl({
     snowflake.cancelSignIn(roleSelectValue);
   };
 
+  const onRefreshRoles = () => {
+    setError('');
+    snowflake.refreshRoles();
+  };
+
   const select = (
     <Select
       id={ id }
@@ -188,7 +194,18 @@ export function SnowflakeControl({
     >
       <label htmlFor={ id }>Snowflake Role</label> 
       <SnowflakeLogo/>
-      { select }
+      <div className="flex snowflake-roles-wrapper">
+        <div>
+          <button 
+            className='btn btn-secondary refresh-roles'
+            onClick={ onRefreshRoles }
+            title="Refresh roles"
+          >
+            <i className="bi bi-arrow-clockwise"/>
+          </button>
+        </div>
+        { select }
+      </div>
       <div className="credential-actions">
         <button
           data-action="add-role"

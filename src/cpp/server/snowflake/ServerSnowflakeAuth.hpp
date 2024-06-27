@@ -19,6 +19,8 @@
 #include <core/Database.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include "SnowflakeApiClient.hpp"
+
 namespace rstudio {
 namespace server {
 namespace snowflake {
@@ -38,9 +40,16 @@ void handleListRoles(const std::string& username,
                         core::http::Response* pResponse,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
                         
+// RPC handler for refreshing Snowflake roles, if any, from the
+// homepage.
+void handleRefreshRoles(const std::string& username,
+                        const core::http::Request& request,
+                        core::http::Response* pResponse,
+                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error initialize();
 bool reloadConfiguration();
+const SnowflakeApiClient& snowflakeApiClient();
 
 } // namespace snowflake
 } // namespace server

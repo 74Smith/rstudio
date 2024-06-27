@@ -14,7 +14,6 @@
  */
 
 #include <core/DateTime.hpp>
-#include <core/json/JsonRpc.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/ServerOptions.hpp>
@@ -734,6 +733,44 @@ Error oauthToken(const std::string& username,
    return Success();
 }
 
+Result<json::Array> oauthTokens(const std::string& username,
+                                const std::string& issuer,
+                                boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return Unexpected(systemError(boost::system::errc::timed_out,
+                                    "Failed to get OAuth tokens: timed out",
+                                    ERROR_LOCATION));
+   }
+
+   database::Rowset rows;
+   database::Query query = connection->query(
+      "SELECT access_token, token_scope, token_expiry FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
+      .withInput(username)
+      .withInput(issuer);
+   Error error = connection->execute(query, rows);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not query OAuth tokens from the database");
+      return Unexpected(error);
+   }
+
+   json::Array tokens;
+   for (const auto& row : rows)
+   {
+      json::Object token;
+      token["access_token"] = row.get<std::string>(0);
+      token["token_scope"] = row.get<std::string>(1);
+      token["token_expiry"] = row.get<std::string>(2);
+      tokens.push_back(token);
+   }
+
+   return tokens;
+}
+
 Error registerOAuthClient(const std::string& issuer,
                           const std::string& tokenUrl,
                           const std::string& clientId,
@@ -853,6 +890,56 @@ Error oauthClient(const std::string& issuer,
       *pExists = true;
 
       return Success();
+   }
+
+   *pExists = false;
+   return Success();
+}
+
+Error validTokenForIssuer(const std::string& username,
+                          const std::string& issuer,
+                          std::string* pToken,
+                          std::string* pScope,
+                          bool* pExists,
+                          boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to get OAuth token: timed out",
+                         ERROR_LOCATION);
+   }
+
+   auto tokensResult = oauthTokens(username, issuer, connection);
+   if (!tokensResult)
+   {
+      return tokensResult.error();
+   }
+
+   json::Array tokens = tokensResult.value();
+
+   // iterate through the tokens and find the first one that is not expired
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   for (const auto tokenObj : tokens)
+   {
+      const json::Object token = tokenObj.getObject();
+      std::string tokenStr, scopeStr, expiryStr;
+      json::readObject(token, "access_token", tokenStr);
+      if (tokenStr.empty())
+      {
+         continue;
+      }
+      json::readObject(token, "token_scope", scopeStr);
+      json::readObject(token, "token_expiry", expiryStr);
+      boost::posix_time::ptime expiry;
+      if (date_time::parseUtcTimeFromIso8601String(expiryStr, &expiry) &&
+          expiry - now > boost::posix_time::minutes(5))
+      {
+         *pToken = tokenStr;
+         *pScope = scopeStr;
+         *pExists = true;
+         return Success();
+      }
    }
 
    *pExists = false;

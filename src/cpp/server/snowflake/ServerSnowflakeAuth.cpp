@@ -16,9 +16,11 @@
 #include "ServerSnowflakeAuth.hpp"
 
 #include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/Result.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/session/ServerSessionRpc.hpp>
@@ -46,6 +48,8 @@ SnowflakeConfig& config()
 
 Error loadSnowflakeConfig()
 {
+   config().clear();
+
    // Pick up ambient credentials from e.g. Snowpark Container Services.
    const std::string accountId = system::getenv("SNOWFLAKE_ACCOUNT");
    const std::string clientId = system::getenv("SNOWFLAKE_CLIENT_ID");
@@ -124,7 +128,7 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
          bool authenticated = false;
          bool exists = false;
 
-         // For each token, check if we have existing, non-expired credentials
+         // For each role, check if we have existing, non-expired credentials
          // or if we need to re-authenticate.
          const boost::posix_time::ptime deadline =
              boost::posix_time::second_clock::universal_time() -
@@ -153,6 +157,131 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
       }
    }
    return roles;
+}
+
+Result<std::string> snowflakeApiToken(const std::string& username,
+                                      const SnowflakeAccount& account,
+                                      boost::shared_ptr<database::IConnection> connection)
+{
+   bool exists = false;
+   std::string scope, token;
+   Error error = validTokenForIssuer(username,
+                                    account.client.issuer,
+                                    &token,
+                                    &scope,
+                                    &exists,
+                                    connection);
+   if (error)
+   {
+      LOG_ERROR(
+         Error(json::errc::ExecutionError,
+               "Error when searching for token for user " + username + 
+                  " and Snowflake account " + account.accountId,
+               error,
+               ERROR_LOCATION));
+      return Unexpected(error);
+   }
+   if (!exists)
+   {
+      // If we don't have a valid token, we can't call the Snowflake API.
+      // An expired token isn't technically an error, but we want to signal to
+      // the caller that no valid token exists.
+      LOG_DEBUG_MESSAGE(
+         "A token for user " + username + " and Snowflake account " +
+            account.accountId + " does not exist or has expired");
+      return Unexpected(Error(json::errc::Unauthorized,
+                              "No valid token for user " + username +
+                              " and Snowflake account " + account.accountId,
+                              ERROR_LOCATION));
+   }
+
+   return token;
+}
+
+bool isRoleAuthenticated(const std::string& roleName,
+                         const std::string& username,
+                         const SnowflakeAccount& account,
+                         boost::shared_ptr<database::IConnection> connection)
+{
+   bool authenticated = false;
+   bool exists = false;
+
+   const boost::posix_time::ptime deadline =
+         boost::posix_time::second_clock::universal_time() -
+         boost::posix_time::minutes(5);
+   std::string expectedScope = "refresh_token session:role:" + roleName;
+   std::string token, refreshToken;
+   boost::posix_time::ptime expiry;
+   Error error = oauthToken(username,
+                           account.client.issuer,
+                           &expectedScope,
+                           &token,
+                           &refreshToken,
+                           &expiry,
+                           &exists,
+                           connection);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (exists && expiry > deadline)
+   {
+      authenticated = true;
+   }
+
+   return authenticated;
+}
+
+Result<std::vector<SnowflakeRole>> refreshRoles(const std::string& username,
+                                                const SnowflakeAccount& account,
+                                                boost::shared_ptr<database::IConnection> connection)
+{
+   // Get a valid token for the Snowflake API
+   auto tokenResult = snowflakeApiToken(username, account, connection);
+   if (!tokenResult)
+   {
+      return Unexpected(tokenResult.error());
+   }
+
+   const std::string& token = tokenResult.value();
+   auto rolesResult = snowflakeApiClient().getCurrentAvailableRoles(account, token);
+   if (!rolesResult)
+   {
+      LOG_ERROR(
+          Error(json::errc::ExecutionError,
+               "Snowflake API returned error when refreshing roles for user " +
+                  username + " and account " + account.accountId,
+               rolesResult.error(),
+               ERROR_LOCATION));
+      return Unexpected(rolesResult.error());
+   }
+
+   const auto roleArray = rolesResult.value();
+   std::vector<std::string> roleNames;
+   std::vector<SnowflakeRole> snowflakeRoles;
+   for (const auto& r : roleArray)
+   {
+      std::string roleName = r.getString();
+      bool authenticated = isRoleAuthenticated(roleName, username, account, connection);
+      roleNames.push_back(roleName);
+      snowflakeRoles.push_back(SnowflakeRole(account.accountId, roleName, authenticated));
+   }
+
+   // Update the database with the refreshed roles
+   Error error = external_apps::appRolesStore().setInstanceRoles(
+                        username, "snowflake", account.accountId, roleNames);
+   if (error)
+   {
+      // If we failed to update the roles in the database, log an error but
+      // continue to return the refreshed roles.
+      LOG_ERROR(
+          Error(json::errc::ExecutionError,
+                "Failed to update Snowflake roles in database for user " + username,
+                error,
+                ERROR_LOCATION));
+   }
+
+   return snowflakeRoles;
 }
 
 void handleListAccounts(const std::string& username,
@@ -254,6 +383,82 @@ void handleListRoles(const std::string& username,
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void handleRefreshRoles(const std::string& username,
+                        const http::Request& request,
+                        http::Response* pResponse,
+                        boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse Snowflake refresh roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If not supported by the license then respond as if there are no Snowflake
+   // roles available.
+   json::JsonRpcResponse response;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   const auto& accounts = config().getAccounts();
+   if (accounts.empty())
+   {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   core::json::Array out;
+   for (const auto& account : accounts)
+   {
+      std::vector<SnowflakeRole> rolesOut;
+      const auto rolesResult = refreshRoles(username, account, connection);
+      if (!rolesResult)
+      {
+         // If we fail to refresh the roles from the API, fall back to database.
+         LOG_DEBUG_MESSAGE(
+            "Could not refresh Snowflake roles for user " + username +
+               " and account " + account.accountId + 
+               ". Falling back to database.");
+         rolesOut = getRoles(username, account, connection);
+      } else {
+         rolesOut = rolesResult.value();
+      }
+
+      for (const auto& role : rolesOut)
+      {
+         out.push_back(role.toJson());
+      }
+   }
+
+   response.setResult(true);
+   response.setField("roles", out);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+const SnowflakeApiClient& snowflakeApiClient()
+{
+   static SnowflakeApiClient s_apiClient(
+         [](const http::Request& request, http::Response* pResponse)
+         {
+            return sendSslRequest(
+               request.host(), "443", true, request, pResponse);
+         });
+   return s_apiClient;
+}
+
 Error initialize()
 {
    // For use from the Homepage, no auth cookie required.
@@ -270,8 +475,15 @@ Error initialize()
       handleListRoles(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
+   auto refreshRoles = [](const std::string& username,
+                          boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleRefreshRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
    session_rpc::addHttpProxyHandler("/snowflake_accounts", listAccounts);
    session_rpc::addHttpProxyHandler("/snowflake_roles", listRoles);
+   session_rpc::addHttpProxyHandler("/refresh_snowflake_roles", refreshRoles);
 
    return loadSnowflakeConfig();
 }
