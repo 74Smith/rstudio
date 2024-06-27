@@ -1,5 +1,4 @@
-import { Deferred } from '../client/Deferred';
-import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
+import { WorkbenchOAuthClient, OauthClientFailure, OauthClientSuccess } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
 
 type TestCredential = { id: string, authenticated?: boolean, oauth_client?: WorkbenchOAuthClient | null };
@@ -433,42 +432,6 @@ describe('get credential', () => {
     });
   });
 });
-
-class OauthClientSuccess extends WorkbenchOAuthClient {
-  constructor() {
-    super(
-      'clientId',
-      'authUrl',
-      'issuer',
-      [ 'scopes' ],
-      'serverUrl',
-      'csrfToken'
-    );
-  }
-  async startAuthCodeFlow() {
-    return 'fake token';
-  }
-}
-
-class OauthClientFailure extends WorkbenchOAuthClient {
-  constructor() {
-    super(
-      'clientId',
-      'authUrl',
-      'issuer',
-      [ 'scopes' ],
-      'serverUrl',
-      'csrfToken'
-    );
-  }
-  async startAuthCodeFlow(): Promise<string> {
-    const wait = new Deferred<boolean>();
-    // push the error event to the end of the event loop
-    this.pollingTimer = window.setTimeout(() => wait.resolve(false));
-    await wait;
-    throw new Error('fake error');
-  }
-}
 
 describe('sign in', () => {
   test('no credentials, no credential specified ', async () => {
