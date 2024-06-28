@@ -15,7 +15,10 @@
 #include <algorithm>
 #include <tests/TestThat.hpp>
 
+#include <core/json/JsonRpc.hpp>
 #include <core/DateTime.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
 
 #include "ScimClient.hpp"
 
@@ -997,6 +1000,130 @@ test_context("ScimClient Tests")
       const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
       expect_true(!ensureUserResult);
    }
+
+//    test_that("Can provision user from OpenID claims")
+//    {
+//       json::Object claims;
+//       claims["email"] = "test.user@test.com";
+//       claims["userName"] = "test.user@test.com";
+//       claims["givenName"] = "Test";
+//       claims["familyName"] = "User";
+//       claims["displayName"] = "Test User";
+
+//       http::Request expectedGetRequest;
+//       expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+//       http::Response getResponse;
+//       getResponse.setBody(emptyResponseBody);
+//       getResponse.setStatusCode(http::status::Ok);
+
+//       http::Request expectedPostRequest;
+//       expectedPostUserRequest(expectedPostRequest, "test.user@test.com");
+//       expectedPostRequest.setBody(
+//             R"(
+// {
+//    "schemas": [
+//       "urn:ietf:params:scim:schemas:core:2.0:User",
+//       "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+//    ],
+//    "userName": "test.user@test.com",
+//    "active": true,
+//    "emails": [
+//       {
+//          "value": "test.user@test.com",
+//          "primary": true,
+//          "type": "work"
+//       }
+//    ],
+//    "displayName": "Test User",
+//    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+//       "locked": false
+//    }
+// })"
+//       );
+//       http::Response postResponse;
+//       postResponse.setBody(
+//             R"(
+// {
+//    "schemas": [
+//       "urn:ietf:params:scim:schemas:core:2.0:User",
+//       "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+//    ],
+//    "id": "2",
+//    "meta": {
+//       "resourceType": "User",
+//       "created": "2024-06-25T13:11:15",
+//       "lastModified": "2024-06-25T13:11:15",
+//       "location": "/Users/2",
+//       "version": "cea2c5deff652a90"
+//    },
+//    "userName": "test.user@test.com",
+//    "active": true,
+//    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+//       "admin": false,
+//       "posixUserId": 1001,
+//       "posixUserName": "testuser",
+//       "homeDirectory": "/home/testuser",
+//       "locked": false,
+//       "lastSignIn": ""
+//    }
+// })"         
+//       );
+//       postResponse.setStatusCode(http::status::Created);
+
+//       MockTransaction mockGetTransaction;
+//       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+//       MockTransaction mockPostTransaction;
+//       mockPostTransaction.when(expectedPostRequest).thenReturn(postResponse);
+//       MockSendRequestSequence requestSequence;
+//       requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
+
+//       auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
+//           .emailClaim = "email",
+//           .nameClaim = "displayName",
+//       }));
+
+//       ScimClient scimClient(
+//           [&](const http::Request& request, http::Response* response)
+//           { return requestSequence.sendRequest(request, response); },
+//           std::move(openIdAdapter));
+
+//       const auto provisionUserResult = scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+//       expect_true(provisionUserResult);
+//       const auto user = provisionUserResult.value();
+//       expect_equal(user.id, "2");
+//       expect_equal(user.version, "cea2c5deff652a90");
+//       expect_equal(user.userName, "test.user@test.com");
+//       expect_equal(user.email, "test.user@test.com");
+//       // not supported yet
+//       expect_equal(user.givenName, "");
+//       // not supported yet
+//       expect_equal(user.familyName, "");
+//       expect_equal(user.displayName, "Test User");
+//       expect_equal(user.active, true);
+//       expect_equal(user.admin, false);
+//       expect_equal(user.userId, 1001);
+//       expect_equal(user.posixName, "testuser");
+//       expect_equal(user.password, "");
+//       expect_equal(user.homeDirectory, "/home/testuser");
+//       expect_equal(user.locked, false);
+//       expect_equal(user.lastSignIn, "");
+//       expect_equal(user.created, "2024-06-25T13:11:15");
+//       expect_equal(user.lastModified, "2024-06-25T13:11:15");
+//    }
+
+   // test_that("Can provision user from OpenID claims with additional extension attributes")
+   // {
+   //    json::Object claims;
+   //    claims["email"] = "test.user@test.com";
+   //    claims["userName"] = "test.user@test.com";
+   //    claims["givenName"] = "Test";
+   //    claims["familyName"] = "User";
+   //    claims["displayName"] = "Test User";
+   //    claims["posixUserId"] = 1001;
+   //    claims["posixUserName"] = "testuser";
+   //    claims["homeDirectory"] = "/home/testuser";
+   // }
+
 }
 
 } // namespace user_service

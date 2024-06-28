@@ -17,6 +17,7 @@
 #define SCIM_CLIENT_HPP
 
 #include <functional>
+#include <memory>
 
 #include <boost/optional.hpp>
 
@@ -25,6 +26,9 @@
 #include <core/Result.hpp>
 
 #include <shared_core/Error.hpp>
+
+#include "ScimUser.hpp"
+#include "JitAdapter.hpp"
 
 namespace rstudio {
 namespace server {
@@ -35,44 +39,6 @@ using SendRequestFunction = std::function<core::Error(const core::http::Request&
 static constexpr const char* kUserExtSchema =
     "urn:rstudio:params:scim:schemas:extension:"
     "workbench:1.0:User";
-
-struct ScimUser
-{
-   std::string id{""};
-   std::string version{""};
-   std::string userName{""};
-   std::string email{""};
-   std::string givenName{""};
-   std::string familyName{""};
-   std::string displayName{""};
-   bool active{false};
-   bool admin{false};
-   long int userId{0};
-   std::string posixName{""};
-   std::string password{""};
-   std::string homeDirectory{""};
-   bool locked{false};
-   std::string lastSignIn{""};
-   std::string created{""};
-   std::string lastModified{""};
-
-   bool operator==(const ScimUser& other) const
-   {
-      return id == other.id &&
-             version == other.version &&
-             userName == other.userName &&
-             email == other.email &&
-             givenName == other.givenName &&
-             familyName == other.familyName &&
-             displayName == other.displayName &&
-             active == other.active &&
-             admin == other.admin &&
-             userId == other.userId &&
-             posixName == other.posixName &&
-             password == other.password &&
-             homeDirectory == other.homeDirectory &&
-             locked == other.locked;
-   }
 };
 /**
  * @brief The ScimClient class represents a client for interacting with a SCIM (System for Cross-domain Identity Management) server.
@@ -81,12 +47,14 @@ struct ScimUser
  */
 class ScimClient {
  public:
-    /**
-      * @brief Constructs a ScimClient object with the specified sendRequest function.
-      * 
-      * @param sendRequest The function used to send requests to the SCIM server.
-      */
-    ScimClient(SendRequestFunction sendRequest);
+   /**
+    * @brief Constructs a ScimClient object with the specified sendRequest
+    * function.
+    *
+    * @param sendRequest The function used to send requests to the SCIM server.
+    */
+   ScimClient(SendRequestFunction sendRequest,
+              std::unique_ptr<OpenIdAdapter> openIdAdapter = nullptr);
 
     /**
       * @brief Default destructor for the ScimClient class.
@@ -178,7 +146,8 @@ class ScimClient {
       */
     core::Error patchUser(const std::string& userId, const std::string& patch) const;
 
-    SendRequestFunction sendRequest_;
+   SendRequestFunction sendRequest_;
+   std::unique_ptr<OpenIdAdapter> openIdAdapter_;
 };
 
 } // namespace user_service

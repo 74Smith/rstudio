@@ -34,7 +34,6 @@
 #include <server_core/ServerLicense.hpp>
 
 #include "../ServerLoginPages.hpp"
-#include "../user_service/ScimClient.hpp"
 #include "../user_service/UserService.hpp"
 
 using namespace rstudio::core;

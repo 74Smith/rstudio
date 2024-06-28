@@ -35,8 +35,9 @@ Error malformedScimError(ErrorLocation loc, const std::string& message)
 
 } // anonymous namespace
 
-ScimClient::ScimClient(SendRequestFunction sendRequest)
-    : sendRequest_(sendRequest)
+ScimClient::ScimClient(SendRequestFunction sendRequest,
+                       std::unique_ptr<OpenIdAdapter> openIdAdapter)
+    : sendRequest_(sendRequest), openIdAdapter_(std::move(openIdAdapter))
 {
 }
 
@@ -146,6 +147,101 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName) const
    ScimUser user;
    user.userName = userName;
    return provisionUser(user);
+}
+
+Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
+                                                   json::Object& claims) const
+{
+   ScimUser user;
+   ScimUser existingUser;
+
+   const auto existingUserResult = getUser(userName);
+   if (!existingUserResult)
+      return Unexpected(
+          systemError(json::errc::ExecutionError,
+                      "Error checking for existing user",
+                      existingUserResult.error(),
+                      ERROR_LOCATION));
+
+   if (existingUserResult.value())
+   {
+      user = existingUserResult.value().value();
+      existingUser = user;
+   }
+   else
+   {
+      user.userName = userName;
+   }
+
+   if (!openIdAdapter_) {
+      return Unexpected(
+          systemError(json::errc::ExecutionError,
+                      "OpenIdAdapter is not set",
+                      ERROR_LOCATION));
+   }
+   openIdAdapter_->adaptUser(userName, claims, user);
+
+   if(existingUser)
+   {
+      json::Object value;
+      if (user.email != existingUser.email)
+      {
+         value["emails"] = json::Array();
+         json::Object email;
+         email["type"] = "work";
+         email["primary"] = true;
+         email["value"] = user.email;
+         value["emails"].getArray().push_back(email);
+      }
+      if (user.displayName != existingUser.displayName)
+      {
+         value["displayName"] = user.displayName;
+      }
+      
+      json::Object extension;
+      if (user.userId != existingUser.userId)
+      {
+         extension["posixUserId"] = user.userId;
+      }
+      if (user.posixName != existingUser.posixName)
+      {
+         extension["posixUserName"] = user.posixName;
+      }
+      if (user.homeDirectory != existingUser.homeDirectory)
+      {
+         extension["homeDirectory"] = user.homeDirectory;
+      }
+      if (extension.getObject().getSize() > 0) 
+      {
+         value[kUserExtSchema] = extension;
+      }
+
+      if (value.getSize() > 0)
+      {
+         json::Object patch;
+         patch["schemas"] = json::Array();
+         patch["schemas"].getArray().push_back(
+             "urn:ietf:params:scim:api:messages:2.0:PatchOp");
+         patch["Operations"] = json::Array();
+         json::Object operation;
+         operation["op"] = "replace";
+         operation["value"] = value;
+         patch["Operations"].getArray().push_back(operation);
+         const auto requestBody = patch.write();
+         Error error = patchUser(existingUser.id, requestBody);
+         if (error)
+         {
+            return Unexpected(error);
+         }
+      }
+
+      return user;
+   }
+   else 
+   {
+      return provisionUser(user);
+   }
+   return user;
 }
 
 Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userName) const

@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include "ScimClient.hpp"
+#include "scim/ScimClient.hpp"
 
 namespace rstudio {
 namespace core {
