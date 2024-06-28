@@ -15,6 +15,7 @@ import { EditCredentialsButton } from '../credentials/EditCredentials';
 import { CredentialSelection } from '../credentials/CredentialSelection';
 
 import './launcher-ui.css';
+import './LaunchModal.css';
 
 export interface LauncherDialogProps extends IModalProps {
   remote: HomepageClient
@@ -204,33 +205,34 @@ export function LauncherDialog({
             workbenches={ workbenches }
             activeWorkbench={ workbench } 
           />
-          <Show when={ workbench }>
-            <label htmlFor="rstudio_label_session_name">Session Name</label>
-            <input 
-              id="rstudio_label_session_name"
-              value={ spec.name }
-              onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
-            />
-            <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
-              <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
-                <legend className="options">Session Credentials</legend>
-                <EditCredentialsButton 
-                  style={ { position: 'absolute', top: 0, right: 0 } }
-                  className="btn btn-secondary"
-                  launcherClient={ launcherClient }
-                />
-                <CredentialSelection launcherClient={ launcherClient } style={ { marginTop: '0.5rem' } }/>
-              </fieldset>
+          <LangError>
+            <Show when={ workbench }>
+              <label htmlFor="rstudio_label_session_name">Session Name</label>
+              <input 
+                id="rstudio_label_session_name"
+                value={ spec.name }
+                onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
+              />
+              <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
+                <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
+                  <legend className="options">Session Credentials</legend>
+                  <EditCredentialsButton 
+                    style={ { position: 'absolute', top: '-0.33rem', right: 0 } }
+                    className="btn btn-secondary"
+                    launcherClient={ launcherClient }
+                  />
+                  <CredentialSelection launcherClient={ launcherClient } style={ { marginTop: '0.5rem' } }/>
+                </fieldset>
+              </Show>
+              <ClusterList/>
+              <ClusterOptions clusterName={ spec.cluster }/>
+              <Show when={ fatal }>
+                <div id="launcher-fatal-configuration" style={ { color: 'var(--red)', marginTop: '0.5em' } }>
+                  { fatal }
+                </div>
+              </Show>
             </Show>
-            <ClusterList/>
-            <ClusterOptions clusterName={ spec.cluster }/>
-            <Show when={ fatal }>
-              <div id="launcher-fatal-configuration" style={ { color: 'var(--red)', marginTop: '0.5em' } }>
-                { fatal }
-              </div>
-            </Show>
-            <LangError/>
-          </Show>
+          </LangError>
         </div>
       </LauncherContext.Provider>
     </Modal>

@@ -140,6 +140,19 @@ test('AWS control clears error on select input', async () => {
   expect(errorEl).toBeNull();
 });
 
+test('AWS control renders info about no roles', () => {
+  const aws = new AWS();
+  const output = render(
+    <AwsControl
+      aws={ aws }
+    />
+  );
+
+  const decoEl = output.container.querySelector('.decoration:not(.error)');
+  expect(decoEl).not.toBeNull();
+  expect(decoEl).not.toBeEmptyDOMElement();
+});
+
 test('AWS control updates active role', async () => {
   const aws = new AWS();
   aws.credentials = [ 'role1', 'role2' ];

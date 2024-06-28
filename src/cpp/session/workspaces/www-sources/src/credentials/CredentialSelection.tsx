@@ -8,6 +8,7 @@ import { SnowflakeControl, SnowflakeLogo } from './SnowflakeControl';
 import { Show } from '../comps/Show';
 
 import './CredentialSelection.css';
+import lockCircleFillIcon from '../images/lock-circle-fill.svg';
 
 export interface CredentialSelectionProps {
   launcherClient?: LauncherClient 
@@ -105,6 +106,7 @@ function SelectButton({
   const launcherClient = useMemo(() => propClient || contextClient || new LauncherClient({}), [ propClient, contextClient ]);
 
   const [ showProvider, setShowProvider ] = useState(!!provider.credentials.length);
+  const [ showSelection, setShowSelection ] = useState(provider.credentials.length > 1);
   const [ usingProvider, setUsingProvider ] = useState(provider.use);
   const [ activeCredential, setActiveCredential ] = useState(provider.activeCredential);
   const [ canAuthenticate, setCanAuthenticate ] = useState(provider.canAuthenticate());
@@ -133,6 +135,7 @@ function SelectButton({
   useEffect(() => {
     const onCredentials = (credentials: unknown[]) => {
       setShowProvider(!!credentials.length);
+      setShowSelection(credentials.length > 1);
       setCanAuthenticate(provider.canAuthenticate());
       setCredentialExists(provider.exists());
     };
@@ -157,8 +160,7 @@ function SelectButton({
   }, [ launcherClient, provider ]);
 
   const stateIcon = useMemo(() => {
-    const style: CSSProperties = { 
-    };
+    const style: CSSProperties = { };
 
     if (pending) {
       return <svg className="credential-state" style={ style } viewBox="0 0 16 16">
@@ -170,8 +172,9 @@ function SelectButton({
     if (usingProvider) {
       icon = 'bi bi-check-circle-fill';
     } else if (canAuthenticate) {
-      style.color = 'var(--black)';
-      icon = 'bi bi-exclamation-circle';
+      return <svg className="credential-state" style={ { fill: 'var(--black)' } } viewBox="0 0 16 16">
+        <use href={ `${lockCircleFillIcon}#lock-circle-fill` }/>
+      </svg>;
     } else if (!credentialExists) {
       style.color = 'var(--red)';
       icon = 'bi bi-exclamation-circle';
@@ -188,10 +191,10 @@ function SelectButton({
     } else if (canAuthenticate) { 
       return `Not signed in. Click to sign in to ${provider.getCredentialName(activeCredential)}`;
     } else if (usingProvider) {
-      return `Do not use ${provider.getCredentialName(activeCredential)}`;
+      return `Enabled. Click to disable ${provider.getCredentialName(activeCredential)}`;
     }     
 
-    return `Use ${provider.getCredentialName(activeCredential)}`;
+    return `Disabled. Click to enable ${provider.getCredentialName(activeCredential)}`;
   }, [ usingProvider, canAuthenticate, pending, activeCredential, credentialExists, provider ]);
 
   const ariaLabel = useMemo(() => {
@@ -213,7 +216,7 @@ function SelectButton({
   return (
     <Show when={ showProvider }>
       <button 
-        className={ `${usingProvider ? 'active' : ''} ${notSignedIn ? 'not-signed-in' : ''}` } 
+        className={ `${usingProvider ? 'active' : ''} ${notSignedIn ? 'not-signed-in' : ''} ${showSelection ? '' : 'hide-selection'}` } 
         { ...rest } 
         onClick={ useCallback(async ()=> { 
           provider.setUseCredential(!usingProvider);
@@ -235,7 +238,9 @@ function SelectButton({
           tabIndex={ -1 }
           onClick={ evt => { evt.stopPropagation(); } }
         >
-          { select }
+          <Show when={ showSelection }>
+            { select }
+          </Show>
         </div>
         <div className="credential-foreground">
           <Logo grey={ notSignedIn }/>
@@ -247,7 +252,9 @@ function SelectButton({
           </div>
           { stateIcon }
         </div>
-        <div className="drop-down-button"/>
+        <Show when={ showSelection }>
+          <div className="drop-down-button"/>
+        </Show>
       </button>
     </Show>
   );

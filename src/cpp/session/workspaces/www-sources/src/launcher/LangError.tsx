@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
 import { RStudio, Workbenches } from '../client/Workbenches';
 
-export function LangError() {
+export function LangError({ children }: { children?: React.ReactNode }) {
   const launcherClient = useContext(LauncherContext);
 
   const [ workbench, setWorkbench ] = useState(launcherClient.workbench);
@@ -63,7 +63,7 @@ export function LangError() {
 
   }, [ launcherClient ]);
 
-  return !(showLangError && workbench) ? null : (
+  return !(showLangError && workbench) ? <>{ children }</> : (
     <div id="launcher-lang-error" style={ { color: 'var(--red)', marginTop: '0.5em' } }>
       <p style={ { marginTop: '0.5em' } }>
         { sessionName } Sessions cannot be started because a necessary dependency is not installed: { lang }.

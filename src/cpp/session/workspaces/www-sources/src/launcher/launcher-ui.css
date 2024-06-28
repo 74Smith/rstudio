@@ -46,7 +46,7 @@
 
 
 .launcher-ui fieldset {
-  margin-top: 1em;
+  margin-top: 2em;
 }
 
 .launcher-ui fieldset .fields {
@@ -92,7 +92,7 @@
 }
 
 .launcher-ui legend.options {
-  margin-bottom: 0.5em;
+  margin-bottom: 0.33rem;
   font-size: var(--font-xlarge);
   position: relative;
   color: var(--black);

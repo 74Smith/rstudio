@@ -163,6 +163,19 @@ test('Snowflake control clears error on select input', async () => {
   expect(errorEl).toBeNull();
 });
 
+test('Snowflake control renders info about no roles', () => {
+  const snowflake = new Snowflake();
+  const output = render(
+    <SnowflakeControl
+      snowflake={ snowflake }
+    />
+  );
+
+  const decoEl = output.container.querySelector('.decoration:not(.error)');
+  expect(decoEl).not.toBeNull();
+  expect(decoEl).not.toBeEmptyDOMElement();
+});
+
 test('Snowflake control updates active role', async () => {
   const snowflake = new Snowflake(testAccountsMap());
   snowflake.credentials = testRoles();

@@ -245,6 +245,9 @@ export function SnowflakeControl({
       <Show when={ error }>
         <Errors error={ error }/>
       </Show>
+      <Show when={ !roles.length }>
+        <div className="decoration">Snowflake accounts and roles are not configured</div>
+      </Show>
     </div>
   );
 }
