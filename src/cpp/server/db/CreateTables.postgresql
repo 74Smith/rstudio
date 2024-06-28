@@ -407,6 +407,7 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
+/* Stores information about VS Code state */
 CREATE TABLE vscode_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id SERIAL NOT NULL,
@@ -415,7 +416,7 @@ CREATE TABLE vscode_state(
    user_id integer,
 
    /* The last time this state was last updated */
-   last_updated text NOT NULL,
+   last_updated timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
    /* The VS Code IndexedDB name */
    db_name text NOT NULL,
@@ -423,8 +424,20 @@ CREATE TABLE vscode_state(
    /* The contents of the VS Code IndexedDB */
    db_contents text NOT NULL,
 
+   UNIQUE(user_id, db_name),
    PRIMARY KEY(id),
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+/* Stores information about VS Code state per session */
+CREATE TABLE vscode_session_state(
+   /* PWB session ID */
+   session_id TEXT NOT NULL,
+
+   /* The substring of the code server HTTP request that contains the open folder */
+   last_opened_folder TEXT,
+   
+   PRIMARY KEY(session_id)
 );
 
 /* Create notify for when licensed_users table is updated. */
@@ -442,4 +455,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240613225529675903762', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240621171311943268126', 'Cranberry Hibiscus');

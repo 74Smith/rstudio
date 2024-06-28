@@ -1,0 +1,12 @@
+ALTER TABLE vscode_state
+ALTER COLUMN last_updated TYPE TIMESTAMP USING last_updated::TIMESTAMP,
+ALTER COLUMN last_updated SET DEFAULT current_timestamp,
+ADD CONSTRAINT unique_user_id_db_name UNIQUE(user_id, db_name);
+
+CREATE TABLE vscode_session_state(
+    session_id TEXT NOT NULL,
+    last_opened_folder TEXT,
+    PRIMARY KEY(session_id)
+);
+
+UPDATE schema_version SET current_version = '20240621171311943268126', release_name = 'Cranberry Hisbiscus';

@@ -934,6 +934,10 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
+         if (pJob->hasTag(kLauncherVSCodeSessionTag))
+         {
+            vscode::clearSessionState(sessionId);
+         }
       }
     },
     [=](const Error& error)

@@ -15,6 +15,7 @@
 
 #include <core/DateTime.hpp>
 #include <server/vscode/VSCodeDb.hpp>
+#include <server/ServerOptions.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 using namespace rstudio::core;
@@ -24,63 +25,18 @@ namespace rstudio {
 namespace server {
 namespace vscode {   
 
-Error stateExists(const std::string& username,
-                  const std::string& dbName,
-                  boost::shared_ptr<IConnection> pConnection,
-                  bool* pExists)
+Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
+                    const std::string& message)
 {
-   Query query = pConnection->query(
-      "SELECT db_contents FROM vscode_state "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user) "
-      "AND db_name=:db").withInput(username)
-                        .withInput(dbName);
-   return pConnection->execute(query, pExists);
-}
-
-Error updateState(const std::string& username,
-                  const std::string& dbName,
-                  const std::string& dbContents,
-                  boost::shared_ptr<IConnection> pConnection)
-{
-   std::string time = date_time::format(boost::posix_time::second_clock::universal_time(),
-                                        date_time::kIso8601Format);
-
-   Query query = pConnection->query(
-      "UPDATE vscode_state "
-      "SET db_contents=:contents, last_updated=:time "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user) "
-      "AND db_name=:dbName").withInput(dbContents)
-                            .withInput(time)
-                            .withInput(username)
-                            .withInput(dbName);
-   Error error = pConnection->execute(query);
-   if (error)
+   if (!server_core::database::getConnection(
+         boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
    {
-      error.addProperty("description", "Updating VS Code state");
+      LOG_DEBUG_MESSAGE("VS Code verify connection failed");
+      return Error(boost::system::errc::timed_out, 
+                   "Timeout occured while trying to connect to database: " + message,
+                   ERROR_LOCATION);
    }
-   return error;
-}
-
-Error insertState(const std::string& username,
-                  const std::string& dbName,
-                  const std::string& dbContents,
-                  boost::shared_ptr<IConnection> pConnection)
-{
-   std::string time = date_time::format(boost::posix_time::second_clock::universal_time(),
-                                        date_time::kIso8601Format);
-   Query query = pConnection->query(
-      "INSERT INTO vscode_state (user_id, db_name, db_contents, last_updated) "
-      "VALUES ((SELECT id FROM licensed_users "
-      "WHERE user_name=:user), :dbName, :dbContents, :time)").withInput(username)
-                                                             .withInput(dbName)
-                                                             .withInput(dbContents)
-                                                             .withInput(time);
-   Error error = pConnection->execute(query);
-   if (error)
-   {
-      error.addProperty("description", "Inserting VS Code state");
-   }
-   return error;
+   return Success();
 }
 
 Error insertOrUpdateState(const std::string& username,
@@ -88,15 +44,65 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection)
 {
-   bool dbExists;
-   Error error = stateExists(username, dbName, pConnection, &dbExists);
+   Query query = pConnection->query(
+      "INSERT INTO vscode_state (user_id, db_name, db_contents) "
+      "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user), :dbName, :dbContents)"
+      "ON CONFLICT(user_id, db_name) DO UPDATE "
+      "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
+                                                                    .withInput(dbName, "dbName")
+                                                                    .withInput(dbContents, "dbContents");
+   return pConnection->execute(query);
+}
+
+Error selectSessionFolder(const std::string& sessionId,
+                             std::string* pFolderUri,
+                             boost::shared_ptr<IConnection> pConnection)
+{
+   Query query = pConnection->query(
+      "SELECT last_opened_folder FROM vscode_session_state "
+      "WHERE session_id=:session_id").withInput(sessionId);
+   Rowset rows;
+   Error error = pConnection->execute(query, rows);
    if (error)
+   {
+      error.addProperty("description", "Selecting VS Code session folder URI");
       return error;
-  
-   if (dbExists)
-      return updateState(username, dbName, dbContents, pConnection);
-   else
-      return insertState(username, dbName, dbContents, pConnection);
+   }
+   RowsetIterator iter = rows.begin();
+   if (iter != rows.end())
+   {
+      // check if type of iter is string
+      *pFolderUri = getRowStringValue(*iter, "last_opened_folder");
+   }
+   return Success();
+}
+
+Error insertOrUpdateSessionFolder(const std::string& sessionId,
+                                     const std::string& folderUri,
+                                     boost::shared_ptr<IConnection> pConnection)
+{
+   Query query = pConnection->query(
+      "INSERT INTO vscode_session_state "
+      "VALUES (:session_id, :last_opened_folder) "
+      "ON CONFLICT(session_id) DO UPDATE "
+      "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
+                                                   .withInput(folderUri, "last_opened_folder");
+
+   Error error = pConnection->execute(query);
+   if (error)
+   {
+      error.addProperty("description", "Updating VS Code session folder URI to " + folderUri);
+   }
+   return error;
+}
+
+Error deleteSessionState(const std::string& sessionId,
+                         boost::shared_ptr<IConnection> pConnection)
+{
+   Query query = pConnection->query(
+      "DELETE FROM vscode_session_state "
+      "WHERE session_id=:session_id").withInput(sessionId);
+   return pConnection->execute(query);
 }
 
 } // namespace vscode

@@ -23,12 +23,15 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerOptions.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/vscode/VSCodeRpc.hpp>
+#include <server/vscode/VSCodeDb.hpp>
 
+#include <server_core/ServerDatabase.hpp>
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/SafeConvert.hpp>
@@ -71,6 +74,8 @@ CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
+
+std::map<std::string, std::string> sessionFolderCache_;
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -379,6 +384,60 @@ bool CodeServerVersion::disableSSL() const
 CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
 {
    initialize(info);
+}
+
+core::Error setSessionFolder(const std::string& sessionId, const std::string& folderUri)
+{
+   auto it = sessionFolderCache_.find(sessionId);
+   if (it != sessionFolderCache_.end())
+   {
+      if (it->second == folderUri)
+         return Success();
+      else
+         it->second = folderUri;
+   }
+   else
+   {
+      sessionFolderCache_[sessionId] = folderUri;
+   }
+    
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = getConnection(&dbConnection, "VS Code session folder update");
+   if (error)
+      return error;
+   return insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
+}
+
+Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
+{
+   auto it = sessionFolderCache_.find(sessionId);
+   if (it != sessionFolderCache_.end())
+   {
+      *pFolderUri = it->second;
+      return Success();
+   }
+
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = getConnection(&dbConnection, "VS Code session folder retrieval");
+   if (error)
+      return error;
+   error = selectSessionFolder(sessionId, pFolderUri, dbConnection);
+   if (!error)
+   {
+      sessionFolderCache_[sessionId] = *pFolderUri;
+      return Success();
+   }
+   return error;
+}
+
+Error clearSessionState(const std::string sessionId)
+{
+   sessionFolderCache_.erase(sessionId);
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = getConnection(&dbConnection, "VS Code session state clear");
+   if (error)
+      return error;
+   return vscode::deleteSessionState(sessionId, dbConnection);
 }
 
 std::string getExe()

@@ -23,26 +23,24 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-core::Error stateExists(const std::string& username,
-                        const std::string& dbName,
-                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection,
-                        bool* pExists);
-
-core::Error updateState(const std::string& username,
-                        const std::string& dbName,
-                        const std::string& dbContents,
-                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
-
-core::Error insertState(const std::string& username,
-                        const std::string& dbName,
-                        const std::string& dbContents,
-                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+core::Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection, const std::string& message);
 
 core::Error insertOrUpdateState(const std::string& username,
                                 const std::string& dbName,
                                 const std::string& dbContents,
                                 boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
+core::Error selectSessionFolder(const std::string& sessionId,
+                                std::string* pFolderUri,
+                                boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+
+core::Error insertOrUpdateSessionFolder(const std::string& sessionId,
+                                        const std::string& folderUri,
+                                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+
+core::Error deleteSessionState(const std::string& sessionId,
+                               boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+                               
 } // namespace vscode
 } // namespace server
 } // namespace rstudio

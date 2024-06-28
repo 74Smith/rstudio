@@ -54,14 +54,8 @@ void handleWriteStateRpcImpl(const std::string& username,
                       " characters.");
 
    boost::shared_ptr<database::IConnection> dbConnection;
-   if (!server_core::database::getConnection(
-         boost::posix_time::seconds(options().dbConnectionTimeout()), &dbConnection))
-   {
-      error = Error(boost::system::errc::timed_out,
-                    "Timeout occured while trying to connect to database: VS Code write state",
-                    ERROR_LOCATION);
-   }
-   else
+   error = getConnection(&dbConnection, "VS Code write state");
+   if (!error)
    {
       Transaction transaction(dbConnection);
       error = insertOrUpdateState(username, vscodeDbName, content, dbConnection);

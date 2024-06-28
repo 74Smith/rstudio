@@ -117,15 +117,22 @@ The `schema_version` table is used to keep track of the version of the database 
 
 The `vscode_state` table is used to track the user state for VS Code sessions.
 
-| Column Name  | Type    | Can be Null | Description                                                                                                                 |
-|-----------------|-----------------|-----------------|-----------------------|
-| id^⁕^        | Integer | No          | Auto incrementing ID for each state entry for internal foreign key relationships.                                           |
-| user_id^‡^   | Integer | Yes         | A number representing the user the state is saved for. Corresponds (via foreign key) to `id` in the `licensed_users` table. |
-| last_updated | Text    | No          | The last time this entry was updated.                                                                                       |
-| db_name      | Text    | No          | The name of the VS Code IndexedDb.                                                                                          |
-| db_contents  | Text    | No          | The contents of the IndexedDb.                                                                                              |
+| Column Name  | Type      | Can be Null | Description                                                                                                                 |
+|-----------------|-----------------|-----------------|---------------------|
+| id^⁕^        | Integer   | No          | Auto incrementing ID for each state entry for internal foreign key relationships.                                           |
+| user_id^‡^   | Integer   | Yes         | A number representing the user the state is saved for. Corresponds (via foreign key) to `id` in the `licensed_users` table. |
+| last_updated | Timestamp | No          | The last time this entry was updated.                                                                                       |
+| db_name      | Text      | No          | The name of the VS Code IndexedDb.                                                                                          |
+| db_contents  | Text      | No          | The contents of the IndexedDb.                                                                                              |
 
 ^⁕^ Primary Key   ^‡^ Foreign Key
+
+### vscode_session_state
+
+| Column Name        | Type | Can be Null | Description                                                              |
+|--------------------|------|-------------|--------------------------------------------------------------------------|
+| session_id         | text | No          | The PWB session ID.                                                      |
+| last_opened_folder | text | Yes         | The substring of the session HTTP request that contains the open folder. |
 
 ## PostgreSQL tables only
 

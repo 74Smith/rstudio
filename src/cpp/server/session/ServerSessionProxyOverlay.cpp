@@ -1755,6 +1755,29 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    return false;
 }
 
+bool redirectToLastOpened(const boost::shared_ptr<http::Request> pRequest,
+                          const r_util::SessionContext& context,
+                          const boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   if (pRequest->uri() == "/")
+   {
+      std::string lastOpenedFolder;
+      Error error = vscode::getSessionFolder(context.scope.id(), &lastOpenedFolder);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Failed to get last opened folder for session " + context.scope.id() +
+         + "for user " + context.username + ": " + error.getMessage());
+      }
+      else if (!lastOpenedFolder.empty())
+      {
+         ptrConnection->response().setMovedTemporarily(*pRequest, lastOpenedFolder);
+         ptrConnection->writeResponse();
+         return true;
+      }
+   }
+   return false;
+}
+
 bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
                                const http::ErrorHandler& errorHandler,
                                const boost::shared_ptr<http::Request> pRequest,
@@ -1935,6 +1958,19 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    if (shouldRefreshVSCodeCredentials(pRequest->uri()))
       auth::handler::UserSession::updateSessionLastActiveTime(context.username);
+
+   if (pRequest->uri().find("?folder=") != std::string::npos)
+   {
+      std::string folderUri(pRequest->uri().substr(pRequest->uri().find("?folder=")));
+      Error error = vscode::setSessionFolder(context.scope.id(), folderUri);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Could not set last opened folder for session " + context.scope.id() +
+                             "for user " + context.username + ": " + error.getMessage());
+      }
+   }
+   else if (redirectToLastOpened(pRequest, context, ptrConnection))
+      return;
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =

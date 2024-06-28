@@ -1,0 +1,20 @@
+/* SQLite doesn't support altering column type so we drop the table and recreate it */
+DROP TABLE IF EXISTS vscode_state;
+
+CREATE TABLE vscode_state(
+   id integer PRIMARY KEY,
+   user_id integer,
+   last_updated text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   db_name text NOT NULL,
+   db_contents text NOT NULL,
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+   UNIQUE(user_id, db_name)
+);
+
+CREATE TABLE IF NOT EXISTS vscode_session_state(
+    session_id TEXT NOT NULL,
+    last_opened_folder TEXT,
+    PRIMARY KEY(session_id)
+);
+
+UPDATE schema_version SET current_version = '20240621171311943268126', release_name = 'Cranberry Hisbiscus';
