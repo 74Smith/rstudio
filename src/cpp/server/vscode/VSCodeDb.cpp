@@ -39,6 +39,31 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
    return Success();
 }
 
+core::Error selectState(const std::string& username,
+                        IndexedDbMap pDbMap,
+                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
+{
+   Query query = pConnection->query(
+      "SELECT db_name, db_contents FROM vscode_state "
+      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user) ").withInput(username);
+   Rowset rows;
+   Error error = pConnection->execute(query, rows);
+   if (error)
+   {
+      error.addProperty("description", "Selecting VS Code state");
+      return error;
+   }
+   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
+   {
+      if (it->get_indicator("db_name") == soci::i_ok)
+      {
+         pDbMap->insert(std::make_pair(it->get<std::string>("db_name"),
+                                       it->get<std::string>("db_contents")));
+      }
+   }
+   return error;
+}
+
 Error insertOrUpdateState(const std::string& username,
                           const std::string& dbName,
                           const std::string& dbContents,

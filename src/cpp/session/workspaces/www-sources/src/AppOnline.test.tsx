@@ -20,6 +20,7 @@ import React from 'react';
 import App from './App';
 import HomepageClient from './client/HomepageClient';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
+import 'fake-indexeddb/auto';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
 import { IModel, ILaunchError } from './client/Interface';

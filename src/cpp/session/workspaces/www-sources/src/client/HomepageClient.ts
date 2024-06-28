@@ -46,7 +46,6 @@ import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import { Evt } from './evt';
 import { LaunchSpec } from 'launcher/LauncherModel';
-
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
   [RStudio]?: number
@@ -210,7 +209,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
   // VS Code browser options set by server
-  private clearVSCodeDbOnLogout = true;
+  protected clearVSCodeDbOnLogout = true;
 
   protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
@@ -278,6 +277,100 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
     this.disconnectRetry = this.disconnectRetry.bind(this);
 
+  }
+
+  protected openDatabase(dbName: string, storeNames: string[]): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+      const dbRequest = indexedDB.open(dbName);
+      dbRequest.onerror = () => {
+        reject(`Could not open indexedDB ${dbName}.`);
+      };
+      dbRequest.onupgradeneeded = () => {
+        for (const store of storeNames) {
+          dbRequest.result.createObjectStore(store);
+        }
+      };
+      dbRequest.onsuccess = () => {
+        resolve(dbRequest.result);
+      };
+    });
+  }
+
+  protected insertDataIntoStore(db: IDBDatabase, storeName: string, storeContents: any): Promise<void> {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx: IDBTransaction = db.transaction(storeName, 'readwrite');
+        const store: IDBObjectStore = tx.objectStore(storeName);
+        const contents = JSON.parse(storeContents);
+        for (const key of Object.keys(contents)) {
+          store.add(contents[key], key);
+        }
+        tx.oncomplete = () => {
+          resolve();
+        }
+      } catch (error) {
+        console.error('Error inserting data into store:', error)
+        reject(error);
+      }
+    });
+  }
+
+  protected async populateDatabases(dbResult: { [key: string]: string }) {
+    try {
+      const dbPromises = Object.entries(dbResult).map(([ dbName, dbContents ]) => {
+        const storeNames = Object.keys(JSON.parse(dbContents));
+        return this.openDatabase(dbName, storeNames);
+      });
+      const databases = await Promise.all(dbPromises);
+      try {
+        const processingPromises = databases.map(async db => {
+          const stores = JSON.parse(dbResult[db.name]);
+          try {
+            const storePromises = Object.entries(stores).map(([ storeName, storeContents ]) => {
+              return this.insertDataIntoStore(db, storeName, storeContents);
+            });
+            await Promise.all(storePromises);
+          } catch (error) {
+            console.error(`Error processing database ${db}:`, error);
+          } finally {
+            db.close();
+          }
+        });
+        return Promise.all(processingPromises);
+      } catch (error) {
+        console.error('Error processing databases:', error);
+        throw error;
+      }
+    } catch (error) {
+      console.error('Error opening databases:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Sends a request to rserver to get the VS Code state and loads the response into the IndexedDBs.
+   */
+  public loadVSCodeState() : Promise<void> {
+    if (localStorage.getItem('vscodeDataLoaded') === 'true' || !this.clearVSCodeDbOnLogout) {
+      return Promise.resolve();
+    }
+    return fetch(`${this.urlPrefix}load_vscode_state`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+      }
+    }).then(response => {
+      return response.json();
+    }).then(jsonResult => {
+      if (jsonResult.result === undefined || jsonResult.result === '{}') { return; }
+      return this.populateDatabases(jsonResult.result);
+    }).then(() => {
+      localStorage.setItem('vscodeDataLoaded', 'true');
+      return Promise.resolve();
+    }).catch(error => {
+      console.error('Error loading VS Code state:', error);
+      throw error;
+    });
   }
 
   /**
@@ -1389,8 +1482,10 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         // save the clear-vscode-db-on-logout option so it can be accessed by PWB Code Server
         if (result.clear_vscode_db_on_logout !== undefined && !result.clear_vscode_db_on_logout) {
            window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
+           this.clearVSCodeDbOnLogout = false;
         } else {
            window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, "true");
+           this.clearVSCodeDbOnLogout = true;
         }
 
         // check for a difference between last load and current load
@@ -1686,6 +1781,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     return this.displayModel;
   }
 
+  public getClearVSCodeDbOnLogout() {
+    return this.clearVSCodeDbOnLogout;
+  }
 }
 
 export class OfflineModel extends HomepageClient {
@@ -1722,6 +1820,10 @@ export class OfflineModel extends HomepageClient {
     onResult: (result: boolean) => void
   ) {
     onResult(session.jobs?.reduce<boolean>((active, job) => active || job.status === 'Running', false));
+  }
+
+  public loadVSCodeState(): Promise<void> {
+    return Promise.resolve();
   }
 
 }

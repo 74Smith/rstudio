@@ -23,7 +23,13 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
+typedef boost::shared_ptr<std::map<std::string, std::string>> IndexedDbMap;
+
 core::Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection, const std::string& message);
+
+core::Error selectState(const std::string& username,
+                        IndexedDbMap pDbMap,
+                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
 core::Error insertOrUpdateState(const std::string& username,
                                 const std::string& dbName,
