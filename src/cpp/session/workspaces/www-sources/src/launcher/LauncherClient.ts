@@ -313,8 +313,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
-    } else if (this.spec.cluster) {
-      this.setCluster(this.spec.cluster);
+    } else if (this.session?.launch_parameters.cluster || this.spec.cluster) {
+      // force an update by clearing the cluster and setting it again
+      const clusterName = this.session?.launch_parameters.cluster || this.spec.cluster;
+      this.spec.cluster = '';
+      this.setCluster(clusterName);
     }
 
     this.fire('spec-updated', this.spec);
@@ -323,6 +326,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setCluster(clusterName: string) {
+    if (this.spec.cluster === clusterName) { return; }
+
     const cluster = this.getCluster(clusterName);
     if (!cluster) { return; }
 
@@ -342,7 +347,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // if unknown images are allowed, then use the image directly from the session if it's there
-    if (cluster.allowUnknownImages && this.session?.launch_parameters?.container_image) {
+    if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
       this.spec.container_image = this.session.launch_parameters.container_image;
     } else {
       let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
@@ -383,6 +388,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setWorkbench(workbench: typeof Workbenches[number]) {
+    if (this.workbench === workbench) { return; }
+
     this.workbench = workbench;
 
     const updates: Partial<LaunchSpec> = {};
@@ -556,7 +563,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // Sort the clusters so they're always displayed in the same order
-    result.sort((a:Cluster, b:Cluster) => a.name.localeCompare(b.name) );
+    result.sort((a:Cluster, b:Cluster) => a.name.localeCompare(b.name));
     return result; 
   }
 
@@ -587,7 +594,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       break;
     }
 
-    result.sort((a: Image, b: Image) => a.image.localeCompare(b.image) );
+    result.sort((a: Image, b: Image) => a.image.localeCompare(b.image));
 
     return result;
   }

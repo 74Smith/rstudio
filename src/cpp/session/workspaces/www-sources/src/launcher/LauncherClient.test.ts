@@ -1,0 +1,151 @@
+import { createLaunchSpec } from '../client/DataFactories';
+import LauncherClient from './LauncherClient';
+import { promises as fsp } from 'fs';
+import { InfoResult } from './LauncherModel';
+import { JupyterLab, RStudio, VSCode } from '../client/Workbenches';
+
+const getInfo = async(info = 'multi_workbench') => {
+  return JSON.parse(await fsp.readFile(`./test_resources/get_info/${info}.json`, 'utf8')) as InfoResult;
+};
+
+const newClient = () => {
+  const client = new LauncherClient({});
+  client.aws.fetchedCredentials = true;
+  client.databricks.fetchedCredentials = true;
+  client.snowflake.fetchedCredentials = true;
+  return client;
+};
+
+describe('Launcher client does not switch images when workbench is changed, same default cluster', () => {
+  test('No existing session launch spec, no custom image', async () => {
+    const client = newClient(); 
+
+    client.info = await getInfo('r_and_vs_kubernetes');
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Kubernetes';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    client.spec.container_image = 'image1';
+
+    client.setWorkbench(VSCode);
+    expect(client.spec.container_image).toBe('image1');
+
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('image1');
+  });
+
+  test('Existing session launch spec, custom image', async () => {
+    const client = newClient(); 
+
+    client.info = await getInfo('r_and_vs_kubernetes');
+    client.spec = createLaunchSpec();
+    client.spec.cluster='Kubernetes';
+
+    // VSCode workbench does not specify a default cluster,
+    // so the cluster will not update the defaultImage
+    await client.init({
+      workbench: VSCode,
+      session: {
+        id: '1',
+        url: 'https://example.com',
+        launch_parameters: { ...createLaunchSpec(), container_image: 'custom-image' }
+      }
+    });
+
+    client.setWorkbench(VSCode);
+    expect(client.spec.container_image).toBe('custom-image');
+
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('custom-image');
+  });
+});
+
+describe('Launcher client switches images when workbench is changed, workbench specifies default', () => {
+  test('No existing session launch spec, no custom image', async () => {
+    const client = newClient();
+
+    client.info = await getInfo();
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Kubernetes';
+    client.spec.container_image = 'image1';
+
+    await client.init({
+      workbench: RStudio
+    });
+
+    client.setWorkbench(VSCode);
+    expect(client.spec.container_image).toBe('vscode-image');
+
+    // in this info, RStudio does not specify a default, so the image does not change
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('vscode-image');
+
+    client.setWorkbench(JupyterLab);
+    expect(client.spec.container_image).toBe('jupyter-image');
+  });
+
+  test('Existing session launch spec, custom image, allow unknown images', async () => {
+    const client = newClient();
+
+    client.info = await getInfo();
+    client.info.clusters[0].allowUnknownImages = true;
+    client.spec = createLaunchSpec();
+
+    await client.init({
+      workbench: RStudio,
+      session: {
+        id: '1',
+        url: 'https://example.com',
+        launch_parameters: { 
+          ...createLaunchSpec(),
+          container_image: 'custom-image',
+          cluster: 'Kubernetes' 
+        }
+      }
+    });
+
+    // RStudio workbench doesn't specify a default image
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('custom-image');
+
+    // setting the workbench will always change the default image
+    // if the workbench specifies a default image
+    client.setWorkbench(VSCode);
+    expect(client.spec.container_image).toBe('vscode-image');
+
+    // cluster doesn't change and no default image is specified
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('vscode-image');
+  });
+
+  test('Existing session launch spec, custom image, disable unknown images', async () => {
+    const client = newClient();
+
+    client.info = await getInfo();
+    client.spec = createLaunchSpec();
+
+    await client.init({
+      workbench: RStudio,
+      session: {
+        id: '1',
+        url: 'https://example.com',
+        launch_parameters: { 
+          ...createLaunchSpec(),
+          container_image: 'custom-image',
+          cluster: 'Kubernetes' // has to be Kubernetes because it allows custom-images
+        }
+      }
+    });
+
+    client.setWorkbench(VSCode);
+    expect(client.spec.container_image).toBe('vscode-image');
+
+    // workbench does not specify a default image
+    // and the cluster does not change
+    client.setWorkbench(RStudio);
+    expect(client.spec.container_image).toBe('vscode-image');
+  });
+});
