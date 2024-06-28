@@ -14,12 +14,19 @@
  */
 
 #include "VersionEndpoint.hpp"
+#include "WorkbenchApi.hpp"
 #include "server-config.h"
-#include "AuthToken.hpp"
 
 #include <server/ServerUriHandlers.hpp>
 
 #include <shared_core/json/Json.hpp>
+
+#include "../load_balancer/LoadBalancer.hpp"
+
+#include <server/ServerOptionsOverlay.hpp>
+#include "../ServerJobLauncherRpc.hpp"
+#include "../ServerJobLauncher.hpp"
+
 
 #include <core/Log.hpp>
 
@@ -27,11 +34,12 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
-namespace external_api {
-namespace version {
+namespace api {
 
-void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{ 
+namespace {
+
+void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
    json::Object responseJson;
    std::string buildNumber = RSTUDIO_VERSION_SUFFIX;
 
@@ -45,44 +53,67 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    responseJson["version_build_number"] = buildNumber;
    responseJson["version_release_name"] = RSTUDIO_RELEASE_NAME;
    responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
+
+   json::Array features;
+   if (load_balancer::isLoadBalanced())
+      features.push_back(json::Value("load-balancing"));
+
+   if (job_launcher::launcherSessionsEnabled(false))
+   {
+      std::vector<std::string> pluginTypes = job_launcher::rpc::getPluginTypes();
+      for (const std::string& pluginType : pluginTypes)
+         features.push_back(json::Value(pluginType));
+   }
+
+   if (getServerStringOption(kDatabricksEnabled) != "0")
+      features.push_back(json::Value("databricks"));
+
+   if (getServerBoolOption(kSslEnabled))
+      features.push_back(json::Value("ssl"));
+
+   if (getServerBoolOption(kMetricsEnabled))
+      features.push_back(json::Value("metrics"));
    
+   if (getServerBoolOption(kServerMultiSession))
+      features.push_back(json::Value("multi-session"));
+
+   if (getServerBoolOption(kAuthOpenId))
+      features.push_back(json::Value("openid"));
+
+   if (getServerBoolOption(kAuthSaml))
+      features.push_back(json::Value("saml"));
+
+   responseJson["features"] = features;
+
    ptrConnection->response().setNoCacheHeaders();
    ptrConnection->response().setContentType("application/json");
    std::stringstream str;
    responseJson.writeFormatted(str);
    ptrConnection->response().setBody(str);
+   
    ptrConnection->writeResponse();
+}
+
 }
 
 void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {   
-   handleV1VersionRequest(ptrConnection);
-}
-
-void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{
-   AuthToken auth;
-   Error error = AuthToken::parseAuthToken(ptrConnection, &auth);
-
-   if (error)
+   std::string authUser;
+   if (!api::validateRequest(ptrConnection,
+                             std::string() /* no specific user info */,
+                             Permission::READ,
+                             true /* allow cookie */,
+                             &authUser))
    {
-      LOG_ERROR(error);
-      ptrConnection->writeError(error);
-      ptrConnection->writeResponse();
-      return;
-   }
+      LOG_DEBUG_MESSAGE("Unauthorized request: " + ptrConnection->request().debugInfo());
 
-   if (!auth.isAuthorized("version"))
-   {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
       return;
    }
-
-   writeResponse(ptrConnection);
+   writeVersionResponse(ptrConnection);
 }
 
-} // namespace version
-} // namespace external_api
+} // namespace api
 } // namespace server
 } // namespace rstudio

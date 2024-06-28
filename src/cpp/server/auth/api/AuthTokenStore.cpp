@@ -116,10 +116,6 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request, const std:
 {
    std::string username = usernameParam;
 
-   // JsonRpc will always use POST
-   if (request.method() != "POST")
-      return false;
-
    std::string requestToken;
    if (!getAuthToken(request, &requestToken))
    {

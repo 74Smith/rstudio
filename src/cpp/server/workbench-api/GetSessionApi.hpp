@@ -1,7 +1,7 @@
 /*
- * ExternalAPI.hpp
+ * GetSessionApi.hpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2024 by RStudio, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,23 +13,17 @@
  *
  */
 
-#ifndef WORKBENCH_EXTERNAL_API
-#define WORKBENCH_EXTERNAL_API
-
-namespace rstudio {
-namespace core {
-   class Error;
-}
-}
+#ifndef GET_SESSION_API
+#define GET_SESSION_API
+#include <core/http/AsyncConnection.hpp>
 
 namespace rstudio {
 namespace server {
-namespace external_api {
-  
-core::Error initialize();
+namespace api {
 
-} // namespace external_api
+void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+
+} // namespace api
 } // namespace server
 } // namespace rstudio
-
 #endif
