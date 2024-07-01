@@ -1,0 +1,227 @@
+/*
+ * GetComputeEnvsApi.cpp
+ *
+ * Copyright (C) 2024 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "WorkbenchApi.hpp"
+
+#include <server/auth/api/AuthToken.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
+#include "../ServerJobLauncher.hpp"
+#include "../ServerJobLauncherRpc.hpp"
+
+using namespace rstudio::core;
+using namespace boost::placeholders;
+
+namespace rstudio {
+namespace server {
+namespace api {
+
+namespace {
+
+void launchSessionResponseHandler(const json::Object& proxyResult, 
+                                  const std::string& username,
+                                  boost::shared_ptr<core::http::AsyncConnection> pConnection, 
+                                  bool launched,
+                                  const Error& error)
+{
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Response for /api/launch_session: " + proxyResult.writeFormatted() + ": " + pConnection->request().debugInfoFinal());
+      json::setJsonRpcResult(proxyResult, &(pConnection->response()));
+      pConnection->writeResponse();
+   }
+}
+
+void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
+                                 const json::Value& launchParams,
+                                 bool hasLaunchParams,
+                                 const std::string& username,
+                                 const http::Response& response)
+{
+   json::Value proxyVal;
+   Error error = proxyVal.parse(response.body());
+   if (error)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   if (!proxyVal.isObject())
+   {
+      LOG_ERROR_MESSAGE("Invalid return from rworkspaces for new_session_url: " + response.body());
+      Error error = Error(boost::system::errc::invalid_argument, "workspaces response not an object", ERROR_LOCATION);
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   json::Object proxyResult = proxyVal.getObject();
+
+   // The protocol:://host of the external request accessing the api
+   std::string rootPrefix = ptrConnection->request().baseUri(core::http::BaseUriUse::External);
+
+   std::string sessionUrl, sessionId, projectId;
+   error = json::readObject(proxyResult, 
+                             "url", sessionUrl,
+                             "id", sessionId,
+                             "project_id", projectId);
+   if (error)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   // since we send use_prefix: false to rworkspaces, need to add the prefix here and update the result object
+   sessionUrl = rootPrefix + sessionUrl;
+   proxyResult["url"] = sessionUrl;
+
+   // For non-job launcher sessions, the session is started by connecting to the URL implicitly so we are done
+   if (!job_launcher::launcherSessionsEnabled(false))
+   {
+      // propagating the response from rworkspaces
+      ptrConnection->response().setBody(proxyResult.write());
+      ptrConnection->writeResponse();
+   }
+   else
+   {
+      // send /job_launcher_rpc/launch_session - JsonRpcRequest method launch_session, pass through launch_parameters
+      // username
+      json::JsonRpcRequest jsonRequest;
+      jsonRequest.method = "launch_session";
+      jsonRequest.kwparams["url"] = sessionUrl;
+      jsonRequest.kwparams["id"] = sessionId;
+      jsonRequest.kwparams["project_id"] = projectId;
+      jsonRequest.kwparams["username"] = username;
+      if (hasLaunchParams)
+         jsonRequest.kwparams["launch_parameters"] = launchParams;
+
+      // This api uses the 'effective user', and user-scratch-path project-settings to generate a unique, persistent
+      // project so need to actually parse that info out of the url to start the job.
+      //core::r_util::SessionContext context(username, core::r_util::SessionScope::fromProjectId(projectId, sessionId));
+      core::r_util::SessionScope scope;
+      core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
+      if (scope.empty())
+      {
+         Error error = Error(boost::system::errc::invalid_argument, "session url from rworkspaces failed to parse", ERROR_LOCATION);
+         LOG_ERROR(error);
+         writeErrorResponse(ptrConnection, error);
+      }
+      core::r_util::SessionContext context(username, scope);
+
+      LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
+
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4));
+   }
+}
+
+} // anon namespace 
+
+
+void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
+   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodLaunchSession)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   json::Object params = request.kwparams;
+   std::string requestUser;
+   std::string sessionName;
+   std::string editorName;
+   bool hasLaunchParams;
+   json::Value launchParams;
+   std::string projectId;
+   std::string workingDir;
+   std::string openFile;
+
+   // If not set, will use the api token's user
+   error = getJsonString(params, "username", true /* optional */, &requestUser);
+   if (!error)
+      error = getJsonString(params, "name", true /* optional */, &sessionName);
+   if (!error)
+      error = getJsonString(params, "working_directory", true /* required */, &workingDir);
+   if (!error)
+      error = getJsonString(params, "workbench", false /* required */, &editorName);
+   if (!error)
+      error = getJsonString(params, "project_id", false /* required */, &projectId);
+   if (!error)
+      error = getJsonString(params, "open_file", false /* required */, &openFile);
+
+   if (!error)
+   {
+      hasLaunchParams = params.hasMember("launch_parameters");
+      if (hasLaunchParams)
+      {
+         launchParams = params["launch_parameters"];
+         if (!launchParams.isObject() && !launchParams.isNull())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected object or null for launch_parameters", ERROR_LOCATION);
+      }
+   }
+
+   if (error)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   std::string authUser;
+   // Because this api starts a new session for a user, it requires super-admin privs 
+   // whereas stopping a session only requires admin
+   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
+                             true /* impersonate */, false /* allow cookie */, &authUser))
+   {
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   json::Object forwardParams;
+   if (hasLaunchParams)
+      forwardParams["launch_parameters"] = launchParams;
+   if (projectId.empty()) // required by rworkspaces but not launch_session
+      projectId = kProjectNoneId;
+   forwardParams["project_id"] = projectId;
+   forwardParams["working_directory"] = workingDir;
+   if (!openFile.empty()) // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
+      forwardParams["path"] = openFile;
+   if (!sessionName.empty())
+      forwardParams["name"] = sessionName;
+
+   // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
+   // since the api's value of referer likely won't match a typical /s/<session-id> pattern. We'll have it
+   // return the relative path, or we could turn it into an absolute one using the code for redirects.
+   forwardParams["use_prefix"] = false;
+
+   LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
+
+   sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
+                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, _1),
+                                   boost::bind(writeErrorResponse, ptrConnection, _1));
+}
+
+} // namespace api
+} // namespace server
+} // namespace rstudio

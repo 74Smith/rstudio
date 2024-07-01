@@ -112,7 +112,12 @@ bool AuthTokenStore::validateRequest(const http::Request& request, const ApiToke
    return validateToken(requestToken, requestedScope, apiTokenType);
 }
 
-bool AuthTokenStore::validateApiRequest(const http::Request& request, const std::string& usernameParam, const Permission perm, std::string* pTokenUser)
+bool AuthTokenStore::validateApiRequest(const http::Request& request,
+                                        const std::string& usernameParam,
+                                        const Permission perm,
+                                        bool impersonate, /* super-admin */
+                                        std::string* pTokenUser,
+                                        std::string* pRequestUser)
 {
    std::string username = usernameParam;
 
@@ -125,10 +130,7 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request, const std:
 
    Token token;
    if (!validateStoredToken(requestToken, false, &token))
-   {
-      LOG_WARNING_MESSAGE("Attempt to use invalid api token: " + requestToken + " in request: " + request.debugInfo());
       return false;
-   }
 
    if (token.apiTokenType != ApiTokenType::USER_API &&
        token.apiTokenType != ApiTokenType::ADMIN_API &&
@@ -138,38 +140,83 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request, const std:
    if (token.scope.permission < perm)
       return false;
 
+   std::string tokenInfo = "name: '" + token.name + "' with access: ";
+   if (token.scope.permission == Permission::READ)
+      tokenInfo += "read";
+   else if (token.scope.permission == Permission::WRITE)
+      tokenInfo += "write";
+   else
+      LOG_ERROR_MESSAGE("Unrecognized permission in validate api request");
+
+   if (perm == Permission::READ)
+      tokenInfo += " required access: read";
+   else
+      tokenInfo += " required access: write";
+  
+   if (impersonate)
+      tokenInfo += "(allows impersonate)";
+
    if (username.empty())
    {
       if (token.username.empty())
       {
-         LOG_WARNING_MESSAGE("No user provided either in the api or api token: " + token.name + " in request: " + request.debugInfo());
+         LOG_WARNING_MESSAGE("No user provided either in the api or api token: " + tokenInfo + " in request: " + request.debugInfo());
          return false;
       }
       username = token.username;
    }
    if (token.username == username)
    {
-      LOG_DEBUG_MESSAGE("Api token: " + token.name + " valid for request with matching user: " + username + " for: " +
+      LOG_DEBUG_MESSAGE("Api token: " + tokenInfo + " valid for request with matching user: " + username + " for: " +
                         request.debugInfo());
    }
    else if (token.apiTokenType == ApiTokenType::SUPER_ADMIN_API)
    {
-      LOG_INFO_MESSAGE("Super-admin api token: " + token.name + ":" + token.username +
-                       " used to impersonate: " + username + " for: " + request.debugInfo());
+      LOG_INFO_MESSAGE("Super-admin api token: " + tokenInfo + ":" + token.username +
+                       (impersonate ? " used to impersonate: " : " used on behalf of: ") + username + " for: " + request.debugInfo());
    }
    else if (token.apiTokenType == ApiTokenType::ADMIN_API)
    {
-      // Requiring super-admin for modifying the user's information - e.g. launch_session but allow reads like get_session
-      if (perm != Permission::READ)
-         return false;
-      if (!username.empty())
-         LOG_DEBUG_MESSAGE("Admin api token: " + token.name + ":" + token.username +
-                           " used on behalf of: " + username + " for: " + request.debugInfo());
+      if (!impersonate)
+      {
+         if (!username.empty())
+            LOG_INFO_MESSAGE("Admin api token: " + tokenInfo + ":" + token.username +
+                             " used on behalf of: " + username + " for: " + request.debugInfo());
+         else
+            LOG_INFO_MESSAGE("Admin api token: " + tokenInfo + ":" + token.username +
+                             " used for request: " + request.debugInfo());
+      }
       else
-         LOG_DEBUG_MESSAGE("Admin api token: " + token.name + ":" + token.username +
-                           " used for request: " + request.debugInfo());
+      {
+         LOG_WARNING_MESSAGE("Admin token: " + tokenInfo + " insufficient to impersonate: " + username + " for: " + request.debugInfo());
+         return false;
+      }
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Api token: " + tokenInfo + " insufficient to impersonate: " + username + " for: " + request.debugInfo());
+      return false;
    }
    *pTokenUser = token.username;
+
+   // The caller requested an explicit user for this request so validate that user and 
+   // return the username to match either the provided one, or the auth-token user.
+   if (pRequestUser)
+   {
+      if (username.empty())
+         username = *pTokenUser;
+
+      core::system::User user;
+      Error error = core::system::User::getUserFromIdentifier(username, user);
+      if (error)
+      {
+         error.addProperty("description", "Error finding system account with username: " + username +
+                           " for valid api request" + request.debugInfo());
+         LOG_ERROR(error);
+         return false;
+      }
+      *pRequestUser = user.getUsername(); // Returning canonical username in case given an alias
+   }
    return true;
 }
 

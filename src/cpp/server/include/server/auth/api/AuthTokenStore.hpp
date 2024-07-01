@@ -72,7 +72,9 @@ class AuthTokenStore : public IAuthTokenStore
    virtual bool validateApiRequest(const core::http::Request& request,
                                    const std::string& username,
                                    const Permission readWrite,
-                                   std::string* pTokenName) override;
+                                   bool impersonate,
+                                   std::string* pTokenName,
+                                   std::string* pRequestName = nullptr) override;
 
    virtual core::Result<std::string> addValidToken(const std::string& name,
                                                    Scope scope,

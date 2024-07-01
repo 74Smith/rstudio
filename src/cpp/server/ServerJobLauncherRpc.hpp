@@ -18,6 +18,7 @@
 
 #include <core/http/AsyncConnection.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/r_util/RSessionContext.hpp>
 
 namespace rstudio {
 namespace server {
@@ -32,9 +33,22 @@ std::vector<std::string> getPluginTypes();
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         core::json::JsonRpcRequest* pOutRequest = nullptr);
 
+void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
 core::Error initialize();
 
 bool deleteStaleStreams();
+
+typedef boost::function<void(const std::string& username,
+                             boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                             bool launched,
+                             const core::Error& error)> LaunchSessionResponseHandler;
+
+void sendLaunchSession(const std::string& username,
+                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                       const core::r_util::SessionContext& context,
+                       const core::json::JsonRpcRequest& jsonRequest,
+                       LaunchSessionResponseHandler responseHandler);
 
 } // namespace rpc
 } // namespace launcher

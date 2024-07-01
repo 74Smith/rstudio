@@ -36,6 +36,23 @@ namespace rstudio {
 namespace server {
 namespace api {
 
+json::Object getVersionJson()
+{
+   std::string buildNumber = RSTUDIO_VERSION_SUFFIX;
+
+   int prefix = buildNumber.find('+')+1;
+   buildNumber = buildNumber.substr(prefix,buildNumber.size()-prefix);
+
+   json::Object version;
+   version["major"] = RSTUDIO_VERSION_MAJOR;
+   version["minor"] = RSTUDIO_VERSION_MINOR;
+   version["patch"] = RSTUDIO_VERSION_PATCH;
+   version["build_number"] = buildNumber;
+   version["release_name"] = RSTUDIO_RELEASE_NAME;
+   version["build_type"] = RSTUDIO_BUILD_TYPE;
+   return version;
+}
+
 namespace {
 
 void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -46,13 +63,7 @@ void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection
    int prefix = buildNumber.find('+')+1;
    buildNumber = buildNumber.substr(prefix,buildNumber.size()-prefix);
 
-   responseJson["version"] = RSTUDIO_VERSION;
-   responseJson["version_major"] = RSTUDIO_VERSION_MAJOR;
-   responseJson["version_minor"] = RSTUDIO_VERSION_MINOR;
-   responseJson["version_patch"] = RSTUDIO_VERSION_PATCH;
-   responseJson["version_build_number"] = buildNumber;
-   responseJson["version_release_name"] = RSTUDIO_RELEASE_NAME;
-   responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
+   responseJson["version"] = getVersionJson();
 
    json::Array features;
    if (load_balancer::isLoadBalanced())
@@ -73,6 +84,9 @@ void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection
 
    if (getServerBoolOption(kMetricsEnabled))
       features.push_back(json::Value("metrics"));
+
+   if (getServerBoolOption(kUserProvisioningEnabled))
+      features.push_back(json::Value("user-provisioning"));
    
    if (getServerBoolOption(kServerMultiSession))
       features.push_back(json::Value("multi-session"));
@@ -102,6 +116,7 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection
    if (!api::validateRequest(ptrConnection,
                              std::string() /* no specific user info */,
                              Permission::READ,
+                             false /* impersonate/super-admin */,
                              true /* allow cookie */,
                              &authUser))
    {

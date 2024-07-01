@@ -32,6 +32,13 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace api {
+
+const std::string kMethodGetSession = "get_session";
+const std::string kMethodLaunchSession = "launch_session";
+const std::string kMethodStopSession = "stop_session";
+const std::string kMethodVersion = "version";
+const std::string kMethodGetComputeEnvs = "get_compute_envs";
+const std::string kApiPrefix = "/api/";
   
 core::Error initialize();
 
@@ -42,11 +49,36 @@ void sendRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrC
                              core::http::ResponseHandler responseHandler,
                              core::http::ErrorHandler errorHandler);
 
+void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                                  const std::string& uri,
+                                  const std::string& username,
+                                  const core::json::Object& forwardParams,
+                                  core::http::ResponseHandler responseHandler,
+                                  core::http::ErrorHandler errorHandler);
+
+void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                                const std::string& uri,
+                                const std::string& username,
+                                core::http::ResponseHandler responseHandler,
+                                core::http::ErrorHandler errorHandler);
+
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                      const std::string& username,
                      auth::api::Permission permission,
+                     bool impersonate,
                      bool allowAuthCookie,
                      std::string* pAuthUser);
+
+
+void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+
+core::Error getJsonString(const core::json::Object &obj, const std::string& key, bool optional, std::string* pRes);
+
+void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, const core::Error& error);
+
+core::json::Object getVersionJson();
 
 } // namespace api
 } // namespace server

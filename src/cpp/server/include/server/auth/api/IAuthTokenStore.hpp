@@ -82,7 +82,9 @@ class IAuthTokenStore
    virtual bool validateApiRequest(const core::http::Request& request,
                                    const std::string& username,
                                    const Permission readWrite,
-                                   std::string* pTokenName) = 0;
+                                   bool impersonate, /* super-admin required */
+                                   std::string* pTokenName,
+                                   std::string* pRequestName = nullptr) = 0;
 
    /**
     * @brief Adds a valid token to the token store

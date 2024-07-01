@@ -1712,8 +1712,13 @@ Error createNewSession(const std::string& hostPageUrl,
       }
    }
 
-   // return the url
-   *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
+   // If no hostPageUrl is provided, will return /s/<session-id> to let the caller add it
+   // For the homepage, the code uses the referer header that takes away the workspaces scope
+   // and adds the session scope returning the complete url.
+   if (hostPageUrl.empty())
+      *pNewSessionUrl = r_util::urlPathForSessionScope(scope);
+   else
+      *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
 
    // if this is a Jupyter notebook, we need to add the notebook path to the URL
    if (isJupyter && !path.empty() && !name.empty())

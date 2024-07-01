@@ -104,6 +104,8 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    {
       Error error = Error(json::errc::Unauthorized, "responseBody parse failed.", ERROR_LOCATION);
       LOG_ERROR(error);
+      json::setJsonRpcError(error, &(ptrConnection->response()));
+      ptrConnection->writeResponse();
       return;
    }
 
@@ -128,18 +130,11 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    ptrConnection->writeResponse();
 }
 
-void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                        const Error& error)
-{
-   LOG_ERROR(error);
-   ptrConnection->writeError(error);
-}
-
 void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST")
+   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
    {
       writeErrorResponse(ptrConnection, error);
       return;
@@ -179,25 +174,14 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
    }
 
    std::string authUser;
-   if (!api::validateRequest(ptrConnection, username, Permission::READ, false /* allow cookie */, &authUser))
+   if (!api::validateRequest(ptrConnection, username, Permission::READ,
+                             false /* impersonate */, false /* allow cookie */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
       return;
    }
-
-   if (username.empty())
-      username = authUser;
-
-   core::system::User user;
-   error = core::system::User::getUserFromIdentifier(username, user);
-   if (error)
-   {
-      json::setJsonRpcError(error, &ptrConnection->response());
-      ptrConnection->writeResponse();
-      return;
-   }
-   username = user.getUsername(); // Switch to canonical username
+   username = authUser;
 
    if (invalid)
    {

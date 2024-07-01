@@ -62,7 +62,9 @@ namespace {
       virtual bool validateApiRequest(const core::http::Request& request,
                                       const std::string& username,
                                       const Permission perm,
-                                      std::string* pTokenName) override
+                                      bool impersonate,
+                                      std::string* pTokenName,
+                                      std::string* pRequestName) override
       {
          return true;
       }
