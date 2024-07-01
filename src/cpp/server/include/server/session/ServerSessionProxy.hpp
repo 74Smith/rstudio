@@ -122,6 +122,10 @@ bool applyProxyFilter(
       const core::r_util::SessionContext& context,
       const ClientHandler& clientHandler = ClientHandler());
 
+core::http::ConnectionRetryProfile sessionRetryProfile(
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      const core::r_util::SessionContext& context);
+
 } // namespace session_proxy
 } // namespace server
 } // namespace rstudio

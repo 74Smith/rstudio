@@ -65,7 +65,7 @@
 #include "ServerJobLauncherRpc.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
-#include "workbench-api/ExternalAPI.hpp"
+#include "workbench-api/WorkbenchApi.hpp"
 
 #include <server/auth/ServerAuthCommon.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
@@ -307,7 +307,7 @@ Error initialize()
       (server::distributed_events::initialize)
       (server::collab::initialize)
       (server::jupyter::initialize)
-      (server::external_api::initialize)
+      (server::api::initialize)
       (server::vscode::initialize)
       (metrics::initialize)
       (databricks::initialize)

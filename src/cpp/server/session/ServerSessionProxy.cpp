@@ -192,7 +192,7 @@ Error launchSessionRecovery(
    // attempt to launch the session only if this is the first recovery attempt
    if (firstAttempt)
    {
-      LOG_DEBUG_MESSAGE("Launching session for user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()));
+      LOG_DEBUG_MESSAGE("Launching session for user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()) + " for: " + request.debugInfo());
 
       bool launched;
 
@@ -201,19 +201,6 @@ Error launchSessionRecovery(
    }
    else
       return Success();
-}
-
-http::ConnectionRetryProfile sessionRetryProfile(
-      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-      const r_util::SessionContext& context)
-{
-   server::Options& options = server::options();
-   http::ConnectionRetryProfile retryProfile;
-   retryProfile.retryInterval = boost::posix_time::milliseconds(25);
-   retryProfile.maxWait = boost::posix_time::seconds(options.rsessionProxyMaxWaitSeconds());
-   retryProfile.recoveryFunction = boost::bind(launchSessionRecovery,
-                                               ptrConnection, _1, _2, context);
-   return retryProfile;
 }
 
 void invokeRequestFilter(http::Request* pRequest)
@@ -834,7 +821,7 @@ void proxyRequest(
    // assign request
    pClient->request().assign(*pRequest);
 
-   LOG_DEBUG_MESSAGE("- Start server proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().debugInfo() + (context.scope.isWorkspaces() ? " - workspaces" : "") + " for local stream: " + streamPath.getAbsolutePath());
+   LOG_DEBUG_MESSAGE("- Start server proxy request " + ptrConnection->request().method() + " " + ptrConnection->request().debugInfo() + (context.scope.isWorkspaces() ? " - workspaces" : "") + " for local stream: " + streamPath.getAbsolutePath() + (connectionRetryProfile.empty() ? "" : " with retry"));
 
    // proxy the request
    boost::shared_ptr<http::ChunkProxy> chunkProxy(new http::ChunkProxy(ptrConnection));
@@ -900,6 +887,19 @@ bool shouldRefreshCredentials(const http::Request& request)
 }
 
 } // anonymous namespace
+
+http::ConnectionRetryProfile sessionRetryProfile(
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      const r_util::SessionContext& context)
+{
+   server::Options& options = server::options();
+   http::ConnectionRetryProfile retryProfile;
+   retryProfile.retryInterval = boost::posix_time::milliseconds(25);
+   retryProfile.maxWait = boost::posix_time::seconds(options.rsessionProxyMaxWaitSeconds());
+   retryProfile.recoveryFunction = boost::bind(launchSessionRecovery,
+                                               ptrConnection, _1, _2, context);
+   return retryProfile;
+}
 
 bool applyProxyFilter(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,

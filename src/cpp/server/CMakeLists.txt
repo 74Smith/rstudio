@@ -142,10 +142,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCodeDb.cpp
    vscode/VSCodeOptions.cpp
    vscode/VSCodeRpc.cpp
-   workbench-api/ExternalAPI.cpp
+   workbench-api/WorkbenchApi.cpp
    workbench-api/VersionEndpoint.cpp
-   workbench-api/AuthToken.cpp
-   workbench-api/ActiveSessionApi.cpp
+   workbench-api/GetSessionApi.cpp
    workspaces/Workspaces.cpp
 )
 
