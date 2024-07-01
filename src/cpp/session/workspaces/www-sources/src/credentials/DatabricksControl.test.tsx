@@ -1,27 +1,10 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { act, render } from '@testing-library/react';
-import { Databricks } from './Databricks';
+import { Databricks, testInstances } from './Databricks';
 import { DatabricksControl } from './DatabricksControl';
-import { DatabricksInstance } from 'launcher/LauncherModel';
 import { Deferred } from '../client/Deferred';
 import userEvent from '@testing-library/user-event';
-
-const testInstances = (): DatabricksInstance[] => ([
-  {
-    name: 'main',
-    url: 'https://rstudio-partner-posit-default.cloud.databricks.com',
-    authenticated: false,
-    oauth_client: null
-  },
-  {
-    name: 'aws',
-    display_name: 'Example',
-    url: 'https://my-databricks-instance.com',
-    authenticated: false,
-    oauth_client: null
-  } 
-]);
 
 test('Databricks control smoke test', () => {
   render(<DatabricksControl/>);

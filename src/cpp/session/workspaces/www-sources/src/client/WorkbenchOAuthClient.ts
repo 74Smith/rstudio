@@ -184,3 +184,40 @@ interface IOAuthExchangeResult {
   result: boolean;
   scope?: string;
 }
+
+export class OauthClientSuccess extends WorkbenchOAuthClient {
+  constructor() {
+    super(
+      'clientId',
+      'authUrl',
+      'issuer',
+      [ 'scopes' ],
+      'serverUrl',
+      'csrfToken'
+    );
+  }
+  async startAuthCodeFlow() {
+    return 'fake token';
+  }
+}
+
+export class OauthClientFailure extends WorkbenchOAuthClient {
+  constructor() {
+    super(
+      'clientId',
+      'authUrl',
+      'issuer',
+      [ 'scopes' ],
+      'serverUrl',
+      'csrfToken'
+    );
+  }
+  async startAuthCodeFlow(): Promise<string> {
+    const wait = new Deferred<boolean>();
+    // push the error event to the end of the event loop
+    this.pollingTimer = window.setTimeout(() => wait.resolve(false));
+    await wait;
+    throw new Error('fake error');
+  }
+}
+

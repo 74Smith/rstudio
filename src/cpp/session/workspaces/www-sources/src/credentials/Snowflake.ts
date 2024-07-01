@@ -1,7 +1,7 @@
 import { ISnowflakeAccountsResult, ISnowflakeRolesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
-import { SnowflakeRole, SnowflakeAccount } from '../launcher/LauncherModel';
+import { SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
@@ -430,6 +430,29 @@ export class Snowflake extends Credential<SnowflakeRole> {
       throw Error(`Could not add Snowflake role: ${result.error?.message}`);
     }
   }
+
+  getAccountOptions(roles = this.credentials) {
+    return getAccountOptions(roles);
+  }
+}
+
+export function getAccountOptions(roles: SnowflakeRole[]) {
+  const accounts: SnowflakeAccountOptions[] = [];
+  for (const role of roles) {
+    const account = accounts.find(account => account.id === role.account_id);
+    if (!account) {
+      accounts.push({ id: role.account_id, display_name: role.account_display_name, roles: [ role ] });
+    } else {
+      account.roles.push(role);
+    }
+  }
+  // sort by account name
+  accounts.sort((a, b) => a.id.localeCompare(b.id));
+  // sort by role name
+  for (const account of accounts) {
+    account.roles.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return accounts;
 }
 
 export const testAccounts = (): SnowflakeAccount[] => ([
