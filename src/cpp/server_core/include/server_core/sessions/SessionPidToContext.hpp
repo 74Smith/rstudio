@@ -208,7 +208,8 @@ inline void sendMethodToSession(
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler,
    core::http::ChunkHandler chunkHandler,
-   const std::string& rpcSecret = std::string())
+   const std::string& rpcSecret = std::string(),
+   const core::http::ConnectionRetryProfile& connectionRetryProfile = core::http::ConnectionRetryProfile())
 {
    // build rpc call
    core::json::Object rpcJson;
@@ -227,6 +228,9 @@ inline void sendMethodToSession(
    sessionRequest.setMethod("POST");
    sessionRequest.setUri(baseUri + method);
    sessionRequest.setHeader("Accept", "application/json");
+
+   if (!connectionRetryProfile.empty())
+      pClient->setConnectionRetryProfile(connectionRetryProfile);
 
    // wrap the chunk handler in a function that will allow the caller to close the connection
    auto onChunk = [=](const core::http::Response& onResponse, const std::string& chunk)
