@@ -303,11 +303,12 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         const store: IDBObjectStore = tx.objectStore(storeName);
         const contents = JSON.parse(storeContents);
         for (const key of Object.keys(contents)) {
-          store.add(contents[key], key);
+          const value = JSON.parse(contents[key]);
+          store.add(value, key);
         }
         tx.oncomplete = () => {
           resolve();
-        }
+        };
       } catch (error) {
         console.error('Error inserting data into store:', error)
         reject(error);

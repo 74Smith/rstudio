@@ -20,12 +20,14 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
   }, [ client ]);
 
   const handleSignOut = async () => {
-    if (!localStorage.getItem("clearVSCodeData")) {
-      localStorage.removeItem("vscodeDataLoaded");
+    if (!localStorage.getItem('clearVSCodeData')) {
+      localStorage.removeItem('vscodeDataLoaded');
       try {
         const databases = (await indexedDB.databases()).filter(db => db.name && db.name.startsWith('vscode-web'));
         for (const db of databases) {
+          if (db.name) { // redundant check to satisfy TypeScript
             indexedDB.deleteDatabase(db.name);
+          }
         }
     	} catch (error) {
   	  	console.error('Error accessing IndexedDB: ', error);
