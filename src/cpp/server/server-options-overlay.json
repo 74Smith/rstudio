@@ -644,7 +644,37 @@
             "name": {"constant": "kAuthOpenIdUsernameClaim", "value": "auth-openid-username-claim"},
             "type": "string",
             "defaultValue": "preferred_username",
-            "description": "Specifies the name of the OpenID claim used to define the username."
+            "description": "Specifies the name of the OpenID claim used to define user's the username."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdEmailClaim", "value": "auth-openid-email-claim"},
+           "type": "string",
+           "defaultValue": "email",
+           "description": "Specifies the name of the OpenID claim used to define the user's email address."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdNameClaim", "value": "auth-openid-name-claim"},
+           "type": "string",
+           "defaultValue": "name",
+           "description": "Specifies the name of the OpenID claim used to define the user's display name."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdPosixIdClaim", "value": "auth-openid-posix-id-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's POSIX ID."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdPosixNameClaim", "value": "auth-openid-posix-name-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's POSIX name."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdHomeDirClaim", "value": "auth-openid-homedir-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's home directory path."
          },
          {
             "name": {"constant": "kAuthSaml", "value": "auth-saml"},

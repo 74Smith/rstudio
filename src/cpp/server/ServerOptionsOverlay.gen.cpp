@@ -338,7 +338,22 @@ void Options::addOverlayOptions(
       "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.")
       (kAuthOpenIdUsernameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
-      "Specifies the name of the OpenID claim used to define the username.")
+      "Specifies the name of the OpenID claim used to define user's the username.")
+      (kAuthOpenIdEmailClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdEmailClaim])->default_value("email"),
+      "Specifies the name of the OpenID claim used to define the user's email address.")
+      (kAuthOpenIdNameClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdNameClaim])->default_value("name"),
+      "Specifies the name of the OpenID claim used to define the user's display name.")
+      (kAuthOpenIdPosixIdClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdPosixIdClaim])->default_value(""),
+      "Specifies the name of the OpenID claim used to define the user's POSIX ID.")
+      (kAuthOpenIdPosixNameClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdPosixNameClaim])->default_value(""),
+      "Specifies the name of the OpenID claim used to define the user's POSIX name.")
+      (kAuthOpenIdHomeDirClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdHomeDirClaim])->default_value(""),
+      "Specifies the name of the OpenID claim used to define the user's home directory path.")
       (kAuthSaml,
       value<std::string>(&overlayOptions_[kAuthSaml])->default_value("0"),
       "Enables/disables authentication via SAML SSO.")

@@ -942,10 +942,50 @@ Default: `<empty string>  `
 #### **auth-openid-username-claim** 
 {{< tier Workbench >}}
   
-Specifies the name of the OpenID claim used to define the username.  
+Specifies the name of the OpenID claim used to define user's the username.  
   
 Type: string  
 Default: `preferred_username  `
+  
+#### **auth-openid-email-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's email address.  
+  
+Type: string  
+Default: `email  `
+  
+#### **auth-openid-name-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's display name.  
+  
+Type: string  
+Default: `name  `
+  
+#### **auth-openid-posix-id-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's POSIX ID.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **auth-openid-posix-name-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's POSIX name.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **auth-openid-homedir-claim** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's home directory path.  
+  
+Type: string  
+Default: `<empty string>  `
   
 #### **auth-saml** 
 {{< tier Workbench >}}

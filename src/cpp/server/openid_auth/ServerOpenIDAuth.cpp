@@ -36,6 +36,7 @@
 #include "../ServerEnvVars.hpp"
 #include "OAuthRedirectHandler.hpp"
 #include "TokenStore.hpp"
+#include "../user_service/UserService.hpp"
 
 #define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
 #define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
@@ -175,8 +176,25 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    std::string username = claims[usernameClaim].getString();
 
-   // transform to local username
-   username = auth::handler::userIdentifierToLocalUsername(username);
+   if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+   {
+      const auto result =
+          user_service::userServiceClient().ensureUserFromOpenId(username,
+                                                                 claims);
+      if (!result)
+      {
+         LOG_ERROR(result.error());
+         writeError(ptrConnection, state, kErrorOpenIdNoUser);
+         return;
+      }
+      const auto user = result.value();
+      username = user.posixName;
+   }
+   else
+   {
+      // transform to local username
+      username = auth::handler::userIdentifierToLocalUsername(username);
+   }
 
    bool signedIn = auth::common::doSignIn(ptrConnection->request(),
                                           &ptrConnection->response(),

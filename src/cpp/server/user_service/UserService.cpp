@@ -52,7 +52,7 @@
 #include <server/auth/api/AuthTokenStore.hpp>
 
 #include <server/auth/api/TokenFile.hpp>
-include "scim/JitAdapter.hpp"
+#include "scim/JitAdapter.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -370,7 +370,7 @@ const ScimClient& userServiceClient()
         .nameClaim = getServerStringOption(kAuthOpenIdNameClaim),
         .posixIdClaim = getServerStringOption(kAuthOpenIdPosixIdClaim),
         .posixNameClaim = getServerStringOption(kAuthOpenIdPosixNameClaim),
-        .homeDirectoryClaim = getServerStringOption(kAuthOpenIdHomedirClaim)}));
+        .homeDirectoryClaim = getServerStringOption(kAuthOpenIdHomeDirClaim)}));
    static ScimClient client(
        [](const core::http::Request& request, core::http::Response* pResponse)
        {
