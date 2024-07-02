@@ -25,63 +25,46 @@ export function CredentialSelection({
 
   const providers = useMemo(() => [ launcherClient.aws, launcherClient.databricks, launcherClient.snowflake ] as Credential[], [ launcherClient ]);
   const logos = useMemo(() => [ AwsLogo, DatabricksLogo, SnowflakeLogo ], []);
-  const [ showProviders, setShowProviders ] = useState(providers.some(provider => !!provider.credentials.length)); 
 
   const mainRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onCredentials = () => setShowProviders(providers.some(provider => !!provider.credentials.length));
-
-    for (const provider of providers) { 
-      provider.on('credentials', onCredentials); 
-    }
-
-    return () => {
-      for (const provider of providers) {
-        provider.off('credentials', onCredentials); 
-      }
-    };
-  }, [ launcherClient, providers ]);
-
   return (
-    <Show when={ showProviders }>
-      <div 
-        { ...rest } 
-        ref={ mainRef } 
-        className="credential-selection"
-      >
-        <SelectButton
-          logo={ logos[0] }
-          provider={ providers[0] }
-          select={ <AwsControl 
-            select 
-            aws={ launcherClient.aws } 
-          /> }
-          id="aws-credential-selection"
-          aria-label="AWS Credential Selection"
-        />
-        <SelectButton
-          logo={ logos[1] }
-          provider={ providers[1] }
-          select={ <DatabricksControl 
-            select 
-            databricks={ launcherClient.databricks } 
-          /> }
-          id="databricks-credential-selection"
-          aria-label="Databricks Credential Selection"
-        />
-        <SelectButton
-          logo={  logos[2] }
-          provider={ providers[2] }
-          select={ <SnowflakeControl 
-            select 
-            snowflake={ launcherClient.snowflake }
-          /> }
-          id="snowflake-credential-selection"
-          aria-label="Snowflake Credential Selection"
-        />
-      </div>
-    </Show>
+    <div 
+      { ...rest } 
+      ref={ mainRef } 
+      className="credential-selection"
+    >
+      <SelectButton
+        logo={ logos[0] }
+        provider={ providers[0] }
+        select={ <AwsControl 
+          select 
+          aws={ launcherClient.aws } 
+        /> }
+        id="aws-credential-selection"
+        aria-label="AWS Credential Selection"
+      />
+      <SelectButton
+        logo={ logos[1] }
+        provider={ providers[1] }
+        select={ <DatabricksControl 
+          select 
+          databricks={ launcherClient.databricks } 
+        /> }
+        id="databricks-credential-selection"
+        aria-label="Databricks Credential Selection"
+      />
+      <SelectButton
+        logo={  logos[2] }
+        provider={ providers[2] }
+        select={ <SnowflakeControl 
+          select 
+          snowflake={ launcherClient.snowflake }
+        /> }
+        id="snowflake-credential-selection"
+        aria-label="Snowflake Credential Selection"
+      />
+    </div>
   );
 
 }

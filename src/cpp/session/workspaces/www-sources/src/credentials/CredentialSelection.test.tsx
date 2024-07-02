@@ -7,16 +7,9 @@ import { testInstances } from './Databricks';
 import { testRoles } from './Snowflake';
 import { Deferred } from '../client/Deferred';
 import userEvent from '@testing-library/user-event';
-import { OauthClientSuccess } from '../client/WorkbenchOAuthClient';
 
 test('Credential selection smoke test', () => {
   render(<CredentialSelection/>);
-});
-
-test('Hidden when providers have no credentials', () => {
-  const output = render(<CredentialSelection/>);
-
-  expect(output.container).toBeEmptyDOMElement();
 });
 
 test('Visible when providers have credentials', () => {
