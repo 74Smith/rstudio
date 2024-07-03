@@ -2891,6 +2891,18 @@ bool hasOnlyLocalClusterType()
    return onlyLocal;
 }
 
+std::vector<std::string> getPluginTypes()
+{
+   s_clusterCacheMutex.lock();
+   std::vector<std::string> types;
+   for (const auto& cluster : s_clusterCache)
+   {
+      types.push_back(cluster.second);
+   }
+   s_clusterCacheMutex.unlock();
+   return types;
+}
+
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         json::JsonRpcRequest* pOutRequest)
 {

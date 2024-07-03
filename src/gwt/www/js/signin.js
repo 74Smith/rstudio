@@ -207,7 +207,24 @@ function pollForSignin() {
    xhr.send(null);
 }
 
+async function clearVSCodeDb() {
+  if (localStorage.getItem("vscodeDataLoaded") &&
+      localStorage.getItem("clear-vscode-db-on-logout") === "true") {
+  	try {
+  		const databases = Array.from(await indexedDB.databases()).filter(
+  			db => db.name && db.name.startsWith('vscode-web'));
+  		for (const db of databases) {
+  			indexedDB.deleteDatabase(db.name);
+  		}
+  	} catch (error) {
+  		console.error('Error accessing IndexedDB: ', error);
+  	}
+  }
+  localStorage.removeItem("vscodeDataLoaded");
+}
+
 window.addEventListener("load", function() {
+   clearVSCodeDb();
    // Is this sign-in form interactive? (i.e., must you enter a username?)
    var userEle = document.getElementById('username');
 

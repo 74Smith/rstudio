@@ -21,6 +21,8 @@ import { OfflineModel } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';
+import 'fake-indexeddb/auto';
+import 'isomorphic-fetch';
 
 import { fireEvent, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

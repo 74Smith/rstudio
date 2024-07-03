@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { Snowflake } from './Snowflake';
-import { SnowflakeRole, SnowflakeAccountOptions } from 'launcher/LauncherModel';
+import { Snowflake, getAccountOptions } from './Snowflake';
+import { SnowflakeRole } from 'launcher/LauncherModel';
 import { SnowflakeAddRole } from './SnowflakeAddRole';
 import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
@@ -62,22 +62,7 @@ export function SnowflakeControl({
   }, [ authenticated, error, pending ]);
 
   const options = useMemo(() => {
-    const accounts: SnowflakeAccountOptions[] = [];
-    for (const role of roles) {
-      const account = accounts.find(account => account.id === role.account_id);
-      if (!account) {
-        accounts.push({ id: role.account_id, display_name: role.account_display_name, roles: [ role ] });
-      } else {
-        account.roles.push(role);
-      }
-    }
-    // sort by account name
-    accounts.sort((a, b) => a.id.localeCompare(b.id));
-    // sort by role name
-    for (const account of accounts) {
-      account.roles.sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return accounts;
+    return getAccountOptions(roles);
   }, [ roles ]);
 
   useEffect(() => {
@@ -260,3 +245,4 @@ export const SnowflakeLogo = ({ grey }: { grey?: boolean }) =>
     className="vendor-logo" 
     aria-hidden="true"
   />;
+

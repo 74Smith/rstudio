@@ -39,7 +39,8 @@ void sendMethodToWorkspaces(
    const core::json::Value& params,
    core::http::ResponseHandler responseHandler,
    core::http::ErrorHandler errorHandler,
-   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler());
+   core::http::ChunkHandler chunkHandler = core::http::ChunkHandler(),
+   core::http::ConnectionRetryProfile retryProfile = core::http::ConnectionRetryProfile());
 
 } // namespace workspaces
 } // namespace server

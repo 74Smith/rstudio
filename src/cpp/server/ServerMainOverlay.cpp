@@ -22,6 +22,7 @@
 #include <core/LogOptions.hpp>
 #include <core/r_util/RUserData.hpp>
 #include <server_core/SecureKeyFile.hpp>
+#include <server_core/ServerDatabase.hpp>
 #include <core/SocketRpc.hpp>
 
 #include <monitor/MonitorConstants.hpp>
@@ -64,11 +65,13 @@
 #include "ServerJobLauncherRpc.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
-#include "workbench-api/ExternalAPI.hpp"
+#include "workbench-api/WorkbenchApi.hpp"
 
+#include <server/auth/ServerAuthCommon.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/vscode/VSCodeDb.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "proxied_auth/ServerProxyAuth.hpp"
@@ -183,6 +186,40 @@ void getDesktopSessionLaunchInfo(const http::Request& request,
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void loadStateHandler(const http::Request& request,
+                      http::Response* pResponse)
+{
+   std::string username = auth::common::getUserIdentifier(request);
+   LOG_DEBUG_MESSAGE("VS Code state request for " + username);
+
+   boost::shared_ptr<rstudio::core::database::IConnection> dbConnection;
+   Error error = vscode::getConnection(&dbConnection, "VS Code state request");
+   if (error)
+   {
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   vscode::IndexedDbMap dbMap(new std::map<std::string, std::string>());
+   error = vscode::selectState(username, dbMap, dbConnection);
+   if (error)
+   {
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object indexedDbs;
+   for (const auto& entry : *dbMap)
+   {
+      indexedDbs[entry.first] = entry.second;
+   }
+   json::JsonRpcResponse response;
+   response.setResult(indexedDbs);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -232,6 +269,11 @@ Error initialize()
                             server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
                                                             false));
 
+   // special endpoint to load vs code state on login
+   uri_handlers::addBlocking("/workspaces/load_vscode_state",
+                            server::auth::secureHttpHandler(boost::bind(loadStateHandler, _2, _3),
+                                                            true));
+
    // desktop server session launching info endpoint
    uri_handlers::addBlocking("/desktop/session_launch_info",
                              getDesktopSessionLaunchInfo);
@@ -265,7 +307,7 @@ Error initialize()
       (server::distributed_events::initialize)
       (server::collab::initialize)
       (server::jupyter::initialize)
-      (server::external_api::initialize)
+      (server::api::initialize)
       (server::vscode::initialize)
       (metrics::initialize)
       (databricks::initialize)

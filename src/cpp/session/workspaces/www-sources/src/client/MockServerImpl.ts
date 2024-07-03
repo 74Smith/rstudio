@@ -210,6 +210,24 @@ export class MockServerImpl extends MockServer {
       });
     });
 
+    this.addHandler('load vscode state', /\/load_vsode_state/, (url, req, res) => {
+      return new Promise((resolve, reject) => {
+        url;
+        req;
+
+        res.on('error', reject);
+
+        res.on('close', () => {
+          res.destroy();
+          resolve();
+        });
+
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({}));
+      });
+
+    });
+
     this.addHandler('set session label', /\/set_session_label/, (url, req, res) => {
       return new Promise((resolve, reject) => {
         url;

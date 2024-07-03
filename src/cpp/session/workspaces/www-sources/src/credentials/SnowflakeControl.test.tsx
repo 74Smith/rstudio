@@ -492,7 +492,7 @@ describe('Snowflake control switches to add role mode', () => {
     expect(backBtn).not.toBeNull();
   });
 
-  test('automatically switches mode if add role is already pending', () => {
+  test('automatically switches mode on mount if add role is already pending', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     snowflake.pendingAddRoles.add(snowflake.credentials[0].uid);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
@@ -11,6 +11,7 @@ import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
 import { LangError } from './LangError';
 import { Show } from '../comps/Show';
+import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
 import { CredentialSelection } from '../credentials/CredentialSelection';
 
@@ -50,6 +51,9 @@ export function LauncherDialog({
   const [ spec, setSpec ] = useState(session?.launch_parameters || { ...launcherClient.spec });
 
   const [ fatal, setFatal ] = useState('');
+
+  const providers = useMemo(() => [ launcherClient.aws, launcherClient.databricks, launcherClient.snowflake ] as Credential[], [ launcherClient ]);
+  const [ showProviders, setShowProviders ] = useState(providers.some(provider => !!provider.credentials.length)); 
 
   useEffect(() => {
     if (!propWorkbenches?.length || !workbench) { return; }
@@ -106,6 +110,20 @@ export function LauncherDialog({
       launcherClient.off('fatal', onFatal);
     };
   }, [ launcherClient ]);
+
+  useEffect(() => {
+    const onCredentials = () => setShowProviders(providers.some(provider => !!provider.credentials.length));
+
+    for (const provider of providers) { 
+      provider.on('credentials', onCredentials); 
+    }
+
+    return () => {
+      for (const provider of providers) {
+        provider.off('credentials', onCredentials); 
+      }
+    };
+  }, [ launcherClient, providers ]);
 
   useEffect(() => {
     const onSetAutoJoin = (autoJoin: boolean) => {
@@ -213,7 +231,7 @@ export function LauncherDialog({
                 value={ spec.name }
                 onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
               />
-              <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
+              <Show when={ showProviders && [ VSCode, RStudio ].includes(workbench || '') }>
                 <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
                   <legend className="options">Session Credentials</legend>
                   <EditCredentialsButton 

@@ -1046,3 +1046,24 @@ test('launcher will not allow non-existent cluster from config', async () => {
   expect(launcherClient.canStartSession()).toBe(true);
   expect(launcherClient.spec.cluster).toBe('Local');
 });
+
+test('Credentials section is hidden when providers have no credentials', async () => {
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  launcherClient.setCluster = jest.fn(launcherClient.setCluster);
+  launcherClient.aws.fetchedCredentials = true;
+  launcherClient.databricks.fetchedCredentials = true;
+  launcherClient.snowflake.fetchedCredentials = true;
+
+  const output = await testModal({
+    remote,
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  const credentialsSection = document.querySelector('#rstudio_label_session_credentials');
+  expect(credentialsSection).toBeNull();
+});

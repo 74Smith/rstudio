@@ -19,6 +19,22 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
     el.value = client.getCsrfToken();
   }, [ client ]);
 
+  const handleSignOut = async () => {
+    if (!localStorage.getItem('clearVSCodeData')) {
+      localStorage.removeItem('vscodeDataLoaded');
+      try {
+        const databases = (await indexedDB.databases()).filter(db => db.name && db.name.startsWith('vscode-web'));
+        for (const db of databases) {
+          if (db.name) { // redundant check to satisfy TypeScript
+            indexedDB.deleteDatabase(db.name);
+          }
+        }
+    	} catch (error) {
+  	  	console.error('Error accessing IndexedDB: ', error);
+    	}
+    }
+  }
+
   return (
     <div id="rStudioHeader" role="banner">
       <div className="band">
@@ -38,7 +54,7 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
               <div className="menu">
                 <div className="menuItems">
                   <div className="menuItem">
-                    <form method="post" action="../../../auth-sign-out">
+                    <form method="post" action="../../../auth-sign-out" onSubmit={handleSignOut}>
                       <input type="hidden" name="rs-csrf-token" ref={ csrf } />
                       <input
                         id="signOutBtn"
