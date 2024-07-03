@@ -338,22 +338,22 @@ void Options::addOverlayOptions(
       "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.")
       (kAuthOpenIdUsernameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
-      "Specifies the name of the OpenID claim used to define user's the username.")
+      "Specifies the name of the OpenID claim used to define the user's username.")
       (kAuthOpenIdEmailClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdEmailClaim])->default_value("email"),
-      "Specifies the name of the OpenID claim used to define the user's email address.")
+      "Specifies the name of the OpenID claim used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthOpenIdNameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdNameClaim])->default_value("name"),
-      "Specifies the name of the OpenID claim used to define the user's display name.")
+      "Specifies the name of the OpenID claim used to define the user's display name. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthOpenIdPosixIdClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdPosixIdClaim])->default_value(""),
-      "Specifies the name of the OpenID claim used to define the user's POSIX ID.")
+      "Specifies the name of the OpenID claim used to define the user's POSIX ID. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthOpenIdPosixNameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdPosixNameClaim])->default_value(""),
-      "Specifies the name of the OpenID claim used to define the user's POSIX name.")
+      "Specifies the name of the OpenID claim used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthOpenIdHomeDirClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdHomeDirClaim])->default_value(""),
-      "Specifies the name of the OpenID claim used to define the user's home directory path.")
+      "Specifies the name of the OpenID claim used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthSaml,
       value<std::string>(&overlayOptions_[kAuthSaml])->default_value("0"),
       "Enables/disables authentication via SAML SSO.")
