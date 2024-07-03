@@ -40,11 +40,11 @@ When using Proxied Authentication with JIT, Workbench will create a new user acc
 
 ## OpenID Connect Authentication {#openid}
 
-When using OpenID Connect Authentication with JIT, Workbench will create a new user account for the authenticated user based on the claims from the OpenID Provider. New and existing users are matched based on the user's username, specified by the claim defined in the `auth-openid-username-claim` configuration option. See the [OpenID Claims](../authenticating_users/openid_connect_authentication.qmd#openid-claims) section of this guide for more information on configuring the username claim for OpenID Connect authentication.
+When using OpenID Connect Authentication with JIT, Workbench creates a new user account for the authenticated user based on the claims from the OpenID Provider. New and existing users are matched based on the user's username, specified by the claim defined in the `auth-openid-username-claim` configuration option. See the [OpenID Claims](../authenticating_users/openid_connect_authentication.qmd#openid-claims) section of this guide for more information on configuring the username claim for OpenID Connect authentication.
 
  If a user with the specified claim already exists in Workbench, the existing user account will be used and updated if any user information has changed. If no user with the specified claim exists, a new user account will be created.
 
-When JIT provisioning is enabled with OpenID connect, additional claims may be specified to configure user attributes. Any configuration option that is set and has a corresponding claim in the OpenID token will be used to update the user's attributes. The following configuration options are supported in `/etc/rstudio/rserver.conf`:
+When JIT provisioning is enabled with OpenID connect, additional claims may be specified to configure user attributes. Any configuration option that is set and has a corresponding claim in the OpenID token is used to update the user's attributes. The following configuration options are supported in `/etc/rstudio/rserver.conf`:
 
 | Configuration Option | Default Value | Description |
 |----------------------|---------------|-------------|
@@ -55,5 +55,5 @@ When JIT provisioning is enabled with OpenID connect, additional claims may be s
 | `auth-openid-homedir-claim` | None | The claim that contains the user's home directory path. |
 
 ::: {.callout-important}
-The user's POSIX ID, POSIX username, and home directory are set by Workbench automatically when a user is provisioned. If these configuration options are specified, they will override the default values set by Workbench.
+The user's POSIX ID, POSIX username, and home directory are set by Workbench automatically when a user is provisioned. If these configuration options are specified, they override the default values set by Workbench.
 :::
