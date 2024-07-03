@@ -13,15 +13,26 @@ numSuccess=0
 #CURL_VERBOSE=-v
 CURL_VERBOSE=
 JSON_VERBOSE=false
+TEST_VERBOSE=true
+CURRENT_TEST=unset
 
-recordError()
+reportError()
 {
-   echo "$1"
+   echo "Error during test: $CURRENT_TEST $1"
    numErrors=$(($numErrors + 1))
+}
+
+reportSuccess()
+{
+   if [ "$TEST_VERBOSE" = "true" ] ; then
+      echo "Success: $CURRENT_TEST $*"
+   fi
+   numSuccess=$(($numSuccess + 1))
 }
 
 testApi()
 {
+   local testFailed=false
    method=$1 
    params=$2
    token=$3
@@ -36,7 +47,7 @@ testApi()
       paramsJson=", \"kwparams\":$params"
    fi
 
-  echo "=== Testing: $method with params: $paramsJson"
+  echo "--- Start api: $method with params: $paramsJson"
 
   TEST_RESP_OUT="/tmp/api-test-resp-out.$$"
   TEST_CURL_OUT="/tmp/api-test-curl-out.$$"
@@ -56,7 +67,8 @@ testApi()
         echo "Success - expected http status: $httpStatus"
         numSuccess=$(($numSuccess + 1))
      else
-        recordError "Test failed - expected http status: $expectedStatus not: $httpStatus"
+        reportError "Test failed - expected http status: $expectedStatus not: $httpStatus"
+        testFailed=true
      fi
      cat $TEST_CURL_OUT
      if [ "$JSON_VERBOSE" == "true" ] ; then
@@ -69,10 +81,18 @@ testApi()
         fi
      fi
      if [ "$method" == "get_session" ] ; then
-        if [ "$expectedSessionInfo" != "" ] ; then
+        ALL_SESSION_IDS=$(jq -r '.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+        if [ "$expectedSessionInfo" == "None" ] ; then
+           if [ "$ALL_SESSION_IDS" == "" ] ; then
+              if [ "$testFailed" == "false" ] ; then
+                 reportSuccess "Expected no sessions"
+              fi
+           else
+              reportError "Found $ALL_SESSION_IDS when expecting none"
+           fi
+        elif [ "$expectedSessionInfo" != "" ] ; then
            echo "Expect: $expectedSessionInfo"
         fi
-        ALL_SESSION_IDS=$(jq -r '.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
         if [ "$ALL_SESSION_IDS" == "" ] ; then
            echo "No sessions found"
         else
@@ -81,11 +101,11 @@ testApi()
            echo "All session states: $ALL_SESSION_STATES"
         fi
      fi
-     echo -e "==== end $method \n\n"
+     echo -e "--- end api $method \n"
   else
      echo "Curl output:"
      echo "$TEST_CURL_OUT"
-     recordError "Test failed response output: $(cat $TEST_RESP_OUT)"
+     reportError "Test failed response output: $(cat $TEST_RESP_OUT)"
   fi
 
   rm -f $TEST_RESP_OUT
@@ -105,7 +125,11 @@ stopAllSessions()
 
 basicSessionTest()
 {
-   testApi "get_session" ''  "$USER_TOKEN" 200 "No sessions"
+   CURRENT_TEST=basicSessionTest
+
+   echo -e "\n=== Start basicSessionTest\n\n"
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "None"
 
    testApi "get_compute_envs" '' "$USER_TOKEN"
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
@@ -161,24 +185,33 @@ basicSessionTest()
    testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
    testApi "stop_session" "{\"session_ids\": \"$SESSION_ID2\", \"user\": \"$SESSION_USER1\"}" "$SUPER_ADMIN_TOKEN"
 
-   testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 sessions - maybe still running or in a stopping state"
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 sessions - destroy_pending or other stopping state"
 
    sleep 5
 
-   testApi "get_session" ''  "$USER_TOKEN" 200 "Expect no sessions"
+   testApi "get_session" ''  "$USER_TOKEN" 200 "None"
 
    if [ "$ALL_SESSION_IDS" != "" ] ; then
       echo "Found running sessions at end of test: $ALL_SESSION_IDS" 
    fi
+
+   echo -e "\n=== End basicSessionTest\n\n"
 }
 
 simpleGetTest()
 {
+   CURRENT_TEST=simpleGetTest
+   echo -e "=== Begin simpleGetTest\n\n"
+
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Includes any workbench jobs"
+
+   echo -e "\n=== End simpleGetTest\n\n"
 }
 
 suspendSessionTest()
 {
+   CURRENT_TEST=suspendSessionTest
+
    echo -e "=== Begin suspendSessionTest\n\n"
 
    testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"Local\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
@@ -203,6 +236,8 @@ suspendSessionTest()
 
 forceQuitTest()
 {
+   CURRENT_TEST=forceQuitTest
+
    echo -e "=== Begin forceQuitTests\n\n"
    testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:User ForceQuit RStudio Pro Session\",\"cluster\":\"Local\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 

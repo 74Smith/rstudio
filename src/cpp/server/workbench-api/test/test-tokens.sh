@@ -1,8 +1,10 @@
 
-#SESSION_USER1=jeff
-#SESSION_USER2=at
-SESSION_USER1=jvroom
-SESSION_USER2=jjv
+SESSION_USER1=jeff
+SESSION_USER2=at
+if [ -f "test-tokens-local.sh" ] ; then
+  source test-tokens-local.sh
+fi
+
 SERVER_URL="http://localhost:8787"
 
 USER_TOKEN=usersTokenThatIsExactly32Letters
