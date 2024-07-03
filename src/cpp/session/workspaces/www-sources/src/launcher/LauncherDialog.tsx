@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
@@ -46,6 +46,8 @@ export function LauncherDialog({
 
   const [ autoJoin, setAutoJoin ] = useState(false);
   const [ notify, setNotify ] = useState(false);
+
+  const [ disableNotifications, setDisableNotifications ] = useState(typeof Notification === 'undefined' || Notification.permission === 'denied');
 
   const [ workbench, setWorkbench ] = useState<typeof Workbenches[number] | undefined>(launcherClient.workbench);
   const [ spec, setSpec ] = useState(session?.launch_parameters || { ...launcherClient.spec });
@@ -159,14 +161,37 @@ export function LauncherDialog({
     launcherClient.setWorkbench(workbench);
   };
 
+  const onSetNotify = useCallback(async(value: boolean, permission?: string) => {
+    if (typeof Notification === 'undefined') { return; }
+
+    if (permission === undefined) { permission = Notification.permission; }
+
+    if (value && permission == 'denied') {
+      if (notify) {
+        // This might occur when permission is granted but later revoked.
+        setNotify(false);
+        remote.setNotifyByDefault(false);
+      }
+      setDisableNotifications(true);
+      return;
+    }
+
+    if (permission == 'granted') {
+      setNotify(value);
+      remote.setNotifyByDefault(value);
+      return;
+    }
+
+    const result = await Notification.requestPermission();
+    onSetNotify(value, result);
+  }, [ notify, remote ]);
+
   const onDismiss = async (accepted: boolean, checked: boolean, input: string, escaped: boolean) => {
     if (accepted) {
       launcherClient.launchSession();
     }
     modalProps.onDismiss?.(accepted, checked, input, escaped);
   };
-
-  const disableNotifications = typeof Notification === 'undefined' || Notification.permission === 'denied';
 
   return (
     <Modal 
@@ -199,7 +224,7 @@ export function LauncherDialog({
             id="modal-notification-button"
             title="When enabled, the page will send a notification when the session is ready."
             className={ `auto-join${ notify ? ' checked' : ''}${ canStart ? '' : ' disabled'}` }
-            onClick={ () => { remote.setNotifyByDefault(!notify); } }
+            onClick={ () => { onSetNotify(!notify); } }
           >
             <input
               type="checkbox"

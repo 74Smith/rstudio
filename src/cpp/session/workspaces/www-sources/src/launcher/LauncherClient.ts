@@ -807,10 +807,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       result.resource_limits[index] = { ...resourceLimit, value: unFormatNumber(resourceLimit.value, units) };
     }
 
+    result.placement_constraints = result.placement_constraints.filter(constraint => constraint.value);
+
     // final cleanup in case something strange happened
     if (!this.aws.canUse(result.aws_role)) { delete result.aws_role; }
     if (!this.databricks.canUse(result.databricks_instance)) { delete result.databricks_instance; }
-    if (!this.snowflake.canUse(this.snowflake.getSnowflakeCredUid(result.snowflake_account, result.snowflake_role))) { delete result.snowflake_account; delete result.snowflake_role; }
+    if (!this.snowflake.canUse(this.snowflake.getSnowflakeCredUid(result.snowflake_account, result.snowflake_role))) { 
+      delete result.snowflake_account;
+      delete result.snowflake_role; 
+    }
     
     return result;
   }
@@ -850,8 +855,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       const session = this.session ? {
         project_id: projectId,
         name: this.spec.name,
-        when: Date.now(),
-        ...this.session
+        ...this.session,
+        when: Date.now()
       } : await this.homepageClient.newSessionUrl({
         launch_parameters: spec,
         workbench: this.workbench,
@@ -859,7 +864,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         working_directory: workingDir
       }, () => { /* do nothing */ });
 
-      await this.homepageClient.launchSession(session, spec, model.systemUsername, this.workbench, true, false);
+      if (!session.when) { session.when = Date.now(); }
+
+      await this.homepageClient.launchSession(session, spec, model.systemUsername, this.workbench, true);
     } catch (err) {
       console.error(err);
     }

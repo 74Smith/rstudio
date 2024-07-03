@@ -310,7 +310,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           resolve();
         };
       } catch (error) {
-        console.error('Error inserting data into store:', error)
+        console.error('Error inserting data into store:', error);
         reject(error);
       }
     });
@@ -358,7 +358,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     return fetch(`${this.urlPrefix}load_vscode_state`, {
       method: 'GET',
       headers: {
-        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Type': 'application/json; charset=utf-8'
       }
     }).then(response => {
       return response.json();
@@ -409,6 +409,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
             return;
           }
 
+          if (!result.when) { result.when = Date.now(); }
           onSuccess(result);
           resolve(result);
           this.fire('new-url', result);
@@ -543,7 +544,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       
       if (result !== null) {
         result.session = session;
-        result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
+        result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1);
         onSuccess(result);
         this.fire('get-session-jobs', result.session, result.jobs);
       }
@@ -993,6 +994,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
   public setPendingAutoJoin(newSession?: INewSession | null) {
     if (newSession !== this.pendingAutoJoin) {
+      if (newSession && !newSession.when) { newSession.when = Date.now(); }
       this.pendingAutoJoin = newSession || null;
       window.clearTimeout(this.autoJoinTimer);
       if (!this.pendingAutoJoin) {
@@ -1482,11 +1484,11 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
         // save the clear-vscode-db-on-logout option so it can be accessed by PWB Code Server
         if (result.clear_vscode_db_on_logout !== undefined && !result.clear_vscode_db_on_logout) {
-           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
-           this.clearVSCodeDbOnLogout = false;
+          window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
+          this.clearVSCodeDbOnLogout = false;
         } else {
-           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, "true");
-           this.clearVSCodeDbOnLogout = true;
+          window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, 'true');
+          this.clearVSCodeDbOnLogout = true;
         }
 
         // check for a difference between last load and current load
