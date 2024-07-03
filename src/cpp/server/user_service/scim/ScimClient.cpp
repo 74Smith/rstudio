@@ -256,7 +256,6 @@ Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
    {
       return provisionUser(user);
    }
-   return user;
 }
 
 Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userName) const
