@@ -197,7 +197,7 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
       LOG_WARNING_MESSAGE("Api token: " + tokenInfo + " insufficient to impersonate: " + username + " for: " + request.debugInfo());
       return false;
    }
-   *pTokenUser = token.username;
+   *pTokenUser = username;
 
    // The caller requested an explicit user for this request so validate that user and 
    // return the username to match either the provided one, or the auth-token user.

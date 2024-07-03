@@ -33,7 +33,7 @@ namespace api {
 
 namespace {
 
-void handleStopSessionSuccessResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection, 
+void handleStopSessionSuccessResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                       const http::Response& response)
 {
    if (response.statusCode() == http::status::Ok)
@@ -66,13 +66,15 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
 
    json::Object params = request.kwparams;
    std::string sessionIds;
-   bool forceQuit;
+   bool forceQuit, suspend;
    std::string requestUser;
 
    // If not set, will use the api token's user
    error = getJsonString(params, "session_ids", false /* optional */, &sessionIds);
    if (!error)
       error = json::getOptionalParam(params, "force_quit", false, &forceQuit);
+   if (!error)
+      error = json::getOptionalParam(params, "suspend", false, &suspend);
    if (!error)
       error = getJsonString(params, "user", true /* optional */, &requestUser);
 
@@ -92,11 +94,12 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
       return;
    }
 
-   std::string shutdownSessionsUrl = "/workspaces/shutdown_sessions?sessionIds=" + sessionIds;
+   std::string command = forceQuit ? "kill" : (suspend ? "suspend" : "shutdown");
+   std::string sessionUrl = "/workspaces/" + command + "_sessions?sessionIds=" + sessionIds;
 
-   LOG_DEBUG_MESSAGE("Sending api request to rworkspaces: " + shutdownSessionsUrl + " for: " + pConnection->request().debugInfo());
+   LOG_DEBUG_MESSAGE("Sending api request to rworkspaces: " + sessionUrl + " for: " + pConnection->request().debugInfo());
 
-   sendGetRequestToWorkspaces(pConnection, shutdownSessionsUrl, authUser, 
+   sendGetRequestToWorkspaces(pConnection, sessionUrl, authUser,
                               boost::bind(handleStopSessionSuccessResponse, pConnection, _1),
                               boost::bind(writeErrorResponse, pConnection, _1));
 }

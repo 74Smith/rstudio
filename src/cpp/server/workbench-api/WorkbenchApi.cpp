@@ -136,6 +136,12 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
    pClient->execute(responseHandler, errorHandler);
 }
 
+/*
+ * For API requests, validates the connection provided, returns the AuthUser, that's always
+ * the username, when provided no success, or could be the token name if no user is provided.
+ * When both are provided, the rules to determine whether this user is an admin or can impersonate 
+ * the other user apply.
+ */
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                      const std::string& username, Permission permission, bool impersonate,
                       bool allowAuthCookie, std::string* pAuthUser)
@@ -153,10 +159,15 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
                                  true /* enforce userListCookie for licensing like main filter */);
          if (!cookieUser.empty())
          {
-            ptrConnection->setUsername(cookieUser);
-            LOG_DEBUG_MESSAGE("Valid auth cookie for api request: " + request.debugInfo());
-            *pAuthUser = cookieUser;
-            return true;
+            if (username.empty() || username == cookieUser)
+            {
+               ptrConnection->setUsername(cookieUser);
+               LOG_DEBUG_MESSAGE("Valid auth cookie for api request: " + request.debugInfo());
+               *pAuthUser = cookieUser;
+               return true;
+            }
+            LOG_ERROR_MESSAGE("Ignoring cookie user: " + cookieUser + " that not match request user: " + username +
+                              " in: " + ptrConnection->request().debugInfo());
          }
       }
    }
