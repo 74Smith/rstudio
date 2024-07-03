@@ -142,6 +142,79 @@ static constexpr const char* reponseBodyCreateUser = R"(
 }
 )";
 
+static constexpr const char* responseBodyOidcUserCreated = R"(
+{
+   "schemas": [
+      "urn:ietf:params:scim:schemas:core:2.0:User",
+      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+   ],
+   "id": "2",
+   "meta": {
+      "resourceType": "User",
+      "created": "2024-06-25T13:11:15",
+      "lastModified": "2024-06-25T13:11:15",
+      "location": "/Users/2",
+      "version": "cea2c5deff652a90"
+   },
+   "userName": "test.user@test.com",
+   "active": true,
+   "emails": [
+      {
+         "type": "work",
+         "primary": true,
+         "value": "test.user@test.com"
+      }
+   ],
+   "displayName": "Test User",
+   "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+      "admin": false,
+      "posixUserId": 1001,
+      "posixUserName": "testuser",
+      "homeDirectory": "/home/testuser",
+      "locked": false,
+      "lastSignIn": ""
+   }
+})";
+
+static constexpr const char* responseBodyOidcUserExists = R"(
+{
+   "schemas": [
+      "urn:ietf:params:scim:schemas:core:2.0:User",
+      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+   ],
+   "totalResults": 1,
+   "Resources": [
+      {
+         "id": "2",
+         "meta": {
+            "resourceType": "User",
+            "created": "2024-06-25T13:11:15",
+            "lastModified": "2024-06-25T13:11:15",
+            "location": "/Users/2",
+            "version": "cea2c5deff652a90"
+         },
+         "userName": "test.user@test.com",
+         "active": true,
+         "emails": [
+            {
+               "type": "work",
+               "primary": true,
+               "value": "test.user@test.com"
+            }
+         ],
+         "displayName": "Test User",
+         "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+            "admin": false,
+            "posixUserId": 1001,
+            "posixUserName": "testuser",
+            "homeDirectory": "/home/testuser",
+            "locked": false,
+            "lastSignIn": ""
+         }
+      }
+   ]
+})";
+
 std::string encodeFilter(std::string filterString)
 {
    boost::replace_all(filterString, " ", "%20");
@@ -178,19 +251,17 @@ class MockSendRequestSequence
    {
       if (mockTransactions_.empty())
       {
-         return systemError(
-             boost::system::errc::not_supported,
-             "No mock transactions defined",
-             ERROR_LOCATION);
+         return systemError(boost::system::errc::not_supported,
+                            "No mock transactions defined",
+                            ERROR_LOCATION);
       }
       // get the expected request
       const auto& expectedRequest = mockTransactions_[num]->request_;
       if (!compare(expectedRequest, request))
       {
-         return systemError(
-             boost::system::errc::not_supported,
-             "Unexpected request",
-             ERROR_LOCATION);
+         return systemError(boost::system::errc::not_supported,
+                            "Unexpected request",
+                            ERROR_LOCATION);
       }
       // get the response
       response->assign(mockTransactions_[num++]->response_);
@@ -205,7 +276,8 @@ class MockSendRequestSequence
                       expected.headers().end(),
                       [&actual](const http::Header& header)
                       {
-                        if (header.name == "Content-Length") return true; 
+                         if (header.name == "Content-Length")
+                            return true;
                          return actual.containsHeader(header.name) &&
                                 actual.headerValue(header.name) == header.value;
                       });
@@ -217,10 +289,9 @@ class MockSendRequestSequence
       boost::replace_all(actualBody, "\n", "");
 
       return expected.method() == actual.method() &&
-             expected.uri() == actual.uri() &&
-             expectedBody == actualBody && headersMatch;
+             expected.uri() == actual.uri() && expectedBody == actualBody &&
+             headersMatch;
    }
-
 
    // function called expect for adding a MockTransaction that allows chaining
    MockSendRequestSequence& expect(MockTransaction* mockTransaction)
@@ -237,14 +308,20 @@ class MockSendRequestSequence
    int num{0};
 };
 
-void expectedGetUserIdRequest(http::Request& expectedGetRequest) {
+void expectedGetUserIdRequest(http::Request& expectedGetRequest)
+{
    expectedGetRequest.setMethod("GET");
-   expectedGetRequest.setUri(encodeFilter("/Users?filter=" + std::string(kUserExtSchema) + ":posixUserName eq \"testuser\""));
+   expectedGetRequest.setUri(
+       encodeFilter("/Users?filter=" + std::string(kUserExtSchema) +
+                    ":posixUserName eq \"testuser\""));
    expectedGetRequest.setHeader("Content-Type", "application/json");
    expectedGetRequest.setHeader("Accept", "application/json");
 }
 
-void expectedLockPatchRequest(http::Request& expectedPatchRequest, const std::string& userId, const bool active) {
+void expectedLockPatchRequest(http::Request& expectedPatchRequest,
+                              const std::string& userId,
+                              const bool active)
+{
    expectedPatchRequest.setMethod("PATCH");
    expectedPatchRequest.setUri("/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
@@ -257,14 +334,18 @@ void expectedLockPatchRequest(http::Request& expectedPatchRequest, const std::st
     {
       "op": "replace",
       "value": {
-         "active" : )" + activeString + R"(
+         "active" : )" + activeString +
+                                R"(
       }
     }
   ]
 })");
 }
 
-void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::string& userId, const boost::posix_time::ptime& signInTime) {
+void expectedLastSignInRequest(http::Request& expectedPatchRequest,
+                               const std::string& userId,
+                               const boost::posix_time::ptime& signInTime)
+{
    expectedPatchRequest.setMethod("PATCH");
    expectedPatchRequest.setUri("/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
@@ -277,8 +358,10 @@ void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::s
     {
       "op": "replace",
       "value": {
-         ")" + std::string(kUserExtSchema) + R"(": {
-            "lastSignIn": ")" + time + R"("
+         ")" + std::string(kUserExtSchema) +
+                                R"(": {
+            "lastSignIn": ")" + time +
+                                R"("
          }
       }
     }
@@ -286,27 +369,42 @@ void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::s
 })");
 }
 
-void expectedGetUserRequest(http::Request& expectedGetRequest, const std::string& username) {
+void expectedGetUserRequest(http::Request& expectedGetRequest,
+                            const std::string& username)
+{
    expectedGetRequest.setMethod("GET");
-   expectedGetRequest.setUri(encodeFilter("/Users?filter=userName eq \"" + username + "\""));
+   expectedGetRequest.setUri(
+       encodeFilter("/Users?filter=userName eq \"" + username + "\""));
    expectedGetRequest.setHeader("Content-Type", "application/json");
    expectedGetRequest.setHeader("Accept", "application/json");
 }
 
-void expectedPostUserRequest(http::Request& expectedPostRequest, const std::string& username) {
+void expectedPostUserRequest(http::Request& expectedPostRequest,
+                             const std::string& username)
+{
    expectedPostRequest.setMethod("POST");
    expectedPostRequest.setUri("/Users");
    expectedPostRequest.setHeader("Content-Type", "application/json");
    expectedPostRequest.setHeader("Accept", "application/json");
    expectedPostRequest.setBody(R"(
 {
-  "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", ")" + std::string(kUserExtSchema) + R"("],
+  "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", ")" +
+                               std::string(kUserExtSchema) + R"("],
   "userName": ")" + username + R"(",
   "active": true,
-   ")" + std::string(kUserExtSchema) + R"(": {
+   ")" + std::string(kUserExtSchema) +
+                               R"(": {
       "locked": false
    }
 })");
+}
+
+void expectedPatchUserRequest(http::Request& expectedPatchRequest)
+{
+   expectedPatchRequest.setMethod("PATCH");
+   expectedPatchRequest.setUri("/Users/2");
+   expectedPatchRequest.setHeader("Content-Type", "application/json");
+   expectedPatchRequest.setHeader("Accept", "application/json");
 }
 
 test_context("ScimClient Tests")
@@ -869,7 +967,7 @@ test_context("ScimClient Tests")
       http::Response getResponse;
       getResponse.setBody(responseBodyUserExists);
       getResponse.setStatusCode(http::status::Ok);
-      
+
       MockTransaction mockGetTransaction;
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
@@ -952,7 +1050,8 @@ test_context("ScimClient Tests")
       expect_true(!ensureUserResult);
    }
 
-   test_that("Ensure user returns an error if the SCIM response contains malformed json")
+   test_that("Ensure user returns an error if the SCIM response contains "
+             "malformed json")
    {
       http::Request expectedGetRequest;
       expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
@@ -982,9 +1081,8 @@ test_context("ScimClient Tests")
          "lastSignIn": ""
       }
    }]
-})"
-      );
-      
+})");
+
       getResponse.setStatusCode(http::status::Ok);
 
       MockTransaction mockGetTransaction;
@@ -1019,7 +1117,7 @@ test_context("ScimClient Tests")
       http::Request expectedPostRequest;
       expectedPostUserRequest(expectedPostRequest, "test.user@test.com");
       expectedPostRequest.setBody(
-            R"(
+          R"(
 {
    "schemas": [
       "urn:ietf:params:scim:schemas:core:2.0:User",
@@ -1038,44 +1136,9 @@ test_context("ScimClient Tests")
    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
       "locked": false
    }
-})"
-      );
+})");
       http::Response postResponse;
-      postResponse.setBody(
-            R"(
-{
-   "schemas": [
-      "urn:ietf:params:scim:schemas:core:2.0:User",
-      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
-   ],
-   "id": "2",
-   "meta": {
-      "resourceType": "User",
-      "created": "2024-06-25T13:11:15",
-      "lastModified": "2024-06-25T13:11:15",
-      "location": "/Users/2",
-      "version": "cea2c5deff652a90"
-   },
-   "userName": "test.user@test.com",
-   "active": true,
-   "emails": [
-      {
-         "type": "work",
-         "primary": true,
-         "value": "test.user@test.com"
-      }
-   ],
-   "displayName": "Test User",
-   "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-      "admin": false,
-      "posixUserId": 1001,
-      "posixUserName": "testuser",
-      "homeDirectory": "/home/testuser",
-      "locked": false,
-      "lastSignIn": ""
-   }
-})"         
-      );
+      postResponse.setBody(responseBodyOidcUserCreated);
       postResponse.setStatusCode(http::status::Created);
 
       MockTransaction mockGetTransaction;
@@ -1095,7 +1158,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); },
           std::move(openIdAdapter));
 
-      const auto provisionUserResult = scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult =
+          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
       expect_true(provisionUserResult);
       const auto user = provisionUserResult.value();
       expect_equal(user.id, "2");
@@ -1119,7 +1183,8 @@ test_context("ScimClient Tests")
       expect_equal(user.lastModified, "2024-06-25T13:11:15");
    }
 
-   test_that("Can provision user from OpenID claims with additional extension attributes")
+   test_that("Can provision user from OpenID claims with additional extension "
+             "attributes")
    {
       json::Object claims;
       claims["email"] = "test.user@test.com";
@@ -1127,7 +1192,7 @@ test_context("ScimClient Tests")
       claims["givenName"] = "Test";
       claims["familyName"] = "User";
       claims["displayName"] = "Test User";
-      claims["posixUserId"] = 1001;
+      claims["posixUserId"] = "1001";
       claims["posixUserName"] = "testuser";
       claims["homeDirectory"] = "/home/testuser";
 
@@ -1140,7 +1205,7 @@ test_context("ScimClient Tests")
       http::Request expectedPostRequest;
       expectedPostUserRequest(expectedPostRequest, "test.user@test.com");
       expectedPostRequest.setBody(
-            R"(
+          R"(
 {
    "schemas": [
       "urn:ietf:params:scim:schemas:core:2.0:User",
@@ -1157,49 +1222,14 @@ test_context("ScimClient Tests")
    "displayName": "Test User",
    "active": true,
    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-      "locked": false,
-      "posixUserId": 1001,
-      "posixUserName": "testuser",
-      "homeDirectory": "/home/testuser"
-   }
-})"
-      );
-      http::Response postResponse;
-      postResponse.setBody(
-            R"(
-{
-   "schemas": [
-      "urn:ietf:params:scim:schemas:core:2.0:User",
-      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
-   ],
-   "id": "2",
-   "meta": {
-      "resourceType": "User",
-      "created": "2024-06-25T13:11:15",
-      "lastModified": "2024-06-25T13:11:15",
-      "location": "/Users/2",
-      "version": "cea2c5deff652a90"
-   },
-   "userName": "test.user@example.com",
-   "active": true,
-   "emails": [
-      {
-         "type": "work",
-         "primary": true,
-         "value": "test.user@example.com"
-      }
-   ],
-   "displayName": "Test User",
-   "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-      "admin": false,
       "posixUserId": 1001,
       "posixUserName": "testuser",
       "homeDirectory": "/home/testuser",
-      "locked": false,
-      "lastSignIn": ""
+      "locked": false
    }
-})"         
-      );
+})");
+      http::Response postResponse;
+      postResponse.setBody(responseBodyOidcUserCreated);
       postResponse.setStatusCode(http::status::Created);
 
       MockTransaction mockGetTransaction;
@@ -1221,10 +1251,176 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); },
           std::move(openIdAdapter));
 
-      const auto provisionUserResult = scimClient.ensureUserFromOpenId("test.user@example.com", claims);
+      const auto provisionUserResult =
+          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
       expect_true(provisionUserResult);
    }
 
+   test_that("Can return existing user from OpenID claims")
+   {
+      json::Object claims;
+      claims["email"] = "test.user@test.com";
+      claims["userName"] = "test.user@test.com";
+      claims["givenName"] = "Test";
+      claims["familyName"] = "User";
+      claims["displayName"] = "Test User";
+
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(responseBodyOidcUserExists);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
+          .emailClaim = "email",
+          .nameClaim = "displayName",
+      }));
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); },
+          std::move(openIdAdapter));
+
+      const auto provisionUserResult =
+          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+
+      expect_true(provisionUserResult);
+
+      const auto user = provisionUserResult.value();
+      expect_equal(user.id, "2");
+      expect_equal(user.version, "cea2c5deff652a90");
+      expect_equal(user.userName, "test.user@test.com");
+      expect_equal(user.email, "test.user@test.com");
+      // not supported yet
+      expect_equal(user.givenName, "");
+      // not supported yet
+      expect_equal(user.familyName, "");
+      expect_equal(user.displayName, "Test User");
+      expect_equal(user.active, true);
+      expect_equal(user.admin, false);
+      expect_equal(user.userId, 1001);
+      expect_equal(user.posixName, "testuser");
+      expect_equal(user.homeDirectory, "/home/testuser");
+      expect_equal(user.locked, false);
+   }
+
+   test_that("Ensure user from OpenID claims returns an error if the GET "
+             "request fails")
+   {
+      json::Object claims;
+      claims["email"] = "test.user@test.com";
+      claims["userName"] = "test.user@test.com";
+      claims["givenName"] = "Test";
+      claims["familyName"] = "User";
+      claims["displayName"] = "Test User";
+
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
+          .emailClaim = "email",
+          .nameClaim = "displayName",
+      }));
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); },
+          std::move(openIdAdapter));
+
+      const auto provisionUserResult =
+          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      expect_true(!provisionUserResult);
+   }
+
+   test_that("Ensure user from OpenID claims sends PATCH request if user "
+             "exists but has changed")
+   {
+      json::Object claims;
+      claims["email"] = "newemail@test.com";
+      claims["userName"] = "test.user@test.com";
+      claims["displayName"] = "New Name";
+      claims["posixUserId"] = "2000";
+      claims["posixUserName"] = "newuser";
+      claims["homeDirectory"] = "/home/newuser";
+
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(responseBodyOidcUserExists);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      expectedPatchUserRequest(expectedPatchRequest);
+      expectedPatchRequest.setBody(R"(
+{
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "replace",
+         "value": 
+         {
+            "displayName": "New Name",
+            "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+               "posixUserId": 2000,
+               "posixUserName": "newuser",
+               "homeDirectory": "/home/newuser"
+            }
+         }
+      },
+      {
+         "op": "replace",
+         "path": "emails",
+         "value": [
+            {
+               "type": "work",
+               "primary": true,
+               "value": "newemail@test.com"
+            }
+         ]
+      }
+   ]
+})");
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
+          .emailClaim = "email",
+          .nameClaim = "displayName",
+          .posixIdClaim = "posixUserId",
+          .posixNameClaim = "posixUserName",
+          .homeDirectoryClaim = "homeDirectory"}));
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); },
+          std::move(openIdAdapter));
+
+      const auto provisionUserResult =
+          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      expect_true(provisionUserResult);
+   }
 }
 
 } // namespace user_service

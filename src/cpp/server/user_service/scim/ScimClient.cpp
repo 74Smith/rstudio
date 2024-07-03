@@ -183,16 +183,18 @@ Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
 
    if(existingUser)
    {
-      json::Object value;
+
+      json::Array emails;
       if (user.email != existingUser.email)
       {
-         value["emails"] = json::Array();
          json::Object email;
          email["type"] = "work";
          email["primary"] = true;
          email["value"] = user.email;
-         value["emails"].getArray().push_back(email);
+         emails.push_back(email);
       }
+
+      json::Object value;
       if (user.displayName != existingUser.displayName)
       {
          value["displayName"] = user.displayName;
@@ -216,17 +218,30 @@ Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
          value[kUserExtSchema] = extension;
       }
 
-      if (value.getSize() > 0)
+      if (value.getSize() > 0 || emails.getSize() > 0)
       {
          json::Object patch;
          patch["schemas"] = json::Array();
          patch["schemas"].getArray().push_back(
              "urn:ietf:params:scim:api:messages:2.0:PatchOp");
          patch["Operations"] = json::Array();
-         json::Object operation;
-         operation["op"] = "replace";
-         operation["value"] = value;
-         patch["Operations"].getArray().push_back(operation);
+
+         if (value.getSize() > 0)
+         {
+            json::Object operation;
+            operation["op"] = "replace";
+            operation["value"] = value;
+            patch["Operations"].getArray().push_back(operation);
+         }
+         if (emails.getSize() > 0)
+         {
+            json::Object operation;
+            operation["op"] = "replace";
+            operation["path"] = "emails";
+            operation["value"] = emails;
+            patch["Operations"].getArray().push_back(operation);
+         }
+
          const auto requestBody = patch.write();
          Error error = patchUser(existingUser.id, requestBody);
          if (error)

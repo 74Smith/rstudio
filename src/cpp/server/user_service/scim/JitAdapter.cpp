@@ -1,5 +1,9 @@
 #include "JitAdapter.hpp"
 
+#include <boost/lexical_cast.hpp>
+
+#include <core/Log.hpp>
+
 namespace rstudio {
 namespace server {
 namespace user_service {
@@ -34,9 +38,13 @@ void OpenIdAdapter::adaptUser(const std::string& userName,
    const auto userIdClaim = options_.posixIdClaim;
    if (!userIdClaim.empty())
    {
-      if (claims.hasMember(userIdClaim) && claims[userIdClaim].isInt())
+      if (claims.hasMember(userIdClaim) && claims[userIdClaim].isString())
       {
-         user.userId = claims[userIdClaim].getInt();
+         try {
+            user.userId = boost::lexical_cast<u_int32_t>(claims[userIdClaim].getString());
+         } catch (const boost::bad_lexical_cast&) {
+            LOG_WARNING_MESSAGE("Failed to convert user id claim to uint32_t: " + claims[userIdClaim].getString());
+         }
       }
    }
 

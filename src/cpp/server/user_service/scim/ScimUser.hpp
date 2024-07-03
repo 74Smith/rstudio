@@ -17,7 +17,7 @@ struct ScimUser
    std::string displayName{""};
    bool active{false};
    bool admin{false};
-   long int userId{0};
+   u_int32_t userId{0};
    std::string posixName{""};
    std::string password{""};
    std::string homeDirectory{""};
