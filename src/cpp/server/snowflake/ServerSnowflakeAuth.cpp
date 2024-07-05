@@ -57,8 +57,7 @@ Error loadSnowflakeConfig()
    if (!accountId.empty() && !clientId.empty())
    {
       LOG_INFO_MESSAGE("Loading ambient Snowflake credentials: " + accountId);
-      auto account = SnowflakeAccount(
-         accountId, clientId, clientSecret, "Environment");
+      auto account = SnowflakeAccount(accountId, clientId, clientSecret);
       auto error = config().addAccount(account);
       if (error)
       {
