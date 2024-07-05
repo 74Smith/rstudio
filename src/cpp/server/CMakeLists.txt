@@ -133,7 +133,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/scim/ScimClient.cpp
-   user_service/scim/JitAdapter.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
    auth/api/TokenService.cpp

@@ -1148,18 +1148,18 @@ test_context("ScimClient Tests")
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
 
-      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
-          .emailClaim = "email",
-          .nameClaim = "displayName",
-      }));
+      AttributeOptions openIdOptions = {
+          .emailAttribute = "email",
+          .nameAttribute = "displayName",
+      };
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
           { return requestSequence.sendRequest(request, response); },
-          std::move(openIdAdapter));
+          openIdOptions);
 
-      const auto provisionUserResult =
-          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", claims, AuthProtocol::OpenId);
       expect_true(provisionUserResult);
       const auto user = provisionUserResult.value();
       expect_equal(user.id, "2");
@@ -1239,20 +1239,20 @@ test_context("ScimClient Tests")
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
 
-      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(
-          new OpenIdAdapter({.emailClaim = "email",
-                             .nameClaim = "displayName",
-                             .posixIdClaim = "posixUserId",
-                             .posixNameClaim = "posixUserName",
-                             .homeDirectoryClaim = "homeDirectory"}));
+      AttributeOptions openIdOptions = {.emailAttribute = "email",
+                                        .nameAttribute = "displayName",
+                                        .posixIdAttribute = "posixUserId",
+                                        .posixNameAttribute = "posixUserName",
+                                        .homeDirectoryAttribute =
+                                            "homeDirectory"};
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
           { return requestSequence.sendRequest(request, response); },
-          std::move(openIdAdapter));
+          openIdOptions);
 
-      const auto provisionUserResult =
-          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", claims, AuthProtocol::OpenId);
       expect_true(provisionUserResult);
    }
 
@@ -1277,18 +1277,18 @@ test_context("ScimClient Tests")
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction);
 
-      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
-          .emailClaim = "email",
-          .nameClaim = "displayName",
-      }));
+      AttributeOptions openIdOptions = {
+          .emailAttribute = "email",
+          .nameAttribute = "displayName",
+      };
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
           { return requestSequence.sendRequest(request, response); },
-          std::move(openIdAdapter));
+          openIdOptions);
 
-      const auto provisionUserResult =
-          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", claims, AuthProtocol::OpenId);
 
       expect_true(provisionUserResult);
 
@@ -1331,18 +1331,19 @@ test_context("ScimClient Tests")
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction);
 
-      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
-          .emailClaim = "email",
-          .nameClaim = "displayName",
-      }));
+      AttributeOptions openIdOptions = {
+          .emailAttribute = "email",
+          .nameAttribute = "displayName",
+      };
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
           { return requestSequence.sendRequest(request, response); },
-          std::move(openIdAdapter));
+          openIdOptions);
 
-      const auto provisionUserResult =
-          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", claims, AuthProtocol::OpenId);
+
       expect_true(!provisionUserResult);
    }
 
@@ -1405,20 +1406,20 @@ test_context("ScimClient Tests")
       MockSendRequestSequence requestSequence;
       requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-      auto openIdAdapter = std::unique_ptr<OpenIdAdapter>(new OpenIdAdapter({
-          .emailClaim = "email",
-          .nameClaim = "displayName",
-          .posixIdClaim = "posixUserId",
-          .posixNameClaim = "posixUserName",
-          .homeDirectoryClaim = "homeDirectory"}));
+      AttributeOptions openIdOptions = {.emailAttribute = "email",
+                                        .nameAttribute = "displayName",
+                                        .posixIdAttribute = "posixUserId",
+                                        .posixNameAttribute = "posixUserName",
+                                        .homeDirectoryAttribute =
+                                            "homeDirectory"};
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
           { return requestSequence.sendRequest(request, response); },
-          std::move(openIdAdapter));
+          openIdOptions);
 
-      const auto provisionUserResult =
-          scimClient.ensureUserFromOpenId("test.user@test.com", claims);
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", claims, AuthProtocol::OpenId);
       expect_true(provisionUserResult);
    }
 }

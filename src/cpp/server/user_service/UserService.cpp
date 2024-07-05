@@ -52,7 +52,6 @@
 #include <server/auth/api/AuthTokenStore.hpp>
 
 #include <server/auth/api/TokenFile.hpp>
-#include "scim/JitAdapter.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -365,12 +364,13 @@ void revokeNSSTokens()
 
 const ScimClient& userServiceClient()
 {
-   std::unique_ptr<OpenIdAdapter> openIdAdapter(new OpenIdAdapter(
-       {.emailClaim = getServerStringOption(kAuthOpenIdEmailClaim),
-        .nameClaim = getServerStringOption(kAuthOpenIdNameClaim),
-        .posixIdClaim = getServerStringOption(kAuthOpenIdPosixIdClaim),
-        .posixNameClaim = getServerStringOption(kAuthOpenIdPosixNameClaim),
-        .homeDirectoryClaim = getServerStringOption(kAuthOpenIdHomeDirClaim)}));
+   AttributeOptions openIdOptions = {
+       .emailAttribute = getServerStringOption(kAuthOpenIdEmailClaim),
+       .nameAttribute = getServerStringOption(kAuthOpenIdNameClaim),
+       .posixIdAttribute = getServerStringOption(kAuthOpenIdPosixIdClaim),
+       .posixNameAttribute = getServerStringOption(kAuthOpenIdPosixNameClaim),
+       .homeDirectoryAttribute =
+           getServerStringOption(kAuthOpenIdHomeDirClaim)};
    static ScimClient client(
        [](const core::http::Request& request, core::http::Response* pResponse)
        {
@@ -379,7 +379,7 @@ const ScimClient& userServiceClient()
               request,
               pResponse);
        },
-       std::move(openIdAdapter));
+       openIdOptions);
    return client;
 }
 

@@ -29,7 +29,6 @@
 #include <shared_core/Error.hpp>
 
 #include "ScimUser.hpp"
-#include "JitAdapter.hpp"
 
 namespace rstudio {
 namespace server {
@@ -40,6 +39,21 @@ using SendRequestFunction = std::function<core::Error(const core::http::Request&
 static constexpr const char* kUserExtSchema =
     "urn:rstudio:params:scim:schemas:extension:"
     "workbench:1.0:User";
+
+struct AttributeOptions
+{
+   std::string emailAttribute;
+   std::string nameAttribute;
+   std::string posixIdAttribute;
+   std::string posixNameAttribute;
+   std::string homeDirectoryAttribute;
+};
+
+enum class AuthProtocol
+{
+   OpenId,
+   Saml
+};
 
 /**
  * @brief The ScimClient class represents a client for interacting with a SCIM
@@ -58,7 +72,7 @@ class ScimClient
     * @param sendRequest The function used to send requests to the SCIM server.
     */
    ScimClient(SendRequestFunction sendRequest,
-              std::unique_ptr<OpenIdAdapter> openIdAdapter = nullptr);
+              AttributeOptions openIdOptions = {});
 
    /**
     * @brief Default destructor for the ScimClient class.
@@ -110,8 +124,9 @@ class ScimClient
     */
    core::Result<ScimUser> ensureUser(const std::string& userName) const;
 
-   core::Result<ScimUser> ensureUserFromOpenId(const std::string& userName,
-                                    core::json::Object& claims) const;
+   core::Result<ScimUser> ensureUser(const std::string& userName,
+                                     core::json::Object& attributes,
+                                     AuthProtocol authProtocol) const;
 
  private:
    /**
@@ -174,9 +189,23 @@ class ScimClient
     */
    core::Error patchUser(const std::string& userId,
                          const std::string& patch) const;
+   /**
+    * @brief Adapts the user with the specified username using the attributes
+    * received from an Auth Provider.
+    *
+    * @param userName The username of the user to adapt.
+    * @param claims The attributes received from the Auth provider.
+    * @param options The AuthOptions object that maps the attributes of the Auth
+    * provider to Scim User attributes.
+    * @param user The ScimUser object representing the user to adapt.
+    */
+   void adaptUserFromAttributes(const std::string& userName,
+                  core::json::Object& claims,
+                  const AttributeOptions& options,
+                  ScimUser& user) const;
 
    SendRequestFunction sendRequest_;
-   std::unique_ptr<OpenIdAdapter> openIdAdapter_;
+   AttributeOptions openIdOptions_;
 };
 
 } // namespace user_service

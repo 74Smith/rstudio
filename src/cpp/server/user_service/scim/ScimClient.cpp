@@ -36,8 +36,8 @@ Error malformedScimError(ErrorLocation loc, const std::string& message)
 } // anonymous namespace
 
 ScimClient::ScimClient(SendRequestFunction sendRequest,
-                       std::unique_ptr<OpenIdAdapter> openIdAdapter)
-    : sendRequest_(sendRequest), openIdAdapter_(std::move(openIdAdapter))
+                       AttributeOptions openIdOptions)
+    : sendRequest_(sendRequest), openIdOptions_(openIdOptions)
 {
 }
 
@@ -149,8 +149,9 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName) const
    return provisionUser(user);
 }
 
-Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
-                                                   json::Object& claims) const
+Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
+                                        json::Object& attributes,
+                                        AuthProtocol authProtocol) const
 {
    ScimUser user;
    ScimUser existingUser;
@@ -173,13 +174,17 @@ Result<ScimUser> ScimClient::ensureUserFromOpenId(const std::string& userName,
       user.userName = userName;
    }
 
-   if (!openIdAdapter_) {
-      return Unexpected(
-          systemError(json::errc::ExecutionError,
-                      "OpenIdAdapter is not set",
-                      ERROR_LOCATION));
+   switch (authProtocol)
+   {
+   case AuthProtocol::OpenId:
+      adaptUserFromAttributes(userName, attributes, openIdOptions_, user);
+      break;
+   case AuthProtocol::Saml:
+   default:
+      return Unexpected(systemError(json::errc::InvalidRequest,
+                                    "Unsupported authentication protocol",
+                                    ERROR_LOCATION));
    }
-   openIdAdapter_->adaptUser(userName, claims, user);
 
    if(existingUser)
    {
@@ -719,6 +724,71 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
              "Unable to patch user, SCIM request failed: Status " +
                  std::to_string(response.statusCode()) + ": " + response.body(),
              ERROR_LOCATION);
+   }
+}
+
+void ScimClient::adaptUserFromAttributes(const std::string& userName,
+                                      json::Object& attributes,
+                                      const AttributeOptions& attributeOptions,
+                                      ScimUser& user) const
+{
+   const auto emailAttribute = attributeOptions.emailAttribute;
+   if (!emailAttribute.empty())
+   {
+      if (attributes.hasMember(emailAttribute) &&
+          attributes[emailAttribute].isString())
+      {
+         user.email = attributes[emailAttribute].getString();
+      }
+   }
+
+   const auto nameAttribute = attributeOptions.nameAttribute;
+   if (!nameAttribute.empty())
+   {
+      if (attributes.hasMember(nameAttribute) &&
+          attributes[nameAttribute].isString())
+      {
+         user.displayName = attributes[nameAttribute].getString();
+      }
+   }
+
+   const auto userIdAttribute = attributeOptions.posixIdAttribute;
+   if (!userIdAttribute.empty())
+   {
+      if (attributes.hasMember(userIdAttribute) &&
+          attributes[userIdAttribute].isString())
+      {
+         try
+         {
+            user.userId = boost::lexical_cast<u_int32_t>(
+                attributes[userIdAttribute].getString());
+         }
+         catch (const boost::bad_lexical_cast&)
+         {
+            LOG_WARNING_MESSAGE(
+                "Failed to convert user id attribute to uint32_t: " +
+                attributes[userIdAttribute].getString());
+         }
+      }
+   }
+
+   const auto posixName = attributeOptions.posixNameAttribute;
+   if (!posixName.empty())
+   {
+      if (attributes.hasMember(posixName) && attributes[posixName].isString())
+      {
+         user.posixName = attributes[posixName].getString();
+      }
+   }
+
+   const auto homeDirAttribute = attributeOptions.homeDirectoryAttribute;
+   if (!homeDirAttribute.empty())
+   {
+      if (attributes.hasMember(homeDirAttribute) &&
+          attributes[homeDirAttribute].isString())
+      {
+         user.homeDirectory = attributes[homeDirAttribute].getString();
+      }
    }
 }
 

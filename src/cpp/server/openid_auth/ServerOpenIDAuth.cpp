@@ -178,9 +178,8 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
    {
-      const auto result =
-          user_service::userServiceClient().ensureUserFromOpenId(username,
-                                                                 claims);
+      const auto result = user_service::userServiceClient().ensureUser(
+          username, claims, user_service::AuthProtocol::OpenId);
       if (!result)
       {
          LOG_ERROR(result.error());
