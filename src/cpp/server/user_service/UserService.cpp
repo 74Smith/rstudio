@@ -364,6 +364,13 @@ void revokeNSSTokens()
 
 const ScimClient& userServiceClient()
 {
+   AttributeOptions openIdOptions = {
+       .emailAttribute = getServerStringOption(kAuthOpenIdEmailClaim),
+       .nameAttribute = getServerStringOption(kAuthOpenIdNameClaim),
+       .posixIdAttribute = getServerStringOption(kAuthOpenIdPosixIdClaim),
+       .posixNameAttribute = getServerStringOption(kAuthOpenIdPosixNameClaim),
+       .homeDirectoryAttribute =
+           getServerStringOption(kAuthOpenIdHomeDirClaim)};
    static ScimClient client(
        [](const core::http::Request& request, core::http::Response* pResponse)
        {
@@ -371,7 +378,8 @@ const ScimClient& userServiceClient()
               serverTmpDir().completeChildPath(kUserServiceSocket),
               request,
               pResponse);
-       });
+       },
+       openIdOptions);
    return client;
 }
 

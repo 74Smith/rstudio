@@ -15,6 +15,7 @@ When using JIT provisioning, SCIM provisioning does not need to be configured wi
 JIT provisioning is supported only for the following authentication mechanisms:
 
 - [Proxied Authentication](../authenticating_users/proxied_authentication.qmd)
+- [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd)
 
 ## Prerequisites
 
@@ -36,3 +37,24 @@ Users provisioned with JIT follow the same process as users provisioned with SCI
 ## Proxied Authentication
 
 When using Proxied Authentication with JIT, Workbench will create a new user account for the authenticated user based on the user's username header. See the [Proxied Authentication](../authenticating_users/proxied_authentication.qmd#forwarding-the-username) section of this guide for more information on how to forward the user's username to Workbench.
+
+## OpenID Connect Authentication {#openid}
+
+When using OpenID Connect Authentication with JIT, Workbench creates and updates user accounts based on the incoming claims from the OpenID Provider. New and existing users are matched on the basis of the `auth-openid-username-claim` setting. See the [OpenID Claims](../authenticating_users/openid_connect_authentication.qmd#openid-claims) section of this guide for more information on configuring the username claim for OpenID Connect authentication.
+
+If a user with the specified claim already exists in Workbench, the existing user account will be used and updated if any user information has changed. If no user with the specified claim exists, a new user account will be created.
+
+Workbench supports the following settings in `/etc/rstudio/rserver.conf` to control how OpenID Connect claims are translated to user attributes:
+
+| Configuration Option | Default Value | Description |
+|----------------------|---------------|-------------|
+| `auth-openid-username-claim` | `preferred_username` | The claim that contains the username. |
+| `auth-openid-email-claim` | `email` | The claim that contains the user's email address. |
+| `auth-openid-name-claim` | `name` | The claim that contains the user's full name. |
+| `auth-openid-posix-id-claim` | None | The claim that contains the user's POSIX ID. |
+| `auth-openid-posix-name-claim` | None | The claim that contains the user's POSIX username. |
+| `auth-openid-homedir-claim` | None | The claim that contains the user's home directory path. |
+
+::: {.callout-important}
+The user's POSIX ID, POSIX username, and home directory are set by Workbench automatically when a user is provisioned. If these configuration options are specified, they override the default values set by Workbench.
+:::

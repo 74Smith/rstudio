@@ -132,7 +132,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    snowflake/SnowflakeConfig.cpp
    auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
-   user_service/ScimClient.cpp
+   user_service/scim/ScimClient.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
    auth/api/TokenService.cpp
@@ -471,7 +471,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      snowflake/SnowflakeConfigTests.cpp
      auth/api/AuthTokenStoreTests.cpp
      user_service/NssConfigTests.cpp
-     user_service/ScimClientTests.cpp
+     user_service/scim/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp

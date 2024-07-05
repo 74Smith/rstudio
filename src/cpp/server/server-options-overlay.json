@@ -647,6 +647,36 @@
             "description": "Specifies the name of the OpenID claim used to define the username."
          },
          {
+           "name": {"constant": "kAuthOpenIdEmailClaim", "value": "auth-openid-email-claim"},
+           "type": "string",
+           "defaultValue": "email",
+           "description": "Specifies the name of the OpenID claim used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdNameClaim", "value": "auth-openid-name-claim"},
+           "type": "string",
+           "defaultValue": "name",
+           "description": "Specifies the name of the OpenID claim used to define the user's display name. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdPosixIdClaim", "value": "auth-openid-posix-id-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's POSIX ID. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdPosixNameClaim", "value": "auth-openid-posix-name-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+           "name": {"constant": "kAuthOpenIdHomeDirClaim", "value": "auth-openid-homedir-claim"},
+           "type": "string",
+           "defaultValue": "",
+           "description": "Specifies the name of the OpenID claim used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
             "name": {"constant": "kAuthSaml", "value": "auth-saml"},
             "type": "bool",
             "defaultValue": false,

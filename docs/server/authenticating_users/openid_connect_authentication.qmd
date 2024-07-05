@@ -23,7 +23,11 @@ auth-openid=1
 :::
 
 ::: {.callout-important}
-OpenID authentication still requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+OpenID authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
+
+- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
+- Local system accounts can be created manually. We do not recommend this in production deployments.
 :::
 
 ### Configuring your OpenID provider
@@ -91,20 +95,21 @@ Workbench also needs to be configured to be able to authenticate the authorizati
 auth-openid-issuer=https://op.example.com
 ```
 
-#### OpenID claims
+#### OpenID claims {#openid-claims}
 
 :::{.callout-important}
 Your OP must return at least one claim matching the user's valid Linux account username. See [PAM basics](pam_authentication.html) for details on username handling.
 :::
 
  By default, Workbench looks for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
- 
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-openid-username-claim=other
 ```
 
 The OP returns OpenID claim data, so configuring custom claims and scopes to suit your use cases must be completed externally to Workbench. Not all OPs provide this functionality. 
+
+When Just-in-Time provisioning is enabled, Workbench can also provision users purely on the basis of their OpenID claims. See the [OpenID Connect Authentication](../user_provisioning/just_in_time_provisioning.qmd#openid) section of the Just-in-Time provisioning guide for more information.
 
 Note that, because the username claim must match a Linux account username, the username claim is subject to the same restrictions as those applied by the operating system to account usernames. See the CAVEATS section on the [useradd man-page](https://www.unix.com/man-page/linux/8/useradd/) for more information about username restrictions. To summarize: portable usernames are limited to **32 characters in length**, and must only contain **alphanumeric** characters, **underscores**, and **dashes**. Optionally, they can end with a '$' dollar sign character. 
 
