@@ -188,8 +188,9 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    }
 
    std::string authUser;
-   // Because this api starts a new session for a user, it requires super-admin privs 
-   // whereas stopping a session only requires admin
+   // When the request user does not match the token.user, this request requires super-admin privs
+   // (i.e. impersonate = true)
+   // Note however that stopping a session only requires admin (write, impersonate = false)
    if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
                              true /* impersonate */, false /* allow cookie */, &authUser))
    {
