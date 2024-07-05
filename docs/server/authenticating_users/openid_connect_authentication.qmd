@@ -109,7 +109,7 @@ auth-openid-username-claim=other
 
 The OP returns OpenID claim data, so configuring custom claims and scopes to suit your use cases must be completed externally to Workbench. Not all OPs provide this functionality. 
 
-When Just-in-Time (JIT) provisioning is enabled, Workbench supports additional claims for specifying user attributes. See the [OpenID Connect JIT provisioning](../user_provisioning/just_in_time_provisioning.qmd#openid) section of this guide for more information.
+When Just-in-Time provisioning is enabled, Workbench can also provision users purely on the basis of their OpenID claims. See the [OpenID Connect Authentication](../user_provisioning/just_in_time_provisioning.qmd#openid) section of the Just-in-Time provisioning guide for more information.
 
 Note that, because the username claim must match a Linux account username, the username claim is subject to the same restrictions as those applied by the operating system to account usernames. See the CAVEATS section on the [useradd man-page](https://www.unix.com/man-page/linux/8/useradd/) for more information about username restrictions. To summarize: portable usernames are limited to **32 characters in length**, and must only contain **alphanumeric** characters, **underscores**, and **dashes**. Optionally, they can end with a '$' dollar sign character. 
 

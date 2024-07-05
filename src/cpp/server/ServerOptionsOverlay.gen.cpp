@@ -338,7 +338,7 @@ void Options::addOverlayOptions(
       "Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.")
       (kAuthOpenIdUsernameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
-      "Specifies the name of the OpenID claim used to define the user's username.")
+      "Specifies the name of the OpenID claim used to define the username.")
       (kAuthOpenIdEmailClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdEmailClaim])->default_value("email"),
       "Specifies the name of the OpenID claim used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")

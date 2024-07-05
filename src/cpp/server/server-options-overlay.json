@@ -644,7 +644,7 @@
             "name": {"constant": "kAuthOpenIdUsernameClaim", "value": "auth-openid-username-claim"},
             "type": "string",
             "defaultValue": "preferred_username",
-            "description": "Specifies the name of the OpenID claim used to define the user's username."
+            "description": "Specifies the name of the OpenID claim used to define the username."
          },
          {
            "name": {"constant": "kAuthOpenIdEmailClaim", "value": "auth-openid-email-claim"},
