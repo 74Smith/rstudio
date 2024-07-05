@@ -184,6 +184,7 @@
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
 #define kUserProvisioningRegisterOnFirstLogin        "user-provisioning-register-on-first-login"
+#define kAllowRefreshSnowflakeRoles                  "allow-refresh-snowflake-roles"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"

@@ -1,4 +1,4 @@
-import { ISnowflakeAccountsResult, ISnowflakeRolesResult } from 'client/Interface';
+import { ISnowflakeAccountsResult, ISnowflakeRolesResult, ISnowflakeRefreshRolesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
 import { SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
@@ -16,6 +16,7 @@ interface DefaultCredential {
 
 export class Snowflake extends Credential<SnowflakeRole> {
   accounts: Map<string, SnowflakeAccount>;
+  refreshAllowed = false;
   constructor(
     accounts = new Map<string, SnowflakeAccount>()
   ) { 
@@ -122,6 +123,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
       // No Snowflake accounts configured.
       return [];
     }
+
+    this.refreshAllowed = rolesResult.refresh_allowed || false;
 
     const roles: SnowflakeRole[] = [];
     for (const entry of rolesResult.roles) {
@@ -325,6 +328,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
       return;
     }
 
+    if(!this.refreshAllowed) { return; }
+
     // Query Worbench to refresh the Snowflake roles
     const response = await fetch(`${this.urlPrefix}refresh_snowflake_roles`, {
       method: 'POST',
@@ -337,7 +342,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       })
     });
 
-    let rolesResult: ISnowflakeRolesResult;
+    let rolesResult: ISnowflakeRefreshRolesResult;
     try {
       rolesResult = await response.json();
     } catch (err) {
@@ -351,7 +356,6 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
 
     if (!rolesResult.result || !rolesResult.roles) {
-      // No Snowflake roles configured.
       return;
     }
 

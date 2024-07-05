@@ -30,7 +30,8 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pMonitor,
       boost::program_options::options_description* pMetrics,
       boost::program_options::options_description* pDatabricks,
-      boost::program_options::options_description* pUserProvisioning)
+      boost::program_options::options_description* pUserProvisioning,
+      boost::program_options::options_description* pSnowflake)
 {
    using namespace boost::program_options;
 
@@ -569,6 +570,11 @@ void Options::addOverlayOptions(
       (kUserProvisioningRegisterOnFirstLogin,
       value<std::string>(&overlayOptions_[kUserProvisioningRegisterOnFirstLogin])->default_value("0"),
       "When enabled, users are automatically provisioned the first time they log in. Otherwise, users must be provisioned through the SCIM API before they can log in. Requires `user-provisioning-enabled=1`. Not supported by all authentication methods.");
+
+   pSnowflake->add_options()
+      (kAllowRefreshSnowflakeRoles,
+      value<std::string>(&overlayOptions_[kAllowRefreshSnowflakeRoles])->default_value("1"),
+      "When enabled, allows Workbench to automatically refresh the list of Snowflake roles for a user when they log in.");
 }
 
 } // namespace server

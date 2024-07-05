@@ -179,18 +179,20 @@ export function SnowflakeControl({
     >
       <label htmlFor={ id }>Snowflake Role</label> 
       <SnowflakeLogo/>
-      <div className="flex snowflake-roles-wrapper">
-        <div>
-          <button 
-            className='btn btn-secondary refresh-roles'
-            onClick={ onRefreshRoles }
-            title="Refresh roles"
-          >
-            <i className="bi bi-arrow-clockwise"/>
-          </button>
+      <Show when={ snowflake.refreshAllowed } fallback={ select }>
+        <div className="flex snowflake-roles-wrapper">
+          <div>
+            <button 
+              className='btn btn-secondary refresh-roles'
+              onClick={ onRefreshRoles }
+              title="Refresh roles"
+            >
+              <i className="bi bi-arrow-clockwise"/>
+            </button>
+          </div>
+          { select }
         </div>
-        { select }
-      </div>
+      </Show>
       <div className="credential-actions">
         <button
           data-action="add-role"

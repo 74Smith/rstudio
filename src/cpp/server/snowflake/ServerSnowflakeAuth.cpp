@@ -23,6 +23,7 @@
 #include <core/Result.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "../openid_auth/OAuthUtils.hpp"
@@ -379,6 +380,7 @@ void handleListRoles(const std::string& username,
    }
    response.setResult(true);
    response.setField("roles", out);
+   response.setField("refresh_allowed", getServerBoolOption(kAllowRefreshSnowflakeRoles));
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -406,6 +408,15 @@ void handleRefreshRoles(const std::string& username,
    json::JsonRpcResponse response;
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
    {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   if (!getServerBoolOption(kAllowRefreshSnowflakeRoles))
+   {
+      // If the feature is disabled, return a message to the client
+      response.setField("message", "Refreshing Snowflake roles has been disabled");
       response.setResult(false);
       json::setJsonRpcResponse(response, pResponse);
       return;

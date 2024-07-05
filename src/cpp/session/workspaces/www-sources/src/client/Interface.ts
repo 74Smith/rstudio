@@ -255,6 +255,14 @@ export interface ISnowflakeRolesResult {
   error?: IError;
   result: boolean;
   roles?: ISnowflakeRole[];
+  refresh_allowed?: boolean;
+}
+
+export interface ISnowflakeRefreshRolesResult {
+  error?: IError;
+  message?: string;
+  result: boolean;
+  roles?: ISnowflakeRole[];
 }
 
 export interface IModel {

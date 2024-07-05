@@ -1510,3 +1510,14 @@ Type: bool
 Default: `0  `
   
 
+### *snowflake* Settings
+
+#### **allow-refresh-snowflake-roles** 
+{{< tier Workbench >}}
+  
+When enabled, allows Workbench to automatically refresh the list of Snowflake roles for a user when they log in.  
+  
+Type: bool  
+Default: `1  `
+  
+

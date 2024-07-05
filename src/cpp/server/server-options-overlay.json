@@ -1109,6 +1109,17 @@
             "defaultValue": false,
             "description": "When enabled, users are automatically provisioned the first time they log in. Otherwise, users must be provisioned through the SCIM API before they can log in. Requires `user-provisioning-enabled=1`. Not supported by all authentication methods."
          }
+      ],
+      "snowflake": [
+        {
+          "name": {
+            "constant": "kAllowRefreshSnowflakeRoles",
+            "value": "allow-refresh-snowflake-roles"
+          },
+          "type": "bool",
+          "defaultValue": true,
+          "description": "When enabled, allows Workbench to automatically refresh the list of Snowflake roles for a user when they log in."
+        }
       ]
    }
 }
