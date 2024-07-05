@@ -5,8 +5,22 @@ running workbench.
 
 Steps to run:
 
-* Edit test-tokens.sh to make sure it points to valid users on the system
-* Run add-api-tokens.sh script with privs on the system to create the test tokens 
-* Run test-version.sh to test the version api
-* Run api-test.sh to test the other apis
+1. If not running a fuzzbucket environment, create a file in this directory
+called: `test-tokens-local.sh` that overrides
+the two variables defined in test-tokens.sh: `SESSION_USER1` (default 'jeff'), the test sample user,
+and `SESSION_USER2` (default at) used for creating admin tokens. 
+```
+SESSION_USER1=jvroom
+SESSION_USER2=jjv
+```
+Note that all sessions for `SESSION_USER1` will be stopped at the start of the test and if you
+are logged into the server as that user on the homepage, it may affect the test
+operation (it should still work, except maybe if load balancing is in use).
+2. Run add-api-tokens.sh script with privs on the system to create the test tokens 
+3. Run test-version.sh to test the version api
+4. Run api-test.sh to test the other apis
+
+Debugging problems:
+
+edit api-test.sh and set `CURL_VERBOSE=-v` or `JSON_VERBOSE=true` or `TEST_VERBOSE=true` to different types of output.
 
