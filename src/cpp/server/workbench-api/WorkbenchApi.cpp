@@ -26,6 +26,7 @@
 #include <server/ServerScheduler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
+#include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "../workspaces/Workspaces.hpp"
 #include <session/SessionWorkspaces.hpp>
@@ -42,8 +43,11 @@ Error initialize()
 {  
    if (!server::options().serverOffline())
    {  
-      uri_handlers::add("/api/version", boost::bind(handleVersionRequest, _1));
-      uri_handlers::add("/api/get_session", boost::bind(handleGetSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodVersion, boost::bind(handleVersionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
    }
    return Success();
 }
@@ -72,14 +76,82 @@ void sendRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrC
                   server::session_proxy::sessionRetryProfile(ptrConnection, context));
 }
 
+// Like the above but for requests like /workspaces/new_session_url that are not expecting JsonRpc
+void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                                     const std::string& uri,
+                                     const std::string& username,
+                                     const json::Object& forwardParams,
+                                     core::http::ResponseHandler responseHandler,
+                                     core::http::ErrorHandler errorHandler)
+{
+   core::r_util::SessionContext context(username, session::workspaces::workspacesSessionScope());
+   std::string streamFile = r_util::sessionContextFile(context);
+   FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
+
+   // send http request asynchronously to the session
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+   core::http::Request& sessionRequest = pClient->request();
+   sessionRequest.setMethod("POST");
+   sessionRequest.setUri(uri);
+   sessionRequest.setHeader("Accept", "application/json");
+
+   pClient->setConnectionRetryProfile(server::session_proxy::sessionRetryProfile(ptrConnection, context));
+
+   // there's no handler for individual chunks so close the connection once we're done
+   sessionRequest.setHeader("Connection", "close");
+
+   //if (!rpcSecret.empty())
+   //   sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
+
+   sessionRequest.setContentType("application/json");
+   sessionRequest.setBody(forwardParams.write());
+
+   pClient->execute(responseHandler, errorHandler);
+}
+
+// e.g. GET /workspaces/shutdown_sessions?sessionIds=a9083314
+void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                                const std::string& uri,
+                                const std::string& username,
+                                core::http::ResponseHandler responseHandler,
+                                core::http::ErrorHandler errorHandler)
+{
+   core::r_util::SessionContext context(username, session::workspaces::workspacesSessionScope());
+   std::string streamFile = r_util::sessionContextFile(context);
+   FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
+
+   // send http request asynchronously to the session
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+   core::http::Request& sessionRequest = pClient->request();
+   sessionRequest.setMethod("GET");
+   sessionRequest.setUri(uri);
+
+   pClient->setConnectionRetryProfile(server::session_proxy::sessionRetryProfile(ptrConnection, context));
+
+   // there's no handler for individual chunks so close the connection once we're done
+   sessionRequest.setHeader("Connection", "close");
+
+   pClient->execute(responseHandler, errorHandler);
+}
+
+/*
+ * For API requests, validates the connection provided, returns the AuthUser, that's always
+ * the username, when provided no success, or could be the token name if no user is provided.
+ * When both are provided, the rules to determine whether this user is an admin or can impersonate 
+ * the other user apply.
+ */
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                     const std::string& username, Permission permission, bool allowAuthCookie, std::string* pAuthUser)
+                     const std::string& username, Permission permission, bool impersonate,
+                      bool allowAuthCookie, std::string* pAuthUser)
 {
    const core::http::Request& request = ptrConnection->request();
    std::string tokenUser;
+   std::string requestUser;
 
    // when these get used in the UI check cookie first for performance
-   if (!tokenStore().validateApiRequest(request, username, permission, &tokenUser))
+   if (!tokenStore().validateApiRequest(request, username, permission, impersonate, &tokenUser, &requestUser))
    {
       if (allowAuthCookie)
       {
@@ -87,22 +159,50 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
                                  true /* enforce userListCookie for licensing like main filter */);
          if (!cookieUser.empty())
          {
-            ptrConnection->setUsername(cookieUser);
-            LOG_DEBUG_MESSAGE("Valid auth cookie for api request: " + request.debugInfo());
-            *pAuthUser = cookieUser;
-            return true;
+            if (username.empty() || username == cookieUser)
+            {
+               ptrConnection->setUsername(cookieUser);
+               LOG_DEBUG_MESSAGE("Valid auth cookie for api request: " + request.debugInfo());
+               *pAuthUser = cookieUser;
+               return true;
+            }
+            LOG_ERROR_MESSAGE("Ignoring cookie user: " + cookieUser + " that not match request user: " + username +
+                              " in: " + ptrConnection->request().debugInfo());
          }
       }
    }
    else
    {
-      *pAuthUser = tokenUser; // may be empty if not a user token
-      ptrConnection->setUsername(tokenUser); // improves debugInfo
-      LOG_DEBUG_MESSAGE("Valid api token for api request: " + request.debugInfo());
+      *pAuthUser = requestUser; // may be empty if not a user token
+      ptrConnection->setUsername(requestUser); // improves debugInfo
       return true;
    }
-   LOG_DEBUG_MESSAGE("Returning invalid request");
    return false;
+}
+
+core::Error getJsonString(const json::Object& params, const std::string& key,
+                          bool optional, std::string* pRes)
+{
+   auto it = params.find(key);
+   if (it != params.end())
+   {
+      json::Value paramVal = (*it).getValue();
+      if (paramVal.isString())
+         *pRes = paramVal.getString();
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Expected string for: " + key, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, const Error& error)
+{
+   Error respError = error;
+   respError.addProperty("request-id", ptrConnection->request().debugInfo());
+   LOG_ERROR(respError);
+   json::setJsonRpcError(respError, &(ptrConnection->response()));
+   ptrConnection->writeResponse();
 }
 
 } // namespace api

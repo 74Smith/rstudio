@@ -658,6 +658,23 @@ Error handleOnLaunchError(const http::Response& response)
    }
 }
 
+void launchSessionResponseHandler(const std::string& username,
+                                  boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                  bool launched,
+                                  const Error& error)
+{
+   if (error)
+   {
+      json::setJsonRpcError(error, &(pConnection->response()));
+      pConnection->writeResponse();
+   }
+   else
+   {
+      json::setJsonRpcResult(launched, &pConnection->response());
+      pConnection->writeResponse();
+   }
+}
+
 void launchSession(const std::string& username,
                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -690,165 +707,9 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
-   // Get cluster type for load balancing optimization
-   // Revert to attempting to load balance if anything goes wrong
-   bool shouldBalance = true;
-   LaunchParameters launchParams;
-   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
-   if (paramIter != jsonRequest.kwparams.end() &&
-       (*paramIter).getValue().isObject())
-   {
-      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
-      if (!error)
-      {
-         std::string clusterType;
-         error = getTypeForClusterName(launchParams.cluster(), clusterType);
-         if (error)
-         {
-            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
-                              ". " + error.asString());
-         }
-         else if (clusterType != "Local")
-         {
-            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
-                                              &error))
-            {
-               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
-               // but just in case we did, we'll log an error and return an error
-               error.addProperty("licenseError", json::errc::InvalidLicense);
-               LOG_ERROR(error);
-               json::setJsonRpcError(error, &response);
-               pConnection->writeResponse();
-               return;
-            }
-            shouldBalance = false;
-            LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
-         }
-      }
-   }
-
-   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
-   // only attempt to load balance the new session if we're about to use the Local plugin.
-   if (load_balancer::isLoadBalanced() && shouldBalance)
-   {
-      // load balance this session launch via configured balance strategy
-      if (load_balancer::balanceRequest(pConnection, context))
-      {
-         // if we got here, that means we're forwarding this to some other load balancer node
-         // to take care of - otherwise, we need to handle the request ourself
-         return;
-      }
-   }
-
-   auto onLaunch = [=](const http::Response& response)
-   {
-      if (response.statusCode() == http::status::Ok)
-      {
-         LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
-
-         // let the client know the launch is underway
-         json::setJsonRpcResult(true, &pConnection->response());
-         pConnection->writeResponse();
-      }
-      else
-      {
-         // failed to submit job. Generate nice error for client and detailed log for admin
-         Error error = handleOnLaunchError(response);
-         error.addProperty("details", "Invalid launcher response: " + response.body());
-         error.addProperty("http status code", response.statusCode());
-         if (!handleLicenseError(pConnection, error)) {
-            json::setJsonRpcError(error, &pConnection->response(), true);
-         }
-         LOG_ERROR(error);
-         pConnection->writeResponse();
-      }
-   };
-
-   auto onError = [=](const Error& error)
-   {
-      LOG_ERROR(error);
-
-      // propagate error to client
-      if (!handleLicenseError(pConnection, error)) {
-         json::setJsonRpcError(error, &pConnection->response(), true);
-      }
-      pConnection->writeResponse();
-   };
-
-   LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
-
-   // launch the session!
-   bool launched;
-   Error launchError = sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), launched, onLaunch, onError);
-
-   if (launchError)
-   {
-      launchError.addProperty("description", "Error launching job");
-      LOG_ERROR(launchError);
-
-      json::setJsonRpcError(error, &pConnection->response(), true);
-      pConnection->writeResponse();
-   }
-   else if (!launched) // Found a recent launch of this session
-   {
-      if (job_launcher::launcherSessionsEnabled(false) && load_balancer::isLoadBalanced())
-      {
-         LOG_DEBUG_MESSAGE("- Checking for session jobs user: " + context.username + " id: " + context.scope.id());
-
-         // See if there is a job for the session because pendingLaunches may not have been removed if the rpc requests
-         // for the session were handled by a different rserver than the one that launched it
-         Error jobError = launcherClient()->getSessionJob(context.scope.id(), requestUsername, true, false,
-          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-          {
-            LOG_DEBUG_MESSAGE("-- found running session job - not relaunching session for: " + context.username + " id: " + context.scope.id());
-
-            // Returning false here to indicate that we did not launch the session because we found one already running
-            json::setJsonRpcResult(false, &pConnection->response());
-            pConnection->writeResponse();
-
-          },
-          [=](const Error& error)
-          {
-             bool notFoundError = error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound;
-             if (!notFoundError)
-                LOG_ERROR(error);
-             else
-                LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
-
-            sessionManager().removePendingLaunch(context);
-
-            bool launched;
-
-            // Retry the launch now that we know it's not pending
-            Error launchError = sessionManager().launchSession(pConnection->ioService(),
-                                                               context, pConnection->request(), launched, onLaunch, onError);
-
-            if (launchError)
-            {
-               LOG_ERROR(launchError);
-
-               json::setJsonRpcError(error, &pConnection->response(), true);
-               pConnection->writeResponse();
-            }
-            else if (!launched)
-            {
-               // Job launched after removePendingLaunch above...
-               json::setJsonRpcResult(false, &pConnection->response());
-               pConnection->writeResponse();
-            }
-          });
-      }
-      else // pendingLaunches is accurate so no need to check for session jobs
-      {
-         LOG_DEBUG_MESSAGE("Did not launch session job user due to recent launch: " + context.username + " id: " + context.scope.id());
-
-         // Returning false here to indicate that we did not launch the session because we found one already running
-         json::setJsonRpcResult(false, &pConnection->response());
-         pConnection->writeResponse();
-      }
-   }
+   sendLaunchSession(username, pConnection, context, jsonRequest, launchSessionResponseHandler);
 }
+
 
 void stopSession(bool killSession,
                  const std::string& username,
@@ -2838,6 +2699,170 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 }
 
 } // anonymous namespace
+
+void sendLaunchSession(const std::string& username,
+                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                       const r_util::SessionContext& context,
+                       const json::JsonRpcRequest& jsonRequest,
+                       LaunchSessionResponseHandler responseHandler)
+{
+   // Get cluster type for load balancing optimization
+   // Revert to attempting to load balance if anything goes wrong
+   bool shouldBalance = true;
+   LaunchParameters launchParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      Error error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (!error)
+      {
+         std::string clusterType;
+         error = getTypeForClusterName(launchParams.cluster(), clusterType);
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
+                              ". " + error.asString());
+         }
+         else if (clusterType != "Local")
+         {
+            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                                              &error))
+            {
+               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
+               // but just in case we did, we'll log an error and return an error
+               error.addProperty("licenseError", json::errc::InvalidLicense);
+               LOG_ERROR(error);
+               responseHandler(username, pConnection, false, error);
+               return;
+            }
+            shouldBalance = false;
+            LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
+         }
+      }
+   }
+
+   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
+   // only attempt to load balance the new session if we're about to use the Local plugin.
+   if (load_balancer::isLoadBalanced() && shouldBalance)
+   {
+      // load balance this session launch via configured balance strategy
+      if (load_balancer::balanceRequest(pConnection, context))
+      {
+         // if we got here, that means we're forwarding this to some other load balancer node
+         // to take care of - otherwise, we need to handle the request ourself
+         return;
+      }
+   }
+
+   auto onLaunch = [=](const http::Response& response)
+   {
+      if (response.statusCode() == http::status::Ok)
+      {
+         LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
+
+         responseHandler(username, pConnection, true, Success());
+      }
+      else
+      {
+         // failed to submit job. Generate nice error for client and detailed log for admin
+         Error error = handleOnLaunchError(response);
+         error.addProperty("details", "Invalid launcher response: " + response.body());
+         error.addProperty("http status code", response.statusCode());
+         if (!handleLicenseError(pConnection, error)) {
+            json::setJsonRpcError(error, &pConnection->response(), true);
+         }
+         LOG_ERROR(error);
+         pConnection->writeResponse();
+      }
+   };
+
+   auto onError = [=](const Error& error)
+   {
+      LOG_ERROR(error);
+
+      // propagate error to client
+      if (!handleLicenseError(pConnection, error)) {
+         json::setJsonRpcError(error, &pConnection->response(), true);
+      }
+      pConnection->writeResponse();
+   };
+
+   LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
+
+   // launch the session!
+   bool launched;
+   Error launchError = sessionManager().launchSession(pConnection->ioService(),
+         context, pConnection->request(), launched, onLaunch, onError);
+
+   if (launchError)
+   {
+      launchError.addProperty("description", "Error launching job");
+      LOG_ERROR(launchError);
+
+      json::setJsonRpcError(launchError, &pConnection->response(), true);
+      pConnection->writeResponse();
+   }
+   else if (!launched) // Found a recent launch of this session
+   {
+      if (job_launcher::launcherSessionsEnabled(false) && load_balancer::isLoadBalanced())
+      {
+         LOG_DEBUG_MESSAGE("- Checking for session jobs user: " + context.username + " id: " + context.scope.id());
+
+         // See if there is a job for the session because pendingLaunches may not have been removed if the rpc requests
+         // for the session were handled by a different rserver than the one that launched it
+         Error jobError = launcherClient()->getSessionJob(context.scope.id(), username, true, false,
+          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+          {
+            LOG_DEBUG_MESSAGE("-- found running session job - not relaunching session for: " + context.username + " id: " + context.scope.id());
+
+            // Returning false here to indicate that we did not launch the session because we found one already running
+            responseHandler(username, pConnection, false, Success());
+          },
+          [=](const Error& error)
+          {
+             bool notFoundError = error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound;
+             if (!notFoundError)
+                LOG_ERROR(error);
+             else
+                LOG_DEBUG_MESSAGE("-- no session job found - re-launching session for: " + context.username + " id: " + context.scope.id());
+
+            sessionManager().removePendingLaunch(context);
+
+            bool launched;
+
+            // Retry the launch now that we know it's not pending
+            Error launchError = sessionManager().launchSession(pConnection->ioService(),
+                                                               context, pConnection->request(), launched, onLaunch, onError);
+
+            if (launchError)
+            {
+               LOG_ERROR(launchError);
+
+               json::setJsonRpcError(error, &pConnection->response(), true);
+               pConnection->writeResponse();
+            }
+            else if (!launched)
+            {
+               responseHandler(username, pConnection, false, Success());
+            }
+          });
+      }
+      else // pendingLaunches is accurate so no need to check for session jobs
+      {
+         LOG_DEBUG_MESSAGE("Did not launch session job user due to recent launch: " + context.username + " id: " + context.scope.id());
+
+         // Returning false here to indicate that we did not launch the session because we found one already running
+         responseHandler(username, pConnection, false, Success());
+      }
+   }
+}
+
+
+void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   getLauncherInfo(username, pConnection);
+}
 
 void populateClusterCache(core::json::Array& clusters)
 {

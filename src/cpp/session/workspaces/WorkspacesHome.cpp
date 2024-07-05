@@ -1214,6 +1214,15 @@ void newSessionUrlRequestHandler(
          showErrorPage(error, request, *pResponse);
          return;
       }
+      bool use_prefix;
+      error = json::getOptionalParam(paramObj, "use_prefix", true, &use_prefix);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
+      if (!use_prefix) // Ignore the referer header when this comes from the api
+         hostPageUrl = std::string();
    }
 
    // allocate the new session

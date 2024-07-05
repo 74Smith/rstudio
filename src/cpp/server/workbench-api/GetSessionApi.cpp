@@ -96,27 +96,73 @@ json::Array fetchSessionInfo(json::Array& sessions, json::Array& fields)
 }
 
 void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
-                              json::Array& fields, const std::string& sessionId,const http::Response& response)
+                              json::Array& fields, const std::string& sessionId, bool includeJobs,
+                              const http::Response& response)
 {
    std::string responseBody = response.body();
-   json::Array responseVar;
-   if (responseVar.parse(responseBody) || !responseVar.isArray())
+   json::Value responseVal;
+   if (responseVal.parse(responseBody) || !responseVal.isObject())
    {
-      Error error = Error(json::errc::Unauthorized, "responseBody parse failed.", ERROR_LOCATION);
+      Error error = Error(json::errc::Unauthorized, "Response from workspaces request is not a JSON object.", ERROR_LOCATION);
       LOG_ERROR(error);
+      json::setJsonRpcError(error, &(ptrConnection->response()));
+      ptrConnection->writeResponse();
       return;
    }
 
-   json::Array sessions = responseVar.getArray();   
+   json::Object model = responseVal.getObject();
+
    json::Array activeSessions;
-   if (!sessionId.empty())
+   if (model.hasMember("sessions"))
    {
-      json::Object session = getSpecificSession(sessions, sessionId);
-      activeSessions.push_back(session);
+      json::Value sessionsVal = model["sessions"];
+      if (sessionsVal.isArray())
+      {
+         if (!sessionId.empty())
+         {
+            json::Array sessions;
+            sessions = sessionsVal.getArray();
+            json::Object session = getSpecificSession(sessions, sessionId);
+            activeSessions.push_back(session);
+         }
+         else
+            activeSessions = sessionsVal.getArray();
+      }
    }
-   else
+
+   json::Array filteredJobs;
+   if (model.hasMember("jobs") && includeJobs)
    {
-      activeSessions = sessions;
+      json::Value jobsVal = model["jobs"];
+      if (jobsVal.isArray())
+      {
+         json::Array allJobs = jobsVal.getArray();
+         for (json::Value jobVal : allJobs)
+         {
+            if (!jobVal.isObject())
+               continue;
+            json::Object job = jobVal.getObject();
+            bool skip = false;
+            if (job.hasMember("tags"))
+            {
+               json::Value tagsVal = job["tags"];
+               if (tagsVal.isArray())
+               {
+                  for (json::Value tag : tagsVal.getArray())
+                  {
+                     // all pwb sessions have this tag, not just rstudio
+                     if (tag.isString() && tag.getString() == std::string("rstudio-r-session"))
+                     {
+                         skip = true;
+                         break;
+                     }
+                  }
+               }
+            }
+            if (!skip)
+               filteredJobs.push_back(job);
+         }
+      }
    }
    
    json::Array result = fetchSessionInfo(activeSessions, fields);
@@ -124,22 +170,20 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    json::JsonRpcResponse rpcResponse;
    rpcResponse.setResult(true);
    rpcResponse.setField("sessions", result);
+   if (includeJobs)
+      rpcResponse.setField("jobs", filteredJobs);
    json::setJsonRpcResponse(rpcResponse, &(ptrConnection->response()));
-   ptrConnection->writeResponse();
-}
 
-void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                        const Error& error)
-{
-   LOG_ERROR(error);
-   ptrConnection->writeError(error);
+   LOG_DEBUG_MESSAGE("Reply to get_sessions with: " + std::to_string(result.getSize()) + " sessions for: " + ptrConnection->request().debugInfoFinal());
+
+   ptrConnection->writeResponse();
 }
 
 void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST")
+   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
    {
       writeErrorResponse(ptrConnection, error);
       return;
@@ -149,6 +193,7 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
    std::string sessionId;
    std::string username;
    json::Array fields;
+   bool includeJobs = false;
    bool invalid = false;
    if (params.hasMember("session_id"))
    {
@@ -177,27 +222,24 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
       else
          invalid = true;
    }
+   if (params.hasMember("include_jobs"))
+   {
+      json::Value includeJobsVal = params["include_jobs"];
+      if (includeJobsVal.isBool())
+         includeJobs = includeJobsVal.getBool();
+      else
+         invalid = true;
+   }
 
    std::string authUser;
-   if (!api::validateRequest(ptrConnection, username, Permission::READ, false /* allow cookie */, &authUser))
+   if (!api::validateRequest(ptrConnection, username, Permission::READ,
+                             false /* impersonate */, false /* allow cookie */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
       return;
    }
-
-   if (username.empty())
-      username = authUser;
-
-   core::system::User user;
-   error = core::system::User::getUserFromIdentifier(username, user);
-   if (error)
-   {
-      json::setJsonRpcError(error, &ptrConnection->response());
-      ptrConnection->writeResponse();
-      return;
-   }
-   username = user.getUsername(); // Switch to canonical username
+   username = authUser;
 
    if (invalid)
    {
@@ -208,12 +250,13 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
       return;
    }
 
-   json::Object forwardParams;
-   forwardParams["user"] = username;
+   LOG_DEBUG_MESSAGE("Sending request to: " kWorkspacesHomeModel " for: " + ptrConnection->request().debugInfo());
 
-   sendRequestToWorkspaces(ptrConnection, kWorkspacesGetSessionInfoMethod, username, forwardParams,
-                           boost::bind(handleSessionRpcResponse, ptrConnection, fields, sessionId, _1),
-                           boost::bind(writeErrorResponse, ptrConnection, _1));
+   // Using the workspaces/model request here because it processes the job launcher response to update the sessions if
+   // necessary. The result is filtered in the handler
+   sendGetRequestToWorkspaces(ptrConnection, kWorkspacesHomeModel "?timestamp=0", username,
+                              boost::bind(handleSessionRpcResponse, ptrConnection, fields, sessionId, includeJobs, _1),
+                              boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 
 } // namespace api

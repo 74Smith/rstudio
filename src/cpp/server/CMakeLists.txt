@@ -144,7 +144,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCodeRpc.cpp
    workbench-api/WorkbenchApi.cpp
    workbench-api/VersionEndpoint.cpp
+   workbench-api/GetComputeEnvsApi.cpp
    workbench-api/GetSessionApi.cpp
+   workbench-api/LaunchSessionApi.cpp
+   workbench-api/StopSessionApi.cpp
    workspaces/Workspaces.cpp
 )
 
