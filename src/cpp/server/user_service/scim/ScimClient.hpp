@@ -124,6 +124,17 @@ class ScimClient
     */
    core::Result<ScimUser> ensureUser(const std::string& userName) const;
 
+   /**
+    * @brief Ensures that a user with the specified username and attributes exists and is up-to-date.
+    * 
+    * If a user with the specified username does not exist, it will be provisioned. If the user exists but
+    * has different attributes, the user's attributes will be update via a SCIM patch operation.
+    * 
+    * @param userName The username of the user to ensure existence for. Note that this is the user's IdP username, not the posix username.
+    * @param attributes The attributes received from the Auth provider.
+    * @param authProtocol The AuthProtocol used to authenticate the user (OpenId or Saml).
+    * @return An instance of the core::Result class containing the ScimUser object representing the user, or an error if the operation failed.
+    */
    core::Result<ScimUser> ensureUser(const std::string& userName,
                                      core::json::Object& attributes,
                                      AuthProtocol authProtocol) const;
