@@ -2622,7 +2622,7 @@ void addRpcEnvVars(const std::string& username,
       // Handle raw hostnames or IP addresses.
       addr.insert(0, getServerBoolOption(kSslEnabled) ? "https://" : "http://");
    }
-   const boost::regex urlRegex("http(s)?://[^:]+:(.*)");
+   const boost::regex urlRegex("(http(s)?://[^/:]+)(:[0-9]+)?(/.*)?");
    if (!boost::regex_match(addr, urlRegex))
    {
       addr.append(":" + options().wwwPort());
