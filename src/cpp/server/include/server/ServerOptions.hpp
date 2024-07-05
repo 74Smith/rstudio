@@ -105,7 +105,8 @@ private:
                           boost::program_options::options_description* pMonitor,
                           boost::program_options::options_description* pMetrics,
                           boost::program_options::options_description* pDatabricks,
-                          boost::program_options::options_description* pUserProvisioning);
+                          boost::program_options::options_description* pUserProvisioning,
+                          boost::program_options::options_description* pSnowflake);
 
    bool validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings);
 
