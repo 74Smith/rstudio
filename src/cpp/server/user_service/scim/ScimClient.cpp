@@ -36,8 +36,9 @@ Error malformedScimError(ErrorLocation loc, const std::string& message)
 } // anonymous namespace
 
 ScimClient::ScimClient(SendRequestFunction sendRequest,
-                       AttributeOptions openIdOptions)
-    : sendRequest_(sendRequest), openIdOptions_(openIdOptions)
+                       AttributeOptions openIdOptions,
+                       AttributeOptions samlOptions)
+    : sendRequest_(sendRequest), openIdOptions_(openIdOptions), samlOptions_(samlOptions)
 {
 }
 
@@ -180,15 +181,16 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       adaptUserFromAttributes(userName, attributes, openIdOptions_, user);
       break;
    case AuthProtocol::Saml:
+      adaptUserFromAttributes(userName, attributes, samlOptions_, user);
+      break;
    default:
       return Unexpected(systemError(json::errc::InvalidRequest,
                                     "Unsupported authentication protocol",
                                     ERROR_LOCATION));
    }
 
-   if(existingUser)
+   if (existingUser)
    {
-
       json::Array emails;
       if (user.email != existingUser.email)
       {
@@ -404,6 +406,7 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
    postRequest.setHeader("Content-Type", "application/json");
    postRequest.setHeader("Accept", "application/json");
 
+
    http::Response response;
 
    Error error = sendRequest_(postRequest, &response);
@@ -431,7 +434,6 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 
    return parseUser(result);
 }
-
 
 Result<ScimUser> ScimClient::parseUser(json::Object& userJson) const
 {

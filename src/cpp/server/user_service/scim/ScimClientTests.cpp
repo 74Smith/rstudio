@@ -1422,6 +1422,90 @@ test_context("ScimClient Tests")
           "test.user@test.com", claims, AuthProtocol::OpenId);
       expect_true(provisionUserResult);
    }
+
+   test_that("Can provision user from SAML attributes")
+   {
+      json::Object attributes;
+      attributes["email"] = "test.user@test.com";
+      attributes["userName"] = "test.user@test.com";
+      attributes["givenName"] = "Test";
+      attributes["familyName"] = "User";
+      attributes["displayName"] = "Test User";
+
+      http::Request expectedGetRequest;
+      expectedGetUserRequest(expectedGetRequest, "test.user@test.com");
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      http::Request expectedPostRequest;
+      expectedPostUserRequest(expectedPostRequest, "test.user@test.com");
+      expectedPostRequest.setBody(
+          R"(
+{
+   "schemas": [
+      "urn:ietf:params:scim:schemas:core:2.0:User",
+      "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+   ],
+   "userName": "test.user@test.com",
+   "emails": [
+      {
+         "type": "work",
+         "primary": true,
+         "value": "test.user@test.com"
+      }
+   ],
+   "displayName": "Test User",
+   "active": true,
+   "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+      "locked": false
+   }
+})");
+      http::Response postResponse;
+      postResponse.setBody(responseBodyOidcUserCreated);
+      postResponse.setStatusCode(http::status::Created);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+      MockTransaction mockPostTransaction;
+      mockPostTransaction.when(expectedPostRequest).thenReturn(postResponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPostTransaction);
+
+      AttributeOptions samlOptions = {
+          .emailAttribute = "email",
+          .nameAttribute = "displayName",
+      };
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); },
+          {}, samlOptions);
+
+      const auto provisionUserResult = scimClient.ensureUser(
+          "test.user@test.com", attributes, AuthProtocol::Saml);
+      expect_true(provisionUserResult);
+      const auto user = provisionUserResult.value();
+      expect_equal(user.id, "2");
+      expect_equal(user.version, "cea2c5deff652a90");
+      expect_equal(user.userName, "test.user@test.com");
+      expect_equal(user.email, "test.user@test.com");
+      // not supported yet
+      expect_equal(user.givenName, "");
+      // not supported yet
+      expect_equal(user.familyName, "");
+      expect_equal(user.displayName, "Test User");
+      expect_equal(user.active, true);
+      expect_equal(user.admin, false);
+      expect_equal(user.userId, 1001);
+      expect_equal(user.posixName, "testuser");
+      expect_equal(user.password, "");
+      expect_equal(user.homeDirectory, "/home/testuser");
+      expect_equal(user.locked, false);
+      expect_equal(user.lastSignIn, "");
+      expect_equal(user.created, "2024-06-25T13:11:15");
+      expect_equal(user.lastModified, "2024-06-25T13:11:15");
+   }
 }
 
 } // namespace user_service

@@ -371,6 +371,12 @@ const ScimClient& userServiceClient()
        .posixNameAttribute = getServerStringOption(kAuthOpenIdPosixNameClaim),
        .homeDirectoryAttribute =
            getServerStringOption(kAuthOpenIdHomeDirClaim)};
+   AttributeOptions samlOptions = {
+       .emailAttribute = getServerStringOption(kAuthSamlSpAttributeEmail),
+       .nameAttribute = getServerStringOption(kAuthSamlSpAttributeName),
+       .posixIdAttribute = getServerStringOption(kAuthSamlSpAttributePosixId),
+       .posixNameAttribute = getServerStringOption(kAuthSamlSpAttributePosixName),
+       .homeDirectoryAttribute = getServerStringOption(kAuthSamlSpAttributeHomeDir)};
    static ScimClient client(
        [](const core::http::Request& request, core::http::Response* pResponse)
        {
@@ -379,7 +385,8 @@ const ScimClient& userServiceClient()
               request,
               pResponse);
        },
-       openIdOptions);
+       openIdOptions,
+       samlOptions);
    return client;
 }
 

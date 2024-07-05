@@ -404,7 +404,22 @@ void Options::addOverlayOptions(
       "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
       (kAuthSamlSpAttributeUsername,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])->default_value("Username"),
-      "Specifies the name of the attribute in the SAML assertion used to define the username.")
+      "Specifies the name of the attribute in the SAML assertion used to define the user's username.")
+      (kAuthSamlSpAttributeEmail,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributeEmail])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthSamlSpAttributeName,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributeName])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's display name. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthSamlSpAttributePosixId,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributePosixId])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's POSIX ID. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthSamlSpAttributePosixName,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributePosixName])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthSamlSpAttributeHomeDir,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributeHomeDir])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthProxy,
       value<std::string>(&overlayOptions_[kAuthProxy])->default_value("0"),
       "Enables/disables authentication via proxy by using a special header field.")

@@ -29,6 +29,7 @@
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"
+#include "../user_service/UserService.hpp"
 
 #define kServerSamlSecretEnvVar     "RS_SERVER_SAML_SECRET"
 #define kServerSamlSocketPathEnvVar "RS_SERVER_SAML_SOCKET_PATH"
@@ -108,8 +109,24 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
 
    std::string username = attributes[usernameAttribute].getString();
 
-   // transform to local username
-   username = auth::handler::userIdentifierToLocalUsername(username);
+   if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+   {
+      const auto result = user_service::userServiceClient().ensureUser(
+         username, attributes, user_service::AuthProtocol::Saml);
+      if (!result)
+      {
+         LOG_ERROR(result.error());
+         writeError(ptrConnection, state, kErrorSamlNoUser);
+         return;
+      }
+      const auto user = result.value();
+      username = user.posixName;
+   }
+   else
+   {
+      // transform to local username
+      username = auth::handler::userIdentifierToLocalUsername(username);
+   }
 
    auth::common::doSignIn(ptrConnection->request(),
                           &ptrConnection->response(),

@@ -780,6 +780,36 @@
             "description": "Specifies the name of the attribute in the SAML assertion used to define the username."
          },
          {
+            "name": {"constant": "kAuthSamlSpAttributeEmail", "value": "auth-saml-sp-attribute-email"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpAttributeName", "value": "auth-saml-sp-attribute-name"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's display name. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpAttributePosixId", "value": "auth-saml-sp-attribute-posix-id"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's POSIX ID. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpAttributePosixName", "value": "auth-saml-sp-attribute-posix-name"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's POSIX name. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
+            "name": {"constant": "kAuthSamlSpAttributeHomeDir", "value": "auth-saml-sp-attribute-homedir"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
             "name": {"constant": "kAuthProxy", "value": "auth-proxy"},
             "type": "bool",
             "defaultValue": false,

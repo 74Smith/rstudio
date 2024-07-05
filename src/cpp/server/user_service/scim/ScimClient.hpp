@@ -72,7 +72,8 @@ class ScimClient
     * @param sendRequest The function used to send requests to the SCIM server.
     */
    ScimClient(SendRequestFunction sendRequest,
-              AttributeOptions openIdOptions = {});
+              AttributeOptions openIdOptions = {},
+              AttributeOptions samlOptions = {});
 
    /**
     * @brief Default destructor for the ScimClient class.
@@ -125,15 +126,20 @@ class ScimClient
    core::Result<ScimUser> ensureUser(const std::string& userName) const;
 
    /**
-    * @brief Ensures that a user with the specified username and attributes exists and is up-to-date.
+    * @brief Ensures that a user with the specified username and attributes
+    * exists and is up-to-date.
     * 
-    * If a user with the specified username does not exist, it will be provisioned. If the user exists but
-    * has different attributes, the user's attributes will be update via a SCIM patch operation.
+    * If a user with the specified username does not exist, it will be
+    * provisioned. If the user exists but has different attributes, the user's
+    * attributes will be update via a SCIM patch operation.
     * 
-    * @param userName The username of the user to ensure existence for. Note that this is the user's IdP username, not the posix username.
+    * @param userName The username of the user to ensure existence for. Note
+    * that this is the user's IdP username, not the posix username.
     * @param attributes The attributes received from the Auth provider.
-    * @param authProtocol The AuthProtocol used to authenticate the user (OpenId or Saml).
-    * @return An instance of the core::Result class containing the ScimUser object representing the user, or an error if the operation failed.
+    * @param authProtocol The AuthProtocol used to authenticate the user (OpenId
+    * or Saml).
+    * @return An instance of the core::Result class containing the ScimUser
+    * object representing the user, or an error if the operation failed.
     */
    core::Result<ScimUser> ensureUser(const std::string& userName,
                                      core::json::Object& attributes,
@@ -205,18 +211,19 @@ class ScimClient
     * received from an Auth Provider.
     *
     * @param userName The username of the user to adapt.
-    * @param claims The attributes received from the Auth provider.
+    * @param attributes The attributes received from the Auth provider.
     * @param options The AuthOptions object that maps the attributes of the Auth
     * provider to Scim User attributes.
     * @param user The ScimUser object representing the user to adapt.
     */
    void adaptUserFromAttributes(const std::string& userName,
-                  core::json::Object& claims,
+                  core::json::Object& attributes,
                   const AttributeOptions& options,
                   ScimUser& user) const;
 
    SendRequestFunction sendRequest_;
    AttributeOptions openIdOptions_;
+   AttributeOptions samlOptions_;
 };
 
 } // namespace user_service
