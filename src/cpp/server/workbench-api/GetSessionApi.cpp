@@ -115,7 +115,6 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    json::Array activeSessions;
    if (model.hasMember("sessions"))
    {
-      LOG_ERROR_MESSAGE("Model found");
       json::Value sessionsVal = model["sessions"];
       if (sessionsVal.isArray())
       {
