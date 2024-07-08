@@ -44,8 +44,6 @@ describe('Launcher client does not switch images when workbench is changed, same
     client.spec = createLaunchSpec();
     client.spec.cluster='Kubernetes';
 
-    // VSCode workbench does not specify a default cluster,
-    // so the cluster will not update the defaultImage
     await client.init({
       workbench: VSCode,
       session: {
@@ -55,8 +53,11 @@ describe('Launcher client does not switch images when workbench is changed, same
       }
     });
 
+    // Workbenches that do not specify a default image or a default cluster will
+    // have their cluster updated to the first available cluster
+    // this will select the first available image on that cluster
     client.setWorkbench(VSCode);
-    expect(client.spec.container_image).toBe('custom-image');
+    expect(client.spec.container_image).toBe('rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2');
 
     client.setWorkbench(RStudio);
     expect(client.spec.container_image).toBe('custom-image');
@@ -148,4 +149,33 @@ describe('Launcher client switches images when workbench is changed, workbench s
     client.setWorkbench(RStudio);
     expect(client.spec.container_image).toBe('vscode-image');
   });
+});
+
+test('Workbenches with no default clusters should fallback to the first available default', async () => {
+  const client = newClient();
+
+  client.info = await getInfo();
+
+  // remove default clusters from info
+  for (const [ , workbench ] of Object.entries(client.info.workbenches)) {
+    workbench.default_cluster = '';
+  }
+
+  // remove RStudio from Kubernetes (clusters[0]) cluster's available workbenches
+  client.info.clusters[0].workbenches[RStudio].supports_adhoc_jobs = false;
+  client.info.clusters[0].workbenches[RStudio].supports_interactive_sessions = false;
+
+  client.spec = createLaunchSpec();
+
+  await client.init({ 
+    workbench: ''
+  });
+
+  expect(client.spec.cluster).toBe('');
+
+  client.setWorkbench(RStudio);
+  expect(client.spec.cluster).toBe('Local');
+
+  client.setWorkbench(VSCode);
+  expect(client.spec.cluster).toBe('Kubernetes');
 });

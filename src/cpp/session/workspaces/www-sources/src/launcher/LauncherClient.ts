@@ -418,7 +418,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       
       if (workbenchInfo.default_cluster) {
         this.setCluster(workbenchInfo.default_cluster);
+      } else {
+        const availableClusters = this.getAvailableClusters(workbench);
+        this.setCluster(availableClusters[0].name);
       }
+    }
+
+    if (!this.spec.cluster) {
+      const availableClusters = this.getAvailableClusters(workbench);
+      this.setCluster(availableClusters[0].name);
     }
 
     if (Object.keys(updates).length) {
