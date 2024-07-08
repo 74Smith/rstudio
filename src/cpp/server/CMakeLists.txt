@@ -147,7 +147,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/GetComputeEnvsApi.cpp
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
+   workbench-api/LaunchJobApi.cpp
    workbench-api/StopSessionApi.cpp
+   workbench-api/StopJobApi.cpp
+   workbench-api/GetJobOutputApi.cpp
    workspaces/Workspaces.cpp
 )
 

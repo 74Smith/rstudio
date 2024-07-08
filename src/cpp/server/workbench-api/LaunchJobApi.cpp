@@ -1,0 +1,91 @@
+/*
+ * GetComputeEnvsApi.cpp
+ *
+ * Copyright (C) 2024 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "WorkbenchApi.hpp"
+
+#include <server/auth/api/AuthToken.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
+#include "../ServerJobLauncher.hpp"
+#include "../ServerJobLauncherRpc.hpp"
+
+using namespace rstudio::core;
+using namespace boost::placeholders;
+
+namespace rstudio {
+namespace server {
+namespace api {
+
+void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   json::JsonRpcRequest request;
+
+   LOG_DEBUG_MESSAGE("In launch_job handler withL " + ptrConnection->request().body());
+
+   Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
+   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodLaunchJob)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   json::Object params = request.kwparams;
+   std::string requestUser;
+   json::Object job;
+   bool applyConfigSettings = true;
+
+   error = json::readObject(params, "job", job);
+   // Let's api users by-pass launcher mounts and other things that are added to the job
+   if (!error)
+      error = json::getOptionalParam(params, "apply_config_settings", true, &applyConfigSettings);
+
+   // This is normally in the job so look for it there for auth
+   if (!error)
+      error = json::getOptionalParam(job, "user", std::string(), &requestUser);
+
+   if (error)
+   {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
+   std::string authUser;
+   // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
+   // whereas stopping a session only requires admin
+   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
+                             true /* impersonate */, false /* allow cookie */, &authUser) || authUser.empty())
+   {
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   // Is there a use case where we should just look at the auth-token
+   if (authUser.empty())
+   {
+      LOG_DEBUG_MESSAGE("Missing 'user' field in job or auth token");
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+   }
+
+   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, job, applyConfigSettings);
+}
+
+} // namespace api
+} // namespace server
+} // namespace rstudio

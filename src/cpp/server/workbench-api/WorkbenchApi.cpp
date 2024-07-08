@@ -47,7 +47,10 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodStopJob, boost::bind(handleStopJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
    }
    return Success();
 }
@@ -100,9 +103,6 @@ void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnecti
 
    // there's no handler for individual chunks so close the connection once we're done
    sessionRequest.setHeader("Connection", "close");
-
-   //if (!rpcSecret.empty())
-   //   sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
 
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(forwardParams.write());

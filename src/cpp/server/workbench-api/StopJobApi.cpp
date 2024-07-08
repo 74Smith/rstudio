@@ -1,0 +1,104 @@
+/*
+ * StopJobApi.cpp
+ *
+ * Copyright (C) 2024 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "WorkbenchApi.hpp"
+
+#include <server/auth/api/AuthToken.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
+#include "../ServerJobLauncher.hpp"
+#include "../ServerJobLauncherRpc.hpp"
+
+using namespace rstudio::core;
+using namespace boost::placeholders;
+
+namespace rstudio {
+namespace server {
+namespace api {
+
+namespace {
+
+void handleSuccessResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                      const http::Response& response)
+{
+   if (response.statusCode() == http::status::Ok)
+   {
+      LOG_DEBUG_MESSAGE("Success response from stop session: " + pConnection->request().debugInfoFinal());
+      pConnection->response().setStatusCode(http::status::Ok);
+      pConnection->writeResponse();
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Error response from stop session: " + std::to_string(response.statusCode()) +
+                        ": " + pConnection->request().debugInfoFinal());
+      pConnection->response().setStatusCode(response.statusCode());
+      pConnection->writeResponse();
+   }
+}
+
+} // anon namespace 
+
+
+void handleStopJobRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error || pConnection->request().method() != "POST" || request.method != kMethodStopJob)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   json::Object params = request.kwparams;
+   std::string jobId;
+   bool forceQuit;
+   std::string requestUser;
+
+   // If not set, will use the api token's user
+   error = getJsonString(params, "job_id", false /* optional */, &jobId);
+   if (!error)
+      error = json::getOptionalParam(params, "force_quit", false, &forceQuit);
+   if (!error)
+      error = getJsonString(params, "user", true /* optional */, &requestUser);
+
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   std::string authUser;
+   // requires matching user or admin privs - so admins can stop run-away sessions
+   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE,
+                             false /* impersonate */, false /* allow cookie */, &authUser))
+   {
+      pConnection->response().setStatusCode(http::status::Unauthorized);
+      pConnection->writeResponse();
+      return;
+   }
+
+   std::string operation = forceQuit ? "kill" : "stop";
+
+   LOG_DEBUG_MESSAGE("Sending api request to job launcher " + operation + " " + jobId + " for: " + pConnection->request().debugInfo());
+
+   job_launcher::rpc::stopJobFromApi(authUser, jobId, operation, pConnection);
+}
+
+} // namespace api
+} // namespace server
+} // namespace rstudio

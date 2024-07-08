@@ -2294,6 +2294,13 @@ void stopResourceUtilizationStream(const std::string& username,
    stopStream(s_jobResourceUtilizationListeners, username, pConnection);
 }
 
+// Split this function out of the end of startJobOutputStream - declaring here to keep the diffs sane
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId);
+
 void startJobOutputStream(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
                           StreamType streamType)
@@ -2310,6 +2317,15 @@ void startJobOutputStream(const std::string& username,
       return;
    }
 
+   doStartJobOutputStream(username, pConnection, streamType, sessionId, jobId);
+}
+
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId)
+{
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
@@ -2358,14 +2374,18 @@ void startJobOutputStream(const std::string& username,
                LOG_ERROR(error);
                cancel = true;
             }
+            LOG_DEBUG_MESSAGE("job output: " + jobOutput.writeFormatted());
          }
          else
          {
+            LOG_DEBUG_MESSAGE("empty job output - cancelling");
             cancel = true;
          }
 
          // create and emit a distributed event containing the job status update details
          core::json::Object payload;
+         // It's confusing to have jobId in each payload when it was passed in as an arg and I bet it's only used
+         // in the distributed event case but not making that change here
          payload["jobId"] = jobId;
          payload["outputType"] = outputType;
          payload["output"] = output;
@@ -2379,8 +2399,11 @@ void startJobOutputStream(const std::string& username,
          {
             pContext->writeStreamResponse(payload, http::status::Ok);
 
-            if (pContext->isClosed()) {
+            if (pContext->isClosed() || cancel) {
                removeConnectionContext(pContext, username, streamType, s_jobOutputHttpConns, "job output");
+               // close the client's connection 
+               if (cancel)
+                   pContext->endStream();
             }
          }
 
@@ -2748,6 +2771,45 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 }
 
 } // anonymous namespace
+
+void submitJobFromApi(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                      const json::Object& job,
+                      bool applyConfigSettings)
+{
+   submitJob(username, pConnection, job, applyConfigSettings);
+}
+
+void stopJobFromApi(const std::string& username,
+                    const std::string& jobId,
+                    const std::string& operation,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   auto onComplete = [=]()
+   {
+      json::JsonRpcResponse response;
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   Error error = launcherClient()->commandJob(jobId, username, operation, onComplete, onError);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+void startJobOutputStreamFromApi(const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                 std::string jobId)
+{
+   doStartJobOutputStream(username, pConnection, HttpStream, std::string() /* sessionId */, jobId);
+}
 
 void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
