@@ -48,6 +48,8 @@ website:
             href: posit-workbench/guide/r.qmd
           - text: Python
             href: posit-workbench/guide/python.qmd
+          - text: Managed Credentials
+            href: posit-workbench/guide/managed_credentials.qmd
           - text: Databricks
             href: posit-workbench/guide/databricks.qmd
       - section: "Reference"
