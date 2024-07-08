@@ -126,7 +126,8 @@ pipeline {
           steps {
             catchError(buildResult: null, stageResult: 'FAILURE') {
               script {
-                utils.runCheckCmd("docker compose -f ./git_hooks/secrets/docker-compose.yml run run-detect-secrets run-hook-all", "Detect Secrets", STAGE_NODE_URL, false)         
+
+                utils.runCheckCmd("docker compose -f ./git_hooks/secrets/docker-compose.yml run run-detect-secrets run-hook-all", "Detect Secrets", STAGE_NODE_URL, !IS_PRO)         
               }
             }
           }
@@ -141,7 +142,7 @@ pipeline {
           }
 
           steps {
-            build job: "IDE/${env.JOB_URL.contains('Pro') ? 'Pro' : 'OS'}-Builds/pull-requests/pro-pull-request-build/${env.GIT_BRANCH}"
+            build job: "IDE/${env.JOB_URL.contains('Pro') ? 'Pro' : 'OS'}-Builds/pull-requests/${env.JOB_URL.contains('Pro') ? 'pro' : 'open-source'}-pull-request-build/${env.GIT_BRANCH}"
           }
         }
       }
