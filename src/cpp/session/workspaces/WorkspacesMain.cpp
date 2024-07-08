@@ -70,7 +70,7 @@ int main(int argc, char * const argv[])
                                   core::system::xdg::userLogDir(),
                                   true); // force log dir to be under user's home directory
 
-      LOG_DEBUG_MESSAGE("Starting workspaces process: " + programId);
+      LOG_DEBUG_MESSAGE("Starting workspaces process: " + programId + " pid: " + std::to_string(::getpid()));
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -99,15 +99,31 @@ int main(int argc, char * const argv[])
                         options.userScratchPath(),
                         session::workspaces::workspacesSessionScope());
 
-      // acquire the session lock
-      error = routeLock.acquire();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+      if (core::system::getenv("PWB_LOAD_BALANCE_WORKSPACES") != "false")
+      {
+         // acquire the session lock
+         error = routeLock.acquire();
+         if (error)
+         {
+            cleanupLocks(&routeLock);
+            LOG_DEBUG_MESSAGE("Exiting - another rworkspaces was just started on another node: " +
+                              session::routeToString(session::sessionRoute()));
+            return core::system::exitFailure(error, ERROR_LOCATION);
+         }
 
-      // verify route
-      error = routeLock.verifyRoute();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         // verify route
+         error = routeLock.verifyRoute();
+         if (error)
+         {
+            cleanupLocks(&routeLock);
+            LOG_DEBUG_MESSAGE("Exiting - route verify failed: " +
+                              session::routeToString(session::sessionRoute()));
+            return core::system::exitFailure(error, ERROR_LOCATION);
+         }
+         LOG_DEBUG_MESSAGE("Acquired lock with session route: " + session::routeToString(session::sessionRoute()));
+      }
+      else
+         LOG_DEBUG_MESSAGE("Not load balancing rworkspaces: " + session::routeToString(session::sessionRoute()));
 
       // Initialize socket RPCs.
       error = socket_rpc::initializeSecret(options.rpcSharedSecret());
@@ -120,7 +136,11 @@ int main(int argc, char * const argv[])
       // initialize http server
       error = server().init();
       if (error)
+      {
+         cleanupLocks(&routeLock);
+         LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
+      }
 
       // register log handler
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
@@ -132,6 +152,7 @@ int main(int argc, char * const argv[])
       // ensure we aren't being started as a low (priviliged) account
       if (core::system::currentUserIsPrivilleged(options.minimumUserId()))
       {
+         cleanupLocks(&routeLock);
          Error error = systemError(boost::system::errc::permission_denied,
                                    ERROR_LOCATION);
          return core::system::exitFailure(error, ERROR_LOCATION);

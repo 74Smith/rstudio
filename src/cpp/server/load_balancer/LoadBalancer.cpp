@@ -101,6 +101,11 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
    core::system::setenv(&(pProfile->config.environment),
                         kRStudioSessionRoute,
                         session::routeToString(route));
+
+   if (!loadBalanceWorkspaces() && pProfile->context.scope.isWorkspaces())
+   {
+      core::system::setenv(&(pProfile->config.environment), "PWB_LOAD_BALANCE_WORKSPACES", "false");
+   }
 }
 
 void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -263,7 +268,13 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
                  const core::r_util::SessionContext& context,
                  const session_proxy::ClientHandler& clientHandler)
 {
-   bool jobLauncherSession = getServerBoolOption(kLauncherSessionsEnabled) && !context.scope.isWorkspaces();
+   bool isWorkspaces = context.scope.isWorkspaces();
+   // loadBalanceWorkspaces = false is a new option where rworkspaces can start on more than one node and so will not
+   // have to search the cluster, or balance to the node with the fewest processes.
+   if (isWorkspaces && !loadBalanceWorkspaces())
+      return false;
+
+   bool jobLauncherSession = getServerBoolOption(kLauncherSessionsEnabled) && !isWorkspaces;
    // leave the request alone if it came from us
    std::string via = pRequest->headerValue(kViaHeader);
    bool alreadyProxied = boost::algorithm::contains(via, kViaHeaderValue);

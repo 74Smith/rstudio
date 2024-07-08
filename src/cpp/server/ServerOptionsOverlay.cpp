@@ -62,6 +62,10 @@ namespace server {
 
 namespace {
 
+std::string kLoadBalanceWorkspacesEnvVar = "PWB_LOAD_BALANCE_WORKSPACES";
+
+bool s_loadBalanceWorkspaces = true;
+
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
 
@@ -768,6 +772,16 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       setOverlayOption(kUserProvisioningRegisterOnFirstLogin, false);
    }
 
+   // Experimental config option to allow rworkspaces to always run on the rserver node (i.e.
+   // may start more than one rworkspaces if not using sticky balancing)
+   if (core::system::getenv(kLoadBalanceWorkspacesEnvVar) == "false")
+   {
+      LOG_INFO_MESSAGE("Disabling the load balancing of rworkspaces from env var: " + kLoadBalanceWorkspacesEnvVar);
+      s_loadBalanceWorkspaces = false;
+   }
+   else
+      LOG_DEBUG_MESSAGE("Load balancing rworkspaces: " + kLoadBalanceWorkspacesEnvVar + "=" + core::system::getenv(kLoadBalanceWorkspacesEnvVar));
+
    return true;
 }
 
@@ -880,5 +894,11 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    pArgs->push_back(std::make_pair("--" kDatabricksEnabled,
                                    databricks::enabled() ? "1" : "0"));
 }
+
+bool loadBalanceWorkspaces()
+{
+   return s_loadBalanceWorkspaces;
+}
+
 } // namespace server
 } // namespace rstudio
