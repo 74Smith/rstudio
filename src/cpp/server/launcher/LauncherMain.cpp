@@ -21,7 +21,6 @@
 #include <boost/make_shared.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/SocketRpc.hpp>
@@ -31,10 +30,14 @@
 #include <core/system/System.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/encryption/Encryption.hpp>
 
 #include <core/r_util/REnvironment.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
+
+#include <shared_core/Error.hpp>
+#include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 
 #include <server_core/RVersionsScanner.hpp>
 #include <server_core/system/PAMSession.hpp>
@@ -864,6 +867,8 @@ int main(int argc, char * const argv[])
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode();
+
+      core::system::crypto::encryption::initialize();
 
       // enable stderr logging if requested
       if(options.logStderr())

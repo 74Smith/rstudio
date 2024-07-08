@@ -34,6 +34,7 @@
 
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/system/encryption/Encryption.hpp>
 #include <core/SocketRpc.hpp>
 
 #include <server_core/ServerLicense.hpp>
@@ -932,6 +933,9 @@ Error initialize()
    // forward XDG env vars so that the session launcher has the same state view as the
    // sessions themselves
    core::system::xdg::forwardXdgEnvVars(&environment);
+
+   // forward the encryption version environment variables
+   core::system::crypto::encryption::forwardEncryptionEnvVars(&environment);
 
    // forward logging env vars if set so session logging is configured as desired
    log::forwardLogOptionsEnvVars(&environment);

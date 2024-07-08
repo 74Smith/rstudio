@@ -23,6 +23,7 @@
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/system/encryption/Encryption.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
@@ -46,6 +47,9 @@ int main(int argc, char* const argv[])
       FilePath secureKeyFile;
       if (argc > 1)
          secureKeyFile = FilePath(argv[1]);
+
+      // Initialize encryption
+      core::system::crypto::encryption::initialize();
 
       // read the secure-cookie-key from the passed path
       error = core::http::secure_cookie::initialize(secureKeyFile);
