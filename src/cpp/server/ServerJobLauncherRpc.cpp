@@ -707,9 +707,58 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
+   bool shouldBalance = true;
+
+   // Get cluster type for load balancing optimization
+   // Revert to attempting to load balance if anything goes wrong
+   LaunchParameters launchParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      Error error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (!error)
+      {
+         std::string clusterType;
+         error = getTypeForClusterName(launchParams.cluster(), clusterType);
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
+                              ". " + error.asString());
+         }
+         else if (clusterType != "Local")
+         {
+            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                                              &error))
+            {
+               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
+               // but just in case we did, we'll log an error and return an error
+               error.addProperty("licenseError", json::errc::InvalidLicense);
+               LOG_ERROR(error);
+               launchSessionResponseHandler(username, pConnection, false, error);
+               return;
+            }
+            shouldBalance = false;
+            LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
+         }
+      }
+   }
+
+   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
+   // only attempt to load balance the new session if we're about to use the Local plugin.
+   if (load_balancer::isLoadBalanced() && shouldBalance)
+   {
+      // load balance this session launch via configured balance strategy
+      if (load_balancer::balanceRequest(pConnection, context))
+      {
+         // if we got here, that means we're forwarding this to some other load balancer node
+         // to take care of - otherwise, we need to handle the request ourself
+         return;
+      }
+   }
+
    sendLaunchSession(username, pConnection, context, jsonRequest, launchSessionResponseHandler);
 }
-
 
 void stopSession(bool killSession,
                  const std::string& username,
@@ -2706,55 +2755,6 @@ void sendLaunchSession(const std::string& username,
                        const json::JsonRpcRequest& jsonRequest,
                        LaunchSessionResponseHandler responseHandler)
 {
-   // Get cluster type for load balancing optimization
-   // Revert to attempting to load balance if anything goes wrong
-   bool shouldBalance = true;
-   LaunchParameters launchParams;
-   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
-   if (paramIter != jsonRequest.kwparams.end() &&
-       (*paramIter).getValue().isObject())
-   {
-      Error error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
-      if (!error)
-      {
-         std::string clusterType;
-         error = getTypeForClusterName(launchParams.cluster(), clusterType);
-         if (error)
-         {
-            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
-                              ". " + error.asString());
-         }
-         else if (clusterType != "Local")
-         {
-            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
-                                              &error))
-            {
-               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
-               // but just in case we did, we'll log an error and return an error
-               error.addProperty("licenseError", json::errc::InvalidLicense);
-               LOG_ERROR(error);
-               responseHandler(username, pConnection, false, error);
-               return;
-            }
-            shouldBalance = false;
-            LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
-         }
-      }
-   }
-
-   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
-   // only attempt to load balance the new session if we're about to use the Local plugin.
-   if (load_balancer::isLoadBalanced() && shouldBalance)
-   {
-      // load balance this session launch via configured balance strategy
-      if (load_balancer::balanceRequest(pConnection, context))
-      {
-         // if we got here, that means we're forwarding this to some other load balancer node
-         // to take care of - otherwise, we need to handle the request ourself
-         return;
-      }
-   }
-
    auto onLaunch = [=](const http::Response& response)
    {
       if (response.statusCode() == http::status::Ok)
