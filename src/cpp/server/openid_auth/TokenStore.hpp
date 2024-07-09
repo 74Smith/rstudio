@@ -78,6 +78,7 @@ core::Error oauthToken(const std::string& username,
                        std::string* refreshToken,
                        boost::posix_time::ptime* expiry,
                        bool* pExists,
+                       bool allowRefresh = false,
                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Result<core::json::Array> oauthTokens(const std::string& username,
