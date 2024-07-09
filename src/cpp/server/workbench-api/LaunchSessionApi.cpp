@@ -206,6 +206,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
       projectId = kProjectNoneId;
    forwardParams["project_id"] = projectId;
    forwardParams["working_directory"] = workingDir;
+   forwardParams["workbench"] = editorName;
    if (!openFile.empty()) // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
       forwardParams["path"] = openFile;
    if (!sessionName.empty())
