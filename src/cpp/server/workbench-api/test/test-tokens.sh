@@ -3,11 +3,12 @@
 SESSION_USER1=jeff
 # Admin tokens created with this user. They need to be different for the auth tests
 SESSION_USER2=at
+
+SERVER_URL="http://localhost:8787"
+
 if [ -f "test-tokens-local.sh" ] ; then
   source test-tokens-local.sh
 fi
-
-SERVER_URL="http://localhost:8787"
 
 USER_TOKEN=usersTokenThatIsExactly32Letters
 ADMIN_TOKEN=adminTokenThatIsExactly32Letters
