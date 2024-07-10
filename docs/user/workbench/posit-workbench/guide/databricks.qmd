@@ -11,21 +11,9 @@ Workbench-managed Databricks credentials are refreshed automatically while your 
 
 ## Starting a Session with Workbench-managed Databricks credentials
 
-If your administrator has configured and enabled the Databricks integration, a new drop-down displays in the New Session dialog. This allows you to select which Databricks workspace to connect to. 
+See [Starting a Session with Workbench-managed cloud credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-cloud-credentials) for more information on how to enable Databricks credentials for use in new sessions. If the Databricks selection is not available, then your administrator has not configured the integration.
 
-![Databricks Workspace options in the New Session dialog](../../images/workbench/databricks_session_launch.png)
-
-Select an option and then begin the authentication flow by clicking **Sign In**, if not already authenticated. If this completes successfully, the button updates to show that you're now signed in.
-
-!["Signed In" displayed for the selected Databricks Host](../../images/workbench/databricks_signed_in.png)
-
-You can only start a session if you have signed in to that Databricks workspace. Selecting **None** will always allow you to begin a new session without any managed credentials.
-
-If an error occurs in the authentication flow or too much time elapses between initiating the process and completing it, an error is displayed below the drop-down, and the **Sign In** button is replaced with the option to **Retry** the process.
-
-![Sign in error displayed with "Retry" button](../../images/workbench/databricks_signin_error.png)
-
-::: {.callout-important}
+:::{.callout-important}
 
 ## Avoid using both Workbench-managed credentials and PATs
 
