@@ -10,6 +10,7 @@ export interface CredentialEvents<T> {
   'add-credential': (instance: T) => void
   'end-sign-in': (instance: T, authenticated?: boolean, cancelled?: boolean) => void
   'start-sign-in': (instance: T) => void
+  'signed-out': (instance: T) => void
 }
 
 type CanAuthenticate = {
@@ -252,6 +253,29 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     this.credentials[instanceIndex] = Object.assign({}, instance, { authenticated: false });
     
     this.fire('end-sign-in', instance, false, true);
+    this.fire('credentials', this.credentials);
+  }
+
+  async signOut(targetCredential?: string) {
+    if (!targetCredential) { return; }
+
+    const [ instanceIndex, instance ] = this.getCredential(targetCredential);
+    if (!canAuthenticate(instance)) { return; }
+
+    const oauthClient = instance.oauth_client;
+    if (!oauthClient) { return; }
+
+    try {
+      await oauthClient.clearTokens();
+      this.fire('signed-out', instance);
+    } catch (err) {
+      this.fire('error', (err as Error).message);
+    }
+
+    // Since we don't know the cause of the error on the backend, we should
+    // still assume that we are now unauthenticated.
+    this.credentials = [ ...this.credentials ];
+    this.credentials[instanceIndex] = Object.assign({}, instance, { authenticated: false });
     this.fire('credentials', this.credentials);
   }
 }

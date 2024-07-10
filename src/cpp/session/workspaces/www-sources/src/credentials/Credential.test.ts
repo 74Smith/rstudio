@@ -584,3 +584,68 @@ describe('cancel sign in', () => {
     expect(provider.pendingSignIns.size).toBe(0);
   });
 });
+
+describe('sign out', () => {
+  test('no credentials, no credential specified ', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    expect(await provider.signOut()).not.toBeDefined();
+  });
+
+  test('no credentials, valid credential specified ', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    expect(await provider.signOut('role1')).not.toBeDefined();
+  });
+
+  test('has credentials, no credential specified ', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+
+    expect(await provider.signOut()).not.toBeDefined();
+  });
+
+  test('has credentials, invalid credential specified ', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+
+    expect(await provider.signOut('role3')).not.toBeDefined();
+  });
+
+  test('has credentials, valid credential specified, successful', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+    provider.credentials[0].oauth_client = new OauthClientSuccess();
+    provider.credentials[0].authenticated = true;
+
+    const checkEvents = [
+      provider.waitFor('signed-out'),
+      provider.waitFor('credentials'),
+    ];
+
+    await provider.signOut('role1');
+    await Promise.all(checkEvents);
+
+    expect(provider.credentials[0].authenticated).toBe(false);
+  }, 200);
+
+  test('has credentials, valid credential specified, unsuccessful', async () => {
+    const provider = new Credential<TestCredential>('credential', 'id');
+    provider.fetchedCredentials = true;
+    provider.credentials = testCredentials();
+    provider.credentials[0].oauth_client = new OauthClientFailure();
+    provider.credentials[0].authenticated = true;
+
+    const checkEvents = [
+      provider.waitFor('error'),
+      provider.waitFor('credentials'),
+    ];
+
+    await provider.signOut('role1');
+    const [ [ error ] ] = await Promise.all(checkEvents);
+
+    expect(error).toBe('fake error');
+    expect(provider.credentials[0].authenticated).toBe(false);
+  }, 200);
+});

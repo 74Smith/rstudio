@@ -51,7 +51,7 @@ export function SnowflakeControl({
 
   const signInText = useMemo(() => {
     if (authenticated) {
-      return 'Signed In';
+      return 'Sign Out';
     } else if (error) {
       return 'Retry';
     } else if (pending) {
@@ -113,11 +113,15 @@ export function SnowflakeControl({
   };
 
   const onSignIn = () => {
-    if (pending || authenticated) { return; }
+    if (pending || !roleSelectValue) { return; }
+
+    if (authenticated) {
+      snowflake.signOut(roleSelectValue);
+      return;
+    }
 
     setError('');
     setPending(true);
-    if (!roleSelectValue) { return; }
     snowflake.signIn(roleSelectValue);
   };
 
@@ -207,8 +211,8 @@ export function SnowflakeControl({
         <button 
           data-action="sign-in"
           className={ `btn ${!signInDisabled ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ signInDisabled }
-          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          disabled={ !(roleSelectValue && !pending) }
+          style={ { pointerEvents: undefined } }
           onClick={ onSignIn }
         >
           { signInText }
