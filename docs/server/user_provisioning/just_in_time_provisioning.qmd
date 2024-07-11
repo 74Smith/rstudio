@@ -43,7 +43,7 @@ When using Proxied Authentication with JIT, Workbench will create a new user acc
 
 When using OpenID Connect Authentication with JIT, Workbench creates and updates user accounts based on the incoming claims from the OpenID Provider. New and existing users are matched on the basis of the `auth-openid-username-claim` setting. See the [OpenID Claims](../authenticating_users/openid_connect_authentication.qmd#openid-claims) section of this guide for more information on configuring the username claim for OpenID Connect authentication.
 
-If a user with the specified claim already exists in Workbench, the existing user account will be used and updated if any user information has changed. If no user with the specified claim exists, a new user account will be created.
+If a user with the specified claim already exists in Workbench, the existing user account is used and updated if any user information has changed. If no user with the specified claim exists, a new user account is created.
 
 Workbench supports the following settings in `/etc/rstudio/rserver.conf` to control how OpenID Connect claims are translated to user attributes:
 
@@ -64,7 +64,7 @@ The user's POSIX ID, POSIX username, and home directory are set by Workbench aut
 
 When using SAML authentication with JIT, Workbench creates and updates user accounts based on the attributes in the SAML assertion received from the IdP. New and existing users are matched on the basis of the `auth-saml-sp-attribute-username` setting. See the [Configure Workbench with IdP metadata](../authenticating_users/saml_sso.qmd#configure-workbench-with-idp-metadata) section of this guide for more information on configuring the username attribute for SAML authentication.
 
-If a user with the specified attribute already exists in Workbench, the existing user account will be used and updated if any user information has changed. If no user with the specified attribute exists, a new user account will be created.
+If a user with the specified attribute already exists in Workbench, the existing user account is used and updated if any user information has changed. If no user with the specified attribute exists, a new user account is created.
 
 Workbench supports the following settings in `/etc/rstudio/rserver.conf` to control how SAML assertion attributes are translated to user attributes:
 
