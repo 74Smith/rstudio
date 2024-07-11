@@ -20,6 +20,7 @@
 #include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/system/Crypto.hpp>
+#include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
@@ -50,6 +51,7 @@ int main(int argc, char* const argv[])
 
       // Initialize encryption
       core::system::crypto::encryption::initialize();
+      printf("Using encryption version: %d\n", core::system::crypto::getMaximumEncryptionVersion());
 
       // read the secure-cookie-key from the passed path
       error = core::http::secure_cookie::initialize(secureKeyFile);
