@@ -52,6 +52,8 @@ website:
             href: posit-workbench/guide/managed-credentials.qmd
           - text: Databricks
             href: posit-workbench/guide/databricks.qmd
+          - text: Snowflake
+            href: posit-workbench/guide/snowflake.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"

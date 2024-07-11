@@ -1,0 +1,26 @@
+---
+title: "Workbench-managed Snowflake Credentials"
+---
+{{< tier Advanced >}}
+
+Posit Workbench has a native integration for [Snowflake](https://www.snowflake.com) that includes support for managed Snowflake OAuth credentials.
+
+Workbench-managed Snowflake credentials allow you to sign in with a Snowflake role and account from the home page and be immediately granted access to data and compute resources using your existing Snowflake identity. Managed credentials avoid the burden (and risk) of managing the associated Snowflake access credentials yourself and run queries against your Snowflake compute resources and data warehouses. 
+
+Workbench-managed Snowflake credentials are refreshed automatically while your session is active.
+
+## Starting a Session with Workbench-managed Snowflake credentials
+
+See [Starting a Session with Workbench-managed cloud credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-cloud-credentials) for more information on how to enable Snowflake credentials for use in new sessions. If the Snowflake selection is not available, then your administrator has not configured the integration.
+
+## Signing into Snowflake Roles and Accounts
+
+The Snowflake integration provides a few extra controls for interacting with roles.
+
+For users who have not yet authenticated with Snowflake an initial sign-in is required with the default role of the intended account. After this, Workbench obtains a token for that account which allows it to access other roles from that account, as well as sign you in as those roles while using your new session. From the New Session dialog, open the Edit Credentials dialog and select the "Default Role" under the snowflake account that you want to sign in as.
+
+![Selecting a Default Role under a Snowflake Account](../../images/workbench/edit_creds_snowflake_select_account.png)
+
+This begins the authentication flow. Once that account is signed in, the all roles under that account are discovered and added to the list, with the resolved default role automatically selected.
+
+![Showing all roles discovered under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_all_roles.png)
