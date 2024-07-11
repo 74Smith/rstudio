@@ -233,6 +233,7 @@ website:
             href: hardening/hardening.qmd
           - text: "Set Up SSL"
             href: hardening/set_up_ssl.qmd
+          - hardening/encryption.qmd
           - hardening/browser_security.qmd
           - hardening/r_session_security.qmd
           - hardening/database.qmd

@@ -113,7 +113,7 @@ WORKBENCH_POSTGRES_PASSWORD_FILE=/run/secrets/test
 
 Environment variables take precedence over any settings in the `database.conf` file, and `WORKBENCH_POSTGRES_PASSWORD` takes precedence over `WORKBENCH_POSTGRES_PASSWORD_FILE` when both are set.
 
-See [Core Administrative Tasks](../server-management/core_administrative_tasks.qmd) for more information on setting environment variables.
+See [Core Administrative Tasks](../server_management/core_administrative_tasks.qmd) for more information on setting environment variables.
 
 #### Schemas
 
