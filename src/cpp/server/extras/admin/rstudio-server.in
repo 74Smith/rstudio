@@ -1,6 +1,6 @@
 #!/bin/bash
 
-getConfigDir() {
+applyOverrides() {
   overConf="/etc/systemd/system/rstudio-server.service.d/override.conf"
   if [ -r "$overConf" ] ; then
      envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=/export /' | sed -e 's/"//g')
@@ -8,6 +8,10 @@ getConfigDir() {
         eval $envVars
      fi
   fi
+}
+
+getConfigDir() {
+  applyOverrides
   resultDir="$RSTUDIO_CONFIG_DIR"
   if [ "$resultDir" == "" ] ; then
     # find where rstudio config lives in the XDG_CONFIG_DIRS list with /etc/rstudio as the default
@@ -143,6 +147,10 @@ encryptPass() {
   if [ -z "$secureCookieKey" ]; then
     secureCookieKey=""
   fi
+
+  # get environment variables defined in overrides.conf in a way where they'll be applied
+  # in this context before calling rserver-encrypt
+  applyOverrides
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-encrypt "$secureCookieKey"
 }
 
