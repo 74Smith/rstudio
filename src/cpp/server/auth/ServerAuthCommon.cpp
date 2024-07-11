@@ -451,53 +451,38 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
    static core::thread::ThreadsafeMap<std::string, std::string> cache;
    std::string username = userIdentifier;
-
-   if (cache.contains(userIdentifier))
+   // The username returned from this function is eventually used to create
+   // a local stream path, so it's important that it agree with the system
+   // view of the username (as that's what the session uses to form the
+   // stream path), which is why we do a username => username transform
+   // here. See case 5413 for details.
+   core::system::User user;
+   // This call getpwnam - that will return the passwd line that matches this user identifier
+   Error error = core::system::getUserFromUsername(userIdentifier, user);
+   if (error)
    {
-      username = cache.get(userIdentifier);
+      // log the error and return the original user identifier as a fallback
+      error.addProperty("description", "Error converting userIdentifier to username");
+      LOG_ERROR(error);
    }
    else
    {
-      // The username returned from this function is eventually used to create
-      // a local stream path, so it's important that it agree with the system
-      // view of the username (as that's what the session uses to form the
-      // stream path), which is why we do a username => username transform
-      // here. See case 5413 for details.
-      core::system::User user;
-      // This call getpwnam - that will return the passwd line that matches this user identifier
-      Error error = core::system::getUserFromUsername(userIdentifier, user);
+      // This gets the passwd entry for the user-id - this is what the session will do so
+      // when a uid is aliased, we need to go back to the uid for the real username
+      error = core::system::getUserFromUserId(user.getUserId(), user);
       if (error)
       {
          // log the error and return the original user identifier as a fallback
-         error.addProperty("description", "Error converting userIdentifier to username");
+         error.addProperty("description", "Error converting uid to username");
          LOG_ERROR(error);
       }
       else
       {
-         // This gets the passwd entry for the user-id - this is what the session will do so
-         // when a uid is aliased, we need to go back to the uid for the real username
-         error = core::system::getUserFromUserId(user.getUserId(), user);
-         if (error)
-         {
-            // log the error and return the original user identifier as a fallback
-            error.addProperty("description", "Error converting uid to username");
-            LOG_ERROR(error);
-         }
-         else
-         {
-            username = user.getUsername();
+         username = user.getUsername();
 
-            if (username != userIdentifier)
-               LOG_DEBUG_MESSAGE("Auth handler mapped incoming user identifier: " + userIdentifier + " to system username: " + username);
-         }
+         if (username != userIdentifier)
+            LOG_DEBUG_MESSAGE("Auth handler mapped incoming user identifier: " + userIdentifier + " to system username: " + username);
       }
-
-      LOG_DEBUG_MESSAGE("Caching auth userIdentifier: " + userIdentifier + " for system username: " + username);
-
-      // cache the username -- we do this even if the lookup fails since
-      // otherwise we're likely to keep hitting (and logging) the error on
-      // every request
-      cache.set(userIdentifier, username);
    }
 
    return username;
