@@ -449,7 +449,6 @@ void prepareHandler(handler::Handler& handler,
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   static core::thread::ThreadsafeMap<std::string, std::string> cache;
    std::string username = userIdentifier;
    // The username returned from this function is eventually used to create
    // a local stream path, so it's important that it agree with the system
