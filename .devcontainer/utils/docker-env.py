@@ -31,6 +31,12 @@ if auth:
         # Set something abritrarily high because we aren't going to use it.
         env['EXTERNAL_WORKBENCH_PORT'] = "60000"
 
+userProvisioning = config.get("user-provisioning")
+if userProvisioning:
+    token = userProvisioning.get("token")
+    if token:
+        env['USER_PROVISIONING_TOKEN'] = token
+
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:
     print("Usage: {} <OS-ARCH>".format(sys.argv[0]))

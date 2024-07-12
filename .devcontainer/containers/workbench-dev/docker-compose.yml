@@ -15,6 +15,7 @@ services:
                 - OS_ARCH=${OS_ARCH}
                 - AWS_ARCH=${AWS_ARCH}
                 - GH_AUTH_PROXY=${GH_AUTH_PROXY}
+                - USER_PROVISIONING_TOKEN=${USER_PROVISIONING_TOKEN}
         environment:
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
                 - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
