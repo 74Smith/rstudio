@@ -21,19 +21,19 @@ For users who have not yet authenticated with Snowflake an initial sign-in is re
 
 ![Selecting a Default Role under a Snowflake Account](../../images/workbench/edit_creds_snowflake_select_account.png)
 
-This begins the authentication flow. Once that account is signed in, the default roles under that account is resolved and added to the list.
+This begins the authentication flow. Once that account is signed in, the default role under that account is resolved and added to the list.
 
-![Showing default role discovered under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_no_refresh.png)
+![Showing the discovered default role under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_no_refresh.png)
 
 ## Manually Refreshing Roles
 
-If configured by your administrator, refreshing roles may be available. This enables the refresh control on the left side of the role drop-down, and clicking it will request all roles from the signed-in account. Additionally, if this feature is enabled, all roles under the account are automatically discovered and added to the list as soon as you sign in with that account.
+If configured by your administrator, refreshing roles may be available. This enables the refresh control on the left side of the role drop-down, and clicking it requests all roles from the signed-in account. Additionally, if this feature is enabled, all roles under the account are automatically discovered and added to the list as soon as you sign in with that account.
 
 ![Showing all roles discovered under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_all_roles.png)
 
 ## Manually Specifying Roles
 
-When automatic role discovery is disabled by the administrator, you can still manually add an existing role from the target Snowflake account by clicking on the "Add Role" button next to the drop-down. This switches into the manual role mode. Specifying a role name is optional -- an empty role here will perform the same action as signing in with the default role. In this mode, clicking "Add Role" will proceed with the sign-in flow.
+When automatic role discovery is disabled by the administrator, you can still manually add an existing role from the target Snowflake account by clicking on the "Add Role" button next to the drop-down. This switches into the manual role mode. Ensure that the correct account is selected in the drop-down under Snowflake Account. Specifying a role name is optional -- an empty role here performs the same action as signing in with the default role. In this mode, clicking "Add Role" proceeds with the sign-in flow.
 
 ![Showing the add role mode for a Snowflake account](../../images/workbench/edit_creds_snowflake_add_role_empty.png)
 
@@ -43,6 +43,6 @@ If a role was specified, then a temporary role is added to the list of credentia
 
 ![Shwoing a pending manual role "NEW_ROLE" as a placeholder under the POSIT_SOFTWARE_PBC account](../../images/workbench/edit_creds_snowflake_add_role_select.png)
 
-Just like the sign-in process, this can be canceled with the "X" button after the sign-in flow is initiated.
+Just like the sign-in process, the add-role process can be canceled with the "X" button after the sign-in flow is initiated.
 
 ![Showing the "X" -- cancel add role -- button after clicking "Add Role"](../../images/workbench/edit_creds_snowflake_add_role_pending.png)
