@@ -78,3 +78,10 @@ if os.path.exists("/etc/rstudio/rserver.conf"):
             rserver_config["*"]["auth-proxy-sign-in-delay"] = "2"
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])
+
+user_provisioning_token = os.getenv("USER_PROVISIONING_TOKEN")
+if user_provisioning_token:
+    with open("/etc/rstudio/user-provisioning-token", "w") as f:
+        f.write(user_provisioning_token)
+    with open("/etc/rstudio/env-vars", "w") as f:
+        f.write("WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH=/etc/rstudio/user-provisioning-token\n")
