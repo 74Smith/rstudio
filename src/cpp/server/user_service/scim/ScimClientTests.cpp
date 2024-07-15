@@ -320,25 +320,22 @@ void expectedGetUserIdRequest(http::Request& expectedGetRequest)
 
 void expectedLockPatchRequest(http::Request& expectedPatchRequest,
                               const std::string& userId,
-                              const bool active)
+                              const bool locked)
 {
    expectedPatchRequest.setMethod("PATCH");
    expectedPatchRequest.setUri("/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
    expectedPatchRequest.setHeader("Accept", "application/json");
-   const std::string activeString = active ? "true" : "false";
-   expectedPatchRequest.setBody(R"(
-{
-  "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-  "Operations": [
-    {
-      "op": "replace",
-      "value": {
-         "active" : )" + activeString +
-                                R"(
+   const std::string lockedString = locked ? "true" : "false";
+   expectedPatchRequest.setBody(R"({
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:locked",
+         "value": )" + lockedString + R"(
       }
-    }
-  ]
+   ]
 })");
 }
 
@@ -421,7 +418,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::Ok);
 
@@ -451,7 +448,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::Ok);
 
@@ -569,7 +566,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::InternalServerError);
 
@@ -599,7 +596,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::InternalServerError);
 
@@ -629,7 +626,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::NoContent);
 
@@ -659,7 +656,7 @@ test_context("ScimClient Tests")
       mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
       http::Request expectedPatchRequest;
-      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
       http::Response patchResponse;
       patchResponse.setStatusCode(http::status::NoContent);
 
