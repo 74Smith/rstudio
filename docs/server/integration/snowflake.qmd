@@ -70,7 +70,7 @@ Configure available Snowflake accounts using one of the methods described below.
 
 Once configured, verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
 
-![Snowflake accounts in session launcher dialog](./images/snowflake_managed_credentials.png)
+![Snowflake selection widget available under Session Credentials in New Session dialog](../images/cred_widget_snowflake_only.png)
 
 Workbench-managed credentials are refreshed automatically when sessions are actively using them.
 
