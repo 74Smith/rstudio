@@ -46,3 +46,60 @@ If a role was specified, then a temporary role is added to the list of credentia
 Just like the sign-in process, the add-role process can be canceled with the "X" button after the sign-in flow is initiated.
 
 ![Showing the "X" -- cancel add role -- button after clicking "Add Role"](../../images/workbench/edit_creds_snowflake_add_role_pending.png)
+
+## Snowflake CLI
+
+The Snowflake CLI wraps Snowflake SQL and provides configuration management and data access tools. For more information, reference the [Snowflake CLI reference](https://docs.snowflake.com/en/developer-guide/snowflake-cli-v2/index). Configuring Snowflake connections and credentials is unnecessary when using the CLI with managed Snowflake credentials inside Posit Workbench.
+
+```bash
+# List connections
+snow connection list
+```
+
+```bash
+# Test the default connection
+snow connection test
+```
+
+## Snowflake with R
+
+Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.4.0 or higher provides `odbc::snowflake()` which will automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
+
+```r
+library(DBI)
+library(odbc)
+
+conn <- DBI::dbConnect(odbc::snowflake())
+DBI::dbGetQuery(conn, "SELECT CURRENT_USER()")
+```
+
+Or, to connect to a specific warehouse, database, and schema:
+
+```r
+DBI::dbConnect(
+  odbc::snowflake(),
+  warehouse = "DEFAULT_WH",
+  database = "WEB_TRAFFIC_FOUNDATION_EXPERIMENTAL",
+  schema = "CYBERSYN"
+)
+```
+
+## Snowflake with Python
+
+Workbench-managed Snowflake credentials work with the [Snowflake connector library](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector) provided by Snowflake. Aside from any `venv` usage for installing the library itself, no additional configuration is necessary when implementing the connector in code.
+
+```bash
+pip install snowflake-connector-python
+```
+
+```{.py filename="test_connection.py"}
+import snowflake.connector
+
+with snowflake.connector.connect(connection_name="workbench") as conn:
+    with conn.cursor() as cur:
+        print(cur.execute("SELECT 'successfully connected to ' || current_account() || ' with user ' || current_user();").fetchall())
+```
+
+```bash
+python3 test_connection.py
+```
