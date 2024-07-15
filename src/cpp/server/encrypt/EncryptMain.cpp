@@ -51,7 +51,6 @@ int main(int argc, char* const argv[])
 
       // Initialize encryption
       core::system::crypto::encryption::initialize();
-      printf("Using encryption version: %d\n", core::system::crypto::getMaximumEncryptionVersion());
 
       // read the secure-cookie-key from the passed path
       error = core::http::secure_cookie::initialize(secureKeyFile);
@@ -68,6 +67,7 @@ int main(int argc, char* const argv[])
       std::string password;
       if (isatty(fileno(stdin)))
       {
+         printf("Using encryption version: %d\n", core::system::crypto::getMaximumEncryptionVersion());
          printf("Encrypting with key from %s key hash: (%s)\n",
             core::http::secure_cookie::getKeyFileUsed().c_str(),
             keyHash.c_str());
