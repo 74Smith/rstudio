@@ -293,7 +293,8 @@ bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pCon
                              "but lacked permission. Actual user: " + username +
                              ", request user: " + requestUsername);
 
-         pConnection->writeError(systemError(boost::system::errc::permission_denied, ERROR_LOCATION));
+         pConnection->response().setError(http::status::Unauthorized, "User mismatch");
+         pConnection->writeResponse();
          return false;
       }
    }
