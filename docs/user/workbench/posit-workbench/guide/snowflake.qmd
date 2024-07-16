@@ -49,7 +49,7 @@ Just like the sign-in process, the add-role process can be canceled with the "X"
 
 ## Snowflake CLI
 
-The Snowflake CLI wraps Snowflake SQL and provides configuration management and data access tools. For more information, reference the [Snowflake CLI reference](https://docs.snowflake.com/en/developer-guide/snowflake-cli-v2/index). Configuring Snowflake connections and credentials is unnecessary when using the CLI with managed Snowflake credentials inside Posit Workbench.
+The Snowflake CLI wraps Snowflake SQL and provides configuration management and data access tools. For more information, see the [Snowflake CLI reference](https://docs.snowflake.com/en/developer-guide/snowflake-cli-v2/index). Configuring Snowflake connections and credentials is unnecessary when using the CLI with managed Snowflake credentials inside Posit Workbench.
 
 ```bash
 # List connections
@@ -63,7 +63,7 @@ snow connection test
 
 ## Snowflake with R
 
-Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.4.0 or higher provides `odbc::snowflake()` which will automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
+Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.5.0 or higher provides `odbc::snowflake()` which will automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
 
 ```r
 library(DBI)
@@ -95,9 +95,9 @@ pip install snowflake-connector-python
 ```{.py filename="test_connection.py"}
 import snowflake.connector
 
-with snowflake.connector.connect(connection_name="workbench") as conn:
+with snowflake.connector.connect() as conn:
     with conn.cursor() as cur:
-        print(cur.execute("SELECT 'successfully connected to ' || current_account() || ' with user ' || current_user();").fetchall())
+        print(cur.execute("SELECT 'successfully connected to ' || current_account() || ' WITH user ' || current_user();").fetchall())
 ```
 
 ```bash
