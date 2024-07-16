@@ -1,7 +1,7 @@
 ---
 title: "Workbench-managed Databricks Credentials"
 ---
-{{< tier Enhanced >}} {{< tier Advanced >}}
+{{< tier Enhanced >}} | {{< tier Advanced >}}
 
 Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a [dedicated pane](../../rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
 

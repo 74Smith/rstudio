@@ -1,9 +1,9 @@
 ---
 title: "Workbench-managed Snowflake Credentials"
 ---
-{{< tier Advanced >}}
+{{< tier Enhanced >}} | {{< tier Advanced >}}
 
-Posit Workbench has a native integration for [Snowflake](https://www.snowflake.com) that includes support for managed Snowflake OAuth credentials.
+Posit Workbench has a native integration for Snowflake that includes support for managed Snowflake OAuth credentials. See [The Snowflake AI Data Cloud - Mobilize Data, Apps, and AI](https://www.snowflake.com) for more information on Snowflake.
 
 Workbench-managed Snowflake credentials allow you to sign in with a Snowflake role and account from the home page and be immediately granted access to data warehouses and compute resources using your existing Snowflake identity. Managed credentials avoid the burden (and risk) of manually entering your Snowflake credentials when connecting to Snowflake.
 
@@ -17,7 +17,7 @@ See [Starting a Session with Workbench-managed cloud credentials](managed-creden
 
 The Snowflake integration provides a few extra controls for interacting with roles.
 
-For users who have not yet authenticated with Snowflake an initial sign-in is required with the default role of the intended account. After this, Workbench obtains a token for that account which allows it to query other roles available to you, as well as sign you in as those roles while using your new session. From the New Session dialog, open the Edit Credentials dialog and select the "Default Role" under the snowflake account that you want to sign in as.
+For users who have not yet authenticated with Snowflake an initial sign-in is required with either the default role of the intended account, or by manually specifying a known role using the "Add Role" mode. After this, Workbench obtains a token for that account which allows it to query other roles available to you, as well as sign you in as those roles while using your new session. From the New Session dialog, open the Edit Credentials dialog and select the "Default Role" under the snowflake account that you want to sign in with.
 
 ![Selecting a Default Role under a Snowflake Account](../../images/workbench/edit_creds_snowflake_select_account.png)
 
@@ -27,7 +27,7 @@ This begins the authentication flow. Once that account is signed in, the default
 
 ## Manually Refreshing Roles
 
-If configured by your administrator, refreshing roles may be available. This enables the refresh control on the left side of the role drop-down, and clicking it requests all roles from the signed-in account. Additionally, if this feature is enabled, all roles under the account are automatically discovered and added to the list as soon as you sign in with that account.
+If configured by your administrator, refreshing roles may be available. This enables the refresh control on the left side of the role drop-down, and clicking it requests all roles from each signed-in account. Additionally, if this feature is enabled, all roles under the account are automatically discovered and added to the list as soon as you sign in with that account.
 
 ![Showing all roles discovered under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_all_roles.png)
 
