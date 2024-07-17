@@ -1,5 +1,6 @@
 services:
     github_auth_server:
+        container_name: github_auth_server
         build:
             context: .
         environment:

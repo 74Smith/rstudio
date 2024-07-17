@@ -5,4 +5,3 @@ patch: {}
 exclude:
   global:
     - ./containers/github-auth-server/src/main.py
-    - ./containers/workbench-dev/src/install-pwb.py

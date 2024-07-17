@@ -1,0 +1,16 @@
+# Docker service for postgresql
+services:
+  postgresql:
+    image: postgres:13
+    container_name: postgresql
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGDATA: /data/postgres
+    ports:
+      - 5432:5432
+    volumes:
+      - postgresql:/data/postgres
+volumes:
+  postgresql:
