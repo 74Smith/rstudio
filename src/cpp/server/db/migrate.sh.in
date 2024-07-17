@@ -20,7 +20,7 @@ echo "" > $LOGFILE # clean log
 # Execute the psql command through rserver to obtain the connection details as configured
 function executePsql()
 {
-    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "psql $(printf "%q " "$@")" 2> /dev/null
+    @CMAKE_INSTALL_PREFIX@/bin/rserver --db-command "psql $(printf "%q " "$@")" 2> /dev/null
 }
 
 # Execute "echo" through rserver to return the location of SQLite database as configured
@@ -31,7 +31,74 @@ function getSqlitePath()
    # so what we need to do is instead awk the output, break by space or new line for rows
    # then by = for field separaters, only print lines that match /dbname/ so we only
    # get the db path nothing else
-   ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | awk 'BEGIN { RS=" |\n"; FS="=" } /dbname/ {print $2}'
+   @CMAKE_INSTALL_PREFIX@/bin/rserver --db-command "echo" 2> /dev/null | awk 'BEGIN { RS=" |\n"; FS="=" } /dbname/ {print $2}'
+}
+
+function convertInsertBooleans()
+{
+    input_text=$(cat)
+
+    curr_table=""
+    col_idx=0
+    in_comment=0
+    while IFS= read -r line; do
+
+        # Search for the start of a CREATE TABLE statement
+        # echo "$line"
+        table_name=$(echo "$line" | sed -E -n "s/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([^\()]+)\s*\(/\1/ip")
+        if [ -n "$table_name" ]; then
+            col_idx=0
+            curr_table=$(echo $table_name | xargs)
+            # echo "Found table: $curr_table"
+        fi
+
+        # Search for the end of a CREATE TABLE statement
+        if [ -n "$curr_table" ]; then
+            if [ -n "$(echo "$line" | grep -o ';')" ]; then
+                # echo "End of table $curr_table"
+                curr_table=""
+                col_idx=0
+            fi
+        fi
+
+        # Search for a column
+        if [ -n "$curr_table" ]; then
+            # detect comment start
+            if [ -n "$(echo "$line" | grep -o '\/\*')" ]; then
+                in_comment=1
+            fi
+            # detect comment end
+            if [ -n "$(echo "$line" | grep -o '\*\/')" ]; then
+                in_comment=0
+            fi
+            if [ $in_comment -eq 1 ]; then
+                # echo "in comment"
+                continue
+            fi
+
+
+            column_def=$(echo "$line" | sed -E -n "s/^\s*([^(\/\*,)]*),*$/\1/ip")
+            if [ -n "$column_def" ]; then
+                col_idx=$((col_idx+1))
+                # echo "Column $col_idx: $column_def"
+                arr=($column_def)
+                col_type=${arr[1]}
+                # case insensitive
+                is_boolean=$(echo "$col_type" | grep -i -o 'boolean')
+                if [ -n "$is_boolean" ]; then
+                    # echo "Found boolean column $col_idx in table $curr_table"
+                    # convert the boolean type in the insert statement to use quotes
+                    col_offset=$((col_idx-1))
+                    # echo "Found boolean column $col_idx in table $curr_table"
+                    regex="INSERT\s+INTO\s+${curr_table}\s+[^,]+\(\s*(([^,]*,){${col_offset}})([01])"
+                    # echo "regex: $regex"
+                    input_text=$(echo "$input_text" | sed -E "s/(INSERT\s+INTO\s+${curr_table}\s+[^,]+\(\s*)(([^,]*,){${col_offset}})([01])/\1\2'\4'/ig")
+                fi
+            fi
+        fi
+    done <<< "$input_text"
+
+    echo "$input_text"  
 }
 
 # Do not migrate if PostgreSQL version < 11
@@ -65,17 +132,18 @@ fi
  
 # First & Second sed: Allow running the PostgreSQL CreateTables file 
 # Third sed: PRAGMAs are specific to SQLite3.
-# Fourth & Fifth sed: postgres has booleans but the default is FALSE not zero.
-# Sixth sed: Let CreateTables.postgresql insert the schema version
-# Seventh sed: Remove any statements that create triggers
+# Fourth sed: postgres has booleans but the default is FALSE not zero.
+# Fifth sed: Let CreateTables.postgresql insert the schema version
+# Sixth sed: Remove any statements that create triggers
+# Seventh: Convert boolean columns in INSERT statements to use quotes
 sqlite3 $SQLITE_DB_PATH .dump | \
     sed "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/ig" | \
     sed "s/CREATE INDEX/CREATE INDEX IF NOT EXISTS/ig" | \
     sed '/PRAGMA/d' | \
     sed -E "s/(boolean\s+.*?DEFAULT\s+)([01])/\1'\2'/ig" | \
-    sed -E "s/(INSERT\s+INTO\s+licensed_users\s+[^,]+,\s*)([01])(([^,]*,){2}\s*)([01])(([^,]*,){16}\s*)([01])/\1'\2'\3'\5'\6'\8'/ig" | \
     sed '/INSERT INTO schema_version/d' | \
-    sed '/CREATE TRIGGER/,/END;/d' \
+    sed '/CREATE TRIGGER/,/END;/d' | \
+    convertInsertBooleans \
     > $SQLITE_DUMP_FILE
 
 if [[ $? -ne 0 ]]; then
@@ -95,7 +163,7 @@ function confirm {
         else
             echo "Aborting migration"
             exit 0
-            rm $SQLITE_DUMP_FILE
+            # rm $SQLITE_DUMP_FILE
         fi
     fi
 }
@@ -112,42 +180,42 @@ if [[ ! -z $NEWDB ]]; then
     executePsql -c "DROP DATABASE IF EXISTS $PG_DB_NAME;" 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to drop the database, stopping"
-        rm $SQLITE_DUMP_FILE
+        # rm $SQLITE_DUMP_FILE
         exit 1
     fi
     echo "Creating the '$PG_DB_NAME' database"
     executePsql -c "CREATE DATABASE $PG_DB_NAME;" 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to create the database, stopping"
-        rm $SQLITE_DUMP_FILE
+        # rm $SQLITE_DUMP_FILE
         exit 1
     fi
 else
     confirm
     echo "Dropping all RStudio tables from the '$PG_DB_NAME' database"
-    executePsql -f "${CMAKE_INSTALL_PREFIX}/db/DropTables.postgresql" 2>&1 >> $LOGFILE
+    executePsql -f "@CMAKE_INSTALL_PREFIX@/db/DropTables.postgresql" 2>&1 >> $LOGFILE
     if [[ $? -ne 0 ]]; then
         echo "Failed to drop tables, stopping"
-        rm $SQLITE_DUMP_FILE
+        # rm $SQLITE_DUMP_FILE
         exit 1
     fi
 fi
 
 # Now that we've dropped all the tables, run the CreateTables script for PostgreSQL.
-executePsql -f "${CMAKE_INSTALL_PREFIX}/db/CreateTables.postgresql" 2>&1 >> $LOGFILE
+executePsql -f "@CMAKE_INSTALL_PREFIX@/db/CreateTables.postgresql" 2>&1 >> $LOGFILE
 
 # Proceed with importing the data
 echo "Importing RStudio tables from SQLite into the PostreSQL database '$PG_DB_NAME'"
-executePsql -f "$SQLITE_DUMP_FILE" 2>&1 >> $LOGFILE
+executePsql -f "$SQLITE_DUMP_FILE"
 if [[ $? -ne 0 ]]; then
     echo "Failed to load SQLite database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
     echo "DUMP FILE:" >> $LOGFILE
     echo "----------" >> $LOGFILE
     cat $SQLITE_DUMP_FILE >> $LOGFILE
-    rm $SQLITE_DUMP_FILE
+    # rm $SQLITE_DUMP_FILE
     exit 1
 fi
-rm $SQLITE_DUMP_FILE
+# rm $SQLITE_DUMP_FILE
 
 # Final sanity check
 VERIFIED=1
