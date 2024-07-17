@@ -10,7 +10,3 @@ The Posit Workbench Extension provides several useful tools when developing in V
 
 ![](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icon"}
 
-::: callout-note
-If the Posit Workbench Extension for VS Code is not installed, please contact your administrator and refer them to these [installation instructions](../../../../server/vscode_sessions/installation.qmd#installing-the-rstudio-workbench-extension). Without the extension VS Code sessions will launch but without the additional features.
-:::
-

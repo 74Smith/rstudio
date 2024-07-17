@@ -161,8 +161,8 @@ website:
         contents:
           - text: "Overview"
             href: vscode_sessions/vs_code_sessions.qmd
-          - vscode_sessions/installation.qmd
           - vscode_sessions/configuration.qmd
+          - vscode_sessions/extension_configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
           - vscode_sessions/pwb_code_server.qmd
@@ -306,7 +306,7 @@ website:
       - text: "Support"
         href: getting_started/support.qmd
   page-footer:
-    left: |          
+    left: |
       Copyright © 2009-2024 Posit Software, PBC. All Rights Reserved.
     center: |
       Posit Workbench {{< var buildType >}} {{< var version >}}
@@ -327,7 +327,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
- 
+
 version-badge:
   version: 1.4
   type: pre-release
