@@ -2,7 +2,7 @@
 title: "Getting Started with VS Code"
 ---
 
-Posit Workbench supports launching Visual Studio Code sessions from the Posit Workbench home page. [Visual Studio Code](https://code.visualstudio.com) (VS Code) is a popular source-code editor built by Microsoft. Posit Workbench supports the use of VS Code through an open source server-based implementation of VS Code called [code-server](https://github.com/coder/code-server).
+Posit Workbench supports launching Visual Studio Code sessions from the Posit Workbench home page. [Visual Studio Code](https://code.visualstudio.com) (VS Code) is a popular source-code editor maintained by Microsoft. Posit Workbench supports the use of VS Code through Posit Workbench Code Server (PWB Code Server), a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode).
 
 This section of the Workbench User Guide contains information specific to using VS Code within Posit Workbench. For complete details on using VS Code please refer to the [VS Code Documentation](https://code.visualstudio.com/docs).
 
