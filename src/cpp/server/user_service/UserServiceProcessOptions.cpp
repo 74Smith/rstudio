@@ -83,10 +83,10 @@ Error UserServiceProcessOptions::configure(const database::ConnectionOptions& da
                boost::split(userParts, hostParts[0], boost::is_any_of(":"));
                if (userParts.size() == 1)
                {
-                  boost::replace_first(connectionUri,
-                                       hostParts[0],
-                                       hostParts[0] + ":" +
-                                           postgresqlOptions.password);
+                  //              postgres[ql]           username
+                  connectionUri = matches[1] + "://" + hostParts[0] + ":" +
+                  //                                          hostname:port  /databasename
+                            postgresqlOptions.password + "@" + hostParts[1] + matches[3];
                }
             }
          }
