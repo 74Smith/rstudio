@@ -132,6 +132,9 @@ The dev container setup scripts (run when the dev container is built or opened) 
 [auth.proxy]
 github-client-id = "client-id"
 github-client-secret = "client-secret"
+
+[user-provisioning]
+token = "token"
 ```
 
 ## Proxied Authentication

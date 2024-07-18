@@ -30,6 +30,12 @@ if auth:
         # Set something abritrarily high because we aren't going to use it.
         env['EXTERNAL_WORKBENCH_PORT'] = "60000"
 
+userProvisioning = config.get("user-provisioning")
+if userProvisioning:
+    token = userProvisioning.get("token")
+    if token:
+        env['USER_PROVISIONING_TOKEN'] = token
+
 db = config.get("db")
 if db:
     driver = db.get("driver")
