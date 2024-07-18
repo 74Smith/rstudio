@@ -1,4 +1,5 @@
 import { Deferred } from '../client/Deferred';
+import { OauthClientFailure, OauthClientSuccess } from '../client/WorkbenchOAuthClient';
 import { Snowflake, testRoles, testAccountsMap } from './Snowflake';
 
 const localStore = (account?: string, role?: string) => window.localStorage.setItem(
@@ -318,4 +319,46 @@ describe('Snowflake add role', () => {
   });
 });
 
+describe('sign out', () => {
+  test('successful', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+    provider.credentials[0].authenticated = true;
+    provider.credentials[1].authenticated = true;
 
+    const checkEvents = [
+      provider.waitFor('signed-out'),
+      provider.waitFor('credentials'),
+    ];
+
+    await provider.signOut('snowflake-role-1', new OauthClientSuccess());
+    await Promise.all(checkEvents);
+
+    expect(provider.credentials[0].authenticated).toBe(false);
+    expect(provider.credentials[1].authenticated).toBe(false);
+  }, 200);
+
+  test('unsuccessful', async () => {
+    const provider = new Snowflake(testAccountsMap());
+    provider.fetchedCredentials = true;
+    provider.csrfToken = 'token';
+    provider.credentials = testRoles();
+    provider.credentials[0].authenticated = true;
+    provider.credentials[1].authenticated = true;
+
+    const checkEvents = [
+      provider.waitFor('error'),
+      provider.waitFor('credentials'),
+    ];
+
+    await provider.signOut('snowflake-role-1', new OauthClientFailure());
+    const [ [ error ] ] = await Promise.all(checkEvents);
+
+    expect(error).toBe('fake error');
+    // Sign out affects all roles under an account.
+    expect(provider.credentials[0].authenticated).toBe(false);
+    expect(provider.credentials[1].authenticated).toBe(false);
+  }, 200);
+});

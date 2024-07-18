@@ -88,7 +88,12 @@ export function DatabricksControl({
   };
 
   const onClick = () => {
-    if (pending || authenticated) { return; }
+    if (pending) { return; }
+
+    if (authenticated) {
+      databricks.signOut(instanceUrl);
+      return;
+    }
 
     setError('');
     databricks.signIn(instanceUrl);
@@ -129,11 +134,11 @@ export function DatabricksControl({
         <button 
           data-action="sign-in"
           className={ `btn ${(instanceUrl && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ !(instanceUrl && !pending && !authenticated) }
-          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          disabled={ !(instanceUrl && !pending) }
+          style={ { pointerEvents: undefined } }
           onClick={ onClick }
         >
-          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
+          { authenticated ? 'Sign Out' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
         </button>
         <Show when={ pending }>
           <button 

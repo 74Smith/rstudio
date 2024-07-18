@@ -824,6 +824,33 @@ Error oauthToken(const std::string& username,
    return Success();
 }
 
+Error clearOAuthTokens(const std::string& username,
+                       const std::string& issuer,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to delete OAuth tokens: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Query query = connection->query(
+      "DELETE FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
+      .withInput(username)
+      .withInput(issuer);
+   Error error = connection->execute(query);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Cannot delete OAuth tokens from the database");
+      return error;
+   }
+
+   return Success();
+}
+
 Result<json::Array> oauthTokens(const std::string& username,
                                 const std::string& issuer,
                                 boost::shared_ptr<database::IConnection> connection)
@@ -1521,6 +1548,50 @@ void handleGetOAuthToken(const std::string& username,
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void handleDeleteOAuthTokens(const std::string& username,
+                             const http::Request& request,
+                             http::Response* pResponse,
+                             boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse delete OAuth tokens RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   const std::string issuer = rpcRequest.params[0].getString();
+   error = clearOAuthTokens(username, issuer, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   response.setResult(true);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 Error registerRpcHandlers()
 {
    // For use from the Homepage, no auth cookie required.
@@ -1566,6 +1637,13 @@ Error registerRpcHandlers()
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/oauth_token", getOAuthToken);
+
+   auto deleteOAuthTokens = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleDeleteOAuthTokens(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHttpProxyHandler("/delete_oauth_tokens", deleteOAuthTokens);
 
    return Success();
 }
