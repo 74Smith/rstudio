@@ -110,7 +110,7 @@ void run(boost::shared_ptr<IConnection> connection)
          scope = "scope";
          CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                 &refreshToken, &expiryOut, &exists,
-                                connection));
+                                false, connection));
          CHECK_FALSE(exists);
       }
 
@@ -127,7 +127,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
             CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
@@ -139,7 +139,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(scope == "scope");
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
@@ -152,7 +152,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope2";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE_FALSE(exists);
          }
 
@@ -166,7 +166,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(token == "872efb02407248b048718f952d9e9f55");
          }
