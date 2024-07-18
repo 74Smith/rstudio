@@ -196,7 +196,7 @@ executePsql -f "@CMAKE_INSTALL_PREFIX@/db/CreateTables.postgresql" 2>&1 >> $LOGF
 
 # Proceed with importing the data
 echo "Importing RStudio tables from SQLite into the PostreSQL database '$PG_DB_NAME'"
-executePsql -f "$SQLITE_DUMP_FILE"
+executePsql -f "$SQLITE_DUMP_FILE" 2>&1 >> $LOGFILE
 if [[ $? -ne 0 ]]; then
     echo "Failed to load SQLite database from '$(realpath $SQLITE_DUMP_FILE)', stopping"
     echo "DUMP FILE:" >> $LOGFILE
