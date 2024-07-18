@@ -135,6 +135,11 @@ github-client-secret = "client-secret"
 
 [user-provisioning]
 token = "token"
+
+[db]
+driver = "postgres"
+user = "username"
+password = "password"
 ```
 
 ## Proxied Authentication

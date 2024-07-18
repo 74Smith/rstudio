@@ -359,7 +359,7 @@ CREATE TABLE vscode_state(
    /* The contents of the VS Code IndexedDB */
    db_contents text NOT NULL,
 
-   UNIQUE(user_id, db_name)
+   UNIQUE(user_id, db_name),
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 

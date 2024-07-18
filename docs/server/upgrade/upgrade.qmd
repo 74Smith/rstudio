@@ -23,36 +23,6 @@ These instructions only cover upgrading Posit Workbench on the same server and b
 The following document covers adjustments that may need to be made to your configuration due to breaking changes between versions. To use this document, select the version you are currently on, or start at the oldest version that is newer than your version from the list below, and then follow the instructions until the end of the page:
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## 2022.12.0
-
-<br>Starting with Posit Workbench version 2022.12.0:
-
--   The components needed for VS Code sessions are installed automatically.
--   By default, VS Code session support is enabled for new installations.
-
-When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists:
-
--   Priorly configured VS Code settings are still applied, including the use of the previously installed versions of code-server.
--   Posit strongly recommends switching to the newer VS Code components bundled with Posit Workbench.
-
-To switch to the newer VS Code components:
-
-1.  Complete the [Upgrade Procedures](#upgrade-procedures) section below.
-
-2.  For reference, make a backup copy of the existing `/etc/rstudio/vscode.conf` file.
-
-3.  Then, run:
-
-    ``` bash
-    rstudio-server configure-vs-code
-    ```
-
-This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor.
-
-See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
-:::
-
-::: {.callout-note collapse="true" appearance="simple"}
 ## 2023.09.0
 
 ::: callout-warning
@@ -94,6 +64,11 @@ Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 ::: {.callout-note collapse="true" appearance="simple"}
 ## 2024.04.0
 Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
+:::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## 2024.07.0
+Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](vscode_sessions/pwb_code_server.qmd#Migration) steps for PWB Code Server. 
 :::
 
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->

@@ -46,7 +46,7 @@ struct AddRoleParams
    std::string appName;
    std::string instanceId;
    std::string roleName;
-   bool isDefault;
+   bool isDefault = false;
 };
 
 struct RemoveRoleParams
@@ -276,7 +276,11 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
                                  ERROR_LOCATION));
       addRoleParams.isDefault = requestObj["is_default"].getBool();
    }
-
+   else
+   {
+      addRoleParams.isDefault = false;
+   }
+   
    return addRoleParams;
 }
 
