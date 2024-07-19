@@ -400,6 +400,7 @@ func (s *UserStore) Get(ctx context.Context, id string, _ *crud.Projection) (*pr
 	var u sqlUser
 	var created string
 	var lastModified string
+	var homeDirOrNull sql.NullString
 	err := s.db.QueryRowContext(ctx, `
 SELECT
 	id,
@@ -422,7 +423,7 @@ FROM
 WHERE id = $1`, id).
 		Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
+			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &homeDirOrNull)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: user not found", spec.ErrNotFound)
 	}
@@ -430,6 +431,12 @@ WHERE id = $1`, id).
 		lastModified)
 	if err != nil {
 		return nil, err
+	}
+	// In rare cases, the homedir can be null so just use the empty string
+	if homeDirOrNull.Valid {
+		u.HomeDirectory = homeDirOrNull.String
+	} else {
+		u.HomeDirectory = ""
 	}
 	return u.Resource()
 }
@@ -487,10 +494,11 @@ FROM
 	var u sqlUser
 	var created string
 	var lastModified string
+	var homeDirOrNull sql.NullString
 	for rows.Next() {
 		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.HomeDirectory, &u.Email)
+			&u.UserID, &u.Password, &u.POSIXName, &homeDirOrNull, &u.Email)
 		if err != nil {
 			return count, err
 		}
@@ -498,6 +506,12 @@ FROM
 			lastModified)
 		if err != nil {
 			return count, err
+		}
+                // In rare cases, the homedir can be null so just use the empty string
+		if homeDirOrNull.Valid {
+			u.HomeDirectory = homeDirOrNull.String
+		} else {
+			u.HomeDirectory = ""
 		}
 		r, err := u.Resource()
 		if err != nil {
@@ -676,11 +690,12 @@ WHERE
 	var u sqlUser
 	var created string
 	var lastModified string
+	var homeDirOrNull sql.NullString
 	var row int // Ignored, used for the window function.
 	for rows.Next() {
 		err = rows.Scan(&row, &u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
+			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &homeDirOrNull)
 		if err != nil {
 			return nil, err
 		}
@@ -688,6 +703,12 @@ WHERE
 			lastModified)
 		if err != nil {
 			return nil, err
+		}
+		// In rare cases, the homedir can be null so just use the empty string
+		if homeDirOrNull.Valid {
+			u.HomeDirectory = homeDirOrNull.String
+		} else {
+			u.HomeDirectory = ""
 		}
 		r, err := u.Resource()
 		if err != nil {

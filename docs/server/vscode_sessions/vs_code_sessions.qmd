@@ -15,10 +15,10 @@ Before VS Code sessions can be launched, the Job Launcher must be setup correctl
 :::
 
 ::: {.callout-note}
-Posit is not affiliated with Microsoft. Your usage of the open source code-server and VS Code are subject to their respective licenses: see [code-server license](https://github.com/coder/code-server/blob/main/LICENSE) and [vscode license](https://github.com/microsoft/vscode/blob/master/LICENSE.txt).
+Posit is not affiliated with Microsoft. Your usage of the open-source VS Code is subject to its respective license: [vscode license](https://github.com/microsoft/vscode/blob/main/LICENSE.txt).
 :::
 
-### Additional VS Code extensions
+### VS Code extensions
 
 There are a variety of VS Code extensions that can improve the user's development environment. Extensions offer a variety of additional functionality such as additional languages, debuggers, themes, and tools to support the development workflow.
 

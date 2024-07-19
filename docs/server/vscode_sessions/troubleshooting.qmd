@@ -16,7 +16,7 @@ mkdir -p ~/.config/pwb
 echo "strace" > ~/.config/pwb/vscode-diagnostics
 ```
 
-The next VS Code session started by that user will start code server with debug logging enabled and collect additional diagnostic logs. Look at the session's output from the Posit Workbench homepage by clicking on the session's Info -> Details pane for the debug logging.
+The next VS Code session started by that user starts PWB Code Server with debug logging enabled and collects additional diagnostic logs. Review the session's output from the Posit Workbench homepage by clicking on the session's **Info** > **Details** pane for the debug logging.
 
 Additional diagnostics logs are collected in the directory: `~/.local/share/pwb/log`:
 
