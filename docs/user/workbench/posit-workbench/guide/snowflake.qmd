@@ -1,7 +1,7 @@
 ---
 title: "Workbench-managed Snowflake Credentials"
 ---
-{{< tier Enhanced >}} | {{< tier Advanced >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 Posit Workbench has a native integration for Snowflake that includes support for managed Snowflake OAuth credentials. See [The Snowflake AI Data Cloud - Mobilize Data, Apps, and AI](https://www.snowflake.com) for more information on Snowflake.
 
