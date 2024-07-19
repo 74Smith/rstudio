@@ -507,7 +507,7 @@ FROM
 		if err != nil {
 			return count, err
 		}
-                // In rare cases, the homedir can be null so just use the empty string
+		// In rare cases, the homedir can be null so just use the empty string
 		if homeDirOrNull.Valid {
 			u.HomeDirectory = homeDirOrNull.String
 		} else {
