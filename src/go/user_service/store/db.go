@@ -543,12 +543,7 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	if err != nil {
 		return err
 	}
-	txOptions := sql.TxOptions{}
-	// if we're using postgres, we need to set the isolation level to serializable
-	if s.provider == "postgresql" {
-		txOptions = sql.TxOptions{Isolation: sql.LevelSerializable}
-	}
-	tx, err := s.db.BeginTx(ctx, &txOptions)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
