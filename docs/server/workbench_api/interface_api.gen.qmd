@@ -1,0 +1,382 @@
+<!-- WARNING::: This file is generated - DO NOT EDIT - edit workbench-api-openrpc.json, run build.sh instead  -->
+
+
+
+### Method launch_session
+
+Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.
+
+```bash
+POST /api/launch_session
+   {"method": "launch_session",
+   "kwparams":{ "name": "RStudio Pro Session", ...}
+```
+
+If the username is not provided in the params, the user defined by the auth token is used. Launch parameters only apply to configurations using job launcher sessions.
+
+
+
+#### Parameters
+
+| Parameter name         |    Type                         |  Summary                   |
+|:-----------------------|:-------------------------------:|:---------------------------|
+| launch_parameters  | [LaunchParameters](#launchparameters) | Provides additional launch config when launcher sessions are enabled. |
+| username           | string                       | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
+| name               | string                       | The new session's name, as it appears in the homepage. |
+| open_file          | string                       | For jupyter notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
+| workbench (required) | string                       | The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'. |
+| working_directory  | string                       | The current directory for the new session. |
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+
+On success, the result is a Json object with version and feature info.
+
+
+   
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| id               | string               | The id of the new session, used in stop_session or get_session to filter the result. |
+| url              | string               | The url starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests. |
+| project_id       | string               | A unique identifier for the project used by the session. |
+
+
+
+
+### Method get_session
+
+Returns session and job information for a given user.
+
+```bash
+POST /api/get_session
+    {"method": "get_session",
+   "kwparams":{ ... session_id, user, fields, include_jobs  params ... }
+```
+
+
+
+#### Parameters
+
+| Parameter name         |    Type                         |  Summary                   |
+|:-----------------------|:-------------------------------:|:---------------------------|
+| session_id         | string                       | Return info for a specific session identified by the id provided. |
+| user               | string                       | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user. |
+| fields             | string[]                     | Array of field names returned by the session to filter whats returned. |
+| include_jobs       | boolean                      | Set to true to include job information in the response. |
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+
+On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
+
+   
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| sessions         | array of type: [WorkbenchSession](#workbenchsession) |  |
+| jobs             | array of type: [WorkbenchJob](#workbenchjob) |  |
+
+
+
+
+### Method get_compute_envs
+
+Returns metadata about the environments the server supports for launching new sessions.
+
+```bash
+GET /api/get_compute_envs
+
+POST /api/get_compute_envs
+   {"method": "get_compute_envs"}
+```
+
+
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+
+On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
+
+   
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| clusters         | array of type: [ComputeEnv](#computeenv) |  |
+| workbenches      | object               | An object whose properties are the names of the supported IDEs: 'RStudio', 'VS Code', 'JupyterLab', 'Jupyter Notebook' |
+
+
+
+
+### Method stop_session
+
+Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.
+
+```bash
+POST /api/stop_session
+   {"method": "stop_session", "kwparams": {
+      "session_ids": "id1", "id2", ...,
+      ["force_quit" : true]
+      ["suspend_session": true]}
+```
+
+
+
+#### Parameters
+
+| Parameter name         |    Type                         |  Summary                   |
+|:-----------------------|:-------------------------------:|:---------------------------|
+| session_ids (required) | array                        | The list of session ids to stop, suspend or force quit |
+| force_quit         | boolean                      | Sends the kill signal to forcefully quit the session process. |
+| suspend_session    | boolean                      | For sessions that support suspension, i.e.g RStudio, tells the session to save it's state before exiting. |
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with an empty result indicating success or a JSON object indicating an error. 
+
+On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
+
+   
+
+
+
+### Method version
+
+Returns a Json object with version information including a list of enabled features.
+
+```bash
+GET /api/version
+```
+
+
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+
+On success, the result is a Json object with version and feature info.
+
+
+   
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| version          | object               |  |
+| features         | array of: string     | List of the names of features enabled in this server |
+
+
+### Resources
+
+
+
+#### PlacementConstraint
+
+Name/values that choose launch options defined in the server configuration
+
+
+**Required Properties:** name, value
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               | Constraint name |
+| value            | string               | Constraint value |
+
+
+
+
+#### ResourceLimit
+
+
+
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               |  |
+| value            | string               |  |
+| valueType        | string               |  |
+
+
+
+
+#### LaunchParameters
+
+Used to define parameters for Job launcher sessions.
+
+
+**Required Properties:** name, cluster
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               |  |
+| cluster          | string               | The compute environment to launch the session |
+| container_image  | string               |  |
+| placement_constraints | array of type: [PlacementConstraint](#placementconstraint) |  |
+| resource_limits  | array of type: [ResourceLimit](#resourcelimit) |  |
+| queues           | array of: string     |  |
+| default_image    | string               |  |
+| resource_profile | string               |  |
+| aws_role_arn     | string               |  |
+| databricks_instance | string               |  |
+| snowflake_account | string               |  |
+| snowflake_role   | string               |  |
+
+
+
+
+#### WorkbenchSession
+
+The metadata workbench manages for a given session.
+
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               |  |
+| id               | string               |  |
+| url              | string               |  |
+| launch_parameters |                      |  |
+| created          | number               |  |
+| activity_state   | string               |  |
+| last_state_updated | number               |  |
+| label            | string               |  |
+| display_name     | string               |  |
+| project          | string               |  |
+| project_id       | string               |  |
+| working_dir      | string               |  |
+| running          | boolean              |  |
+| executing        | boolean              |  |
+| save_prompt_required | boolean              |  |
+| last_used        | number               |  |
+| r_version        | string               |  |
+| r_version_label  | string               |  |
+| r_version_home   | string               |  |
+| suspend_size     | number               |  |
+| workbench        | string               |  |
+
+
+
+
+#### WorkbenchJob
+
+The metadata workbench manages for a given session.
+
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| id               | string               |  |
+| cluster          | string               |  |
+| name             | string               |  |
+| group            | string               |  |
+| user             | string               |  |
+| queues           | array of: string     |  |
+| tags             | array of: string     |  |
+| working_directory | string               |  |
+| container        | string               |  |
+| host             | string               |  |
+| status           | string               |  |
+| statusMessage    | string               |  |
+| statusCode       | string               |  |
+| pid              | number               |  |
+| exitCode         | number               |  |
+| command          | string               |  |
+| stdoutFile       | string               |  |
+| stderrFile       | string               |  |
+| stdin            | string               |  |
+| submissionTime   | string               |  |
+| lastUpdateTime   | string               |  |
+
+
+
+
+#### JobConfig
+
+
+
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               |  |
+| value            | string               |  |
+| valueType        | string               |  |
+
+
+
+
+#### ComputeEnv
+
+An environment for running sessions.
+
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| supportsContainers | boolean              |  |
+| queues           | array of: string     |  |
+| config           | array of type: [JobConfig](#jobconfig) |  |
+| resourceLimits   | array of type: [ResourceLimit](#resourcelimit) |  |
+
+
+
+
+#### WorkbenchIDEInfo
+
+Stores default info for a supported IDE
+
+
+**Required Properties:** default_cluster, default_image, lang
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| default_cluster  | string               |  |
+| default_image    | string               |  |
+| lang             |                      |  |
+
+
+
+
+#### WorkbenchLanguage
+
+
+
+
+**Required Properties:** name, available
+
+
+##### Properties
+
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+| name             | string               |  |
+| available        | boolean              |  |
+
+
+
