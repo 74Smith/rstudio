@@ -1,49 +1,34 @@
 import React, { useEffect } from 'react';
 import { Snowflake } from './Snowflake';
-import{ SnowflakeLogo } from './SnowflakeControl';
-import { SnowflakeRole, SnowflakeAccountOptions } from 'launcher/LauncherModel';
+import { SnowflakeRole } from 'launcher/LauncherModel';
 import { useState } from 'react';
-import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
-import { Select } from '../comps/Select';
 
 import './Credentials.css';
 
 export interface SnowflakeAddRoleProps {
-  accountOptions: SnowflakeAccountOptions[];
+  accountId: string
   snowflake: Snowflake;
   onRoleAdded: (role: SnowflakeRole) => void;
   onCanceled: () => void;
 }
 
 export function SnowflakeAddRole({ 
-  accountOptions,
+  accountId,
   snowflake,
   onRoleAdded,
   onCanceled 
 }: SnowflakeAddRoleProps) {
-  const id = 'rstudio_label_snowflake_account';
-
-  const [ accountId, setAccountId ] = useState(accountOptions[0]?.id || '');
   const [ role, setRole ] = useState('');
-  const [ error, setError ] = useState('');
   const [ pending, setPending ] = useState(false);
 
-  const onAccountSelectInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
-    setError('');
-    const accountId = evt.currentTarget.value;
-    setAccountId(accountId);
-  };
-
   const onAddRoleNameInput = (evt: React.ChangeEvent<HTMLInputElement>) => {
-    setError('');
     const roleName = evt.currentTarget.value;
     setRole(roleName);
   };
 
   const onAddRole = () => {
     if (accountId === '') { return; }
-    setError('');
 
     // the reason why this logic is here and not in Snowflake.ts is because
     // addRole should only be responsible for preventing duplicate roles
@@ -61,7 +46,6 @@ export function SnowflakeAddRole({
   };
 
   const onCancel = () => {
-    setError('');
     const uid = snowflake.getSnowflakeCredUid(accountId, role);
     if (!uid) { return; }
     snowflake.cancelSignIn(uid);
@@ -69,7 +53,6 @@ export function SnowflakeAddRole({
 
   useEffect(() => {
     const onError = (err: string) => {
-      setError(err);
       setPending(false);
     };
 
@@ -85,7 +68,6 @@ export function SnowflakeAddRole({
     const [ , pendingAddRole ] = snowflake.getCredential(Array.from(snowflake.pendingAddRoles)[0] || '');
     if (pendingAddRole) {
       setRole(pendingAddRole.name);
-      setAccountId(pendingAddRole.account_id);
       setPending(true);
     }
 
@@ -103,25 +85,9 @@ export function SnowflakeAddRole({
 
   return (
     <div 
-      className={ `resource-limit credential-control ${!accountOptions.length ? 'disabled': ''}` } 
+      className={ 'oauth-control' } 
       style={ { gridTemplateColumns: ' 2.5rem 1fr 1fr max-content' } }
-      id="rstudio_group_snowflake_account"
-      { ...!accountOptions.length && { inert: 'true' } }
     >
-      <label htmlFor={ id }>Snowflake Account</label>
-      <SnowflakeLogo />
-      <Select
-        id={ id }
-        value={ accountId }
-        onInput={ onAccountSelectInput }
-        disabled={ pending }
-      >
-        { accountOptions.map(account =>
-          <option key={ account.id } value={ account.id }>
-            { account.display_name || prettifyName(account.id) }
-          </option>
-        ) }
-      </Select>
       <input
         title='Role Name (Optional)'
         placeholder="Role Name (Optional)"
@@ -129,42 +95,28 @@ export function SnowflakeAddRole({
         onInput={ onAddRoleNameInput }
         disabled={ pending }
       />
-      <div className="credential-actions">
-        <button
-          data-action="back"
-          className='btn btn-secondary'
-          onClick={ onCanceled }
+      <button
+        data-action="submit-add-role"
+        className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
+        onClick={ onAddRole }
+        disabled={ pending }
+      >
+        { pending ? 'Signing In...' : 'Add Role' }
+      </button>
+      <Show when={ pending }>
+        <button 
+          data-action="cancel-add-role"
+          title="Cancel add role" 
+          style={ {
+            color: 'var(--red)',
+            borderColor: 'var(--red)',
+            minWidth: 36
+          } }
+          className="btn btn-secondary" 
+          onClick={ onCancel }
         >
-          Back
-        </button>
-        <button
-          data-action="submit-add-role"
-          className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
-          onClick={ onAddRole }
-          disabled={ pending }
-        >
-          { pending ? 'Signing In...' : 'Add Role' }
-        </button>
-        <Show when={ pending }>
-          <button 
-            data-action="cancel-add-role"
-            title="Cancel add role" 
-            style={ {
-              color: 'var(--red)',
-              borderColor: 'var(--red)',
-              minWidth: 0
-            } }
-            className="btn btn-secondary" 
-            onClick={ onCancel }
-          >
             &#10005;
-          </button>
-        </Show>
-      </div>
-      <Show when={ error }>
-        <div className="decoration error">
-          { error }
-        </div>
+        </button>
       </Show>
     </div>
   );

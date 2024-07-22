@@ -7,6 +7,7 @@ import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';
+import { OAuthControl } from './OAuthControl';
 
 export interface AwsControlProps {
   aws?: AWS
@@ -76,21 +77,24 @@ export function AwsControl({
   if (props.select) { return select; }
 
   return (
-    <div 
-      className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
-      id="rstudio_group_aws_role"
-      { ...!roles.length && { inert: 'true' } }
-    >
-      <label htmlFor={ id }>AWS Role</label> 
-      <AwsLogo/>
-      { select }
-      <Show when={ error }>
-        <Errors error={ error }/>
-      </Show>
-      <Show when={ !roles.length }>
-        <div className="decoration">AWS roles are not configured</div>
-      </Show>
-    </div>
+    <Show when={ roles.length }>
+      <div 
+        className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
+        id="rstudio_group_aws_role"
+        { ...!roles.length && { inert: 'true' } }
+      >
+        <label htmlFor={ id }>AWS Role</label> 
+        <AwsLogo/>
+        <div className="oauth-controls">
+          { roles.map(role => 
+            <OAuthControl key={ role } title={ role } credentialId={ role } credential={ aws } />
+          ) }
+        </div>
+        <Show when={ error }>
+          <Errors error={ error }/>
+        </Show>
+      </div>
+    </Show>
   );
 }
 
