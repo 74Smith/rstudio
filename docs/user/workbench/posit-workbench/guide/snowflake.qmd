@@ -86,7 +86,7 @@ DBI::dbConnect(
 
 ## Snowflake with Python
 
-Workbench-managed Snowflake credentials work with the [Snowflake connector library](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector) provided by Snowflake. Aside from any `venv` usage for installing the library itself, no additional configuration is necessary when implementing the connector in code.
+Workbench-managed Snowflake credentials work with the Snowflake connector library provided by Snowflake. See the [Snowflake Connector for Python](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector) section of Snowflake's documentation for more information. No additional configuration is necessary when implementing the connector in code.
 
 ```bash
 pip install snowflake-connector-python
