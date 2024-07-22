@@ -4,7 +4,7 @@ title: "Integrate Workbench with Snowflake"
 
 {{< include /_preview_text.qmd >}}
 
-{{< tier Workbench >}} | {{< tier Enhanced >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 These instructions describe how to configure the Snowflake integration in Posit Workbench.
 
