@@ -11,7 +11,7 @@ Workbench-managed Databricks credentials are refreshed automatically while your 
 
 ## Starting a Session with Workbench-managed Databricks credentials
 
-See [Starting a Session with Workbench-managed cloud credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-cloud-credentials) for more information on how to enable Databricks credentials for use in new sessions. If the Databricks selection is not available, then your administrator has not configured the integration.
+See [Starting a Session with Workbench-managed credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-credentials) for more information on how to enable Databricks credentials for use in new sessions. If the Databricks selection is not available, then your administrator has not configured the integration.
 
 :::{.callout-important}
 

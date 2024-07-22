@@ -11,7 +11,7 @@ Workbench-managed Snowflake credentials are refreshed automatically while your s
 
 ## Starting a Session with Workbench-managed Snowflake credentials
 
-See [Starting a Session with Workbench-managed cloud credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-cloud-credentials) for more information on how to enable Snowflake credentials for use in new sessions. If the Snowflake selection is not available, then your administrator has not configured the integration.
+See [Starting a Session with Workbench-managed credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-credentials) for more information on how to enable Snowflake credentials for use in new sessions. If the Snowflake selection is not available, then your administrator has not configured the integration.
 
 ## Signing into Snowflake Roles and Accounts
 
@@ -41,7 +41,7 @@ When automatic role discovery is disabled by the administrator, you can still ma
 
 If a role was specified, then a temporary role is added to the list of credentials, but it remains disabled until sign-in is complete. It is removed if the sign-in fails.
 
-![Shwoing a pending manual role "NEW_ROLE" as a placeholder under the POSIT_SOFTWARE_PBC account](../../images/workbench/edit_creds_snowflake_add_role_select.png)
+![Showing a pending manual role "NEW_ROLE" as a placeholder under the POSIT_SOFTWARE_PBC account](../../images/workbench/edit_creds_snowflake_add_role_select.png)
 
 Just like the sign-in process, the add-role process can be canceled with the "X" button after the sign-in flow is initiated.
 
