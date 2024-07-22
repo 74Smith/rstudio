@@ -1,0 +1,180 @@
+---
+title: "Workbench Api" 
+---
+{{< tier Workbench >}}
+
+## Overview {.preview-header}
+
+The Workbench Api allows code to use workbench features programmatically. Create an api-token and use it in the supported Json based Http requests.
+The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system version
+and features. 
+
+This is a preview release. Support for workbench jobs will be available soon.
+
+See [Configuration] to enable at least one level of api access to use the Api.
+
+All of the apis require authorization, either an [Api Token](api-tokens) or in some cases they will also work from an
+authenticated workbench session using the session cookie.
+
+The Workbench Api uses the Json Rpc format due to its flexibility to work either over Http or websockets, but is currently only supported over Http(s) on the main Posit Workbench server. Each request is made with an Http `POST` method where the body is a Json object that has `method` and `kwparams` properties. Use the method name in both the URL `/api/<method-name>` and a method property in the Json object. Certain methods that take no parameters also allow the `GET /api/<method-name>` format as a shortcut without the Json body.
+
+## Supported Apis
+
+* [Launch session](interface.html#method-launch_session), 
+* [Get session](interface.html#method-get_session), 
+* [Get compute environments](interface.html#method-get_compute_envs), 
+* [Stop/suspend session](interface.html#method-stop_session) 
+* [Get version](interface.html#method-get_version) 
+
+## Api Tokens
+
+Api tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens 
+supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis. 
+
+1. A `user` token is created on behalf of a user, that allows that specific user to launch, query, suspend, and stop their own sessions only.
+2. An `admin` token allows that user to see the metadata, suspend, or stop sessions and jobs on behalf of any system user.
+3. A `super-admin` token allows all operations on behalf of any user, including the ability to impersonate that user and launch a session on their behalf.
+
+Each token can be created with the `--read-only` option to limit it to non-destructive operations. For example, it will allow get session/job but not stop, suspend, or launch.
+
+Tokens can be created with an optional duration using the `--duration <num days>` option.
+
+To generate an api token, as an admin on the workbench node, use the command: 
+```bash
+rstudio-server generate-api-token <token-type> <token-name> <token-owner-username> [--read-only] [--duration <num days>] [token-args] 
+```
+Some examples:
+```bash
+# Create a basic 'user' type token for the system user: ausername
+rstudio-server generate-api-token user 'a-user-token' ausername
+
+# Create an 'admin' type token that's read-only for querying session status of any user
+rstudio-server generate-api-token admin 'Sample read only admin token' --read-only
+
+# Create a 'super-admin' type token can impersonate any user
+rstudio-server generate-api-token super-admin 'Sample super-admin token' ausername
+```
+For admin tokens, the token-owner-username is optional.
+
+For flexibility, you may provide the 32 character api-token-secure-key to use on the command line with the `--token` option.
+
+For scripted environments, use `--token-env` to provide the name of an environment variable that contains the token.
+
+Posit Workbench only stores an encoded hash of the api-token-secure-key, so if Workbench is creating the token, make sure to
+record the value that's output as it's not possible to recover it.
+
+## Configuration
+
+The Posit Workbench Api features are disabled by default. You may still generate, list, and revoke api-tokens but they do not work until the server is configured to allow Api access.
+
+In `rserver.conf` add:
+```bash
+# Enable user level tokens
+workbench-api-enabled=1
+
+# Enable admin level tokens
+workbench-api-admin-enabled=1
+
+# Enable super-admin level tokens
+workbench-api-super-admin-enabled=1
+```
+
+## Managing Tokens
+
+To see details of existing tokens:
+```bash
+rstudio-server list-api-tokens
+```
+
+to remove a token from the database:
+
+```bash
+rstudio-server revoke-api-token 'token-name'
+```
+
+## Examples
+
+### Example for launch_session
+
+```bash
+#!/bin/bash
+method="launch_session"
+
+# Replace with your 32 character api token
+apiToken=<api-token-key>
+
+# Replace the username value with a valid user account on the system
+# Additional launch_parameters required for other session types.
+paramsJson=', "kwparams": {"launch_parameters":{"name":"Test RStudio Session","cluster":"Local"}, "username":"replace-this-user-name"}'
+
+# Replace with your Posit Workbench server URL
+workbenchServerUrl="http://localhost:8787"
+
+curl -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $apiToken" \
+     -d "{\"method\":\"$method\" $paramsJson}" \
+     "$workbenchServerUrl/api/$method" 
+```
+
+### Example for get_session
+
+This example passes no parameters to get all properties, from all sessions.
+
+```bash
+#!/bin/bash
+method="get_session"
+
+# Replace with your 32 character api token
+apiToken=<api-token-key>
+
+# Replace with your Posit Workbench server URL
+workbenchServerUrl="http://localhost:8787"
+
+curl -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $apiToken" \
+     -d "{\"method\":\"$method\"}" \
+     "$workbenchServerUrl/api/$method" 
+```
+
+### Example for stop_session
+
+```bash
+#!/bin/bash
+method="stop_session"
+
+# Replace with your 32 character api token
+apiToken=<api-token-key>
+
+paramsJson=', "kwparams": {"session_ids":"93022e28"}'
+
+# Replace with your Posit Workbench server URL
+workbenchServerUrl="http://localhost:8787"
+
+curl  -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $apiToken" \
+      -d "{\"method\":\"$method\" $paramsJson}" \
+      "$workbenchServerUrl/api/$method" 
+```
+
+### Example for get_compute_envs
+
+```bash
+#!/bin/bash
+method="get_compute_envs"
+
+# Replace with your 32 character api token
+apiToken=<api-token-key>
+
+# Replace with your Posit Workbench server URL
+workbenchServerUrl="http://localhost:8787"
+
+curl  -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $apiToken" \
+      -d "{\"method\":\"$method\"}" \
+      "$workbenchServerUrl/api/$method" 
+```
+
+## Troubleshooting
+
+Enable debug logging for the `[@rserver]` target in logging.conf that logs to `rserver.log` in `/var/log/rstudio/rstudio-server`, or the `stderr` log target by default, or use the /admin URL to turn on debug logging temporarily while testing the api. Each attempt at an api access will include details about the token, url, used to help diagnose problems. Ensure the appropriate api-access levels are enabled in the configuration.
+

@@ -1,0 +1,57 @@
+{%- macro outputLinkToRef(ref) -%}
+   {%- set type_name = ref.split('/')[-1] -%}
+   [{{ type_name }}](#{{ type_name | lower | replace(' ', '-') }})
+{%- endmacro -%}
+
+{#- Outputs the type of a schema for use in a table -#}
+{%- macro outputSchemaRef(schema) -%}
+   {%- if schema.get('type') -%} {{ schema.type }} {%- endif -%}
+   {%- if schema.get('ref') -%}
+      {%- set schema_name = schema.ref.split('/')[-1] -%}
+        [{{ schema_name }}](#{{ schema_name | lower | replace(' ', '-') }})
+   {%- endif -%} 
+   {%- if schema.get('properties') -%}
+      {%- set properties_list = [] -%}
+      {%- for key, value in schema.properties.items() -%}
+         {{ key ~ ": " ~ value.type }}
+         {%- if not loop.last %}, {% endif -%}
+      {%- endfor -%}
+   {%- endif -%} 
+   {%- if schema.get('items') -%}
+      {%- set items = schema.items -%}
+      {% if items is mapping and items.get('$ref') %} of type: {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
+      {%- if items is mapping and items.get('type') %} of {{ items['type'] }} {% endif -%} 
+   {%- endif -%} 
+{%- endmacro -%}
+
+{#- Short form for displaying the type of a property in a properties object #}
+{%- macro outputPropertyRef(property) -%}
+   {%- if property.get('type') -%} {{ property.type }} {%- endif -%}
+   {%- if property.get('items') -%}
+      {%- set items = property['items'] -%}
+      {% if items is mapping and items.get('$ref') %} of type: {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
+      {%- if items is mapping and items.get('type') %} of: {{ items['type'] }} {% endif -%} 
+   {%- endif -%} 
+{%- endmacro -%}
+
+{%- macro outputProperties(properties) -%}
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+{% for property_name, property in properties.items() -%}
+| {{ property_name | padTo(16) }} | {{ outputPropertyRef(property) | padTo(20) }} | {{ property.summary | safe }} |
+{% endfor -%}
+{% endmacro -%}
+
+{#- Outputs the type of a schema as an object, specifically for return values where we expect inline objects -#}
+{%- macro outputSchemaVal(schema) -%}
+   {% if schema.get('ref') %}
+      Returns type: {{ outputLinkToRef(schema.get('ref')) }}
+   {% endif %}
+   {% if schema.get('properties') %}
+| Property name   | Type         | Summary                            |
+|-----------------|--------------|------------------------------------|
+{% for property_name, property in schema.properties.items() -%}
+| {{ property_name | padTo(16) }} | {{ outputPropertyRef(property) | padTo(20) }} | {{ property.summary | safe }} |
+{% endfor -%}
+   {%- endif -%}
+{% endmacro -%}
