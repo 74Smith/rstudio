@@ -73,10 +73,10 @@ website:
             href: rstudio-pro/guide/project-sharing.qmd
           - text: Workbench Jobs
             href: rstudio-pro/guide/workbench-jobs.qmd
-          - text: Databricks
-            href: rstudio-pro/guide/databricks.qmd
           - text: AWS Credentials
             href: rstudio-pro/guide/aws-credentials.qmd
+          - text: Databricks
+            href: rstudio-pro/guide/databricks.qmd
       - section: "Reference"
         contents:
           - text: FAQ
