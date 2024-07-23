@@ -281,7 +281,7 @@ class pg,nfs req
 ```
 :::
 
-## Workbench with Kubernetes 
+### Workbench with Kubernetes 
 
 In this configuration, Workbench is installed entirely inside a Kubernetes cluster and enables:
 
@@ -292,13 +292,13 @@ In this configuration, Workbench is installed entirely inside a Kubernetes clust
 * Multiple concurrent sessions per user
 * Use of multiple versions of Python and R
 
-### Requirements 
+#### Requirements 
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
 
 
-### Generic architecture
+#### Generic architecture
 
 :::{.column-page-inset-right}
 ```{mermaid}
@@ -351,14 +351,14 @@ class pg,nfs req
 ```
 :::
 
-### Additional Kubernetes Resources
+#### Additional Kubernetes Resources
 
 - [FAQ for Workbench with Launcher and Kubernetes](https://support.posit.co/hc/en-us/articles/360021328733-FAQ-for-RStudio-Server-Pro-with-Launcher-and-Kubernetes)
 - [Using Docker images with Workbench, Launcher, and Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393-Using-Docker-images-with-RStudio-Server-Pro-Launcher-and-Kubernetes)
 - [Integrating Workbench with Kubernetes](../integration/launcher-kubernetes.qmd)
 
 
-## Workbench with Slurm
+### Workbench with Slurm
 
 In this configuration, Workbench is installed on one or more Linux servers, is configured with Launcher and a Slurm cluster backend, and enables:
 
@@ -368,14 +368,14 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 * Multiple concurrent sessions per user.
 * Use of multiple versions of Python and R.
 
-### Requirements
+#### Requirements
 
 * Users' home directories must be stored on a shared file system (typically an NFS server). Shared storage typically includes `/home`, `/scratch`, data folders, and session containers.
 * Session components need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](https://solutions.posit.co/architecting/launcher/singularity/) can be used as session containers.
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
 
-### Generic architecture
+#### Generic architecture
 
 :::{.column-page-inset-right}
 
@@ -472,7 +472,7 @@ class box,box2 box
 
 :::
 
-### Additional Slurm Resources
+#### Additional Slurm Resources
 
 - [FAQ for Workbench with Launcher and Slurm](https://support.posit.co/hc/en-us/articles/360035543713-FAQ-for-RStudio-Server-Pro-with-Launcher-and-Slurm)
 - [Integrating Workbench with Slurm](https://docs.posit.co/rsw/integration/launcher-slurm/)
