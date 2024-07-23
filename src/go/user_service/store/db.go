@@ -507,7 +507,7 @@ FROM
 		if err != nil {
 			return count, err
 		}
-                // In rare cases, the homedir can be null so just use the empty string
+		// In rare cases, the homedir can be null so just use the empty string
 		if homeDirOrNull.Valid {
 			u.HomeDirectory = homeDirOrNull.String
 		} else {
@@ -543,12 +543,7 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	if err != nil {
 		return err
 	}
-	txOptions := sql.TxOptions{}
-	// if we're using postgres, we need to set the isolation level to serializable
-	if s.provider == "postgresql" {
-		txOptions = sql.TxOptions{Isolation: sql.LevelSerializable}
-	}
-	tx, err := s.db.BeginTx(ctx, &txOptions)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -650,39 +645,34 @@ func (s *UserStore) Query(ctx context.Context, filter string, sort *crud.Sort, p
 		return resources, nil
 	}
 
-	// This uses window functions for basic pagination in pure SQL.
 	queryString := `
-SELECT * FROM (
-	SELECT
-		row_number() OVER ( ORDER BY id ) row_num,
-		id,
-		created,
-		last_modified,
-		version,
-		user_name,
-		display_name,
-		active = '1',
-		locked = '1',
-		last_sign_in,
-		is_admin,
-		user_id,
-		shadow,
-		posix_name,
-		email,
-		homedir
-	FROM
-		licensed_users
-) t
-WHERE
-	row_num >= $1`
+SELECT 
+	id,
+	created,
+	last_modified,
+	version,
+	user_name,
+	display_name,
+	active = '1',
+	locked = '1',
+	last_sign_in,
+	is_admin,
+	user_id,
+	shadow,
+	posix_name,
+	email,
+	homedir
+FROM
+	licensed_users
+`
 
 	// See if we can optimize
 	queryClause, ok := OptimizeQuery(filter)
 	if ok {
-		queryString += " AND " + queryClause
+		queryString += " WHERE " + queryClause
 	}
-	queryString += " LIMIT $2"
-	rows, err := s.db.QueryContext(ctx, queryString, start, limit)
+	queryString += " ORDER BY id"
+	rows, err := s.db.QueryContext(ctx, queryString)
 	if err != nil {
 		return nil, err
 	}
@@ -691,9 +681,8 @@ WHERE
 	var created string
 	var lastModified string
 	var homeDirOrNull sql.NullString
-	var row int // Ignored, used for the window function.
 	for rows.Next() {
-		err = rows.Scan(&row, &u.ID, &created, &lastModified, &u.Version,
+		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &homeDirOrNull)
 		if err != nil {
@@ -735,6 +724,9 @@ WHERE
 		if err := sort.Sort(candidates); err != nil {
 			return nil, err
 		}
+	}
+	if len(candidates) > limit {
+		candidates = candidates[start-1 : start+limit-1]
 	}
 	s.queryResourceCache.SetResources(cacheKey, candidates)
 	return candidates, nil

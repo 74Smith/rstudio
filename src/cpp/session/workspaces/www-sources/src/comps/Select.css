@@ -6,15 +6,17 @@
   cursor: pointer;
   border-radius: 4px;
 
-  & select {
+  select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  & .select-wrapper-arrow {
+  .select-wrapper-arrow {
     position: absolute;
     right: 0.5em;
     top: 50%;
