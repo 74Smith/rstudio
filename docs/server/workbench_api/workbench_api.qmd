@@ -1,24 +1,24 @@
 ---
-title: "Workbench Api" 
+title: "Workbench API" 
 ---
 {{< tier Workbench >}}
 
 ## Overview {.preview-header}
 
-The Workbench Api allows code to use workbench features programmatically. Create an api-token and use it in the supported Json based Http requests.
+The Workbench API allows code to use workbench features programmatically. Create an api-token and use it in the supported JSON based HTTP requests.
 The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system version
 and features. 
 
 This is a preview release. Support for workbench jobs will be available soon.
 
-See [Configuration] to enable at least one level of api access to use the Api.
+See [Configuration] to enable at least one level of api access to use the API.
 
-All of the apis require authorization, either an [Api Token](api-tokens) or in some cases they will also work from an
+All of the apis require authorization, either an [API Token](api-tokens) or in some cases they will also work from an
 authenticated workbench session using the session cookie.
 
-The Workbench Api uses the Json Rpc format due to its flexibility to work either over Http or websockets, but is currently only supported over Http(s) on the main Posit Workbench server. Each request is made with an Http `POST` method where the body is a Json object that has `method` and `kwparams` properties. Use the method name in both the URL `/api/<method-name>` and a method property in the Json object. Certain methods that take no parameters also allow the `GET /api/<method-name>` format as a shortcut without the Json body.
+The Workbench API uses the JSON RPC format due to its flexibility to work either over HTTP or websockets, but is currently only supported over HTTP(s) on the main Posit Workbench server. Each request is made with an HTTP `POST` method where the body is a JSON object that has `method` and `kwparams` properties. Use the method name in both the URL `/api/<method-name>` and a method property in the JSON object. Certain methods that take no parameters also allow the `GET /api/<method-name>` format as a shortcut without the JSON body.
 
-## Supported Apis
+## Supported APIs
 
 * [Launch session](interface.html#method-launch_session), 
 * [Get session](interface.html#method-get_session), 
@@ -26,9 +26,9 @@ The Workbench Api uses the Json Rpc format due to its flexibility to work either
 * [Stop/suspend session](interface.html#method-stop_session) 
 * [Get version](interface.html#method-get_version) 
 
-## Api Tokens
+## API Tokens
 
-Api tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens 
+API tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens 
 supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis. 
 
 1. A `user` token is created on behalf of a user, that allows that specific user to launch, query, suspend, and stop their own sessions only.
@@ -37,7 +37,7 @@ supported: `user`, `admin`, and `super-admin` that provide different levels of a
 
 Each token can be created with the `--read-only` option to limit it to non-destructive operations. For example, it will allow get session/job but not stop, suspend, or launch.
 
-Tokens can be created with an optional duration using the `--duration <num days>` option.
+Tokens can be created with an optional duration using the `--duration <num days>` option. The default is unlimited.
 
 To generate an api token, as an admin on the workbench node, use the command: 
 ```bash
@@ -65,7 +65,7 @@ record the value that's output as it's not possible to recover it.
 
 ## Configuration
 
-The Posit Workbench Api features are disabled by default. You may still generate, list, and revoke api-tokens but they do not work until the server is configured to allow Api access.
+The Posit Workbench API features are disabled by default. You may still generate, list, and revoke api-tokens but they do not work until the server is configured to allow API access.
 
 In `rserver.conf` add:
 ```bash
@@ -173,6 +173,12 @@ curl  -H "Content-Type: application/json" \
       -d "{\"method\":\"$method\"}" \
       "$workbenchServerUrl/api/$method" 
 ```
+
+## Response format
+
+Each of the JSON RPC requests returns an HTTP `200` status code on success and a JSON result.
+
+On error, returns a `401` code for permission denied or `50x` codes for server problems. For other errors, a JSON RPC error response will be returned with `code`, and `message` properties. Any problems associated with the user's account or configuration problems on the server node will generate a JSON RPC error with an appropriate message. 
 
 ## Troubleshooting
 

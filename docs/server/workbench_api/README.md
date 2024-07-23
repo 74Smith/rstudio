@@ -1,4 +1,4 @@
-# Workbench Api Doc
+# Workbench API Doc
 
 The interface_api.gen.qmd file is generated from the api-doc/workbench-api-openrpc.json file by build.sh.
 
