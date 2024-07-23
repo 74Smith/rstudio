@@ -86,12 +86,3 @@ In general, we recommend selecting the simplest possible architecture that meets
 
 <sup>1</sup> Administration is simplified if using a cluster management tool such as AWS ParallelCluster or Azure CycleCloud
 
-## Additional details
-
-Read more about each architecture in the following sections:
-
--   [Single Server](pwb-single-server.qmd)
--   [Load-balanced Cluster](pwb-lb-cluster.qmd)
--   [Workbench with an external resource manager](pwb-ext-backend.qmd)
-    -   [Workbench with Kubernetes](pwb-with-k8s.qmd)
-    -   [Workbench with Slurm](pwb-with-slurm.qmd)

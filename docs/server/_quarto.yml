@@ -54,20 +54,10 @@ website:
         contents:
           - text: "Overview"
             href: reference-architectures/index.qmd
-          - text: "Single Server"
-            href: reference-architectures/pwb-single-server.qmd
-          - text: "Load-Balanced Cluster"
-            href: reference-architectures/pwb-lb-cluster.qmd
-          - section: "External Resource Manager"
-            href: reference-architectures/pwb-ext-backend.qmd          
-            contents:
-              - text: "Kubernetes"
-                href: reference-architectures/pwb-k8s.qmd
-              - section: "Slurm"
-                href: reference-architectures/pwb-with-slurm.qmd
-                contents:
-                - text: "AWS ParallelCluster"
-                  href: reference-architectures/aws-parallelcluster.qmd
+          - text: "Generic Architectures"
+            href: reference-architectures/generic-architectures.qmd
+          - text: "AWS ParallelCluster"
+            href: reference-architectures/aws-parallelcluster.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
