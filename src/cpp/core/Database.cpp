@@ -872,12 +872,23 @@ bool SchemaVersion::operator>(const SchemaVersion& other) const
 
 bool SchemaVersion::operator>=(const SchemaVersion& other) const
 {
-   return !(*this < other);
+   return (*this == other) || (!(*this < other));
 }
 
 bool SchemaVersion::operator==(const SchemaVersion& other) const
 {
-   return (this == &other) || ((Date == other.Date) && (Flower == other.Flower));
+   if (this == &other || (Date == other.Date && Flower == other.Flower))
+      return true;
+   if (Date == other.Date)
+   {
+      // check version map to see if the flowers different but equivalent strings
+      // this allows us to properly handle typos :) 
+      const auto& versions = versionMap();
+      int thisFlowerIndex = (versions.find(Flower) != versions.end()) ? versions.at(Flower) : versions.size();
+      int otherFlowerIndex = (versions.find(other.Flower) != versions.end()) ? versions.at(other.Flower) : versions.size();
+      return thisFlowerIndex == otherFlowerIndex;
+   }
+   return false;
 }
 
 const std::map<std::string, int>& SchemaVersion::versionMap()
@@ -898,6 +909,14 @@ const std::map<std::string, int>& SchemaVersion::versionMap()
             versions["Ghost Orchid"] = 1;
             versions["Prairie Trillium"] = 2;
             versions["Spotted Wakerobin"] = 3;
+            versions["Elsbeth Geranium"] = 4;
+            versions["Cherry Blossom"] = 5;
+            versions["Mountain Hydrangea"] = 6;
+            versions["Desert Sunflower"] = 7;
+            versions["Ocean Storm"] = 8;
+            versions["Chocolate Cosmos"] = 9;
+            versions["Cranberry Hisbiscus"] = 10;
+            versions["Cranberry Hibiscus"] = 10;
          }
       }
       END_LOCK_MUTEX
