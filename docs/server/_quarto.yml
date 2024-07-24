@@ -292,7 +292,7 @@ website:
               - tutorial_api/interface.qmd
               - tutorial_api/tutorial_api_methods.qmd
               - tutorial_api/tutorial_api_callbacks.qmd
-          - section: "Workbench API (Preview)"
+          - section: "Workbench API"
             contents:
               - text: "Overview"
                 href: workbench_api/workbench_api.qmd

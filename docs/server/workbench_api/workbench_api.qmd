@@ -5,16 +5,13 @@ title: "Workbench API"
 
 ## Overview {.preview-header}
 
-The Workbench API allows code to use workbench features programmatically. Create an api-token and use it in the supported JSON based HTTP requests.
-The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system version
-and features. 
+The Workbench API allows code to use workbench features programmatically. Create an API-token and use it in the supported JSON based HTTP requests. The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system version and features. 
 
 This is a preview release. Support for workbench jobs will be available soon.
 
-See [Configuration] to enable at least one level of api access to use the API.
+See [Configuration] to enable at least one level of API access to use the API.
 
-All of the apis require authorization, either an [API Token](api-tokens) or in some cases they will also work from an
-authenticated workbench session using the session cookie.
+All of the apis require authorization, either an [API Token](api-tokens) or in some cases they will also work from an authenticated workbench session using the session cookie.
 
 The Workbench API uses the JSON RPC format due to its flexibility to work either over HTTP or websockets, but is currently only supported over HTTP(s) on the main Posit Workbench server. Each request is made with an HTTP `POST` method where the body is a JSON object that has `method` and `kwparams` properties. Use the method name in both the URL `/api/<method-name>` and a method property in the JSON object. Certain methods that take no parameters also allow the `GET /api/<method-name>` format as a shortcut without the JSON body.
 
@@ -28,8 +25,7 @@ The Workbench API uses the JSON RPC format due to its flexibility to work either
 
 ## API Tokens
 
-API tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens 
-supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis. 
+API tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis. 
 
 1. A `user` token is created on behalf of a user, that allows that specific user to launch, query, suspend, and stop their own sessions only.
 2. An `admin` token allows that user to see the metadata, suspend, or stop sessions and jobs on behalf of any system user.
@@ -39,7 +35,7 @@ Each token can be created with the `--read-only` option to limit it to non-destr
 
 Tokens can be created with an optional duration using the `--duration <num days>` option. The default is unlimited.
 
-To generate an api token, as an admin on the workbench node, use the command: 
+To generate an API token, as an admin on the workbench node, use the command: 
 ```bash
 rstudio-server generate-api-token <token-type> <token-name> <token-owner-username> [--read-only] [--duration <num days>] [token-args] 
 ```
@@ -54,13 +50,20 @@ rstudio-server generate-api-token admin 'Sample read only admin token' --read-on
 # Create a 'super-admin' type token can impersonate any user
 rstudio-server generate-api-token super-admin 'Sample super-admin token' ausername
 ```
-For admin tokens, the token-owner-username is optional.
+For admin tokens, the `token-owner-username` is optional.
 
-For flexibility, you may provide the 32 character api-token-secure-key to use on the command line with the `--token` option.
+For flexibility, you may provide the 32 character `api-token-secure-key` to use on the command line with the `--token` option:
+```bash
+rstudio-server generate-api-token user 'Sample explicit token' ausername --token 'xe9MU4VzZvJM1uM8WDBulvOEd3RRadlM'
+```
 
-For scripted environments, use `--token-env` to provide the name of an environment variable that contains the token.
+For scripted environments, use `--token-env` to provide the name of an environment variable that contains the token:
+```bash
+export PWB_API_KEY='xe9MU4VzZvJM1uM8WDBulvOEd3RRadlM'
+rstudio-server generate-api-token user 'Also for Jack' jackjohnson --token-env PWB_API_KEY
+```
 
-Posit Workbench only stores an encoded hash of the api-token-secure-key, so if Workbench is creating the token, make sure to
+Posit Workbench only stores an encoded hash of the `api-token-secure-key`, so if Workbench is creating the token, make sure to
 record the value that's output as it's not possible to recover it.
 
 ## Configuration
@@ -86,8 +89,7 @@ To see details of existing tokens:
 rstudio-server list-api-tokens
 ```
 
-to remove a token from the database:
-
+To remove a token from the database:
 ```bash
 rstudio-server revoke-api-token 'token-name'
 ```
@@ -100,7 +102,7 @@ rstudio-server revoke-api-token 'token-name'
 #!/bin/bash
 method="launch_session"
 
-# Replace with your 32 character api token
+# Replace with your 32 character API token
 apiToken=<api-token-key>
 
 # Replace the username value with a valid user account on the system
@@ -124,7 +126,7 @@ This example passes no parameters to get all properties, from all sessions.
 #!/bin/bash
 method="get_session"
 
-# Replace with your 32 character api token
+# Replace with your 32 character API token
 apiToken=<api-token-key>
 
 # Replace with your Posit Workbench server URL
@@ -142,7 +144,7 @@ curl -H "Content-Type: application/json" \
 #!/bin/bash
 method="stop_session"
 
-# Replace with your 32 character api token
+# Replace with your 32 character API token
 apiToken=<api-token-key>
 
 paramsJson=', "kwparams": {"session_ids":"93022e28"}'
@@ -162,7 +164,7 @@ curl  -H "Content-Type: application/json" \
 #!/bin/bash
 method="get_compute_envs"
 
-# Replace with your 32 character api token
+# Replace with your 32 character API token
 apiToken=<api-token-key>
 
 # Replace with your Posit Workbench server URL
@@ -182,5 +184,5 @@ On error, returns a `401` code for permission denied or `50x` codes for server p
 
 ## Troubleshooting
 
-Enable debug logging for the `[@rserver]` target in logging.conf that logs to `rserver.log` in `/var/log/rstudio/rstudio-server`, or the `stderr` log target by default, or use the /admin URL to turn on debug logging temporarily while testing the api. Each attempt at an api access will include details about the token, url, used to help diagnose problems. Ensure the appropriate api-access levels are enabled in the configuration.
+Enable debug logging for the `[@rserver]` target in logging.conf that logs to `rserver.log` in `/var/log/rstudio/rstudio-server`, or the `stderr` log target by default, or use the /admin URL to turn on debug logging temporarily while testing the api. Each attempt at an API access will include details about the token and url, used to help diagnose problems. Ensure the appropriate api-access levels are enabled in the configuration.
 

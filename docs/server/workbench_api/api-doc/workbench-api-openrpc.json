@@ -8,7 +8,7 @@
     {
       "name": "launch_session",
       "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
-      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\":{ \"name\": \"RStudio Pro Session\", ...}\n```\n\nIf the username is not provided in the params, the user defined by the auth token is used. Launch parameters only apply to configurations using job launcher sessions.",
+      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"name\": \"RStudio Pro Session\", ...}\n```\n\nIf the username is not provided in the params, the user defined by the auth token is used. Launch parameters only apply to configurations using job launcher sessions.",
       "paramStructure": "by-name",
 
       "params": [
@@ -62,8 +62,7 @@
         }
       ],
       "result": {
-         "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
-         "description": "On success, the result is a Json object with version and feature info.",
+         "summary": "Returns a result object with id, url, project_id properties identifying the session",
          "schema": {
             "type": "object",
             "properties": {
@@ -80,13 +79,20 @@
                   "summary": "A unique identifier for the project used by the session."
                }
             }
-         }
+         },
+         "examples": [
+            {
+               "url": "/s/0da29cfc78a31acdd5861/",
+               "id": "acdd5861",
+               "project_id": "cfc78a31"
+            }
+        ]
       }
     },
     {
       "name": "get_session",
       "summary": "Returns session and job information for a given user.",
-      "description": "```bash\nPOST /api/get_session\n    {\"method\": \"get_session\",\n   \"kwparams\":{ ... session_id, user, fields, include_jobs  params ... }\n```",
+      "description": "```bash\nPOST /api/get_session\n    {\"method\": \"get_session\",\n   \"kwparams\": { \"session_id\": \"id1,id2\",  \"user\": \"username\",\n   \"fields\" : [\"id\", \"url,\", \"activity_state\"], \"include_jobs\" : true}}\n```",
       "paramStructure": "by-name",
 
       "params": [
@@ -111,7 +117,10 @@
           "required": false,
           "summary": "Array of field names returned by the session to filter whats returned.",
           "schema": {
-             "type": "string[]"
+             "type": "array",
+             "items": {
+                "type": "string"
+             }
           }
         },
         {
@@ -124,26 +133,64 @@
         }
       ],
       "result": {
-        "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
-        "description": "On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
-        "schema": {
-          "type": "object",
-          "summary": "The get_session response contains an array of sessions, and optionally and array of jobs.",
-          "properties": {
-             "sessions": {
-                "type": "array",
-                "items": {
-                   "$ref": "#/components/schema/WorkbenchSession"
-                }
-             },
-             "jobs": {
-                "type": "array",
-                "items": {
-                   "$ref": "#/components/schema/WorkbenchJob"
-                }
-             }
-           }
-        }
+         "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
+         "description": "On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
+         "schema": {
+            "type": "object",
+            "summary": "The get_session response contains an array of sessions, and optionally and array of jobs.",
+            "properties": {
+               "sessions": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/WorkbenchSession"
+                  }
+               },
+               "jobs": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/WorkbenchJob"
+                  }
+               }
+            }
+         },
+         "examples": [
+            {
+               "sessions": [
+                  {
+                     "url": "/s/0da29cfc78a316124d41f/",
+                     "id": "6124d41f",
+                     "launch_parameters": {
+                        "name": "RStudio Pro Session",
+                        "cluster": "Local",
+                        "placement_constraints": [],
+                        "resource_limits": [],
+                        "queues": [],
+                        "container_image": "",
+                        "default_image": "",
+                        "container_images": [ "" ]
+                     },
+                     "created": 1721684073175,
+                     "activity_state": "suspended",
+                     "last_state_updated": 1721695376181,
+                     "label": "RStudio Pro Session",
+                     "display_name": "RStudio Pro Session",
+                     "status_detail": "",
+                     "project": null,
+                     "project_id": "none",
+                     "running": false,
+                     "working_dir": "~",
+                     "executing": false,
+                     "save_prompt_required": false,
+                     "last_used": 1721694685914,
+                     "r_version": "4.3.0",
+                     "r_version_label": "",
+                     "r_version_home": "/usr/lib/R",
+                     "suspend_size": 20324197,
+                     "workbench": "RStudio"
+                  }
+               ]
+            }
+         ]
       }
     },
     {
@@ -180,7 +227,7 @@
     {
       "name": "stop_session",
       "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.",
-      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1\", \"id2\", ...,\n      [\"force_quit\" : true]\n      [\"suspend_session\": true]}\n```",
+      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1\", \"id2\", ...,\n      \"force_quit\" : false\n      \"suspend_session\": false}\n```",
       "paramStructure": "by-name",
 
       "params": [

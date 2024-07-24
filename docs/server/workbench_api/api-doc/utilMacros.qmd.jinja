@@ -55,3 +55,11 @@
 {% endfor -%}
    {%- endif -%}
 {% endmacro -%}
+
+{%- macro outputExamples(examples) -%}
+{% for example in examples %}
+```json
+{{ example | toResultJson(indent=2) | safe }}
+```
+{% endfor %}
+{% endmacro -%}

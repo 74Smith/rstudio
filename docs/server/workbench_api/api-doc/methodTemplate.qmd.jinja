@@ -25,3 +25,8 @@
 {{ method.result.description | safe }}
 
 {{ util.outputSchemaVal(method.result.schema) }}
+
+{% if method.result.get('examples') %}
+#### Example results:
+   {{ util.outputExamples(method.result.examples) }}
+{% endif %}

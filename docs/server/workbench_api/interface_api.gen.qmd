@@ -9,7 +9,7 @@ Launches a Posit Workbench Session on behalf of the username provided in the par
 ```bash
 POST /api/launch_session
    {"method": "launch_session",
-   "kwparams":{ "name": "RStudio Pro Session", ...}
+   "kwparams": { "name": "RStudio Pro Session", ...}
 ```
 
 If the username is not provided in the params, the user defined by the auth token is used. Launch parameters only apply to configurations using job launcher sessions.
@@ -30,9 +30,9 @@ If the username is not provided in the params, the user defined by the auth toke
 
 #### Result
 
-Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+Returns a result object with id, url, project_id properties identifying the session
 
-On success, the result is a Json object with version and feature info.
+
 
 
    
@@ -44,6 +44,22 @@ On success, the result is a Json object with version and feature info.
 
 
 
+#### Example results:
+   
+```json
+{
+  "result": {
+    "url": "/s/0da29cfc78a31acdd5861/",
+    "id": "acdd5861",
+    "project_id": "cfc78a31"
+  }
+}
+```
+
+
+
+
+
 
 ### Method get_session
 
@@ -52,7 +68,8 @@ Returns session and job information for a given user.
 ```bash
 POST /api/get_session
     {"method": "get_session",
-   "kwparams":{ ... session_id, user, fields, include_jobs  params ... }
+   "kwparams": { "session_id": "id1,id2",  "user": "username",
+   "fields" : ["id", "url,", "activity_state"], "include_jobs" : true}}
 ```
 
 
@@ -63,7 +80,7 @@ POST /api/get_session
 |:-----------------------|:-------------------------------:|:---------------------------|
 | session_id         | string                       | Return info for a specific session identified by the id provided. |
 | user               | string                       | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user. |
-| fields             | string[]                     | Array of field names returned by the session to filter whats returned. |
+| fields             | array                        | Array of field names returned by the session to filter whats returned. |
 | include_jobs       | boolean                      | Set to true to include job information in the response. |
 
 
@@ -79,6 +96,55 @@ On error, a JSON RPC error will be returned with `code`, and `message` propertie
 |-----------------|--------------|------------------------------------|
 | sessions         | array of type: [WorkbenchSession](#workbenchsession) |  |
 | jobs             | array of type: [WorkbenchJob](#workbenchjob) |  |
+
+
+
+#### Example results:
+   
+```json
+{
+  "result": {
+    "sessions": [
+      {
+        "url": "/s/0da29cfc78a316124d41f/",
+        "id": "6124d41f",
+        "launch_parameters": {
+          "name": "RStudio Pro Session",
+          "cluster": "Local",
+          "placement_constraints": [],
+          "resource_limits": [],
+          "queues": [],
+          "container_image": "",
+          "default_image": "",
+          "container_images": [
+            ""
+          ]
+        },
+        "created": 1721684073175,
+        "activity_state": "suspended",
+        "last_state_updated": 1721695376181,
+        "label": "RStudio Pro Session",
+        "display_name": "RStudio Pro Session",
+        "status_detail": "",
+        "project": null,
+        "project_id": "none",
+        "running": false,
+        "working_dir": "~",
+        "executing": false,
+        "save_prompt_required": false,
+        "last_used": 1721694685914,
+        "r_version": "4.3.0",
+        "r_version_label": "",
+        "r_version_home": "/usr/lib/R",
+        "suspend_size": 20324197,
+        "workbench": "RStudio"
+      }
+    ]
+  }
+}
+```
+
+
 
 
 
@@ -113,6 +179,8 @@ On error, a JSON RPC error will be returned with `code`, and `message` propertie
 
 
 
+
+
 ### Method stop_session
 
 Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.
@@ -121,8 +189,8 @@ Stops one or more session given a list of session_ids. Optionally force quit, or
 POST /api/stop_session
    {"method": "stop_session", "kwparams": {
       "session_ids": "id1", "id2", ...,
-      ["force_quit" : true]
-      ["suspend_session": true]}
+      "force_quit" : false
+      "suspend_session": false}
 ```
 
 
@@ -144,6 +212,8 @@ On error, a JSON RPC error will be returned with `code`, and `message` propertie
 
 
    
+
+
 
 
 
@@ -170,6 +240,8 @@ On success, the result is a Json object with version and feature info.
 |-----------------|--------------|------------------------------------|
 | version          | object               |  |
 | features         | array of: string     | List of the names of features enabled in this server |
+
+
 
 
 ### Resources
