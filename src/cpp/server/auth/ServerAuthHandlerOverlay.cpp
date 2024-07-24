@@ -508,16 +508,16 @@ Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
                bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be locked via
+   // If SCIM provisioning is enabled, we do not allow users to be locked via
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      if (!force)
+      // If JIT is enabled, force is not required
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
          return userProvisioningEnabledError(
              "Cannot lock user", username, ERROR_LOCATION);
       else
       {
-         // forcibly lock user via SCIM API
          Error error = user_service::userServiceClient().lockUser(username);
          if (error)
             return error;
@@ -570,18 +570,18 @@ Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username,
                  bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be unlocked via
+   // If SCIM provisioning is enabled, we do not allow users to be unlocked via
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      if (!force)
+      // If JIT is enabled, force is not required
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
       {
          return userProvisioningEnabledError(
              "Cannot unlock user", username, ERROR_LOCATION);
       }
       else
       {
-         // forcibly unlock user via SCIM API
          Error error = user_service::userServiceClient().unlockUser(username);
          if (error)
             return error;
@@ -690,10 +690,19 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
 {
-   // if user provisioning is enabled, we do not allow admin status to be set via rserver
+   // If SCIM provisioning is enabled, we only allow it if JIT is enabled
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+      if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+      {
+         Error error = user_service::userServiceClient().setAdmin(username, isAdmin);
+         if (error)
+            return error;
+      }
+      else
+      {
+         return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+      }
    }
 
    boost::shared_ptr<IConnection> connection;
