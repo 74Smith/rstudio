@@ -80,7 +80,7 @@ POST /api/get_session
 |:-----------------------|:-------------------------------:|:---------------------------|
 | session_id         | string                       | Return info for a specific session identified by the id provided. |
 | user               | string                       | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user. |
-| fields             | array                        | Array of field names returned by the session to filter whats returned. |
+| fields             | array of string              | Array of field names returned by the session to filter whats returned. |
 | include_jobs       | boolean                      | Set to true to include job information in the response. |
 
 
@@ -94,8 +94,8 @@ On error, a JSON RPC error will be returned with `code`, and `message` propertie
    
 | Property name   | Type         | Summary                            |
 |-----------------|--------------|------------------------------------|
-| sessions         | array of type: [WorkbenchSession](#workbenchsession) |  |
-| jobs             | array of type: [WorkbenchJob](#workbenchjob) |  |
+| sessions         | array of [WorkbenchSession](#workbenchsession) |  |
+| jobs             | array of [WorkbenchJob](#workbenchjob) |  |
 
 
 
@@ -173,7 +173,7 @@ On error, a JSON RPC error will be returned with `code`, and `message` propertie
    
 | Property name   | Type         | Summary                            |
 |-----------------|--------------|------------------------------------|
-| clusters         | array of type: [ComputeEnv](#computeenv) |  |
+| clusters         | array of [ComputeEnv](#computeenv) |  |
 | workbenches      | object               | An object whose properties are the names of the supported IDEs: 'RStudio', 'VS Code', 'JupyterLab', 'Jupyter Notebook' |
 
 
@@ -199,7 +199,7 @@ POST /api/stop_session
 
 | Parameter name         |    Type                         |  Summary                   |
 |:-----------------------|:-------------------------------:|:---------------------------|
-| session_ids (required) | array                        | The list of session ids to stop, suspend or force quit |
+| session_ids (required) | array of string              | The list of session ids to stop, suspend or force quit |
 | force_quit         | boolean                      | Sends the kill signal to forcefully quit the session process. |
 | suspend_session    | boolean                      | For sessions that support suspension, i.e.g RStudio, tells the session to save it's state before exiting. |
 
@@ -239,7 +239,7 @@ On success, the result is a Json object with version and feature info.
 | Property name   | Type         | Summary                            |
 |-----------------|--------------|------------------------------------|
 | version          | object               |  |
-| features         | array of: string     | List of the names of features enabled in this server |
+| features         | array of string      | List of the names of features enabled in this server |
 
 
 
@@ -298,9 +298,9 @@ Used to define parameters for Job launcher sessions.
 | name             | string               |  |
 | cluster          | string               | The compute environment to launch the session |
 | container_image  | string               |  |
-| placement_constraints | array of type: [PlacementConstraint](#placementconstraint) |  |
-| resource_limits  | array of type: [ResourceLimit](#resourcelimit) |  |
-| queues           | array of: string     |  |
+| placement_constraints | array of [PlacementConstraint](#placementconstraint) |  |
+| resource_limits  | array of [ResourceLimit](#resourcelimit) |  |
+| queues           | array of string      |  |
 | default_image    | string               |  |
 | resource_profile | string               |  |
 | aws_role_arn     | string               |  |
@@ -361,8 +361,8 @@ The metadata workbench manages for a given session.
 | name             | string               |  |
 | group            | string               |  |
 | user             | string               |  |
-| queues           | array of: string     |  |
-| tags             | array of: string     |  |
+| queues           | array of string      |  |
+| tags             | array of string      |  |
 | working_directory | string               |  |
 | container        | string               |  |
 | host             | string               |  |
@@ -409,9 +409,9 @@ An environment for running sessions.
 | Property name   | Type         | Summary                            |
 |-----------------|--------------|------------------------------------|
 | supportsContainers | boolean              |  |
-| queues           | array of: string     |  |
-| config           | array of type: [JobConfig](#jobconfig) |  |
-| resourceLimits   | array of type: [ResourceLimit](#resourcelimit) |  |
+| queues           | array of string      |  |
+| config           | array of [JobConfig](#jobconfig) |  |
+| resourceLimits   | array of [ResourceLimit](#resourcelimit) |  |
 
 
 

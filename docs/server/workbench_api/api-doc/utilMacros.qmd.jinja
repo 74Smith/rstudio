@@ -18,9 +18,9 @@
       {%- endfor -%}
    {%- endif -%} 
    {%- if schema.get('items') -%}
-      {%- set items = schema.items -%}
-      {% if items is mapping and items.get('$ref') %} of type: {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
-      {%- if items is mapping and items.get('type') %} of {{ items['type'] }} {% endif -%} 
+      {%- set items = schema['items'] -%}
+      {% if items is mapping and items.get('$ref') %} of {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
+      {%- if items.type %} of {{ items.type }} {% endif -%} 
    {%- endif -%} 
 {%- endmacro -%}
 
@@ -29,8 +29,8 @@
    {%- if property.get('type') -%} {{ property.type }} {%- endif -%}
    {%- if property.get('items') -%}
       {%- set items = property['items'] -%}
-      {% if items is mapping and items.get('$ref') %} of type: {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
-      {%- if items is mapping and items.get('type') %} of: {{ items['type'] }} {% endif -%} 
+      {% if items is mapping and items.get('$ref') %} of {{ outputLinkToRef(items['$ref']) }} {%- endif -%} 
+      {%- if items is mapping and items.get('type') %} of {{ items['type'] }} {% endif -%} 
    {%- endif -%} 
 {%- endmacro -%}
 

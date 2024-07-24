@@ -13,7 +13,7 @@
 | Parameter name         |    Type                         |  Summary                   |
 |:-----------------------|:-------------------------------:|:---------------------------|
    {%- for param in method.params %}
-| {{ (param.name + (" (required)" if param.required else "")) | padTo(18) }} | {{ util.outputSchemaRef(param.get('schema')) | padTo(28) }} | {{ param.summary | safe }}{{ param.description | safe }} |
+| {{ (param.name + (" (required)" if param.required else "")) | padTo(18) }} | {{ util.outputSchemaRef(param.schema) | padTo(28) }} | {{ param.summary | safe }}{{ param.description | safe }} |
    {%- endfor %}
 {%- endif %}
 
