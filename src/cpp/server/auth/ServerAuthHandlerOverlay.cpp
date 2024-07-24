@@ -521,6 +521,7 @@ Error lockUser(boost::asio::io_service& ioService,
          Error error = user_service::userServiceClient().lockUser(username);
          if (error)
             return error;
+         return Success();
       }
    }
 
@@ -585,6 +586,7 @@ Error unlockUser(boost::asio::io_service& ioService,
          Error error = user_service::userServiceClient().unlockUser(username);
          if (error)
             return error;
+         return Success();
       }
    }
 
@@ -698,6 +700,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
          Error error = user_service::userServiceClient().setAdmin(username, isAdmin);
          if (error)
             return error;
+         return Success();
       }
       else
       {
