@@ -8,16 +8,16 @@
     {
       "name": "launch_session",
       "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
-      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"name\": \"RStudio Pro Session\", ...}\n```\n\nIf the username is not provided in the params, the user defined by the auth token is used. Launch parameters only apply to configurations using job launcher sessions.",
+      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"workbench\": \"RStudio\", \"name\": \"My RStudio Session\", ...}\n```\n\n",
       "paramStructure": "by-name",
 
       "params": [
-        { 
-          "name": "launch_parameters",
-          "required": false,
-          "summary": "Provides additional launch config when launcher sessions are enabled.",
+        {
+          "name": "workbench",
+          "required": true,
+          "summary": "The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'.",
           "schema": {
-            "ref": "#/components/schemas/LaunchParameters"
+             "type": "string"
           }
         },
         {
@@ -45,19 +45,19 @@
           }
         },
         {
-          "name": "workbench",
-          "required": true,
-          "summary": "The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'.",
-          "schema": {
-             "type": "string"
-          }
-        },
-        {
           "name": "working_directory",
           "required": false,
           "summary": "The current directory for the new session.",
           "schema": {
              "type": "string"
+          }
+        },
+        { 
+          "name": "launch_parameters",
+          "required": false,
+          "summary": "Provides additional launch config when launcher sessions are enabled.",
+          "schema": {
+            "ref": "#/components/schemas/LaunchParameters"
           }
         }
       ],

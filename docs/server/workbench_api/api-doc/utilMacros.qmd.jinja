@@ -35,8 +35,8 @@
 {%- endmacro -%}
 
 {%- macro outputProperties(properties) -%}
-| Property name   | Type         | Summary                            |
-|-----------------|--------------|------------------------------------|
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
 {% for property_name, property in properties.items() -%}
 | {{ property_name | padTo(16) }} | {{ outputPropertyRef(property) | padTo(20) }} | {{ property.summary | safe }} |
 {% endfor -%}
@@ -48,8 +48,8 @@
       Returns type: {{ outputLinkToRef(schema.get('ref')) }}
    {% endif %}
    {% if schema.get('properties') %}
-| Property name   | Type         | Summary                            |
-|-----------------|--------------|------------------------------------|
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
 {% for property_name, property in schema.properties.items() -%}
 | {{ property_name | padTo(16) }} | {{ outputPropertyRef(property) | padTo(20) }} | {{ property.summary | safe }} |
 {% endfor -%}

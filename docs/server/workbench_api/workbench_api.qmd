@@ -17,6 +17,8 @@ The Workbench API uses the JSON RPC format due to its flexibility to work either
 
 ## Supported APIs
 
+Links to the API reference doc for each of the supported apis:
+
 * [Launch session](interface.html#method-launch_session), 
 * [Get session](interface.html#method-get_session), 
 * [Get compute environments](interface.html#method-get_compute_envs), 
@@ -25,7 +27,7 @@ The Workbench API uses the JSON RPC format due to its flexibility to work either
 
 ## API Tokens
 
-API tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis. 
+API tokens are managed by a sys-admin using a command line utility that requires `sudo` privileges. There are three types of tokens supported: `user`, `admin`, and `super-admin` that provide different levels of access to the same set of apis.
 
 1. A `user` token is created on behalf of a user, that allows that specific user to launch, query, suspend, and stop their own sessions only.
 2. An `admin` token allows that user to see the metadata, suspend, or stop sessions and jobs on behalf of any system user.
@@ -93,6 +95,47 @@ To remove a token from the database:
 ```bash
 rstudio-server revoke-api-token 'token-name'
 ```
+
+## API Format
+
+The Workbench API uses JSON RPC format. The `version` and `id` fields are not yet implemented.
+
+## Request format
+
+```json
+{
+   "method": "method_name"
+   "kwparams": {
+      "param1": paramVal,
+      "param2": paramVal
+   }
+}
+```
+
+## Success response format
+
+Each of the JSON RPC requests returns an HTTP `200` status code on success and a JSON RPC result:
+```json
+{
+   "result": ...
+}
+```
+
+## Error response format
+
+There are two levels of errors reported. HTTP errors include: `401` for permission denied, and `502` or `503` for server problems. 
+Additionally the request may be blocked by an intermediate proxy layer that returns it's own `40x` or `50x` errors.
+
+For errors that occur during request processing, a `200` HTTP status is returned with a JSON RPC error:
+```json
+{
+   "error": {
+      "code": 123
+      "message": "A message describing the error"
+   }
+}
+```
+These errors include problems associated with the user's account, configuration problems on the server node, or resource limitations that prevent fulfilling the request.
 
 ## Examples
 
@@ -175,12 +218,6 @@ curl  -H "Content-Type: application/json" \
       -d "{\"method\":\"$method\"}" \
       "$workbenchServerUrl/api/$method" 
 ```
-
-## Response format
-
-Each of the JSON RPC requests returns an HTTP `200` status code on success and a JSON result.
-
-On error, returns a `401` code for permission denied or `50x` codes for server problems. For other errors, a JSON RPC error response will be returned with `code`, and `message` properties. Any problems associated with the user's account or configuration problems on the server node will generate a JSON RPC error with an appropriate message. 
 
 ## Troubleshooting
 

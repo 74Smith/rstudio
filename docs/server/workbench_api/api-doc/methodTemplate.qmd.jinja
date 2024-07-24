@@ -10,10 +10,10 @@
 
 #### Parameters
 
-| Parameter name         |    Type                         |  Summary                   |
-|:-----------------------|:-------------------------------:|:---------------------------|
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
    {%- for param in method.params %}
-| {{ (param.name + (" (required)" if param.required else "")) | padTo(18) }} | {{ util.outputSchemaRef(param.schema) | padTo(28) }} | {{ param.summary | safe }}{{ param.description | safe }} |
+| {{ (param.name + (" (required)" if param.required else "")) | padTo(22) }} | {{ util.outputSchemaRef(param.schema) | padTo(37) }} | {{ param.summary | safe }}{{ param.description | safe }} |
    {%- endfor %}
 {%- endif %}
 
