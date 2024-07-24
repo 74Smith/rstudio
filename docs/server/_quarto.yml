@@ -52,6 +52,10 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
+          - text: "Overview"
+            href: reference-architectures/index.qmd
+          - text: "Generic Architectures"
+            href: reference-architectures/generic-architectures.qmd
           - text: "AWS ParallelCluster"
             href: reference-architectures/aws-parallelcluster.qmd
       - text: "Networking"
