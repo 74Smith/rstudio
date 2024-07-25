@@ -46,10 +46,6 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-:::{.callout-note}
-Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
-:::
-
 - Download and install Workbench version {{< var version >}}:
 
 ::: {.panel-tabset}
