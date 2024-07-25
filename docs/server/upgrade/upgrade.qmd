@@ -101,36 +101,36 @@ Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch
 ## RHEL 9
 
 ``` bash        
-$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## RHEL 8
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## Ubuntu 20 / Debian 11
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-$ sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
+curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
 ## Ubuntu 22
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-$ sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
+curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
 ## SUSE 15 SP4 / openSUSE 15.4
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
-$ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
 ```
 :::
 
