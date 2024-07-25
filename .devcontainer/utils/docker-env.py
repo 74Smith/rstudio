@@ -10,7 +10,6 @@ if os.path.exists(".devcontainer/config.toml"):
     with open(".devcontainer/config.toml", 'rb') as config_file:
         config = tomllib.load(config_file)
 
-
 env = {}
 
 env['EXTERNAL_WORKBENCH_PORT'] = "8787"
@@ -30,6 +29,21 @@ if auth:
         env['GH_AUTH_PROXY']="1"
         # Set something abritrarily high because we aren't going to use it.
         env['EXTERNAL_WORKBENCH_PORT'] = "60000"
+
+userProvisioning = config.get("user-provisioning")
+if userProvisioning:
+    token = userProvisioning.get("token")
+    if token:
+        env['USER_PROVISIONING_TOKEN'] = token
+
+db = config.get("db")
+if db:
+    driver = db.get("driver")
+    if driver == "postgres":
+        env['POSTGRES_SERVICE'] = "../postgres/docker-compose.yml"
+        env['POSTGRES_USER'] = db.get("user") or "rstudio"
+        env['POSTGRES_PASSWORD'] = db.get("password") or "rstudio"
+        env['POSTGRES_DB'] = db.get("database") or "rstudio"
 
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:

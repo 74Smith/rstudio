@@ -169,10 +169,10 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationContextFile.cpp
    ActivationContextLocal.cpp
    ActivationContextRemote.cpp
+   ActivationEncryption.cpp
    ActivationOptions.cpp
    ActivationResult.cpp
    ActivationVerifyConfig.cpp
-   ActivationContext.cpp
    ActivationSystem.cpp
    LicenseFile.cpp
    LicenseFileKey.cpp

@@ -54,12 +54,13 @@ Error ScimClient::lockUser(const std::string& posixName) const
    const auto requestBody = R"(
 {
    "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-   "Operations": [{
-      "op": "replace",
-      "value": {
-         "active": false
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:locked",
+         "value": true
       }
-   }]
+   ]
 })";
    error = patchUser(userId, requestBody);
    if (error)
@@ -82,12 +83,42 @@ Error ScimClient::unlockUser(const std::string& posixName) const
    const auto requestBody = R"(
 {
    "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-   "Operations": [{
-      "op": "replace",
-      "value": {
-         "active": true
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:locked",
+         "value": false
       }
-   }]
+   ]
+})";
+   error = patchUser(userId, requestBody);
+   if (error)
+   {
+      return error;
+   }
+
+   return Success();
+}
+
+Error ScimClient::setAdmin(const std::string& posixName, bool isAdmin) const
+{
+   std::string userId;
+   Error error = getUserId(posixName, userId);
+   if (error)
+   {
+      return error;
+   }
+
+   const auto requestBody = R"(
+{
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:admin",
+         "value": )" + (isAdmin ? "true" : "false") + R"(
+      }
+   ]
 })";
    error = patchUser(userId, requestBody);
    if (error)

@@ -350,7 +350,7 @@ describe('Snowflake control sign in button states', () => {
       expect(signInBtn).not.toBeDisabled();
     });
 
-    test('authed, displays "Signed In"', async () => {
+    test('authed, displays "Sign Out"', async () => {
       const snowflake = new Snowflake(testAccountsMap());
       snowflake.credentials = testRoles();
 
@@ -380,8 +380,8 @@ describe('Snowflake control sign in button states', () => {
         await credentials;
       });
 
-      expect(signInBtn).toHaveTextContent('Signed In');
-      expect(signInBtn).toBeDisabled();
+      expect(signInBtn).toHaveTextContent('Sign Out');
+      expect(signInBtn).not.toBeDisabled();
     });
 
     test('hides cancel sign in option', async () => {
@@ -413,7 +413,7 @@ describe('Snowflake control sign in button states', () => {
     });
   });
 
-  test('displays "Signed in" (disabled) if role is already authed', () => {
+  test('displays "Sign Out" if role is already authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     snowflake.credentials[0].authenticated = true;
@@ -427,8 +427,8 @@ describe('Snowflake control sign in button states', () => {
     const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
     expect(signInBtn).not.toBeNull();
 
-    expect(signInBtn).toHaveTextContent('Signed In');
-    expect(signInBtn).toBeDisabled();
+    expect(signInBtn).toHaveTextContent('Sign Out');
+    expect(signInBtn).not.toBeDisabled();
   });
 
   test('cancel sign in button hidden if role is already authed', () => {

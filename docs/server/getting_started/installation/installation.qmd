@@ -134,7 +134,12 @@ that your evaluation license is active:
 
 We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. 
 
-To enable Jupyter, follow the [Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server](../../integration/jupyter-standalone.qmd) procedures.
+To enable Jupyter integration with Workbench, follow the process most appropriate for your installation type:
+
+  - [On a Single Server](../../integration/jupyter-standalone.qmd)
+  - [On a Load-balanced Cluster](../../integration/jupyter-ha.qmd)
+  - [On a Slurm cluster](../../integration/jupyter-slurm.qmd)
+  - [On a Kubernetes cluster](../../integration/jupyter-kubernetes.qmd)
 
 Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
 
@@ -147,18 +152,3 @@ Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd)
 ### Quarto
 
 [Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
-
-## Additional information
-
-### Posit Launcher
-
-The Posit Job Launcher provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
-
-We offer the following integration options:
-
-  - [Single Server (Local)](https://docs.rstudio.com/rsw/integration/jupyter-standalone/)
-  - [HA Cluster](https://docs.rstudio.com/rsw/integration/jupyter-ha/) 
-  - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
-  - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
-  
-See the Job Launcher Administration documentation [here](../../job_launcher/job_launcher.qmd).

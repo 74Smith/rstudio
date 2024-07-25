@@ -86,6 +86,26 @@ Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/st
 
 Additionally, `PersistentVolume` storage backed by AWS EFS must be statically provisioned. For more information, review the [aws-efs-csi-driver: Static Provisioning](https://github.com/kubernetes-sigs/aws-efs-csi-driver/blob/master/examples/kubernetes/static_provisioning/README.md) documentation.
 
+### Create a `Secret` containing a license file
+
+We recommend storing a license file as a `Secret` and setting the `license.file.secret` and `license.file.secretKey` values accordingly as shown in [Configure Helm chart values](#configure-helm-chart-values).
+
+Create the `Secret` declaratively with YAML or imperatively using the following command:
+
+```bash
+kubectl create secret generic rstudio-workbench-license --from-file=licenses/rstudio-workbench.lic
+```
+
+### Create a `Secret` containing a PostgreSQL database password
+
+We recommend storing the PostgreSQL database password as a `Secret` and making it available to the container as an environment variable, as shown in [Configure Helm chart values](#configure-helm-chart-values).
+
+Create the secret declaratively with YAML or imperatively using the following command (replace with your own password):
+
+```bash
+kubectl create secret generic rstudio-workbench-database --from-literal=password=YOURPASSWORDHERE
+```
+
 ## Configure Helm chart values
 
 Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) that is recommended for deploying Posit Workbench on Kubernetes. It is highly configurable and supports multiple deployment options to meet your organization's requirements.
@@ -101,6 +121,13 @@ Create a file called `values.yaml` with the following contents:
 ```yaml
 # Controls how many instances of Posit Workbench are created.
 replicas: 1
+
+# Mounts the license file appropriately from the Secret
+license:
+  file:
+    # Replace with the name of your license file secret and key
+    secret: rstudio-workbench-license
+    secretKey: rstudio-workbench.lic
 
 # Configures user home directory shared storage
 homeStorage:
@@ -130,6 +157,16 @@ sharedStorage:
   requests:
     storage: 1G
 
+# Adds an environment variable containing the PostgreSQL password from a Secret
+pod:
+  env:
+    - name: WORKBENCH_POSTGRES_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          # Replace with the name of your database password secret and key
+          name: rstudio-workbench-database
+          key: password
+
 # Creates a test user to verify installation
 userCreate: true
 
@@ -140,11 +177,8 @@ config:
     database.conf:
       provider: "postgresql"
       connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
-      password: "<PASSWORD>"
-      # While it is possible to set a Postgres password here in the 
-      # values file, we recommend removing the line above and providing
-      # the password at runtime using helm install's --set argument instead
-      # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
+      # While it is possible to set a Postgres password here in the values file,
+      # we recommend adding it from a Secret as an environment variable as shown in pod.env
   session:
     rsession.conf:
       # These settings apply to RStudio Pro IDE sessions
@@ -182,7 +216,7 @@ For initial deployment and testing the sample `values.yaml` file includes the se
 
 ### Replace the sample values
 
-You should modify the initial `values.yaml` file to match the needs of your environment. For example, you will need to fill in the placeholder values for the PostgreSQL connection string and specify the name of your storage class that supports `ReadWriteMany` access (replace `nfs-rwx` with your specific storage class name).
+You should modify the initial `values.yaml` file to match the needs of your environment. For example, you will need to fill in the placeholder values for the PostgreSQL connection string, specify the name of your storage class that supports `ReadWriteMany` access (replace `nfs-rwx` with your specific storage class name), specify the name of the `Secret` containing your license file and specify the name of the `Secret` containing your PostgreSQL database password.
 
 If you would like to view the chart's entire set of default values, use the command:
 ```bash
@@ -195,66 +229,11 @@ helm show values rstudio/rstudio-workbench
 
 To complete your installation of Posit Workbench within Kubernetes, run the following commands:
 
-::: {.callout-note}
-The following variables can be defined in the `values.yaml`, but for security reasons, we recommend passing them as a part of the `helm install` command instead:
-
-- Posit Workbench license key (`license.key`), license file (`license.file.contents`), or license server (`license.server`)
-- PostgreSQL database password (`config.secret.database.conf.password`)
-:::
-
-::: {.panel-tabset}
-### License key
-
 ```bash
-# replace this value with your license key
-PWB_LICENSE="<your-posit-workbench-license-key>"
-
-# replace this value with your postgres password
-POSTGRES_PASS="<your-postgres-database-password>"
-
-# install Posit Workbench
 helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
-    --set license.key="${PWB_LICENSE}" \
-    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
     --values values.yaml
 ```
-
-### License file
-
-```bash
-# replace this value with the contents of your license file
-PWB_LICENSE_FILE=$(cat <your-license-file-path>)
-
-# replace this value with your postgres password
-POSTGRES_PASS="<your-postgres-database-password>"
-
-# install Posit Workbench
-helm upgrade --install rstudio-workbench-prod \
-    rstudio/rstudio-workbench \
-    --set license.file.contents="${PWB_LICENSE_FILE}" \
-    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
-    --values values.yaml
-```
-
-### Floating license
-
-```bash
-# replace this value with your license server URL
-LICENSE_SERVER="<your-license-server-url>"
-
-# replace this value with your postgres password
-POSTGRES_PASS="<your-postgres-database-password>"
-
-# install Posit Workbench
-helm upgrade --install rstudio-workbench-prod \
-    rstudio/rstudio-workbench \
-    --set license.server="${LICENSE_SERVER}" \
-    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
-    --values values.yaml
-```
-
-:::
 
 To ensure a stable production deployment please:
 

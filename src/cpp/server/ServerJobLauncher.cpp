@@ -37,6 +37,7 @@
 #include <core/system/PosixGroup.hpp>
 #include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/system/encryption/Encryption.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -1695,7 +1696,7 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
       if (error)
          LOG_ERROR(error);
 
@@ -2142,6 +2143,9 @@ void constructJob(const std::string& sessionUrl,
       pJob->args.push_back("--runtime-dir");
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
+
+   // forward the encryption version environment variables
+   core::system::crypto::encryption::forwardEncryptionEnvVars(&pJob->environment);
 
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);

@@ -17,7 +17,6 @@
 
 #include <core/RegexUtils.hpp>
 #include <core/http/HeaderCookieConstants.hpp>
-#include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/system/Xdg.hpp>
@@ -35,6 +34,7 @@
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/system/Crypto.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -504,47 +504,43 @@ CodeServerVersion codeServerVersion()
 }
 
 Error sessionPassword(const std::string& sessionId,
+                      const std::string& username,
                       std::string* pPassword)
 {
-   // we generate the password by combining the session identifier with some static magic and then encrypting
-   // the value using the secure-cookie-key - this makes the password strong and secure (assuming security of the key)
-   // while making it simple to calculate and obviating the need to store it on disk
-   std::string sessionPassword = sessionId + ":2e41d0f11a264e3996242270eefc3cf4";
-   std::vector<unsigned char> data;
-   std::copy(sessionPassword.begin(), sessionPassword.end(), std::back_inserter(data));
+   // we generate the password by combining the session identifier and username with some static magic
+   // the "password" is then hashed into a token by salting the "password" with the session ID
+   std::string sessionPassword = sessionId + username + ":2e41d0f11a264e3996242270eefc3cf4";
+   std::vector<unsigned char> id;
+   std::copy(sessionId.begin(), sessionId.end(), std::back_inserter(id));
 
-   std::string keyStr = core::http::secure_cookie::getKey();
-   std::vector<unsigned char> key;
-   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
-
-   std::vector<unsigned char> encrypted;
-   Error error = core::system::crypto::aesEncrypt(data, key, encrypted);
+   std::vector<unsigned char> hash;
+   Error error = core::system::crypto::PBKDF2_HMAC_SHA256(sessionPassword, id, hash, 64);
    if (error)
    {
       error.addProperty("description",
-                        "Could not calculate VS Code session password for session " + sessionId);
+                        "Could not calculate VS Code session hash for session " + sessionId);
       return error;
    }
 
-   std::string encryptedPassword;
-   error = core::system::crypto::base64Encode(encrypted, encryptedPassword);
+   std::string encodedHash;
+   error = core::system::crypto::base64Encode(hash, encodedHash);
    if (error)
    {
       error.addProperty("description",
-                        "Could not calculate VS Code session password for session " + sessionId);
+                        "Could not calculate VS Code session hash for session " + sessionId);
       return error;
    }
 
    if (codeServerVersion().isPWBCodeServer())
    {
       // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and - 
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', 's');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '=', 'e');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '+', 'x');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '-', 'd');
+      std::replace( encodedHash.begin(), encodedHash.end(), '/', 's');
+      std::replace( encodedHash.begin(), encodedHash.end(), '=', 'e');
+      std::replace( encodedHash.begin(), encodedHash.end(), '+', 'x');
+      std::replace( encodedHash.begin(), encodedHash.end(), '-', 'd');
    }
 
-   *pPassword = encryptedPassword;
+   *pPassword = encodedHash;
    return Success();
 }
 

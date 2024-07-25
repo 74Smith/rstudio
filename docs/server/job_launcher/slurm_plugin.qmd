@@ -221,8 +221,6 @@ gpu-types=tesla,v100
 | 23.02         |                                                          | **Y**           |
 | 22.05         |                                                          | **Y**           |
 | 21.08         |                                                          | **Y**           |
-| 20.11         |                                                          | **Y**           |
-| 19.05         | Slurm 19.05 no longer recommended due to CVE-2021-31215. | **N**           |
 
 ## Using the Slurm Launcher plugin with Posit Workbench {#using-the-slurm-launcher-plugin-with-rstudio-workbench}
 

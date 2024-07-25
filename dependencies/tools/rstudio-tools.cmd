@@ -15,9 +15,9 @@
 
 
 :: Node version used when building the product
-set RSTUDIO_NODE_VERSION=20.14.0
+set RSTUDIO_NODE_VERSION=20.15.1
 
 :: Node version installed with the product
-set RSTUDIO_INSTALLED_NODE_VERSION=20.15.0
+set RSTUDIO_INSTALLED_NODE_VERSION=20.15.1
 
 set RSTUDIO_BUILDTOOLS=https://rstudio-buildtools.s3.amazonaws.com

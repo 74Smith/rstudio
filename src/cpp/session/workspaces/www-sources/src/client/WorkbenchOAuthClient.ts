@@ -143,6 +143,35 @@ export class WorkbenchOAuthClient {
     }
     throw Error(`Error ${result.error?.code}: ${result.error?.message}${description ? `\n${description}` : ''}`);
   }
+
+  async clearTokens() {
+    const codeEndpoint = `${this.serverUrl}/delete_oauth_tokens`;
+    const response = await fetch(codeEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken !== '' && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        method: 'delete_oauth_tokens',
+        params: [ this.issuer ]
+      })
+    });
+    if (response.status !== 200) {
+      throw Error(`Failed to delete tokens: ${response.statusText}`);
+    }
+    let result: IDeleteTokensResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('Failed to parse delete tokens response from the Workbench server');
+    }
+    if (!result.error) {
+      return;
+    }
+    let description = result.error.properties?.description;
+    throw Error(`Error ${result.error?.code}: ${result.error?.message}${description ? `\n${description}` : ''}`);
+  }
 }
 
 const generateOAuthParamsWithPKCE = async () => {
@@ -185,6 +214,11 @@ interface IOAuthExchangeResult {
   scope?: string;
 }
 
+export interface IDeleteTokensResult {
+  error?: ServerError;
+  result: boolean;
+}
+
 export class OauthClientSuccess extends WorkbenchOAuthClient {
   constructor() {
     super(
@@ -199,6 +233,7 @@ export class OauthClientSuccess extends WorkbenchOAuthClient {
   async startAuthCodeFlow() {
     return 'fake token';
   }
+  async clearTokens() { }
 }
 
 export class OauthClientFailure extends WorkbenchOAuthClient {
@@ -217,6 +252,9 @@ export class OauthClientFailure extends WorkbenchOAuthClient {
     // push the error event to the end of the event loop
     this.pollingTimer = window.setTimeout(() => wait.resolve(false));
     await wait;
+    throw new Error('fake error');
+  }
+  async clearTokens() {
     throw new Error('fake error');
   }
 }

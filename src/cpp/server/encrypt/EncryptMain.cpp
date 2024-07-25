@@ -20,9 +20,11 @@
 #include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/system/Crypto.hpp>
+#include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/system/encryption/Encryption.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
@@ -47,6 +49,9 @@ int main(int argc, char* const argv[])
       if (argc > 1)
          secureKeyFile = FilePath(argv[1]);
 
+      // Initialize encryption
+      core::system::crypto::encryption::initialize();
+
       // read the secure-cookie-key from the passed path
       error = core::http::secure_cookie::initialize(secureKeyFile);
       if (error)
@@ -62,6 +67,7 @@ int main(int argc, char* const argv[])
       std::string password;
       if (isatty(fileno(stdin)))
       {
+         printf("Using encryption version: %d\n", core::system::crypto::getMaximumEncryptionVersion());
          printf("Encrypting with key from %s key hash: (%s)\n",
             core::http::secure_cookie::getKeyFileUsed().c_str(),
             keyHash.c_str());

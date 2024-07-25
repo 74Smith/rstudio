@@ -120,7 +120,7 @@ If you have a question about a particular Python code issue, we’d recommend st
 
 You may also want to check out the following resources:
 
- - The [Posit Community](http://community.rstudio.com/) is our discussion board for our community and covers topics ranging across multiple programming languages and workflows. 
+ - The [Posit Community](https://forum.posit.co/) is our discussion board for our community and covers topics ranging across multiple programming languages and workflows. 
  - [Stack Overflow](https://stackoverflow.com/) is an important resource for seeking answers to questions about Python - in particular, we’d recommend making sure your question is tagged as “python”.
 
 ### News and information
@@ -133,4 +133,4 @@ Python developers are an active community, and many new things are happening all
 
 ### Other resources
 
- - The [r/Python](https://www.reddit.com/r/Python/) and [r/learnpython](https://www.reddit.com/r/learnpython/) subreddits are active communities with a breadth of knowledge that welcome new members. 
+ - The [r/Python](https://www.reddit.com/r/Python/) and [r/learnpython](https://www.reddit.com/r/learnpython/) subreddits are active communities with a breadth of knowledge that welcome new members.

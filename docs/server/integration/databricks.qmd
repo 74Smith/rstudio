@@ -5,7 +5,7 @@ format:
     toc-depth: 4
 ---
 
-{{< tier Workbench >}} | {{< tier Enhanced >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 These instructions describe how to configure the Databricks integration in Posit Workbench.
 
@@ -132,7 +132,7 @@ The `client-secret` key is required for all Azure Databricks configurations and 
 
 - Verify that the Databricks configuration has been picked up correctly by logging into the homepage and clicking **New Session.**
 
-  ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
+![Databricks selection widget available under Session Credentials in New Session dialog](../images/cred_widget_databricks_only.png)
 
 Workbench-managed credentials automatically refresh when sessions are actively using them.
 

@@ -1,7 +1,7 @@
 import { ISnowflakeAccountsResult, ISnowflakeRolesResult, ISnowflakeRefreshRolesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
-import { SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
+import { OAuthClient, SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
@@ -321,6 +321,40 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.clearPendingAddRoles();
       this.fire('credentials', this.credentials);
     }
+  }
+
+  async signOut(targetUid?: string, client?: OAuthClient) {
+    if (!this.csrfToken || !targetUid) { return; }
+
+    let [ , role ] = this.getCredential(targetUid);
+    if (!role) { return; }
+
+    // Create a partial OAuth client to allow clearing the tokens (which only
+    // requires the issuer).
+    if (!client) {
+      const account = this.accounts.get(role.account_id);
+      if (!account) { return; }
+
+      const serverUrl = window.location.href.split('/s/')[0];
+      client = new WorkbenchOAuthClient(
+        '', '', account.issuer, [], serverUrl, this.csrfToken);
+    }
+
+    try {
+      await client.clearTokens();
+      this.fire('signed-out', role);
+    } catch (err) {
+      this.fire('error', (err as Error).message);
+    }
+
+    // Mark all of the roles that use this account as unauthenticated now.
+    this.credentials = this.credentials.map((r) => {
+      if (r.account_id == role.account_id) {
+        r.authenticated = false;
+      }
+      return r;
+    });
+    this.fire('credentials', this.credentials);
   }
 
   async refreshRoles() {

@@ -756,7 +756,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                if (isVsCode)
                {
                   std::string password;
-                  Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+                  Error error = vscode::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
                   if (error)
                      LOG_ERROR(error);
 
@@ -853,7 +853,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             if (vscode::codeServerVersion().isPWBCodeServer())
             {
                std::string password;
-               Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+               Error error = vscode::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
                if (error)
                   LOG_ERROR(error);
                else

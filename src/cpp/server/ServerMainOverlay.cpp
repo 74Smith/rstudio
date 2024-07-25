@@ -24,6 +24,7 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <core/SocketRpc.hpp>
+#include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -224,6 +225,16 @@ void loadStateHandler(const http::Request& request,
 
 Error initialize()
 {
+   if (system::crypto::getMaximumEncryptionVersion() < system::crypto::getMinimumEncryptionVersion())
+   {
+      return Error(boost::system::errc::invalid_argument,
+                   "Encryption version error: Max encryption version (" + \
+                   std::to_string(system::crypto::getMaximumEncryptionVersion()) + \
+                   ") larger than minimum encryption version (" + \
+                   std::to_string(system::crypto::getMinimumEncryptionVersion()) + ").",
+                   ERROR_LOCATION);
+   }
+
    // create global sessions directory
    FilePath activeSessionsDir = getGlobalSessionsDir();
    if (!activeSessionsDir.exists())

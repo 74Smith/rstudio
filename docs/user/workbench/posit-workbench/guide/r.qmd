@@ -157,7 +157,7 @@ If you have a question about a particular R code issue, we’d recommend startin
 
 You may also want to check out the following resources:
 
-- The [Posit Community](http://community.rstudio.com/) is our discussion board for asking questions about R, Shiny, package development, and more.
+- The [Posit Community](https://forum.posit.co/) is our discussion board for asking questions about R, Shiny, package development, and more.
 - [Stack Overflow](https://stackoverflow.com/) is an important resource for seeking answers to questions about R - in particular, we’d recommend making sure your question is tagged as "r".
 - The [#rstats Twitter community](https://twitter.com/search?q=%23rstats&src=typd) is very helpful and active.
 
@@ -174,4 +174,3 @@ The R community is growing rapidly, and many new things are happening all the ti
 - [RSeek meta search engine](http://www.rseek.org/) - The RSeek meta search engine provides a unified interface for searching the various sources of online R information. If an answer to your question is available online, RSeek can help you locate it.
 - [R-help mailing list](https://stat.ethz.ch/mailman/listinfo/r-help) - The R-help mailing list is a very active list with questions and answers about problems and solutions using R. Before posting to the list, it is recommended to search the list archives to see if an answer already exists.
 - [CrossValidated Q&A community](http://stats.stackexchange.com/) - For more statistics-related questions, the CrossValidated Q&A community is a great resource with many R users active on the site.
- 
