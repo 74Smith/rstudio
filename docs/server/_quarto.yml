@@ -165,11 +165,11 @@ website:
         contents:
           - text: "Overview"
             href: vscode_sessions/vs_code_sessions.qmd
+          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/configuration.qmd
           - vscode_sessions/extension_configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
-          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
