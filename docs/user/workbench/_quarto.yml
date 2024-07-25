@@ -48,12 +48,15 @@ website:
             href: posit-workbench/guide/r.qmd
           - text: Python
             href: posit-workbench/guide/python.qmd
-          - text: Managed Credentials
-            href: posit-workbench/guide/managed-credentials.qmd
-          - text: Databricks
-            href: posit-workbench/guide/databricks.qmd
-          - text: Snowflake
-            href: posit-workbench/guide/snowflake.qmd
+      - section: "Managed Credentials"
+        contents:
+          - posit-workbench/managed-credentials/managed-credentials.qmd
+          - text: "AWS"
+            href: posit-workbench/managed-credentials/aws.qmd
+          - text: "Databricks"
+            href: posit-workbench/managed-credentials/databricks.qmd
+          - text: "Snowflake"
+            href: posit-workbench/managed-credentials/snowflake.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
@@ -73,8 +76,8 @@ website:
             href: rstudio-pro/guide/project-sharing.qmd
           - text: Workbench Jobs
             href: rstudio-pro/guide/workbench-jobs.qmd
-          - text: AWS Credentials
-            href: rstudio-pro/guide/aws-credentials.qmd
+          - text: Using Managed Credentials
+            href: rstudio-pro/guide/using-managed-credentials.qmd
           - text: Databricks
             href: rstudio-pro/guide/databricks.qmd
       - section: "Reference"
@@ -106,8 +109,8 @@ website:
             href: vs-code/guide/git.qmd
           - text: Python Environments
             href: vs-code/guide/python-environments.qmd
-          - text: AWS Credentials
-            href: vs-code/guide/aws-credentials.qmd
+          - text: Using Managed Credentials
+            href: vs-code/guide/using-managed-credentials.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"

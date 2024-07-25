@@ -63,7 +63,7 @@ snow connection test
 
 ## Snowflake with R
 
-Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.5.0 or higher provides `odbc::snowflake()` which will automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
+Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.5.0 or higher provides `odbc::snowflake()` which automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
 
 ```r
 library(DBI)
