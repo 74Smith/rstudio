@@ -339,6 +339,28 @@ void expectedLockPatchRequest(http::Request& expectedPatchRequest,
 })");
 }
 
+void expectedAdminPatchRequest(http::Request& expectedPatchRequest,
+                               const std::string& userId,
+                               const bool admin)
+{
+   expectedPatchRequest.setMethod("PATCH");
+   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setHeader("Content-Type", "application/json");
+   expectedPatchRequest.setHeader("Accept", "application/json");
+   const std::string adminString = admin ? "true" : "false";
+   expectedPatchRequest.setBody(R"({
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:admin",
+         "value": )" + adminString + R"(
+      }
+   ]
+})");
+
+}
+
 void expectedLastSignInRequest(http::Request& expectedPatchRequest,
                                const std::string& userId,
                                const boost::posix_time::ptime& signInTime)
@@ -755,6 +777,191 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
+
+   test_that("Set Admin to true for user succeeds")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      expectedAdminPatchRequest(expectedPatchRequest, "4", true);
+
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
+      expect_true(!error);
+   }
+
+   test_that("Set Admin to false for user succeeds")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      expectedAdminPatchRequest(expectedPatchRequest, "4", false);
+
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", false);
+      expect_true(!error);
+   }
+
+   test_that("Set Admin for user empty result should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
+      expect_true(error);
+   }
+
+   test_that("Set Admin for user multiple results should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setBody(multipleResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
+      expect_true(error);
+   }
+
+   test_that("Set Admin for user PATCH request error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      expectedAdminPatchRequest(expectedPatchRequest, "4", true);
+
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
+      expect_true(error);
+   }
+
+   test_that("Set Admin for user GET request error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
+      expect_true(error);
+   }
+
+   test_that("Set Admin verifies correct username")
+   {
+      MockTransaction mockGetTransaction;
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBodyIncorrectUsername);
+      getResponse.setStatusCode(http::status::Ok);
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.setAdmin("testuser", true);
       expect_true(error);
    }
 
