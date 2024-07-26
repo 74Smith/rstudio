@@ -23,14 +23,14 @@ POST /api/launch_session
 | workbench (required)   | string                                | The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'. |
 | username               | string                                | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
 | name                   | string                                | The new session's name, as it appears in the homepage. |
-| open_file              | string                                | For jupyter notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
+| open_file              | string                                | For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
 | working_directory      | string                                | The current directory for the new session. |
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config when launcher sessions are enabled. |
 
 
 #### Result
 
-Returns a result object with id, url, project_id properties identifying the session
+Returns a result object with ID, URL, project_id properties identifying the session
 
 
 
@@ -38,8 +38,8 @@ Returns a result object with id, url, project_id properties identifying the sess
    
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
-| id               | string               | The id of the new session, used in stop_session or get_session to filter the result. |
-| url              | string               | The url starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests. |
+| id               | string               | The ID of the new session, used in stop_session or get_session to filter the result. |
+| url              | string               | The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests. |
 | project_id       | string               | A unique identifier for the project used by the session. |
 
 
@@ -78,7 +78,7 @@ POST /api/get_session
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| session_id             | string                                | Return info for a specific session identified by the id provided. |
+| session_id             | string                                | Return info for a specific session identified by the ID provided. |
 | user                   | string                                | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user. |
 | fields                 | array of string                       | Array of field names returned by the session to filter whats returned. |
 | include_jobs           | boolean                               | Set to true to include job information in the response. |
@@ -199,7 +199,7 @@ POST /api/stop_session
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| session_ids (required) | array of string                       | The list of session ids to stop, suspend or force quit |
+| session_ids (required) | array of string                       | The list of session IDs to stop, suspend or force quit |
 | force_quit             | boolean                               | Sends the kill signal to forcefully quit the session process. |
 | suspend_session        | boolean                               | For sessions that support suspension, i.e.g RStudio, tells the session to save it's state before exiting. |
 

@@ -39,7 +39,7 @@
         {
           "name": "open_file",
           "required": false,
-          "summary": "For jupyter notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE).",
+          "summary": "For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE).",
           "schema": {
              "type": "string"
           }
@@ -62,17 +62,17 @@
         }
       ],
       "result": {
-         "summary": "Returns a result object with id, url, project_id properties identifying the session",
+         "summary": "Returns a result object with ID, URL, project_id properties identifying the session",
          "schema": {
             "type": "object",
             "properties": {
                "id": {
                   "type": "string",
-                  "summary": "The id of the new session, used in stop_session or get_session to filter the result."
+                  "summary": "The ID of the new session, used in stop_session or get_session to filter the result."
                },
                "url": {
                   "type": "string",
-                  "summary": "The url starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests."
+                  "summary": "The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests."
                },
                "project_id": {
                   "type": "string",
@@ -99,7 +99,7 @@
         { 
           "name": "session_id",
           "required": false,
-          "summary": "Return info for a specific session identified by the id provided.",
+          "summary": "Return info for a specific session identified by the ID provided.",
           "schema": {
             "type": "string"
           }
@@ -234,7 +234,7 @@
         { 
           "name": "session_ids",
           "required": true,
-          "summary": "The list of session ids to stop, suspend or force quit",
+          "summary": "The list of session IDs to stop, suspend or force quit",
           "schema": {
              "type": "array",
              "items": {
