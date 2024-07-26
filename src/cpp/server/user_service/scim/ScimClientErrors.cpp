@@ -45,7 +45,7 @@ std::string ScimClientErrorCategory::message(int ev) const
    case errc::UserNotFoundError:
       return "SCIM respones contains no user";
    case errc::TooManyUsersFoundError:
-      return "SCIM response contains too users";
+      return "SCIM response contains too many users";
    case errc::UserMismatchError:
       return "Returned user does not match requested user";
    case errc::MissingParamError:

@@ -669,15 +669,16 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
 
    if (!result["Resources"].isArray())
    {
-      return Error(errc::UserNotFoundError,
-                         ERROR_LOCATION);
+      return malformedScimError(ERROR_LOCATION,
+                                "Resources is not an array: " + result.write());
    }
 
    json::Array resources = result["Resources"].getArray();
    if (resources.getSize() != 1)
    {
-      return Error(errc::TooManyUsersFoundError,
-                         ERROR_LOCATION);
+      return Error(resources.getSize() == 0 ? errc::UserNotFoundError
+                                            : errc::TooManyUsersFoundError,
+                   ERROR_LOCATION);
    }
 
    if (!resources[0].isObject())
