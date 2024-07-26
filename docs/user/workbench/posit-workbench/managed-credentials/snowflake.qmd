@@ -17,7 +17,7 @@ See [Starting a Session with Workbench-managed credentials](managed-credentials.
 
 The Snowflake integration provides a few extra controls for interacting with roles.
 
-For users who have not yet authenticated with Snowflake an initial sign-in is required with either the default role of the intended account, or by manually specifying a known role using the "Add Role" mode. After this, Workbench obtains a token for that account which allows it to query other roles available to you, as well as sign you in as those roles while using your new session. From the New Session dialog, open the Edit Credentials dialog and select the "Default Role" under the snowflake account that you want to sign in with.
+For users who have not yet authenticated with Snowflake an initial sign-in is required with either the default role of the intended account, or by manually specifying a known role using the "Add Role" mode. After this, Workbench obtains a token for that account which allows it to query other roles available to you, as well as sign you in as those roles while using your new session. From the New Session dialog, open the Edit Credentials dialog and select the "Default Role" under the Snowflake account that you want to sign in with.
 
 ![Selecting a Default Role under a Snowflake Account](../../images/workbench/edit_creds_snowflake_select_account.png)
 
