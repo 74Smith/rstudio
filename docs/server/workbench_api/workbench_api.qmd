@@ -5,6 +5,8 @@ title: "Workbench API"
 
 ## Overview {.preview-header}
 
+{{< include "../_preview_text.qmd" >}}
+
 The Workbench API allows admins to use Posit Workbench features programmatically. The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system versions and features. To use the API, create an API token and pass it in supported JSON-based HTTP requests.
 
 See [Configuration] to enable at least one level of API access to use the API.
