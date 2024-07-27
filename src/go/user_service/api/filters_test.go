@@ -63,6 +63,7 @@ func (s *FiltersSuite) TestFilterNonDefaults(c *check.C) {
 		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"posixUserName": "user2",
+			"posixUserId": 1234,
 			"homeDirectory": "/home/user2",
 			"admin": true
 		}
@@ -74,6 +75,7 @@ func (s *FiltersSuite) TestFilterNonDefaults(c *check.C) {
 
 	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "user@example.com")
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string), check.Equals, "user2")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64), check.Equals, int64(1234))
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user2")
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("admin").Current().Raw().(bool), check.Equals, true)
 

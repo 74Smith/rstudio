@@ -4,9 +4,12 @@ title: Generic Architectures for Posit Workbench
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.
 
-Specific reference architectures for selected environments and architectures are also available for:
+Specific reference architectures for selected environments and architectures are also available in the following chapters of the Workbench Administration Guide:
 
-- [Workbench in AWS ParallelCluster](aws-parallelcluster.qmd)
+- [AWS Single Server](aws-single-server.qmd)
+- [AWS ParallelCluster](aws-parallelcluster.qmd)
+- [AWS EKS](aws-eks.qmd)
+
 
 ## Target environments
 
@@ -19,6 +22,10 @@ In this configuration, Workbench is installed on a single Linux server and enabl
 - Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 - Multiple concurrent sessions per user
 - Use of multiple versions of Python and R
+
+### Reference architecture
+
+A specific example of deploying this architecture in AWS is available in the [AWS Single Server](aws-single-server.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 ### Gereric architecture
 
@@ -65,6 +72,7 @@ class u1,u2,u3,b1,b2,b3 element
 
 
 ## Workbench as a Load-Balanced Cluster
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 In this configuration, Workbench is installed on two or more Linux servers and enables:
 
@@ -201,6 +209,7 @@ class pg,nfs req
 :::
 
 ## Workbench with an External Resource Manager
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 In this configuration, Workbench is installed on one or more Linux servers and is configured with Launcher and a external backend where interactive sessions and non-interactive Workbench jobs are run.
 
@@ -297,6 +306,10 @@ In this configuration, Workbench is installed entirely inside a Kubernetes clust
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
 
+
+#### Reference architecture
+
+A specific example of deploying this architecture in AWS is available in the [AWS EKS](aws-eks.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 #### Generic architecture
 

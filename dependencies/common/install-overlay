@@ -94,7 +94,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$SAML_BIN already installed"
    else
       SAML_MOD=saml
-      SAML_VER=0.7.0
+      SAML_VER=0.8.0
       SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml
       download $SAML_URL $SAML_MOD-$SAML_VER.tgz
       tar -xvzf $SAML_MOD-$SAML_VER.tgz
@@ -111,7 +111,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$OPENID_BIN already installed"
    else
       OPENID_MOD=openid
-      OPENID_VER=0.6.0
+      OPENID_VER=0.7.0
       OPENID_URL=https://s3.amazonaws.com/rstudio-ide-build/openid
       download $OPENID_URL $OPENID_MOD-$OPENID_VER.tgz
       tar -xvzf $OPENID_MOD-$OPENID_VER.tgz

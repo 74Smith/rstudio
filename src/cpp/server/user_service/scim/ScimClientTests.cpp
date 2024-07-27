@@ -21,6 +21,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "ScimClient.hpp"
+#include "ScimClientErrors.hpp"
 
 using namespace rstudio::core;
 
@@ -507,7 +508,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.unlockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserNotFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Lock user empty result should error")
@@ -551,7 +553,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.unlockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::TooManyUsersFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Lock user multiple results should error")
@@ -573,7 +576,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::TooManyUsersFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Unlock user http status error should error")
@@ -603,7 +607,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.unlockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Lock user http status error should error")
@@ -633,7 +638,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Unlock user 204 (No Content) succeeds")
@@ -714,7 +720,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.unlockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Lock user get request error should error")
@@ -735,7 +742,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Unlock user verifies correct username")
@@ -756,7 +764,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.unlockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserMismatchError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Lock user verifies correct username")
@@ -777,7 +786,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
-      expect_true(error);
+      auto expectedError = Error(errc::UserMismatchError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Set Admin to true for user succeeds")
@@ -864,7 +874,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.setAdmin("testuser", true);
-      expect_true(error);
+      auto expectedError = Error(errc::UserNotFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Set Admin for user multiple results should error")
@@ -887,7 +898,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.setAdmin("testuser", true);
-      expect_true(error);
+      auto expectedError = Error(errc::TooManyUsersFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Set Admin for user PATCH request error should error")
@@ -919,7 +931,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.setAdmin("testuser", true);
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Set Admin for user GET request error should error")
@@ -941,7 +954,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.setAdmin("testuser", true);
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Set Admin verifies correct username")
@@ -962,7 +976,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.setAdmin("testuser", true);
-      expect_true(error);
+      auto expectedError = Error(errc::UserMismatchError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Update last sign in succeeds")
@@ -1016,7 +1031,8 @@ test_context("ScimClient Tests")
 
       Error error = scimClient.updateLastSignIn(
           "testuser", boost::posix_time::second_clock::universal_time());
-      expect_true(error);
+      auto expectedError = Error(errc::UserNotFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Update last sign in multiple results should error")
@@ -1039,7 +1055,8 @@ test_context("ScimClient Tests")
 
       Error error = scimClient.updateLastSignIn(
           "testuser", boost::posix_time::second_clock::universal_time());
-      expect_true(error);
+      auto expectedError = Error(errc::TooManyUsersFoundError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Update last sign in http status error should error")
@@ -1070,7 +1087,8 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.updateLastSignIn("testuser", signInTime);
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Update last sign in get request error should error")
@@ -1092,7 +1110,8 @@ test_context("ScimClient Tests")
 
       Error error = scimClient.updateLastSignIn(
           "testuser", boost::posix_time::second_clock::universal_time());
-      expect_true(error);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Update last sign in verifies correct username")
@@ -1114,7 +1133,8 @@ test_context("ScimClient Tests")
 
       Error error = scimClient.updateLastSignIn(
           "testuser", boost::posix_time::second_clock::universal_time());
-      expect_true(error);
+      auto expectedError = Error(errc::UserMismatchError, ERROR_LOCATION);
+      expect_true(error == expectedError);
    }
 
    test_that("Can ensure user from username, user does not exist")
@@ -1223,6 +1243,8 @@ test_context("ScimClient Tests")
 
       const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
       expect_true(!ensureUserResult);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(ensureUserResult.error() == expectedError);
    }
 
    test_that("Ensure user returns an error if the POST request fails")
@@ -1252,6 +1274,8 @@ test_context("ScimClient Tests")
 
       const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
       expect_true(!ensureUserResult);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(ensureUserResult.error() == expectedError);
    }
 
    test_that("Ensure user returns an error if the SCIM response contains "
@@ -1301,6 +1325,8 @@ test_context("ScimClient Tests")
 
       const auto ensureUserResult = scimClient.ensureUser("test.user@test.com");
       expect_true(!ensureUserResult);
+      auto expectedError = Error(errc::ScimParseError, ERROR_LOCATION);
+      expect_true(ensureUserResult.error() == expectedError);
    }
 
    test_that("Can provision user from OpenID claims")
@@ -1549,6 +1575,8 @@ test_context("ScimClient Tests")
           "test.user@test.com", claims, AuthProtocol::OpenId);
 
       expect_true(!provisionUserResult);
+      auto expectedError = Error(errc::UserServiceError, ERROR_LOCATION);
+      expect_true(provisionUserResult.error() == expectedError);
    }
 
    test_that("Ensure user from OpenID claims sends PATCH request if user "

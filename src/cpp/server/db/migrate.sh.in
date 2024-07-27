@@ -207,6 +207,21 @@ if [[ $? -ne 0 ]]; then
 fi
 rm $SQLITE_DUMP_FILE
 
+# The `licensed_users_id_seq` sequence is not auto-incremented when the data is imported, so we
+# need to manually update it to ensure that the next inserted user has the correct `id`.
+# We get the max `id` from the `licensed_users` table and set the sequence to this value, using
+# the `COALESCE()` function to handle the case where the table is empty.
+# Setting the sequence's current value to `MAX(id)` ensures that the next call to `NEXTVAL()`
+# will add 1 to this value, which is what we want for the `id` of the next user.
+echo "Updating the 'licensed_users_id_seq' sequence"
+executePsql -c "SELECT setval('licensed_users_id_seq', COALESCE((SELECT MAX(id) FROM licensed_users), 0));" 2>&1 >> $LOGFILE
+if [[ $? -ne 0 ]]; then
+    echo "Failed to update the sequence, stopping"
+    exit 1
+fi
+PSQLSEQVAL=$(executePsql -A -t -c "SELECT last_value FROM licensed_users_id_seq;")
+echo "The 'licensed_users_id_seq' sequence has been set to $PSQLSEQVAL"
+
 # Final sanity check
 VERIFIED=1
 echo "Verifying data..."
