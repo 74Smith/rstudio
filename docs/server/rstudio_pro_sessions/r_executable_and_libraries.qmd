@@ -181,3 +181,72 @@ Just like `restore_workspace`, this can only be used prior to the session starti
 
 Note that Safe Mode is only available when Posit Workbench itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
 
+
+### RedHat Toolsets
+
+When using RedHat based OSes, a common issue is the GCC version available is not as modern as required for R package compilation.
+
+To install more up to date development libraries, you can install and enable GCC toolsets, prepared by RedHat as an Application Stream.
+
+With RedHat 7 there was a single package to install called `devtoolset-N`, where *N* was the version number. Since RedHat 8, this has changed to a default package called `GCC Toolset`, and they provide a list of other, non-default, packages.
+
+To make these tools available to all users of Workbench, please follow this process:
+
+1. Install GCC Toolset version 13 - the most recent version available:
+
+```shell
+yum install gcc-toolset-13
+```
+
+2. Install individual packages from GCC Toolset:
+
+	i) List the available packages
+
+	```shell
+	yum list available gcc-toolset-13-\*
+	```
+
+	ii) Install the required packages.
+	```shell
+	yum install package_name
+	```
+3. Make the GCC Toolset available to all R Sessions by editing `/etc/rstudio/rsession-profile`:
+
+```{.shell filename="/etc/rstudio/rsession-profile"}
+source /opt/rh/gcc-toolset-13/enable
+
+```
+
+4. Allow access to the file
+
+```shell
+chmod 755 /etc/rstudio/rsession-profile
+```
+
+5. Test in a new shell:
+
+```shell
+# which gcc
+/usr/bin/gcc
+# gcc --version
+gcc (GCC) 8.5.0 20210514 (Red Hat 8.5.0-22)
+Copyright (C) 2018 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+Warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+# source /opt/rh/gcc-toolset-13/enable
+# which gcc
+/opt/rh/gcc-toolset-13/root/usr/bin/gcc
+# gcc --version
+gcc (GCC) 13.2.1 20231205 (Red Hat 13.2.1-6)
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+```
+
+References:
+
+* [What glibc version is shipped with a particular Red Hat Enterprise Linux?](https://access.redhat.com/solutions/38634)
+
+* [RedHat 8: Using GCC Toolset](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/developing_c_and_cpp_applications_in_rhel_8/additional-toolsets-for-development_developing-applications#what-is-gcc-toolset_gcc-toolset)
+
+* [RedHat 9: Using GCC Toolset](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/developing_c_and_cpp_applications_in_rhel_9/assembly_additional-toolsets-for-development-rhel-9_developing-applications#what-is-gcc-toolset_gcc-toolset)
