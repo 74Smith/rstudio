@@ -6,7 +6,13 @@ title: "Integrate Workbench with Snowflake"
 
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
-These instructions describe how to configure the Snowflake integration in Posit Workbench.
+There are two ways that Posit Workbench can integrate with Snowflake.
+
+- {{< tier Enhanced >}} Configure the Snowflake integration in Posit Workbench.
+- {{< tier Advanced >}} Running Posit Workbench as a [Snowflake Native App](./snowflake/native-app/index.qmd).
+
+The instructions on this page describe how to configure the Snowflake integration in Posit Workbench outside of the Snowflake Native App.
+If you are using the Snowflake Native App, instead follow the [Snowflake Native App documentation](./snowflake/native-app/index.qmd).
 
 ### Advantages of Workbench's integration for Snowflake
 
@@ -27,14 +33,16 @@ Workbench-managed credentials have several security and usability advantages ove
 Before you begin, you must:
 
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
-- Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
+- Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../../job_launcher/job_launcher.qmd) section for more information.
 - Have a Snowflake administrator available to create a custom OAuth integration for Workbench.
 
 ### Snowflake configuration {#snowflake-configuration}
 
-Workbench requires a dedicated OAuth client in your Snowflake account, which you can create with the `CREATE SECURITY INTEGRATION` command. For example:
+Workbench requires a dedicated OAuth client in your Snowflake account, which you can create with the `CREATE SECURITY INTEGRATION` command.
+Both commands must be run in sequence.
 
 ```{.sql filename="Snowflake Console"}
+-- Create OAuth Security Integration
 -- See: https://docs.snowflake.com/en/sql-reference/sql/create-security-integration-oauth-snowflake
 CREATE OR REPLACE SECURITY INTEGRATION my_posit_workbench
   TYPE = OAUTH
@@ -46,17 +54,14 @@ CREATE OR REPLACE SECURITY INTEGRATION my_posit_workbench
   -- Be sure to replace this with your actual Workbench URL.
   OAUTH_REDIRECT_URI = 'https://<my-workbench-url>/oauth_redirect_callback'
   COMMENT = 'Posit Workbench';
-```
 
-Once the integration has been created, you'll need to extract the client ID and secret using a query like the following:
-
-```{.sql filename="Snowflake Console"}
+-- Retrieve Client ID and Secret
 SELECT system$show_oauth_client_secrets('MY_POSIT_WORKBENCH');
 ```
 
 The output should be something like:
 
-```
+```json
 {"OAUTH_CLIENT_SECRET_2":"<client_secret>","OAUTH_CLIENT_SECRET":"<client_secret>","OAUTH_CLIENT_ID":"<client_id>"}
 ```
 
@@ -70,7 +75,7 @@ Configure available Snowflake accounts using one of the methods described below.
 
 Once configured, verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
 
-![Snowflake accounts in session launcher dialog](./images/snowflake_managed_credentials.png)
+![Snowflake accounts in session launcher dialog](./snowflake/images/snowflake_managed_credentials.png)
 
 Workbench-managed credentials are refreshed automatically when sessions are actively using them.
 

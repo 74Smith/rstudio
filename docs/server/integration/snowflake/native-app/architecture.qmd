@@ -1,0 +1,55 @@
+---
+title: Architecture
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Workbench Native App
+
+
+
+::: {layout="[40, -10, 40]"}
+Architecture diagrams follow the [C4 Model](https://c4model.com/).
+The nomenclature for the leves of abstraction in the C4 model does not necessarily match up with how the terms are commonly used by developers, especially "Container" and "Component".
+
+<object type="image/svg+xml" data="images/workbench-c4-legend.drawio.svg">
+    <img src="images/workbench-c4-legend.drawio.svg" />
+</object>
+:::
+
+::: {.callout-tip}
+## Linked Elements
+
+In the diagrams below, many elements link to relevant documentation.<br/>
+The mouse cursor will change when you move it over an element with a link.
+:::
+
+### Context Diagram
+
+This diagram details how a Users will access the Workbench application.
+
+<object type="image/svg+xml" data="images/workbench-c4-context.drawio.svg">
+    <img src="images/workbench-c4-context.drawio.svg" />
+</object>
+
+### Container Diagrams
+
+This diagram details how an Administrator installs the Workbench Native App and the resources that the User has access to.
+
+<object type="image/svg+xml" data="images/workbench-c4-container-snowflake.drawio.svg">
+    <img src="images/workbench-c4-container-snowflake.drawio.svg" />
+</object>
+
+This diagram shows the main elements involved in administering, configuring, and debugging the Workbench Native App.
+
+<object type="image/svg+xml" data="images/workbench-c4-container-workbench.drawio.svg">
+    <img src="images/workbench-c4-container-workbench.drawio.svg" />
+</object>
+
+### Component Diagrams
+
+This diagrams at a high level details all resources which are referenced and granted from the account. Additionall we see all resources that a created within the Native App. In general Snowflake has put significant effort into preventing the Native App from knowing anything about
+the Account it is running within. The only access that the Native App has of the account are the License secret, OAuth integration, and External Access Integration (egress).
+
+<object type="image/svg+xml" data="images/workbench-c4-component-workbench.drawio.svg">
+    <img src="images/workbench-c4-component-workbench.drawio.svg" />
+</object>

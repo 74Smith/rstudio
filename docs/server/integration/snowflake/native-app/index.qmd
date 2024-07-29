@@ -1,0 +1,49 @@
+---
+title: Getting Started
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Overview
+
+Running Posit Workbench as a Snowflake Native App gives data scientists access to the development environments they love, including RStudio, Jupyter, and VS Code.
+Workbench runs within Snowpark Container Services and provides a seamless installation on Snowflake, giving developers immediate access to a fully contained service within the Snowflake environment.
+
+## Requirements {#requirements}
+
+Use of Posit Workbench within Snowpark Container Services requires an ["Advanced" tier](https://posit.co/pricing/) license for Posit Workbench.
+
+::: {.callout-important}
+The `ACCOUNTADMIN` Role ([Snowflake AccountAdmin role details](https://docs.snowflake.com/en/user-guide/security-access-control-considerations#using-the-accountadmin-role)) is required to use Posit Workbench as a Snowflake Native Application.
+:::
+
+## Getting Started {#getting-started}
+
+1.  [Install the Posit Workbench Snowflake Native App](install.qmd)
+2.  [Manage User Access](security.qmd#user-access)
+
+## Accessing Workbench {#access}
+
+Once you've installed the Workbench Native App you are able to access the service and share it with users.
+
+1. Visit **Data Products** > **Apps** and click **Posit Workbench**.
+
+![Applications installed as viewed within Snowsight](images/workbench-app-access.png)
+
+2. Click **Launch App**
+
+3. Follow the sign-in instructions. This uses the same [authentication](https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-overview) that your Snowflake account uses.
+
+::: {layout="[50, -10, 30]" layout-valign="center"}
+![Launch the Workbench Native App](images/workbench-app-launch.png)
+
+![Single sign on [Okta SAML Integration](https://docs.snowflake.com/en/user-guide/admin-security-fed-auth-configure-idp#okta-setup)](images/workbench-app-sso-okta.png)
+:::
+
+4. You are directed to the Posit Workbench landing page after you successfully sign-in.
+
+Admins may direct users to access the app through the Launch App button in their Snowflake accounts or can be sent the service url directly.
+
+### Additional Resources {#resources}
+
+-  [Analyze Data with R Using Posit Workbench and Snowflake](https://quickstarts.snowflake.com/guide/analyze_data_with_r_using_posit_workbench_and_snowflake/index.html#0)
+-  [Posit Workbench User Guide](https://docs.posit.co/ide/server-pro/user/)
