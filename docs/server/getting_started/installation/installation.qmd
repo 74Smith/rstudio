@@ -128,15 +128,13 @@ that your evaluation license is active:
 
 ### Jupyter Configuration
 
+Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
+
 JupyterLab is enabled by default for new installs via the `labs-enabled=1` setting that's placed in the default version of `jupyter.conf`.
 
-Workbench versions 2024.04 and later support JupyterLab 4 and have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+Workbench versions 2024.04 and later support JupyterLab 4. In 2024.08, we have deprecated JupyterLab 3 now that maintenance support for that version has ended.
 
-JupyterNotebooks are disabled by default. Support for Jupyter Notebooks can be enabled by setting `notebook-enabled=1` in `jupyter.conf`.
-
-When using JupyterLab 4, Notebook sessions are run using JupyterLab 4 components in Notebook Classic mode.
-
-Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
+Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebook-enabled=1` in `jupyter.conf`.
 
 See the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation for additional configuration options.
 
