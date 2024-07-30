@@ -2,8 +2,6 @@
 title: "Integrate Workbench with Snowflake"
 ---
 
-{{< include /_preview_text.qmd >}}
-
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 There are two ways that Posit Workbench can integrate with Snowflake.
