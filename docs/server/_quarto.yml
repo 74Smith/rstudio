@@ -256,6 +256,24 @@ website:
             href: integration/databricks.qmd
           - text: "Snowflake"
             href: integration/snowflake.qmd
+          - section: "Snowflake Native App"
+            contents:
+              - text: "Overview"
+                href: integration/snowflake/native-app/index.qmd
+              - text: "Installation"
+                href: integration/snowflake/native-app/install.qmd
+              - text: "Administration"
+                href: integration/snowflake/native-app/administration.qmd
+              - text: "Security"
+                href: integration/snowflake/native-app/security.qmd
+              - text: "Architecture"
+                href: integration/snowflake/native-app/architecture.qmd
+              - text: "Frequently Asked Questions"
+                href: integration/snowflake/native-app/faq.qmd
+              - text: "Troubleshooting"
+                href: integration/snowflake/native-app/troubleshooting.qmd
+              - text: "Releases"
+                href: integration/snowflake/native-app/releases.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Resource Managers"
