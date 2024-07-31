@@ -132,7 +132,9 @@ Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter too
 
 JupyterLab is enabled by default for new installs via the `labs-enabled=1` setting that's placed in the default version of `jupyter.conf`.
 
-Workbench versions 2024.04 and later support JupyterLab 4. In 2024.08, we have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+  :::{.callout-note}
+We have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+  :::
 
 Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebook-enabled=1` in `jupyter.conf`.
 
