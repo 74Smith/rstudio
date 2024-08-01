@@ -347,7 +347,7 @@ impl PwbNss {
 
         let mut builder = ureq::builder()
             .middleware(middleware)
-            .timeout(Duration::from_secs(3))
+            .timeout(Duration::from_secs(10))
             .max_idle_connections(0)
             .user_agent("nss/0.1");
 
