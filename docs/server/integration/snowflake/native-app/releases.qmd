@@ -1,0 +1,22 @@
+---
+title: Releases
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+
+## [posit_workbench v2024.9] - 2024-06-28
+
+### Changed
+
+ - Strip the domain from usernames `user@domain` -> `user` [#198](https://github.com/rstudio/partnership-snowflake/pull/198)
+ - Clean whitespace from license file on application startup [#195](https://github.com/rstudio/partnership-snowflake/pull/195)
+
+## [posit_workbench v2024.8] - 2024-06-18
+
+### Added
+
+ - Major refactor to enable Workbench application to be a public application on marketplace using grants, references, and move toward pure sql setup script [#182](https://github.com/rstudio/partnership-snowflake/pull/182)
+
+### Removed
+
+  - Removed need for secondary install script [#182](https://github.com/rstudio/partnership-snowflake/pull/182)
