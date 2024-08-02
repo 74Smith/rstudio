@@ -26,7 +26,7 @@ Unfortunately, Snowflake SPCS and Native Apps do not currently support private l
 
 ### Does my data leave Snowflake? {#snowflake-egress}
 
-No! Your data never leaves Snowflake when it is accessed by users in Workbench. Data can, however, be sent outside of Snowflake by users if egress is configured. All egress is controled via network rules and specific documentation can be found at the [Snowflake Network Policies Guide](https://docs.snowflake.com/en/user-guide/network-policies).
+No! Your data never leaves Snowflake when it is accessed by users in Workbench. Data can, however, be sent outside of Snowflake by users if egress is configured. All egress is controlled via network rules and specific documentation can be found at the [Snowflake Network Policies Guide](https://docs.snowflake.com/en/user-guide/network-policies).
 
 ### What is the default egress policy for the Workbench Native Application? {#default-egress-policy}
 
@@ -36,7 +36,7 @@ The default egress policy for the native application is to allow `0.0.0.0:80` an
 
 Posit Workbench relies on the account's existing authentication for ingress to the Native App and OAuth. If your account has MFA enabled, Workbench will use MFA.
 
-### Is FIDO2 auth supported? {#fido2}
+### Is FIDO2 Auth supported? {#fido2}
 
 Snowflake Authentication does not support FIDO2 but does support a wide range of authentication methods outlined in their [Snowflake Authentication docs](https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-authenticate).
 
@@ -44,11 +44,11 @@ Snowflake Authentication does not support FIDO2 but does support a wide range of
 
 ### Which version of Workbench is installed? {#installation-workbench}
 
-Snowflake Native Applications allow Posit to push updates as new stable Workbench releases become available to customers. Please see [Posit Workbench Release Notes](https://docs.posit.co/previous-versions/rstudio.html) for the latest published version. Our Snowflake Native App Workbench version number will match.
+Snowflake Native Applications allow Posit to push updates as new stable Workbench releases become available to customers. Please see [Posit Workbench Release Notes](https://docs.posit.co/previous-versions/rstudio.html) for the latest published version. Our Snowflake Native App Workbench version number will match the latest version listed.
 
 ### What else comes pre-installed within the Workbench Native App? {#provided-packages}
 
-The Native Application was designed to have a tight integration with Snowflake. We have installed essential snowflake packages for R, Python, and the command line:
+The Native Application was designed to have a tight integration with Snowflake. We have installed essential Snowflake packages for R, Python, and the command line:
 
 |                 | Packages                                                                 |
 | --------------- | ------------------------------------------------------------------------- |
@@ -64,7 +64,7 @@ The Native Application was designed to have a tight integration with Snowflake. 
 
 As long as your Workbench App is configured to access the internet via its egress policy, users are able to install R and Python packages by reaching out to CRAN, PyPi, and Posit Package Manager.
 
-Unfortunately, additional operating system and package dependencies are not able to be installed. If you'd like to request that a dependency be added to the App, please contact [Workbench support.](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket)
+Unfortunately, additional operating system and package dependencies are not able to be installed. If you'd like to request that a dependency be added to the App, please contact [Posit support](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
 
 ### Which types of sessions support Snowflake Auth? {#managed-credentials}
 
@@ -76,11 +76,11 @@ Scaling and suspending the application must be done manually by the `ACCOUNTADMI
 
 ### Can I resize the Workbench Compute Pool? {#resize-compute-pool}
 
-Currently the Workbench Native App is a single container and does not support launching sessions in individual services within [SPCS compute pools](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool). We are currently implementing a stored procedure to allow for easily changing the compute pool that workbench uses. This will be in the next Workbench release (`2024.08`). Snowflake has a wide variety of [instance sizes](https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool) ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`.
+Currently the Workbench Native App is a single container and does not support launching sessions in individual services within [SPCS compute pools](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool). We are in the process of implementing a stored procedure to allow for easily changing the compute pool that workbench uses. This will be in the next Workbench release (`2024.08`). Snowflake has a wide variety of [instance sizes](https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool) ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`.
 
 ### Can I resize Workbench Storage? {#resize-workbench-storage}
 
-The Workbench Native App uses block storage with further details in the [Snowflake Block Volume docs](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/block-storage-volume) for the user `/home` directory. Currently Snowflake block storage does not support resizing the volume. Please contact Posit support if this becomes an an issue.
+The Workbench Native App uses block storage for the user `/home` directory, with further details in the [Snowflake Block Volume docs](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/block-storage-volume). Currently Snowflake block storage does not support resizing the volume. Please contact [Posit Support](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket) if this becomes an an issue.
 
 ## Integrating with other Posit Products  {#posit-integrations}
 

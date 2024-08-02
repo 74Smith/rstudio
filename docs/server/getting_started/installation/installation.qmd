@@ -126,18 +126,24 @@ that your evaluation license is active:
 
 ## Next steps
 
-### Enable Jupyter
+### Jupyter Configuration
 
-We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. 
+Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
 
-To enable Jupyter integration with Workbench, follow the process most appropriate for your installation type:
+JupyterLab is enabled by default for new installs via the `labs-enabled=1` setting that's placed in the default version of `jupyter.conf`.
+
+  :::{.callout-note}
+We have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+  :::
+
+Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebook-enabled=1` in `jupyter.conf`.
+
+For additional Jupyter configuration options, follow the process most appropriate for your installation type:
 
   - [On a Single Server](../../integration/jupyter-standalone.qmd)
   - [On a Load-balanced Cluster](../../integration/jupyter-ha.qmd)
   - [On a Slurm cluster](../../integration/jupyter-slurm.qmd)
   - [On a Kubernetes cluster](../../integration/jupyter-kubernetes.qmd)
-
-Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
 
 ### IDE selection
 
