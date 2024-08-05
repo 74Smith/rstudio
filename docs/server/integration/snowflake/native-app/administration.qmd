@@ -25,7 +25,7 @@ Updating your Posit License can be done with the Snowsight UI and requires `ACCO
 
 ## Backup Workbench {#backup-workbench}
 
-Backing up and restoring the Workbench Native App can be done using the ["Administer Workbench" Streamlit application](troubleshooting.qmd#administer-workbench) and [stored procedures](troubleshooting.qmd#stored-procedures).
+Backing up and restoring the Workbench Native App can be done using the [Administer Workbench Streamlit application](troubleshooting.qmd#administer-workbench) and [stored procedures](troubleshooting.qmd#stored-procedures).
 
 This example will show how to backup and restore using the Streamlit Application. In general, backups of Workbench a rarely required - the data and scripts should be your main targets for backups, the Workbench app itself is easily replaced. All administrative operations which need backup and restore are encapsulated within the stored procedures themselves.
 
