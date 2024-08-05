@@ -152,7 +152,7 @@ These issues are ordered from most to least frequently seen.
 
 ### Activating Posit Workbench for over 10 minutes {#activating-workbench-hangs}
 
-If your deployment hangs on the "Activating Posit Workbench" screen for over 15 minutes you should
+If your deployment hangs on the **Activating Posit Workbench** screen for over 15 minutes you should
 check on the state of Workbench. It is likely in the `DONE` state, indicating that Workbench failed
 to start. A current limitation of Workbench while in this state is that the [Streamlit
 `Administer Workbench`](#administer-workbench) app is not accessible in the UI and the [stored
