@@ -47,8 +47,7 @@ This diagram shows the main elements involved in administering, configuring, and
 
 ### Component Diagrams
 
-This diagrams at a high level details all resources which are referenced and granted from the account. Additionall we see all resources that a created within the Native App. In general Snowflake has put significant effort into preventing the Native App from knowing anything about
-the Account it is running within. The only access that the Native App has of the account are the License secret, OAuth integration, and External Access Integration (egress).
+This diagram shows, at an abstract level, all resources which are referenced and granted from the account. Additionally, we see all resources that are created within the Native App. Snowflake has put significant effort into preventing the Native App from knowing anything about the Account it is running within. The only access that the Native App has about the account are the License secret, OAuth integration, and External Access Integration (egress).
 
 <object type="image/svg+xml" data="images/workbench-c4-component-workbench.drawio.svg">
     <img src="images/workbench-c4-component-workbench.drawio.svg" />

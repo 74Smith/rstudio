@@ -10,7 +10,7 @@ Workbench runs within Snowpark Container Services and provides a seamless instal
 
 ## Requirements {#requirements}
 
-Use of Posit Workbench within Snowpark Container Services requires an ["Advanced" tier](https://posit.co/pricing/) license for Posit Workbench.
+Use of Posit Workbench within Snowpark Container Services requires an [Advanced tier](https://posit.co/pricing/) license for Posit Workbench.
 
 ::: {.callout-important}
 The `ACCOUNTADMIN` Role ([Snowflake AccountAdmin role details](https://docs.snowflake.com/en/user-guide/security-access-control-considerations#using-the-accountadmin-role)) is required to use Posit Workbench as a Snowflake Native Application.
@@ -41,7 +41,7 @@ Once you've installed the Workbench Native App you are able to access the servic
 
 4. You are directed to the Posit Workbench landing page after you successfully sign-in.
 
-Admins may direct users to access the app through the Launch App button in their Snowflake accounts or can be sent the service url directly.
+Admins may direct users to access the app through the Launch App button in their Snowflake accounts or can be sent the service URL directly.
 
 ### Additional Resources {#resources}
 

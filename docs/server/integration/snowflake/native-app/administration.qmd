@@ -7,9 +7,9 @@ Significant effort was made to make the day 2 operations of Workbench easy for a
 
 ## Automated Releases
 
-Snowflake enables Native Applications to be auto-upgraded as detailed in the docs [Snowflake Native App Auto upgrades](https://docs.snowflake.com/en/developer-guide/native-apps/versioning#about-upgrades). The Workbench Native App is updated regularly by Posit and is pushed to customers ensuring all accounts are using the latest Workbench stable release. These updates will include: newer Workbench releases, additional system, python, and R packages to the base environment, and improvements in the Native App experience. [Release notes](releases.qmd) are included with every release. We understand that trust that customers are giving us and are open to feedback on this process and giving more detailed information about release to customers. Snowflake enforces a security scan on releases.
+Snowflake enables Native Applications to be auto-upgraded as detailed in the [Snowflake Native App Auto upgrades](https://docs.snowflake.com/en/developer-guide/native-apps/versioning#about-upgrades) documentation. The Workbench Native App is updated regularly by Posit and is pushed to customers ensuring all accounts are using the latest Workbench stable release. These updates will include: newer Workbench releases, additional system, Python, and R packages to the base environment, and improvements in the Native App experience. [Release notes](releases.qmd) are included with every release. We understand the trust that customers are giving us and are open to feedback on this process. Snowflake enforces a security scan on releases.
 
-## Updating Posit Licence {#update-license}
+## Updating your Posit Licence {#update-license}
 
 Updating your Posit License can be done with the Snowsight UI and requires `ACCOUNTADMIN` permissions.
 
@@ -21,17 +21,19 @@ Updating your Posit License can be done with the Snowsight UI and requires `ACCO
 
 ![Native App Remove license](images/native-app-revoke-license.png)
 
-3. Follow the [steps previously done in the install to add a license](install.qmd#activate). The Workbench Native App will restart and become available in 2-3 minutes.
+3. To add the new license, follow the steps documented under the heading [Activate the native app](install.qmd#activate) in the Installation documentation. The Workbench Native App will restart and become available in 2-3 minutes.
 
 ## Backup Workbench {#backup-workbench}
 
-Backing up and restoring the Workbench Native App can be done using the ["Administer Workbench" Streamlit application](troubleshooting.qmd#administer-workbench) and [stored procedures](troubleshooting.qmd#procedure-list). Here we will describe how to backup and restore using the Streamlit Application. In general backups of Workbench a never required. All administrative operations which need backup and restore are encapsulated within the stored procedures themselves.
+Backing up and restoring the Workbench Native App can be done using the ["Administer Workbench" Streamlit application](troubleshooting.qmd#administer-workbench) and [stored procedures](troubleshooting.qmd#stored-procedures).
 
-1. Visit **Administer Workbench** and click the **backup** tab in the sidebar. Next give a convenient name for your backup and click **Create Backup**. Your data is backed up as soon as this action completes.
+This example will show how to backup and restore using the Streamlit Application. In general, backups of Workbench a rarely required - the data and scripts should be your main targets for backups, the Workbench app itself is easily replaced. All administrative operations which need backup and restore are encapsulated within the stored procedures themselves.
+
+1. Visit **Administer Workbench** and click the **backup** tab in the sidebar. Next, name for your backup and click **Create Backup**. Your data is backed up as soon as this action completes.
 
 ![Create Backup](images/native-app-create-backup.png)
 
-2. Your backup will be created and enter the `INITIALIZED` state. Refering to the [native app architecture diagram](architecture. qmd#workbench-native-app) note that we are using block storage for the user's `/home` directory. The initial backup for the block volume should take 3-4 minutes succesive backups will be faster. Note that your data is backed up the instant a backup is created and in the `INITIALIZED` state.
+2. Your backup will be created and enter the `INITIALIZED` state. Refering to the [native app architecture diagram](architecture.qmd#workbench-native-app) note that we are using block storage for the user's `/home` directory. The initial backup for the block volume should take 3-4 minutes, with succesive backups being faster. Note that your data is backed up the instant a backup is created and in the `INITIALIZED` state.
 
 ![INITIALIZED backup](images/native-app-backup-initializing.png)
 
@@ -41,7 +43,7 @@ Backing up and restoring the Workbench Native App can be done using the ["Admini
 
 ## Restore Workbench from Backup {#restore-workbench}
 
-In order to restore the Workbench Native App ensure that you have already [created a backup](#backup-workbench). To restore from a given backup select the given backup to use and click **Restore from Backup**. It should take 5 minutes for the Workbench Native App service to restart with the desired snapshot.
+In order to restore the Workbench Native App ensure that you have already [created a backup](#backup-workbench). To restore from a given backup, select the given backup to use and click **Restore from Backup**. It should take 5 minutes for the Workbench Native App service to restart with the desired snapshot.
 
 ![Restore from backup](images/native-app-backup-restore.png)
 
