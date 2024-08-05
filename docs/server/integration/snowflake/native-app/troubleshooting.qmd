@@ -6,7 +6,7 @@ toc-depth: 4
 ## Debugging {#debugging}
 
 You can debug the behavior or Workbench in two different ways.
-Both these methods are only available to the
+Both of these methods are only available to the
 [`WORKBENCH_ADMIN` application role](security.qmd#user-access).
 
 * The **Administer Workbench** Streamlit app (recommended)
