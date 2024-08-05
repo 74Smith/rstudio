@@ -33,7 +33,7 @@ This example demonstrates how to backup and restore using the Streamlit Applicat
 
 ![Create Backup](images/native-app-create-backup.png)
 
-2. Your backup will be created and enter the `INITIALIZED` state. Refering to the [native app architecture diagram](architecture.qmd#workbench-native-app) note that we are using block storage for the user's `/home` directory. The initial backup for the block volume should take 3-4 minutes, with succesive backups being faster. Note that your data is backed up the instant a backup is created and in the `INITIALIZED` state.
+2. Your backup is created and enters the `INITIALIZED` state. Referring to the [native app architecture diagram](architecture.qmd#workbench-native-app), note that we are using block storage for the user's `/home` directory. The initial backup for the block volume should take 3-4 minutes, with successive backups being faster. Note that your data is backed up the instant a backup is created and in the `INITIALIZED` state.
 
 ![INITIALIZED backup](images/native-app-backup-initializing.png)
 
