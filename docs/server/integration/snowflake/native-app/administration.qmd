@@ -43,7 +43,7 @@ This example demonstrates how to backup and restore using the Streamlit Applicat
 
 ## Restore Workbench from Backup {#restore-workbench}
 
-In order to restore the Workbench Native App ensure that you have already [created a backup](#backup-workbench). To restore from a given backup, select the given backup to use and click **Restore from Backup**. It should take 5 minutes for the Workbench Native App service to restart with the desired snapshot.
+In order to restore the Workbench Native App, ensure that you have already [created a backup](#backup-workbench). To restore from a given backup, select the given backup to use and click **Restore from Backup**. It should take 5 minutes for the Workbench Native App service to restart with the desired snapshot.
 
 ![Restore from backup](images/native-app-backup-restore.png)
 
