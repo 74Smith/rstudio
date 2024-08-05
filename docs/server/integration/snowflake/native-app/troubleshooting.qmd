@@ -24,7 +24,7 @@ The **Administer Workbench** Streamlit app includes functionality:
 
 2. Click **Administer Workbench** in the left of the top navigation bar. If this option is not
 available, your current role does not have the `WORKBENCH_ADMIN` application role, or the Workbench
-Native App is in a `PENDING` / `DONE` state and you will need to use [stored procedures for
+Native App is in a `PENDING` / `DONE` state and you need to use [stored procedures for
 diagnosing your application](#stored-procedure-workbench-state).
 
 ![Administer Workbench using the Streamlit App](images/administer-app.png)
