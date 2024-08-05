@@ -32,7 +32,7 @@ The rest of the documentation assumes this naming convention.
 :::
 
 The name you choose for your application does not have an impact on the operation of the app.
-You can use a different name if your organization has a naming policy (e.g. `APP_POSIT_WORKBENCH`).
+You can use a different name if your organization has a naming policy (e.g., `APP_POSIT_WORKBENCH`).
 
 ### Initial installation {#native-app-initial-install}
 
