@@ -103,7 +103,7 @@ The Snowsight UI guides you through granting the privileges required by the appl
 :::
 
 11. The activation process should take around 10 minutes to complete.
-If you are waiting for longer than 15 minutes it is likely that the application failed to start, please see the [debugging guide](troubleshooting.qmd#debugging) for next steps.
+If you are waiting for longer than 15 minutes, it is likely that the application failed to start. See the [debugging guide](troubleshooting.qmd#debugging) for next steps.
 
 After the app is activated, the waiting page changes to the application main page.
 Note that you have to be on the tab for it to refresh. You can also perform a manual refresh of the page.
