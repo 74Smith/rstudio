@@ -41,7 +41,7 @@ Once you've installed the Workbench Native App you are able to access the servic
 
 4. You are directed to the Posit Workbench landing page after you successfully sign-in.
 
-Admins may direct users to access the app through the Launch App button in their Snowflake accounts or can be sent the service URL directly.
+Admins may direct users to access the app through the Launch App button in their Snowflake accounts, or users can be sent the service URL directly.
 
 ### Additional Resources {#resources}
 
