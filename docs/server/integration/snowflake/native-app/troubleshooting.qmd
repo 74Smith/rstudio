@@ -6,7 +6,8 @@ toc-depth: 4
 ## Debugging {#debugging}
 
 You can debug the behavior or Workbench in two different ways.
-Both these methods are only available to the [`WORKBENCH_ADMIN` application role](security.qmd#user-access).
+Both of these methods are only available to the
+[`WORKBENCH_ADMIN` application role](security.qmd#user-access).
 
 * The **Administer Workbench** Streamlit app (recommended)
 * Stored procedures included in the Native App
@@ -17,11 +18,14 @@ The **Administer Workbench** Streamlit app includes functionality:
 
 * Debug the Native App
 * Debug Posit Workbench
-* Backup and restore volumes
+* [Backup and restore volumes](administration.qmd#backup-workbench)
 
 1. Visit the application page, navigating through **Data Products** > **Apps**.
 
-2. Click **Administer Workbench** in the left of the top navigation bar. If this option is not available your current role does not have the  `WORKBENCH_ADMIN` application role or the Workbench Native App is in a `PENDING` / `DONE` state and you will need to use [stored procedures for diagnosing your application](#stored-procedure-workbench-state).
+2. Click **Administer Workbench** in the left of the top navigation bar. If this option is not
+available, your current role does not have the `WORKBENCH_ADMIN` application role, or the Workbench
+Native App is in a `PENDING` / `DONE` state and you need to use [stored procedures for
+diagnosing your application](#stored-procedure-workbench-state).
 
 ![Administer Workbench using the Streamlit App](images/administer-app.png)
 
@@ -50,7 +54,8 @@ The Workbench Native App can be in one of the following states:
 ::: {.callout-warning}
 Executing arbitrary SQL can be destructive and could make your Workbench Native App unusable.
 
-Only execute `SHOW`, `SELECT`, and `DESCRIBE` commands.<br/>
+Only execute `SHOW`, `SELECT`, and `DESCRIBE` commands.
+
 We do not recommend executing any statements which alter, replace, or drop resources.
 :::
 
@@ -110,31 +115,31 @@ CALL posit_workbench.app.workbench_logs();
 #### Procedure list {#store-procedure-list}
 
 ```sql {filename='App Schema'}
---- object representation of the workbench state
+--- object representation of the Workbench state
 posit_workbench.APP.WORKBENCH_STATE()
---- string service manifest for the given workbench state
+--- string service manifest for the given Workbench state
 posit_workbench.APP.WORKBENCH_SPEC(snapshot_name STRING DEFAULT '')
 
---- start or resume the workbench service (does not modify the service manifest)
+--- start or resume the Workbench service (does not modify the service manifest)
 posit_workbench.APP.WORKBENCH_START(snapshot_name STRING DEFAULT '', wait BOOLEAN DEFAULT false)
---- start or upgrade the workbench service (ensures service is up to date with the service manifest)
+--- start or upgrade the Workbench service (ensures service is up to date with the service manifest)
 posit_workbench.APP.WORKBENCH_UPGRADE(snapshot_name STRING DEFAULT '', wait BOOLEAN DEFAULT false)
---- create a snapshot of the current /home volume within workbench
+--- create a snapshot of the current /home volume within Workbench
 posit_workbench.APP.WORKBENCH_BACKUP(snapshot_name STRING)
---- restore the /home volume within workbench to a snapshot
+--- restore the /home volume within Workbench to a snapshot
 posit_workbench.APP.WORKBENCH_RESTORE(snapshot_name STRING, wait BOOLEAN DEFAULT false)
---- stop workbench which will put the service in a suspended state (call workbench_start/workbench_upgrade to resume)
+--- stop Workbench, which will put the service in a suspended state (call workbench_start/workbench_upgrade to resume)
 posit_workbench.APP.WORKBENCH_STOP()
 
---- retrieve the endpoint for workbench service
+--- retrieve the endpoint for the Workbench service
 posit_workbench.APP.WORKBENCH_ENDPOINT()
---- retrieve logs from the workbench container
+--- retrieve logs from the Workbench container
 posit_workbench.APP.WORKBENCH_LOGS()
 ```
 
 ```sql {filename='Callback Schema'}
---- internal callbacks used by snowsight ui and should not be called unless you really know what you are doing
---- this can be used to configure custom references for the EGRESS
+--- internal callbacks used by the Snowsight UI, and should not be called unless you really know 
+--- what you are doing. This can be used to configure custom references for the EGRESS
 posit_workbench.CALLBACK.CONFIGURE_REFERENCE(ref_name STRING)
 posit_workbench.CALLBACK.REGISTER_REFERENCE(ref_name STRING, operation STRING, ref_alias STRING)
 posit_workbench.CALLBACK.GRANT_PRIVILEGES(privileges ARRAY)
@@ -143,20 +148,31 @@ posit_workbench.CALLBACK.INITIALIZE_VERSION()
 
 ## Known Issues {#known-issues}
 
-These issues are ordered from most to least frequently seen issues.
+These issues are ordered from most to least frequently seen.
 
 ### Activating Posit Workbench for over 10 minutes {#activating-workbench-hangs}
 
-If your deployment hangs on the "Activating Posit Workbench" screen for over 15 minutes you should check on the state of workbench. It is likely in the "DONE" state indicating that workbench failed to start. A current limitation of workbench while in this state is that the [Streamlit `Administer Workbench`](#administer-workbench) is not accessible in the UI and the [stored procedures](#stored-procedures) must be used.
+If your deployment hangs on the **Activating Posit Workbench** screen for over 15 minutes you should
+check on the state of Workbench. It is likely in the `DONE` state, indicating that Workbench failed
+to start. A current limitation of Workbench while in this state is that the [Streamlit
+`Administer Workbench`](#administer-workbench) app is not accessible in the UI and the [stored
+procedures](#stored-procedures) must be used.
 
 ![Waiting for the Native App to activate](images/native-app-activating.png){group="native-app-install"}
 
-Run the stored procedure [to investigate the state of workbench](#stored-procedure-workbench-state). If the `workbench_state` is:
- - `PENDING` please wait a few more minutes for workbench to provision. This should never take over 20 minutes
- - `READY` at times this Snowflake page will not refresh. Please refresh the activating Posit workbench page
- - `DONE` this is a clear indication that the workbench service failed to start and the logs will indicate the failure
+Run the stored procedure [to investigate the state of Workbench](#stored-procedure-workbench-state).
+If the `workbench_state` is:
 
-If the state is `DONE` check the [workbench logs](#stored-procedure-workbench-logs). If the known issues mentioned bellow do not answer please open a [support ticket](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
+ - `PENDING`: wait a few more minutes for Workbench to finalize provisioning. This should never
+ take over 20 minutes.
+ - `READY`: at times this Snowflake page will not refresh. Please refresh the activating Posit
+ Workbench page.
+ - `DONE`: this is a clear indication that the Workbench service failed to start and the logs will
+ indicate the failure.
+
+If the state is `DONE` check the [Workbench logs](#stored-procedure-workbench-logs). If the known
+issues listed below do not provide a solution, open a
+[support ticket](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
 
 ### Entering the license {#license}
 
@@ -170,25 +186,43 @@ The Posit License file has the following file format.
 -----END RSTUDIO LICENSE-----
 ```
 
-When configuring the Posit license you must copy the **entire** contents of the file and paste the license key into the secret string value. This must include the lines with `-----`. Upon changing the license file the workbench service will restart and take 2-3 minutes to restart. If it takes more time than this please check the [Workbench State](#workbench-state) and [Workbench Logs](#workbench-logs).
+When configuring the Posit license, you must copy the *entire* contents of the file and paste the
+license key into the secret string value. This must include the lines with `-----`. Upon changing
+the license file, the Workbench service takes 2-3 minutes to restart. If it takes longer than
+this, please check the [Workbench State](#workbench-state) and [Workbench Logs](#workbench-logs).
 
 ![Add a license to the Native App](images/native-app-license.png){group="native-app-install"}
 
 ### Custom Egress (Network Policies and Network Rules) Policies {#custom-egress}
 
-If you have custom network policies or network rules and your deployment is failing or OAuth is not completing we recommend deactivating those network rules and network policies. Once you have a working deployment then try to re-enable those policies. Workbench requires OAuth Snowflake endpoints, Snowflake OCSP caching endpoint, and Snowflake ODBC query endpoints which are tricky to get just right.
+If you have custom network policies, or network rules, and your deployment is failing, or OAuth
+is not completing, we recommend deactivating those network rules and network policies. Once you
+have a working deployment, then try to re-enable those policies. Workbench requires OAuth Snowflake
+endpoints, Snowflake OCSP caching endpoints, and Snowflake ODBC query endpoints, which can be tricky
+to get correct.
 
-Custom egress policies can lead to hard to debug failures of the Workbench Native App. See [changing the egress policy](security.qmd#egress) for detailed information on how to restrict egress. Consult the [Workbench logs](#workbench-logs) or the [workbench admin endpoint and view logs](../../../server_management/administrative_dashboard.qmd) if you encounter issues with egress. The most common signs of issues with your egress policy are request timeouts, oauth errors, 403 errors when connecting to or using Workbench, and cors issues. The snowflake egress policy network rules drop packets which results in requests hanging from the perspective of the user. It is strongly suggested to modify the egress rules after a successful installation, only change one rule at a time, and to allow 2-3 minutes for each egress rule to take effect.
+Custom egress policies can lead to hard-to-debug failures of the Workbench Native App. See
+[changing the egress policy](security.qmd#egress) for detailed information on how to restrict egress.
+Consult the [Workbench logs](#workbench-logs) or the [workbench admin endpoint and view
+logs](../../../server_management/administrative_dashboard.qmd) if you encounter issues with egress.
+The most common signs of issues with your egress policy are request timeouts, OAuth errors, HTTP 403
+errors when connecting to, or using Workbench, and CORS issues. The Snowflake egress policy network
+rules drop packets which results in requests hanging from the user's perspective. It is strongly
+suggested to modify the egress rules after a successful installation, only changing one rule at a time,
+and to allow 2-3 minutes for each egress rule to take effect.
 
 ### 32 character limit on Snowflake usernames {#32-character-usernames}
 
-In workbench logs this error looks like the following.
+In the Workbench logs, this error looks like the following.
 
-```
+```json
 {"time":"2024-06-24T15:24:10.27987497Z","level":"ERROR","msg":"error syncing snowflake users with system","error":"useradd failed: exit status 3, stderr: useradd: invalid user name '........'}
 ```
 
-Currently there is a 32 character limit on Workbench usernames. These usernames were populated in the [installation of users](install.qmd#step-4-users). The next workbench release in August 2024 (`2024.08`) will remove this restriction. For now we recommend removing usernames in the `workbench_users` table which exceed this length.
+Currently there is a 32 character limit on Workbench usernames. These usernames were populated in
+the [installation of users](install.qmd#step-4-users). The next Workbench release in August 2024 (`2024.08`)
+will remove this restriction. For now, we recommend removing usernames in the `workbench_users`
+table which exceed this length.
 
 ```sql
 DELETE FROM posit_workbench.app.workbench_users WHERE LENGTH(username) > 32
@@ -196,15 +230,19 @@ DELETE FROM posit_workbench.app.workbench_users WHERE LENGTH(username) > 32
 
 ### No outbound SSH access {#ssh}
 
-Snowflake egress does not allow a large number ports under `1024` for egress. Port `22` (ssh) is one of those that is entirely blocked. This will affect git cloning and other operations but usually there is a workaround using port `443`. [Github docs outline ssh over https](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port) as a workaround.
+Snowflake egress does not allow a large number ports under `1024` for egress. Port `22` (ssh) is one of those
+that is entirely blocked. This affects `git clone` and other operations, but usually there is a workaround
+by using port `443`. [Github has documented ssh over
+https](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port)
+as a workaround.
 
 ### Ingress URL has changed {#ingress-url}
 
-Existing [OAuth integrations](install.qmd#step-4-native-app-oauth) break if the Endpoint URL for Workbench changes.
+Existing [OAuth integrations](install.qmd#step-5-oauth) break if the endpoint URL for Workbench changes.
 You will see an error message like the following:
 
 > ### Error occurred in authorization
-> There is a mismatch in the given redirect uri with the one in the registered OAuth client integration.
+> There is a mismatch in the given redirect URI with the one in the registered OAuth client integration.
 
 You can fix this by running by executing the following SQL in a worksheet.
 
@@ -225,26 +263,39 @@ END;
 
 ### Invalid Consent Request {#oauth-invalid-consent}
 
-Snowflake restricts the roles which can authenticate per their [Snowflake Blocked OAuth roles docs](https://docs.snowflake.com/en/user-guide/oauth-custom#blocking-specific-roles-from-using-the-integration). Currently the Workbench Native App authenticates with your default role. This error indicates that your default role is `ACCOUNTADMIN`, `SECURITYADMIN`, and `ORGADMIN`. To fix this issue visit the Snowsight UI and change your default role to something other than these roles.
+Snowflake restricts the roles which can authenticate per their [Snowflake Blocked OAuth roles
+docs](https://docs.snowflake.com/en/user-guide/oauth-custom#blocking-specific-roles-from-using-the-integration).
+Currently the Workbench Native App authenticates with your default role. This error indicates that
+your default role is `ACCOUNTADMIN`, `SECURITYADMIN`, and/or `ORGADMIN`. To fix this issue, visit the Snowsight
+UI and change your default role to something other than these roles.
 
 ![Invalid Consent Request](images/workbench-app-oauth-accountadmin.png)
 
 ### Authenticating with multiple roles other than your default role {#snowflake-default-role}
 
-Currently the Workbench Native App only allows one authenticated role that is their default role. The next workbench release in August 2024 (`2024.08`) will remove this restriction and allow multiple authenticated roles.
+Currently the Workbench Native App only allows one authenticated role that is their default role. The
+next Workbench release in August 2024 (`2024.08`) will remove this restriction and allow multiple
+authenticated roles.
 
 ### Error: Unauthorized user. {#workbench-unauthorized-user}
 
 ![Error: Unauthorized user.](images/workbench-app-unauthorized-user.png)
 
-This error will disappear in the next workbench release in August 2024 (`2024.08`). It indicates that the user has not been initiazed in workbench. Make sure to complete [Step 4 of the installation](install.qmd#step-4-users). You can view your currently initialized users by executing the following SQL.
+This error will disappear in the next Workbench release in August 2024 (`2024.08`). It indicates
+that the user has not been initiazed in Workbench. Make sure to complete Step 4 of the Installation
+documentation, [Adding Workbench users](install.qmd#step-4-users). You can view your currently
+initialized users by executing the following SQL.
 
 ```sql
 SELECT username, display_name FROM posit_workbench.data.workbench_users;
 ```
 
-Adding workbench users takes 5 minutes to sync with the Workbench Native App.
+Adding Workbench users takes 5 minutes to sync with the Workbench Native App.
 
 ### User unable to see Workbench Native App in **Data Products** -> **Apps** {#application-not-visible}
 
-If you are unable to see the Workbench Native App within the Snowsight UI it indicates that your current role does not have access to application. In order to see the application the given role must have the Workbench Native App application role `WORKBENCH_USER` or `WORKBENCH_ADMIN`. Either switch to a role which has access to the application or contact your IT to [grant the application role to your role](security.qmd#grant-access-to-posit-workbench).
+If you are unable to see the Workbench Native App within the Snowsight UI, it indicates that your
+current role does not have access to the application. In order to see the application, the given
+role must have the Workbench Native App application role `WORKBENCH_USER` or `WORKBENCH_ADMIN`.
+Either switch to a role which has access to the application, or contact your IT team to [grant
+the application role to your role](security.qmd#user-access).
