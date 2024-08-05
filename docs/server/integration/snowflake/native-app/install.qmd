@@ -86,7 +86,7 @@ The Snowsight UI guides you through granting the privileges required by the appl
 
    For many organizations we recommend [configuring an egress policy](security.qmd#egress) with more restrictive rules _after_ the installation is completed. Configuring network rules and active network policies during the first installation is a [common issue for failed installs](troubleshooting.qmd#custom-egress).
 
--  A valid [Advanced](https://posit.co/pricing/) Posit Workbench License is required. Paste the entire contents of the license file provided by your sales representativei, including the lines with dashes `----`. See [common issues with pasting the license](troubleshooting.qmd#license) for detailed instructions and how to detect if this step was completed correctly.
+-  A valid [Advanced](https://posit.co/pricing/) Posit Workbench License is required. Paste the entire contents of the license file provided by your sales representative, including the lines with dashes `----`. See [common issues with pasting the license](troubleshooting.qmd#license) for detailed instructions and how to detect if this step was completed correctly.
 
    Please reach out to [sales@posit.co](mailto:sales@posit.co) to obtain a license.
 
