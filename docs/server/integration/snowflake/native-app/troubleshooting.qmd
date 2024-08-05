@@ -231,7 +231,7 @@ DELETE FROM posit_workbench.app.workbench_users WHERE LENGTH(username) > 32
 ### No outbound SSH access {#ssh}
 
 Snowflake egress does not allow a large number ports under `1024` for egress. Port `22` (ssh) is one of those
-that is entirely blocked. This will affect `git clone` and other operations, but usually there is a workaround
+that is entirely blocked. This affects `git clone` and other operations, but usually there is a workaround
 by using port `443`. [Github has documented ssh over
 https](https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port)
 as a workaround.
