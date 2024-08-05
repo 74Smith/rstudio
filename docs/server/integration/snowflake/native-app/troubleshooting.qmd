@@ -188,7 +188,7 @@ The Posit License file has the following file format.
 
 When configuring the Posit license, you must copy the *entire* contents of the file and paste the
 license key into the secret string value. This must include the lines with `-----`. Upon changing
-the license file, the Workbench service will take 2-3 minutes to restart. If it takes longer than
+the license file, the Workbench service takes 2-3 minutes to restart. If it takes longer than
 this, please check the [Workbench State](#workbench-state) and [Workbench Logs](#workbench-logs).
 
 ![Add a license to the Native App](images/native-app-license.png){group="native-app-install"}
