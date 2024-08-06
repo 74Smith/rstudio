@@ -359,7 +359,7 @@ CREATE TABLE vscode_state(
    /* The contents of the VS Code IndexedDB */
    db_contents text NOT NULL,
 
-   UNIQUE(user_id, db_name)
+   UNIQUE(user_id, db_name),
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
@@ -373,4 +373,4 @@ CREATE TABLE vscode_session_state(
    PRIMARY KEY(session_id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240621171311943268126', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240718173040772607249', 'Cranberry Hibiscus');

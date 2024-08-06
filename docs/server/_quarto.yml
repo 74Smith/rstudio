@@ -53,8 +53,16 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
+          - text: "Overview"
+            href: reference-architectures/index.qmd
+          - text: "Generic Architectures"
+            href: reference-architectures/generic-architectures.qmd
+          - text: "AWS Single Server"
+            href: reference-architectures/aws-single-server.qmd
           - text: "AWS ParallelCluster"
             href: reference-architectures/aws-parallelcluster.qmd
+          - text: "AWS EKS"
+            href: reference-architectures/aws-eks.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
@@ -161,11 +169,11 @@ website:
         contents:
           - text: "Overview"
             href: vscode_sessions/vs_code_sessions.qmd
+          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/configuration.qmd
           - vscode_sessions/extension_configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
-          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
@@ -248,6 +256,24 @@ website:
             href: integration/databricks.qmd
           - text: "Snowflake"
             href: integration/snowflake.qmd
+          - section: "Snowflake Native App"
+            contents:
+              - text: "Overview"
+                href: integration/snowflake/native-app/index.qmd
+              - text: "Installation"
+                href: integration/snowflake/native-app/install.qmd
+              - text: "Administration"
+                href: integration/snowflake/native-app/administration.qmd
+              - text: "Security"
+                href: integration/snowflake/native-app/security.qmd
+              - text: "Architecture"
+                href: integration/snowflake/native-app/architecture.qmd
+              - text: "Frequently Asked Questions"
+                href: integration/snowflake/native-app/faq.qmd
+              - text: "Troubleshooting"
+                href: integration/snowflake/native-app/troubleshooting.qmd
+              - text: "Releases"
+                href: integration/snowflake/native-app/releases.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Resource Managers"

@@ -26,7 +26,19 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
         const databases = (await indexedDB.databases()).filter(db => db.name && db.name.startsWith('vscode-web'));
         for (const db of databases) {
           if (db.name) { // redundant check to satisfy TypeScript
-            indexedDB.deleteDatabase(db.name);
+            const request = indexedDB.open(db.name);
+            request.onsuccess = function(event) {
+              const db = request.result;
+              const objectStoreNames = db.objectStoreNames;
+              for (let i = 0; i < objectStoreNames.length; i++) {
+                const storeName = objectStoreNames[i];
+                const objectStore = db.transaction([storeName], 'readwrite').objectStore(storeName);
+                objectStore.clear();
+              }
+            }
+            request.onerror = function(event) {
+              console.error('Error clearing IndexedDB: ', event);
+            }
           }
         }
     	} catch (error) {

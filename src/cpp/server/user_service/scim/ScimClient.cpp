@@ -15,6 +15,8 @@
 
 #include "ScimClient.hpp"
 
+#include "ScimClientErrors.hpp"
+
 #include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
@@ -29,8 +31,9 @@ namespace {
 
 Error malformedScimError(ErrorLocation loc, const std::string& message)
 {
-   return systemError(
-       json::errc::ParseError, "SCIM response is malformed. " + message, loc);
+   auto err = Error(errc::ScimParseError, loc);
+   err.addProperty("message", message);
+   return err;
 }
 
 } // anonymous namespace
@@ -100,6 +103,35 @@ Error ScimClient::unlockUser(const std::string& posixName) const
    return Success();
 }
 
+Error ScimClient::setAdmin(const std::string& posixName, bool isAdmin) const
+{
+   std::string userId;
+   Error error = getUserId(posixName, userId);
+   if (error)
+   {
+      return error;
+   }
+
+   const auto requestBody = R"(
+{
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "replace",
+         "path": ")" + std::string(kUserExtSchema) + R"(:admin",
+         "value": )" + (isAdmin ? "true" : "false") + R"(
+      }
+   ]
+})";
+   error = patchUser(userId, requestBody);
+   if (error)
+   {
+      return error;
+   }
+
+   return Success();
+}
+
 Error ScimClient::updateLastSignIn(const std::string& posixName, const boost::posix_time::ptime& signInTime) const
 {
    std::string userId;
@@ -138,10 +170,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName) const
    const auto existingUserResult = getUser(userName);
    if (!existingUserResult)
       return Unexpected(
-          systemError(json::errc::ExecutionError,
-                      "Error checking for existing user",
-                      existingUserResult.error(),
-                      ERROR_LOCATION));
+         existingUserResult.error());
 
    const auto existingUser = existingUserResult.value();
    if (existingUser)
@@ -161,11 +190,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
 
    const auto existingUserResult = getUser(userName);
    if (!existingUserResult)
-      return Unexpected(
-          systemError(json::errc::ExecutionError,
-                      "Error checking for existing user",
-                      existingUserResult.error(),
-                      ERROR_LOCATION));
+      return Unexpected(existingUserResult.error());
 
    if (existingUserResult.value())
    {
@@ -186,8 +211,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       adaptUserFromAttributes(userName, attributes, samlOptions_, user);
       break;
    default:
-      return Unexpected(systemError(json::errc::InvalidRequest,
-                                    "Unsupported authentication protocol",
+      return Unexpected(Error(errc::UnsupportedAuthProtocol,
                                     ERROR_LOCATION));
    }
 
@@ -287,12 +311,14 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
 
    if (response.statusCode() != http::status::Ok)
    {
-      return Unexpected(
-          systemError(
-              json::errc::ExecutionError,
-              "Unable to find user, SCIM request failed with status code " +
-                  std::to_string(response.statusCode()),
-              ERROR_LOCATION));
+      auto err = Error(
+              errc::UserServiceError,
+              ERROR_LOCATION);
+      err.addProperty(
+          "message",
+          "Unable to find user, SCIM request failed with status " +
+              std::to_string(response.statusCode()) + ": " + response.body());
+      return Unexpected(err);
    }
 
    // Parse the response
@@ -321,8 +347,7 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
    if (resources.getSize() != 1)
    {
       return Unexpected(
-          systemError(json::errc::ExecutionError,
-                      "SCIM response returned more than one user",
+          Error(errc::TooManyUsersFoundError,
                       ERROR_LOCATION));
    }
 
@@ -346,10 +371,11 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 
    if (user.userName.empty()) 
    {
-      return Unexpected(
-          systemError(json::errc::ParamMissing,
-                      "Unable to provision user, username is empty",
-                      ERROR_LOCATION));
+          auto err = Error(errc::MissingParamError,
+                      ERROR_LOCATION);
+          err.addProperty("message",
+                          "Unable to provision user, userName is empty");
+          return Unexpected(err);
    }
    scimUser["userName"] = user.userName;
 
@@ -420,11 +446,12 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 
    if (response.statusCode() != http::status::Created)
    {
-      return Unexpected(
-          systemError(json::errc::ExecutionError,
-                      "Unable to provision user, SCIM request failed with status " +
-                          std::to_string(response.statusCode()),
-                      ERROR_LOCATION));
+      auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+      err.addProperty("message",
+                      "Unable to provision user, SCIM request failed: Status " +
+                          std::to_string(response.statusCode()) + ": " +
+                          response.body());
+      return Unexpected(err);
    }
 
    json::Object result;
@@ -624,11 +651,12 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
 
    if (response.statusCode() != http::status::Ok)
    {
-      return systemError(
-          json::errc::ExecutionError,
-          "Unable to find user, SCIM response failed with status code " +
-              std::to_string(response.statusCode()),
-          ERROR_LOCATION);
+      auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+      err.addProperty("message",
+                      "Unable to find user, SCIM request failed with status " +
+                          std::to_string(response.statusCode()) + ": " +
+                          response.body());
+      return err;
    }
 
    // Parse the response
@@ -641,17 +669,16 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
 
    if (!result["Resources"].isArray())
    {
-      return systemError(json::errc::Unavailable,
-                         "SCIM response contained no users",
-                         ERROR_LOCATION);
+      return malformedScimError(ERROR_LOCATION,
+                                "Resources is not an array: " + result.write());
    }
 
    json::Array resources = result["Resources"].getArray();
    if (resources.getSize() != 1)
    {
-      return systemError(json::errc::ExecutionError,
-                         "SCIM response returned more than one user",
-                         ERROR_LOCATION);
+      return Error(resources.getSize() == 0 ? errc::UserNotFoundError
+                                            : errc::TooManyUsersFoundError,
+                   ERROR_LOCATION);
    }
 
    if (!resources[0].isObject())
@@ -683,8 +710,7 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
 
    if (extension["posixUserName"].getString() != posixName)
    {
-      return systemError(json::errc::ExecutionError,
-                         "SCIM response returned wrong user",
+      return Error(errc::UserMismatchError,
                          ERROR_LOCATION);
    }
 
@@ -723,11 +749,12 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
       case http::status::NoContent:
          return Success();
       default:
-         return systemError(
-             json::errc::ExecutionError,
-             "Unable to patch user, SCIM request failed: Status " +
-                 std::to_string(response.statusCode()) + ": " + response.body(),
-             ERROR_LOCATION);
+         auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+         err.addProperty("message",
+                         "Unable to patch user, SCIM request failed: Status " +
+                             std::to_string(response.statusCode()) + ": " +
+                             response.body());
+         return err;
    }
 }
 

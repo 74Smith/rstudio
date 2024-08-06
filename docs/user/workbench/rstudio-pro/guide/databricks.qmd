@@ -1,11 +1,11 @@
 ---
 title: "Databricks in RStudio Pro"
 ---
-{{< tier Enhanced >}} | {{< tier Advanced >}}
+{{< tier Enhanced >}} {{< tier Advanced >}}
 
 Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for [managed Databricks OAuth credentials](../../posit-workbench/guide/databricks.html) and a dedicated pane in the RStudio Pro IDE.
 
-After starting a session with Workbench-managed credentials, the Databricks pane in RStudio will display available clusters and their metadata.
+After starting a session with Workbench-managed credentials, the Databricks pane in RStudio displays available clusters and their metadata.
 
 If the pane is not visible even if an administrator has already enabled Databricks, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
 
@@ -44,7 +44,7 @@ The Databricks pane uses the `sparklyr` and `pysparklyr` R packages to create co
 
 :::{.callout-note}
 
-To run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session, it is recommended to have at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
+To run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session, it is recommended to have at least 4 GB of memory. `pysparklyr::install_databricks()` installs Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
 
 :::
 
@@ -80,4 +80,4 @@ DATABRICKS_HOST="Enter here your Workspace URL"
 DATABRICKS_TOKEN="Enter here your personal token"
 ```
 
-If neither Workbench-managed Databricks credentials nor PAT environment variables are found, the Databricks pane will display a warning.
+If neither Workbench-managed Databricks credentials nor PAT environment variables are found, the Databricks pane displays a warning.

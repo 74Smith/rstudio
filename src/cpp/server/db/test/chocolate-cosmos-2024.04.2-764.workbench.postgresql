@@ -1,0 +1,558 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 15.3 (Ubuntu 15.3-1.pgdg20.04+1)
+-- Dumped by pg_dump version 15.3 (Ubuntu 15.3-1.pgdg20.04+1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: expire_login_state(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.expire_login_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM login_state WHERE expiration::timestamp <= now(); RETURN NEW; END; $$;
+
+
+ALTER FUNCTION public.expire_login_state() OWNER TO postgres;
+
+--
+-- Name: expire_oauth2_state(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.expire_oauth2_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM oauth2_state WHERE now() - created::timestamp > INTERVAL '1 hours'; RETURN NEW; END; $$;
+
+
+ALTER FUNCTION public.expire_oauth2_state() OWNER TO postgres;
+
+--
+-- Name: notify_licensed_users_updated(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.notify_licensed_users_updated() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    PERFORM pg_notify('licensed_users_updated', '')
+    ; RETURN NULL; END; $$;
+
+
+ALTER FUNCTION public.notify_licensed_users_updated() OWNER TO postgres;
+
+--
+-- Name: update_lastmodified_version(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.update_lastmodified_version() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   /* Generate a random 16-character hex string. */
+   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16))
+   ; RETURN NEW; END; $$;
+
+
+ALTER FUNCTION public.update_lastmodified_version() OWNER TO postgres;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: active_session_metadata; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.active_session_metadata (
+    session_id text NOT NULL,
+    user_id integer NOT NULL,
+    workbench text NOT NULL,
+    created text NOT NULL,
+    last_used text NOT NULL,
+    r_version text,
+    r_version_label text,
+    r_version_home text,
+    project text,
+    working_directory text,
+    activity_state text NOT NULL,
+    label text NOT NULL,
+    launch_parameters text NOT NULL,
+    save_prompt_required text DEFAULT 'not_required'::text NOT NULL,
+    executing text,
+    running text,
+    last_state_updated text,
+    initial text,
+    last_resumed text,
+    blocking_suspend text,
+    suspend_timestamp text
+);
+
+
+ALTER TABLE public.active_session_metadata OWNER TO postgres;
+
+--
+-- Name: cluster; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.cluster (
+    id text NOT NULL,
+    key_hash text,
+    protocol text DEFAULT 'http'::text,
+    secure_cookie_key text,
+    launcher_pem text,
+    launcher_pub text
+);
+
+
+ALTER TABLE public.cluster OWNER TO postgres;
+
+--
+-- Name: licensed_users; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.licensed_users (
+    user_name text NOT NULL,
+    locked boolean DEFAULT false NOT NULL,
+    last_sign_in text NOT NULL,
+    is_admin boolean DEFAULT false NOT NULL,
+    user_id integer DEFAULT '-1'::integer NOT NULL,
+    aws_role_arn text,
+    aws_role_session_name text,
+    id_token text,
+    refresh_token text,
+    token_expiry text,
+    id integer NOT NULL,
+    created text DEFAULT to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'::text) NOT NULL,
+    last_modified text,
+    version text,
+    email text,
+    display_name text,
+    posix_name text,
+    shadow text,
+    homedir text,
+    active boolean DEFAULT true NOT NULL
+);
+
+
+ALTER TABLE public.licensed_users OWNER TO postgres;
+
+--
+-- Name: licensed_users_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.licensed_users_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER TABLE public.licensed_users_id_seq OWNER TO postgres;
+
+--
+-- Name: licensed_users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.licensed_users_id_seq OWNED BY public.licensed_users.id;
+
+
+--
+-- Name: licensed_users_metadata; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.licensed_users_metadata (
+    uid text NOT NULL
+);
+
+
+ALTER TABLE public.licensed_users_metadata OWNER TO postgres;
+
+--
+-- Name: login_state; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.login_state (
+    state_key text NOT NULL,
+    uri text NOT NULL,
+    stay_signed_in boolean NOT NULL,
+    expiration text NOT NULL
+);
+
+
+ALTER TABLE public.login_state OWNER TO postgres;
+
+--
+-- Name: node; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.node (
+    id text NOT NULL,
+    cluster_id text NOT NULL,
+    host text,
+    port text,
+    ipv4 text,
+    last_seen text,
+    status text
+);
+
+
+ALTER TABLE public.node OWNER TO postgres;
+
+--
+-- Name: oauth2_clients; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.oauth2_clients (
+    issuer text NOT NULL,
+    token_url text NOT NULL,
+    client_id text NOT NULL,
+    client_secret text NOT NULL
+);
+
+
+ALTER TABLE public.oauth2_clients OWNER TO postgres;
+
+--
+-- Name: oauth2_state; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.oauth2_state (
+    state text NOT NULL,
+    code text NOT NULL,
+    created text DEFAULT (now())::text NOT NULL
+);
+
+
+ALTER TABLE public.oauth2_state OWNER TO postgres;
+
+--
+-- Name: oauth2_tokens; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.oauth2_tokens (
+    user_name text NOT NULL,
+    issuer text NOT NULL,
+    access_token text NOT NULL,
+    token_scope text NOT NULL,
+    token_expiry text NOT NULL,
+    refresh_token text
+);
+
+
+ALTER TABLE public.oauth2_tokens OWNER TO postgres;
+
+--
+-- Name: revoked_cookie; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.revoked_cookie (
+    expiration text NOT NULL,
+    cookie_data text NOT NULL
+);
+
+
+ALTER TABLE public.revoked_cookie OWNER TO postgres;
+
+--
+-- Name: schema_version; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.schema_version (
+    current_version text NOT NULL,
+    release_name text NOT NULL
+);
+
+
+ALTER TABLE public.schema_version OWNER TO postgres;
+
+--
+-- Name: user_service_tokens; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.user_service_tokens (
+    key text NOT NULL,
+    name text NOT NULL,
+    created text DEFAULT (now())::text NOT NULL,
+    expires text NOT NULL,
+    last_used text NOT NULL,
+    scope integer DEFAULT 0 NOT NULL,
+    access_level integer DEFAULT 0 NOT NULL,
+    permission integer DEFAULT 0 NOT NULL
+);
+
+
+ALTER TABLE public.user_service_tokens OWNER TO postgres;
+
+--
+-- Name: licensed_users id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.licensed_users ALTER COLUMN id SET DEFAULT nextval('public.licensed_users_id_seq'::regclass);
+
+
+--
+-- Data for Name: active_session_metadata; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.active_session_metadata (session_id, user_id, workbench, created, last_used, r_version, r_version_label, r_version_home, project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, blocking_suspend, suspend_timestamp) FROM stdin;
+\.
+
+
+--
+-- Data for Name: cluster; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.cluster (id, key_hash, protocol, secure_cookie_key, launcher_pem, launcher_pub) FROM stdin;
+\.
+
+
+--
+-- Data for Name: licensed_users; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.licensed_users (user_name, locked, last_sign_in, is_admin, user_id, aws_role_arn, aws_role_session_name, id_token, refresh_token, token_expiry, id, created, last_modified, version, email, display_name, posix_name, shadow, homedir, active) FROM stdin;
+\.
+
+
+--
+-- Data for Name: licensed_users_metadata; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.licensed_users_metadata (uid) FROM stdin;
+\.
+
+
+--
+-- Data for Name: login_state; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.login_state (state_key, uri, stay_signed_in, expiration) FROM stdin;
+\.
+
+
+--
+-- Data for Name: node; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.node (id, cluster_id, host, port, ipv4, last_seen, status) FROM stdin;
+\.
+
+
+--
+-- Data for Name: oauth2_clients; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.oauth2_clients (issuer, token_url, client_id, client_secret) FROM stdin;
+\.
+
+
+--
+-- Data for Name: oauth2_state; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.oauth2_state (state, code, created) FROM stdin;
+\.
+
+
+--
+-- Data for Name: oauth2_tokens; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) FROM stdin;
+\.
+
+
+--
+-- Data for Name: revoked_cookie; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.revoked_cookie (expiration, cookie_data) FROM stdin;
+\.
+
+
+--
+-- Data for Name: schema_version; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.schema_version (current_version, release_name) FROM stdin;
+20240311031137763108053	Chocolate Cosmos
+\.
+
+
+--
+-- Data for Name: user_service_tokens; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.user_service_tokens (key, name, created, expires, last_used, scope, access_level, permission) FROM stdin;
+\.
+
+
+--
+-- Name: licensed_users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.licensed_users_id_seq', 1, false);
+
+
+--
+-- Name: active_session_metadata active_session_metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.active_session_metadata
+    ADD CONSTRAINT active_session_metadata_pkey PRIMARY KEY (session_id);
+
+
+--
+-- Name: cluster cluster_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cluster
+    ADD CONSTRAINT cluster_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: licensed_users licensed_users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.licensed_users
+    ADD CONSTRAINT licensed_users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: login_state login_state_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.login_state
+    ADD CONSTRAINT login_state_pkey PRIMARY KEY (state_key);
+
+
+--
+-- Name: node node_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.node
+    ADD CONSTRAINT node_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth2_clients oauth2_clients_issuer_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.oauth2_clients
+    ADD CONSTRAINT oauth2_clients_issuer_key UNIQUE (issuer);
+
+
+--
+-- Name: oauth2_state oauth2_state_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.oauth2_state
+    ADD CONSTRAINT oauth2_state_pkey PRIMARY KEY (state);
+
+
+--
+-- Name: oauth2_tokens oauth2_tokens_user_name_issuer_token_scope_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.oauth2_tokens
+    ADD CONSTRAINT oauth2_tokens_user_name_issuer_token_scope_key UNIQUE (user_name, issuer, token_scope);
+
+
+--
+-- Name: revoked_cookie revoked_cookie_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.revoked_cookie
+    ADD CONSTRAINT revoked_cookie_pkey PRIMARY KEY (cookie_data);
+
+
+--
+-- Name: user_service_tokens user_service_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.user_service_tokens
+    ADD CONSTRAINT user_service_tokens_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: licensed_users_sign_in_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX licensed_users_sign_in_index ON public.licensed_users USING btree (last_sign_in);
+
+
+--
+-- Name: revoked_cookie_expiration_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX revoked_cookie_expiration_index ON public.revoked_cookie USING btree (expiration);
+
+
+--
+-- Name: licensed_users licensed_users_updated; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER licensed_users_updated AFTER INSERT OR DELETE OR UPDATE ON public.licensed_users FOR EACH STATEMENT EXECUTE FUNCTION public.notify_licensed_users_updated();
+
+
+--
+-- Name: login_state login_state_expire; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER login_state_expire AFTER INSERT ON public.login_state FOR EACH ROW EXECUTE FUNCTION public.expire_login_state();
+
+
+--
+-- Name: oauth2_state oauth2_state_expire; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER oauth2_state_expire BEFORE INSERT ON public.oauth2_state FOR EACH ROW EXECUTE FUNCTION public.expire_oauth2_state();
+
+
+--
+-- Name: licensed_users update_licensed_users_version; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER update_licensed_users_version BEFORE INSERT OR UPDATE OF user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir ON public.licensed_users FOR EACH ROW EXECUTE FUNCTION public.update_lastmodified_version();
+
+
+--
+-- Name: active_session_metadata fk_user; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.active_session_metadata
+    ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES public.licensed_users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: node node_cluster_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.node
+    ADD CONSTRAINT node_cluster_id_fkey FOREIGN KEY (cluster_id) REFERENCES public.cluster(id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
