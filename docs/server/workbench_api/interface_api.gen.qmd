@@ -9,7 +9,7 @@ Launches a Posit Workbench Session on behalf of the username provided in the par
 ```bash
 POST /api/launch_session
    {"method": "launch_session",
-   "kwparams": { "workbench": "RStudio", "name": "My RStudio Session", ...}
+   "kwparams": { "workbench": "RStudio", "name": "My RStudio Session", ...}}
 ```
 
 
@@ -86,9 +86,9 @@ POST /api/get_session
 
 #### Result
 
-Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+Returns a result object with an array of [sessions](#/components/schema/WorkbenchSession) and optionally [jobs](#/components/schema/WorkbenchJob)
 
-On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
 
 
    
@@ -165,9 +165,9 @@ POST /api/get_compute_envs
 
 #### Result
 
-Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo) and a list of supported IDEs
 
-On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
 
 
    
@@ -264,7 +264,7 @@ Stops one or more session given a list of session_ids. Optionally force quit, or
 ```bash
 POST /api/stop_session
    {"method": "stop_session", "kwparams": {
-      "session_ids": "id1", "id2", ...,
+      "session_ids": "id1,id2,..."
       "force_quit" : false
       "suspend_session": false}
 ```
@@ -275,16 +275,16 @@ POST /api/stop_session
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| session_ids (required) | array of string                       | The list of session IDs to stop, suspend or force quit |
+| session_ids (required) | string                                | A comma separated list of session IDs to stop, suspend or force quit |
 | force_quit             | boolean                               | Sends the kill signal to forcefully quit the session process. |
 | suspend_session        | boolean                               | For sessions that support suspension, i.e.g RStudio, tells the session to save it's state before exiting. |
 
 
 #### Result
 
-Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with an empty result indicating success or a JSON object indicating an error. 
+On success, returns with an HTTP 200 return code and an empty result message.
 
-On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
 
 
    

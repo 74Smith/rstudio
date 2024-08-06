@@ -8,7 +8,7 @@
     {
       "name": "launch_session",
       "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
-      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"workbench\": \"RStudio\", \"name\": \"My RStudio Session\", ...}\n```\n\n",
+      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"workbench\": \"RStudio\", \"name\": \"My RStudio Session\", ...}}\n```\n\n",
       "paramStructure": "by-name",
 
       "params": [
@@ -133,8 +133,8 @@
         }
       ],
       "result": {
-         "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
-         "description": "On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
+         "summary": "Returns a result object with an array of [sessions](#/components/schema/WorkbenchSession) and optionally [jobs](#/components/schema/WorkbenchJob)",
+         "description": "On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
          "schema": {
             "type": "object",
             "summary": "The get_session response contains an array of sessions, and optionally and array of jobs.",
@@ -201,8 +201,7 @@
 
       "params": [],
       "result": {
-         "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
-         "description": "On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
+         "summary": "Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo) and a list of supported IDEs",
          "schema": {
             "type": "object",
             "summary": "Return value from get_compute_envs method.",
@@ -296,19 +295,16 @@
     {
       "name": "stop_session",
       "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.",
-      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1\", \"id2\", ...,\n      \"force_quit\" : false\n      \"suspend_session\": false}\n```",
+      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\"\n      \"force_quit\" : false\n      \"suspend_session\": false}\n```",
       "paramStructure": "by-name",
 
       "params": [
         { 
           "name": "session_ids",
           "required": true,
-          "summary": "The list of session IDs to stop, suspend or force quit",
+          "summary": "A comma separated list of session IDs to stop, suspend or force quit",
           "schema": {
-             "type": "array",
-             "items": {
-                "type": "string"
-             }
+             "type": "string"
           }
         },
         {
@@ -329,8 +325,7 @@
         }
       ],
       "result": {
-        "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with an empty result indicating success or a JSON object indicating an error. ",
-        "description": "On error, a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
+        "summary": "On success, returns with an HTTP 200 return code and an empty result message.",
         "schema": {
           "type": "string"
         }
