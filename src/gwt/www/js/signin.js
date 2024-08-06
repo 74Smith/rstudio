@@ -208,19 +208,32 @@ function pollForSignin() {
 }
 
 async function clearVSCodeDb() {
-  if (localStorage.getItem("vscodeDataLoaded") &&
-      localStorage.getItem("clear-vscode-db-on-logout") === "true") {
-  	try {
-  		const databases = Array.from(await indexedDB.databases()).filter(
-  			db => db.name && db.name.startsWith('vscode-web'));
-  		for (const db of databases) {
-  			indexedDB.deleteDatabase(db.name);
-  		}
-  	} catch (error) {
-  		console.error('Error accessing IndexedDB: ', error);
-  	}
+  if (localStorage.getItem("clear-vscode-db-on-logout") === "true") {
+    try {
+      const databases = Array.from(await indexedDB.databases()).filter(
+        db => db.name && db.name.startsWith('vscode-web'));
+      if (databases.length === 0) { 
+        return;
+      }
+      for (const db of databases) {
+        const request = indexedDB.open(db.name);
+        request.onsuccess = function(event) {
+          const db = request.result;
+          const objectStoreNames = db.objectStoreNames;
+          for (let i = 0; i < objectStoreNames.length; i++) {
+            const storeName = objectStoreNames[i];
+            const objectStore = db.transaction([storeName], 'readwrite').objectStore(storeName);
+            objectStore.clear();
+          }
+        }
+        request.onerror = function(event) {
+          console.error('Error clearing IndexedDB: ', event);
+        }
+      }
+    } catch (error) {
+      console.error('Error accessing IndexedDB: ', error);
+    }
   }
-  localStorage.removeItem("vscodeDataLoaded");
 }
 
 window.addEventListener("load", function() {
