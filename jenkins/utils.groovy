@@ -162,6 +162,8 @@ def optionalPublishToDailies(String packageFile, String destinationPath, String 
   // Noble and Jammy use the same binaries. Re-publish jammy builds under the noble path on the dailies site.
   if (env.OS == "jammy") {
     if (product == '') {
+      // If the product name is not passed as a parameter, we expect it
+      // to be set in the environment.
       product = "${env.PRODUCT}"
     }
     def noble_dalies_path = "${product}/noble-${getArchForOs(env.OS, env.ARCH)}"
