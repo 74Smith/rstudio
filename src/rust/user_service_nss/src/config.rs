@@ -14,15 +14,20 @@
  */
 
 use std::fs;
+use std::sync::RwLock;
 use std::time::{Duration, SystemTime};
 
-pub trait ConfigReader: Send {
-    fn read_config(&mut self) -> Option<Config>;
+#[cfg(test)]
+use mockall::automock;
+
+#[cfg_attr(test, automock)]
+pub trait ConfigReader: Send + Sync {
+    fn read_config(&self) -> Option<Config>;
 }
 
 pub struct FileConfigReader {
     config_path: String,
-    last_read: Option<SystemTime>,
+    last_read: RwLock<Option<SystemTime>>,
     timeout: Duration,
 }
 
@@ -30,24 +35,28 @@ impl FileConfigReader {
     pub fn new<S: Into<String>>(config_path: S, timeout: Duration) -> FileConfigReader {
         FileConfigReader {
             config_path: config_path.into(),
-            last_read: None,
+            last_read: RwLock::new(None),
             timeout,
         }
     }
 }
 
 impl ConfigReader for FileConfigReader {
-    fn read_config(&mut self) -> Option<Config> {
-        if let Some(last_read) = self.last_read {
-            let elapsed = match last_read.elapsed() {
-                Ok(elapsed) => elapsed,
-                Err(_) => Duration::from_secs(0),
-            };
-            if elapsed < self.timeout {
-                return None;
+    fn read_config(&self) -> Option<Config> {
+        if let Ok(last_read) = self.last_read.try_read() {
+            if let Some(last_read) = last_read.as_ref() {
+                let elapsed = match last_read.elapsed() {
+                    Ok(elapsed) => elapsed,
+                    Err(_) => Duration::from_secs(0),
+                };
+                if elapsed < self.timeout {
+                    return None;
+                }
             }
         }
-        self.last_read = Some(SystemTime::now());
+        if let Ok(mut last_read) = self.last_read.try_write() {
+            *last_read = Some(SystemTime::now());
+        }
         match fs::metadata(&self.config_path) {
             Ok(_) => match fs::read_to_string(&self.config_path) {
                 Ok(contents) => match Config::new(&contents) {
@@ -62,7 +71,7 @@ impl ConfigReader for FileConfigReader {
 }
 
 /// Config struct that holds the config values
-#[derive(Clone)]
+#[derive(PartialEq, Clone)]
 pub struct Config {
     pub workbench_server_address: String,
     pub admin_token_path: Option<String>,
@@ -240,7 +249,7 @@ mod tests {
     fn test_config_reader_valid_file() {
         let mut file = NamedTempFile::new().unwrap();
         file.write(b"server-address=http://localhost").unwrap();
-        let mut reader =
+        let reader =
             FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_some());
@@ -248,7 +257,7 @@ mod tests {
 
     #[test]
     fn test_config_reader_no_file() {
-        let mut reader =
+        let reader =
             FileConfigReader::new("/path/to/nonexistent/config", Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
@@ -257,7 +266,7 @@ mod tests {
     #[test]
     fn test_config_reader_empty_file() {
         let file = NamedTempFile::new().unwrap();
-        let mut reader =
+        let reader =
             FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
@@ -266,7 +275,7 @@ mod tests {
     #[test]
     fn test_config_reader_timeout_not_elapsed() {
         let mut file = NamedTempFile::new().unwrap();
-        let mut reader =
+        let reader =
             FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(10));
         let config = reader.read_config();
         assert!(config.is_none());
@@ -278,7 +287,7 @@ mod tests {
     #[test]
     fn test_config_reader_timeout_elapsed() {
         let mut file = NamedTempFile::new().unwrap();
-        let mut reader =
+        let reader =
             FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_millis(100));
         let config = reader.read_config();
         assert!(config.is_none());

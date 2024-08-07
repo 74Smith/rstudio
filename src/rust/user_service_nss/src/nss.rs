@@ -13,21 +13,24 @@
  *
  */
 
-use crate::config::{Config, ConfigReader};
-use crate::token_reader::TokenReader;
+use crate::config::Config;
+
 use libnss::group::Group;
 use libnss::interop::Response;
 use libnss::passwd::Passwd;
 use libnss::shadow::Shadow;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use url::Url;
 
-const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User";
+#[cfg(test)]
+use mockall::automock;
+
+pub const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User";
 const HOMEDIR: &str = "/home";
 const SHELL: &str = "/bin/bash";
 
-type Token = Arc<Mutex<Option<String>>>;
+type Token = Option<String>;
 
 fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
     let gecos = match &resource["displayName"] {
@@ -99,39 +102,172 @@ fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
 }
 
 pub struct PwbNss {
-    config: Option<Config>,
-    config_reader: Box<dyn ConfigReader>,
-    api_url: Option<Url>,
-    agent: ureq::Agent,
-    token: Token,
-    token_reader: Box<dyn TokenReader>,
+    config: RwLock<Option<Config>>,
+    token: RwLock<Token>,
+    api_url: RwLock<Option<Url>>,
+}
+
+#[cfg_attr(test, automock)]
+
+pub trait Nss: Send + Sync {
+    fn get_config(&self) -> Option<Config>;
+    fn set_config(&self, config: Config);
+    fn get_token(&self) -> Token;
+    fn set_token(&self, token: Token);
+    fn get_all_passwd_entries(&self) -> Response<Vec<Passwd>>;
+    fn get_passwd_entry_by_uid(&self, uid: libc::uid_t) -> Response<Passwd>;
+    fn get_passwd_entry_by_name(&self, name: String) -> Response<Passwd>;
+    fn get_all_group_entries(&self) -> Response<Vec<Group>>;
+    fn get_group_entry_by_gid(&self, gid: libc::gid_t) -> Response<Group>;
+    fn get_group_entry_by_name(&self, name: String) -> Response<Group>;
+    fn get_all_shadow_entries(&self) -> Response<Vec<Shadow>>;
+    fn get_shadow_entry_by_name(&self, name: String) -> Response<Shadow>;
 }
 
 impl PwbNss {
-    // config should be passed in as a dependency
-    pub fn new(
-        mut config_reader: Box<dyn ConfigReader>,
-        token_reader: Box<dyn TokenReader>,
-    ) -> PwbNss {
-        let config = config_reader.read_config();
-        let token = Arc::new(Mutex::new(token_reader.get_token(&config)));
-        let mut pwb_nss = PwbNss {
-            config,
-            config_reader,
-            api_url: None,
-            agent: ureq::Agent::new(),
-            token,
-            token_reader,
+    pub fn new(config: Option<Config>, token: Token) -> PwbNss {
+        let pwb_nss = PwbNss {
+            config: RwLock::new(config),
+            api_url: RwLock::new(None),
+            token: RwLock::new(token),
         };
-        if pwb_nss.config.is_some() {
-            pwb_nss.init_agent();
-        }
+        pwb_nss.set_api_url();
         pwb_nss
     }
 
-    pub fn get_all_passwd_entries(&mut self) -> Response<Vec<Passwd>> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_agent(&self) -> ureq::Agent {
+        let mut token = None;
+        match &self.token.try_read() {
+            Ok(t) => {
+                if let Some(t) = t.as_ref() {
+                    token = Some(t.clone());
+                }
+            }
+            Err(_) => (),
+        }
+        let middleware = move |req: ureq::Request, next: ureq::MiddlewareNext| {
+            if let Some(token) = token.clone() {
+                return next.handle(req.set("Authorization", &format!("Bearer {}", token)));
+            }
+            next.handle(req)
+        };
+
+        let mut builder = ureq::builder()
+            .middleware(middleware)
+            .timeout(Duration::from_secs(3))
+            .user_agent("nss/0.1");
+
+        match self.config.try_read() {
+            Ok(config) => {
+                if let Some(config) = config.as_ref() {
+                    if !config.verify_certs {
+                        let connector = native_tls::TlsConnector::builder()
+                            .danger_accept_invalid_certs(true)
+                            .build()
+                            .unwrap();
+
+                        builder = builder.tls_connector(Arc::new(connector));
+                    }
+                }
+            }
+            Err(_) => (),
+        }
+
+        builder.build()
+    }
+
+    fn set_api_url(&self) {
+        let mut new_url: Option<Url> = None;
+        match self.config.try_read() {
+            Ok(config) => {
+                if let Some(config) = config.as_ref() {
+                    match Url::parse(&format!(
+                        "{}/scim/v2/Users",
+                        config.workbench_server_address.trim().trim_end_matches('/')
+                    )) {
+                        Ok(url) => new_url = Some(url),
+
+                        Err(_) => new_url = None,
+                    }
+                }
+            }
+            Err(_) => return,
+        }
+        match self.api_url.try_write() {
+            Ok(mut url) => *url = new_url,
+            Err(_) => (),
+        }
+    }
+
+    fn make_req<T>(&self, url: &Url) -> Result<serde_json::Value, Response<T>> {
+        match &self.token.try_read() {
+            Ok(token) => {
+                if token.is_none() {
+                    return Err(Response::Unavail);
+                }
+            }
+            Err(_) => return Err(Response::Unavail),
+        }
+        let agent = self.get_agent();
+        let result = agent.request_url("GET", &url).call();
+        match result {
+            Ok(resp) => {
+                if resp.status() != 200 {
+                    return Err(Response::Unavail);
+                }
+                let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
+                if decoded["totalResults"] == 0 {
+                    return Err(Response::NotFound);
+                }
+                return Ok(decoded);
+            }
+            Err(e) => {
+                if let Some(response) = e.into_response() {
+                    if response.status() == 401 {
+                        // Token is invalid, so we should try to get a new one.
+                        return Err(Response::TryAgain);
+                    }
+                }
+                return Err(Response::Unavail);
+            }
+        }
+    }
+}
+
+impl Nss for PwbNss {
+    fn get_config(&self) -> Option<Config> {
+        match self.config.try_read() {
+            Ok(config) => config.clone(),
+            Err(_) => None,
+        }
+    }
+
+    fn set_config(&self, config: Config) {
+        match self.config.try_write() {
+            Ok(mut c) => *c = Some(config),
+            Err(_) => (),
+        }
+        self.set_api_url();
+    }
+
+    fn get_token(&self) -> Token {
+        match self.token.try_read() {
+            Ok(token) => token.clone(),
+            Err(_) => None,
+        }
+    }
+
+    fn set_token(&self, token: Token) {
+        match self.token.try_write() {
+            Ok(mut t) => *t = token,
+            Err(_) => (),
+        }
+    }
+
+    fn get_all_passwd_entries(&self) -> Response<Vec<Passwd>> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 let mut entries = vec![];
                 url.set_query(Some(&format!("filter={}:posixUserId ne -1", SCHEMA)));
                 return match self.make_req::<Vec<Passwd>>(&url) {
@@ -155,9 +291,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_passwd_entry_by_uid(&mut self, uid: libc::uid_t) -> Response<Passwd> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_passwd_entry_by_uid(&self, uid: libc::uid_t) -> Response<Passwd> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
                 return match self.make_req::<Passwd>(&url) {
                     Ok(resp) => match to_passwd(&resp["Resources"][0]) {
@@ -171,9 +308,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_passwd_entry_by_name(&mut self, name: String) -> Response<Passwd> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_passwd_entry_by_name(&self, name: String) -> Response<Passwd> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 let query = if name.contains("@") {
                     format!("filter=userName eq \"{}\"", name)
                 } else {
@@ -192,9 +330,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_all_group_entries(&mut self) -> Response<Vec<Group>> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_all_group_entries(&self) -> Response<Vec<Group>> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 let mut entries = vec![];
                 url.set_query(Some(&format!(
                     "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
@@ -221,9 +360,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_group_entry_by_gid(&mut self, gid: libc::gid_t) -> Response<Group> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_group_entry_by_gid(&self, gid: libc::gid_t) -> Response<Group> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 url.set_query(Some(&format!(
                     "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId eq {}",
                     SCHEMA, SCHEMA, SCHEMA, gid
@@ -240,9 +380,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_group_entry_by_name(&mut self, name: String) -> Response<Group> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_group_entry_by_name(&self, name: String) -> Response<Group> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 url.set_query(Some(&format!(
                     "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserName eq \"{}\"",
                     SCHEMA, SCHEMA, SCHEMA, name
@@ -259,9 +400,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_all_shadow_entries(&mut self) -> Response<Vec<Shadow>> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_all_shadow_entries(&self) -> Response<Vec<Shadow>> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 let mut entries = vec![];
                 url.set_query(Some(&format!(
                     "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
@@ -288,9 +430,10 @@ impl PwbNss {
         Response::Unavail
     }
 
-    pub fn get_shadow_entry_by_name(&mut self, name: String) -> Response<Shadow> {
-        if self.check_config() {
-            if let Some(mut url) = self.api_url.clone() {
+    fn get_shadow_entry_by_name(&self, name: String) -> Response<Shadow> {
+        if let Ok(api_url) = self.api_url.try_read() {
+            if let Some(api_url) = api_url.as_ref() {
+                let mut url = api_url.clone();
                 let query = if name.contains("@") {
                     format!(
                         "attributes={}:posixUserName,{}:shadowPassword&filter=userName eq \"{}\"",
@@ -298,9 +441,9 @@ impl PwbNss {
                     )
                 } else {
                     format!(
-              "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserName eq \"{}\"",
-              SCHEMA, SCHEMA, SCHEMA, name
-          )
+             "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserName eq \"{}\"",
+             SCHEMA, SCHEMA, SCHEMA, name
+         )
                 };
                 url.set_query(Some(&query));
                 return match self.make_req::<Shadow>(&url) {
@@ -313,130 +456,6 @@ impl PwbNss {
             }
         }
         Response::Unavail
-    }
-
-    fn check_config(&mut self) -> bool {
-        if self.config.is_none() {
-            self.config = self.config_reader.read_config();
-            if self.config.is_some() {
-                self.init_agent();
-            }
-            return self.config.is_some();
-        }
-        true
-    }
-
-    fn init_agent(&mut self) {
-        self.set_api_url();
-        self.agent = self.get_agent();
-    }
-
-    fn get_agent(&self) -> ureq::Agent {
-        let token = self.token.clone();
-        let middleware = move |req: ureq::Request, next: ureq::MiddlewareNext| {
-            match token.try_lock() {
-                Ok(token) => {
-                    if let Some(token) = token.clone() {
-                        return next.handle(req.set("Authorization", &format!("Bearer {}", token)));
-                    }
-                }
-                Err(_) => (),
-            }
-            next.handle(req)
-        };
-
-        let mut builder = ureq::builder()
-            .middleware(middleware)
-            .timeout(Duration::from_secs(10))
-            .max_idle_connections(0)
-            .user_agent("nss/0.1");
-
-        match &self.config {
-            Some(config) => {
-                if !config.verify_certs {
-                    let connector = native_tls::TlsConnector::builder()
-                        .danger_accept_invalid_certs(true)
-                        .build()
-                        .unwrap();
-
-                    builder = builder.tls_connector(Arc::new(connector));
-                }
-            }
-            None => (),
-        }
-
-        builder.build()
-    }
-
-    fn set_api_url(&mut self) {
-        match &self.config {
-            Some(config) => match Url::parse(&format!(
-                "{}/scim/v2/Users",
-                config.workbench_server_address.trim().trim_end_matches('/')
-            )) {
-                Ok(url) => self.api_url = Some(url),
-
-                Err(_) => self.api_url = None,
-            },
-            None => self.api_url = None,
-        }
-    }
-
-    fn make_req<T>(&self, url: &Url) -> Result<serde_json::Value, Response<T>> {
-        match self.token.try_lock() {
-            Ok(mut token) => {
-                if token.is_none() {
-                    *token = self.token_reader.get_token(&self.config);
-                    if token.is_none() {
-                        return Err(Response::Unavail);
-                    }
-                }
-            }
-            Err(_) => (),
-        }
-
-        let mut retry = true;
-        loop {
-            let result = self.agent.request_url("GET", &url).call();
-            match result {
-                Ok(resp) => {
-                    if resp.status() != 200 {
-                        return Err(Response::Unavail);
-                    }
-                    let decoded: serde_json::Value =
-                        resp.into_json().map_err(|_| Response::Unavail)?;
-                    if decoded["totalResults"] == 0 {
-                        return Err(Response::NotFound);
-                    }
-                    return Ok(decoded);
-                }
-                Err(e) => {
-                    if let Some(response) = e.into_response() {
-                        if response.status() == 401 && retry {
-                            retry = false;
-                            if let Some(token) = self.token_reader.get_token(&self.config) {
-                                match self.token.try_lock() {
-                                    Ok(mut token_lock) => {
-                                        *token_lock = Some(token);
-                                        // Only retry if we get a new token.
-                                        continue;
-                                    }
-                                    Err(_) => (),
-                                }
-                            } else {
-                                match self.token.try_lock() {
-                                    Ok(mut token_lock) => {
-                                        *token_lock = None;
-                                    }
-                                    Err(_) => (),
-                                }
-                            }
-                        }
-                    }
-                    return Err(Response::Unavail);
-                }
-            }
-        }
     }
 }
 
