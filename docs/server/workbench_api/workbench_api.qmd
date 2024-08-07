@@ -9,9 +9,9 @@ title: "Workbench API"
 
 The Workbench API allows admins to use Posit Workbench features programmatically. The current feature set includes the ability to launch sessions, poll for session status, suspend and stop sessions, and check system versions and features. To use the API, create an API token and pass it in supported JSON-based HTTP requests.
 
-See [Configuration](configuration) to enable at least one level of API access to use the API.
+See [Configuration](#configuration) to enable at least one level of API access to use the API.
 
-All of the APIs require authorization, either an [API Token](api-tokens) or in some cases they will also work from an authenticated workbench session using the session cookie.
+All of the APIs require authorization, either an [API Token](#api-tokens) or in some cases they will also work from an authenticated workbench session using the session cookie.
 
 The Workbench API uses the JSON RPC format due to its flexibility to work either over HTTP or websockets, but is currently only supported over HTTP(s) on the main Posit Workbench server. Each request is made with an HTTP `POST` method where the body is a JSON object that has `method` and `kwparams` properties. Use the method name in both the URL `/api/<method-name>` and a method property in the JSON object. Certain methods that take no parameters also allow the `GET /api/<method-name>` format as a shortcut without the JSON body.
 
