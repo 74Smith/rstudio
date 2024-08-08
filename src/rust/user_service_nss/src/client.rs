@@ -1,3 +1,5 @@
+use core::time;
+
 /*
  * client.rs
  *
@@ -20,6 +22,7 @@ use hyper::Uri as HyperUri;
 use hyper_util::rt::TokioExecutor;
 use hyperlocal::Uri;
 use tokio::runtime;
+use tokio::time::timeout;
 
 pub type Params<'a> = Vec<(&'a str, &'a str)>;
 
@@ -98,23 +101,29 @@ fn send_unix_request(url: String, path: String, token: String) -> Result<Respons
             let runtime = runtime::Runtime::new();
             match runtime {
                 Ok(runtime) => {
-                    let response = runtime.block_on(client.request(req));
-                    match response {
-                        Ok(response) => {
-                            let (parts, body) = response.into_parts();
-                            let body = runtime.block_on(body.collect());
-                            match body.into() {
-                                Ok(body) => match String::from_utf8(body.to_bytes().to_vec()) {
-                                    Ok(body) => Ok(Response::from_parts(parts, body)),
+                    let response_or_timeout = runtime
+                        .block_on( async {
+                            return timeout(time::Duration::from_secs(10), client.request(req)).await;
+                        });
+                    match response_or_timeout {
+                        Ok(response_or_err) => match response_or_err {
+                            Ok(response) => {
+                                let (parts, body) = response.into_parts();
+                                let body = runtime.block_on(body.collect());
+                                match body.into() {
+                                    Ok(body) => match String::from_utf8(body.to_bytes().to_vec()) {
+                                        Ok(body) => Ok(Response::from_parts(parts, body)),
+                                        Err(e) => Err(e.to_string()),
+                                    },
                                     Err(e) => Err(e.to_string()),
-                                },
-                                Err(e) => Err(e.to_string()),
+                                }
                             }
-                        }
-                        Err(e) => {
-                            println!("Error: {:?}", e);
-                            Err(e.to_string())
-                        }
+                            Err(e) => {
+                                println!("Error: {:?}", e);
+                                Err(e.to_string())
+                            }
+                        },
+                        Err(_elapsed) => Err("Request timed out".to_string()),
                     }
                 }
                 Err(e) => Err(e.to_string()),
