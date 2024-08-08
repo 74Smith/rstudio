@@ -67,14 +67,46 @@ static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
-static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
-static constexpr const char* kUserServiceEnableProfilingEnvVar =
-    "USER_SERVICE_ENABLE_PROFILING";
 static constexpr const char* kAuthTokenEnvVar = 
     "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
-static  constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
 
-static const int minStartUid = 1000;
+Result<std::string> ensureNssToken(const std::string& tokenName,
+                                   const Scope& scope)
+{
+   // We always attempt to add nss tokens, even if it already exists. The token store
+   // will return the existing token value in the error object, which we can then write
+   // to the token file. This may be necessary in load balanced environments where
+   // a different node may have already generated the token and added it to the database.
+   auto tokenResult = tokenStore().addValidToken(tokenName,
+                                                scope,
+                                                boost::posix_time::not_a_date_time,
+                                                "",
+                                                false);
+
+   if (!tokenResult)
+   {
+      Error error = tokenResult.error();
+      if (error.getCode() != boost::system::errc::file_exists)
+         return Unexpected(error);
+      return error.getProperty("token");
+   }
+
+   return tokenResult.value();
+}
+
+Result<std::string> nssAdminToken()
+{
+   static const auto tokenResult = ensureNssToken(nss::kNssAdminTokenName,
+                                                 {Permission::READ, AccessLevel::ADMIN});
+   return tokenResult;
+}
+
+Result<std::string> nssUserToken()
+{
+   static const auto tokenResult = ensureNssToken(nss::kNssUserTokenName,
+                                                 {Permission::READ, AccessLevel::USER});
+   return tokenResult;
+}
 
 Error registerUserServiceProcess()
 {
@@ -90,26 +122,15 @@ Error registerUserServiceProcess()
    const database::ConnectionOptions databaseOptions =
        databaseOptionsOptional.get();
    UserServiceProcessOptions options;
-   Error error = options.configure(databaseOptions);
+   Error error =
+       options.configure(databaseOptions, nssUserToken(), nssAdminToken());
    if (error)
       return error;
-
-   auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
-   auto env = options.environment();
-   env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
-
-   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
-   env.push_back(std::make_pair(kStartUidEnvVar, std::to_string(startUid)));
-
-   if (getServerBoolOption(kUserServiceProfiling))
-   {
-      env.push_back({kUserServiceEnableProfilingEnvVar, "1"});
-   }
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
    processMonitor().registerProcess(
-       userServicePath, options.args(), env, false);
+       userServicePath, options.args(), options.environment(), false);
 
    return Success();
 }
@@ -134,7 +155,21 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
    http::Request userServiceRequest;
    userServiceRequest.assign(ptrConnection->request());
-
+   // replace the Authorization header with the trusted internal request key
+   const auto requestKeyResult = userServiceRequestKey();
+   if (requestKeyResult)
+   {
+      LOG_DEBUG_MESSAGE("Using internal request key: " + requestKeyResult.value());
+      userServiceRequest.replaceHeader("Authorization", "Bearer " + requestKeyResult.value());
+   }
+   else
+   {
+      LOG_ERROR(requestKeyResult.error());
+      ptrConnection->response().setError(http::status::InternalServerError,
+                                         "Failed to obtain internal request key");
+      ptrConnection->writeResponse();
+      return;
+   }
    pClient->request().assign(userServiceRequest);
    const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
    chunkProxy->proxy(pClient);
@@ -237,63 +272,28 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
    }
 
    const auto adminScope = Scope{Permission::READ, AccessLevel::ADMIN};
-   // We always attempt to add nss tokens, even if it already exists. The token store
-   // will return the existing token value in the error object, which we can then write
-   // to the token file. This may be necessary in load balanced environments where
-   // a different node may have already generated the token and added it to the database.
-   auto tokenResult =
-       tokenStore().addValidToken(nss::kNssAdminTokenName,
-                                  adminScope,
-                                  boost::posix_time::not_a_date_time,
-                                  "",
-                                  false);
+   const auto adminTokenResult = nssAdminToken();
 
-   std::string adminToken;
-   if (!tokenResult)
+   if (adminTokenResult)
    {
-      Error error = tokenResult.error();
-      if (error.getCode() != boost::system::errc::file_exists)
-      {
-         LOG_ERROR(error);
-         isValid = false;
-      }
-      else
-         adminToken = error.getProperty("token");
+      writeNewTokenFile(nssConfig.adminTokenPath, adminTokenResult.value(), adminScope, true);
    }
    else
-      adminToken = tokenResult.value();
-
-   if (!adminToken.empty())
    {
-      writeNewTokenFile(nssConfig.adminTokenPath, adminToken, adminScope, true);
+      LOG_ERROR(adminTokenResult.error());
+      isValid = false;
    }
 
    const auto userScope = Scope{Permission::READ, AccessLevel::USER};
-   tokenResult =
-       tokenStore().addValidToken(nss::kNssUserTokenName,
-                                  userScope,
-                                  boost::posix_time::not_a_date_time,
-                                  "",
-                                  false);
-
-   std::string userToken;
-   if (!tokenResult)
+   const auto userTokenResult = nssUserToken();
+   if (userTokenResult)
    {
-      Error error = tokenResult.error();
-      if (error.getCode() != boost::system::errc::file_exists)
-      {
-         LOG_ERROR(error);
-         isValid = false;
-      }
-      else
-         userToken = error.getProperty("token");
+      writeNewTokenFile(nssConfig.userTokenPath, userTokenResult.value(), userScope, true);
    }
    else
-      userToken = tokenResult.value();
-
-   if (!userToken.empty())
    {
-      writeNewTokenFile(nssConfig.userTokenPath, userToken, userScope, true);
+      LOG_ERROR(userTokenResult.error());
+      isValid = false;
    }
 
    return isValid;
@@ -375,8 +375,14 @@ const ScimClient& userServiceClient()
        .posixNameAttribute = getServerStringOption(kAuthSamlSpAttributePosixName),
        .homeDirectoryAttribute = getServerStringOption(kAuthSamlSpAttributeHomeDir)};
    static ScimClient client(
-       [](const core::http::Request& request, core::http::Response* pResponse)
+       [](core::http::Request& request, core::http::Response* pResponse)
        {
+         // Add the internal request key to the request
+         const auto requestKeyResult = userServiceRequestKey();
+         if (requestKeyResult)
+         {
+            request.addHeader("Authorization", "Bearer " + requestKeyResult.value());
+         }
           return core::http::sendRequest(
               serverTmpDir().completeChildPath(kUserServiceSocket),
               request,

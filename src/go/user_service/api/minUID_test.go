@@ -48,11 +48,12 @@ func (s *minUidSuite) TestFilters(c *check.C) {
 	}()
 	for _, tc := range startUidTestCases {
 		os.Setenv("WORKBENCH_MIN_USER_ID", tc.startUid)
-		router, err := NewRouter(s.db)
+		cfg := NewConfig()
+		cfg.WithToken("token", TokenScope{IsReadOnly: false, HasRootAccess: false})
+		router, err := NewRouterWithConfig(s.db, cfg)
 		c.Assert(err, check.IsNil, check.Commentf("test case %s", tc.name))
 
-		req := httptest.NewRequest("POST", "http://localhost/scim/v2/Users",
-			strings.NewReader(tc.postBody))
+		req := newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(tc.postBody), "token")
 		res := httptest.NewRecorder()
 		router.ServeHTTP(res, req)
 

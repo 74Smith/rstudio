@@ -34,7 +34,7 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-using SendRequestFunction = std::function<core::Error(const core::http::Request&, core::http::Response*)>;
+using SendRequestFunction = std::function<core::Error(core::http::Request&, core::http::Response*)>;
 
 static constexpr const char* kUserExtSchema =
     "urn:rstudio:params:scim:schemas:extension:"
