@@ -31,35 +31,20 @@ namespace rstudio {
 namespace server {
 namespace api {
 
-namespace {
-
-void handleSuccessResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                                      const http::Response& response)
-{
-   if (response.statusCode() == http::status::Ok)
-   {
-      LOG_DEBUG_MESSAGE("Success response from stop session: " + pConnection->request().debugInfoFinal());
-      pConnection->response().setStatusCode(http::status::Ok);
-      pConnection->writeResponse();
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE("Error response from stop session: " + std::to_string(response.statusCode()) +
-                        ": " + pConnection->request().debugInfoFinal());
-      pConnection->response().setStatusCode(response.statusCode());
-      pConnection->writeResponse();
-   }
-}
-
-} // anon namespace 
-
-
 void handleStopJobRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
-   if (error || pConnection->request().method() != "POST" || request.method != kMethodStopJob)
+   if (error)
    {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (pConnection->request().method() != "POST" || request.method != kMethodStopJob)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }

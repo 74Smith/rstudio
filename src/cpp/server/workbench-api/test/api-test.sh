@@ -15,7 +15,8 @@
 # Customizable in test-tokens-local.sh:
 # SESSION_USER1, SESSION_USER2, and these options:
 
-#CURL_EXTRA_ARGS=-v
+# Override these in test-tokens-local.sh
+CURL_EXTRA_ARGS=""
 JSON_VERBOSE=false
 TEST_VERBOSE=true
 # TODO: ideally get this from the default cluster get_compute_envs, probably need other launch
@@ -98,6 +99,7 @@ testApi()
      # json rpc responses
      else
         if [ "$JSON_VERBOSE" == "true" ] ; then
+          echo "Json verbose response:"
            jq < $TEST_RESP_OUT
         else
            jq < $TEST_RESP_OUT > /dev/null
@@ -231,7 +233,7 @@ basicRSessionTest()
 
    ## Tests with 3 running sessions for the same user
 
-   testApi "get_session" '{"fields": ["url", "id", "launch_parameters"]}' $USER_TOKEN 200 "Only url, id, launch_parameters"
+   testApi "get_session" '{"fields": ["url", "id", "activity_state", "launch_parameters"]}' $USER_TOKEN 200 "Only url, id, activity_state, launch_parameters"
    testApi "get_session" '{"fields": ["url", "id"]}' $USER_TOKEN 200 "Only url and id"
    testApi "get_session" "{\"user\": \"$SESSION_USER1\"}" $ADMIN_TOKEN 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
    testApi "get_session" "{\"user\": \"$SESSION_USER1\"}" $BAD_TOKEN 401
@@ -426,9 +428,9 @@ suspendSessionTest
 forceQuitTest
 
 # Requires workbench-apis for jobs post CH
-#pwbJobsStartOutput
+pwbJobsStartOutput
 
-#pwbJobsStartStop
+pwbJobsStartStop
 
 # lists sessions and jobs - useful for testing
 simpleGetTest

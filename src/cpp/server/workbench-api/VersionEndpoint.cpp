@@ -120,7 +120,7 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection
                              true /* allow cookie */,
                              &authUser))
    {
-      LOG_DEBUG_MESSAGE("Unauthorized request: " + ptrConnection->request().debugInfo());
+      LOG_DEBUG_MESSAGE("Unauthorized version request: " + ptrConnection->request().debugInfo());
 
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();

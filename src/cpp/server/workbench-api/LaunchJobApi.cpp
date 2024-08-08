@@ -35,11 +35,17 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
 {
    json::JsonRpcRequest request;
 
-   LOG_DEBUG_MESSAGE("In launch_job handler withL " + ptrConnection->request().body());
-
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodLaunchJob)
+   if (error)
    {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+   if (ptrConnection->request().method() != "POST" || request.method != kMethodLaunchJob)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + ptrConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(ptrConnection, error);
       return;
    }

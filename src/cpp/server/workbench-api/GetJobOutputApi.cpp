@@ -35,8 +35,16 @@ void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
-   if (error || pConnection->request().method() != "POST" || request.method != kMethodGetJobOutput)
+   if (error)
    {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (pConnection->request().method() != "POST" || request.method != kMethodGetJobOutput)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }

@@ -58,8 +58,16 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
-   if (error || pConnection->request().method() != "POST" || request.method != kMethodStopSession)
+   if (error)
    {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (pConnection->request().method() != "POST" || request.method != kMethodStopSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }

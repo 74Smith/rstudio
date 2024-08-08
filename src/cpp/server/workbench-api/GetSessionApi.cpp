@@ -166,12 +166,16 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    }
    
    json::Array result = fetchSessionInfo(activeSessions, fields);
+
+   json::Object resultObj;
+   resultObj["sessions"] = result;
    
    json::JsonRpcResponse rpcResponse;
-   rpcResponse.setResult(true);
-   rpcResponse.setField("sessions", result);
    if (includeJobs)
-      rpcResponse.setField("jobs", filteredJobs);
+      resultObj["jobs"] = filteredJobs;
+
+   rpcResponse.setResult(resultObj);
+
    json::setJsonRpcResponse(rpcResponse, &(ptrConnection->response()));
 
    LOG_DEBUG_MESSAGE("Reply to get_sessions with: " + std::to_string(result.getSize()) + " sessions for: " + ptrConnection->request().debugInfoFinal());
@@ -183,8 +187,16 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
+   if (error)
    {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+   if (ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + ptrConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(ptrConnection, error);
       return;
    }
