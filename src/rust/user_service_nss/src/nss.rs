@@ -15,13 +15,12 @@
 
 use crate::config::Config;
 
+use crate::client::{self, send_request};
 use libnss::group::Group;
 use libnss::interop::Response;
 use libnss::passwd::Passwd;
 use libnss::shadow::Shadow;
-use std::sync::{Arc, RwLock};
-use std::time::Duration;
-use url::Url;
+use std::sync::RwLock;
 
 #[cfg(test)]
 use mockall::automock;
@@ -30,7 +29,7 @@ pub const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.
 const HOMEDIR: &str = "/home";
 const SHELL: &str = "/bin/bash";
 
-type Token = Option<String>;
+pub type Token = Option<String>;
 
 fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
     let gecos = match &resource["displayName"] {
@@ -104,7 +103,7 @@ fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
 pub struct PwbNss {
     config: RwLock<Option<Config>>,
     token: RwLock<Token>,
-    api_url: RwLock<Option<Url>>,
+    api_url: RwLock<Option<String>>,
 }
 
 #[cfg_attr(test, automock)]
@@ -135,99 +134,50 @@ impl PwbNss {
         pwb_nss
     }
 
-    fn get_agent(&self) -> ureq::Agent {
-        let mut token = None;
-        match &self.token.try_read() {
-            Ok(t) => {
-                if let Some(t) = t.as_ref() {
-                    token = Some(t.clone());
-                }
-            }
-            Err(_) => (),
-        }
-        let middleware = move |req: ureq::Request, next: ureq::MiddlewareNext| {
-            if let Some(token) = token.clone() {
-                return next.handle(req.set("Authorization", &format!("Bearer {}", token)));
-            }
-            next.handle(req)
-        };
-
-        let mut builder = ureq::builder()
-            .middleware(middleware)
-            .timeout(Duration::from_secs(3))
-            .user_agent("nss/0.1");
-
-        match self.config.try_read() {
-            Ok(config) => {
-                if let Some(config) = config.as_ref() {
-                    if !config.verify_certs {
-                        let connector = native_tls::TlsConnector::builder()
-                            .danger_accept_invalid_certs(true)
-                            .build()
-                            .unwrap();
-
-                        builder = builder.tls_connector(Arc::new(connector));
-                    }
-                }
-            }
-            Err(_) => (),
-        }
-
-        builder.build()
-    }
-
     fn set_api_url(&self) {
-        let mut new_url: Option<Url> = None;
-        match self.config.try_read() {
-            Ok(config) => {
-                if let Some(config) = config.as_ref() {
-                    match Url::parse(&format!(
-                        "{}/scim/v2/Users",
-                        config.workbench_server_address.trim().trim_end_matches('/')
-                    )) {
-                        Ok(url) => new_url = Some(url),
-
-                        Err(_) => new_url = None,
-                    }
-                }
-            }
-            Err(_) => return,
+        let mut new_url: Option<String> = None;
+        let config = self.get_config();
+        if let Some(config) = config {
+            new_url = Some(config.workbench_server_address.clone());
         }
-        match self.api_url.try_write() {
-            Ok(mut url) => *url = new_url,
-            Err(_) => (),
-        }
+        let mut api_url = self.api_url.write().unwrap();
+        *api_url = new_url;
     }
 
-    fn make_req<T>(&self, url: &Url) -> Result<serde_json::Value, Response<T>> {
-        match &self.token.try_read() {
-            Ok(token) => {
-                if token.is_none() {
-                    return Err(Response::Unavail);
-                }
+    fn make_req<T>(&self, params: &client::Params) -> Result<serde_json::Value, Response<T>> {
+        let api_url = self.api_url.read().unwrap();
+        if let Some(api_url) = api_url.as_ref() {
+            let token = self.token.read().unwrap();
+            if let Some(token) = token.as_ref() {
+                return self.make_req_with_token(api_url, token, params);
             }
-            Err(_) => return Err(Response::Unavail),
         }
-        let agent = self.get_agent();
-        let result = agent.request_url("GET", &url).call();
+        Err(Response::Unavail)
+    }
+
+    fn make_req_with_token<T>(
+        &self,
+        api_url: &str,
+        token: &str,
+        params: &client::Params,
+    ) -> Result<serde_json::Value, Response<T>> {
+        let result = send_request(api_url, "/scim/v2/Users", token, params);
         match result {
             Ok(resp) => {
                 if resp.status() != 200 {
+                    if resp.status() == 401 {
+                        return Err(Response::TryAgain);
+                    }
                     return Err(Response::Unavail);
                 }
-                let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
+                let decoded: serde_json::Value =
+                    serde_json::from_str(resp.body()).map_err(|_| Response::Unavail)?;
                 if decoded["totalResults"] == 0 {
                     return Err(Response::NotFound);
                 }
                 return Ok(decoded);
             }
-            Err(e) => {
-                if let Some(response) = e.into_response() {
-                    if response.status() == 401 {
-                        // Token is invalid, so we should try to get a new one.
-                        return Err(Response::TryAgain);
-                    }
-                }
+            _ => {
                 return Err(Response::Unavail);
             }
         }
@@ -236,226 +186,179 @@ impl PwbNss {
 
 impl Nss for PwbNss {
     fn get_config(&self) -> Option<Config> {
-        match self.config.try_read() {
-            Ok(config) => config.clone(),
-            Err(_) => None,
-        }
+        let config_reader = self.config.read().unwrap();
+        config_reader.clone()
     }
 
     fn set_config(&self, config: Config) {
-        match self.config.try_write() {
-            Ok(mut c) => *c = Some(config),
-            Err(_) => (),
-        }
+        let mut config_writer = self.config.write().unwrap();
+        *config_writer = Some(config.clone());
+        drop(config_writer);
         self.set_api_url();
     }
 
     fn get_token(&self) -> Token {
-        match self.token.try_read() {
-            Ok(token) => token.clone(),
-            Err(_) => None,
-        }
+        let token_reader = self.token.read().unwrap();
+        token_reader.clone()
     }
 
     fn set_token(&self, token: Token) {
-        match self.token.try_write() {
-            Ok(mut t) => *t = token,
-            Err(_) => (),
-        }
+        let mut token_writer = self.token.write().unwrap();
+        *token_writer = token.clone();
     }
 
     fn get_all_passwd_entries(&self) -> Response<Vec<Passwd>> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                let mut entries = vec![];
-                url.set_query(Some(&format!("filter={}:posixUserId ne -1", SCHEMA)));
-                return match self.make_req::<Vec<Passwd>>(&url) {
-                    Ok(resp) => {
-                        if let serde_json::Value::Array(v) = &resp["Resources"] {
-                            for elt in v {
-                                match to_passwd(elt) {
-                                    Some(entry) => entries.push(entry),
-                                    None => (),
-                                }
-                            }
-                            Response::Success(entries)
-                        } else {
-                            Response::NotFound
+        let mut entries = vec![];
+        let filter = format!("{}:posixUserId ne -1", SCHEMA);
+        let params = vec![("filter", filter.as_str())];
+        return match self.make_req::<Vec<Passwd>>(&params) {
+            Ok(resp) => {
+                if let serde_json::Value::Array(v) = &resp["Resources"] {
+                    for elt in v {
+                        match to_passwd(elt) {
+                            Some(entry) => entries.push(entry),
+                            None => (),
                         }
                     }
-                    Err(code) => return code,
-                };
+                    Response::Success(entries)
+                } else {
+                    Response::NotFound
+                }
             }
-        }
-        Response::Unavail
+            Err(code) => return code,
+        };
     }
 
     fn get_passwd_entry_by_uid(&self, uid: libc::uid_t) -> Response<Passwd> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
-                return match self.make_req::<Passwd>(&url) {
-                    Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                        Some(p) => Response::Success(p),
-                        None => Response::NotFound,
-                    },
-                    Err(code) => code,
-                };
-            }
-        }
-        Response::Unavail
+        let filter = format!("{}:posixUserId eq {}", SCHEMA, uid);
+        let params = vec![("filter", filter.as_str())];
+        return match self.make_req::<Passwd>(&params) {
+            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        };
     }
 
     fn get_passwd_entry_by_name(&self, name: String) -> Response<Passwd> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                let query = if name.contains("@") {
-                    format!("filter=userName eq \"{}\"", name)
-                } else {
-                    format!("filter={}:posixUserName eq \"{}\"", SCHEMA, name)
-                };
-                url.set_query(Some(&query));
-                return match self.make_req::<Passwd>(&url) {
-                    Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                        Some(p) => Response::Success(p),
-                        None => Response::NotFound,
-                    },
-                    Err(code) => code,
-                };
-            }
-        }
-        Response::Unavail
+        let filter = if name.contains("@") {
+            format!("userName eq \"{}\"", name)
+        } else {
+            format!("{}:posixUserName eq \"{}\"", SCHEMA, name)
+        };
+        let params = vec![("filter", filter.as_str())];
+        return match self.make_req(&params) {
+            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        };
     }
 
     fn get_all_group_entries(&self) -> Response<Vec<Group>> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                let mut entries = vec![];
-                url.set_query(Some(&format!(
-                    "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
-                    SCHEMA, SCHEMA, SCHEMA
-                )));
-                return match self.make_req::<Vec<Group>>(&url) {
-                    Ok(resp) => {
-                        if let serde_json::Value::Array(v) = &resp["Resources"] {
-                            for elt in v {
-                                match to_group(elt) {
-                                    Some(entry) => entries.push(entry),
-                                    None => (),
-                                }
-                            }
-                            Response::Success(entries)
-                        } else {
-                            Response::NotFound
+        let mut entries = vec![];
+        let filter = format!("{}:posixUserId ne -1", SCHEMA);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        return match self.make_req::<Vec<Group>>(&params) {
+            Ok(resp) => {
+                if let serde_json::Value::Array(v) = &resp["Resources"] {
+                    for elt in v {
+                        match to_group(elt) {
+                            Some(entry) => entries.push(entry),
+                            None => (),
                         }
                     }
-                    Err(code) => code,
-                };
+                    Response::Success(entries)
+                } else {
+                    Response::NotFound
+                }
             }
-        }
-        Response::Unavail
+            Err(code) => code,
+        };
     }
 
     fn get_group_entry_by_gid(&self, gid: libc::gid_t) -> Response<Group> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                url.set_query(Some(&format!(
-                    "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId eq {}",
-                    SCHEMA, SCHEMA, SCHEMA, gid
-                )));
-                return match self.make_req::<Group>(&url) {
-                    Ok(resp) => match to_group(&resp["Resources"][0]) {
-                        Some(p) => Response::Success(p),
-                        None => Response::NotFound,
-                    },
-                    Err(code) => code,
-                };
-            }
-        }
-        Response::Unavail
+        let filter = format!("{}:posixUserId eq {}", SCHEMA, gid);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        return match self.make_req::<Group>(&params) {
+            Ok(resp) => match to_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        };
     }
 
     fn get_group_entry_by_name(&self, name: String) -> Response<Group> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                url.set_query(Some(&format!(
-                    "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserName eq \"{}\"",
-                    SCHEMA, SCHEMA, SCHEMA, name
-                )));
-                return match self.make_req::<Group>(&url) {
-                    Ok(resp) => match to_group(&resp["Resources"][0]) {
-                        Some(p) => Response::Success(p),
-                        None => Response::NotFound,
-                    },
-                    Err(code) => code,
-                };
-            }
-        }
-        Response::Unavail
+        let filter = format!("{}:posixUserName eq \"{}\"", SCHEMA, name);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        return match self.make_req::<Group>(&params) {
+            Ok(resp) => match to_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        };
     }
 
     fn get_all_shadow_entries(&self) -> Response<Vec<Shadow>> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                let mut entries = vec![];
-                url.set_query(Some(&format!(
-                    "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
-                    SCHEMA, SCHEMA, SCHEMA
-                )));
-                return match self.make_req::<Vec<Shadow>>(&url) {
-                    Ok(resp) => {
-                        if let serde_json::Value::Array(v) = &resp["Resources"] {
-                            for elt in v {
-                                match to_shadow(elt) {
-                                    Some(entry) => entries.push(entry),
-                                    None => (),
-                                }
-                            }
-                            Response::Success(entries)
-                        } else {
-                            Response::NotFound
+        let mut entries = vec![];
+        let filter = format!("{}:posixUserId ne -1", SCHEMA);
+        let attributes = format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        return match self.make_req::<Vec<Shadow>>(&params) {
+            Ok(resp) => {
+                if let serde_json::Value::Array(v) = &resp["Resources"] {
+                    for elt in v {
+                        match to_shadow(elt) {
+                            Some(entry) => entries.push(entry),
+                            None => (),
                         }
                     }
-                    Err(code) => code,
-                };
+                    Response::Success(entries)
+                } else {
+                    Response::NotFound
+                }
             }
-        }
-        Response::Unavail
+            Err(code) => code,
+        };
     }
 
     fn get_shadow_entry_by_name(&self, name: String) -> Response<Shadow> {
-        if let Ok(api_url) = self.api_url.try_read() {
-            if let Some(api_url) = api_url.as_ref() {
-                let mut url = api_url.clone();
-                let query = if name.contains("@") {
-                    format!(
-                        "attributes={}:posixUserName,{}:shadowPassword&filter=userName eq \"{}\"",
-                        SCHEMA, SCHEMA, name
-                    )
-                } else {
-                    format!(
-             "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserName eq \"{}\"",
-             SCHEMA, SCHEMA, SCHEMA, name
-         )
-                };
-                url.set_query(Some(&query));
-                return match self.make_req::<Shadow>(&url) {
-                    Ok(resp) => match to_shadow(&resp["Resources"][0]) {
-                        Some(p) => Response::Success(p),
-                        None => Response::NotFound,
-                    },
-                    Err(code) => code,
-                };
-            }
-        }
-        Response::Unavail
+        let filter = if name.contains("@") {
+            format!("userName eq \"{}\"", name)
+        } else {
+            format!("{}:posixUserName eq \"{}\"", SCHEMA, name)
+        };
+        let attributes = format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        return match self.make_req::<Shadow>(&params) {
+            Ok(resp) => match to_shadow(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        };
     }
 }
 

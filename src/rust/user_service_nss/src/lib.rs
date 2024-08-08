@@ -17,6 +17,7 @@
 extern crate lazy_static;
 extern crate native_tls;
 
+mod client;
 mod config;
 mod nss;
 mod nss_handler;
@@ -253,7 +254,7 @@ mod tests {
 
         // spawn threads to simulate simultaneous NSS requests
         let mut threads = Vec::new();
-        for _ in 0..10 {
+        for _ in 0..100 {
             let handler = Arc::clone(&handler);
             threads.push(std::thread::spawn(move || {
                 let response = handler.handle_request(super::nss_handler::NssRequest::PasswdGetAll);
@@ -317,7 +318,7 @@ mod tests {
 
         // spawn threads to simulate simultaneous NSS requests
         let mut threads = Vec::new();
-        for _ in 0..10 {
+        for _ in 0..100 {
             let handler = Arc::clone(&handler);
             threads.push(std::thread::spawn(move || {
                 let response = handler.handle_request(super::nss_handler::NssRequest::PasswdGetAll);
@@ -378,7 +379,7 @@ mod tests {
         // spawn threads to simulate simultaneous NSS requests
         let mut threads = Vec::new();
 
-        for _ in 0..10 {
+        for i in 0..100 {
             let handler = Arc::clone(&handler);
             threads.push(std::thread::spawn(move || {
                 let response = handler.handle_request(super::nss_handler::NssRequest::PasswdGetAll);
@@ -386,13 +387,49 @@ mod tests {
                     super::nss_handler::NssResponse::Passwd(Response::Success(entries)) => {
                         assert_eq!(entries.len(), 2);
                     }
-                    _ => panic!("Unexpected response"),
+                    super::nss_handler::NssResponse::Retry => {
+                        assert!(false, "Unexpected retry in thread {}", i)
+                    }
+                    _ => panic!("Unexpected response in thread {}", i),
                 }
             }));
         }
 
         for thread in threads {
             thread.join().unwrap();
+        }
+    }
+
+    #[test]
+    fn test_socket() {
+        // time to use the real thing
+        let token = "test-token";
+        let mut token_file = NamedTempFile::new().unwrap();
+        token_file.write_all(token.as_bytes()).unwrap();
+
+        let config = format!(
+            "server-address=unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket\nadmin-token-path={}\nuser-token-path={}",
+            token_file.path().to_str().unwrap(),
+            token_file.path().to_str().unwrap()
+        );
+        let mut config_file = NamedTempFile::new().unwrap();
+        config_file.write_all(config.as_bytes()).unwrap();
+
+        let handler = Arc::new(super::PwbNssHandler::new(
+            Box::new(super::config::FileConfigReader::new(
+                config_file.path().to_str().unwrap(),
+                std::time::Duration::from_secs(0),
+            )),
+            Box::new(super::token_reader::FileTokenReader::new(false)),
+            Box::new(super::nss::PwbNss::new(None, None)),
+        ));
+
+        let response = handler.handle_request(super::nss_handler::NssRequest::PasswdGetAll);
+        match response {
+            super::nss_handler::NssResponse::Passwd(Response::Success(entries)) => {
+               println!("Found {} entries", entries.len());
+            }
+            _ => panic!("Unexpected response"),
         }
     }
 }

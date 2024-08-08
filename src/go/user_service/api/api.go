@@ -69,22 +69,23 @@ func NewRouter(userDB db.DB) (*httprouter.Router, error) {
 func NewRouterWithConfig(userDB db.DB, cfg *Config) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
-	router.GET("/ServiceProviderConfig", spConfigHandler(cfg.spec))
-	router.GET("/Schemas", schemasHandler())
-	router.GET("/Schemas/:id", schemaByIdHandler())
-	router.GET("/ResourceTypes", resourceTypesHandler())
-	router.GET("/ResourceTypes/:id", resourceTypeByIdHandler())
-	router.GET("/Users/:id", getHandler(userDB))
-	router.GET("/Users", queryHandler(cfg.spec, userDB))
-	router.DELETE("/Users/:id", deleteHandler(cfg.spec, userDB))
+	baseUri := "/scim/v2"
+	router.GET(baseUri+"/ServiceProviderConfig", spConfigHandler(cfg.spec))
+	router.GET(baseUri+"/Schemas", schemasHandler())
+	router.GET(baseUri+"/Schemas/:id", schemaByIdHandler())
+	router.GET(baseUri+"/ResourceTypes", resourceTypesHandler())
+	router.GET(baseUri+"/ResourceTypes/:id", resourceTypeByIdHandler())
+	router.GET(baseUri+"/Users/:id", getHandler(userDB))
+	router.GET(baseUri+"/Users", queryHandler(cfg.spec, userDB))
+	router.DELETE(baseUri+"/Users/:id", deleteHandler(cfg.spec, userDB))
 	// TODO: These filters seem to be what go-scim uses in its reference
 	// implementation, but I'm not sure they express what is required or
 	// possible in SCIM. Note also that the filters are order-dependent.
-	router.POST("/Users", createHandler(store.UserResourceType(), userDB,
+	router.POST(baseUri+"/Users", createHandler(store.UserResourceType(), userDB,
 		filter.ReadOnlyFilter(), filter.UUIDFilter()))
-	router.PUT("/Users/:id", replaceHandler(cfg.spec, store.UserResourceType(),
+	router.PUT(baseUri+"/Users/:id", replaceHandler(cfg.spec, store.UserResourceType(),
 		userDB, filter.ReadOnlyFilter()))
-	router.PATCH("/Users/:id", patchHandler(cfg.spec, userDB,
+	router.PATCH(baseUri+"/Users/:id", patchHandler(cfg.spec, userDB,
 		filter.ReadOnlyFilter()))
 	return router, nil
 }

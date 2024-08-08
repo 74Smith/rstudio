@@ -290,7 +290,7 @@ lazy_static! {
 
 #[test]
 #[serial]
-fn test_passwd_get_all_entries_valid_data() {
+fn test_passwd_get_all_entries_found() {
     let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {

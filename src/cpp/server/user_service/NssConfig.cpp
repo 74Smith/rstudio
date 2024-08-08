@@ -33,7 +33,8 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-namespace {
+namespace
+{
 static constexpr const char* kNssConfOptionServerAddress = "server-address";
 static constexpr const char* kNssConfigOptionAdminTokenPath =
     "admin-token-path";
@@ -113,12 +114,33 @@ Error validateNssConfigResult(const ConfigResult nssConfigResult)
    if (error)
       return error;
 
-   // validate URL
+   // validate URL, which could be a unix socket path
    http::URL url(nssConfig.serverAddress);
    if (!url.isValid())
-      return systemError(boost::system::errc::invalid_argument,
-                         "The server-address option must be a valid URL.",
-                         ERROR_LOCATION);
+   {
+      // If the URL is not valid, it could be a unix socket path
+      // split into unix: and the path
+      if (nssConfig.serverAddress.find("unix:") == 0)
+      {
+         // Check that the path exists
+         FilePath socketPath(nssConfig.serverAddress.substr(5));
+         if (!socketPath.exists())
+         {
+            return systemError(
+                boost::system::errc::not_supported,
+                "Invalid server address: " + nssConfig.serverAddress +
+                    " (socket path does not exist)",
+                ERROR_LOCATION);
+         }
+      }
+      else
+      {
+         return systemError(boost::system::errc::not_supported,
+                            "Invalid server address: " +
+                                nssConfig.serverAddress + " (invalid URL)",
+                            ERROR_LOCATION);
+      }
+   }
 
    return Success();
 }
