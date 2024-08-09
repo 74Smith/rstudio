@@ -23,6 +23,7 @@ use hyper_util::rt::TokioExecutor;
 use hyperlocal::Uri;
 use tokio::runtime;
 use tokio::time::timeout;
+use std::panic;
 
 pub type Params<'a> = Vec<(&'a str, &'a str)>;
 
@@ -86,7 +87,15 @@ fn send_unix_request(url: String, path: String, token: String) -> Result<Respons
         return Err("Invalid unix socket url".to_string());
     }
     let socket = url_parts[1];
-    let url: HyperUri = Uri::new(&socket, &path).into();
+    
+    let url_result = panic::catch_unwind(|| {
+        let url: HyperUri = Uri::new(&socket, &path).into();
+        url
+    });
+    let url = match url_result {
+        Ok(url) => url,
+        Err(_) => return Err("Invalid unix socket url".to_string()),
+    };
     let connector = hyperlocal::UnixConnector;
     let client = hyper_util::client::legacy::Client::builder(TokioExecutor::new())
         .pool_max_idle_per_host(0)
@@ -118,10 +127,7 @@ fn send_unix_request(url: String, path: String, token: String) -> Result<Respons
                                     Err(e) => Err(e.to_string()),
                                 }
                             }
-                            Err(e) => {
-                                println!("Error: {:?}", e);
-                                Err(e.to_string())
-                            }
+                            Err(e) => Err(e.to_string())
                         },
                         Err(_elapsed) => Err("Request timed out".to_string()),
                     }
