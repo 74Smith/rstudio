@@ -318,7 +318,7 @@
         {
           "name": "suspend_session",
           "required": false,
-          "summary": "For sessions that support suspension, i.e.g RStudio, tells the session to save it's state before exiting.",
+          "summary": "For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting.",
           "schema": {
              "type": "boolean"
           }
