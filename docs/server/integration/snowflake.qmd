@@ -71,9 +71,9 @@ Refer to Snowflake's own [Configure Snowflake OAuth for custom clients](https://
 
 Configure available Snowflake accounts using one of the methods described below.
 
-Once configured, verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
+Once configured, verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session** > **RStudio Pro** and confirming the Snowflake credential is visible in the credential selection widget.
 
-![Snowflake accounts in session launcher dialog](./snowflake/images/snowflake_managed_credentials.png)
+![Snowflake accounts in the New Session dialog's credential selection widget](./snowflake/images/snowflake_credential_widget.png)
 
 Workbench-managed credentials are refreshed automatically when sessions are actively using them.
 
@@ -132,11 +132,27 @@ Restart the Workbench service for the changes to take effect:
 $ sudo rstudio-server restart
 ```
 
-### Limitations
+### Automatic discovery of Snowflake roles
 
-The Snowflake integration is currently limited to authenticating with a user's default role, and no in-session role switching is possible. This also means that users that have `ACCOUNTADMIN`, `SECURITYADMIN`, or `ORGADMIN` as their default role can't sign in to Snowflake from Workbench at all, because these roles are restricted from OAuth integrations by default.
+Workbench is able to automatically discover Snowflake roles assigned to users once they have successfully logged in with at least one role. Upon initial authentication with a role, Workbench automatically sends a request to the Snowflake SQL API and retrieves all of the roles the user has been assigned for that account. See Snowflake's [Snowflake SQL REST API](https://docs.snowflake.com/en/developer-guide/sql-api/index) documentation for more information.
 
-For now, we suggest that users configure the role they would like to use within Workbench as their default role on the Snowflake side.
+The discovered roles are added to Workbench and available for users to select from the drop-down lists in the Session Credentials widget and the Edit Credentials dialog:
+
+![Snowflake roles in the Session Credentials widget](./snowflake/images/snowflake_credential_widget_roles.png)
+
+![Snowflake roles in the Edit Credentials dialog](./snowflake/images/snowflake_edit_credentials_roles.png)
+
+Users can also trigger a manual refresh of their roles by clicking the refresh control in the Edit Credentials dialog:
+
+![Refresh Snowflake roles control in the Edit Credentials dialog](./snowflake/images/snowflake_refresh_roles_control.png)
+
+Automatic discovery of Snowflake roles is enabled by default. To disable this feature, set `allow-refresh-snowflake-roles=0`:
+
+```{.ini filename=/etc/rstudio/rserver.conf"}
+allow-refresh-snowflake-roles=0
+```
+
+This prevents Workbench from querying the Snowflake SQL API for users' roles, and also disables the refresh control in the Edit Credentials dialog.
 
 ### Troubleshooting
 
