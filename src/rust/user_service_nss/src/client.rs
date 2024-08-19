@@ -1,5 +1,3 @@
-use core::time;
-
 /*
  * client.rs
  *
@@ -24,6 +22,7 @@ use hyperlocal::Uri;
 use tokio::runtime;
 use tokio::time::timeout;
 use std::panic;
+use core::time;
 
 pub type Params<'a> = Vec<(&'a str, &'a str)>;
 

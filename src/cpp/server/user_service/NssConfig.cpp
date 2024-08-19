@@ -36,8 +36,7 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-namespace
-{
+namespace {
 static constexpr const char* kNssConfOptionServerAddress = "server-address";
 static constexpr const char* kNssConfigOptionAdminTokenPath =
     "admin-token-path";
@@ -222,7 +221,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 
    if (error)
       return error;
-   
+
    NssConfig nssConfig;
    std::tie(nssConfig, error) = nssConfigResult;
 
