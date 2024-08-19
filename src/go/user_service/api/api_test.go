@@ -95,7 +95,7 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
       "type": "work"
   }]
 }`
-	req := httptest.NewRequest("POST", "http://localhost/scim/v2/Users",
+	req := httptest.NewRequest("POST", "http://localhost"+BaseUri+"/Users",
 		strings.NewReader(postBody))
 	res := httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
@@ -111,7 +111,7 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
 
 func (suite *ApiSuite) TearDownSuite(c *check.C) {
 	req := httptest.NewRequest("DELETE",
-		fmt.Sprintf("http://localhost/scim/v2/Users/%s", suite.SampleId), nil)
+		fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), nil)
 	res := httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Assert(res.Result().StatusCode, check.Equals, 204)
@@ -124,7 +124,7 @@ func (suite *ApiSuite) TestConfiguration(c *check.C) {
 	router, err := NewRouterWithConfig(db.Memory(), cfg)
 	c.Assert(err, check.IsNil)
 	req := httptest.NewRequest("GET",
-		"http://localhost/scim/v2/ServiceProviderConfig", nil)
+		"http://localhost"+BaseUri+"/ServiceProviderConfig", nil)
 	res := httptest.NewRecorder()
 	router.ServeHTTP(res, req)
 	json.NewDecoder(res.Result().Body).Decode(&out)
@@ -138,7 +138,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	var list service.QueryResponse
 	var e scimError
 	var rt spec.ResourceType
-	req := httptest.NewRequest("GET", "http://localhost/scim/v2/ResourceTypes", nil)
+	req := httptest.NewRequest("GET", "http://localhost"+BaseUri+"/ResourceTypes", nil)
 	res := httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -149,7 +149,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	c.Check(list.TotalResults, check.Equals, 1)
 	c.Check(list.Resources, check.HasLen, 1)
 	// Check we fail on non-existent resource types.
-	req.URL.Path = "/scim/v2/ResourceTypes/1"
+	req.URL.Path = "" + BaseUri + "/ResourceTypes/1"
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -159,7 +159,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	json.NewDecoder(res.Result().Body).Decode(&e)
 	c.Check(e.ScimType, check.Equals, spec.ErrNotFound.Type)
 	// Check we can retrieve the user resource type.
-	req.URL.Path = fmt.Sprintf("/scim/v2/ResourceTypes/%s",
+	req.URL.Path = fmt.Sprintf(""+BaseUri+"/ResourceTypes/%s",
 		store.UserResourceType().ID())
 	res = httptest.NewRecorder()
 
@@ -176,7 +176,7 @@ func (suite *ApiSuite) TestLookup(c *check.C) {
 	var req *http.Request
 	var e scimError
 	var list service.QueryResponse
-	req = httptest.NewRequest("GET", "http://localhost/scim/v2/Users/1000", nil)
+	req = httptest.NewRequest("GET", "http://localhost"+BaseUri+"/Users/1000", nil)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -186,7 +186,7 @@ func (suite *ApiSuite) TestLookup(c *check.C) {
 		spec.ApplicationScimJson)
 	c.Check(e.ScimType, check.Equals, spec.ErrNotFound.Type)
 	req = httptest.NewRequest("GET",
-		"http://localhost/scim/v2/Users?startIndex=1&count=100", nil)
+		"http://localhost"+BaseUri+"/Users?startIndex=1&count=100", nil)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -212,7 +212,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	// Okta will search for the user before creating it. Check that there is
 	// no existing user with a given username.
 	// https://developer.okta.com/docs/reference/scim/scim-20/#determine-if-the-user-already-exists
-	req = httptest.NewRequest("GET", "http://localhost/scim/v2/Users", nil)
+	req = httptest.NewRequest("GET", "http://localhost"+BaseUri+"/Users", nil)
 	req.URL.RawQuery = "filter=userName%20eq%20%22test.user%40okta.local%22&startIndex=1&count=100"
 	res = httptest.NewRecorder()
 
@@ -245,7 +245,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
     "password": "1mz050nq",
     "active": true
 }`
-	req = httptest.NewRequest("POST", "http://localhost/scim/v2/Users",
+	req = httptest.NewRequest("POST", "http://localhost"+BaseUri+"/Users",
 		strings.NewReader(postBody))
 	res = httptest.NewRecorder()
 
@@ -283,7 +283,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	c.Check(resourceValueAt(user, "id"), check.Equals, id)
 
 	// Check that we can search for the user now.
-	req.URL.Path = "/scim/v2/Users"
+	req.URL.Path = "" + BaseUri + "/Users"
 	req.URL.RawQuery = "filter=userName%20eq%20%22test.user%40okta.local%22&startIndex=1&count=100"
 	res = httptest.NewRecorder()
 
@@ -313,7 +313,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	c.Assert(err, check.IsNil)
 
 	req = httptest.NewRequest("PUT",
-		fmt.Sprintf("http://localhost/scim/v2/Users/%s", id), bytes.NewReader(putBody))
+		fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", id), bytes.NewReader(putBody))
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -344,7 +344,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
     }]
 }`
 	req = httptest.NewRequest("PATCH",
-		fmt.Sprintf("http://localhost/scim/v2/Users/%s", id),
+		fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", id),
 		strings.NewReader(patchBody))
 	res = httptest.NewRecorder()
 
@@ -364,7 +364,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 func (suite *ApiSuite) TestBadSearchQueries(c *check.C) {
 	var e scimError
 	req := httptest.NewRequest("GET",
-		"http://localhost/scim/v2/Users?startIndex=a&count=100", nil)
+		"http://localhost"+BaseUri+"/Users?startIndex=a&count=100", nil)
 	res := httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -385,7 +385,7 @@ func (suite *ApiSuite) TestReadFailures(c *check.C) {
 	var req *http.Request
 	var e scimError
 
-	req = httptest.NewRequest("POST", "http://localhost/scim/v2/Users", errReader{})
+	req = httptest.NewRequest("POST", "http://localhost"+BaseUri+"/Users", errReader{})
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -397,7 +397,7 @@ func (suite *ApiSuite) TestReadFailures(c *check.C) {
 	c.Check(e.Detail, check.Matches, ".+failed to read request body")
 
 	req.Method = "PUT"
-	req.URL.Path = fmt.Sprintf("/scim/v2/Users/%s", suite.SampleId)
+	req.URL.Path = fmt.Sprintf(""+BaseUri+"/Users/%s", suite.SampleId)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -435,7 +435,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
       "type": "work"
   }]
 }`
-	req = httptest.NewRequest("POST", "http://localhost/scim/v2/Users",
+	req = httptest.NewRequest("POST", "http://localhost"+BaseUri+"/Users",
 		strings.NewReader(postBody))
 	res.internal = httptest.NewRecorder()
 
@@ -457,7 +457,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
 	c.Assert(err, check.IsNil)
 
 	req = httptest.NewRequest("PUT",
-		fmt.Sprintf("http://localhost/scim/v2/Users/%s", suite.SampleId),
+		fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId),
 		bytes.NewReader(putBody))
 	res.internal = httptest.NewRecorder()
 
@@ -478,7 +478,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
     }]
 }`
 	req = httptest.NewRequest("PATCH",
-		fmt.Sprintf("http://localhost/scim/v2/Users/%s", suite.SampleId),
+		fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId),
 		strings.NewReader(patchBody))
 	res.internal = httptest.NewRecorder()
 
