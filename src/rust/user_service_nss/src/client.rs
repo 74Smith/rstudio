@@ -20,18 +20,16 @@ use hyper::body::Bytes;
 use hyper::Uri as HyperUri;
 use hyper_util::rt::TokioExecutor;
 use hyperlocal::Uri;
+use std::error::Error;
 use std::panic;
 use tokio::runtime;
 use tokio::time::timeout;
 
 pub type Params<'a> = Vec<(&'a str, &'a str)>;
 
-pub fn send_request<S: Into<String>>(
-    url: S,
-    path: S,
-    token: S,
-    params: &Params,
-) -> Result<Response<String>, String> {
+type Result = std::result::Result<Response<String>, Box<dyn Error>>;
+
+pub fn send_request<S: Into<String>>(url: S, path: S, token: S, params: &Params) -> Result {
     let url: String = url.into();
     let token: String = token.into();
     let params = url::form_urlencoded::Serializer::new(String::new())
@@ -50,7 +48,7 @@ pub fn send_request<S: Into<String>>(
     }
 }
 
-fn send_http_request(url: String, path: String, token: String) -> Result<Response<String>, String> {
+fn send_http_request(url: String, path: String, token: String) -> Result {
     let client = reqwest::blocking::ClientBuilder::new()
         .pool_max_idle_per_host(0)
         .build()
@@ -69,21 +67,21 @@ fn send_http_request(url: String, path: String, token: String) -> Result<Respons
                         *resp.headers_mut() = headers;
                         return Ok(resp);
                     } else {
-                        return Err("Failed to build response".to_string());
+                        return Err(Box::from("Failed to build response"));
                     }
                 }
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(Box::from(e)),
             }
         }
-        Err(e) => return Err(e.to_string()),
+        Err(e) => return Err(Box::from(e)),
     }
 }
 
-fn send_unix_request(url: String, path: String, token: String) -> Result<Response<String>, String> {
+fn send_unix_request(url: String, path: String, token: String) -> Result {
     // url needs to be split from unix:
     let url_parts = url.split("unix:").collect::<Vec<&str>>();
     if url_parts.len() != 2 {
-        return Err("Invalid unix socket url".to_string());
+        return Err(Box::from("Invalid unix socket url"));
     }
     let socket = url_parts[1];
 
@@ -93,7 +91,7 @@ fn send_unix_request(url: String, path: String, token: String) -> Result<Respons
     });
     let url = match url_result {
         Ok(url) => url,
-        Err(_) => return Err("Invalid unix socket url".to_string()),
+        Err(_) => return Err(Box::from("builder error")),
     };
     let connector = hyperlocal::UnixConnector;
     let client = hyper_util::client::legacy::Client::builder(TokioExecutor::new())
@@ -120,20 +118,20 @@ fn send_unix_request(url: String, path: String, token: String) -> Result<Respons
                                 match body.into() {
                                     Ok(body) => match String::from_utf8(body.to_bytes().to_vec()) {
                                         Ok(body) => Ok(Response::from_parts(parts, body)),
-                                        Err(e) => Err(e.to_string()),
+                                        Err(e) => Err(Box::from(e)),
                                     },
-                                    Err(e) => Err(e.to_string()),
+                                    Err(e) => Err(Box::from(e)),
                                 }
                             }
-                            Err(e) => Err(e.to_string()),
+                            Err(e) => Err(Box::from(e)),
                         },
-                        Err(_elapsed) => Err("Request timed out".to_string()),
+                        Err(_elapsed) => Err(Box::from("Request timed out")),
                     }
                 }
-                Err(e) => Err(e.to_string()),
+                Err(e) => Err(Box::from(e)),
             }
         }
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(Box::from(e)),
     }
 }
 
@@ -222,8 +220,7 @@ mod tests {
         let path = "/test";
 
         let response = send_request(url, path, test_token, &vec![]);
-
-        assert_eq!(response.err(), Some("builder error".to_string()));
+        assert_eq!(response.err().unwrap().to_string(), "builder error");
     }
 
     #[test]
@@ -301,6 +298,9 @@ mod tests {
 
         let response = send_request(url, path, test_token, &vec![]);
 
-        assert_eq!(response.err(), Some("Invalid unix socket url".to_string()));
+        assert_eq!(
+            response.err().unwrap().to_string(),
+            "Invalid unix socket url"
+        );
     }
 }
