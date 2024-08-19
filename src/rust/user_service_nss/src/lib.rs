@@ -17,6 +17,7 @@
 extern crate lazy_static;
 extern crate native_tls;
 
+mod client;
 mod config;
 mod nss;
 mod nss_handler;
