@@ -15,6 +15,8 @@
 
 #include "NssConfig.hpp"
 
+#include "UserServiceProcessOptions.hpp"
+
 #include <tuple>
 
 #include <boost/algorithm/string/trim.hpp>
@@ -25,6 +27,7 @@
 #include <shared_core/FilePath.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 
 using namespace rstudio::core;
 
@@ -239,18 +242,8 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 
 NssConfig defaultConfig()
 {
-   std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
-   const bool useSsl = getServerBoolOption(kSslEnabled);
-   const std::string scheme = useSsl ? "https://" : "http://";
-   if (addr.rfind("http", 0) != 0)
-   {
-      // Add a scheme prefix to bare hostnames and IP addresses.
-      addr = scheme + addr;
-   }
-   if (!getServerBoolOption(kLauncherSessionsEnabled) || addr.empty())
-   {
-      addr = scheme + "localhost:" + getServerStringOption("www-port");
-   }
+   const auto socketPath = serverTmpDir().completeChildPath(kUserServiceSocket);
+   const auto addr = "unix:" + socketPath.getAbsolutePath();
 
    NssConfig config;
    config.serverAddress = addr;
