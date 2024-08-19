@@ -17,6 +17,9 @@
 extern crate lazy_static;
 extern crate native_tls;
 
+#[cfg(test)]
+mod mock_unix_server;
+
 mod client;
 mod config;
 mod nss;
