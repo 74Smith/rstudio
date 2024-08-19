@@ -313,7 +313,7 @@ void expectedGetUserIdRequest(http::Request& expectedGetRequest)
 {
    expectedGetRequest.setMethod("GET");
    expectedGetRequest.setUri(
-       encodeFilter("/Users?filter=" + std::string(kUserExtSchema) +
+       encodeFilter("/scim/v2/Users?filter=" + std::string(kUserExtSchema) +
                     ":posixUserName eq \"testuser\""));
    expectedGetRequest.setHeader("Content-Type", "application/json");
    expectedGetRequest.setHeader("Accept", "application/json");
@@ -324,7 +324,7 @@ void expectedLockPatchRequest(http::Request& expectedPatchRequest,
                               const bool locked)
 {
    expectedPatchRequest.setMethod("PATCH");
-   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setUri("/scim/v2/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
    expectedPatchRequest.setHeader("Accept", "application/json");
    const std::string lockedString = locked ? "true" : "false";
@@ -345,7 +345,7 @@ void expectedAdminPatchRequest(http::Request& expectedPatchRequest,
                                const bool admin)
 {
    expectedPatchRequest.setMethod("PATCH");
-   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setUri("/scim/v2/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
    expectedPatchRequest.setHeader("Accept", "application/json");
    const std::string adminString = admin ? "true" : "false";
@@ -367,7 +367,7 @@ void expectedLastSignInRequest(http::Request& expectedPatchRequest,
                                const boost::posix_time::ptime& signInTime)
 {
    expectedPatchRequest.setMethod("PATCH");
-   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setUri("/scim/v2/Users/" + userId);
    expectedPatchRequest.setHeader("Content-Type", "application/json");
    expectedPatchRequest.setHeader("Accept", "application/json");
    std::string time = date_time::format(signInTime, date_time::kIso8601Format);
@@ -394,7 +394,7 @@ void expectedGetUserRequest(http::Request& expectedGetRequest,
 {
    expectedGetRequest.setMethod("GET");
    expectedGetRequest.setUri(
-       encodeFilter("/Users?filter=userName eq \"" + username + "\""));
+       encodeFilter("/scim/v2/Users?filter=userName eq \"" + username + "\""));
    expectedGetRequest.setHeader("Content-Type", "application/json");
    expectedGetRequest.setHeader("Accept", "application/json");
 }
@@ -403,7 +403,7 @@ void expectedPostUserRequest(http::Request& expectedPostRequest,
                              const std::string& username)
 {
    expectedPostRequest.setMethod("POST");
-   expectedPostRequest.setUri("/Users");
+   expectedPostRequest.setUri("/scim/v2/Users");
    expectedPostRequest.setHeader("Content-Type", "application/json");
    expectedPostRequest.setHeader("Accept", "application/json");
    expectedPostRequest.setBody(R"(
@@ -422,7 +422,7 @@ void expectedPostUserRequest(http::Request& expectedPostRequest,
 void expectedPatchUserRequest(http::Request& expectedPatchRequest)
 {
    expectedPatchRequest.setMethod("PATCH");
-   expectedPatchRequest.setUri("/Users/2");
+   expectedPatchRequest.setUri("/scim/v2/Users/2");
    expectedPatchRequest.setHeader("Content-Type", "application/json");
    expectedPatchRequest.setHeader("Accept", "application/json");
 }
