@@ -320,7 +320,7 @@ func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.
 			}
 			res.Header().Set("Content-Type", spec.ApplicationScimJson)
 			if location := scimRes.Resource.MetaLocationOrEmpty(); len(location) > 0 {
-				res.Header().Set("Location", location)
+				res.Header().Set("Location", "/scim/v2"+location)
 			}
 			if version := scimRes.Resource.MetaVersionOrEmpty(); len(version) > 0 {
 				res.Header().Set("ETag", version)
