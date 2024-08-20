@@ -159,7 +159,6 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    const auto requestKeyResult = userServiceRequestKey();
    if (requestKeyResult)
    {
-      LOG_DEBUG_MESSAGE("Using internal request key: " + requestKeyResult.value());
       userServiceRequest.replaceHeader("Authorization", "Bearer " + requestKeyResult.value());
    }
    else

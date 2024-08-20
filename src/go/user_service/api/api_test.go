@@ -569,7 +569,6 @@ func (suite *ApiSuite) TestAuth(c *check.C) {
 
 	suite.Router.ServeHTTP(res, req)
 	c.Check(res.Result().StatusCode, check.Equals, 200)
-
 }
 
 func newRequestWithAuth(method string, url string, body io.Reader, token string) *http.Request {

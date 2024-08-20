@@ -32,7 +32,7 @@ static constexpr const char* kUserServiceDbUriEnvVar =
 static constexpr const char* kUserServiceHomeDirRootEnvVar =
     "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
-static  constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
+static constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
 static constexpr const char* kUserServiceRequestKeyEnvVar =
