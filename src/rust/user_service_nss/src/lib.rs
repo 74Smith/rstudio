@@ -274,7 +274,15 @@ mod tests {
     #[test]
     fn test_multi_threaded_nss_handler_dynamic_config() {
         // Test that the NSS handler can handle dynamically loading the configuration file
-        // in a multi-threaded environment
+        // in a multi-threaded environment. This tests a different code path than
+        // test_multi_threaded_nss_handler, since the configuration file won't be read until
+        // `handler.handle_request` is called. Thus this test  ensures that the handler's read/write 
+        // mutexes are working correctly, since all 10 threads in the test will be racing to get the write 
+        // lock to update the config, while also acquiring read locks to actually make the request.
+        //
+        // The real-world scenario this test mimics is user provisioning being turned on 
+        // and the NSS module already loaded by a long-running process (like rserver-launcher) 
+        // loads the newly created config file without restarting the process.
 
         let mock_server = MockServer::start();
         let token = "test-token";
