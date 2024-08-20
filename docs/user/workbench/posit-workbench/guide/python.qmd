@@ -121,7 +121,7 @@ If you have a question about a particular Python code issue, we’d recommend st
 You may also want to check out the following resources:
 
  - The [Posit Community](https://forum.posit.co/) is our discussion board for our community and covers topics ranging across multiple programming languages and workflows. 
- - [Stack Overflow](https://stackoverflow.com/) is an important resource for seeking answers to questions about Python - in particular, we’d recommend making sure your question is tagged as “python”.
+ - [Stack Overflow](https://stackoverflow.com/) is an important resource for seeking answers to questions about Python - in particular, we’d recommend making sure your question is tagged as "python".
 
 ### News and information
 
