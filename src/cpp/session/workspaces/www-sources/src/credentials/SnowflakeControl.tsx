@@ -6,13 +6,12 @@ import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
-import { isAuthenticated } from './Credential';
-import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import './SnowflakeControl.css';
 import logoUrl from '../images/snowflake_logo.svg';
 import { OAuthControl } from './OAuthControl';
+import { ProviderSection } from './ProviderSection';
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake
@@ -32,59 +31,27 @@ export function SnowflakeControl({
   );
   const [ roleSelectValue, setRoleSelectValue ] = useState(snowflake.activeCredential ?? (snowflake.getDefaultCredential() || ''));
 
-  const [ pending, setPending ] = useState(snowflake.pending(roleSelectValue));
   const [ error, setError ] = useState('');
-
-  const authenticated = useMemo(() => {
-    const role = roles.find(role => role.uid === roleSelectValue);
-    return isAuthenticated(role);
-  }, [ roles, roleSelectValue ]);
 
   const isCurrentRoleDefault = useMemo(() => {
     const role = roles.find(role => role.uid === roleSelectValue);
     return role?.name === '';
   }, [ roles, roleSelectValue ]);
 
-  const signInDisabled = useMemo(() => {
-    return !(roleSelectValue && !pending && !authenticated);
-  }, [ roleSelectValue, pending, authenticated ]);
-
-  const signInText = useMemo(() => {
-    if (authenticated) {
-      return 'Sign Out';
-    } else if (error) {
-      return 'Retry';
-    } else if (pending) {
-      return 'Signing In...';
-    } else {
-      return 'Sign In';
-    }
-  }, [ authenticated, error, pending ]);
 
   const options = useMemo(() => {
     return getAccountOptions(roles);
   }, [ roles ]);
 
   useEffect(() => {
-    const onSignInEvent = () => {
-      setPending(snowflake.pending(roleSelectValue));
-    };
-
     const onSetActive = (id?: string) => {
       setRoleSelectValue(id || '');
-      setPending(snowflake.pending(id));
     };
 
-    setPending(snowflake.pending(roleSelectValue));
-
     snowflake.on('set-active-credential', onSetActive);
-    snowflake.on('start-sign-in', onSignInEvent);
-    snowflake.on('end-sign-in', onSignInEvent);
 
     return () => {
       snowflake.off('set-active-credential', onSetActive);
-      snowflake.off('start-sign-in', onSignInEvent);
-      snowflake.off('end-sign-in', onSignInEvent);
     };
   }, [ snowflake, roleSelectValue ]);
 
@@ -110,24 +77,6 @@ export function SnowflakeControl({
     setError('');
     const id = evt.currentTarget.value;
     snowflake.setActiveCredential(id);
-  };
-
-  const onSignIn = () => {
-    if (pending || !roleSelectValue) { return; }
-
-    if (authenticated) {
-      snowflake.signOut(roleSelectValue);
-      return;
-    }
-
-    setError('');
-    setPending(true);
-    snowflake.signIn(roleSelectValue);
-  };
-
-  const onCancel = () => {
-    setError('');
-    snowflake.cancelSignIn(roleSelectValue);
   };
 
   const onRefreshRoles = () => {
@@ -163,43 +112,45 @@ export function SnowflakeControl({
 
   return ( 
     <Show when={ roles.length }>
-      <div 
-        className={ `resource-limit credential-control ${!options.length ? 'disabled': ''}` } 
+      <ProviderSection
+        title="Snowflake"
+        logo={ <SnowflakeLogo/> }
         id="rstudio_group_snowflake_account"
-        { ...!options.length && { inert: 'true' } }
-      >
-        <div className="provider-title">
-          <SnowflakeLogo/>
-          <div className="title-text">
-            Snowflake Accounts
-          </div>
-        </div>
-        <div className="snowflake-accounts">
-          { options.map(account => 
-            <SnowflakeAccountControl
-              key={ account.id } 
-              title={ account.display_name || prettifyName(account.id) }
-              snowflake={ snowflake }
-              roles={ account.roles }
+        disabled={ !options.length }
+        error={ error }
+        actions={
+          <Show when={ snowflake.refreshAllowed }>
+            <button 
+              className='detail-reveal-button'
+              onClick={ onRefreshRoles }
+              title="Refresh roles"
             >
-              <SnowflakeAddRole
-                accountId={ account.id }
-                snowflake={ snowflake }
-                onRoleAdded={ role => {
-                  setError('');
-                  snowflake.setActiveCredential(role.uid);
-                } }
-                onCanceled={ () => { 
-                  setError('');
-                } }
-              />
-            </SnowflakeAccountControl>
-          ) }
-        </div>
-        <Show when={ error }>
-          <Errors error={ error }/>
-        </Show>
-      </div>
+              <i className="bi bi-arrow-clockwise"/>
+            </button>
+          </Show>
+        }
+      >
+        { options.map(account => 
+          <SnowflakeAccountControl
+            key={ account.id } 
+            title={ account.display_name || prettifyName(account.id) }
+            snowflake={ snowflake }
+            roles={ account.roles }
+          >
+            <SnowflakeAddRole
+              accountId={ account.id }
+              snowflake={ snowflake }
+              onRoleAdded={ role => {
+                setError('');
+                snowflake.setActiveCredential(role.uid);
+              } }
+              onCanceled={ () => { 
+                setError('');
+              } }
+            />
+          </SnowflakeAccountControl>
+        ) }
+      </ProviderSection>
     </Show>
   );
 }

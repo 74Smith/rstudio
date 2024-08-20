@@ -5,8 +5,8 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
-import { Errors } from '../comps/Errors';
 import { OAuthControl } from './OAuthControl';
+import { ProviderSection } from './ProviderSection';
 
 import './Credentials.css';
 import logoUrl from '../images/databricks_logo.svg';
@@ -43,12 +43,18 @@ export function DatabricksControl({
       setInstanceUrl(url => url ?? (databricks.getDefaultCredential() || ''));
     };
 
+    const onSetActive = (id?: string) => {
+      setInstanceUrl(id || '');
+    };
+
     databricks.on('credentials', onCredentials);
     databricks.on('error', onError);
+    databricks.on('set-active-credential', onSetActive);
 
     return () => {
       databricks.off('credentials', onCredentials);
       databricks.off('error', onError);
+      databricks.off('set-active-credential', onSetActive);
     };
   }, [ databricks, props.canUse ]);
 
@@ -77,17 +83,13 @@ export function DatabricksControl({
 
   return (
     <Show when={ instances.length }>
-      <div
-        className={ `resource-limit credential-control ${!instances.length ? 'disabled' : ''}` }
+      <ProviderSection
+        title="Databricks"
+        logo={ <DatabricksLogo/> }
         id="rstudio_group_databricks_workspace"
-        { ...!instances.length && { inert: 'true' } }
+        disabled={ !instances.length }
+        error={ error }
       >
-        <div className="provider-title">
-          <DatabricksLogo/>
-          <div className="title-text">
-            Databricks Workspaces
-          </div>
-        </div>
         <div className="oauth-controls">
           { instances.map(instance => 
             <OAuthControl 
@@ -98,10 +100,7 @@ export function DatabricksControl({
             />
           ) }
         </div>
-        <Show when={ error }>
-          <Errors error={ error }/>
-        </Show>
-      </div>
+      </ProviderSection>
     </Show>
   );
 }

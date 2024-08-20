@@ -94,10 +94,11 @@ export function SnowflakeAddRole({
         value={ role }
         onInput={ onAddRoleNameInput }
         disabled={ pending }
+        style={ { flex: '1' } }
       />
       <button
         data-action="submit-add-role"
-        className={ `btn ${pending ? 'btn-secondary' : 'btn-primary'}` }
+        className="btn btn-secondary"
         onClick={ onAddRole }
         disabled={ pending }
       >

@@ -107,7 +107,6 @@
 
 .launcher-ui button:is(.btn-secondary, .btn-primary) {
   border: 1px solid transparent;
-  border-radius: 5px;
   padding: 5px 10px;
   transition: all 150ms var(--ease-out);
 }

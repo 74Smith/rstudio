@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Credential, canAuthenticate } from './Credential';
 import { Show } from '../comps/Show';
 
@@ -18,37 +18,34 @@ export function OAuthControl<T>({
 
   const [ pending, setPending ] = useState(credential.pending(credentialId));
   const [ error, setError ] = useState('');
-
-  const canAuth = useMemo(() => {
-    return credential.canAuthenticate(credentialId);
-  }, [ credential, credentialId ]);
-
-  const authenticated = useMemo(() => {
-    const [ , cred ] = credential.getCredential(credentialId);
-    if (!cred) { return false; }
-    if (!canAuthenticate(cred)) { return false; }
-    return cred.authenticated;
-  }, [ credential, credentialId ]);
+  const [ canAuth, setCanAuth ] = useState(credential.canAuthenticate(credentialId));
+  const [ authenticated, setAuthenticated ] = useState(false);
 
   useEffect(() => {
-    const onSignInEvent = () => {
-      setPending(credential.pending(credentialId));
+    const updateAuthenticated = () => {
+      const [ , cred ] = credential.getCredential(credentialId);
+      if (!cred || !canAuthenticate(cred)) { 
+        setAuthenticated(false);
+        return; 
+      }
+      setAuthenticated(cred.authenticated);
     };
 
-    const onSetActive = (id?: string) => {
-      setPending(credential.pending(id));
+    const onSignInEvent = () => {
+      setPending(credential.pending(credentialId));
+      setCanAuth(credential.canAuthenticate(credentialId));
+      updateAuthenticated();
     };
 
     setPending(credential.pending(credentialId));
+    updateAuthenticated();
 
     credential.on('start-sign-in', onSignInEvent);
-    credential.on('end-sign-in', onSignInEvent);
-    credential.on('set-active-credential', onSetActive);
+    credential.on('credentials', onSignInEvent);
 
     return () => {
       credential.off('start-sign-in', onSignInEvent);
-      credential.off('end-sign-in', onSignInEvent);
-      credential.off('set-active-credential', onSetActive);
+      credential.off('credentials', onSignInEvent);
     };
   }, [ credential, credentialId ]);
 
@@ -79,7 +76,7 @@ export function OAuthControl<T>({
       <Show when={ canAuth || authenticated }>
         <button 
           data-action="sign-in"
-          className={ `btn ${(credentialId && !pending && !authenticated) ? 'btn-primary' : 'btn-secondary'}` }
+          className={ `btn ${(credentialId && !pending && !authenticated) ? 'btn-secondary' : 'btn-primary'}` }
           disabled={ pending }
           style={ { pointerEvents: undefined } }
           onClick={ onClick }
