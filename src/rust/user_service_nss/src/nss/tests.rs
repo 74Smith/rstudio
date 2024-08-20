@@ -19,14 +19,6 @@ extern crate serial_test;
 use httpmock::prelude::*;
 use libnss::interop::NssStatus;
 use serde_json::json;
-
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-/*
-Using the parking_lot crate here because we need a mutex that
-doesn't poison when a thread panics, since we might expect unit
-tests to panic on failure and we don't want other tests to fail
-*/
 use serial_test::serial;
 
 lazy_static! {
@@ -296,67 +288,6 @@ lazy_static! {
     );
 }
 
-pub struct MemoryTokenReader {
-    tokens: Vec<Option<String>>,
-    num_calls: AtomicUsize,
-}
-impl MemoryTokenReader {
-    pub fn new(tokens: Vec<Option<String>>) -> MemoryTokenReader {
-        MemoryTokenReader {
-            tokens,
-            num_calls: AtomicUsize::new(0),
-        }
-    }
-    pub fn new_with_token(token: Option<String>) -> MemoryTokenReader {
-        MemoryTokenReader {
-            tokens: vec![token],
-            num_calls: AtomicUsize::new(0),
-        }
-    }
-}
-impl TokenReader for MemoryTokenReader {
-    fn get_token(&self, _: &Option<Config>) -> Option<String> {
-        let num = self.num_calls.fetch_add(1, Ordering::SeqCst);
-        if self.tokens.len() > num {
-            let token = self.tokens[num].clone();
-            token
-        } else {
-            None
-        }
-    }
-}
-
-pub struct MemoryConfigReader {
-    configs: Vec<Option<Config>>,
-    num_calls: AtomicUsize,
-}
-
-impl MemoryConfigReader {
-    pub fn new(config: Option<Config>) -> MemoryConfigReader {
-        MemoryConfigReader {
-            configs: vec![config],
-            num_calls: AtomicUsize::new(0),
-        }
-    }
-    pub fn new_with_configs(configs: Vec<Option<Config>>) -> MemoryConfigReader {
-        MemoryConfigReader {
-            configs,
-            num_calls: AtomicUsize::new(0),
-        }
-    }
-}
-
-impl ConfigReader for MemoryConfigReader {
-    fn read_config(&mut self) -> Option<Config> {
-        let num = self.num_calls.fetch_add(1, Ordering::SeqCst);
-        if self.configs.len() > num {
-            self.configs[num].clone()
-        } else {
-            None
-        }
-    }
-}
-
 #[test]
 #[serial]
 fn test_passwd_get_all_entries_valid_data() {
@@ -374,9 +305,7 @@ fn test_passwd_get_all_entries_valid_data() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(test_token));
 
     let response = match pwb_nss.get_all_passwd_entries() {
         Response::Success(entries) => {
@@ -424,9 +353,7 @@ fn test_passwd_get_all_entries_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(test_token));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -451,9 +378,7 @@ fn test_passwd_get_all_entries_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(test_token));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -466,9 +391,8 @@ fn test_passwd_get_all_entries_404_not_found() {
 #[serial]
 fn test_passwd_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -478,84 +402,41 @@ fn test_passwd_get_all_entries_invalid_url() {
 #[test]
 #[serial]
 fn test_passwd_get_all_entries_reload_config() {
-    // tests that an empty config returns Unavail, and subsequent calls attempt to reload the config
+    // tests that an empty config returns Unavail
     let test_token = "test_token".to_string();
-    let mock_server = MockServer::start();
-    let mock_request = mock_server.mock(|when, then| {
-        when.method(GET)
-            .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
-            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
-        then.status(200)
-            .header("content-type", "application/json")
-            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
-    });
-
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config =
-        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let config_reader = MemoryConfigReader::new_with_configs(vec![None, None, Some(config)]);
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(None, Some(test_token));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
     assert_eq!(response, NssStatus::Unavail);
-
-    let response = match pwb_nss.get_all_passwd_entries() {
-        response => response.to_status(),
-    };
-    assert_eq!(response, NssStatus::Success);
-    mock_request.assert_hits(1);
 }
 
 #[test]
 #[serial]
-fn test_password_get_all_entries_invalid_token_retry_success() {
-    let tokens = vec![
-        Some("invalid_token".to_string()),
-        Some("valid_token".to_string()),
-    ];
+fn test_password_get_all_entries_invalid_token_try_again() {
+    let invalid_token = String::from("invalid_token");
     let mock_server = MockServer::start();
     let mock_request_unauthorized = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
             .header(
                 "Authorization",
-                format!("Bearer {}", tokens[0].clone().unwrap()),
+                format!("Bearer {}", invalid_token),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(401);
     });
-    let mock_request_valid = mock_server.mock(|when, then| {
-        when.method(GET)
-            .path("/scim/v2/Users")
-            .header(
-                "Authorization",
-                format!("Bearer {}", tokens[1].clone().unwrap()),
-            )
-            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
-        then.status(200)
-            .header("content-type", "application/json")
-            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
-    });
 
-    let token_reader = Box::new(MemoryTokenReader::new(tokens));
-    let token_reader_raw: *const MemoryTokenReader = (&*token_reader) as *const _;
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), token_reader);
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(invalid_token));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
 
-    assert_eq!(response, NssStatus::Success);
+    assert_eq!(response, NssStatus::TryAgain);
     mock_request_unauthorized.assert();
-    mock_request_valid.assert();
-    // once for the initial call, once for the retry
-    unsafe {
-        assert_eq!((*token_reader_raw).num_calls.load(Ordering::SeqCst), 2);
-    }
 }
 
 #[test]
@@ -573,113 +454,14 @@ fn test_password_get_all_entries_none_token() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
 
     assert_eq!(response, NssStatus::Unavail);
     mock_request.assert_hits(0);
-}
-
-#[test]
-#[serial]
-fn test_password_get_all_entries_none_token_reload() {
-    let tokens = vec![None, None, Some("test_token".to_string())];
-    let mock_server = MockServer::start();
-    let mock_request = mock_server.mock(|when, then| {
-        when.method(GET)
-            .path("/scim/v2/Users")
-            .header(
-                "Authorization",
-                format!("Bearer {}", tokens[2].clone().unwrap()),
-            )
-            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
-        then.status(200)
-            .header("content-type", "application/json")
-            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
-    });
-
-    let token_reader = MemoryTokenReader::new(tokens);
-    let config =
-        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
-    let response = match pwb_nss.get_all_passwd_entries() {
-        response => response.to_status(),
-    };
-    assert_eq!(response, NssStatus::Unavail);
-    // Without a token, the request should not be made
-    mock_request.assert_hits(0);
-
-    // The second request should succeed when make_req reloads the token
-    let response = match pwb_nss.get_all_passwd_entries() {
-        response => response.to_status(),
-    };
-    assert_eq!(response, NssStatus::Success);
-    mock_request.assert_hits(1);
-}
-
-#[test]
-#[serial]
-fn test_password_get_all_entries_invalid_token_retry_fail() {
-    // should give up after 1 retry
-    let tokens = vec![
-        Some("invalid_token".to_string()),
-        Some("invalid_token".to_string()),
-    ];
-    let mock_server = MockServer::start();
-    let mock_request_unauthorized = mock_server.mock(|when, then| {
-        when.method(GET)
-            .path("/scim/v2/Users")
-            .header(
-                "Authorization",
-                format!("Bearer {}", tokens[0].clone().unwrap()),
-            )
-            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
-        then.status(401);
-    });
-    let token_reader = MemoryTokenReader::new(tokens);
-    let config =
-        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
-    let response = match pwb_nss.get_all_passwd_entries() {
-        response => response.to_status(),
-    };
-
-    assert_eq!(response, NssStatus::Unavail);
-    mock_request_unauthorized.assert_hits(2);
-}
-
-#[test]
-#[serial]
-fn test_password_get_all_entries_invalid_token_then_none() {
-    let tokens = vec![Some("invalid_token".to_string()), None];
-    let mock_server = MockServer::start();
-    let mock_request_unauthorized = mock_server.mock(|when, then| {
-        when.method(GET)
-            .path("/scim/v2/Users")
-            .header(
-                "Authorization",
-                format!("Bearer {}", tokens[0].clone().unwrap()),
-            )
-            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
-        then.status(401);
-    });
-    let token_reader = MemoryTokenReader::new(tokens);
-    let config =
-        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
-    let response = match pwb_nss.get_all_passwd_entries() {
-        response => response.to_status(),
-    };
-
-    assert_eq!(response, NssStatus::Unavail);
-    mock_request_unauthorized.assert_hits(1);
 }
 
 #[test]
@@ -698,9 +480,8 @@ fn test_passwd_get_entry_by_uid_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -734,9 +515,8 @@ fn test_passwd_get_entry_by_uid_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1002) {
         response => response.to_status(),
     };
@@ -760,9 +540,8 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
     };
@@ -775,9 +554,8 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 #[serial]
 fn test_passwd_get_entry_by_uid_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
     };
@@ -800,9 +578,8 @@ fn test_passwd_get_entry_by_user_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -836,9 +613,8 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -862,9 +638,8 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -877,9 +652,8 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 #[serial]
 fn test_passwd_get_entry_by_user_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -905,9 +679,8 @@ fn test_passwd_get_entry_by_posix_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -944,9 +717,8 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
@@ -973,9 +745,8 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
@@ -987,12 +758,12 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 #[test]
 #[serial]
 fn test_group_get_all_entries_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -1005,9 +776,7 @@ fn test_group_get_all_entries_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
 
     let response = match pwb_nss.get_all_group_entries() {
         Response::Success(entries) => {
@@ -1036,12 +805,12 @@ fn test_group_get_all_entries_found() {
 #[test]
 #[serial]
 fn test_group_get_all_entries_empty_response() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -1054,9 +823,7 @@ fn test_group_get_all_entries_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -1069,12 +836,12 @@ fn test_group_get_all_entries_empty_response() {
 #[test]
 #[serial]
 fn test_group_get_all_entries_404_not_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -1085,9 +852,7 @@ fn test_group_get_all_entries_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -1100,9 +865,7 @@ fn test_group_get_all_entries_404_not_found() {
 #[serial]
 fn test_group_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -1112,12 +875,12 @@ fn test_group_get_all_entries_invalid_url() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_gid_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -1129,9 +892,7 @@ fn test_group_get_entry_by_gid_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
 
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         Response::Success(entry) => {
@@ -1151,12 +912,12 @@ fn test_group_get_entry_by_gid_found() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_gid_empty_response() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -1168,9 +929,7 @@ fn test_group_get_entry_by_gid_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1182,12 +941,12 @@ fn test_group_get_entry_by_gid_empty_response() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_gid_404_not_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -1198,9 +957,7 @@ fn test_group_get_entry_by_gid_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1213,9 +970,7 @@ fn test_group_get_entry_by_gid_404_not_found() {
 #[serial]
 fn test_group_get_entry_by_gid_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1225,12 +980,12 @@ fn test_group_get_entry_by_gid_invalid_url() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_name_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1245,9 +1000,7 @@ fn test_group_get_entry_by_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
 
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
@@ -1267,12 +1020,12 @@ fn test_group_get_entry_by_name_found() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_name_empty_response() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1287,9 +1040,7 @@ fn test_group_get_entry_by_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1301,12 +1052,12 @@ fn test_group_get_entry_by_name_empty_response() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_name_404_not_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1320,9 +1071,7 @@ fn test_group_get_entry_by_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1335,9 +1084,7 @@ fn test_group_get_entry_by_name_404_not_found() {
 #[serial]
 fn test_group_get_entry_by_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1347,12 +1094,12 @@ fn test_group_get_entry_by_name_invalid_url() {
 #[test]
 #[serial]
 fn test_shadow_get_all_entries_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -1365,9 +1112,7 @@ fn test_shadow_get_all_entries_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_all_shadow_entries() {
         Response::Success(entries) => {
             assert_eq!(entries.len(), 2);
@@ -1403,12 +1148,12 @@ fn test_shadow_get_all_entries_found() {
 #[test]
 #[serial]
 fn test_shadow_get_all_entries_empty_response() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -1421,9 +1166,7 @@ fn test_shadow_get_all_entries_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1435,12 +1178,12 @@ fn test_shadow_get_all_entries_empty_response() {
 #[test]
 #[serial]
 fn test_shadow_get_all_entries_404_not_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -1451,9 +1194,7 @@ fn test_shadow_get_all_entries_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1466,9 +1207,7 @@ fn test_shadow_get_all_entries_404_not_found() {
 #[serial]
 fn test_shadow_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1478,12 +1217,12 @@ fn test_shadow_get_all_entries_invalid_url() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1498,9 +1237,7 @@ fn test_shadow_get_entry_by_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -1524,12 +1261,12 @@ fn test_shadow_get_entry_by_name_found() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_empty_response() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1544,9 +1281,7 @@ fn test_shadow_get_entry_by_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1558,12 +1293,12 @@ fn test_shadow_get_entry_by_name_empty_response() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_404_not_found() {
-    let test_token = "test_token".to_string();
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", test_token))
+            .header("Authorization", format!("Bearer {}", token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1577,9 +1312,7 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1591,10 +1324,8 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_invalid_url() {
-    let config = Config::new("server-address=invalid_url").unwrap();
-    let token_reader = MemoryTokenReader::new_with_token(None);
-    let config_reader = MemoryConfigReader::new(Some(config));
-    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let config = Config::new("server-address=invalid_url").unwrap();    
+    let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
