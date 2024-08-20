@@ -55,7 +55,11 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 			if err != nil {
 				return err
 			}
-
+			// Make sure other processes can access the socket
+			if err := os.Chmod(socketPath, 0666); err != nil {
+				return err
+			}
+			defer os.Remove(socketPath)
 			defer l.Close()
 			return http.Serve(l, router)
 		} else {

@@ -249,16 +249,14 @@ mod tests {
     fn test_config_reader_valid_file() {
         let mut file = NamedTempFile::new().unwrap();
         file.write(b"server-address=http://localhost").unwrap();
-        let reader =
-            FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_some());
     }
 
     #[test]
     fn test_config_reader_no_file() {
-        let reader =
-            FileConfigReader::new("/path/to/nonexistent/config", Duration::from_secs(1));
+        let reader = FileConfigReader::new("/path/to/nonexistent/config", Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
     }
@@ -266,8 +264,7 @@ mod tests {
     #[test]
     fn test_config_reader_empty_file() {
         let file = NamedTempFile::new().unwrap();
-        let reader =
-            FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
     }
@@ -275,8 +272,7 @@ mod tests {
     #[test]
     fn test_config_reader_timeout_not_elapsed() {
         let mut file = NamedTempFile::new().unwrap();
-        let reader =
-            FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(10));
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(10));
         let config = reader.read_config();
         assert!(config.is_none());
         file.write(b"server-address=http://localhost").unwrap();

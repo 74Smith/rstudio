@@ -67,7 +67,6 @@ static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
-static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
@@ -135,8 +134,6 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
    http::Request userServiceRequest;
    userServiceRequest.assign(ptrConnection->request());
-   userServiceRequest.setUri(
-       ptrConnection->request().uri().substr(kUserServiceUriLength));
 
    pClient->request().assign(userServiceRequest);
    const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);

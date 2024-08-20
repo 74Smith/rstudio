@@ -43,6 +43,7 @@ const (
 	OAuthBearerAuthScheme AuthScheme = iota
 	HTTPBasicAuthScheme
 	MaxCreateRetries = 10
+	BaseUri          = "/scim/v2"
 )
 
 type Config struct {
@@ -69,22 +70,22 @@ func NewRouter(userDB db.DB) (*httprouter.Router, error) {
 func NewRouterWithConfig(userDB db.DB, cfg *Config) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
-	router.GET("/ServiceProviderConfig", spConfigHandler(cfg.spec))
-	router.GET("/Schemas", schemasHandler())
-	router.GET("/Schemas/:id", schemaByIdHandler())
-	router.GET("/ResourceTypes", resourceTypesHandler())
-	router.GET("/ResourceTypes/:id", resourceTypeByIdHandler())
-	router.GET("/Users/:id", getHandler(userDB))
-	router.GET("/Users", queryHandler(cfg.spec, userDB))
-	router.DELETE("/Users/:id", deleteHandler(cfg.spec, userDB))
+	router.GET(BaseUri+"/ServiceProviderConfig", spConfigHandler(cfg.spec))
+	router.GET(BaseUri+"/Schemas", schemasHandler())
+	router.GET(BaseUri+"/Schemas/:id", schemaByIdHandler())
+	router.GET(BaseUri+"/ResourceTypes", resourceTypesHandler())
+	router.GET(BaseUri+"/ResourceTypes/:id", resourceTypeByIdHandler())
+	router.GET(BaseUri+"/Users/:id", getHandler(userDB))
+	router.GET(BaseUri+"/Users", queryHandler(cfg.spec, userDB))
+	router.DELETE(BaseUri+"/Users/:id", deleteHandler(cfg.spec, userDB))
 	// TODO: These filters seem to be what go-scim uses in its reference
 	// implementation, but I'm not sure they express what is required or
 	// possible in SCIM. Note also that the filters are order-dependent.
-	router.POST("/Users", createHandler(store.UserResourceType(), userDB,
+	router.POST(BaseUri+"/Users", createHandler(store.UserResourceType(), userDB,
 		filter.ReadOnlyFilter(), filter.UUIDFilter()))
-	router.PUT("/Users/:id", replaceHandler(cfg.spec, store.UserResourceType(),
+	router.PUT(BaseUri+"/Users/:id", replaceHandler(cfg.spec, store.UserResourceType(),
 		userDB, filter.ReadOnlyFilter()))
-	router.PATCH("/Users/:id", patchHandler(cfg.spec, userDB,
+	router.PATCH(BaseUri+"/Users/:id", patchHandler(cfg.spec, userDB,
 		filter.ReadOnlyFilter()))
 	return router, nil
 }
@@ -319,7 +320,7 @@ func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.
 			}
 			res.Header().Set("Content-Type", spec.ApplicationScimJson)
 			if location := scimRes.Resource.MetaLocationOrEmpty(); len(location) > 0 {
-				res.Header().Set("Location", location)
+				res.Header().Set("Location", BaseUri+location)
 			}
 			if version := scimRes.Resource.MetaVersionOrEmpty(); len(version) > 0 {
 				res.Header().Set("ETag", version)

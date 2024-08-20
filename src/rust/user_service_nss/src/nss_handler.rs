@@ -38,68 +38,65 @@ pub enum NssResponse {
     Retry,
 }
 
-fn map_request(
-  request: &NssRequest,
-  pwb_nss_reader: Option<&Box<dyn Nss>>,
-) -> NssResponse {
-  match request {
-      NssRequest::PasswdGetAll => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_all_passwd_entries() {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::Passwd(response),
-          },
-          None => NssResponse::Passwd(Response::Unavail),
-      },
-      NssRequest::PasswdGetByUid(uid) => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_passwd_entry_by_uid(*uid) {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::PasswdEntry(response),
-          },
-          None => NssResponse::PasswdEntry(Response::Unavail),
-      },
-      NssRequest::PasswdGetByName(name) => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_passwd_entry_by_name(name.clone()) {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::PasswdEntry(response),
-          },
-          None => NssResponse::PasswdEntry(Response::Unavail),
-      },
-      NssRequest::GroupGetAll => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_all_group_entries() {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::Group(response),
-          },
-          None => NssResponse::Group(Response::Unavail),
-      },
-      NssRequest::GroupGetByGid(gid) => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_group_entry_by_gid(*gid) {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::GroupEntry(response),
-          },
-          None => NssResponse::GroupEntry(Response::Unavail),
-      },
-      NssRequest::GroupGetByName(name) => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_group_entry_by_name(name.clone()) {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::GroupEntry(response),
-          },
-          None => NssResponse::GroupEntry(Response::Unavail),
-      },
-      NssRequest::ShadowGetAll => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_all_shadow_entries() {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::Shadow(response),
-          },
-          None => NssResponse::Shadow(Response::Unavail),
-      },
-      NssRequest::ShadowGetByName(name) => match pwb_nss_reader {
-          Some(pwb_nss) => match pwb_nss.get_shadow_entry_by_name(name.clone()) {
-              Response::TryAgain => NssResponse::Retry,
-              response => NssResponse::ShadowEntry(response),
-          },
-          None => NssResponse::ShadowEntry(Response::Unavail),
-      },
-  }
+fn map_request(request: &NssRequest, pwb_nss_reader: Option<&Box<dyn Nss>>) -> NssResponse {
+    match request {
+        NssRequest::PasswdGetAll => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_all_passwd_entries() {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::Passwd(response),
+            },
+            None => NssResponse::Passwd(Response::Unavail),
+        },
+        NssRequest::PasswdGetByUid(uid) => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_passwd_entry_by_uid(*uid) {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::PasswdEntry(response),
+            },
+            None => NssResponse::PasswdEntry(Response::Unavail),
+        },
+        NssRequest::PasswdGetByName(name) => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_passwd_entry_by_name(name.clone()) {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::PasswdEntry(response),
+            },
+            None => NssResponse::PasswdEntry(Response::Unavail),
+        },
+        NssRequest::GroupGetAll => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_all_group_entries() {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::Group(response),
+            },
+            None => NssResponse::Group(Response::Unavail),
+        },
+        NssRequest::GroupGetByGid(gid) => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_group_entry_by_gid(*gid) {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::GroupEntry(response),
+            },
+            None => NssResponse::GroupEntry(Response::Unavail),
+        },
+        NssRequest::GroupGetByName(name) => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_group_entry_by_name(name.clone()) {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::GroupEntry(response),
+            },
+            None => NssResponse::GroupEntry(Response::Unavail),
+        },
+        NssRequest::ShadowGetAll => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_all_shadow_entries() {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::Shadow(response),
+            },
+            None => NssResponse::Shadow(Response::Unavail),
+        },
+        NssRequest::ShadowGetByName(name) => match pwb_nss_reader {
+            Some(pwb_nss) => match pwb_nss.get_shadow_entry_by_name(name.clone()) {
+                Response::TryAgain => NssResponse::Retry,
+                response => NssResponse::ShadowEntry(response),
+            },
+            None => NssResponse::ShadowEntry(Response::Unavail),
+        },
+    }
 }
 
 pub struct PwbNssHandler {
@@ -494,11 +491,11 @@ mod tests {
             .times(1)
             .in_sequence(&mut tok_seq)
             .withf(|token: &Option<String>| {
-              if let Some(token) = token {
-                token == "invalid-token"
-              } else {
-                false
-              }
+                if let Some(token) = token {
+                    token == "invalid-token"
+                } else {
+                    false
+                }
             })
             .returning(|_| {});
         mock_pwb_nss

@@ -51,7 +51,7 @@ func (s *minUidSuite) TestFilters(c *check.C) {
 		router, err := NewRouter(s.db)
 		c.Assert(err, check.IsNil, check.Commentf("test case %s", tc.name))
 
-		req := httptest.NewRequest("POST", "http://localhost/Users",
+		req := httptest.NewRequest("POST", "http://localhost/scim/v2/Users",
 			strings.NewReader(tc.postBody))
 		res := httptest.NewRecorder()
 		router.ServeHTTP(res, req)

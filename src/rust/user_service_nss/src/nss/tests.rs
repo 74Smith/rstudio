@@ -290,7 +290,7 @@ lazy_static! {
 
 #[test]
 #[serial]
-fn test_passwd_get_all_entries_valid_data() {
+fn test_passwd_get_all_entries_found() {
     let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -391,7 +391,7 @@ fn test_passwd_get_all_entries_404_not_found() {
 #[serial]
 fn test_passwd_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
@@ -419,17 +419,14 @@ fn test_password_get_all_entries_invalid_token_try_again() {
     let mock_request_unauthorized = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header(
-                "Authorization",
-                format!("Bearer {}", invalid_token),
-            )
+            .header("Authorization", format!("Bearer {}", invalid_token))
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(401);
     });
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(invalid_token));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
@@ -454,7 +451,7 @@ fn test_password_get_all_entries_none_token() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
@@ -480,7 +477,7 @@ fn test_passwd_get_entry_by_uid_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         Response::Success(entry) => {
@@ -515,7 +512,7 @@ fn test_passwd_get_entry_by_uid_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1002) {
         response => response.to_status(),
@@ -540,7 +537,7 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
@@ -554,7 +551,7 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 #[serial]
 fn test_passwd_get_entry_by_uid_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
@@ -578,7 +575,7 @@ fn test_passwd_get_entry_by_user_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         Response::Success(entry) => {
@@ -613,7 +610,7 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
@@ -638,7 +635,7 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
@@ -652,7 +649,7 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 #[serial]
 fn test_passwd_get_entry_by_user_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
@@ -679,7 +676,7 @@ fn test_passwd_get_entry_by_posix_name_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         Response::Success(entry) => {
@@ -717,7 +714,7 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
@@ -745,7 +742,7 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    
+
     let pwb_nss = PwbNss::new(Some(config), Some(token));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
@@ -1324,7 +1321,7 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_invalid_url() {
-    let config = Config::new("server-address=invalid_url").unwrap();    
+    let config = Config::new("server-address=invalid_url").unwrap();
     let pwb_nss = PwbNss::new(Some(config), None);
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),

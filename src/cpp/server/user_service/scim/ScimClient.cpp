@@ -297,7 +297,7 @@ Result<boost::optional<ScimUser>> ScimClient::getUser(const std::string& userNam
    getRequest.setMethod("GET");
    std::string filter = "filter=userName eq \"" + userName + "\"";
    encodeFilter(filter);
-   getRequest.setUri("/Users?" + filter);
+   getRequest.setUri("/scim/v2/Users?" + filter);
    getRequest.setHeader("Content-Type", "application/json");
    getRequest.setHeader("Accept", "application/json");
 
@@ -429,7 +429,7 @@ Result<ScimUser> ScimClient::provisionUser(const ScimUser& user) const
 
    http::Request postRequest;
    postRequest.setMethod("POST");
-   postRequest.setUri("/Users");
+   postRequest.setUri("/scim/v2/Users");
    postRequest.setBody(scimUser.write());
    postRequest.setHeader("Content-Type", "application/json");
    postRequest.setHeader("Accept", "application/json");
@@ -636,7 +636,7 @@ Error ScimClient::getUserId(const std::string& posixName, std::string& userId) c
        "workbench:1.0:User:posixUserName eq \"" +
        posixName + "\"";
    encodeFilter(filter);
-   getRequest.setUri("/Users?" + filter);
+   getRequest.setUri("/scim/v2/Users?" + filter);
    getRequest.setHeader("Content-Type", "application/json");
    getRequest.setHeader("Accept", "application/json");
 
@@ -730,7 +730,7 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
    http::Request patchRequest;
    http::Response response;
    patchRequest.setMethod("PATCH");
-   patchRequest.setUri("/Users/" + userId);
+   patchRequest.setUri("/scim/v2/Users/" + userId);
 
    patchRequest.setBody(patch);
    patchRequest.setHeader("Content-Type", "application/json");
