@@ -117,6 +117,8 @@ func TestMethodsNoErrors(t *testing.T) {
 			w.Write([]byte(`{"token":"f9fa52357ef3a854"}`))
 		case "/oauth_token":
 			w.Write([]byte(`{"access_token":"03087bbad7666738"}`))
+		case "/delegated_azure_token":
+			w.Write([]byte(`{"result":false}`))
 		default:
 			w.WriteHeader(400)
 		}
@@ -140,6 +142,13 @@ func TestMethodsNoErrors(t *testing.T) {
 				return err
 			},
 		},
+		{
+			Name: "DelegatedAzureToken",
+			Fn: func(c *Client) error {
+				_, err := c.DelegatedAzureToken(context.TODO(), "")
+				return err
+			},
+		},
 	}
 	for i, tc := range tests {
 		t.Run(tc.Name, func(t *testing.T) {
@@ -154,7 +163,7 @@ func TestMethodsMalformedResponse(t *testing.T) {
 	client, close := newRPCStub(func(w http.ResponseWriter, r *Request) {
 		w.Header().Add("content-type", "application/json")
 		switch r.Method {
-		case "/id_token", "/oauth_token":
+		case "/id_token", "/oauth_token", "/delegated_azure_token":
 			w.Write([]byte(`{"result":"bad"}`))
 		default:
 			w.WriteHeader(400)
@@ -179,6 +188,13 @@ func TestMethodsMalformedResponse(t *testing.T) {
 				return err
 			},
 		},
+		{
+			Name: "DelegatedAzureToken",
+			Fn: func(c *Client) error {
+				_, err := c.DelegatedAzureToken(context.TODO(), "")
+				return err
+			},
+		},
 	}
 	for i, tc := range tests {
 		t.Run(tc.Name, func(t *testing.T) {
@@ -194,7 +210,7 @@ func TestMethodsErrorResponse(t *testing.T) {
 	client, close := newRPCStub(func(w http.ResponseWriter, r *Request) {
 		w.Header().Add("content-type", "application/json")
 		switch r.Method {
-		case "/id_token", "/oauth_token":
+		case "/id_token", "/oauth_token", "/delegated_azure_token":
 			w.Write([]byte(`{"error":{"code":100,"message":"an error occurred"}}`))
 		default:
 			w.WriteHeader(400)
@@ -216,6 +232,13 @@ func TestMethodsErrorResponse(t *testing.T) {
 			Name: "OAuthToken",
 			Fn: func(c *Client) error {
 				_, err := c.OAuthToken(context.TODO(), "", "")
+				return err
+			},
+		},
+		{
+			Name: "DelegatedAzureToken",
+			Fn: func(c *Client) error {
+				_, err := c.DelegatedAzureToken(context.TODO(), "")
 				return err
 			},
 		},
@@ -250,6 +273,13 @@ func TestMethodsCallError(t *testing.T) {
 			Name: "OAuthToken",
 			Fn: func(c *Client) error {
 				_, err := c.OAuthToken(context.TODO(), "", "")
+				return err
+			},
+		},
+		{
+			Name: "DelegatedAzureToken",
+			Fn: func(c *Client) error {
+				_, err := c.DelegatedAzureToken(context.TODO(), "")
 				return err
 			},
 		},
