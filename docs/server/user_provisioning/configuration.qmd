@@ -49,7 +49,7 @@ That way shared configuration files can be placed in `/shared/etc/rstudio` and `
 This file may contain the following configuration options:
 
 ```{.ini filename="workbench-nss.conf"}
-server-address=https://<workbench-hostname>|unix:<workbench-user-service-socket-path
+server-address=https://<workbench-hostname>|unix:<workbench-user-service-socket-path>
 admin-token-path=/etc/rstudio/admin-token
 user-token-path=/etc/rstudio/user-token
 verify-ssl-certs=<1|0>
