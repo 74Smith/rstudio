@@ -135,8 +135,8 @@ launcher:
   enabled: True
   useTemplates: True
   extraTemplates:
-    job.tpl: ‘<the entire contents of the copied and modified job.tpl>’
-    service.tpl: '<the entire contents of the original service.tpl>’
+    job.tpl: '<the entire contents of the copied and modified job.tpl>'
+    service.tpl: '<the entire contents of the original service.tpl>'
   includeDefaultTemplates: False
 ```
 
