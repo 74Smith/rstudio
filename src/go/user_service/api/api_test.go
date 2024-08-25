@@ -38,6 +38,12 @@ import (
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
 
+const (
+	userReadToken = "read-token"
+	rootReadToken = "root-read-token"
+	writeToken    = "write-token"
+)
+
 // An io.Reader that always returns an error.
 type errReader struct{}
 
@@ -78,7 +84,12 @@ type ApiSuite struct {
 }
 
 func NewApiSuite(userDB db.DB) (*ApiSuite, error) {
-	router, err := NewRouter(userDB)
+	cfg := NewConfig()
+	cfg.WithToken(userReadToken, TokenScope{IsReadOnly: true, HasRootAccess: false})
+	cfg.WithToken(rootReadToken, TokenScope{IsReadOnly: true, HasRootAccess: true})
+	cfg.WithToken(writeToken, TokenScope{IsReadOnly: false, HasRootAccess: false})
+	cfg.WithRootAttributes("userName")
+	router, err := NewRouterWithConfig(userDB, cfg)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
 	return &ApiSuite{router, "", nil}, err
 }
@@ -95,8 +106,7 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
       "type": "work"
   }]
 }`
-	req := httptest.NewRequest("POST", "http://localhost/Users",
-		strings.NewReader(postBody))
+	req := newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(postBody), writeToken)
 	res := httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Assert(res.Result().StatusCode, check.Equals, 201)
@@ -110,8 +120,7 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
 }
 
 func (suite *ApiSuite) TearDownSuite(c *check.C) {
-	req := httptest.NewRequest("DELETE",
-		fmt.Sprintf("http://localhost/Users/%s", suite.SampleId), nil)
+	req := newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), nil, writeToken)
 	res := httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Assert(res.Result().StatusCode, check.Equals, 204)
@@ -121,10 +130,12 @@ func (suite *ApiSuite) TestConfiguration(c *check.C) {
 	var out spec.ServiceProviderConfig
 	cfg := NewConfig()
 	cfg.WithAuthSchemes(OAuthBearerAuthScheme)
+	cfg.WithToken(userReadToken, TokenScope{IsReadOnly: true, HasRootAccess: false})
+	cfg.WithToken(writeToken, TokenScope{IsReadOnly: false, HasRootAccess: true})
+	cfg.WithRootAttributes(store.UserExtURI + ":shadowPassword")
 	router, err := NewRouterWithConfig(db.Memory(), cfg)
 	c.Assert(err, check.IsNil)
-	req := httptest.NewRequest("GET",
-		"http://localhost/ServiceProviderConfig", nil)
+	req := newRequestWithAuth("GET", "http://localhost"+BaseUri+"/ServiceProviderConfig", nil, userReadToken)
 	res := httptest.NewRecorder()
 	router.ServeHTTP(res, req)
 	json.NewDecoder(res.Result().Body).Decode(&out)
@@ -138,7 +149,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	var list service.QueryResponse
 	var e scimError
 	var rt spec.ResourceType
-	req := httptest.NewRequest("GET", "http://localhost/ResourceTypes", nil)
+	req := newRequestWithAuth("GET", "http://localhost"+BaseUri+"/ResourceTypes", nil, userReadToken)
 	res := httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -149,7 +160,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	c.Check(list.TotalResults, check.Equals, 1)
 	c.Check(list.Resources, check.HasLen, 1)
 	// Check we fail on non-existent resource types.
-	req.URL.Path = fmt.Sprintf("/ResourceTypes/1")
+	req.URL.Path = "" + BaseUri + "/ResourceTypes/1"
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -159,7 +170,7 @@ func (suite *ApiSuite) TestResourceTypes(c *check.C) {
 	json.NewDecoder(res.Result().Body).Decode(&e)
 	c.Check(e.ScimType, check.Equals, spec.ErrNotFound.Type)
 	// Check we can retrieve the user resource type.
-	req.URL.Path = fmt.Sprintf("/ResourceTypes/%s",
+	req.URL.Path = fmt.Sprintf(""+BaseUri+"/ResourceTypes/%s",
 		store.UserResourceType().ID())
 	res = httptest.NewRecorder()
 
@@ -176,7 +187,7 @@ func (suite *ApiSuite) TestLookup(c *check.C) {
 	var req *http.Request
 	var e scimError
 	var list service.QueryResponse
-	req = httptest.NewRequest("GET", "http://localhost/Users/1000", nil)
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users/1000", nil, userReadToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -185,8 +196,7 @@ func (suite *ApiSuite) TestLookup(c *check.C) {
 	c.Check(res.Result().Header.Get("content-type"), check.Equals,
 		spec.ApplicationScimJson)
 	c.Check(e.ScimType, check.Equals, spec.ErrNotFound.Type)
-	req = httptest.NewRequest("GET",
-		"http://localhost/Users?startIndex=1&count=100", nil)
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users?startIndex=1&count=100", nil, userReadToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -212,7 +222,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	// Okta will search for the user before creating it. Check that there is
 	// no existing user with a given username.
 	// https://developer.okta.com/docs/reference/scim/scim-20/#determine-if-the-user-already-exists
-	req = httptest.NewRequest("GET", "http://localhost/Users", nil)
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users", nil, userReadToken)
 	req.URL.RawQuery = "filter=userName%20eq%20%22test.user%40okta.local%22&startIndex=1&count=100"
 	res = httptest.NewRecorder()
 
@@ -245,8 +255,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
     "password": "1mz050nq",
     "active": true
 }`
-	req = httptest.NewRequest("POST", "http://localhost/Users",
-		strings.NewReader(postBody))
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(postBody), writeToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -283,7 +292,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	c.Check(resourceValueAt(user, "id"), check.Equals, id)
 
 	// Check that we can search for the user now.
-	req.URL.Path = "/Users"
+	req.URL.Path = "" + BaseUri + "/Users"
 	req.URL.RawQuery = "filter=userName%20eq%20%22test.user%40okta.local%22&startIndex=1&count=100"
 	res = httptest.NewRecorder()
 
@@ -312,8 +321,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 	putBody, err := scimjson.Serialize(user)
 	c.Assert(err, check.IsNil)
 
-	req = httptest.NewRequest("PUT",
-		fmt.Sprintf("http://localhost/Users/%s", id), bytes.NewReader(putBody))
+	req = newRequestWithAuth("PUT", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", id), bytes.NewReader(putBody), writeToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -343,9 +351,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
         }
     }]
 }`
-	req = httptest.NewRequest("PATCH",
-		fmt.Sprintf("http://localhost/Users/%s", id),
-		strings.NewReader(patchBody))
+	req = newRequestWithAuth("PATCH", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", id), strings.NewReader(patchBody), writeToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -363,8 +369,7 @@ func (suite *ApiSuite) TestUserFlow(c *check.C) {
 // Test behaviour when search queries are invalid.
 func (suite *ApiSuite) TestBadSearchQueries(c *check.C) {
 	var e scimError
-	req := httptest.NewRequest("GET",
-		"http://localhost/Users?startIndex=a&count=100", nil)
+	req := newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users?startIndex=a&count=100", nil, userReadToken)
 	res := httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -385,7 +390,7 @@ func (suite *ApiSuite) TestReadFailures(c *check.C) {
 	var req *http.Request
 	var e scimError
 
-	req = httptest.NewRequest("POST", "http://localhost/Users", errReader{})
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", errReader{}, writeToken)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -397,7 +402,7 @@ func (suite *ApiSuite) TestReadFailures(c *check.C) {
 	c.Check(e.Detail, check.Matches, ".+failed to read request body")
 
 	req.Method = "PUT"
-	req.URL.Path = fmt.Sprintf("/Users/%s", suite.SampleId)
+	req.URL.Path = fmt.Sprintf(""+BaseUri+"/Users/%s", suite.SampleId)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -435,8 +440,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
       "type": "work"
   }]
 }`
-	req = httptest.NewRequest("POST", "http://localhost/Users",
-		strings.NewReader(postBody))
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(postBody), writeToken)
 	res.internal = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -456,9 +460,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
 	putBody, err := scimjson.Serialize(user)
 	c.Assert(err, check.IsNil)
 
-	req = httptest.NewRequest("PUT",
-		fmt.Sprintf("http://localhost/Users/%s", suite.SampleId),
-		bytes.NewReader(putBody))
+	req = newRequestWithAuth("PUT", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), bytes.NewReader(putBody), writeToken)
 	res.internal = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -477,9 +479,7 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
         }
     }]
 }`
-	req = httptest.NewRequest("PATCH",
-		fmt.Sprintf("http://localhost/Users/%s", suite.SampleId),
-		strings.NewReader(patchBody))
+	req = newRequestWithAuth("PATCH", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), strings.NewReader(patchBody), writeToken)
 	res.internal = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)
@@ -488,6 +488,93 @@ func (suite *ApiSuite) TestWriteFailures(c *check.C) {
 		spec.ApplicationScimJson)
 	body, _ = io.ReadAll(res.Result().Body)
 	c.Check(body, check.HasLen, 0)
+}
+
+func (suite *ApiSuite) TestAuth(c *check.C) {
+	var res *httptest.ResponseRecorder
+	var req *http.Request
+
+	// Test that we can't access the API without a token.
+	req = httptest.NewRequest("GET", "http://localhost"+BaseUri+"/Users", nil)
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 401)
+
+	// Test that we can't access the API with an invalid token.
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users", nil, "invalid-token")
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 401)
+
+	// Test that we can't POST with a read-only token.
+	postBody := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "user1@example.com",
+		"emails": [{
+				"primary": true,
+				"value": "user1@example.com",
+				"type": "work"
+		}]
+	}`
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(postBody), userReadToken)
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 403)
+
+	// Test that we can't PUT with a read-only token.
+	req = newRequestWithAuth("PUT", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), strings.NewReader(postBody), userReadToken)
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 403)
+
+	// Test that we can't DELETE with a read-only token.
+	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), nil, userReadToken)
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 403)
+
+	// Test that we can't PATCH with a read-only token.
+	patchBody := `{
+    "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+    "Operations": [{
+        "op": "replace",
+        "value": {
+            "active": false
+        }
+    }]
+}`
+	req = newRequestWithAuth("PATCH", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), strings.NewReader(patchBody), userReadToken)
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 403)
+
+	// Test that we can't access root attributes with a read-only user token.
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users", nil, userReadToken)
+	req.URL.RawQuery = "attributes=userName"
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 403)
+
+	// Test that we can access root attributes with a read-only root token.
+	req = newRequestWithAuth("GET", "http://localhost"+BaseUri+"/Users", nil, rootReadToken)
+	req.URL.RawQuery = "attributes=userName"
+	res = httptest.NewRecorder()
+
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 200)
+}
+
+func newRequestWithAuth(method string, url string, body io.Reader, token string) *http.Request {
+	req := httptest.NewRequest(method, url, body)
+	req.Header.Set("Authorization", "Bearer "+token)
+	return req
 }
 
 // Helper function for extracting elements of a prop.Resource.

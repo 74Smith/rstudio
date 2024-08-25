@@ -49,13 +49,17 @@ That way shared configuration files can be placed in `/shared/etc/rstudio` and `
 This file may contain the following configuration options:
 
 ```{.ini filename="workbench-nss.conf"}
-server-address=https://<workbench-hostname>
+server-address=https://<workbench-hostname>|unix:<workbench-user-service-socket-path>
 admin-token-path=/etc/rstudio/admin-token
 user-token-path=/etc/rstudio/user-token
 verify-ssl-certs=<1|0>
 ```
 
-The `server-address` configuration option specifies the URL of the Workbench server that the NSS module uses to query the Workbench SCIM API. When generating the `workbench-nss.conf` file, Workbench automatically sets this option to the value from `launcher-sessions-callback-address` in `/etc/rstudio/rserver.conf`.
+The `server-address` configuration option specifies the URL of the Workbench server that the NSS module uses to query the Workbench SCIM API. When generating the `workbench-nss.conf` file, Workbench automatically sets this option to the socket path of the Workbench user service, located in Workbench's run-time directory informed by the `server-data-dir` configuration option. The default value is: `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`.
+
+:::{.callout-important}
+When configuring `workbench-nss.conf` on nodes that are not running Workbench, such as Slurm compute nodes, the `server-address` configuration option must be set to the URL of the Workbench server. For example, `https://workbench.example.com`.
+:::
 
 The `admin-token-path` and `user-token-path` options specify the locations of the authentication tokens used by the NSS module. When generating the `workbench-nss.conf` file, Workbench automatically sets these options to their default locations of `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section below.
 
