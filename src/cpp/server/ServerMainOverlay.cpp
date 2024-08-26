@@ -191,6 +191,17 @@ void loadStateHandler(const http::Request& request,
                       http::Response* pResponse)
 {
    std::string username = auth::common::getUserIdentifier(request);
+   if (username.empty())
+   {
+      // getUserIdentifier returns empty string if somethings goes wrong
+      // ie missing fields, invalid HMAC, expired cookie, etc.
+      Error error(boost::system::errc::permission_denied,
+                  "Invalid request for VS Code load state handler",
+                  ERROR_LOCATION);
+      json::setJsonRpcError(error, pResponse);
+      LOG_ERROR(error);
+      return;
+   }
    LOG_DEBUG_MESSAGE("VS Code state request for " + username);
 
    boost::shared_ptr<rstudio::core::database::IConnection> dbConnection;

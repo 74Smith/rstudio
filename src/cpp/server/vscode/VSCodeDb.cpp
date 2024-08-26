@@ -45,7 +45,8 @@ core::Error selectState(const std::string& username,
 {
    Query query = pConnection->query(
       "SELECT db_name, db_contents FROM vscode_state "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user) ").withInput(username);
+      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)") \
+      .withInput(username);
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
@@ -55,6 +56,8 @@ core::Error selectState(const std::string& username,
    }
    for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
    {
+      if (it->get_indicator("user_id") != soci::i_ok || it->get<std::string>("user_id").empty())
+         continue;
       if (it->get_indicator("db_name") == soci::i_ok)
       {
          pDbMap->insert(std::make_pair(it->get<std::string>("db_name"),
@@ -78,9 +81,13 @@ Error insertOrUpdateState(const std::string& username,
                            .withInput(dbName, "dbName");
       return pConnection->execute(query);
    }
+   // We've seen an IdP change a user's username, which changes the username provided by the RPC
+   // that we're using here. In case that happens, try matching the licensed_users' posix_name,
+   // but only accept either the user_name, or posix_name -- not both.
+   // If the username provided by the RPC doesn't match either name, then reject the query entirely.
    Query query = pConnection->query(
       "INSERT INTO vscode_state (user_id, db_name, db_contents) "
-      "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user), :dbName, :dbContents)"
+      "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1), :dbName, :dbContents) "
       "ON CONFLICT(user_id, db_name) DO UPDATE "
       "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
                                                                     .withInput(dbName, "dbName")
