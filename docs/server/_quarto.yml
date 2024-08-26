@@ -308,14 +308,21 @@ website:
           - text: "Using Multiple Python Versions"
             href: integration/jupyter-multiple-python-versions.qmd
       - text: "---"
-      - section: "Tutorial API"
+      - section: "APIs"
         contents:
-          - text: "Overview"
-            href: tutorial_api/tutorial_api.qmd
-          - tutorial_api/configuration.qmd
-          - tutorial_api/interface.qmd
-          - tutorial_api/tutorial_api_methods.qmd
-          - tutorial_api/tutorial_api_callbacks.qmd
+          - section: "Tutorial API"
+            contents:
+              - text: "Overview"
+                href: tutorial_api/tutorial_api.qmd
+              - tutorial_api/configuration.qmd
+              - tutorial_api/interface.qmd
+              - tutorial_api/tutorial_api_methods.qmd
+              - tutorial_api/tutorial_api_callbacks.qmd
+          - section: "Workbench API"
+            contents:
+              - text: "Overview"
+                href: workbench_api/workbench_api.qmd
+              - workbench_api/interface.qmd
       - text: "---"
       - section: "Reference"
         contents:
