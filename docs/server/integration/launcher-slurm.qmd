@@ -139,7 +139,7 @@ the Launcher profiles configuration file:
 - On the node where Workbench is installed, add the following lines to
 the Launcher Slurm configuration file:
 
-  ```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+  ```{.ini filename="File: /etc/rstudio/launcher.slurm.conf"}
   slurm-service-user=slurm
   ```
 
