@@ -120,6 +120,15 @@
       params <- list()
    }
    
+   # Convert jsobject to character.
+   for (i in seq_along(params))
+   {
+      if (inherits(params[[i]], "jsObject"))
+      {
+         params[[i]] <- as.character(unclass(params[[i]]))
+      }
+   }
+   
    # Generate an id for this request.
    id <- .rs.automation.messageId
    .rs.setVar("automation.messageId", .rs.automation.messageId + 1L)
@@ -171,7 +180,8 @@
    
    # Handle errors.
    error <- response[["error"]]
-   if (!is.null(error)) {
+   if (!is.null(error))
+   {
       fmt <- "execution of '%s' failed: %s [error code %i]"
       msg <- sprintf(fmt, method, error[["message"]], error[["code"]])
       stop(msg, call. = FALSE)
