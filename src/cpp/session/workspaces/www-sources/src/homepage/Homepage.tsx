@@ -220,7 +220,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
       
       const dbCount = databaseInfo.length;
       let processed = 0;
-      if (dbCount == 0) {
+      if (dbCount <= 1) {
         this.props.client.loadVSCodeState();
       } else {
         // if the database exists, check if it is empty
@@ -240,13 +240,15 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
           request.onsuccess = () => {
             if (hasData) { localStorage.setItem('vscodeDataLoaded', 'true'); return;}
             const db = request.result;
-            const transaction = db.transaction(db.objectStoreNames, 'readonly');
-            for (const store of transaction.objectStoreNames) {
-              const cursor = transaction.objectStore(store).openCursor();
-              if (cursor.result) {
-                localStorage.setItem('vscodeDataLoaded', 'true');
-                hasData = true;
-                break;
+            if (db.objectStoreNames?.length > 0) {
+              const transaction = db.transaction(db.objectStoreNames, 'readonly');
+              for (const store of transaction.objectStoreNames) {
+                const cursor = transaction.objectStore(store).openCursor();
+                if (cursor.result) {
+                  localStorage.setItem('vscodeDataLoaded', 'true');
+                  hasData = true;
+                  break;
+                }
               }
             }
             processed++;

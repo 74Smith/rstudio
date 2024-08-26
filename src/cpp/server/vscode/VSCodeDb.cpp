@@ -69,6 +69,15 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection)
 {
+   if (dbContents.empty())
+   {
+      Query query = pConnection->query(
+         "DELETE FROM vscode_state "
+         "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
+         "db_name=:dbName").withInput(username, "user")
+                           .withInput(dbName, "dbName");
+      return pConnection->execute(query);
+   }
    Query query = pConnection->query(
       "INSERT INTO vscode_state (user_id, db_name, db_contents) "
       "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user), :dbName, :dbContents)"

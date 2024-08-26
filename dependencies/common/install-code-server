@@ -51,7 +51,7 @@ install-code-server () {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2024.08-b2428
+VSCODE_VERSION=2024.08-b2440
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
