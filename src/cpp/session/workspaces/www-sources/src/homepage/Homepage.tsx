@@ -227,7 +227,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
         let hasData = false;
         for (const info of databaseInfo) {
           const dbName = info.name;
-          if (!dbName) { continue; } 
+          if (!dbName || dbName === 'vscode-web-db') { continue; } 
           const request = indexedDB.open(dbName);
   
           request.onerror = () => {

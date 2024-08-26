@@ -45,8 +45,8 @@ core::Error selectState(const std::string& username,
 {
    Query query = pConnection->query(
       "SELECT db_name, db_contents FROM vscode_state "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)") \
-      .withInput(username);
+      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
+      "ORDER BY last_updated DESC LIMIT 15").withInput(username);
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
@@ -93,6 +93,46 @@ Error insertOrUpdateState(const std::string& username,
                                                                     .withInput(dbName, "dbName")
                                                                     .withInput(dbContents, "dbContents");
    return pConnection->execute(query);
+}
+
+
+void cleanupStateForUser(const std::string& username,
+                         boost::shared_ptr<IConnection> pConnection)
+{
+   // Delete all state databases older than 30 days and limit the total number of records stored in
+   // vscode_state to 15 per user. Delete records based on last_updated timestamp, but never delete
+   // the records for: vscode-web-db, vscode-web-state-db-global, vscode-web-state-db-empty-window
+   // The use of '12' instead of '15' in the following query is intentional due to the exclsuion
+   // of these three databases: 15 - 3 = 12.
+
+   std::string dateString = pConnection->driver() == Driver::Sqlite ?
+                            "date('now', '-30 days')" : "CURRENT_TIMESTAMP - INTERVAL '30 days'";
+
+   Query query = pConnection->query(
+      "WITH ranked_records AS ( "
+         "SELECT *, "
+            "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_updated DESC) AS row_num "
+         "FROM vscode_state "
+         "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
+         "db_name NOT IN ('vscode-web-db', 'vscode-web-state-db-global', 'vscode-web-state-db-empty-window')), "
+      "old_records AS ( "
+         "SELECT id "
+         "FROM ranked_records "
+         "WHERE row_num > 12 OR last_updated < " + dateString + ") "
+      "DELETE FROM vscode_state "
+      "WHERE id IN (SELECT id FROM old_records)").withInput(username, "user");
+
+   Error error = pConnection->execute(query);
+   if (error)
+   {
+      error.addProperty("description", "Deleting VS Code state for user: " + username);
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Deleted " + std::to_string(query.getAffectedRows()) +
+                        " VS Code state records for user: " + username);
+   }
 }
 
 Error selectSessionFolder(const std::string& sessionId,

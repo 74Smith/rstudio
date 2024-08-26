@@ -222,6 +222,9 @@ void loadStateHandler(const http::Request& request,
       return;
    }
 
+   // kick off thread to clean up state for user
+   thread::safeLaunchThread(boost::bind(vscode::cleanupStateForUser, username, dbConnection));
+
    json::Object indexedDbs;
    for (const auto& entry : *dbMap)
    {
