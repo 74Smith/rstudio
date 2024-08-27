@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Snowflake, getAccountOptions } from './Snowflake';
 import { SnowflakeRole } from 'launcher/LauncherModel';
 import { SnowflakeAddRole } from './SnowflakeAddRole';
@@ -6,12 +6,13 @@ import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
+import { OAuthControl } from './OAuthControl';
+import { ProviderSection } from './ProviderSection';
+import { DetailReveal, DetailRevealButton, getExpandedState, setExpandedState } from '../comps/DetailReveal';
 
 import './Credentials.css';
 import './SnowflakeControl.css';
 import logoUrl from '../images/snowflake_logo.svg';
-import { OAuthControl } from './OAuthControl';
-import { ProviderSection } from './ProviderSection';
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake
@@ -30,6 +31,7 @@ export function SnowflakeControl({
     snowflake.credentials.filter(role => props.canUse ? snowflake.canUse(role.uid) : true)
   );
   const [ roleSelectValue, setRoleSelectValue ] = useState(snowflake.activeCredential ?? (snowflake.getDefaultCredential() || ''));
+  const [ refreshing, setRefreshing ] = useState(false);
 
   const [ error, setError ] = useState('');
 
@@ -79,9 +81,11 @@ export function SnowflakeControl({
     snowflake.setActiveCredential(id);
   };
 
-  const onRefreshRoles = () => {
+  const onRefreshRoles = async () => {
     setError('');
-    snowflake.refreshRoles();
+    setRefreshing(true);
+    await snowflake.refreshRoles();
+    setRefreshing(false);
   };
 
   const select = (
@@ -121,7 +125,7 @@ export function SnowflakeControl({
         actions={
           <Show when={ snowflake.refreshAllowed }>
             <button 
-              className='detail-reveal-button'
+              className={ `detail-reveal-button ${refreshing ? 'disabled': ''}` }
               onClick={ onRefreshRoles }
               title="Refresh roles"
             >
@@ -140,13 +144,6 @@ export function SnowflakeControl({
             <SnowflakeAddRole
               accountId={ account.id }
               snowflake={ snowflake }
-              onRoleAdded={ role => {
-                setError('');
-                snowflake.setActiveCredential(role.uid);
-              } }
-              onCanceled={ () => { 
-                setError('');
-              } }
             />
           </SnowflakeAccountControl>
         ) }
@@ -166,21 +163,39 @@ function SnowflakeAccountControl({
   roles: SnowflakeRole[]
   children?: React.ReactNode
 }) {
+
+  const id = useMemo(() => `snowflake-${title}`, [ title ]);
+  const [ expanded, setExpanded ] = useState(getExpandedState(id));
+
+  const onClick = useCallback(() => {
+    setExpanded((expanded: boolean) =>  {
+      setExpandedState(id, !expanded);
+      return !expanded;
+    });
+  }, [ id ]);
+
   return (
-    <div className="snowflake-account">
+    <div id={ id } className="snowflake-account">
       <div className="account-title">
+        <DetailRevealButton 
+          controls={ id }
+          expanded={ expanded } 
+          onClick={ onClick }
+        />
         { title }
       </div>
       <div className="oauth-controls">
-        { roles.map(role => 
-          <OAuthControl 
-            key={ role.uid } 
-            title={ role.name || 'Default Role' } 
-            credentialId={ role.uid } 
-            credential={ snowflake }
-          />
-        ) }
-        { children }
+        <DetailReveal expanded={ expanded }>
+          { roles.map(role => 
+            <OAuthControl 
+              key={ role.uid } 
+              title={ role.name || 'Default Role' } 
+              credentialId={ role.uid } 
+              credential={ snowflake }
+            />
+          ) }
+          { children }
+        </DetailReveal>
       </div>
     </div>
   );

@@ -159,13 +159,15 @@ export class Snowflake extends Credential<SnowflakeRole> {
     const existingUid = this.getSnowflakeCredUid(accountId, roleName);
     if (typeof existingUid === 'string') { return; }
 
+    let uid = '';
+
     try {
       const roleAccount = this.accounts.get(accountId);
       if (!roleAccount) {
         throw Error('Could not find Snowflake account');
       }
 
-      const uid = this.newUid();
+      uid = this.newUid();
 
       this.credentials = [ ...this.credentials, {
         account_id: accountId,
@@ -185,7 +187,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       await this.signIn(uid);
 
       const newRole = this.credentials.find(role => role.uid === uid);
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(uid);
 
       if (!newRole) {
         throw Error('Could not sign in to Snowflake role');
@@ -205,21 +207,23 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.fire('add-credential', newRole);
       this.fire('credentials', this.credentials);
     } catch (err) {
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(uid);
       this.fire('credentials', this.credentials);
       this.fire('error', (err as Error).message);
     }
   }
 
-  clearPendingAddRoles() {
-    for (const uid of this.pendingAddRoles) {
+  clearPendingAddRole(uid?: string) {
+    if (!uid) { return; }
+    // only remove from credentials list if 
+    // pendingAddRoles has the target uid
+    if (this.pendingAddRoles.delete(uid)) {
       const [ index ] = this.getCredential(uid);
       if (index !== -1) {
         this.credentials.splice(index, 1);
         this.credentials = [ ...this.credentials ];
       }
     }
-    this.pendingAddRoles = new Set<string>();
   }
 
   getSnowflakeCredUid(accountId?: string, roleName?: string) {
@@ -318,7 +322,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     try {
       await super.cancelSignIn(targetUid);
     } finally {
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(targetUid);
       this.fire('credentials', this.credentials);
     }
   }
@@ -326,7 +330,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   async signOut(targetUid?: string, client?: OAuthClient) {
     if (!this.csrfToken || !targetUid) { return; }
 
-    let [ , role ] = this.getCredential(targetUid);
+    const [ , role ] = this.getCredential(targetUid);
     if (!role) { return; }
 
     // Create a partial OAuth client to allow clearing the tokens (which only
@@ -348,7 +352,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
 
     // Mark all of the roles that use this account as unauthenticated now.
-    this.credentials = this.credentials.map((r) => {
+    this.credentials = this.credentials.map(r => {
       if (r.account_id == role.account_id) {
         r.authenticated = false;
       }

@@ -1,28 +1,7 @@
 import React, { useCallback } from 'react';
-import { DetailReveal, DetailRevealButton } from '../comps/DetailReveal';
+import { DetailReveal, DetailRevealButton, getExpandedState, setExpandedState } from '../comps/DetailReveal';
 import { Show } from '../comps/Show';
 import { Errors } from '../comps/Errors';
-
-const PROVIDER_SECTION_EXPANDED = 'provider-section-expanded';
-
-function getExpandedState(id: string) {
-  try {
-    const state = JSON.parse(localStorage.getItem(PROVIDER_SECTION_EXPANDED) || '{}');
-    return state[id] ?? true;
-  } catch (e) {
-    return true;
-  }
-}
-
-function setExpandedState(id: string, expanded: boolean) {
-  try {
-    const state = JSON.parse(localStorage.getItem(PROVIDER_SECTION_EXPANDED) || '{}');
-    state[id] = expanded;
-    localStorage.setItem(PROVIDER_SECTION_EXPANDED, JSON.stringify(state));
-  } catch (e) {
-    // ignore
-  }
-}
 
 export interface ProviderSectionProps {
   title: string
@@ -46,9 +25,11 @@ export function ProviderSection({
   const [ expanded, setExpanded ] = React.useState(getExpandedState(id));
 
   const onClick = useCallback(() => {
-    setExpanded(!expanded);
-    setExpandedState(id, !expanded);
-  }, [ expanded, id ]);
+    setExpanded((expanded: boolean) => {
+      setExpandedState(id, !expanded);
+      return !expanded;
+    });
+  }, [ id ]);
 
   return (<div 
     className={ `credential-control ${disabled ? 'disabled': ''}` } 
@@ -61,6 +42,7 @@ export function ProviderSection({
       { actions }
       <DetailRevealButton 
         expanded={ expanded } 
+        controls={ id }
         onClick={ onClick }
       />
     </div>

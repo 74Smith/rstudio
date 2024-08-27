@@ -70,13 +70,13 @@ export function OAuthControl<T>({
 
   return (
     <div className="oauth-control">
-      <div className="oauth-control-title">
+      <div className={ `oauth-control-title ${authenticated ? 'authenticated' : ''}` }>
         { title }
       </div>
       <Show when={ canAuth || authenticated }>
         <button 
           data-action="sign-in"
-          className={ `btn ${(credentialId && !pending && !authenticated) ? 'btn-secondary' : 'btn-primary'}` }
+          className={ `btn ${(authenticated) ? 'btn-primary' : 'btn-default'}` }
           disabled={ pending }
           style={ { pointerEvents: undefined } }
           onClick={ onClick }
@@ -89,10 +89,10 @@ export function OAuthControl<T>({
             data-action="cancel-sign-in"
             style={ {
               color: 'var(--red)',
-              borderColor: 'var(--red)',
+              borderLeft: '1px solid var(--grey78)',
               minWidth: 36
             } }
-            className="btn btn-secondary" 
+            className="btn btn-default" 
             onClick={ onCancel }
           >
             &#10005;
