@@ -44,7 +44,7 @@ core::Error selectState(const std::string& username,
                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
 {
    Query query = pConnection->query(
-      "SELECT db_name, db_contents FROM vscode_state "
+      "SELECT user_id, db_name, db_contents FROM vscode_state "
       "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
       "ORDER BY last_updated DESC LIMIT 15").withInput(username);
    Rowset rows;
@@ -56,7 +56,7 @@ core::Error selectState(const std::string& username,
    }
    for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
    {
-      if (it->get_indicator("user_id") != soci::i_ok || it->get<std::string>("user_id").empty())
+      if (it->get_indicator("user_id") != soci::i_ok)
          continue;
       if (it->get_indicator("db_name") == soci::i_ok)
       {
