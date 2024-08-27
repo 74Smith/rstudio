@@ -75,7 +75,7 @@ Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch
 
 **Automatic User Provisioning NSS**
 
-If upgrading from Workbench 2024.04.x with automatic user provisioning enabled, to fix a performance and reliability issue, the `server-address` setting in `workbench-nss.conf` should be updated to `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`. See [User Provisioning Configuration](../user_provisioning/configuration.qmd) in the Workbench Admin Guide for more information.
+If upgrading from Workbench 2024.04.x with automatic user provisioning enabled: the `server-address` setting in `workbench-nss.conf` should be updated to `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket` to fix a performance and reliability issue. See [User Provisioning Configuration](../user_provisioning/configuration.qmd) in the Workbench Admin Guide for more information.
 
 :::
 
