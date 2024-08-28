@@ -10,6 +10,7 @@ export interface ProviderSectionProps {
   id: string
   disabled: boolean
   error?: string
+  clearError?: () => void
 }
 
 export function ProviderSection({
@@ -19,7 +20,8 @@ export function ProviderSection({
   id,
   disabled,
   children,
-  error
+  error,
+  clearError
 }: React.PropsWithChildren<ProviderSectionProps>) {
 
   const [ expanded, setExpanded ] = React.useState(getExpandedState(id));
@@ -50,7 +52,10 @@ export function ProviderSection({
       { children }
     </DetailReveal>
     <Show when={ error }>
-      <Errors error={ error! }/>
+      <Errors 
+        onClear={ clearError }
+        error={ error! }
+      />
     </Show>
   </div>
   );

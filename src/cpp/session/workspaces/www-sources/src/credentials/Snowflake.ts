@@ -5,10 +5,6 @@ import { OAuthClient, SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions }
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
-export interface SnowflakeEvents {
-  'error': (error: string) => void
-}
-
 interface DefaultCredential {
   defaultAccountId: string;
   defaultRole: string;
@@ -22,6 +18,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   ) { 
     super(DEFAULT_SNOWFLAKE_ROLE, 'uid'); 
     this.accounts = accounts;
+    this.providerName = 'Snowflake';
   }
   private idIdx = 0;
 
@@ -260,7 +257,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     try {
       scope = await super.signIn(targetUid);
     } catch (err) {
-      this.fire('error', (err as Error).message);
+      this.fire('error', (err as Error).message, targetUid);
       return;
     }
     if (typeof scope === 'undefined') { return; }
@@ -306,7 +303,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         await this.registerRole(this.credentials[roleIndex]);
         this.credentials[roleIndex].registered = true;
       } catch (err) {
-        this.fire('error', (err as Error).message);
+        this.fire('error', (err as Error).message, targetUid);
       }
     }
 
@@ -348,7 +345,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       await client.clearTokens();
       this.fire('signed-out', role);
     } catch (err) {
-      this.fire('error', (err as Error).message);
+      this.fire('error', (err as Error).message, targetUid);
     }
 
     // Mark all of the roles that use this account as unauthenticated now.

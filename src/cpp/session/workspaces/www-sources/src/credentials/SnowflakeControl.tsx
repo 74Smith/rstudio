@@ -58,7 +58,8 @@ export function SnowflakeControl({
   }, [ snowflake, roleSelectValue ]);
 
   useEffect(() => {
-    const onError = (error: string) => {
+    const onError = (error: string, credential?: string) => {
+      if (credential) { return; }
       setError(error);
     };
 
@@ -117,11 +118,12 @@ export function SnowflakeControl({
   return ( 
     <Show when={ roles.length }>
       <ProviderSection
-        title="Snowflake"
+        title={ snowflake.providerName || 'Snowflake' }
         logo={ <SnowflakeLogo/> }
         id="rstudio_group_snowflake_account"
         disabled={ !options.length }
         error={ error }
+        clearError={ () => setError('') }
         actions={
           <Show when={ snowflake.refreshAllowed }>
             <button 
@@ -164,7 +166,7 @@ function SnowflakeAccountControl({
   children?: React.ReactNode
 }) {
 
-  const id = useMemo(() => `snowflake-${title}`, [ title ]);
+  const id = useMemo(() => `${snowflake.providerName || 'snowflake'}-${title}`, [ snowflake, title ]);
   const [ expanded, setExpanded ] = useState(getExpandedState(id));
 
   const onClick = useCallback(() => {
@@ -191,7 +193,7 @@ function SnowflakeAccountControl({
               key={ role.uid } 
               title={ role.name || 'Default Role' } 
               credentialId={ role.uid } 
-              credential={ snowflake }
+              provider={ snowflake }
             />
           ) }
           { children }

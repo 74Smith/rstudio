@@ -2822,7 +2822,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
   background-color: var(--grey83);
 }
 
-:is(.btn-secondary, .btn-primary) {
+:is(.btn-default, .btn-secondary, .btn-primary) {
   padding: 5px 10px;
   transition: all 150ms var(--ease-out);
 }

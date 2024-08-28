@@ -1,29 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Credential, canAuthenticate } from './Credential';
 import { Show } from '../comps/Show';
+import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 
 export interface OAuthControlProps<T> {
   title: string
-  credential: Credential<T>
+  provider: Credential<T>
   credentialId: string
 }
 
 export function OAuthControl<T>({
   title,
-  credential,
+  provider,
   credentialId
 }: OAuthControlProps<T>) {
 
-  const [ pending, setPending ] = useState(credential.pending(credentialId));
+  const [ pending, setPending ] = useState(provider.pending(credentialId));
   const [ error, setError ] = useState('');
-  const [ canAuth, setCanAuth ] = useState(credential.canAuthenticate(credentialId));
+  const [ canAuth, setCanAuth ] = useState(provider.canAuthenticate(credentialId));
   const [ authenticated, setAuthenticated ] = useState(false);
 
   useEffect(() => {
     const updateAuthenticated = () => {
-      const [ , cred ] = credential.getCredential(credentialId);
+      const [ , cred ] = provider.getCredential(credentialId);
       if (!cred || !canAuthenticate(cred)) { 
         setAuthenticated(false);
         return; 
@@ -32,44 +33,56 @@ export function OAuthControl<T>({
     };
 
     const onSignInEvent = () => {
-      setPending(credential.pending(credentialId));
-      setCanAuth(credential.canAuthenticate(credentialId));
+      setPending(provider.pending(credentialId));
+      setCanAuth(provider.canAuthenticate(credentialId));
       updateAuthenticated();
     };
 
-    setPending(credential.pending(credentialId));
+    const onError = (error: string, credential?: string) => {
+      if (!credential) { return; }
+      if (credential !== credentialId) { return; }
+      setError(error);
+    };
+
+    setPending(provider.pending(credentialId));
     updateAuthenticated();
 
-    credential.on('start-sign-in', onSignInEvent);
-    credential.on('credentials', onSignInEvent);
+    provider.on('start-sign-in', onSignInEvent);
+    provider.on('end-sign-in', onSignInEvent);
+    provider.on('error', onError);
+    provider.on('credentials', onSignInEvent);
 
     return () => {
-      credential.off('start-sign-in', onSignInEvent);
-      credential.off('credentials', onSignInEvent);
+      provider.off('start-sign-in', onSignInEvent);
+      provider.off('end-sign-in', onSignInEvent);
+      provider.off('error', onError);
+      provider.off('credentials', onSignInEvent);
     };
-  }, [ credential, credentialId ]);
+  }, [ provider, credentialId ]);
 
 
   const onClick = () => {
     if (pending) { return; }
 
+    setError('');
+
     if (authenticated) {
-      credential.signOut(credentialId);
+      provider.signOut(credentialId);
       return;
     }
 
-    setError('');
-    credential.signIn(credentialId);
+    provider.signIn(credentialId);
   };
 
   const onCancel = () => {
     setError('');
-    credential.cancelSignIn(credentialId);
+    provider.cancelSignIn(credentialId);
   };
 
+  const id = `${provider.providerName?.toLowerCase() || 'credential'}-${credentialId}`;
 
   return (
-    <div className="oauth-control">
+    <div className="oauth-control" id={ id }>
       <div className={ `oauth-control-title ${authenticated ? 'authenticated' : ''}` }>
         { title }
       </div>
@@ -98,6 +111,10 @@ export function OAuthControl<T>({
             &#10005;
           </button>
         </Show>
+      </Show>
+      <Show when={ error }>
+        <div style={ { flexBasis: '100%', height: '0.5rem' } }/>
+        <Errors error={ error! }/>
       </Show>
     </div>
   );

@@ -34,7 +34,8 @@ export function DatabricksControl({
   const [ error, setError ] = useState('');
 
   useEffect(() => {
-    const onError = (error: string) => {
+    const onError = (error: string, credential?: string) => {
+      if (credential) { return; }
       setError(error);
     };
 
@@ -84,11 +85,12 @@ export function DatabricksControl({
   return (
     <Show when={ instances.length }>
       <ProviderSection
-        title="Databricks"
+        title={ databricks.providerName || 'Databricks' }
         logo={ <DatabricksLogo/> }
         id="rstudio_group_databricks_workspace"
         disabled={ !instances.length }
         error={ error }
+        clearError={ () => setError('') }
       >
         <div className="oauth-controls">
           { instances.map(instance => 
@@ -96,7 +98,7 @@ export function DatabricksControl({
               key={ instance.url } 
               title={ `${prettifyName(instance.display_name || instance.name)} (${instance.url})` } 
               credentialId={ instance.url } 
-              credential={ databricks } 
+              provider={ databricks } 
             />
           ) }
         </div>
