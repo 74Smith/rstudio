@@ -68,7 +68,15 @@ Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platfor
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## 2024.08.0
+
+**Posit Workbench Code Server**
+
 Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](vscode_sessions/pwb_code_server.qmd#Migration) steps for PWB Code Server. 
+
+**Automatic User Provisioning NSS**
+
+If upgrading from Workbench 2024.04.x with automatic user provisioning enabled: the `server-address` setting in `workbench-nss.conf` should be updated to `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket` to fix a performance and reliability issue. See [User Provisioning Configuration](../user_provisioning/configuration.qmd) in the Workbench Admin Guide for more information.
+
 :::
 
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
