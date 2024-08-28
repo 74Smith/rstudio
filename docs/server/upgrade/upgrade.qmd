@@ -67,7 +67,7 @@ Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platfor
 :::
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## 2024.08.0
+## 2024.09.0
 
 **Posit Workbench Code Server**
 

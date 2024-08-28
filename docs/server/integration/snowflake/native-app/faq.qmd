@@ -76,7 +76,7 @@ Scaling and suspending the application must be done manually by the `ACCOUNTADMI
 
 ### Can I resize the Workbench Compute Pool? {#resize-compute-pool}
 
-Currently the Workbench Native App is a single container and does not support launching sessions in individual services within [SPCS compute pools](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool). We are in the process of implementing a stored procedure to allow for easily changing the compute pool that workbench uses. This will be in the next Workbench release (`2024.08`). Snowflake has a wide variety of [instance sizes](https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool) ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`.
+Currently the Workbench Native App is a single container and does not support launching sessions in individual services within [SPCS compute pools](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool). We are in the process of implementing a stored procedure to allow for easily changing the compute pool that workbench uses. This will be in the next Workbench release (`2024.09`). Snowflake has a wide variety of [instance sizes](https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool) ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`.
 
 ### Can I resize Workbench Storage? {#resize-workbench-storage}
 

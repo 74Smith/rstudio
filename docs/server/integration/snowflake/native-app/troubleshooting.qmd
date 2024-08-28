@@ -220,7 +220,7 @@ In the Workbench logs, this error looks like the following.
 ```
 
 Currently there is a 32 character limit on Workbench usernames. These usernames were populated in
-the [installation of users](install.qmd#step-4-users). The next Workbench release in August 2024 (`2024.08`)
+the [installation of users](install.qmd#step-4-users). The next Workbench release in September 2024 (`2024.09`)
 will remove this restriction. For now, we recommend removing usernames in the `workbench_users`
 table which exceed this length.
 
@@ -274,14 +274,14 @@ UI and change your default role to something other than these roles.
 ### Authenticating with multiple roles other than your default role {#snowflake-default-role}
 
 Currently the Workbench Native App only allows one authenticated role that is their default role. The
-next Workbench release in August 2024 (`2024.08`) will remove this restriction and allow multiple
+next Workbench release in September 2024 (`2024.09`) will remove this restriction and allow multiple
 authenticated roles.
 
 ### Error: Unauthorized user. {#workbench-unauthorized-user}
 
 ![Error: Unauthorized user.](images/workbench-app-unauthorized-user.png)
 
-This error will disappear in the next Workbench release in August 2024 (`2024.08`). It indicates
+This error will disappear in the next Workbench release in September 2024 (`2024.09`). It indicates
 that the user has not been initiazed in Workbench. Make sure to complete Step 4 of the Installation
 documentation, [Adding Workbench users](install.qmd#step-4-users). You can view your currently
 initialized users by executing the following SQL.
