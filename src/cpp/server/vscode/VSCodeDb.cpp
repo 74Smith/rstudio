@@ -46,7 +46,7 @@ core::Error selectState(const std::string& username,
    Query query = pConnection->query(
       "SELECT user_id, db_name, db_contents FROM vscode_state "
       "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
-      "ORDER BY last_updated DESC LIMIT 15").withInput(username);
+      "ORDER BY last_updated DESC LIMIT 15").withInput(username, "user");
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
