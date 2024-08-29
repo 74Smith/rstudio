@@ -180,23 +180,23 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   }
 
   exists(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential); 
-    return !!instance;
+    const [ , cred ] = this.getCredential(targetCredential); 
+    return !!cred;
   }
 
   canAuthenticate(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential); 
-    if (!instance) { return false; }
+    const [ , cred ] = this.getCredential(targetCredential); 
+    if (!cred) { return false; }
 
     // if you're already signed in, you can't sign in again
-    return !isAuthenticated(instance) && canAuthenticate(instance);
+    return !isAuthenticated(cred) && canAuthenticate(cred);
   }
 
   canUse(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential);
-    if (!instance) { return false; }
+    const [ , cred ] = this.getCredential(targetCredential);
+    if (!cred) { return false; }
 
-    return isAuthenticated(instance);
+    return isAuthenticated(cred);
   }
 
   pending(targetCredential = this.activeCredential) {

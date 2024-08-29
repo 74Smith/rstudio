@@ -389,7 +389,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
+    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-out"]`);
     expect(signInBtn).not.toBeNull();
 
     expect(signInBtn).toHaveTextContent('Sign Out');

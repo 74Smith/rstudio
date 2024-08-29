@@ -88,7 +88,7 @@ export function OAuthControl<T>({
       </div>
       <Show when={ canAuth || authenticated }>
         <button 
-          data-action="sign-in"
+          data-action={ authenticated ? 'sign-out' : 'sign-in' }
           className={ `btn ${(authenticated) ? 'btn-primary' : 'btn-default'}` }
           disabled={ pending }
           style={ { pointerEvents: undefined } }

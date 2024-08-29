@@ -369,7 +369,7 @@ describe('Databricks control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector('button[data-action="sign-out"]');
     expect(signInBtn).not.toBeNull();
 
     expect(signInBtn).toHaveTextContent('Sign Out');
