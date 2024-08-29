@@ -6,11 +6,11 @@ title: "Posit Workbench Code Server"
 
 ## PWB Code Server 
 
-Starting in Workbench version 2024.08, Posit powers VS Code Sessions with Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
+Starting in Workbench version 2024.09, Posit powers VS Code Sessions with Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
 
 ### New Workbench installation
 
-If Workbench 2024.08 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
+If Workbench 2024.09 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
 
 ### Migration
 

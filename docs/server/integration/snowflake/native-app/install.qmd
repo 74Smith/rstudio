@@ -32,12 +32,12 @@ The rest of the documentation assumes this naming convention.
 :::
 
 The name you choose for your application does not have an impact on the operation of the app.
-You can use a different name if your organization has a naming policy (e.g. "APP_POSIT_WORKBENCH").
+You can use a different name if your organization has a naming policy (e.g., `APP_POSIT_WORKBENCH`).
 
 ### Initial installation {#native-app-initial-install}
 
 The initial installation should complete in **approximately one minute.**
-If your application seems to be stalled please checkout the [troubleshooting section](troubleshooting.qmd) or put in a [support ticket](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
+If your application seems to be stalled, review the [troubleshooting documentation](troubleshooting.qmd), or submit a [support ticket](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
 
 This process runs a `setup.sql` script ([Snowflake Native App docs](https://docs.snowflake.com/en/developer-guide/native-apps/creating-setup-script)) which registers several application roles, stored procedures, and a Streamlit application for administrative actions.
 
@@ -76,7 +76,7 @@ The Snowsight UI guides you through granting the privileges required by the appl
 | Privilege | Purpose |
 |:----------|:--------|
 | `CREATE COMPUTE POOL` | The Posit Workbench Native App creates a compute pool to run the Workbench Container. The compute pool is owned by the application (enforced by Snowflake) and can be easily monitored for cost usage. |
-| `BIND SERVICE ENDPOINT` | Required for any Snowpark Container Services Application to [expose services vi an ingress](https://docs.snowflake.com/en/sql-reference/sql/create-service#access-control-requirements). |
+| `BIND SERVICE ENDPOINT` | Required for any Snowpark Container Services Application to [expose services via an ingress](https://docs.snowflake.com/en/sql-reference/sql/create-service#access-control-requirements). |
 
 ### Add references {#references}
 
@@ -86,7 +86,7 @@ The Snowsight UI guides you through granting the privileges required by the appl
 
    For many organizations we recommend [configuring an egress policy](security.qmd#egress) with more restrictive rules _after_ the installation is completed. Configuring network rules and active network policies during the first installation is a [common issue for failed installs](troubleshooting.qmd#custom-egress).
 
--  A valid [Advanced](https://posit.co/pricing/) Posit Workbench License is required. Paste the entire contents of the license file provided by your sales representative including the lines with dashes `----`. See [common issues with pasting the license](troubleshooting.qmd#license) for detailed instructions and how to detect if this step was done properly.
+-  A valid [Advanced](https://posit.co/pricing/) Posit Workbench License is required. Paste the entire contents of the license file provided by your sales representative, including the lines with dashes `----`. See [common issues with pasting the license](troubleshooting.qmd#license) for detailed instructions and how to detect if this step was completed correctly.
 
    Please reach out to [sales@posit.co](mailto:sales@posit.co) to obtain a license.
 
@@ -103,12 +103,10 @@ The Snowsight UI guides you through granting the privileges required by the appl
 :::
 
 11. The activation process should take around 10 minutes to complete.
-If you are waiting for longer than 15 minutes it is likely that the application failed to start.
+If you are waiting for longer than 15 minutes, it is likely that the application failed to start. See the [debugging guide](troubleshooting.qmd#debugging) for next steps.
 
 After the app is activated, the waiting page changes to the application main page.
 Note that you have to be on the tab for it to refresh. You can also perform a manual refresh of the page.
-
-If you have been waiting for longer than 15 minutes, please see the [debugging guide](troubleshooting.qmd#debugging).
 
 ::: {layout="[[40, -10, 40], [-20, 60, -20]]" layout-valign="center"}
 ![Activate the Native App](images/native-app-activate.png){group="native-app-install"}
@@ -121,7 +119,7 @@ If you have been waiting for longer than 15 minutes, please see the [debugging g
 ## Step 4. Adding Workbench users {#step-4-users}
 
 ::: {.callout-warning}
-The next Posit Workbench release in August 2024 (`2024.08`) will remove this step.
+The next Posit Workbench release in September 2024 (`2024.09`) will remove this step.
 :::
 
 Snowflake prevents the Workbench Native App from accessing users within the account and requires that Snowflake users be manually added to Workbench.

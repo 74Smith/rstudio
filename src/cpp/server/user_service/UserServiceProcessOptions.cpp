@@ -16,11 +16,13 @@
 #include "UserServiceProcessOptions.hpp"
 
 #include <core/LogOptions.hpp>
+#include <core/system/Crypto.hpp>
 
 #include <server_core/ServerDatabase.hpp>
 
-#include <server/ServerPaths.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 using namespace rstudio::core;
 
@@ -28,7 +30,33 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-Error UserServiceProcessOptions::configure(const database::ConnectionOptions& databaseOptions)
+namespace {
+
+Result<std::string> generateKey() {
+   std::vector<unsigned char> key;
+   Error error = core::system::crypto::random(32, key);
+   if (error)
+      return Unexpected(error);
+   
+   std::string keyStr;
+   error = core::system::crypto::base64Encode(key.data(), key.size(), keyStr);
+   if (error)
+      return Unexpected(error);
+   return keyStr;
+}
+
+} // anonymous namespace
+
+Result<std::string> userServiceRequestKey()
+{
+   static const auto keyResult = generateKey();
+   return keyResult;
+}
+
+Error UserServiceProcessOptions::configure(
+    const database::ConnectionOptions& databaseOptions,
+    Result<std::string> nssUserToken,
+    Result<std::string> nssRootToken)
 {
    log::forwardLogOptionsEnvVars(&environment_);
 
@@ -39,6 +67,48 @@ Error UserServiceProcessOptions::configure(const database::ConnectionOptions& da
    const auto homeDirRoot = getServerStringOption(kUserProvisioningHomeDirRoot);
    environment_.push_back(
        std::make_pair(kUserServiceHomeDirRootEnvVar, homeDirRoot));
+
+   auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
+   environment_.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
+
+   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
+   environment_.push_back(std::make_pair(kStartUidEnvVar, std::to_string(startUid)));
+
+   if (getServerBoolOption(kUserServiceProfiling))
+   {
+      environment_.push_back({kUserServiceEnableProfilingEnvVar, "1"});
+   }
+   
+   const auto requestKeyResult = userServiceRequestKey();
+   if (requestKeyResult)
+   {
+      environment_.push_back(
+          std::make_pair(kUserServiceRequestKeyEnvVar, requestKeyResult.value()));
+   }
+   else
+   {
+      return requestKeyResult.error();
+   }
+
+   if (nssUserToken)
+   {
+      environment_.push_back(
+          std::make_pair(kUserServiceNssUserTokenEnvVar, nssUserToken.value()));
+   }
+   else
+   {
+      return nssUserToken.error();
+   }
+
+   if (nssRootToken)
+   {
+      environment_.push_back(
+          std::make_pair(kUserServiceNssRootTokenEnvVar, nssRootToken.value()));
+   }
+   else
+   {
+      return nssRootToken.error();
+   }
 
    args_.push_back("serve");
 
@@ -118,28 +188,28 @@ Error UserServiceProcessOptions::configure(const database::ConnectionOptions& da
          }
          if (!postgresqlOptions.password.empty())
             environment_.push_back(std::make_pair(kUserServiceDbPasswordEnvVar,
-                                                 postgresqlOptions.password));
+                                                  postgresqlOptions.password));
       }
    }
    else
    {
-      return systemError(
-          boost::system::errc::not_supported,
-          "Unable to configure user service options, unsupported database driver.",
-          ERROR_LOCATION);
+      return systemError(boost::system::errc::not_supported,
+                         "Unable to configure user service options, "
+                         "unsupported database driver.",
+                         ERROR_LOCATION);
    }
-   
+
    return Success();
 }
 
 const core::system::Options& UserServiceProcessOptions::environment() const
 {
-  return environment_;
+   return environment_;
 }
 
 const std::vector<std::string>& UserServiceProcessOptions::args() const
 {
-  return args_;
+   return args_;
 }
 
 } // namespace user_service

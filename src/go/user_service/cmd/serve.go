@@ -43,6 +43,27 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 		}
 		cfg := api.NewConfig()
 		cfg.WithAuthSchemes(api.OAuthBearerAuthScheme)
+
+		trustedRequestKey := os.Getenv("WORKBENCH_USER_SERVICE_REQUEST_KEY")
+		if trustedRequestKey != "" {
+			cfg.WithToken(trustedRequestKey, api.TokenScope{IsReadOnly: false, HasRootAccess: true})
+		} else {
+			slog.Warn("Workbench request key is not set, Workbench will not be able to proxy requests to this service")
+		}
+		nssRootToken := os.Getenv("WORKBENCH_USER_SERVICE_NSS_ROOT_TOKEN")
+		if nssRootToken != "" {
+			cfg.WithToken(nssRootToken, api.TokenScope{IsReadOnly: true, HasRootAccess: true})
+		} else {
+			slog.Warn("Workbench root NSS token is not set, root-level NSS operations will not be available")
+		}
+		nssUserToken := os.Getenv("WORKBENCH_USER_SERVICE_NSS_USER_TOKEN")
+		if nssUserToken != "" {
+			cfg.WithToken(nssUserToken, api.TokenScope{IsReadOnly: true, HasRootAccess: false})
+		} else {
+			slog.Warn("Workbench user NSS token is not set, user-level NSS operations will not be available")
+		}
+		cfg.WithRootAttributes(store.UserExtURI + ":shadowPassword")
+
 		router, err := api.NewRouterWithConfig(db, cfg)
 		if err != nil {
 			return err
@@ -55,7 +76,11 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 			if err != nil {
 				return err
 			}
-
+			// Make sure other processes can access the socket
+			if err := os.Chmod(socketPath, 0666); err != nil {
+				return err
+			}
+			defer os.Remove(socketPath)
 			defer l.Close()
 			return http.Serve(l, router)
 		} else {

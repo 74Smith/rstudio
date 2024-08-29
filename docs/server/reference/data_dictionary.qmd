@@ -120,7 +120,7 @@ The `vscode_state` table is used to track the user state for VS Code sessions.
 | Column Name  | Type      | Can be Null | Description                                                                                                                 |
 |-----------------|-----------------|-----------------|---------------------|
 | id^⁕^        | Integer   | No          | Auto incrementing ID for each state entry for internal foreign key relationships.                                           |
-| user_id^‡^   | Integer   | Yes         | A number representing the user the state is saved for. Corresponds (via foreign key) to `id` in the `licensed_users` table. |
+| user_id^‡^   | Integer   | No          | A number representing the user the state is saved for. Corresponds (via foreign key) to `id` in the `licensed_users` table. |
 | last_updated | Timestamp | No          | The last time this entry was updated.                                                                                       |
 | db_name      | Text      | No          | The name of the VS Code IndexedDb.                                                                                          |
 | db_contents  | Text      | No          | The contents of the IndexedDb.                                                                                              |

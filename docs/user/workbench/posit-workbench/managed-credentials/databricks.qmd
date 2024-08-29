@@ -17,7 +17,7 @@ See [Starting a Session with Workbench-managed credentials](managed-credentials.
 
 ## Avoid using both Workbench-managed credentials and PATs
 
-If your Workbench administrator has enabled managed Databricks credentials, providing your PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files may interfere with Workbench-managed credentials and lead to inconsistent behavior. If you want to opt out of managed credentials and instead use your own configuration, from the drop-down menu select **None** when starting sessions.
+If your Workbench administrator has enabled managed Databricks credentials, providing your PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files may interfere with Workbench-managed credentials and lead to inconsistent behavior. If you want to opt out of managed credentials and instead use your own configuration, do not enable the Databricks Session Credentials button when starting a new session.
 
 :::
 
