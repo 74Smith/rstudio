@@ -54,7 +54,11 @@ export default class Published extends React.Component<IPublishedProps> {
       >
         <div className="itemDetails">
           <div className="itemHeader">
-            <a className="itemTitleSmall" href="#">{ truncName }</a>
+            { enabled ?
+              <a className="itemTitleSmall" href="#">{ truncName }</a>
+              :
+              <span className="itemTitleSmall">{ truncName }</span>
+            }
           </div>
           <Show when={ record.url }>
             <button 
