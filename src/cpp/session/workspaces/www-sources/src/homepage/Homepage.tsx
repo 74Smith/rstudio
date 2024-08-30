@@ -283,26 +283,18 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
     // in launcher mode, only enable click-to-open for published content if we have a live session
     const projectMap = new Map<string, IRecentProject>(model.projects.map(project => [ project.id, project ]));
-    const publishedApps = model.published_apps.map((p: IPublishRecord): JSX.Element => {
-      const project = p.projectId ? projectMap.get(p.projectId) : undefined;
+    const publishedElement = (pub: IPublishRecord, kind: string) => {
+      const project = pub.projectId ? projectMap.get(pub.projectId) : undefined;
       const onNavigate = project ? () => this.launchProjectSession(project) : undefined;
       return <Published 
-        kind="app" 
-        record={ p } 
-        key={ p.appPath }
+        kind={ kind }
+        record={ pub } 
+        key={ pub.appPath }
         onNavigate={ onNavigate }
       />;
-    });
-    const publishedReports = model.published_reports.map((p: IPublishRecord): JSX.Element => {
-      const project = p.projectId ? projectMap.get(p.projectId) : undefined;
-      const onNavigate = project ? () => this.launchProjectSession(project) : undefined;
-      return <Published 
-        kind="report" 
-        record={ p } 
-        key={ p.appPath }
-        onNavigate={ onNavigate }
-      />;
-    });
+    };
+    const publishedApps = model.published_apps.map(pub => publishedElement(pub, 'app'));
+    const publishedReports = model.published_reports.map(pub => publishedElement(pub, 'report'));
 
     const reload = () => {
       window.location.reload();
