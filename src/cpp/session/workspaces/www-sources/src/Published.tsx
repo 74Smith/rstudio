@@ -14,13 +14,13 @@
  */
 
 import { IPublishRecord } from './client/Interface';
-import React from 'react';
 import { navigate } from './client/Navigation';
+import React from 'react';
+import { Show } from './comps/Show';
 
 interface IPublishedProps {
-   kind: string;
-   enable: boolean;
-   record: IPublishRecord;
+   kind: string
+   record: IPublishRecord
 }
 
 export default class Published extends React.Component<IPublishedProps> {
@@ -30,28 +30,33 @@ export default class Published extends React.Component<IPublishedProps> {
 
   public render() {
     const record = this.props.record;
-    const truncName = record.name.substring(0, Math.min(record.name.length, 20));
+    const truncName = record.name.slice(0, 40);
 
-    const recordTitle = this.props.enable ? (
-      <a className="itemTitleSmall" href="#">{ truncName }</a>
-    ) : (
-      <span className="itemTitleSmall" title={ record.name }>{ truncName }</span>
-    );
+    const handleOnNavigate = (evt: React.MouseEvent<HTMLDivElement>) => {
+      navigate(record.edit_url);
+      evt.stopPropagation();
+    };
 
-    const handleOnNavigate = this.props.enable ?
-      (e: React.MouseEvent<HTMLDivElement>) => {
-        navigate(record.edit_url);
-        e.stopPropagation();
-      } : () => null;
-
-    const navClass = this.props.enable ? 'navigable' : null;
+    const handleOnView = (evt: React.MouseEvent<HTMLButtonElement>) => {
+      evt.stopPropagation();
+      window.open(record.url, '_blank');
+    };
 
     return (
-      <div role="listitem" aria-label={ record.name } className={ `listItem ${navClass}` } onClick={ handleOnNavigate }>
+      <div role="listitem" aria-label={ record.name } className="listItem navigable" onClick={ handleOnNavigate }>
         <div className="itemDetails">
           <div className="itemHeader">
-            { recordTitle }
+            <a className="itemTitleSmall" href={ record.edit_url }>{ truncName }</a>
           </div>
+          <Show when={ record.url }>
+            <button 
+              onClick={ handleOnView }
+              className="btn btn-default"
+            >
+              View&nbsp;
+              <i className="bi bi-box-arrow-up-right"/>
+            </button>
+          </Show>
         </div>
       </div>
     );
