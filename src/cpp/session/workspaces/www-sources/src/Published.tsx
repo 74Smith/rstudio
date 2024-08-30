@@ -52,13 +52,6 @@ export default class Published extends React.Component<IPublishedProps> {
           <div className="itemHeader">
             { recordTitle }
           </div>
-          <div className="itemMeta">
-            <div className="itemInfo">
-              <span className="chunk">
-                <span className="label">Last Published: { record.formatted.get('when') }</span>
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     );
