@@ -13,14 +13,14 @@
  *
  */
 
-import { IPublishRecord } from './client/Interface';
 import React from 'react';
-import { navigate } from './client/Navigation';
+import { IPublishRecord } from './client/Interface';
+import { Show } from './comps/Show';
 
 interface IPublishedProps {
-   kind: string;
-   enable: boolean;
-   record: IPublishRecord;
+   kind: string
+   record: IPublishRecord
+   onNavigate?: () => void
 }
 
 export default class Published extends React.Component<IPublishedProps> {
@@ -30,35 +30,45 @@ export default class Published extends React.Component<IPublishedProps> {
 
   public render() {
     const record = this.props.record;
-    const truncName = record.name.substring(0, Math.min(record.name.length, 20));
+    const truncName = record.name.slice(0, 40);
 
-    const recordTitle = this.props.enable ? (
-      <a className="itemTitleSmall" href="#">{ truncName }</a>
-    ) : (
-      <span className="itemTitleSmall" title={ record.name }>{ truncName }</span>
-    );
+    const enabled = !!this.props.onNavigate;
 
-    const handleOnNavigate = this.props.enable ?
-      (e: React.MouseEvent<HTMLDivElement>) => {
-        navigate(record.edit_url);
-        e.stopPropagation();
-      } : () => null;
+    const handleOnNavigate = (evt: React.MouseEvent<HTMLDivElement>) => {
+      if (!enabled) return;
+      evt.stopPropagation();
+      this.props.onNavigate!();
+    };
 
-    const navClass = this.props.enable ? 'navigable' : null;
+    const handleOnView = (evt: React.MouseEvent<HTMLButtonElement>) => {
+      evt.stopPropagation();
+      window.open(record.url, '_blank');
+    };
 
     return (
-      <div role="listitem" aria-label={ record.name } className={ `listItem ${navClass}` } onClick={ handleOnNavigate }>
+      <div 
+        role="listitem" 
+        aria-label={ record.name } 
+        className={ `listItem ${enabled ? 'navigable' : ''}` }
+        onClick={ handleOnNavigate }
+      >
         <div className="itemDetails">
           <div className="itemHeader">
-            { recordTitle }
+            { enabled ?
+              <a className="itemTitleSmall" href="#">{ truncName }</a>
+              :
+              <span className="itemTitleSmall">{ truncName }</span>
+            }
           </div>
-          <div className="itemMeta">
-            <div className="itemInfo">
-              <span className="chunk">
-                <span className="label">Last Published: { record.formatted.get('when') }</span>
-              </span>
-            </div>
-          </div>
+          <Show when={ record.url }>
+            <button 
+              onClick={ handleOnView }
+              className="btn btn-default"
+            >
+              View&nbsp;
+              <i className="bi bi-box-arrow-up-right"/>
+            </button>
+          </Show>
         </div>
       </div>
     );

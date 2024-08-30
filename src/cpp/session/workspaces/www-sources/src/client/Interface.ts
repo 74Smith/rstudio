@@ -128,7 +128,7 @@ export interface IPublishRecord extends Formatted<IPublishRecord> {
   edit_url: string;
   name: string;
   url: string;
-  when: string;
+  projectId?: string
 }
 
 export interface IEnvVar {
