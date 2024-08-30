@@ -282,11 +282,26 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          (!model.launcher_sessions && errorMessage === 'Connection refused');
 
     // in launcher mode, only enable click-to-open for published content if we have a live session
+    const projectMap = new Map<string, IRecentProject>(model.projects.map(project => [ project.id, project ]));
     const publishedApps = model.published_apps.map((p: IPublishRecord): JSX.Element => {
-      return <Published kind="app" record={ p } key={ p.appPath } />;
+      const project = p.projectId ? projectMap.get(p.projectId) : undefined;
+      const onNavigate = project ? () => this.launchProjectSession(project) : undefined;
+      return <Published 
+        kind="app" 
+        record={ p } 
+        key={ p.appPath }
+        onNavigate={ onNavigate }
+      />;
     });
     const publishedReports = model.published_reports.map((p: IPublishRecord): JSX.Element => {
-      return <Published kind="report" record={ p } key={ p.appPath } />;
+      const project = p.projectId ? projectMap.get(p.projectId) : undefined;
+      const onNavigate = project ? () => this.launchProjectSession(project) : undefined;
+      return <Published 
+        kind="report" 
+        record={ p } 
+        key={ p.appPath }
+        onNavigate={ onNavigate }
+      />;
     });
 
     const reload = () => {

@@ -13,14 +13,14 @@
  *
  */
 
-import { IPublishRecord } from './client/Interface';
-import { navigate } from './client/Navigation';
 import React from 'react';
+import { IPublishRecord } from './client/Interface';
 import { Show } from './comps/Show';
 
 interface IPublishedProps {
    kind: string
    record: IPublishRecord
+   onNavigate?: () => void
 }
 
 export default class Published extends React.Component<IPublishedProps> {
@@ -32,9 +32,12 @@ export default class Published extends React.Component<IPublishedProps> {
     const record = this.props.record;
     const truncName = record.name.slice(0, 40);
 
+    const enabled = !!this.props.onNavigate;
+
     const handleOnNavigate = (evt: React.MouseEvent<HTMLDivElement>) => {
-      navigate(record.edit_url);
+      if (!enabled) return;
       evt.stopPropagation();
+      this.props.onNavigate!();
     };
 
     const handleOnView = (evt: React.MouseEvent<HTMLButtonElement>) => {
@@ -43,10 +46,15 @@ export default class Published extends React.Component<IPublishedProps> {
     };
 
     return (
-      <div role="listitem" aria-label={ record.name } className="listItem navigable" onClick={ handleOnNavigate }>
+      <div 
+        role="listitem" 
+        aria-label={ record.name } 
+        className={ `listItem ${enabled ? 'navigable' : ''}` }
+        onClick={ handleOnNavigate }
+      >
         <div className="itemDetails">
           <div className="itemHeader">
-            <a className="itemTitleSmall" href={ record.edit_url }>{ truncName }</a>
+            <a className="itemTitleSmall" href="#">{ truncName }</a>
           </div>
           <Show when={ record.url }>
             <button 
