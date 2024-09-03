@@ -2804,6 +2804,10 @@ table.contentListing.sortableColumns th.unsortable:hover {
   background-color: var(--primary);
   color: var(--primary-fg);
   border-color: var(--d-primary);
+
+  :is([class^="bi-"], [class*=" bi-"]) {
+    color: var(--primary-fg);
+  }
 }
 
 .btn-primary:hover {
