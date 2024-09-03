@@ -219,11 +219,7 @@ async function clearVSCodeDb() {
       }
       const promises = [];
       for (const db of databases) {
-        if (db.name.startsWith('vscode-web-state')) {
-          promises.push(deleteDB(db.name).catch(() => clearIndexedDB(db.name)));
-        } else if (db.name.startsWith('vscode-web')) {
-          promises.push(clearIndexedDB(db.name));
-        }
+        promises.push(clearIndexedDB(db.name));
       }
       await Promise.allSettled(promises);
     } catch (error) {
@@ -252,33 +248,6 @@ function clearIndexedDB(name) {
     openRequest.onerror = function (event) {
       console.error('Error clearing IndexedDB: ', event);
       db.close();
-      resolve();
-    };
-  });
-}
-
-function deleteDB(name) {
-  return new Promise((resolve, reject) => {
-    const deleteRequest = indexedDB.deleteDatabase(name);
-    deleteRequest.onsuccess = function () {
-      resolve();
-    };
-    deleteRequest.onblocked = function () {
-      console.log(`Database ${name} delete blocked`);
-      // cancel delete request to avoid blocking the database
-      deleteRequest.transaction?.abort();
-      deleteRequest.result.close();
-      resolve();
-    };
-    // this shouldn't be triggered, but we handle it out of an abundance of caution
-    deleteRequest.onupgradeneeded = function () {
-      deleteRequest.transaction?.abort();
-      deleteRequest.result.close();
-      resolve();
-    };
-    deleteRequest.onerror = function (e) {
-      deleteRequest.result.close();
-      console.error('Error deleting IndexedDB: ', e);
       resolve();
     };
   });
