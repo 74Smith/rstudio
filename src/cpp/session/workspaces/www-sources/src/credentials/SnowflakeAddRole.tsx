@@ -52,10 +52,13 @@ export function SnowflakeAddRole({
       />
       <button
         data-action="submit-add-role"
-        className="btn btn-default"
+        className="btn auth-action btn-default"
         onClick={ onAddRole }
       >
-        Add Role
+        <i className="bi bi-plus"/>
+        <span>
+          Add Role
+        </span>
       </button>
     </div>
   );

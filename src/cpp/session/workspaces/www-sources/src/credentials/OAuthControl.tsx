@@ -89,12 +89,15 @@ export function OAuthControl<T>({
       <Show when={ canAuth || authenticated }>
         <button 
           data-action={ authenticated ? 'sign-out' : 'sign-in' }
-          className={ `btn ${(authenticated) ? 'btn-primary' : 'btn-default'}` }
+          className={ `auth-action btn ${(authenticated) ? 'btn-primary' : 'btn-default'} ${pending ? 'pending' : ''}` }
           disabled={ pending }
           style={ { pointerEvents: undefined } }
           onClick={ onClick }
         >
-          { authenticated ? 'Sign Out' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
+          <i className={ `bi ${authenticated ? 'bi-box-arrow-left' : 'bi-box-arrow-in-right'}` }/>
+          <span>
+            { authenticated ? 'Sign Out' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
+          </span>
         </button>
         <Show when={ pending }>
           <button 
