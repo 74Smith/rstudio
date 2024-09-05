@@ -41,7 +41,12 @@ export function DetailReveal({ expanded, children, ...rest }: React.PropsWithChi
       className={ `detail-reveal-wrapper${expanded ? ' expanded' : ''}` }
       { ...rest }
     >
-      <div className="detail-reveal-content">
+      <div 
+        className="detail-reveal-content"
+        { ...{
+          inert: expanded ? undefined : 'true'
+        } }
+      >
         { children }
       </div>
     </div>

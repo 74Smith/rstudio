@@ -83,7 +83,10 @@ export function OAuthControl<T>({
 
   return (
     <div className="oauth-control" id={ id }>
-      <div className={ `oauth-control-title ${authenticated ? 'authenticated' : ''}` }>
+      <div 
+        className={ `oauth-control-title ${authenticated ? 'authenticated' : ''}` }
+        onClick={ onClick }
+      >
         { title }
       </div>
       <Show when={ canAuth || authenticated }>
