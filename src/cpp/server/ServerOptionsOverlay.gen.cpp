@@ -198,7 +198,7 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])->default_value("3"),
       "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session.")
       (kLauncherSessionsProxyTimeoutSeconds,
-      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("25"),
+      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("5"),
       "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.")
       (kLauncherSessionsClusters,
       value<std::string>(&overlayOptions_[kLauncherSessionsClusters])->default_value(""),
@@ -405,7 +405,7 @@ void Options::addOverlayOptions(
       "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
       (kAuthSamlSpAttributeUsername,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])->default_value("Username"),
-      "Specifies the name of the attribute in the SAML assertion used to define the user's username.")
+      "Specifies the name of the attribute in the SAML assertion used to define the username.")
       (kAuthSamlSpAttributeEmail,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeEmail])->default_value(""),
       "Specifies the name of the attribute in the SAML assertion used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")
