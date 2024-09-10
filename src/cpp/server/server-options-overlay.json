@@ -360,7 +360,7 @@
          {
             "name": {"constant": "kLauncherSessionsProxyTimeoutSeconds", "value": "launcher-sessions-proxy-timeout-seconds"},
             "type": "int",
-            "defaultValue": 25,
+            "defaultValue": 5,
             "description": "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request."
          },
          {
