@@ -2,6 +2,7 @@
 
 ### New
 #### RStudio
+- RStudio now supports the inclusion of environment variables when publishing applications to Posit Connect (#13032)
 - RStudio now supports code formatting using the 'styler' R package, as well via other external applications (#2563)
 - Use native file and message dialogs by default on Linux desktop (#14683; Linux Desktop)
 - Added www-socket option to rserver.conf to enable server to listen on a Unix domain socket (#14938; Open-Source Server)
@@ -15,6 +16,7 @@
 
 ### Fixed
 #### RStudio
+- "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
 - Fixed an issue in the data viewer where list-column cell navigation worked incorrectly when a search filter was active (#9960)
 - Fixed an issue where debugger breakpoints did not function correctly in some cases with R 4.4 (#15072)
 - Fixed an issue where autocompletion results within piped expressions were incorrect in some cases (#13611)
