@@ -15,14 +15,9 @@
 
 #include <napi.h>
 
-#include <openssl/bio.h>
-#include <openssl/err.h>
 #include <openssl/hmac.h>
-
-#include <boost/function.hpp>
 #include <boost/utility.hpp>
-
-#include <iostream>
+#include <algorithm>
 
 namespace {
   #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
@@ -51,93 +46,47 @@ namespace rstudio {
 namespace license {
 namespace {
 
-bool base64Encode(const unsigned char* in_data, int in_length, std::string& out_encoded)
+const int KEY_SIZE = 15;
+
+std::vector<unsigned char> computeSignatureImpl(const std::string& message)
 {
-   // allocate BIO
-   BIO* pB64 = ::BIO_new(BIO_f_base64());
-   if (pB64 == nullptr)
-      return false;
+   unsigned char k[KEY_SIZE] = { 169, 111, 224,  24, 159, 202, 177, 179,
+                                  84,  92,  68, 106,  17, 247, 163 };
+   std::vector<unsigned char> key(k, k + KEY_SIZE);
+   std::vector<unsigned char> pHMAC;
 
-   // no newlines
-   BIO_set_flags(pB64, BIO_FLAGS_BASE64_NO_NL);
+   // copy data into data vector
+   std::vector<unsigned char> dataVector;
+   std::copy(message.begin(), message.end(), std::back_inserter(dataVector));
 
-   // make sure it is freed prior to exit from the function
-   BIOFreeAllScope freeB64Scope(pB64);
+   // perform the hash
+   unsigned int md_len = 0;
+   pHMAC.resize(EVP_MAX_MD_SIZE);
+   unsigned char* pResult = ::HMAC(EVP_sha256(),
+                                   &(key[0]),
+                                   static_cast<int>(key.size()),
+                                   &(dataVector[0]),
+                                   dataVector.size(),
+                                   &(pHMAC.operator[](0)),
+                                   &md_len);
 
-   // allocate memory stream
-   BIO* pMem = ::BIO_new(BIO_s_mem());
-   if (pMem == nullptr)
-      return false;
-
-   // tie the stream to the b64 stream
-   pB64 = ::BIO_push(pB64, pMem);
-
-   // perform the encoding
-   int written = ::BIO_write(pB64, in_data, in_length);
-   if (written != in_length)
-      return false;
-
-   // flush all writes
-   int result = BIO_flush(pB64);
-   if (result <= 0)
-      return false;
-
-   // seek to beginning of memory stream
-   result = BIO_seek(pMem, 0);
-   if (result == -1)
-      return false;
-
-   // read the memory stream
-   std::vector<char> buffer(in_length * 2); // plenty more than len * 1.37 + padding
-   int bytesRead = ::BIO_read(pMem, &buffer[0], static_cast<int>(buffer.capacity()));
-   if (bytesRead < 0 && ::ERR_get_error() != 0)
-      return false;
-
-   // copy to out param
-   buffer.resize(bytesRead);
-   out_encoded.assign(buffer.begin(), buffer.end());
-
-   // return success
-   return true;
-}
-
-std::string computeSignatureImpl(const std::string& message)
-{
-  std::string encodedSig;
-  bool result = false;
-
-  unsigned char k[] = { 169, 111, 224,  24, 159, 202, 177, 179,
-                         84,  92,  68, 106,  17, 247, 163 };
-  std::vector<unsigned char> key(k, k + 15);
-  std::vector<unsigned char> pHMAC;
-
-  // copy data into data vector
-  std::vector<unsigned char> dataVector;
-  std::copy(message.begin(), message.end(), std::back_inserter(dataVector));
-
-  // perform the hash
-  unsigned int md_len = 0;
-  pHMAC.resize(EVP_MAX_MD_SIZE);
-  unsigned char* pResult = ::HMAC(EVP_sha256(),
-                                  &(key[0]),
-                                  static_cast<int>(key.size()),
-                                  &(dataVector[0]),
-                                  dataVector.size(),
-                                  &(pHMAC.operator[](0)),
-                                  &md_len);
-
-  pHMAC.resize(md_len);
-  base64Encode(&pHMAC.front(), static_cast<int>(pHMAC.size()), encodedSig);
-
-  return encodedSig;
+   if (pResult == nullptr)
+      return std::vector<unsigned char>();
+    
+   pHMAC.resize(md_len);
+   std::vector<unsigned char> result;
+   int dataSize = static_cast<int>(pHMAC.size());
+   result.resize(dataSize);
+   std::copy(&pHMAC.front(), &pHMAC.front() + dataSize, result.begin());
+   return result;
 }
 
 Napi::Value computeSignature(const Napi::CallbackInfo& info)
 {
-  std::string message = info[0].As<Napi::String>().Utf8Value();
-  std::string signature = computeSignatureImpl(message);
-
-  return Napi::String::From(info.Env(), signature);
+   std::string message = info[0].As<Napi::String>().Utf8Value();
+   std::vector<unsigned char> signature = computeSignatureImpl(message);
+   
+   return Napi::Buffer<unsigned char>::Copy(info.Env(), signature.data(), signature.size());
 }
 
 }
