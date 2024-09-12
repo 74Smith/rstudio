@@ -4,11 +4,7 @@ title: Generic Architectures for Posit Workbench
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.
 
-Specific reference architectures for selected environments and architectures are also available in the following chapters of the Workbench Administration Guide:
-
-- [AWS Single Server](aws-single-server.qmd)
-- [AWS ParallelCluster](aws-parallelcluster.qmd)
-- [AWS EKS](aws-eks.qmd)
+Specific reference architectures organized by target environment are also detailed within this chapter of the Administration Guide, discoverable using the left navigation pane.
 
 
 ## Target environments
@@ -22,10 +18,6 @@ In this configuration, Workbench is installed on a single Linux server and enabl
 - Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 - Multiple concurrent sessions per user
 - Use of multiple versions of Python and R
-
-### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS Single Server](aws-single-server.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 ### Gereric architecture
 
@@ -306,11 +298,6 @@ In this configuration, Workbench is installed entirely inside a Kubernetes clust
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
 
-
-#### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS EKS](aws-eks.qmd) reference architecture chapter of the Workbench Administration Guide.
-
 #### Generic architecture
 
 :::{.column-page-inset-right}
@@ -387,10 +374,6 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 * Session components need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](https://solutions.posit.co/architecting/launcher/singularity/) can be used as session containers.
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
-
-#### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS ParallelCluster](aws-parallelcluster.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 #### Generic architecture
 
