@@ -13,6 +13,7 @@
 - The font size used for the document outline can now be customized [Accessibility] (#6887)
 - The RStudio diagnostics system now supports destructuring assignments as implemented and provided in the `dotty` package
 - The "Insert Chunk" button now acts as a menu in Quarto documents as well as R Markdown documents (#14785)
+- Improved support for highlighting of nested chunks in R Markdown and Quarto documents (#10079)
 
 #### Posit Workbench
 -
@@ -20,6 +21,7 @@
 ### Fixed
 #### RStudio
 - "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
+- Fixed an issue where the chunk options popup didn't recognize chunk labels preceded by a comma (#15156)
 - Fixed an issue in the data viewer where list-column cell navigation worked incorrectly when a search filter was active (#9960)
 - Fixed an issue where debugger breakpoints did not function correctly in some cases with R 4.4 (#15072)
 - Fixed an issue where autocompletion results within piped expressions were incorrect in some cases (#13611)
