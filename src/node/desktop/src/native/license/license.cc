@@ -18,6 +18,7 @@
 #include <openssl/hmac.h>
 #include <boost/utility.hpp>
 #include <algorithm>
+#include <iterator>
 
 namespace {
   #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
