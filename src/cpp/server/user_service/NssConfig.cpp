@@ -45,6 +45,11 @@ static constexpr const char* kNssConfigOptionVerifyCerts = "verify-ssl-certs";
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
 
+std::string userServiceSocketAddress() {
+   const auto socketPath = serverTmpDir().completeChildPath(kUserServiceSocket);
+   return "unix:" + socketPath.getAbsolutePath();
+}
+
 ConfigResult parseConfig(const std::string& config)
 {
    NssConfig nssConfig;
@@ -124,14 +129,13 @@ Error validateNssConfigResult(const ConfigResult nssConfigResult)
       // split into unix: and the path
       if (nssConfig.serverAddress.find("unix:") == 0)
       {
-         // Check that the path exists
-         FilePath socketPath(nssConfig.serverAddress.substr(5));
-         if (!socketPath.exists())
+         // The server address must match the expected socket path
+         if(nssConfig.serverAddress != userServiceSocketAddress())
          {
             return systemError(
                 boost::system::errc::not_supported,
                 "Invalid server address: " + nssConfig.serverAddress +
-                    " (socket path does not exist)",
+                    " (socket path is not valid). Should be " + userServiceSocketAddress(),
                 ERROR_LOCATION);
          }
       }
@@ -241,8 +245,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 
 NssConfig defaultConfig()
 {
-   const auto socketPath = serverTmpDir().completeChildPath(kUserServiceSocket);
-   const auto addr = "unix:" + socketPath.getAbsolutePath();
+   const auto addr = userServiceSocketAddress();
 
    NssConfig config;
    config.serverAddress = addr;
