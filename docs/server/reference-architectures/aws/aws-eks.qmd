@@ -1,7 +1,9 @@
 ---
 title: AWS EKS
-description: Posit Workbench AWS EKS
+description: Posit Workbench with Kubernetes on AWS EKS
 lightbox: true
+aliases: 
+  - ../aws-eks.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
