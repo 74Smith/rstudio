@@ -67,11 +67,10 @@ private:
       pAsyncConnector->connect(
             address_,
             port_,
-            boost::bind(&TcpIpAsyncClient::writeRequest,
-                        TcpIpAsyncClient::sharedFromThis()),
-            boost::bind(&TcpIpAsyncClient::handleConnectionError,
-                        TcpIpAsyncClient::sharedFromThis(),
-                        _1),
+            strand_.wrap(boost::bind(&TcpIpAsyncClient::writeRequest,
+                                     TcpIpAsyncClient::sharedFromThis())),
+            strand_.wrap(boost::bind(&TcpIpAsyncClient::handleConnectionError,
+                                     TcpIpAsyncClient::sharedFromThis(), _1)),
             connectionTimeout_);
 
    }
