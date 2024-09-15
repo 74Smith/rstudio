@@ -23,6 +23,7 @@
 #include <boost/asio/write.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/strand.hpp>
+#include <boost/asio/bind_executor.hpp>
 #include <boost/asio/placeholders.hpp>
 #include <boost/asio/streambuf.hpp>
 #include <boost/asio/read.hpp>
@@ -166,21 +167,21 @@ public:
    virtual void asyncReadSome(boost::asio::mutable_buffers_1 buffer,
                               Handler handler)
    {
-      socket().async_read_some(buffer, strand_.wrap(handler));
+      socket().async_read_some(buffer, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void asyncWrite(
                      const boost::asio::const_buffers_1& buffer,
                      Handler handler)
    {
-      boost::asio::async_write(socket(), buffer, strand_.wrap(handler));
+      boost::asio::async_write(socket(), buffer, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void asyncWrite(
                      const std::vector<boost::asio::const_buffer>& buffers,
                      Handler handler)
    {
-      boost::asio::async_write(socket(), buffers, strand_.wrap(handler));
+      boost::asio::async_write(socket(), buffers, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void close()
@@ -292,7 +293,7 @@ protected:
       boost::asio::async_write(
           socket(),
           request_.toBuffers(overrideHeader),
-          strand_.wrap(boost::bind(
+          boost::asio::bind_executor(strand_, boost::bind(
                &AsyncClient<SocketService>::handleWrite,
                AsyncClient<SocketService>::shared_from_this(),
                boost::asio::placeholders::error))
@@ -424,7 +425,7 @@ private:
       // include error check to be paranoid/robust)
       if (!ec)
       {
-         connectionRetryContext_.retryTimer.async_wait(strand_.wrap(boost::bind(
+         connectionRetryContext_.retryTimer.async_wait(boost::asio::bind_executor(strand_, boost::bind(
                &AsyncClient<SocketService>::handleConnectionRetryTimer,
                AsyncClient<SocketService>::shared_from_this(),
                boost::asio::placeholders::error)));
@@ -479,9 +480,10 @@ private:
               socket(),
               responseBuffer_,
               "\r\n",
-              strand_.wrap(boost::bind(&AsyncClient<SocketService>::handleReadStatusLine,
-                                       AsyncClient<SocketService>::shared_from_this(),
-                                       boost::asio::placeholders::error)));
+              boost::asio::bind_executor(strand_, 
+                                         boost::bind(&AsyncClient<SocketService>::handleReadStatusLine,
+                                                     AsyncClient<SocketService>::shared_from_this(),
+                                                     boost::asio::placeholders::error)));
          }
          else
          {
@@ -511,9 +513,10 @@ private:
                  socket(),
                  responseBuffer_,
                  "\r\n\r\n",
-                 strand_.wrap(boost::bind(&AsyncClient<SocketService>::handleReadHeaders,
-                                          AsyncClient<SocketService>::shared_from_this(),
-                                          boost::asio::placeholders::error)));
+                 boost::asio::bind_executor(strand_, 
+                        boost::bind(&AsyncClient<SocketService>::handleReadHeaders,
+                                    AsyncClient<SocketService>::shared_from_this(),
+                                    boost::asio::placeholders::error)));
             }
          }
          else
@@ -543,9 +546,10 @@ private:
          socket(),
          responseBuffer_,
          boost::asio::transfer_at_least(1),
-         strand_.wrap(boost::bind(&AsyncClient<SocketService>::handleReadContent,
-                                  AsyncClient<SocketService>::shared_from_this(),
-                                  boost::asio::placeholders::error)));
+         boost::asio::bind_executor(strand_,
+              boost::bind(&AsyncClient<SocketService>::handleReadContent,
+                          AsyncClient<SocketService>::shared_from_this(),
+                          boost::asio::placeholders::error)));
    }
 
    virtual bool stopReadingAndRespond()
