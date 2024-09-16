@@ -1,4 +1,4 @@
-import { JupyterLab, JupyterNotebook, RStudio, Workbenches } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from '../client/HomepageClient';
@@ -387,6 +387,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire('set-project', project);
   }
 
+  allowInsecure(workbench = this.workbench) {
+    switch(workbench) {
+    case Positron:
+    case VSCode: 
+      return window.isSecureContext;
+    }
+    return true;
+  }
+
   setWorkbench(workbench: typeof Workbenches[number]) {
     if (this.workbench === workbench) { return; }
 
@@ -409,7 +418,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workbenchInfo = this.info?.workbenches?.[workbench];
     if (workbenchInfo) {
       const workbenchAvailable = workbenchInfo.lang?.available ?? true;
-      this.updateSessionPrereqs({ lang: workbenchAvailable });
+      this.updateSessionPrereqs({ lang: workbenchAvailable, allowInsecure: this.allowInsecure(workbench) });
       
       const workbenchDefaultImage = workbenchInfo.default_image;
       if (workbenchDefaultImage) {
