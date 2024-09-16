@@ -9,7 +9,7 @@ import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
-import { WorkbenchError } from './LangError';
+import { WorkbenchError } from './WorkbenchError';
 import { Show } from '../comps/Show';
 import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
