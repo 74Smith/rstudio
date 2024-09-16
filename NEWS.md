@@ -23,6 +23,8 @@
 #### RStudio
 - "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
 - Fixed an issue where the chunk options popup didn't recognize chunk labels preceded by a comma (#15156)
+- Fixed an issue where the chunk options popup was confused by quoted strings containing spaces (#6829)
+- Fixed an issue where the chunk options popup was confused by spaces around equals signs (#2673)
 - Fixed an issue where an R Markdown chunk label containing dashes was truncated in Visual Editor (#15162)
 - Fixed an issue in the data viewer where list-column cell navigation worked incorrectly when a search filter was active (#9960)
 - Fixed an issue where debugger breakpoints did not function correctly in some cases with R 4.4 (#15072)
@@ -39,6 +41,7 @@
 - Fixed an issue where the Console header label was not properly layed out when other tabs (e.g. Terminal) were closed (#15106)
 - Auto-saves will no longer trim trailing whitespace on the line containing the cursor (#14829)
 - Fixed an issue where pressing Tab would insert a literal tab instead of indenting a multi-line selection (#15046)
+- Fixed scroller behavior in Data Viewer when viewing very large datasets (#12834)
 - Fixed an issue where quoted variable names were not completed properly in dplyr pipes (#15161)
 
 #### Posit Workbench
