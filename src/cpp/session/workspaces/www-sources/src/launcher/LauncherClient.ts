@@ -166,7 +166,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   customName = false;
 
   sessionPrereqs: Record<string, boolean> = { 
-    lang: true
+    lang: true,
+    allowInsecure: true
   };
 
   workbench = '';
@@ -387,15 +388,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire('set-project', project);
   }
 
-  allowInsecure(workbench = this.workbench) {
-    switch(workbench) {
-    case Positron:
-    case VSCode: 
-      return window.isSecureContext;
-    }
-    return true;
-  }
-
   setWorkbench(workbench: typeof Workbenches[number]) {
     if (this.workbench === workbench) { return; }
 
@@ -418,7 +410,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workbenchInfo = this.info?.workbenches?.[workbench];
     if (workbenchInfo) {
       const workbenchAvailable = workbenchInfo.lang?.available ?? true;
-      this.updateSessionPrereqs({ lang: workbenchAvailable, allowInsecure: this.allowInsecure(workbench) });
+      const allowInsecure = (workbenchInfo.allow_insecure_context ?? true) ? true : window.isSecureContext;
+      this.updateSessionPrereqs({ 
+        lang: workbenchAvailable, 
+        allowInsecure
+      });
       
       const workbenchDefaultImage = workbenchInfo.default_image;
       if (workbenchDefaultImage) {

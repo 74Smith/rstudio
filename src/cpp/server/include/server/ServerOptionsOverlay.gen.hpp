@@ -105,6 +105,7 @@
 #define kSslHsts                                     "ssl-hsts"
 #define kSslHstsMaxAge                               "ssl-hsts-max-age"
 #define kSslHstsIncludeSubdomains                    "ssl-hsts-include-subdomains"
+#define kWorkbenchesAllowInsecureContext             "workbenches-allow-insecure-context"
 #define kSessionSslEnabled                           "session-ssl-enabled"
 #define kSessionSslCertPath                          "session-ssl-cert"
 #define kSessionSslCertKeyPath                       "session-ssl-cert-key"
