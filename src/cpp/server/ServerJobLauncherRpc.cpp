@@ -1379,12 +1379,26 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
    }
 }
 
+// pre-declared after refactor for diffing
+void handleLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection, bool jsonRpcResponse);
+
+// Only works with JSON Rpc requests and returns results with info at the top-level as expected by the homepage, not proper json-rpc
+// as used in the workbench-api
 void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
+   handleLauncherInfo(username, pConnection, false);
+}
+
+// This version allows either GET or POST requests for flexibility in the workbench api
+// and supports proper JSON RPC response objects
+void handleLauncherInfo(const std::string& username,
+                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        bool jsonRpcResponse)
+{
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    auto onComplete = [=](const json::Object& info)
@@ -1412,8 +1426,17 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  clusters);
 
       json::JsonRpcResponse response;
-      response.setField("clusters", clusters);
-      response.setField("version", version);
+      json::Object responseObj;
+      if (jsonRpcResponse)
+      {
+         responseObj["clusters"] = clusters;
+         responseObj["version"] = version;
+      }
+      else
+      {
+         response.setField("clusters", clusters);
+         response.setField("version", version);
+      }
 
       json::Object rLang;
       rLang["name"] = "R";
@@ -1481,8 +1504,16 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
-      response.setField("workbenches", workbenches);
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         responseObj["workbenches"] = workbenches;
+         response.setResult(responseObj);
+      }
+      else
+      {
+         response.setField("workbenches", workbenches);
+         response.setResult(true);
+      }
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
@@ -2924,7 +2955,7 @@ void sendLaunchSession(const std::string& username,
 
 void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   getLauncherInfo(username, pConnection);
+   handleLauncherInfo(username, pConnection, true);
 }
 
 void populateClusterCache(core::json::Array& clusters)
