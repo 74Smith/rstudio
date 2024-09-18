@@ -2241,6 +2241,7 @@ public class TextEditingTarget implements
          dirtyState_,
          docUpdateSentinel_,
          events_,
+         fileTypeRegistry_,
          releaseOnDismiss_
       );
 
@@ -6103,6 +6104,12 @@ public class TextEditingTarget implements
    }
    
    @Handler
+   void onInsertChunkJulia()
+   {
+      onInsertChunk("```{julia}\n\n```\n", 1, 0);
+   }
+   
+   @Handler
    void onInsertChunkMermaid()
    {
       onInsertChunk("```{mermaid}\n\n```\n", 1, 0);
@@ -8119,7 +8126,14 @@ public class TextEditingTarget implements
    @Handler
    void onToggleEditorTokenInfo()
    {
-      docDisplay_.toggleTokenInfo();
+      if (visualMode_.isActivated())
+      {
+         visualMode_.toggleEditorTokenInfo();
+      }
+      else
+      {
+         docDisplay_.toggleTokenInfo();
+      }
    }
 
    boolean useScopeTreeFolding()
