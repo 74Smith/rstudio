@@ -64,7 +64,7 @@ namespace {
 
 std::string kLoadBalanceWorkspacesEnvVar = "PWB_LOAD_BALANCE_WORKSPACES";
 
-bool s_loadBalanceWorkspaces = true;
+bool s_loadBalanceWorkspaces = false;
 
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
@@ -774,13 +774,11 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // Experimental config option to allow rworkspaces to always run on the rserver node (i.e.
    // may start more than one rworkspaces if not using sticky balancing)
-   if (core::system::getenv(kLoadBalanceWorkspacesEnvVar) == "false")
+   if (core::system::getenv(kLoadBalanceWorkspacesEnvVar) == "true")
    {
-      LOG_INFO_MESSAGE("Disabling the load balancing of rworkspaces from env var: " + kLoadBalanceWorkspacesEnvVar);
-      s_loadBalanceWorkspaces = false;
+      LOG_INFO_MESSAGE("Enabling the load balancing of rworkspaces from env var: " + kLoadBalanceWorkspacesEnvVar);
+      s_loadBalanceWorkspaces = true;
    }
-   else
-      LOG_DEBUG_MESSAGE("Load balancing rworkspaces: " + kLoadBalanceWorkspacesEnvVar + "=" + core::system::getenv(kLoadBalanceWorkspacesEnvVar));
 
    return true;
 }

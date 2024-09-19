@@ -99,13 +99,16 @@ int main(int argc, char * const argv[])
                         options.userScratchPath(),
                         session::workspaces::workspacesSessionScope());
 
-      if (core::system::getenv("PWB_LOAD_BALANCE_WORKSPACES") != "false")
+      // When set, use previous logic that only allowed only one rworkspaces at a time
+      // in the cluster. Remove after verifying no bad side effects
+      if (core::system::getenv("PWB_LOAD_BALANCE_WORKSPACES") == "true")
       {
          // acquire the session lock
          error = routeLock.acquire();
          if (error)
          {
-            cleanupLocks(&routeLock);
+            // Don't use cleanupLocks to remove the lock here since it is owned by another process
+            FileLock::cleanUp();
             LOG_DEBUG_MESSAGE("Exiting - another rworkspaces was just started on another node: " +
                               session::routeToString(session::sessionRoute()));
             return core::system::exitFailure(error, ERROR_LOCATION);
