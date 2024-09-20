@@ -1,11 +1,18 @@
 module github.com/rstudio/rstudio-pro/src/go/supervisor
 
-go 1.21.0
+go 1.22
+
+toolchain go1.22.3
 
 require (
 	github.com/google/go-cmp v0.6.0
 	github.com/rstudio/rstudio-pro/src/go/rpc v0.0.0
 	github.com/rstudio/rstudio-pro/src/go/slogger v0.0.0
+)
+
+require (
+	github.com/google/uuid v1.6.0 // indirect
+	github.com/zcalusic/sysinfo v1.1.2 // indirect
 )
 
 replace (

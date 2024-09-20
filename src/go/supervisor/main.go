@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"io"
 	"log/slog"
@@ -15,20 +14,65 @@ import (
 
 	"github.com/rstudio/rstudio-pro/src/go/rpc"
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
+	"github.com/zcalusic/sysinfo"
 )
 
 func main() {
-	profile, err := ReadLaunchProfile(os.Stdin, os.Getenv)
-	if err != nil {
-		// Emulate rserver-launcher's error message for this scenario.
-		fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
+	// profile, err := ReadLaunchProfile(os.Stdin, os.Getenv)
+	// if err != nil {
+	// 	// Emulate rserver-launcher's error message for this scenario.
+	// 	fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
+	// 	os.Exit(1)
+	// }
+	// options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
+	lgr := slogger.NewDefault(slog.LevelDebug)
+	slog.SetDefault(lgr)
+
+	var si sysinfo.SysInfo
+	si.GetSysInfo()
+	lgr.Info("System info", "sysinfo", si)
+
+	vendor := si.OS.Vendor
+	arch := si.OS.Architecture
+	version := strings.Split(si.OS.Version, ".")[0]
+	if vendor == "rhel" {
+		vendor = fmt.Sprintf("%s%s", vendor, version)
+	}
+
+	// search for the correct rserver-launcher path /usr/lib/rstudio-server/bin/{vendor}-{arch}/rserver-launcher
+	// lowercase, might be amd64 or x86_64
+
+	cmd_path := fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-%s/rserver-launcher", vendor, arch)
+	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
+		if arch == "amd64" {
+			cmd_path = fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-x86_64/rserver-launcher", vendor)
+		} else {
+			cmd_path = fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-amd64/rserver-launcher", vendor)
+		}
+	}
+
+	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
+		lgr.Error("rserver-launcher not found", "path", cmd_path)
 		os.Exit(1)
 	}
-	options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
-	lgr := slogger.NewDefault(options.LogLevel)
-	slog.SetDefault(lgr)
-	os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
-		os.Stderr, os.Environ()))
+
+	// run cmd with same stdin and environment as this process
+	cmd := exec.Command(cmd_path, os.Args[1:]...)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Env = os.Environ()
+
+	// lgr.Info("Running job process", "cmd", os.Stdin)
+
+	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30)
+	if err != nil {
+		lgr.Error("Error running job process", "error", err.Error())
+	}
+	os.Exit(code)
+
+	// os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
+	// 	os.Stderr, os.Environ()))
 }
 
 func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {

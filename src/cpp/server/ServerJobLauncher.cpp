@@ -1914,7 +1914,8 @@ void constructJob(const std::string& sessionUrl,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
 
    pJob->user = profile.context.username;
-   pJob->exe = getServerStringOption(kLauncherPath);
+   pJob->exe = "/usr/lib/rstudio-server/bin/supervisor";
+   // pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
 
    if (isJupyter)

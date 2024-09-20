@@ -306,7 +306,7 @@ def setup_k8s(env: Dict[str, str], os_arch: str, branch_name: str) -> None:
         exit(1)
 
     # Check if k3d cluster is running
-    cluster_name = f"workbench-cluster-{os_arch}"
+    cluster_name = f"workbench-cluster-{os_arch.replace('_', '-')}"
     is_cluster_running = os.system(f"k3d cluster get {cluster_name}")
     if is_cluster_running != 0:
         # Create k3d cluster
@@ -340,8 +340,8 @@ def setup_k8s(env: Dict[str, str], os_arch: str, branch_name: str) -> None:
         print("Failed to get service account token.")
         exit(1)
 
-    internal_tag = build_and_push_session_image(cluster_name, branch_name)
-    env["PWB_SESSION_IMAGE"] = internal_tag
+    # internal_tag = build_and_push_session_image(cluster_name, branch_name)
+    # env["PWB_SESSION_IMAGE"] = internal_tag
 
 
 # For testing purposes
