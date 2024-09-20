@@ -37,7 +37,7 @@
 - Prompt for personal access token instead of password when using github via https (#14103)
 - RStudio now forward the current 'repos' option for actions taken in the Build pane (#5793)
 - Executing `options(warn = ...)` in an R code chunk now persists beyond chunk execution (#15030)
-- Remove focus-visible polyfill and instead use native browser :focus-visible pseudoclass (#14352)
+- Remove focus-visible polyfill and instead use native browser :focus-visible pseudoclass [Accessibility] (#14352)
 - Fixed an issue where completion types for objects with a `.DollarNames` method were not properly displayed (#15115)
 - Fixed an issue where the Console header label was not properly layed out when other tabs (e.g. Terminal) were closed (#15106)
 - Auto-saves will no longer trim trailing whitespace on the line containing the cursor (#14829)
@@ -47,6 +47,9 @@
 - Fixed issue with highlight of `tikz` code chunks in R Markdown documents (#15019)
 - RStudio now uses current session repositories when installing package dependencies via background jobs (#10016)
 - Fixed issue where collapsed raw chunks were displayed with an incorrect label in the Visual Editor (#14594)
+- Fixed issue where test errors were duplicated when presented in Issues tab of Build pane (#14564)
+- Fixed issue where certain Python variable names were incorrectly quoted when inserted via autocompletion (#14560)
+- RStudio now includes Markdown headers without any label in the document outline (#14552)
 
 #### Posit Workbench
 - Fixed an issue with Workbench login not respecting "Stay signed in when browser closes" when using Single Sign-On (rstudio-pro#5392)
