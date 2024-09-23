@@ -68,7 +68,7 @@ Posit Workbench supports more operating systems than shown in the examples below
       sssd adcli krb5-workstation
   ```
 
-  ## Ubuntu 22.04
+  ## Ubuntu 24 / Ubuntu 22
 
   ``` bash
   $ sudo apt install realmd sssd sssd-tools libnss-sss libpam-sss adcli \
