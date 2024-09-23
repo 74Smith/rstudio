@@ -4,6 +4,7 @@ aliases:
   - /job-launcher.html#launcher-troubleshooting
   - /job-launcher.html#job-launcher-troubleshooting
   - /job_launcher/troubleshooting.qmd
+  - /job_launcher/troubleshooting.html
 listing:
   contents: "troubleshooting/*.qmd"
   type: table
