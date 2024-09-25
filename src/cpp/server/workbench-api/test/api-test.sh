@@ -23,6 +23,13 @@ TEST_VERBOSE=true
 # params like images and stuff
 CLUSTER=Local
 
+# TODO:
+# Assumes session node is on same machine running the test. Could put this into fuzzbucket/shared/common and ref
+# reference it from /tmp/common
+if [ ! -f "/tmp/JobTest.R" ] ; then
+  cp JobTest.R /tmp
+fi
+
 # ===
 # Test variable setup 
 # ===
@@ -371,7 +378,7 @@ pwbJobsStartOutput()
 {
    CURRENT_TEST=workbenchJobsTest
 
-   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:~/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f ~/JobTest.R\"]}}" $USER_TOKEN 200
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
 
@@ -395,7 +402,7 @@ pwbJobsStartStop()
 {
    CURRENT_TEST=workbenchJobsTest
 
-   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:~/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f ~/JobTest.R\"]}}" $USER_TOKEN 200
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
 
