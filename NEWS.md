@@ -3,6 +3,7 @@
 ### New
 #### RStudio
 - RStudio now supports the inclusion of environment variables when publishing applications to Posit Connect (#13032)
+- RStudio now supports new features from the R graphics engine (groups, glyphs) when supported by the underlying device (#14613)
 - The .Rproj.user folder location can now be customized globally both by users and administrators (#15098)
 - RStudio now supports code formatting using the 'styler' R package, as well via other external applications (#2563)
 - Use native file and message dialogs by default on Linux desktop (#14683; Linux Desktop)
@@ -16,6 +17,7 @@
 - Improved support for highlighting of nested chunks in R Markdown and Quarto documents (#10079)
 - Improved support for variable-width chunk headers and footers in R Markdown / Quarto documents (#15191)
 - The "Include all function arguments in completion list" user preference can be used to control whether RStudio includes function arguments which appear to have already been used in the current context (#13065)
+- Available environment variables are now provided as completion suggestions within `Sys.unsetenv()` (#15215)
 
 #### Posit Workbench
 -
