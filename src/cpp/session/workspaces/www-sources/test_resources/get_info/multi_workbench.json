@@ -36,6 +36,10 @@
             "VS Code": {
               "supports_interactive_sessions": false,
               "supports_adhoc_jobs": false
+            },
+            "Positron": {
+              "supports_interactive_sessions": false,
+              "supports_adhoc_jobs": false
             }
           }
         }
@@ -58,6 +62,10 @@
           "supports_adhoc_jobs": true
         },
         "VS Code": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "Positron": {
           "supports_interactive_sessions": true,
           "supports_adhoc_jobs": true
         }
@@ -89,6 +97,10 @@
           "supports_adhoc_jobs": true
         },
         "VS Code": {
+          "supports_interactive_sessions": false,
+          "supports_adhoc_jobs": true
+        },
+        "Positron": {
           "supports_interactive_sessions": false,
           "supports_adhoc_jobs": true
         }
@@ -123,6 +135,11 @@
       "default_cluster": "Kubernetes",
       "default_image": "vscode-image",
       "lang": { "name": "code-server", "available": true } 
+    },
+    "Positron": {
+      "default_cluster": "Kubernetes",
+      "default_image": "positron-image",
+      "lang": { "name": "positron-server", "available": true } 
     }
   }
 }

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
-import { RStudio, VSCode, Workbenches } from '../client/Workbenches';
+import { Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import { IRecentProject } from '../client/Interface';
@@ -256,7 +256,7 @@ export function LauncherDialog({
                 value={ spec.name }
                 onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
               />
-              <Show when={ showProviders && [ VSCode, RStudio ].includes(workbench || '') }>
+              <Show when={ showProviders && [ VSCode, RStudio, Positron ].includes(workbench || '') }>
                 <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
                   <legend className="options">Session Credentials</legend>
                   <EditCredentialsButton 

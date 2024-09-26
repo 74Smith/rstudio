@@ -37,13 +37,14 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
-import { RStudio, JupyterLab, JupyterNotebook, VSCode } from './Workbenches';
+import { RStudio, JupyterLab, JupyterNotebook, VSCode, Positron } from './Workbenches';
 import { actionAllowed } from './Status';
 import { UserAction } from './Events';
 import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import positronLogo from '../images/positron.svg';
 import { Evt } from './evt';
 import { LaunchSpec } from 'launcher/LauncherModel';
 export interface FavoriteWorkbenches {
@@ -52,6 +53,7 @@ export interface FavoriteWorkbenches {
   [JupyterLab]?: number 
   [JupyterNotebook]?: number
   [VSCode]?: number
+  [Positron]?: number
 }
 
 const NEW_SESSIONS = 'new-sessions';
@@ -1201,6 +1203,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           break;
         case VSCode:
           icon = vsCodeLogo;
+          break;
+        case Positron:
+          icon = positronLogo;
           break;
         }
         new Notification(

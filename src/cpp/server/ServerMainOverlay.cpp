@@ -73,6 +73,7 @@
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/vscode/VSCodeDb.hpp>
+#include <server/positron/Positron.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "proxied_auth/ServerProxyAuth.hpp"
@@ -334,6 +335,7 @@ Error initialize()
       (server::jupyter::initialize)
       (server::api::initialize)
       (server::vscode::initialize)
+      (server::positron::initialize)
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)

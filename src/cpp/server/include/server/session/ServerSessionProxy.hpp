@@ -44,7 +44,8 @@ struct RequestType
       Events,
       ClientInit,
       Jupyter,
-      VSCode
+      VSCode,
+      Positron
    };
 };
 
@@ -88,6 +89,10 @@ void proxyJupyterRequest(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 void proxyVSCodeRequest(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+
+void proxyPositronRequest(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
    
