@@ -133,7 +133,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server1,server2 server
 class workbench1,workbench2 product
@@ -190,7 +190,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server1,server2 server
 class workbench1,workbench2 product
@@ -272,7 +272,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server,cluster server
 class workbench,launcher product
@@ -341,7 +341,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class k8s server
 class workbench product
@@ -456,7 +456,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 classDef note fill:#eeeeee,stroke:#333,stroke-width:0px,color:#213D4F,stroke-dasharray: 5 5
 classDef box fill:#eeeeee,stroke:#eeeeee
 
