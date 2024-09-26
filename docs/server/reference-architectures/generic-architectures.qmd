@@ -4,8 +4,7 @@ title: Generic Architectures for Posit Workbench
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.
 
-Specific reference architectures organized by target environment are also detailed within this chapter of the Administration Guide, discoverable using the left navigation pane.
-
+The following section provides specific reference architectures organized by target environment. 
 
 ## Target environments
 
