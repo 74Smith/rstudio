@@ -15,7 +15,7 @@ import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
 import { CredentialSelection } from '../credentials/CredentialSelection';
 
-import './launcher-ui.css';
+import './LauncherDialog.css';
 import './LaunchModal.css';
 
 export interface LauncherDialogProps extends IModalProps {
@@ -261,7 +261,7 @@ export function LauncherDialog({
                   <legend className="options">Session Credentials</legend>
                   <EditCredentialsButton 
                     style={ { position: 'absolute', top: '-0.33rem', right: 0 } }
-                    className="btn btn-secondary"
+                    className="btn btn-default"
                     launcherClient={ launcherClient }
                   />
                   <CredentialSelection launcherClient={ launcherClient } style={ { marginTop: '0.5rem' } }/>

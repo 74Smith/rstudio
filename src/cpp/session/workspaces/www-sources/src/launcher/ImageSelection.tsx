@@ -162,7 +162,7 @@ export function ImageSelection({
           <Show when={ cluster.allowUnknownImages }>
             <button 
               type="button" 
-              className="btn-secondary"
+              className="btn btn-default"
               style={ { minWidth: '8ch', marginLeft: '0.2em' } } 
               onClick={ () => { 
                 if (!showCustom) { setCustomImage(image); }
