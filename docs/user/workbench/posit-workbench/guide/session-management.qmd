@@ -2,7 +2,7 @@
 title: "Session Management"
 ---
 
-This page covers the basics on using the Posit Workbench home page to work in a multi-session environment. 
+This page covers the basics of using the Posit Workbench home page to work in a multi-session environment. 
 
 ## The home page 
 
@@ -46,9 +46,9 @@ Sessions may be in one of the following states:
 
 - The session is not currently running as it has been suspended.
 - Session information is saved for future restoration.
-- The session is restored when selected from home page with all active work preserved.
+- The session is restored when selected from the home page with all active work preserved.
 
-[^1]: Currently, only sessions using RStudio Pro have the capability to be suspended and later restored. The other session types won’t switch to the Suspended state and there is no Suspend control option.
+[^1]: Currently, only sessions using RStudio Pro have the capability to be suspended and later restored. Other session types won’t switch to the Suspended state and there is no Suspend control option.
 
 **Pending**:
 
@@ -66,7 +66,7 @@ When sessions have been idle (no processing or user interaction) for a specified
 
 When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](https://docs.posit.co/ide/server-pro/r_sessions/user_and_group_profiles.html#session-timeout) section of the Administrator Guide. 
 
-As a general rule, the larger the objects are, the longer it takes to resume a session that was suspended.
+As a general rule, the larger the objects, the longer it takes to resume a session that was suspended.
  
 :::{.callout-note}
 Only objects that have been allocated within R's memory are written to disk and may be restored later. Generally, this means that any object that could be saved as a .rds file is safely suspended and restored later. Any R objects that cannot be saved to .rds, such as objects requiring deserialization or relying on external pointers, may experience unexpected behavior when suspending and could be inaccessible upon restoration.
@@ -97,7 +97,7 @@ For example, Workbench can be configured to launch jobs into IT-managed computin
 
 ### Opening existing sessions and sessions from projects
 
-Open an existing sessions by clicking the session name.
+Open an existing session by clicking the session name.
 
 ![Opening an existing session in Workbench](../../images/workbench/workbench_sessions.png){fig-alt="Opening an existing session in Workbench"}
 
@@ -115,12 +115,12 @@ A New Project Session dialog displays to create a session. The project is alread
 
 ## Automatic editor selection
 
-When opening a project listed in the Projects and Recently Published columns (within the Projects pane), Workbench attempts to match with the appropriate editor based on the project type. R Projects prompt with the RStudio IDE as the preferred editor and Jupyter notebooks prompt with the choice between JupyterLab or Jupyter Notebook. Currently, are not matched with the VS Code editor regardless of the project type. 
+When opening a project listed in the Projects and Recently Published columns (within the Projects pane), Workbench attempts to match with the appropriate editor based on the project type. R Projects prompt with the RStudio IDE as the preferred editor and Jupyter notebooks prompt with the choice between JupyterLab or Jupyter Notebook. Currently, projects are not matched with the VS Code editor regardless of the project type. 
 :::
 
 ## Quitting sessions
 
-Closing a browser window does not quit a session. Therefore, it is a good practice to routinely go through and clean up the sessions you aren’t using. This gives the compute resources back to the server to be available for other users.
+Closing a browser window does not quit a session. Therefore, it is a good practice to routinely go through and clean up the sessions you aren’t using. This frees compute resources back to the server to be available for other users.
 
 ::: {.callout-warning}
 When quitting a session, all unsaved work is lost. Be sure to save work to your version control system of choice, or locally, before quitting. 
@@ -161,7 +161,7 @@ If you are encountering unexpected session behavior that you suspect is due to t
 
 ### Find session diagnostics for started sessions
 
-To find a started session's diagnostics:
+To find the diagnostics for a started session:
 
 - Navigate to the Workbench home page.
 - Locate the session that you wish to view diagnostics for and click **Info**.
