@@ -31,6 +31,7 @@ You are not responsible for and should avoid:
 
 Workbench can have Workbench Administrators. These users have the additional privilege of accessing the administrative dashboard, which can be found using the following URL example:
 
+
 ```bash
 http://<server-address>/admin
 ```
@@ -71,7 +72,7 @@ For more information on Administrator Superusers, please refer to the [Posit Wor
 
 ## Server Administrators
 
-A Server Administrator is responsible for installing and maintaining the Workbench server(s). Typically, this person has SSH access to the server and root privileges. Often, the person in this role works in IT and is not a Workbench user. 
+{{< include ../../_snippets/roles/server-admin.qmd >}}
 
 You are responsible for:
 
