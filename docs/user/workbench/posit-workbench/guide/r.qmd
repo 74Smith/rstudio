@@ -1,13 +1,15 @@
 ---
 title: "R in Posit Workbench"
+toc-expand: 2
+toc-depth: 4
 ---
 
 Users can write and execute R code in all four IDEs available in Posit Workbench:
 
 1. RStudio Pro
-1. VS Code
-1. JupyterLab
-1. Jupyter Notebook
+2. VS Code
+3. JupyterLab
+4. Jupyter Notebook
 
 In this section, we cover:
 
