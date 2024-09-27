@@ -20,7 +20,11 @@ In this section, we cover:
 
 ### Default R interpreter
 
-Your Workbench Server Administrator will choose a default R version. The specifics for changing the default will vary by each IDE; refer to the appropriate documentation for more detailed information:
+Your Server Administrator[^1] see defines the default version of R. Changing the default version varies by each IDE; use the applicable documentation for detailed information:
+
+[^1]: 
+{{< include ../../_snippets/roles/server-admin.qmd >}}
+
 
 - [RStudio Pro](../../rstudio-pro/guide/multiple-r-versions.qmd)
 - [VS Code R Extension](https://github.com/REditorSupport/vscode-R/wiki/Extension-settings#executable-and-terminal-settings)
@@ -28,7 +32,7 @@ Your Workbench Server Administrator will choose a default R version. The specifi
 
 #### In the terminal
 
-To identify the path for your default version of R on Posit Workbench, run the following from the terminal: 
+To identify the path for your default version of R on Workbench, run the following from the terminal: 
 
 ```bash
 which R
@@ -44,11 +48,15 @@ ls -l /usr/local/bin/R
 
 The example above shows that `usr/local/bin/R` is a symlink to `opt/R/4.2.0/bin/R`.
 
+---
+
 You can also check the R version from within R. To identify your current active version of R, run:
 
 ```r
 R.version
 ```
+
+---
 
 Another way to check the current version of R, as well as other system and environment information, is to run:
 
