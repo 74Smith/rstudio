@@ -26,7 +26,7 @@ To help track your running sessions, the home page allows users to:
 
 ## What are sessions?
 
-Unlike many web applications, Posit Workbench sessions continue to run on the server even after you close your browser window.
+Unlike many web applications, Workbench sessions continue to run on the server even after you close your browser window.
 
 This means that you can kick off a long-running job in one session and switch to another to continue working.
 
