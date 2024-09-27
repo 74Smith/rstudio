@@ -192,6 +192,8 @@ core::Error getJsonString(const json::Object& params, const std::string& key,
       else
          return core::Error(boost::system::errc::invalid_argument, "Expected string for: " + key, ERROR_LOCATION);
    }
+   else if (!optional)
+      return core::Error(boost::system::errc::invalid_argument, "Missing required string value for: " + key, ERROR_LOCATION);
 
    return Success();
 }
