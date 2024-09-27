@@ -37,7 +37,7 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
-ARG QUARTO_VERSION=1.4.551
+ARG QUARTO_VERSION=1.5.551
 RUN cd /tmp \
         && wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
         && dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb \

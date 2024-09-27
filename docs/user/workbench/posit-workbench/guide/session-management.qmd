@@ -4,7 +4,7 @@ title: "Session Management"
 
 This page covers the basics on using the Posit Workbench home page to work in a multi-session environment. 
 
-## Accessing the home page 
+## The home page 
 
 After logging in, Workbench redirects users to the Workbench home page that consists of three sections (panes) for session management:
 
@@ -116,17 +116,17 @@ A New Project Session dialog displays to create a session. The project is alread
 When opening a project listed in the Projects and Recently Published columns (within the Projects pane), Workbench attempts to match with the appropriate editor based on the project type. R Projects prompt with the RStudio IDE as the preferred editor and Jupyter notebooks prompt with the choice between JupyterLab or Jupyter Notebook. Currently, are not matched with the VS Code editor regardless of the project type. 
 :::
 
-## Ending sessions 
+## Quitting sessions
 
-Closing a browser window does not end/quit a session. Therefore, it is a good practice to routinely go through and clean up the sessions you aren’t using. This gives the compute resources back to the server to be available for other users.
+Closing a browser window does not quit a session. Therefore, it is a good practice to routinely go through and clean up the sessions you aren’t using. This gives the compute resources back to the server to be available for other users.
 
 ::: {.callout-warning}
-When ending (quitting) a session, unsaved work will be lost. Be sure to save work to your version control system of choice, or locally, before quitting. 
+When quitting a session, all unsaved work is lost. Be sure to save work to your version control system of choice, or locally, before quitting. 
 :::
 
-To end (quit) a session:
+To quit a single session:
 
-- To the right of the session that you wish to force-quit, click the **Quit** button.
+- To the right of the session that you wish to force quit, click the **Quit** button.
 - Click the **Quit Session** button.
 
   ![Quitting sessions in Workbench](../../images/workbench/workbench_quit.png){fig-alt="Quitting sessions in Workbench"}
@@ -134,19 +134,23 @@ To end (quit) a session:
 To end (quit) all open sessions:
 
 - At the top right of the Sessions section, click **Quit All**.
-
+  
+  ![Quit all sessions](../../images/workbench/quit_all_button.png){fig-alt="Quit all sessions button"}
+  
 In some rare cases, it might be necessary to force quit sessions. Typically, this is done when a session is not responding to inputs and may be part of a larger troubleshooting effort. 
 
 To forcefully quit your session:
 
-- Click the **Quit** button located to the right of the session you wish to force quit.
-- Select the optional check box to enable **Force Quit (kills all child processes)**. 
-- Click the **Quit Session** button.
+- Click the **Info** button located to the right of the session you wish to force quit.
+- In the Session section, scroll down until the Force Quit button displays. 
+- Click the **Force Quit**.
 
-This will forcefully stop your process and all of its descendant processes. Force quitting does not allow them to attempt to gracefully quit on their own. Consider using this option only as a last resort. 
+  ![Forcefully quitting sessions in Workbench](../../images/workbench/force_quit.png){fig-alt="Forcefully quitting sessions in Workbench"}
+
+This forcefully stops your process and all of its descendant processes. Force quitting doesn't allow them to attempt to gracefully quit on their own. Consider using this option only as a last resort. 
 
 :::{.callout-note}
-Automatic cleanup of forgotten, long-running jobs is an optional setting, disabled by default, that may be configured by your server administrator. It is used to automatically reclaim temporary disk space used by a long-running session without user input **regardless of computation status** and to stop its processes and children.
+Automatic cleanup of forgotten, long-running jobs is an optional setting, disabled by default, that may be configured by your server administrator. It is used to automatically reclaim temporary disk space used by a long-running session without user input *regardless of computation status* and to stop its processes and children.
 
 If you are encountering unexpected session behavior that you suspect is due to this setting, refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](https://docs.posit.co/ide/server-pro/r_sessions/user_and_group_profiles.html#session-timeout-kill). 
 :::
@@ -159,10 +163,15 @@ To find a started session's diagnostics:
 
 - Navigate to the Workbench home page.
 - Locate the session that you wish to view diagnostics for and click **Info**.
+  
     ![Getting session's info](../../images/workbench/troubleshooting/session-info.png){fig-alt="Click session info button"}
-- From the RStudio Pro Session window, click the **Launcher Diagnostics** tab.
+    
+- From the RStudio Pro Session window, select the **Launcher Diagnostics** tab.
+
     ![Getting session's launcher diagnostics](../../images/workbench/troubleshooting/launcher-diag.png){fig-alt="Get session's launcher diagnostics"}
+
 - Under the Running status icon, click **Details**.
+
     ![Getting session's details](../../images/workbench/troubleshooting/session-details.png){fig-alt="Get session's details"}
 
 
