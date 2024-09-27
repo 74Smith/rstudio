@@ -26,7 +26,9 @@ To help track your running sessions, the home page allows users to:
 
 ## What are sessions?
 
-Sessions are long-running tasks that continue to be available until you explicitly quit them. This means that you can kick off a long-running job in one session and switch to another to continue working.
+Unlike many web applications, Posit Workbench sessions continue to run on the server even after you close your browser window.
+
+This means that you can kick off a long-running job in one session and switch to another to continue working.
 
 ## Session states
 
