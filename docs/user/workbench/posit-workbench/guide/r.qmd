@@ -75,13 +75,9 @@ which R
 # /opt/R/4.1.2/bin/R
 ```
 
-#### In RStudio Pro
-
-Using the RStudio Pro IDE includes several features that help you easily manage and switch between different versions of R. See the [Multiple R Versions](../../rstudio-pro/guide/multiple-r-versions.qmd) page for more details.
-
 ### Using multiple versions of R
 
-Posit Workbench allows users to switch between multiple versions of R installed on the server. Flexible control over R versions makes it easier to provide newer versions of R for users (or individual projects) that require them; while at the same time not disrupting work that requires the continued use of older versions. Access to different versions of R can be useful for:
+Workbench allows users to switch between multiple versions of R installed on the server. Flexible control over R versions makes it easier to provide newer versions of R for users (or individual projects) that require them; while at the same time not disrupting work that requires the continued use of older versions. Access to different versions of R can be useful for:
 
 - Managing upgrades of R.
 - Testing code on a variety of R versions and distributions.
@@ -119,10 +115,6 @@ $ /opt/R/4.2.0/bin/Rscript
 ::: callout-note
 Not seeing the R version you need? Your server administrator can install R versions for you. Refer them to [R Versions of the Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/r/using_multiple_versions_of_r.html).
 :::
-
-#### In RStudio Pro
-
-Using the RStudio Pro IDE includes several features that help you easily manage and switch between different versions of R. See the [Multiple R Versions](../../rstudio-pro/guide/multiple-r-versions.qmd) page for more details.
 
 ### renv
 
