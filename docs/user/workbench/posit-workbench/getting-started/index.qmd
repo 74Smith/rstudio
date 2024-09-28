@@ -9,7 +9,7 @@ The following pages cover the basics that are required to get started with Posit
 :::{.callout-note}
 ## Intended audience
 
-{{< include ../../_snippets/workbench-users.qmd >}}
+{{< include ../../_snippets/roles/workbench-users.qmd >}}
 
-The types of users are cover in the [Roles and Responsibilies in Posit Workbench](../guide/users-admins-superusers.qmd) section.
+The types of users are covered in the [Roles and Responsibilies in Posit Workbench](../guide/users-admins-superusers.qmd) section.
 :::

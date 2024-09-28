@@ -9,7 +9,7 @@ It is important to understand the types of Posit Workbench users and the roles a
 1. Workbench Administrator Superusers
 1. Server Administrators
 
-{{< include ../../_snippets/workbench-users.qmd >}}
+{{< include ../../_snippets/roles/workbench-users.qmd >}}
 
 ## Workbench Users
 
