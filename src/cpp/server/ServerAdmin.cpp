@@ -365,7 +365,7 @@ void handleServer(const std::string& username,
                   core::http::Response* pResponse)
 {
    // this requires regular admin privs
-   if (!isAdminRegular(username))
+   if (!isAdminRegular(username) && !isAdminSuperuser(username))
    {
       pResponse->setError(http::status::Unauthorized, "Unauthorized");
       return;

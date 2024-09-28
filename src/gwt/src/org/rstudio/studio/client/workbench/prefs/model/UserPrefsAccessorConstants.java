@@ -428,6 +428,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String codeCompletionCharactersDescription();
 
    /**
+    * When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation.
+    */
+   @DefaultStringValue("Include all function arguments in completion list")
+   String codeCompletionIncludeAlreadyUsedTitle();
+   @DefaultStringValue("When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation.")
+   String codeCompletionIncludeAlreadyUsedDescription();
+
+   /**
     * Whether to show function signature tooltips during autocompletion.
     */
    @DefaultStringValue("Show function signature tooltips")
@@ -1120,6 +1128,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String showDocOutlineRmdDescription();
 
    /**
+    * The font size to use for items in the document outline.
+    */
+   @DefaultStringValue("Document outline font size")
+   String documentOutlineFontSizeTitle();
+   @DefaultStringValue("The font size to use for items in the document outline.")
+   String documentOutlineFontSizeDescription();
+
+   /**
     * Whether to automatically run an R Markdown document's Setup chunk before running other chunks.
     */
    @DefaultStringValue("Automatically run Setup chunk when needed")
@@ -1522,6 +1538,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String cleanBeforeInstallDescription();
 
    /**
+    * When set, RStudio will build your package in a '_build' sub-directory of your current library paths.
+    */
+   @DefaultStringValue("Use alternate library path when building package")
+   String useBuildSubdirectoryTitle();
+   @DefaultStringValue("When set, RStudio will build your package in a '_build' sub-directory of your current library paths.")
+   String useBuildSubdirectoryDescription();
+
+   /**
     * Whether to use secure downloads when fetching R packages.
     */
    @DefaultStringValue("Download R packages securely")
@@ -1680,14 +1704,6 @@ public interface UserPrefsAccessorConstants extends Constants {
    String findPanelLegacyTabSequenceTitle();
    @DefaultStringValue("In source editor find panel, tab key moves focus directly from find text to replace text.")
    String findPanelLegacyTabSequenceDescription();
-
-   /**
-    * Control with keyboard focus displays a visual focus indicator.
-    */
-   @DefaultStringValue("Always show focus outlines")
-   String showFocusRectanglesTitle();
-   @DefaultStringValue("Control with keyboard focus displays a visual focus indicator.")
-   String showFocusRectanglesDescription();
 
    /**
     * Show which panel contains keyboard focus.
@@ -2130,6 +2146,52 @@ public interface UserPrefsAccessorConstants extends Constants {
    String runBackgroundJobDefaultWorkingDirEnum_project();
    @DefaultStringValue("Script folder")
    String runBackgroundJobDefaultWorkingDirEnum_script();
+
+   /**
+    * The formatter to use when reformatting code.
+    */
+   @DefaultStringValue("Code formatter")
+   String codeFormatterTitle();
+   @DefaultStringValue("The formatter to use when reformatting code.")
+   String codeFormatterDescription();
+   @DefaultStringValue("(None)")
+   String codeFormatterEnum_none();
+   @DefaultStringValue("styler")
+   String codeFormatterEnum_styler();
+   @DefaultStringValue("External")
+   String codeFormatterEnum_external();
+
+   /**
+    * When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details.
+    */
+   @DefaultStringValue("Use strict transformers when formatting code")
+   String codeFormatterStylerStrictTitle();
+   @DefaultStringValue("When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details.")
+   String codeFormatterStylerStrictDescription();
+
+   /**
+    * The external command to be used when reformatting code.
+    */
+   @DefaultStringValue("")
+   String codeFormatterExternalCommandTitle();
+   @DefaultStringValue("The external command to be used when reformatting code.")
+   String codeFormatterExternalCommandDescription();
+
+   /**
+    * When set, the selected formatter will be used to reformat documents on save.
+    */
+   @DefaultStringValue("Reformat documents on save")
+   String reformatOnSaveTitle();
+   @DefaultStringValue("When set, the selected formatter will be used to reformat documents on save.")
+   String reformatOnSaveDescription();
+
+   /**
+    * The folder in which RStudio should store project .Rproj.user data.
+    */
+   @DefaultStringValue("Default project user data directory")
+   String projectUserDataDirectoryTitle();
+   @DefaultStringValue("The folder in which RStudio should store project .Rproj.user data.")
+   String projectUserDataDirectoryDescription();
 
 
 

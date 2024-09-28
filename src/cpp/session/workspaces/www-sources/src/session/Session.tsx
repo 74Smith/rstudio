@@ -25,13 +25,15 @@ import {
   JupyterLabLogo,
   JupyterNotebookLogo,
   RStudioLogo,
-  VSCodeLogo 
+  VSCodeLogo,
+  PositronLogo
 } from '../comps/Icons';
 import { 
   JupyterLab,
   JupyterNotebook,
   RStudio,
-  VSCode 
+  VSCode,
+  Positron
 } from '../client/Workbenches';
 
 import './Session.css';
@@ -204,6 +206,9 @@ export default function Session({
     break;
   case VSCode:
     comp = VSCodeLogo;
+    break;
+  case Positron:
+    comp = PositronLogo;
     break;
   }
 

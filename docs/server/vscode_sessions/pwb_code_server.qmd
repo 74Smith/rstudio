@@ -6,11 +6,11 @@ title: "Posit Workbench Code Server"
 
 ## PWB Code Server 
 
-Starting in Workbench version 2024.07, Posit provides Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
+Starting in Workbench version 2024.09, Posit powers VS Code Sessions with Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
 
 ### New Workbench installation
 
-If Workbench 2024.07 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
+If Workbench 2024.09 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
 
 ### Migration
 
@@ -20,7 +20,7 @@ PWB Code Server comes bundled with Workbench version 2024.07 and greater. Howeve
 2. Update the `args` option in `vscode.conf` to remove legacy options not recognized by PWB Code Server
 3. Determine whether or not to migrate user data into PWB Code Server
 4. Install or migrate any extensions into PWB Code Server
-5. (Optional) Remove the legacy `code-server` installation from the filesystem
+5. (Optional) Remove the legacy software from the filesystem
 6. Restart Workbench for the changes to take effect
 
 #### Step 1: Update the `exe` option in `vscode.conf` {#step-update-exe}
@@ -77,9 +77,15 @@ $ export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-se
 $ $PWB_CODE_SERVER --extensions-dir=/opt/code-server/extensions --install-extension <your-extension-here>
 ```
 
-#### Step 5: (Optional) Remove legacy code-server installation {#step-remove-legacy-code-server}
+#### Step 5: (Optional) Remove legacy software {#step-remove-legacy-code-server}
 
-The legacy `code-server` installation is located at `/usr/lib/rstudio-server/bin/code-server/`. This directory is no longer needed, and can be removed from the filesystem.
+PWB Code Server bundles the PWB VS Code Extension so that it no longer needs to be installed separately. If you had previously installed this to a global extensions directory, you can now remove it. 
+
+Future releases of Workbench will remove the legacy VS Code components. If you'd like to remove these now, delete the following directories:
+
+* `/usr/lib/rstudio-server/bin/code-server`
+* `/usr/lib/rstudio-server/bin/vscode-workbench-ext`
+
 
 #### Step 6: Restart Workbench {#step-restart-workbench}
 

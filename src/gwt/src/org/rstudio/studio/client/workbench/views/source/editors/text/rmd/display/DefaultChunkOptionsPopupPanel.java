@@ -25,6 +25,7 @@ import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkContextUi;
+import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkContextUi.ChunkLabelInfo;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,7 +44,11 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
    protected void initOptions(Command afterInit)
    {
       originalLine_ = display_.getLine(position_.getRow());
-      parseChunkHeader(originalLine_, originalChunkOptions_);
+      ChunkHeaderInfo extraInfo = new ChunkHeaderInfo();
+      parseChunkHeader(originalLine_, display_.getModeId(), originalChunkOptions_, extraInfo);
+      chunkPreamble_ = extraInfo.chunkPreamble;
+      if (!StringUtil.isNullOrEmpty(extraInfo.chunkLabel))
+         tbChunkLabel_.setText(extraInfo.chunkLabel);
       for (Map.Entry<String, String> pair : originalChunkOptions_.entrySet())
          chunkOptions_.put(pair.getKey(), pair.getValue());
 
@@ -124,19 +129,31 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
       return null;
    }
 
-   private String extractChunkPreamble(String extractedChunkHeader,
-                                       String modeId)
+   private static String extractChunkPreamble(String extractedChunkHeader,
+                                              String modeId)
    {
       if (modeId == "mode/sweave")
          return "";
 
       int firstSpaceIdx = extractedChunkHeader.indexOf(' ');
-      if (firstSpaceIdx == -1)
-         return extractedChunkHeader;
-
       int firstCommaIdx = extractedChunkHeader.indexOf(',');
+
+      if (firstSpaceIdx == -1 && firstCommaIdx == -1)
+      {
+         // entire string is the preamble, e.g. "{r}"
+         return extractedChunkHeader;
+      }
+
       if (firstCommaIdx == -1)
-         firstCommaIdx = extractedChunkHeader.length();
+      {
+         // {r foo}
+         firstCommaIdx = firstSpaceIdx;
+      }
+      else if (firstSpaceIdx == -1)
+      {
+         // {r,foo}
+         firstSpaceIdx = firstCommaIdx;
+      }
 
       String label = StringUtil.substring(extractedChunkHeader,
             0, Math.min(firstSpaceIdx, firstCommaIdx)).trim();
@@ -144,10 +161,23 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
       return label;
    }
 
-   private void parseChunkHeader(String line, HashMap<String, String> chunkOptions)
+   /**
+    * Supplemental information returned by parseChunkHeader()
+    */
+   public static class ChunkHeaderInfo
    {
-      String modeId = display_.getModeId();
+      public String chunkPreamble;
+      public String chunkLabel;
+   }
 
+   /**
+    * TODO: Consider consolidating parseChunkHeader() and the RChunkHeaderParser class.
+    */
+   public static void parseChunkHeader(String line,
+                                       String modeId,
+                                       HashMap<String, String> chunkOptions,
+                                       ChunkHeaderInfo extraInfo)
+   {
       Pattern pattern = null;
       if (modeId == "mode/rmarkdown")
          pattern = RegexUtil.RE_RMARKDOWN_CHUNK_BEGIN;
@@ -160,28 +190,18 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
 
       if (pattern == null) return;
 
-      Match match = pattern.match(line,  0);
+      Match match = pattern.match(line, 0);
       if (match == null) return;
 
       String extracted = match.getGroup(1);
-      chunkPreamble_ = extractChunkPreamble(extracted, modeId);
+      extraInfo.chunkPreamble = extractChunkPreamble(extracted, modeId);
 
-      String chunkLabel = ChunkContextUi.extractChunkLabel(extracted);
-      if (!StringUtil.isNullOrEmpty(chunkLabel))
-         tbChunkLabel_.setText(chunkLabel);
+      ChunkLabelInfo labelDetails = ChunkContextUi.extractChunkLabel(extracted);
+      extraInfo.chunkLabel = labelDetails.label;
 
-      // if we had a chunk label, then we want to navigate our cursor to
-      // the first comma in the chunk header; otherwise, we start at the
-      // first space. this is done to accept chunk headers of the form
-      //
-      //    ```{r message=FALSE}
-      //
-      // ie, those with no comma after the engine used
-      int argsStartIdx = StringUtil.isNullOrEmpty(chunkLabel)
-            ? extracted.indexOf(' ')
-            : extracted.indexOf(',');
-
-      String arguments = StringUtil.substring(extracted, argsStartIdx + 1);
+      // continue parsing after the label
+      int argsStartIdx = labelDetails.nextSepIndex;
+      String arguments = StringUtil.substring(extracted, argsStartIdx + 1).trim();
       TextCursor cursor = new TextCursor(arguments);
 
       // consume commas and whitespace if needed
@@ -190,13 +210,12 @@ public class DefaultChunkOptionsPopupPanel extends ChunkOptionsPopupPanel
       int startIndex = 0;
       do
       {
-         if (!cursor.fwdToCharacter('=', false))
+         if (!cursor.fwdToNonQuotedCharacter('='))
             break;
 
          int equalsIndex = cursor.getIndex();
          int endIndex = arguments.length();
-         if (cursor.fwdToCharacter(',', true) ||
-             cursor.fwdToCharacter(' ', true))
+         if (cursor.fwdToCharacter(',', true))
          {
             endIndex = cursor.getIndex();
          }

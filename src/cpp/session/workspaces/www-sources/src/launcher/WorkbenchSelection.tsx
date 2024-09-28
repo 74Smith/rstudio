@@ -1,12 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import { useEffect, useState } from 'react';
-import { JupyterLab, JupyterNotebook, VSCode } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, VSCode, Positron } from '../client/Workbenches';
 import { 
   LogoProps,
   JupyterLabLogo,
   JupyterNotebookLogo,
   RStudioLogo,
-  VSCodeLogo 
+  VSCodeLogo,
+  PositronLogo
 } from '../comps/Icons';
 
 import './WorkbenchSelection.css';
@@ -75,6 +76,9 @@ export default function WorkbenchSelection({
           break;
         case VSCode:
           comp = VSCodeLogo;
+          break;
+        case Positron:
+          comp = PositronLogo;
           break;
         }
 

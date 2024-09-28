@@ -374,9 +374,9 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
    // when launcher sessions restart, they need to set a special exit code
    // to ensure that the rsession-run script restarts the rsession process
    // instead of having to submit an entirely new launcher session
-   int exitStatus = options().getBoolOverlayOption(kLauncherSessionOption) ?
-            EX_SUSPEND_RESTART_LAUNCHER_SESSION :
-            EX_CONTINUE;
+   int exitStatus = options().getBoolOverlayOption(kLauncherSessionOption)
+         ? EX_SUSPEND_RESTART_LAUNCHER_SESSION
+         : EX_CONTINUE;
 
    rstudio::r::session::RSuspendOptions options(exitStatus);
    Error error = json::readObjectParam(
@@ -387,6 +387,11 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
             "after_restart", &(options.afterRestartCommand));
    if (error)
       return error;
+   
+   // read optional build library path (ignore errors)
+   json::readObjectParam(
+            request.params, 0,
+            "built_package_path", &(options.builtPackagePath));
 
    pResponse->setAfterResponse(boost::bind(doSuspendForRestart, options));
    return Success();
@@ -584,7 +589,8 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // console processes
       (console_process::initialize)
-
+         
+      // http methods
       (http_methods::initialize)
 
       // r utils
@@ -1402,33 +1408,10 @@ void rRunTests()
    exitEarly(status);
 }
 
-void rRunAutomationImpl()
-{
-   // run tests
-   Error error = modules::automation::run();
-   if (error)
-       LOG_ERROR(error);
- 
-   // run cleanup delayed
-   auto cleanup = []()
-   {
-      rCleanup(true);
-      exitEarly(0);
-   };
-   
-   module_context::scheduleDelayedWork(
-            boost::posix_time::milliseconds(3000),
-            cleanup);
-            
-}
-
 void rRunAutomation()
 {
-   // delay execution of automation tests just so we can be sure
-   // the IDE has fully materialized
-   module_context::scheduleDelayedWork(
-            boost::posix_time::milliseconds(3000),
-            rRunAutomationImpl);
+   ClientEvent event(client_events::kRunAutomation);
+   module_context::enqueClientEvent(event);
 }
 
 void ensureRProfile()

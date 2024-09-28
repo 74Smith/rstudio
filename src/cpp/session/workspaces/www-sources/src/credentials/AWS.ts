@@ -8,7 +8,10 @@ export interface AWSEvents {
 }
 
 export class AWS extends Credential<string> {
-  constructor() { super(DEFAULT_AWS_ROLE); }
+  constructor() { 
+    super(DEFAULT_AWS_ROLE);
+    this.providerName = 'AWS'; 
+  }
 
   getCredentialName(role?: string) {
     const [ , foundRole ] = this.getCredential(role);

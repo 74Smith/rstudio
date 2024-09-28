@@ -375,6 +375,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/JobLauncher.cpp
       modules/overlay/CloudCredentials.cpp
       modules/overlay/SessionDatabricks.cpp
+      modules/overlay/GitCredentials.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionOptionsOverlay.gen.cpp
@@ -486,6 +487,18 @@ endforeach()
 # configure the NOTICE file into the resources directory
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../../../NOTICE
                ${CMAKE_CURRENT_SOURCE_DIR}/resources COPYONLY)
+
+# configure custom panmirror script into the resources directory
+#
+# On Linux and Windows builders, found in the tools directory, on Mac and dev
+# environments found in the source tree.
+set(RSTUDIO_PANMIRROR_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/../../gwt/lib/quarto/packages/editor-server/src/resources/md-writer.lua)
+if(NOT EXISTS "${RSTUDIO_PANMIRROR_SCRIPT}")
+   set(RSTUDIO_PANMIRROR_SCRIPT ${RSTUDIO_TOOLS_ROOT}/../src/gwt/lib/quarto/packages/editor-server/src/resources/md-writer.lua)
+endif()
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/resources/panmirror-scripts)
+configure_file(${RSTUDIO_PANMIRROR_SCRIPT}
+               ${CMAKE_CURRENT_SOURCE_DIR}/resources/panmirror-scripts/ COPYONLY)
 
 # set include directories
 include_directories(
@@ -690,6 +703,9 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
    # notice
    install(FILES "resources/NOTICE"
+           DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
+   # panmirror scripts
+   install(DIRECTORY "resources/panmirror-scripts"
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
 
    # citation

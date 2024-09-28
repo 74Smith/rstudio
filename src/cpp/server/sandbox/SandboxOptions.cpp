@@ -64,7 +64,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "command and arguments")
          ("workingdir,W",
           value<std::string>(&workingDir_)->default_value(""),
-          "sandbox working directory (default is /)");
+          "sandbox working directory (default is /)")
+         ("cgroup",
+          value<std::string>(&cgroup_)->default_value(""),
+          "launch command in specified pre-existing cgroup");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");

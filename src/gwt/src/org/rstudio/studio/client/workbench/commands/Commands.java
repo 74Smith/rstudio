@@ -29,6 +29,7 @@ public abstract class
 
    // Source
    public abstract AppCommand reformatCode();
+   public abstract AppCommand reformatDocument();
    public abstract AppCommand newSourceDoc();
    public abstract AppCommand newRNotebook();
    public abstract AppCommand newTextDoc();
@@ -87,6 +88,9 @@ public abstract class
    public abstract AppCommand insertChunkR();
    public abstract AppCommand insertChunkBash();
    public abstract AppCommand insertChunkD3();
+   public abstract AppCommand insertChunkGraphViz();
+   public abstract AppCommand insertChunkJulia();
+   public abstract AppCommand insertChunkMermaid();
    public abstract AppCommand insertChunkPython();
    public abstract AppCommand insertChunkRCPP();
    public abstract AppCommand insertChunkStan();

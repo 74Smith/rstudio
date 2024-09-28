@@ -13,4 +13,4 @@
  *
  */
 
-export declare function computeSignature(message: string): string;
+export declare function computeSignature(message: string): Buffer;

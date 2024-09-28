@@ -286,7 +286,8 @@ void sessionContextRequestFilter(
       {
          // re-write the uri
          if (context.scope.isJupyter() ||
-             context.scope.isVSCode())
+             context.scope.isVSCode() || 
+             context.scope.isPositron())
          {
             std::string baseAddress = "";
             std::string rootPath = pRequest->rootPath();
@@ -339,8 +340,10 @@ void sessionContextRequestFilter(
 
                pRequest->setUri("/jupyter" + baseAddress + trimmedPrefix + uri);
             }
-            else
+            else if (context.scope.isVSCode())
                pRequest->setUri("/vscode" + context.uriWithoutContext);
+            else if (context.scope.isPositron())
+               pRequest->setUri("/positron" + context.uriWithoutContext);
 
             // save the base address on the request - we will use this URI
             // later when proxying requests
@@ -356,7 +359,7 @@ void sessionContextRequestFilter(
             // (such as Flask) when generating self-referential links in responses
             boost::smatch match;
             boost::regex re("(/s/[0-9a-z]+/p/[0-9a-z]{8}/)");
-            if (context.scope.isVSCode() && regex_utils::search(uri, match, re))
+            if ((context.scope.isVSCode() || context.scope.isPositron()) && regex_utils::search(uri, match, re))
                pRequest->addHeader(kForwardedPrefixHeader, baseAddress + match.str(1));
          }
          else

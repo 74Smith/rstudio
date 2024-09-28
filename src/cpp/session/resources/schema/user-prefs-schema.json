@@ -376,6 +376,12 @@
             "title": "Number of characters for code completion",
             "description": "The number of characters in a symbol that can be entered before completions are offered."
         },
+        "code_completion_include_already_used": {
+            "type": "boolean",
+            "default": false,
+            "title": "Include all function arguments in completion list",
+            "description": "When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation."
+        },
         "show_function_signature_tooltips": {
             "type": "boolean",
             "default": true,
@@ -898,6 +904,12 @@
             "title": "Open document outline by default",
             "description": "Whether to show the document outline by default when opening R Markdown documents."
         },
+        "document_outline_font_size": {
+            "type": "integer",
+            "default": 9,
+            "title": "Document outline font size",
+            "description": "The font size to use for items in the document outline."
+        },
         "auto_run_setup_chunk": {
             "type": "boolean",
             "default": true,
@@ -1226,6 +1238,12 @@
             "title": "Always use --preclean when installing package",
             "description": "Always use --preclean when installing package."
         },
+        "use_build_subdirectory": {
+            "type": "boolean",
+            "default": true,
+            "title": "Use alternate library path when building package",
+            "description": "When set, RStudio will build your package in a '_build' sub-directory of your current library paths."
+        },
         "use_secure_download": {
             "type": "boolean",
             "default": true,
@@ -1361,12 +1379,6 @@
             "default": false,
             "title": "Tab key moves focus directly from find text to replace text in find panel",
             "description": "In source editor find panel, tab key moves focus directly from find text to replace text."
-        },
-        "show_focus_rectangles": {
-            "type": "boolean",
-            "default": true,
-            "title": "Always show focus outlines",
-            "description": "Control with keyboard focus displays a visual focus indicator."
         },
         "show_panel_focus_rectangle": {
             "type": "boolean",
@@ -1733,6 +1745,37 @@
             "default": "project",
             "title": "Default working directory for background jobs",
             "description": "Default working directory in background job dialog."
+        },
+        "code_formatter": {
+            "type": "string",
+            "enum": ["none", "styler", "external"],
+            "enumReadable": ["(None)", "styler", "External"],
+            "default": "none",
+            "title": "Code formatter",
+            "description": "The formatter to use when reformatting code."
+        },
+        "code_formatter_styler_strict": {
+            "type": "boolean",
+            "default": true,
+            "title": "Use strict transformers when formatting code",
+            "description": "When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details."
+        },
+        "code_formatter_external_command": {
+            "type": "string",
+            "default": "",
+            "description": "The external command to be used when reformatting code."
+        },
+        "reformat_on_save": {
+            "type": "boolean",
+            "default": false,
+            "title": "Reformat documents on save",
+            "description": "When set, the selected formatter will be used to reformat documents on save."
+        },
+        "project_user_data_directory": {
+            "type": "string",
+            "default": "",
+            "title": "Default project user data directory",
+            "description": "The folder in which RStudio should store project .Rproj.user data."
         }
       }
 }

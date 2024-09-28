@@ -4,9 +4,11 @@
   * Returns true if branch has changes in the specified path with the target branch.
   * If invertMatch is true, returns true if branch has changes that do not match the specified path.
   */
-boolean hasChangesIn(String module, boolean invertMatch = false) {
+boolean hasChangesIn(String module, boolean invertMatch = false, boolean useRegex = false) {
   sh "echo 'Comparing changes in ${module} with ${env.CHANGE_TARGET}..${env.BRANCH_NAME}'"
-  grepArgs = invertMatch ? '-v' : ''
+  grepArgs = invertMatch ? 'v' : ''
+  grepArgs = useRegex ? 'P' : grepArgs
+  grepArgs = grepArgs.isEmpty() ? '' : "-${grepArgs}"
   mergeBase = sh(
     returnStdout: true, script: "git merge-base origin/${env.BRANCH_NAME} origin/${env.CHANGE_TARGET}").trim()
   return !env.CHANGE_TARGET ||
@@ -158,10 +160,15 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
  * Sometimes a specific OS/ARCH/FLAVOR needs to do an additional publish.
  * Handle that here.
  */
-def optionalPublishToDailies(String packageFile, String destinationPath, String urlPath = '') {
+def optionalPublishToDailies(String packageFile, String destinationPath, String urlPath = '', String product = '') {
   // Noble and Jammy use the same binaries. Re-publish jammy builds under the noble path on the dailies site.
   if (env.OS == "jammy") {
-    def noble_dalies_path = "${env.PRODUCT}/noble-${getArchForOs(env.OS, env.ARCH)}"
+    if (product == '') {
+      // If the product name is not passed as a parameter, we expect it
+      // to be set in the environment.
+      product = "${env.PRODUCT}"
+    }
+    def noble_dalies_path = "${product}/noble-${getArchForOs(env.OS, env.ARCH)}"
     if (destinationPath.contains("-xcopy")) {
       noble_dalies_path = "${noble_dalies_path}-xcopy"
     }

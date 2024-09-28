@@ -18,6 +18,7 @@ IF (RSTUDIO_SERVER AND NOT RSTUDIO_CONFIG_MONITOR_ONLY)
   # defines GO and GO_PATH
   include("${CMAKE_CURRENT_LIST_DIR}/CMakeGoTools.txt")
 
+  add_subdirectory(git-credential)
   add_subdirectory(supervisor)
   add_subdirectory(user_service)
 endif()

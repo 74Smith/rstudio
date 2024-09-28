@@ -55,8 +55,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
             <cmd refid="newQuartoDoc"/>
             <cmd refid="newQuartoPres"/>
             <separator/>
-            <cmd refid="newRNotebook"/>
             <cmd refid="newRMarkdownDoc"/>
+            <cmd refid="newRNotebook"/>
             <separator/>
             <cmd refid="newRShinyApp"/>
             <cmd refid="newRPlumberDoc"/>
@@ -245,6 +245,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <separator/>
          <cmd refid="reindent"/>
          <cmd refid="reformatCode"/>
+         <cmd refid="reformatDocument"/>
          <separator/>
          <cmd refid="executeCode"/>
          <cmd refid="executeLastCode"/>
@@ -1937,6 +1938,21 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         desc="Insert a new D3 chunk"
         context="editor"/>
 
+   <cmd id="insertChunkGraphViz"
+        menuLabel="GraphViz"
+        desc="Insert a new GraphViz chunk"
+        context="editor"/>
+        
+   <cmd id="insertChunkJulia"
+        menuLabel="Julia"
+        desc="Insert a new Julia chunk"
+        context="editor"/>
+
+   <cmd id="insertChunkMermaid"
+        menuLabel="Mermaid"
+        desc="Insert a new Mermaid chunk"
+        context="editor"/>
+
    <cmd id="insertChunkPython"
         menuLabel="Python"
         desc="Insert a new Python chunk"
@@ -2134,9 +2150,15 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         desc="Comment or uncomment the current line/selection"
         context="editor"/>
 
+   <cmd id="reformatDocument"
+        label="Reformat Current Document"
+        menuLabel="Reformat _Document"
+        desc="Reformat the current document"
+        context="editor"/>
+
    <cmd id="reformatCode"
         label="Reformat Current Selection"
-        menuLabel="Re_format Code"
+        menuLabel="Re_format Selection"
         desc="Reformat the current line/selection"
         context="editor"/>
 

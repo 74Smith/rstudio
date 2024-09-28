@@ -139,7 +139,7 @@ the Launcher profiles configuration file:
 - On the node where Workbench is installed, add the following lines to
 the Launcher Slurm configuration file:
 
-  ```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+  ```{.ini filename="File: /etc/rstudio/launcher.slurm.conf"}
   slurm-service-user=slurm
   ```
 
@@ -241,7 +241,7 @@ sudo rm -rf /usr/lib/rstudio-server/rsp-session*
 rm -f ./rsp-session-rhel8-${PWB_VERSION}-x86_64.tar.gz
 ```
 ## Ubuntu
-###### Ubuntu 22
+###### Ubuntu 24 / Ubuntu 22
 
 ``` {.bash}
 sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libpq5 rrdtool

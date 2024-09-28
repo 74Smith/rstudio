@@ -67,8 +67,16 @@ Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platfor
 :::
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## 2024.07.0
-Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](vscode_sessions/pwb_code_server.qmd#Migration) steps for PWB Code Server. 
+## 2024.09.0
+
+**Posit Workbench Code Server**
+
+Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](../vscode_sessions/pwb_code_server.html#migration) steps for PWB Code Server. 
+
+**Automatic User Provisioning NSS**
+
+If upgrading from Workbench 2024.04.x with automatic user provisioning enabled: the `server-address` setting in `workbench-nss.conf` should be updated to `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket` to fix a performance and reliability issue. See [User Provisioning Configuration](../user_provisioning/configuration.qmd) in the Workbench Admin Guide for more information.
+
 :::
 
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
@@ -101,36 +109,36 @@ Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch
 ## RHEL 9
 
 ``` bash        
-$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## RHEL 8
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## Ubuntu 20 / Debian 11
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-$ sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
+curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## Ubuntu 22
+## Ubuntu 24 / 22 | Debian 12
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-$ sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
+curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
 ## SUSE 15 SP4 / openSUSE 15.4
 
 ``` bash
-$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
-$ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
+curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
 ```
 :::
 

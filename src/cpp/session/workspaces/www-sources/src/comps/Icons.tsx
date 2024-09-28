@@ -17,10 +17,11 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import positronLogo from '../images/positron.svg';
 import React from 'react';
 
 import './Icons.css';
-import { JupyterLab, JupyterNotebook, RStudio, VSCode } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode, Positron } from '../client/Workbenches';
 
 export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
   width?: number
@@ -112,5 +113,18 @@ export const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(functio
     text={ text ? VSCode : '' } 
     title={ newSessionTitle(VSCode) }
     href={ vsCodeLogo } 
+  />;
+});
+
+export const PositronLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function PositronLogo({
+  text,
+  ...props
+}: LogoProps, ref): JSX.Element {
+  return <Icon
+    ref = { ref }
+    { ...props }
+    text={ text ? Positron : '' }
+    title={ newSessionTitle(Positron) }
+    href={ positronLogo }
   />;
 });

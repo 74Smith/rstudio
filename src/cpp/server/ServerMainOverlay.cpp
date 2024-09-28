@@ -73,6 +73,7 @@
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/vscode/VSCodeDb.hpp>
+#include <server/positron/Positron.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "proxied_auth/ServerProxyAuth.hpp"
@@ -191,6 +192,17 @@ void loadStateHandler(const http::Request& request,
                       http::Response* pResponse)
 {
    std::string username = auth::common::getUserIdentifier(request);
+   if (username.empty())
+   {
+      // getUserIdentifier returns empty string if somethings goes wrong
+      // ie missing fields, invalid HMAC, expired cookie, etc.
+      Error error(boost::system::errc::permission_denied,
+                  "Invalid request for VS Code load state handler",
+                  ERROR_LOCATION);
+      json::setJsonRpcError(error, pResponse);
+      LOG_ERROR(error);
+      return;
+   }
    LOG_DEBUG_MESSAGE("VS Code state request for " + username);
 
    boost::shared_ptr<rstudio::core::database::IConnection> dbConnection;
@@ -210,6 +222,9 @@ void loadStateHandler(const http::Request& request,
       LOG_ERROR(error);
       return;
    }
+
+   // kick off thread to clean up state for user
+   thread::safeLaunchThread(boost::bind(vscode::cleanupStateForUser, username, dbConnection));
 
    json::Object indexedDbs;
    for (const auto& entry : *dbMap)
@@ -320,6 +335,7 @@ Error initialize()
       (server::jupyter::initialize)
       (server::api::initialize)
       (server::vscode::initialize)
+      (server::positron::initialize)
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)

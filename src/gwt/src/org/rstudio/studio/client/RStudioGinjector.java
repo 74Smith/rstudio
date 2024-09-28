@@ -114,7 +114,7 @@ import org.rstudio.studio.client.workbench.prefs.views.PythonPreferencesPaneBase
 import org.rstudio.studio.client.workbench.snippets.SnippetHelper;
 import org.rstudio.studio.client.workbench.snippets.ui.EditSnippetsDialog;
 import org.rstudio.studio.client.workbench.ui.ConsoleTabPanel;
-import org.rstudio.studio.client.workbench.ui.polyfill.FocusVisiblePolyfill;
+import org.rstudio.studio.client.workbench.ui.polyfill.FocusVisibleStyles;
 import org.rstudio.studio.client.workbench.views.connections.ui.ConnectionCodePanel;
 import org.rstudio.studio.client.workbench.views.connections.ui.ConnectionExplorer;
 import org.rstudio.studio.client.workbench.views.connections.ui.NewConnectionInstallOdbcHost;
@@ -197,6 +197,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.visualmode.
 import org.rstudio.studio.client.workbench.views.source.editors.text.visualmode.VisualModeSpelling;
 import org.rstudio.studio.client.workbench.views.source.editors.text.yaml.YamlEditorToolsProviderQuarto;
 import org.rstudio.studio.client.workbench.views.source.model.CppCompletion;
+import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 import org.rstudio.studio.client.workbench.views.terminal.TerminalInfoDialog;
 import org.rstudio.studio.client.workbench.views.terminal.TerminalList;
 import org.rstudio.studio.client.workbench.views.terminal.TerminalPopupMenu;
@@ -356,6 +357,7 @@ public interface RStudioGinjector extends Ginjector
    void injectMembers(QuartoConnection quartoMessageBus);
    void injectMembers(YamlEditorToolsProviderQuarto yamlCompletionSourceQuarto);
    void injectMembers(TextEditingTargetCopilotHelper copilotHelper);
+   void injectMembers(DocUpdateSentinel sentinel);
 
    // Pro-only
    void injectMembers(DatabricksUIPrefs databricksUIPrefs);
@@ -405,7 +407,7 @@ public interface RStudioGinjector extends Ginjector
    SessionOpener getSessionOpener();
    VirtualConsoleFactory getVirtualConsoleFactory();
    JobItemFactory getJobItemFactory();
-   FocusVisiblePolyfill getFocusVisiblePolyfill();
+   FocusVisibleStyles getFocusVisibleStyles();
    AriaLiveService getAriaLiveService();
 
    // Pro-only below here

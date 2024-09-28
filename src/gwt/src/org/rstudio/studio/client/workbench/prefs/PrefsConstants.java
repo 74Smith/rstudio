@@ -626,15 +626,6 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     String chkTabMovesFocusLabel();
 
     /**
-     * Translated "Always show focus outlines (requires restart)".
-     *
-     * @return translated "Always show focus outlines (requires restart)"
-     */
-    @DefaultMessage("Always show focus outlines (requires restart)")
-    @Key("chkShowFocusLabel")
-    String chkShowFocusLabel();
-
-    /**
      * Translated "Highlight focused panel".
      *
      * @return translated "Highlight focused panel"
@@ -2873,6 +2864,9 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @Key("rMarkdownHeaderLabel")
     String rMarkdownHeaderLabel();
 
+    @DefaultMessage("Document Outline")
+    @Key("documentOutlineHeaderLabel")
+    String documentOutlineHeaderLabel();
     /**
      * Translated "Show document outline by default".
      *
@@ -4142,6 +4136,25 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @DefaultMessage("General")
     @Key("generalHeaderLabel")
     String generalHeaderLabel();
+    
+    /**
+     * Translated "Code Formatting".
+     *
+     * @return translated "Code Formatting"
+     */
+    @DefaultMessage("Code Formatting")
+    @Key("codeFormattingHeaderLabel")
+    String codeFormattingHeaderLabel();
+ 
+    /**
+     * Translated "Use formatter:".
+     *
+     * @return translated "Use formatter:"
+     */
+    @DefaultMessage("Use formatter:")
+    @Key("useFormatterLabel")
+    String useFormatterLabel();
+    
 
     /**
      * Translated "Syntax".
@@ -4404,6 +4417,15 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @Key("editingTabPanelDisplayPanel")
     String editingTabPanelDisplayPanel();
 
+    /**
+     * Translated "Formatting".
+     *
+     * @return translated "Formatting"
+     */
+    @DefaultMessage("Formatting")
+    @Key("editingTabPanelFormattingPanel")
+    String editingTabPanelFormattingPanel();
+    
     /**
      * Translated "Saving".
      *

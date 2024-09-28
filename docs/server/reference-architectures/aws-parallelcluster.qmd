@@ -2,6 +2,7 @@
 title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
 
@@ -11,22 +12,21 @@ A ParallelCluster-based architecture can support dozens to thousands of users, a
 
 This architecture uses a combination of several services to run Posit Workbench in AWS ParallelCluster.
 
-
 AWS’s ParallelCluster includes the following as sub-components:
 
 - EC2 instances for the Slurm login, head, and compute nodes.
-- An [AWS Elastic Load Balancer (ELB)](https://aws.amazon.com/elasticloadbalancing/) for ingress.
-- An [AWS Elastic File System (EFS)](https://aws.amazon.com/efs/) for shared data for the Slurm cluster.
+- An [AWS Elastic Load Balancer (ELB)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) for ingress.
+- An [AWS Elastic File System (EFS)](https://docs.aws.amazon.com/efs/) for shared data for the Slurm cluster.
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
 
 
-For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.  
+For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://docs.aws.amazon.com/parallelcluster/) documentation.  
 
 This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
-- An [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
-- An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
+- An [FSx for Lustre](https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html) file system to store user home directories.
+- An [RDS PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html) database for Posit Workbench metadata.
 
 The minimum version of AWS ParallelCluster required for this architecture is 3.8.0. 
 

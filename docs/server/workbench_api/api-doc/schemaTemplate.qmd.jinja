@@ -1,0 +1,13 @@
+{% import 'utilMacros.qmd.jinja' as util %}
+
+#### {{ schema_name }}
+
+{{ schema.summary}}
+
+{% if schema.get('required', []) %}
+**Required Properties:** {{ schema.required | join(', ') }}
+{% endif %}
+
+##### Properties
+
+{{ util.outputProperties(schema.properties) }}

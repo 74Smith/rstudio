@@ -413,7 +413,7 @@ CREATE TABLE vscode_state(
    id SERIAL NOT NULL,
    
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
-   user_id integer,
+   user_id integer NOT NULL,
 
    /* The last time this state was last updated */
    last_updated timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -455,4 +455,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240718173040772607249', 'Cranberry Hibiscus');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240821155836773107610', 'Cranberry Hibiscus');

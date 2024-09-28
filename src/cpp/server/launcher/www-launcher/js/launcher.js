@@ -262,7 +262,7 @@ class LimitInput {
     clearHint() {
         this.input.className = this.uiOptions.textbox_class;
         this.hint.className = this.uiOptions.input_hint_class;
-        if (typeof this.limit.maxValue === "string") {
+        if (typeof this.limit.maxValue === "string" && this.limit.maxValue.length > 0) {
             this.hint.innerText = "Maximum " + this.formatNumber(this.limit.maxValue) + " " + this.units;
         }
         else {

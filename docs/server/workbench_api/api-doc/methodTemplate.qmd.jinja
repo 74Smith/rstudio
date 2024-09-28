@@ -1,0 +1,32 @@
+{% import 'utilMacros.qmd.jinja' as util %}
+
+### Method {{ method.name }}
+
+{{ method.summary | safe }}
+
+{{ method.description | safe }}
+
+{% if method.get('params') %}
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+   {%- for param in method.params %}
+| {{ (param.name + (" (required)" if param.required else "")) | padTo(22) }} | {{ util.outputSchemaRef(param.schema) | padTo(37) }} | {{ param.summary | safe }}{{ param.description | safe }} |
+   {%- endfor %}
+{%- endif %}
+
+
+#### Result
+
+{{ method.result.summary | safe }}
+
+{{ method.result.description | safe }}
+
+{{ util.outputSchemaVal(method.result.schema) }}
+
+{% if method.result.get('examples') %}
+#### Example results:
+   {{ util.outputExamples(method.result.examples) }}
+{% endif %}

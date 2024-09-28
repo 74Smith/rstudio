@@ -17,23 +17,8 @@ package org.rstudio.studio.client.workbench.views.source.editors.text;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.google.gwt.animation.client.Animation;
-import com.google.gwt.aria.client.Roles;
-import com.google.gwt.core.client.Scheduler;
-import com.google.gwt.core.client.Scheduler.ScheduledCommand;
-import com.google.gwt.dom.client.Style.Unit;
-import com.google.gwt.event.logical.shared.ResizeEvent;
-import com.google.gwt.event.logical.shared.ResizeHandler;
-import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.event.shared.HandlerManager;
-import com.google.gwt.event.shared.HandlerRegistration;
-import com.google.gwt.resources.client.ImageResource;
-import com.google.gwt.user.client.Command;
-import com.google.gwt.user.client.Timer;
-import com.google.gwt.user.client.ui.*;
-import com.google.gwt.core.client.GWT;
-
 import org.rstudio.core.client.BrowseCap;
+import org.rstudio.core.client.ClassIds;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
@@ -48,7 +33,18 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.layout.RequiresVisibilityChanged;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.theme.res.ThemeResources;
-import org.rstudio.core.client.widget.*;
+import org.rstudio.core.client.widget.CheckboxLabel;
+import org.rstudio.core.client.widget.DocPropMenuItem;
+import org.rstudio.core.client.widget.DocShadowPropMenuItem;
+import org.rstudio.core.client.widget.DockPanelSidebarDragHandler;
+import org.rstudio.core.client.widget.InfoBar;
+import org.rstudio.core.client.widget.LatchingToolbarButton;
+import org.rstudio.core.client.widget.Toolbar;
+import org.rstudio.core.client.widget.ToolbarButton;
+import org.rstudio.core.client.widget.ToolbarMenuButton;
+import org.rstudio.core.client.widget.ToolbarPopupMenu;
+import org.rstudio.core.client.widget.ToolbarPopupMenuButton;
+import org.rstudio.core.client.widget.UserPrefMenuItem;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.FilePathUtils;
@@ -85,6 +81,29 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.status.Stat
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
+import com.google.gwt.animation.client.Animation;
+import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.core.client.Scheduler.ScheduledCommand;
+import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.event.logical.shared.ResizeEvent;
+import com.google.gwt.event.logical.shared.ResizeHandler;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.shared.HandlerManager;
+import com.google.gwt.event.shared.HandlerRegistration;
+import com.google.gwt.resources.client.ImageResource;
+import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
+import com.google.gwt.user.client.ui.CheckBox;
+import com.google.gwt.user.client.ui.DockLayoutPanel;
+import com.google.gwt.user.client.ui.HasValue;
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.MenuBar;
+import com.google.gwt.user.client.ui.MenuItem;
+import com.google.gwt.user.client.ui.ResizeComposite;
+import com.google.gwt.user.client.ui.Widget;
+
 public class TextEditingTargetWidget
       extends ResizeComposite
       implements Display, RequiresVisibilityChanged
@@ -117,6 +136,7 @@ public class TextEditingTargetWidget
       events_ = events;
       sourceOnSave_ = new CheckBox();
       srcOnSaveLabel_ = new CheckboxLabel(sourceOnSave_, constants_.sourceOnSave()).getLabel();
+      
       statusBar_ = new StatusBarWidget();
       shinyViewerMenu_ = RStudioGinjector.INSTANCE.getShinyViewerTypePopupMenu();
       shinyTestMenu_ = RStudioGinjector.INSTANCE.getShinyTestPopupMenu();
@@ -395,7 +415,8 @@ public class TextEditingTargetWidget
          mgr.getSourceCommand(commands_.runDocumentFromServerDotR(), column_).createToolbarButton());
 
       ToolbarPopupMenu shinyTestMenu = shinyTestMenu_;
-      if (fileType.canKnitToHTML()) {
+      if (fileType.canKnitToHTML())
+      {
          shinyLaunchButton_ = new ToolbarMenuButton(
                ToolbarButton.NoText,
                constants_.shinyTestOptions(),
@@ -442,20 +463,16 @@ public class TextEditingTargetWidget
       // create menu of chunk skeletons based on common engine types
       ToolbarPopupMenu insertChunksMenu = new ToolbarPopupMenu();
       insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkR(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkPython(), column_).createMenuItem());
       insertChunksMenu.addSeparator();
-
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkBash(), column_).createMenuItem());
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkD3(), column_).createMenuItem());
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkPython(), column_).createMenuItem());
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkRCPP(), column_).createMenuItem());
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkSQL(), column_).createMenuItem());
-      insertChunksMenu.addItem(
-         mgr.getSourceCommand(commands_.insertChunkStan(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkGraphViz(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkMermaid(), column_).createMenuItem());
+      insertChunksMenu.addSeparator();
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkBash(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkJulia(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkRCPP(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkSQL(), column_).createMenuItem());
+      insertChunksMenu.addItem(mgr.getSourceCommand(commands_.insertChunkStan(), column_).createMenuItem());
 
       insertChunkMenu_ = new ToolbarMenuButton(
                        "",
@@ -463,12 +480,11 @@ public class TextEditingTargetWidget
                        commands_.insertChunk().getImageResource(),
                        insertChunksMenu,
                        true);
-
+      
       toolbar.addRightWidget(insertChunkMenu_);
 
       // create button that just runs default chunk insertion
-      insertChunkButton_ = 
-         mgr.getSourceCommand(commands_.insertChunk(), column_).createUnsyncedToolbarButton();
+      insertChunkButton_ = mgr.getSourceCommand(commands_.insertChunk(), column_).createUnsyncedToolbarButton();
       toolbar.addRightWidget(insertChunkButton_);
 
       toolbar.addRightWidget(runButton_ = 
@@ -593,7 +609,7 @@ public class TextEditingTargetWidget
          toolbar.addRightSeparator();
          publishButton_ = new RSConnectPublishButton(
                RSConnectPublishButton.HOST_EDITOR,
-               RSConnect.CONTENT_TYPE_APP, false, null);
+               RSConnect.CONTENT_TYPE_APP, true, null);
          publishButton_.onPublishInvoked(() ->
          {
             if (!StringUtil.isNullOrEmpty(target_.getPath()))
@@ -608,6 +624,7 @@ public class TextEditingTargetWidget
             ToolbarButton.NoText,
             ToolbarButton.NoTitle,
             false, /* textIndicatesState */
+            ClassIds.SOURCE_OUTLINE_TOGGLE,
             new ImageResource2x(StandardIcons.INSTANCE.outline2x()),
             event -> {
                final double initialSize = editorPanel_.getWidgetSize(docOutlineWidget_);
@@ -721,6 +738,7 @@ public class TextEditingTargetWidget
       AppCommand cmdOutline = commands_.toggleDocumentOutline();
       toggleVisualModeOutlineButton_ = new LatchingToolbarButton(cmdOutline.getButtonLabel(),
             ToolbarButton.NoTitle, false, /* textIndicatesState */
+            ClassIds.VISUAL_OUTLINE_TOGGLE,
             new ImageResource2x(StandardIcons.INSTANCE.outline2x()), event -> {
                target_.setPreferredOutlineWidgetVisibility(
                      !target_.getPreferredOutlineWidgetVisibility());
@@ -772,6 +790,13 @@ public class TextEditingTargetWidget
    {
       if (codeTransform_ == null)
       {
+         DocPropMenuItem reformatOnSaveMenuItem = new DocPropMenuItem(
+               constants_.reformatDocumentOnSave(),
+               docUpdateSentinel_,
+               false,
+               TextEditingTarget.REFORMAT_ON_SAVE,
+               DocUpdateSentinel.PROPERTY_TRUE);
+         
          SourceColumnManager mgr = RStudioGinjector.INSTANCE.getSourceColumnManager();
          ImageResource icon = new ImageResource2x(ThemeResources.INSTANCE.codeTransform2x());
 
@@ -804,6 +829,9 @@ public class TextEditingTargetWidget
          mgr.getSourceCommand(commands_.reindent(), column_).createMenuItem());
          menu.addItem(
          mgr.getSourceCommand(commands_.reformatCode(), column_).createMenuItem());
+         menu.addItem(
+         mgr.getSourceCommand(commands_.reformatDocument(), column_).createMenuItem());
+         menu.addItem(reformatOnSaveMenuItem);
          menu.addSeparator();
          menu.addItem(
          mgr.getSourceCommand(commands_.showDiagnosticsActiveDocument(), column_).createMenuItem());
@@ -846,9 +874,9 @@ public class TextEditingTargetWidget
       boolean isPlainMarkdown = fileType.isPlainMarkdown();
       boolean isCpp = fileType.isCpp();
       boolean isScript = fileType.isScript();
-      boolean isRMarkdown2 = extendedType_ != null && 
-                             (extendedType_.startsWith(SourceDocument.XT_RMARKDOWN_PREFIX) ||
-                              isQuarto);
+      boolean isRMarkdown = extendedType_ != null && 
+            extendedType_.startsWith(SourceDocument.XT_RMARKDOWN_PREFIX);
+      boolean isRMarkdown2 = isRMarkdown || isQuarto;
       boolean isMarkdown = editor_.getFileType().isMarkdown();
       boolean canPreviewFromR = fileType.canPreviewFromR();
       boolean terminalAllowed = session_.getSessionInfo().getAllowShell();
@@ -866,11 +894,8 @@ public class TextEditingTargetWidget
             !(isShinyFile() || isPyShinyFile() || isTestFile() || isPlumberFile()) && !(isScript && !terminalAllowed));
       runLastButton_.setVisible(runButton_.isVisible() && !canExecuteChunks && !isScript);
 
-      // show insertion options for various knitr engines in rmarkdown v2
-      insertChunkMenu_.setVisible(isRMarkdown2 && !isQuarto);
-
-      // otherwise just show the regular insert chunk button
-      insertChunkButton_.setVisible(canExecuteChunks && (!isRMarkdown2 || isQuarto));
+      insertChunkMenu_.setVisible(isQuarto || isRMarkdown);
+      insertChunkButton_.setVisible(canExecuteChunks && !isQuarto && !isRMarkdown);
 
       goToPrevButton_.setVisible(fileType.canGoNextPrevSection());
       goToNextButton_.setVisible(fileType.canGoNextPrevSection());
@@ -1105,17 +1130,18 @@ public class TextEditingTargetWidget
       
       texToolbarButton_.setText(width >= 520, constants_.format());
       runButton_.setText(((width >= 480) && !(isShinyFile() || isPyShinyFile())), constants_.run());
-      compilePdfButton_.setText(width >= 450, constants_.compilePdf());
-      previewHTMLButton_.setText(width >= 450, previewCommandText_);
-      knitDocumentButton_.setText(width >= 450, knitCommandText_);
-      quartoRenderButton_.setText(width >= 450, quartoCommandText_);
+      compilePdfButton_.setText(width >= 560, constants_.compilePdf());
+      previewHTMLButton_.setText(width >= 560, previewCommandText_);
+      knitDocumentButton_.setText(width >= 560, knitCommandText_);
+      quartoRenderButton_.setText(width >= 560, quartoCommandText_);
+      publishButton_.setShowCaption(width >= 530);
 
       String action = getSourceOnSaveAction();
-      srcOnSaveLabel_.setText(width < 450 ? action : constants_.actionOnSave(action));
+      srcOnSaveLabel_.setText(width < 490 ? action : constants_.actionOnSave(action));
       sourceButton_.setText(width >= 400, sourceCommandText_);
       
-      goToNextButton_.setVisible(commands_.goToNextChunk().isVisible() && width >= 650);
-      goToPrevButton_.setVisible(commands_.goToPrevChunk().isVisible() && width >= 650);
+      goToNextButton_.setVisible(commands_.goToNextChunk().isVisible() && width >= 640);
+      goToPrevButton_.setVisible(commands_.goToPrevChunk().isVisible() && width >= 640);
       toolbar_.invalidateSeparators();
    }
    

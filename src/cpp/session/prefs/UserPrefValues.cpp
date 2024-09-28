@@ -622,6 +622,19 @@ core::Error UserPrefValues::setCodeCompletionCharacters(int val)
 }
 
 /**
+ * When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation.
+ */
+bool UserPrefValues::codeCompletionIncludeAlreadyUsed()
+{
+   return readPref<bool>("code_completion_include_already_used");
+}
+
+core::Error UserPrefValues::setCodeCompletionIncludeAlreadyUsed(bool val)
+{
+   return writePref("code_completion_include_already_used", val);
+}
+
+/**
  * Whether to show function signature tooltips during autocompletion.
  */
 bool UserPrefValues::showFunctionSignatureTooltips()
@@ -1740,6 +1753,19 @@ core::Error UserPrefValues::setShowDocOutlineRmd(bool val)
 }
 
 /**
+ * The font size to use for items in the document outline.
+ */
+int UserPrefValues::documentOutlineFontSize()
+{
+   return readPref<int>("document_outline_font_size");
+}
+
+core::Error UserPrefValues::setDocumentOutlineFontSize(int val)
+{
+   return writePref("document_outline_font_size", val);
+}
+
+/**
  * Whether to automatically run an R Markdown document's Setup chunk before running other chunks.
  */
 bool UserPrefValues::autoRunSetupChunk()
@@ -2377,6 +2403,19 @@ core::Error UserPrefValues::setCleanBeforeInstall(bool val)
 }
 
 /**
+ * When set, RStudio will build your package in a '_build' sub-directory of your current library paths.
+ */
+bool UserPrefValues::useBuildSubdirectory()
+{
+   return readPref<bool>("use_build_subdirectory");
+}
+
+core::Error UserPrefValues::setUseBuildSubdirectory(bool val)
+{
+   return writePref("use_build_subdirectory", val);
+}
+
+/**
  * Whether to use secure downloads when fetching R packages.
  */
 bool UserPrefValues::useSecureDownload()
@@ -2634,19 +2673,6 @@ bool UserPrefValues::findPanelLegacyTabSequence()
 core::Error UserPrefValues::setFindPanelLegacyTabSequence(bool val)
 {
    return writePref("find_panel_legacy_tab_sequence", val);
-}
-
-/**
- * Control with keyboard focus displays a visual focus indicator.
- */
-bool UserPrefValues::showFocusRectangles()
-{
-   return readPref<bool>("show_focus_rectangles");
-}
-
-core::Error UserPrefValues::setShowFocusRectangles(bool val)
-{
-   return writePref("show_focus_rectangles", val);
 }
 
 /**
@@ -3338,6 +3364,71 @@ core::Error UserPrefValues::setRunBackgroundJobDefaultWorkingDir(std::string val
    return writePref("run_background_job_default_working_dir", val);
 }
 
+/**
+ * The formatter to use when reformatting code.
+ */
+std::string UserPrefValues::codeFormatter()
+{
+   return readPref<std::string>("code_formatter");
+}
+
+core::Error UserPrefValues::setCodeFormatter(std::string val)
+{
+   return writePref("code_formatter", val);
+}
+
+/**
+ * When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details.
+ */
+bool UserPrefValues::codeFormatterStylerStrict()
+{
+   return readPref<bool>("code_formatter_styler_strict");
+}
+
+core::Error UserPrefValues::setCodeFormatterStylerStrict(bool val)
+{
+   return writePref("code_formatter_styler_strict", val);
+}
+
+/**
+ * The external command to be used when reformatting code.
+ */
+std::string UserPrefValues::codeFormatterExternalCommand()
+{
+   return readPref<std::string>("code_formatter_external_command");
+}
+
+core::Error UserPrefValues::setCodeFormatterExternalCommand(std::string val)
+{
+   return writePref("code_formatter_external_command", val);
+}
+
+/**
+ * When set, the selected formatter will be used to reformat documents on save.
+ */
+bool UserPrefValues::reformatOnSave()
+{
+   return readPref<bool>("reformat_on_save");
+}
+
+core::Error UserPrefValues::setReformatOnSave(bool val)
+{
+   return writePref("reformat_on_save", val);
+}
+
+/**
+ * The folder in which RStudio should store project .Rproj.user data.
+ */
+std::string UserPrefValues::projectUserDataDirectory()
+{
+   return readPref<std::string>("project_user_data_directory");
+}
+
+core::Error UserPrefValues::setProjectUserDataDirectory(std::string val)
+{
+   return writePref("project_user_data_directory", val);
+}
+
 std::vector<std::string> UserPrefValues::allKeys()
 {
    return std::vector<std::string>({
@@ -3387,6 +3478,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kConsoleCodeCompletion,
       kCodeCompletionDelay,
       kCodeCompletionCharacters,
+      kCodeCompletionIncludeAlreadyUsed,
       kShowFunctionSignatureTooltips,
       kShowDataPreview,
       kShowDiagnosticsR,
@@ -3473,6 +3565,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kPublishCaBundle,
       kRmdChunkOutputInline,
       kShowDocOutlineRmd,
+      kDocumentOutlineFontSize,
       kAutoRunSetupChunk,
       kHideConsoleOnChunkExecute,
       kExecutionBehavior,
@@ -3522,6 +3615,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kSshKeyType,
       kUseDevtools,
       kCleanBeforeInstall,
+      kUseBuildSubdirectory,
       kUseSecureDownload,
       kCleanupAfterRCmdCheck,
       kViewDirAfterRCmdCheck,
@@ -3542,7 +3636,6 @@ std::vector<std::string> UserPrefValues::allKeys()
       kReducedMotion,
       kTabKeyMoveFocus,
       kFindPanelLegacyTabSequence,
-      kShowFocusRectangles,
       kShowPanelFocusRectangle,
       kAutoSaveOnIdle,
       kAutoSaveIdleMs,
@@ -3596,6 +3689,11 @@ std::vector<std::string> UserPrefValues::allKeys()
       kCopilotIndexingEnabled,
       kProjectName,
       kRunBackgroundJobDefaultWorkingDir,
+      kCodeFormatter,
+      kCodeFormatterStylerStrict,
+      kCodeFormatterExternalCommand,
+      kReformatOnSave,
+      kProjectUserDataDirectory,
    });
 }
    
