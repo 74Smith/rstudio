@@ -94,6 +94,10 @@ As a user, you can change the version of R:
 
 The specifics for changing these settings will vary by each IDE; refer to the appropriate documentation for more detailed information. After changing R versions, the session will need to be restarted to load the changed R version and any dependencies correctly.
 
+- [RStudio Pro](../../rstudio-pro/guide/multiple-r-versions.qmd)
+- [VS Code R Extension](https://github.com/REditorSupport/vscode-R/wiki/Extension-settings#executable-and-terminal-settings)
+- [JupyterLab and Jupyter Notebook](https://docs.jupyter.org/en/latest/install/kernels.html#how-do-i-install-other-languages-like-r-or-julia)
+
 #### In the terminal
 
 A user can call a specific R version to switch R versions or run a script directly in the terminal.
