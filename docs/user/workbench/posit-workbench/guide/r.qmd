@@ -20,11 +20,14 @@ In this section, we cover:
 
 ### Default R interpreter
 
-Your Server Administrator[^1] see defines the default version of R. Changing the default version varies by each IDE; use the applicable documentation for detailed information:
+Your Server Administrator[^1] see defines the default version of R. Changing the default version varies by each IDE; use the applicable documentation for detailed information linked in the following section.
 
 [^1]: 
 {{< include ../../_snippets/roles/server-admin.qmd >}}
 
+#### Changing the default R version in the IDE
+
+Detailed information for changing the default version of R or using multiple versions of R is provided for each IDE:
 
 - [RStudio Pro](../../rstudio-pro/guide/multiple-r-versions.qmd)
 - [VS Code R Extension](https://github.com/REditorSupport/vscode-R/wiki/Extension-settings#executable-and-terminal-settings)
