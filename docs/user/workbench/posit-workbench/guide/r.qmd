@@ -80,7 +80,7 @@ which R
 
 ### Using multiple versions of R
 
-Users can switch between multiple versions of R installed on the server in Workbench. Flexible control over R versions makes it easier to provide newer versions of R for users (or individual projects) that require them; while at the same time not disrupting work that requires the continued use of older versions. Access to different versions of R can be useful for:
+Users can switch between multiple versions of R installed on the server in Workbench. Flexible control over R versions makes it easier to provide newer versions of R for users (or individual projects) that require them; while at the same time not disrupting work that requires the continued use of older versions. Having access to different versions of R helps with:
 
 - Managing upgrades of R.
 - Testing code on a variety of R versions and distributions.
@@ -92,9 +92,9 @@ As a user, you can change the version of R:
 - Every time a specific project is opened (project-level). 
 - For every new session opened in the future (user-level). 
 
-After changing R versions, restart the session to load the changed R version and any dependencies correctly.
+After changing R versions, restart the session to load the new R version and any dependencies correctly.
 
-The specifics for changing these settings vary by each IDE; refer to the appropriate documentation for more detailed information:
+The specifics for changing these settings vary by IDE. Refer to the appropriate documentation for detailed information:
 
 - [RStudio Pro](../../rstudio-pro/guide/multiple-r-versions.qmd)
 - [VS Code R Extension](https://github.com/REditorSupport/vscode-R/wiki/Extension-settings#executable-and-terminal-settings)
