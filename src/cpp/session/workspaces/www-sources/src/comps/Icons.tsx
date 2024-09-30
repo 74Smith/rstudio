@@ -19,9 +19,10 @@ import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import positronLogo from '../images/positron.svg';
 import React from 'react';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode, Positron } from '../client/Workbenches';
+import { Show } from './Show';
 
 import './Icons.css';
-import { JupyterLab, JupyterNotebook, RStudio, VSCode, Positron } from '../client/Workbenches';
 
 export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
   width?: number
@@ -38,6 +39,7 @@ const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
   text,
   title,
   href,
+  children,
   ...rest
 }: IconProps, ref): JSX.Element {
   return <button
@@ -52,6 +54,7 @@ const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
       :
       <div className="icon-text">{ text }</div>
     }
+    { children }
   </button>;
 });
 
@@ -126,5 +129,20 @@ export const PositronLogo = React.forwardRef<HTMLButtonElement, LogoProps>(funct
     text={ text ? Positron : '' }
     title={ newSessionTitle(Positron) }
     href={ positronLogo }
-  />;
+  >
+    <Show when={ text }>
+      <div style={ { 
+        position: 'absolute',
+        bottom: '0',
+        right: '0',
+        fontSize: 'var(--font-small)',
+        backgroundColor: 'var(--primary)',
+        color: 'var(--primary-fg)',
+        borderTopLeftRadius: '0.6rem',
+        padding: '0.25rem 0.2rem 0.2rem 0.45rem'
+      } }>
+      Preview
+      </div>
+    </Show>
+  </Icon>;
 });

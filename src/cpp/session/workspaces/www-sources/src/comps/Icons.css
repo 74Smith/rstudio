@@ -2,6 +2,8 @@
   background-color: transparent;
   border-radius: 0;
   color: var(--black);
+  min-height: 72px;
+  font-size: var(--font-regular);
 }
 
 .icon-container {

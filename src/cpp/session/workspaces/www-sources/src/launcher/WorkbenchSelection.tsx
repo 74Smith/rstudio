@@ -54,7 +54,7 @@ export default function WorkbenchSelection({
         </div> 
       ];
     } else {
-      items = workbenches.map( (workbench, index) => {
+      items = workbenches.map((workbench, index) => {
         if (!workbench) { return null; }
 
         const active = activeWorkbench === workbench;
@@ -85,7 +85,7 @@ export default function WorkbenchSelection({
         // automatically focus the first element in the list of items
         return React.createElement(comp, { 
           key: workbench, 
-          ref: (ele: HTMLButtonElement) => (tabRefs.current[index] = ele),
+          ref: (el: HTMLButtonElement) => (tabRefs.current[index] = el),
           tabIndex: active ? 0 : -1,
           'data-active': active,
           'aria-controls': 'launcher-ui',
