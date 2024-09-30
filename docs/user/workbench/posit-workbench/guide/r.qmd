@@ -162,11 +162,11 @@ If you are learning R, there are several good places to start:
 - Our [webinars](https://posit.co/resources/videos/) contain a lot of useful information. Check out the Posit Essentials section for some helpful R material.
 - The [R Style Guide](http://adv-r.had.co.nz/Style.html) provides some guidelines for writing readable and maintainable R code.
 
-### Asking Questions
+### Asking questions
 
 If you have a question about a particular R code issue, we’d recommend starting by creating a reproducible example (or reprex). 
 
-Creating an example often helps you think through your problem in a solvable way and helps capture it in a way that allows others to clearly understand the issue. For more on creating a reprex, see the Tidyverse [Get help!](https://www.tidyverse.org/help/) page.
+Creating an example often helps you think through your problem in a solvable way and allows others to understand the issue clearly. For more on creating a reproducible example (reprex), see the Tidyverse [Get help!](https://www.tidyverse.org/help/) page.
 
 You may also want to check out the following resources:
 
@@ -174,7 +174,7 @@ You may also want to check out the following resources:
 - [Stack Overflow](https://stackoverflow.com/) is an important resource for seeking answers to questions about R - in particular, we’d recommend making sure your question is tagged as "r".
 - The [#rstats Twitter community](https://twitter.com/search?q=%23rstats&src=typd) is very helpful and active.
 
-### News and Information
+### News and information
 
 The R community is growing rapidly, and many new things are happening all the time. If you want to stay on top of what’s happening, we recommend keeping up with the following sites:
 
@@ -182,7 +182,7 @@ The R community is growing rapidly, and many new things are happening all the ti
 - Follow the [Posit RViews blog](https://www.rstudio.com/rviews/) for general interest articles about R and the R Community.
 - [R-bloggers](http://www.r-bloggers.com/) is a blog aggregator that reposts R-related articles from across the web. R-bloggers is a good place to find R tutorials, announcements, and other random happenings.
 
-### Other Resources
+### Other resources
 
 - [RSeek meta search engine](http://www.rseek.org/): The RSeek meta search engine provides a unified interface for searching the various sources of online R information. If an answer to your question is available online, RSeek can help you locate it.
 - [R-help mailing list](https://stat.ethz.ch/mailman/listinfo/r-help): The R-help mailing list is a very active list with questions and answers about problems and solutions using R. Before posting to the list, it is recommended to search the list archives to see if an answer already exists.
