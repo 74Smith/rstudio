@@ -11,7 +11,7 @@ Users can write and execute R code in all four IDEs available in Posit Workbench
 3. JupyterLab
 4. Jupyter Notebook
 
-In this section, we cover:
+This section covers:
 
 - R best practices for using R in any of the above IDEs.
 - Additional resources for using R.
@@ -166,7 +166,7 @@ If you are learning R, there are several good places to start:
 
 If you have a question about a particular R code issue, we’d recommend starting by creating a reproducible example (or reprex). 
 
-Creating an example often helps you think through your problem in a solvable way and allows others to understand the issue clearly. For more on creating a reproducible example (reprex), see the Tidyverse [Get help!](https://www.tidyverse.org/help/) page.
+Creating an example often helps you think through your problem in a solvable way and helps others understand the issue clearly. For more on creating a reproducible example (reprex), see the Tidyverse [Get help!](https://www.tidyverse.org/help/) page.
 
 You may also want to check out the following resources:
 
