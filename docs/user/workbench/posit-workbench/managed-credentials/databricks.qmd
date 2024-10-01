@@ -3,38 +3,46 @@ title: "Workbench-managed Databricks Credentials"
 ---
 {{< tier Enhanced >}} {{< tier Advanced >}}
 
-Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a [dedicated pane](../../rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
+Posit Workbench  offers a native integration for [Databricks](https://www.databricks.com/) that supports managed Databricks OAuth credentials and includes a [dedicated pane](../../rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
 
-Workbench-managed Databricks credentials allow you to sign into a Databricks workspace from the home page and be immediately granted access to data and compute resources using your existing Databricks identity. Managed credentials avoid the burden (and risk) of managing Databricks personal access tokens (PATs) yourself, work with the Databricks CLI, most official packages and SDKs, and database drivers for Python and R. Anything that implements the [Databricks client unified authentication](https://pos.it/w9q) standard picks up the ambient credentials supplied by Workbench.
+With Workbench-managed Databricks credentials, you can sign into a Databricks workspace from the home page and gain immediate access to data and compute resources using your existing Databricks identity.
 
-Workbench-managed Databricks credentials are refreshed automatically while your session is active.
+Managed credentialseliminate the burden and risk of managing Databricks personal access tokens (PATs) yourself. They work seamlessly with the Databricks CLI, most official packages and SDKs, and database drivers for Python and R. Any tool that implements the [Databricks client unified authentication](https://pos.it/w9q) standard can use the ambient credentials supplied by Workbench.
+
+
+Workbench-managed Databricks credentials refresh automatically while your session remains active.
 
 ## Starting a Session with Workbench-managed Databricks credentials
 
-See [Starting a Session with Workbench-managed credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-credentials) for more information on how to enable Databricks credentials for use in new sessions. If the Databricks selection is not available, then your administrator has not configured the integration.
+See [Starting a Session with Workbench-managed credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-credentials) for more information on enabling Databricks credentials for use in new sessions. If the Databricks selection is not available, then your administrator has not configured the integration.
 
 :::{.callout-important}
 
 ## Avoid using both Workbench-managed credentials and PATs
 
-If your Workbench administrator has enabled managed Databricks credentials, providing your PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files may interfere with Workbench-managed credentials and lead to inconsistent behavior. If you want to opt out of managed credentials and instead use your own configuration, do not enable the Databricks Session Credentials button when starting a new session.
+If your Workbench administrator has enabled managed Databricks credentials, providing your PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files may interfere with Workbench-managed credentials and lead to inconsistent behavior. If you want to opt out of managed credentials and instead use your own configuration, leave the Databricks Session Credentials button disabled when starting a new session.
 
 :::
 
 ## Databricks CLI
 
-The Databricks CLI wraps the Databricks REST API and provides access to Databricks account and workspace resources and data. For more information, reference the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://pos.it/hcc). Providing Databricks credentials is unnecessary when using the CLI with managed Databricks credentials inside Posit Workbench.
+The Databricks CLI wraps the Databricks REST API and provides access to Databricks account and workspace resources and data. You don’t need to provide Databricks credentials when using the CLI with managed Databricks credentials inside Posit Workbench.
 
 ```bash
 # List cluster metadata
 databricks clusters get 1234-567890-a12bcde3
 ```
 
+For more information, reference the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI](https://pos.it/hcc) documentation.
+
 ## Databricks with R
 
-Workbench-managed Databricks credentials have been validated to work with [`sparklyr`](https://spark.rstudio.com), [`odbc`](https://odbc.r-dbi.org) using the Posit Pro Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections easily, or about the Connections pane in RStudio Pro, reference [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
+We validated that Workbench-managed Databricks credentials work with [`sparklyr`](https://spark.rstudio.com), [`odbc`](https://odbc.r-dbi.org) using the Posit Professional Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections easily, or about the Connections pane in RStudio Pro, reference the [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd) documentation.
 
-`sparklyr` version 1.8.4 or higher works with Workbench-managed credentials and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
+
+`sparklyr` version 1.8.4 or higher is compatible with Workbench-managed credentials and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). 
+
+This compatibility is achieved via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions, see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
 
 ```r
 library(sparklyr)
@@ -46,7 +54,7 @@ sc <- spark_connect(
 )
 ```
 
-`odbc` version 1.4.0 or higher provides `odbc::databricks()` which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
+`odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` if to write your own SQL:
 
 ```r
 library(DBI)
@@ -91,7 +99,7 @@ clustersList(client)[, "cluster_name"]
 
 ## Databricks with Python
 
-Workbench-managed credentials are expected to work with Python tools that adhere to the [Databricks client unified authentication](https://pos.it/5b8cd1) standard. The following have been tested in Posit Workbench: `pyodbc`, Databricks VS Code extension, Databricks CLI, [Databricks SDK for Python](https://docs.databricks.com/en/dev-tools/sdk-python.html), and `pyspark` via [Databricks Connect](https://pos.it/bqf).
+We expect Workbench-managed credentials to work with Python tools that adhere to the [Databricks client unified authentication](https://pos.it/5b8cd1) standard. We have tested the following in Posit Workbench: `pyodbc`, Databricks VS Code extension, Databricks CLI, [Databricks SDK for Python](https://docs.databricks.com/en/dev-tools/sdk-python.html), and `pyspark` via [Databricks Connect](https://pos.it/bqf).
 
 [`pyodbc`](https://pypi.org/project/pyodbc/) has been validated with Posit's Databricks Pro Driver in VS Code.
 
@@ -139,7 +147,7 @@ connection_string = re.sub(r"\s+", "", connection_string)
 conn = pyodbc.connect(connection_string, autocommit=True)
 ```
 
-[PySpark](https://pos.it/p1o) is a Python API for working with Apache Spark and can be used with Databricks managed Spark environments. It can be used for SQL or dataframe operations as well as machine learning algorithms via MLlib.
+[PySpark](https://pos.it/p1o) is a Python API for working with Apache Spark and use it with Databricks-managed Spark environments. You can perform SQL or dataframe operations and implement machine learning algorithms via MLlib.
 
 ```python
 from pyspark.sql import SparkSession
@@ -150,7 +158,7 @@ print("Hello from Databricks")
 spark.sql("select * from samples.nyctaxi.trips").show(3)
 ```
 
-The `.databrickscfg` file that Posit Workbench manages for you has a profile called "workbench" containing the short-lived tokens and other metadata for connecting.
+The Workbench-managed `.databrickscfg` file has a profile called `workbench` containing the short-lived tokens and other metadata for connecting.
 
 ```python
 from databricks.connect import DatabricksSession
@@ -172,7 +180,7 @@ print(df_pd)
 
 ### Python SDK
 
-This brief example prints the available clusters based on your user profile, using the Databricks profile (`profile="workbench"`) that Workbench-managed credentials provides.
+Using the Databricks profile (`profile="workbench"`) that Workbench-managed credentials provides, this example prints the available clusters based on your profile:
 
 ```python
 from databricks.sdk import WorkspaceClient
