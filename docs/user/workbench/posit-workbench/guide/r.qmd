@@ -20,7 +20,7 @@ This section covers:
 
 ### Default R interpreter
 
-Your Server Administrator[^1] defines the default version of R. The method to change the default version varies by each IDE; refer to the applicable documentation linked in the following section for detailed information..
+Your Server Administrator[^1] defines the default version of R. The method to change the default version varies by each IDE; refer to the applicable documentation linked in the following section for detailed information.
 
 [^1]: 
 {{< include ../../_snippets/roles/server-admin.qmd >}}
