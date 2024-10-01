@@ -5,9 +5,9 @@ title: "Python in Posit Workbench"
 Users can write and execute Python code in all four IDEs available in Posit Workbench:
 
 1. VS Code
-2. JupyterLab
-3. Jupyter Notebook
-4. RStudio Pro
+1. JupyterLab
+1. Jupyter Notebook
+1. RStudio Pro
 
 This section covers:
 
