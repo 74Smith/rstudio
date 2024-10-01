@@ -37,7 +37,7 @@ http://<server-address>/admin
 ```
 
 :::{.callout-note}
-The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Posit Workbench Administration Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html).
+The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html).
 :::
 
 You are responsible for:
@@ -68,7 +68,7 @@ You are not responsible for and should avoid:
 - Installing new versions of Python or R.
 - Installing R or Python packages in the system library.
 
-For more information on Administrator Superusers, please refer to the [Posit Workbench Administration Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html#administrator-superusers).
+For more information on Administrator Superusers, please refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html#administrator-superusers).
 
 ## Server Administrators
 

@@ -86,7 +86,6 @@ When creating a new session, you may choose from the different editor options th
 
 ![Editor options](../../images/workbench/workbench_new_session.png){fig-alt="Editor options"}
 
-
 :::{.callout-note}
 ## New sesstion configuration options
 

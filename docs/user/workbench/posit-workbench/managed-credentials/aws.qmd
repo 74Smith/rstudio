@@ -29,7 +29,7 @@ Verify which credentials are available using the AWS CLI. See the [AWS CLI](http
 $ aws sts get-caller-identity
 ```
 
-The output should looks similar to this:
+The output looks similar to this:
 
 ```bash
 {

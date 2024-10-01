@@ -7,8 +7,7 @@ Posit Workbench  offers a native integration for [Databricks](https://www.databr
 
 With Workbench-managed Databricks credentials, you can sign into a Databricks workspace from the home page and gain immediate access to data and compute resources using your existing Databricks identity.
 
-Managed credentialseliminate the burden and risk of managing Databricks personal access tokens (PATs) yourself. They work seamlessly with the Databricks CLI, most official packages and SDKs, and database drivers for Python and R. Any tool that implements the [Databricks client unified authentication](https://pos.it/w9q) standard can use the ambient credentials supplied by Workbench.
-
+Managed credentials eliminate the burden and risk of managing Databricks personal access tokens (PATs) yourself. They work seamlessly with the Databricks CLI, most official packages and SDKs, and database drivers for Python and R. Any tool that implements the [Databricks client unified authentication](https://pos.it/w9q) standard can use the ambient credentials supplied by Workbench.
 
 Workbench-managed Databricks credentials refresh automatically while your session remains active.
 
