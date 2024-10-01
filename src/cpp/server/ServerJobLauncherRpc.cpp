@@ -1562,7 +1562,8 @@ void handleLauncherInfo(const std::string& username,
 void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
                const json::Object& job,
-               bool applyConfigSettings)
+               bool applyConfigSettings,
+               bool jsonRpcResponse)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1600,11 +1601,20 @@ void submitJob(const std::string& username,
       }
       metrics::workbenchJobLaunch(jobType);
 
-      json::JsonRpcResponse response;
-      response.setField("job", pJob->toJson());
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         json::Object result;
+         result["job"] = pJob->toJson();
+         json::setJsonRpcResult(result, &pConnection->response());
+      }
+      else
+      {
+         json::JsonRpcResponse response;
+         response.setField("job", pJob->toJson());
+         response.setResult(true);
+         json::setJsonRpcResponse(response, &pConnection->response());
+      }
 
-      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -1642,7 +1652,7 @@ void submitJobRpc(const std::string& username,
       return;
    }
 
-   submitJob(username, pConnection, job, true /*applyConfigSettings*/);
+   submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */);
 }
 
 void apiSubmitJobRpc(const std::string& username,
@@ -1665,7 +1675,7 @@ void apiSubmitJobRpc(const std::string& username,
       onError(error);
       return;
    }
-   submitJob(username, pConnection, job, applyConfigSettings);
+   submitJob(username, pConnection, job, applyConfigSettings, false /* jsonRpcResponse */);
 }
 
 void getJobs(const std::string& username,
@@ -2841,7 +2851,7 @@ void submitJobFromApi(const std::string& username,
                       const json::Object& job,
                       bool applyConfigSettings)
 {
-   submitJob(username, pConnection, job, applyConfigSettings);
+   submitJob(username, pConnection, job, applyConfigSettings, true);
 }
 
 void stopJobFromApi(const std::string& username,

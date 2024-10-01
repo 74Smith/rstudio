@@ -128,7 +128,7 @@ testApi()
         fi
      fi
      if [ "$method" == "launch_job" ] ; then
-        LAST_JOB_ID=$(jq -r '.job.id' < $TEST_RESP_OUT)
+        LAST_JOB_ID=$(jq -r '.result.job.id' < $TEST_RESP_OUT)
         if [ "$LAST_JOB_ID" != "" ] ; then
            echo "Started job id: $LAST_JOB_ID"
         fi
@@ -207,28 +207,28 @@ basicRSessionTest()
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
 
    # 401: invalid token can't launch
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$BAD_TOKEN" 401
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$BAD_TOKEN" 401
 
    # 401: Needs to be super-admin to launch
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$ADMIN_TOKEN" 401
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$ADMIN_TOKEN" 401
 
    # 401: username in request needs to match token
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER2}\"}" "$USER_TOKEN" 401
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER2}\"}" "$USER_TOKEN" 401
 
    # OK: super admin can launch for any user
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:SA - user1 RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:SA - user1 RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
 
    SESSION_ID1=$LAST_SESSION_ID
 
    # Ok: same as above 
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:SA - user1 #2 RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:SA - user1 #2 RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
 
    SESSION_ID2=$LAST_SESSION_ID
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
 
    # OK - user token launches for user
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    SESSION_ID3=$LAST_SESSION_ID
 
@@ -335,7 +335,7 @@ suspendSessionTest()
 
    echo -e "=== Begin suspendSessionTest\n\n"
 
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User Suspend RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    sleep 3
 
@@ -345,9 +345,21 @@ suspendSessionTest()
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "Just suspended $LAST_SESSION_ID"
 
-   sleep 3
+   sleep 10
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: suspended"
+
+   #echo "Resuming session"
+
+   #testApi "resume_session" "{\"session_id\": \"$LAST_SESSION_ID\", \"username\":\"${SESSION_USER1}\", \"launch_parameters\":{\"name\":\"what is this\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[]}}" $USER_TOKEN
+
+   #testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: resuming"
+  
+   #sleep 5
+
+   #testApi "get_session" ''  "$USER_TOKEN" 200 "$LAST_SESSION_ID: running"
+
+   #sleep 30
 
    # this removes the session from the sessions list
    testApi "stop_session" "{\"session_ids\": \"$LAST_SESSION_ID\"}" "$USER_TOKEN"
@@ -360,7 +372,7 @@ forceQuitTest()
    CURRENT_TEST=forceQuitTest
 
    echo -e "=== Begin forceQuitTests\n\n"
-   testApi "launch_session" "{\"launch_parameters\":{\"name\":\"API:User ForceQuit RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+   testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:User ForceQuit RStudio Pro Session\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
 
    sleep 3
 
