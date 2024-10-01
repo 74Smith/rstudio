@@ -66,8 +66,8 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   async init() {
     if (!this.fetchedCredentials) {
       try {
-        this.credentials = await this.fetchCredentials();
         this.fetchedCredentials = true;
+        this.credentials = await this.fetchCredentials();
 
         // force the active credential to be in the list of available credentials
         // clear the invalid default
@@ -84,6 +84,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
 
         this.fire('credentials', this.credentials);
       } catch (err) {
+        this.fetchedCredentials = false;
         this.fire('error', (err as Error).message);
       }
     }
