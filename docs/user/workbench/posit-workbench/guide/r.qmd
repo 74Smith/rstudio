@@ -104,7 +104,7 @@ The specifics for changing these settings vary by IDE. Refer to the appropriate 
 
 A user can call a specific R version to switch R versions or run a script directly in the terminal.
 
-Assuming that your Server Administrator installed R following the instructions from the [Installing R](https://docs.posit.co/resources/install-r/) Posit Workbench Administrator Guide section, users can identify all available versions of R by running the following command:
+Assuming that your Server Administrator installed R following the instructions from the [Installing R](https://docs.posit.co/resources/install-r/) documentation, users can identify all available versions of R by running the following command:
 
 ```bash
 $ ls -ld /opt/R/*
