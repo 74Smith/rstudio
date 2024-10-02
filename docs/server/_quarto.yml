@@ -53,7 +53,7 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
-          - text: "Overview"
+          - text: "Selecting an Architecture"
             href: reference-architectures/index.qmd
           - text: "Generic Architectures"
             href: reference-architectures/generic-architectures.qmd
