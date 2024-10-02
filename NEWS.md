@@ -1,4 +1,4 @@
-## RStudio 2024.10.0 "Kousa Dogwood" Release Notes
+## RStudio 2024.11.0 "Kousa Dogwood" Release Notes
 
 ### New
 #### RStudio
@@ -28,6 +28,7 @@
 ### Fixed
 #### RStudio
 - "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
+- Fixed an issue where the Rename File command did not write unsaved changes before performing the rename (#15242)
 - Fixed an issue where the chunk options popup didn't recognize chunk labels preceded by a comma (#15156)
 - Fixed an issue where the chunk options popup was confused by quoted strings containing spaces (#6829)
 - Fixed an issue where the chunk options popup was confused by spaces around equals signs (#2673)
@@ -60,6 +61,7 @@
 - RStudio no longer logs warning / error messages related to disabled R actions (e.g. ReadConsole) in forked sessions (#15221)
 - RStudio Desktop now forwards `LD_LIBRARY_PATH` when detecting available R installations (#15044)
 - Fixed an issue with incorrect completions provided in `readline()` context (#15238)
+- Fixed an issue where ghost text could not be inserted in non-chunk parts of an R Markdown / Quarto document (#14507)
 
 #### Posit Workbench
 - Fixed an issue with Workbench login not respecting "Stay signed in when browser closes" when using Single Sign-On (rstudio-pro#5392)
