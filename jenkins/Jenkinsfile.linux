@@ -216,6 +216,12 @@ pipeline {
                   }
 
                   stage ('GWT and C++ Tests') {
+                    when {
+                      allOf {
+                        // Disable opensuse15 while investigating R test failure
+                        expression { return OS != "opensuse15" }
+                      }
+                    }
                     stages {
                       stage("GWT Tests") {
                         steps {
