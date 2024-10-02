@@ -8,14 +8,14 @@
     {
       "name": "launch_session",
       "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
-      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"workbench\": \"RStudio\", \"name\": \"My RStudio Session\", ...}}\n```\n\n",
+      "description": "```bash\nPOST /api/launch_session {\n   \"method\": \"launch_session\",\n   \"kwparams\": {\n      \"workbench\": \"RStudio\",\n      \"name\": \"My RStudio Session\",\n      \"launch_parameters\": {\n         \"name\": \"Job name\", \"cluster\": \"Local\",\n         \"placement_constraints\":[], \"resource_limits\":[], \"queues\":[]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
 
       "params": [
         {
           "name": "workbench",
           "required": true,
-          "summary": "The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'.",
+          "summary": "The IDE name to use: one of: `RStudio`, `JupyterLab`, `Jupyter Notebook`, `VS Code`.",
           "schema": {
              "type": "string"
           }
@@ -55,14 +55,14 @@
         { 
           "name": "launch_parameters",
           "required": false,
-          "summary": "Provides additional launch config when launcher sessions are enabled.",
+          "summary": "Provides additional launch config, required when launcher sessions are enabled.",
           "schema": {
             "ref": "#/components/schemas/LaunchParameters"
           }
         }
       ],
       "result": {
-         "summary": "Returns a result object with ID, URL, project_id properties identifying the session",
+         "summary": "Returns a result object with ID, URL, and project_id properties identifying the session",
          "schema": {
             "type": "object",
             "properties": {
@@ -90,9 +90,86 @@
       }
     },
     {
+      "name": "launch_job",
+      "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie.",
+      "description": "```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
+      "paramStructure": "by-name",
+
+      "params": [
+        {
+          "name": "job",
+          "required": true,
+          "summary": "An object that provides the initial properties for the job: name, exe, args, cluster and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin api-token to impersonate another user. If user is not set, the user from the api token is used.",
+          "schema": {
+            "type": "object",
+             "additionalProperties": {
+               "$ref": "#/components/schemas/WorkbenchJob"
+             }
+          }
+        },
+        {
+          "name": "apply_config_settings",
+          "required": false,
+          "summary": "Set this to false to bypass launcher mounts and other global settings normally applied to all jobs",
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "summary": "Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g. status, process id, the host for the job, and timestamps).",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "job": {
+              "type": "object",
+              "summary": "The [WorkbenchJob](#workbenchjob) with job_id and status fields populated"
+            }
+          }
+        },
+        "examples": [
+          {
+            "result": {
+              "job": {
+                "id": "...",
+                "cluster": "Local",
+                "name": "JobTest.R",
+                "user": "jvroom",
+                "queues": [],
+                "workingDirectory": "",
+                "host": "localhost",
+                "status": "Pending",
+                "pid": 729383,
+                "command": "",
+                "exe": "/bin/bash",
+                "stdoutFile": "",
+                "stderrFile": "",
+                "stdin": "",
+                "args": [
+                   "-c",
+                   "R -f /tmp/JobTest.R"
+                ],
+                "environment": [],
+                "placementConstraints": [],
+                "lastUpdateTime": "2024-10-01T20:49:32.294130Z",
+                "submissionTime": "2024-10-01T20:49:32.294014Z",
+                "exposedPorts": [],
+                "mounts": [],
+                "config": [],
+                "resourceLimits": [],
+                "tags": [],
+                "metadata": {},
+                "resourceProfile": "custom"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "get_session",
       "summary": "Returns session and job information for a given user.",
-      "description": "```bash\nPOST /api/get_session\n    {\"method\": \"get_session\",\n   \"kwparams\": { \"session_id\": \"id1,id2\",  \"user\": \"username\",\n   \"fields\" : [\"id\", \"url,\", \"activity_state\"], \"include_jobs\" : true}}\n```",
+      "description": "```bash\nPOST /api/get_session {\n   \"method\": \"get_session\",\n   \"kwparams\": {\n      \"session_id\": \"id1,id2\",\n      \"user\": \"username\",\n      \"fields\" : [\"id\", \"url\", \"activity_state\"],\n      \"include_jobs\" : true\n   }\n}\n```",
       "paramStructure": "by-name",
 
       "params": [
@@ -133,7 +210,7 @@
         }
       ],
       "result": {
-         "summary": "Returns a result object with an array of [sessions](#/components/schema/WorkbenchSession) and optionally [jobs](#/components/schema/WorkbenchJob)",
+         "summary": "Returns a result object with an array of [sessions](#workbenchsession) and optionally [jobs](#workbenchjob)",
          "description": "On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
          "schema": {
             "type": "object",
@@ -196,12 +273,12 @@
     {
       "name": "get_compute_envs",
       "summary": "Returns metadata about the environments the server supports for launching new sessions.",
-      "description": "```bash\nGET /api/get_compute_envs\n\nPOST /api/get_compute_envs\n   {\"method\": \"get_compute_envs\"}\n```",
+      "description": "```bash\nGET /api/get_compute_envs\n\nPOST /api/get_compute_envs {\"method\": \"get_compute_envs\"}\n```",
       "paramStructure": "by-name",
 
       "params": [],
       "result": {
-         "summary": "Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo) and a list of supported IDEs",
+         "summary": "Returns a result object with [ComputeEnv](#workbenchideinfo) and a list of supported IDEs",
          "schema": {
             "type": "object",
             "summary": "Return value from get_compute_envs method.",
@@ -293,9 +370,40 @@
       }
     },
     {
+      "name": "get_job_output",
+      "summary": "Returns a specific job's output for either a live running job, or a job that finished but has not yet been removed from the system. The output is returned in a stream of Json objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.",
+      "description": "```bash\nPOST /api/get_job_output {\n   \"method\": \"get_job_output\",\n   \"kwparams\": {\n      \"job_id\": \"job_id\",\n      \"user\": \"job-user\"\n   }\n}\n```",
+      "paramStructure": "by-name",
+      "params": [
+        { 
+          "name": "job_id",
+          "required": true,
+          "summary": "The id of the job.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "summary": "The user that owns the job, required if using a super-admin token for impersonation.",
+          "schema": {
+             "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "summary": "Returns a stream of Json objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.",
+        "description": "```json\n{\"jobId\":\"....\", \"outputType\":\"stdout\", \"output\":\"A chunk of the job's standard output\"}\n```\n```json\n{\"jobId\":\"...\", \"outputType\":\"stderr\", \"output\":\"A chunk of the job's error output\"}\n```\n",
+        "schema": {
+          "type": "object"
+        }
+      }
+    },
+    {
       "name": "stop_session",
       "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.",
-      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\"\n      \"force_quit\" : false\n      \"suspend_session\": false}\n```",
+      "description": "```bash\nPOST /api/stop_session {\n   \"method\": \"stop_session\",\n   \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\",\n      \"force_quit\" : false,\n      \"suspend_session\": false\n   }\n}\n```",
       "paramStructure": "by-name",
 
       "params": [
@@ -319,6 +427,37 @@
           "name": "suspend_session",
           "required": false,
           "summary": "For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting.",
+          "schema": {
+             "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "summary": "On success, returns with an HTTP 200 return code and an empty result message.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "name": "stop_job",
+      "summary": "Stops a workbench job given the job_id ",
+      "description": "```bash\nPOST /api/stop_job {\n   \"method\": \"stop_job\",\n   \"kwparams\": {\n      \"job_id\": \"id1\"\n      \"force_quit\" : false\n   }\n}\n```",
+      "paramStructure": "by-name",
+
+      "params": [
+        { 
+          "name": "job_id",
+          "required": true,
+          "summary": "The individual job id of the job to stop.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "force_quit",
+          "required": false,
+          "summary": "With force_quit is true, the kill signal is used instead of terminate (i.e. `kill -9 <pid>` instead of `kill <pid>`).",
           "schema": {
              "type": "boolean"
           }
@@ -411,7 +550,10 @@
         "descripion": "Includes placement constraints, container images, selection of a backend session env (cluster), resource limits, queues, and roles for external services.",
         "required": [
           "name",
-          "cluster"
+          "cluster",
+          "resource_limits",
+          "placement_constraints",
+          "queues"
         ],
         "properties": {
           "name": {
@@ -470,15 +612,15 @@
              "url": { "type": "string" },
              "launch_parameters": { "$ref": "#/components/schemas/LaunchParameters" },
              "created": {"type": "number"},
-             "activity_state": {"type": "string"},
-             "last_state_updated": {"type": "number"},
+             "activity_state": {"type": "string", "summary": "Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio)"},
+             "last_state_updated": {"type": "number", "summary": "Timestamp for last state change"},
              "label": {"type": "string"},
              "display_name": {"type": "string"},
              "project": {"type": "string"},
              "project_id": {"type": "string"},
              "working_dir": {"type": "string"},
              "running": {"type": "boolean"},
-             "executing": {"type": "boolean"}, 
+             "executing": {"type": "boolean", "summary": "The session is active and busy."}, 
              "save_prompt_required": {"type": "boolean"}, 
              "last_used": {"type": "number"},
              "r_version": {"type": "string"},
@@ -491,11 +633,15 @@
       "WorkbenchJob": {
          "summary": "The metadata workbench manages for a given session.",
          "properties": {
-             "id": { "type": "string" },
-             "cluster": { "type": "string" },
-             "name": { "type": "string" },
-             "group": { "type": "string" },
-             "user": { "type": "string" },
+             "name": { "type": "string", "summary": "Required job's name." },
+             "cluster": { "type": "string", "summary": "The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes" },
+             "exe": { "type": "string", "summary": "The executable on the session node to run" },
+             "args": { "type": "array", "summary": "List of string arguments to provide to the exe.", "items": { "type": "string"} },
+             "command": { "type": "string", "summary": "An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`)." },
+             "working_directory": { "type": "string", "summary": "Provides the initial working directory for the job." },
+
+             "user": { "type": "string", "summary": "The username of the job's owner" },
+
              "queues": {
                "type": "array",
                "items": {
@@ -508,18 +654,17 @@
                  "type": "string"
                }
              },
-             "working_directory": { "type": "string" },
+             "id": { "type": "string", "summary": "The job's id, returned from the launch_job API." },
              "container": { "type": "string" },
              "host": { "type": "string" },
+             "group": { "type": "string" },
              "status": { "type": "string" },
              "statusMessage": { "type": "string" },
              "statusCode": { "type": "string" },
              "pid": { "type": "number" },
              "exitCode": { "type": "number" },
-             "command": { "type": "string" },
              "stdoutFile": { "type": "string" },
              "stderrFile": { "type": "string" },
-             "stdin": { "type": "string" },
              "submissionTime": { "type": "string" },
              "lastUpdateTime": { "type": "string" }
          }
