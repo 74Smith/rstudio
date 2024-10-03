@@ -45,10 +45,10 @@ ProgramStatus Options::read()
       "whether vscode integration is enabled")
      ("exe",
       value<std::string>(&exe_)->default_value(""),
-      "path to the code-server executable")
+      "path to the code server executable")
      ("version",
       value<std::string>(&version_)->default_value("auto"),
-      "version of code-server binary")
+      "version of code server binary")
      ("min-ext-version",
       value<std::string>(&minExtVersion_)->default_value("auto"),
       "deprecated: Workbench installation now includes the extension")

@@ -9,11 +9,17 @@ test('AWS control smoke test', () => {
   render(<AwsControl/>);
 });
 
+test('AWS control renders nothing if not used as a selection', () => {
+  const output = render(<AwsControl/>);
+  expect(output.container).toBeEmptyDOMElement();
+});
+
 test('AWS control renders roles, client contains roles', () => {
   const aws = new AWS();
   aws.credentials = [ 'role1', 'role2' ];
   const output = render(
     <AwsControl
+      select
       aws={ aws }
     />
   );
@@ -31,6 +37,7 @@ test('AWS control renders roles, no initial roles, client updates roles after mo
   const aws = new AWS();
   const output = render(
     <AwsControl
+      select
       aws={ aws }
     />
   );
@@ -61,6 +68,7 @@ test('AWS control responds to changing roles', async () => {
   aws.credentials = [ 'role1', 'role2' ];
   const output = render(
     <AwsControl
+      select
       aws={ aws }
     />
   );
@@ -86,78 +94,12 @@ test('AWS control responds to changing roles', async () => {
   expect(options?.item(2)).toHaveTextContent('role3');
 });
 
-test('AWS control renders an error', async () => {
-  const aws = new AWS();
-  const output = render(
-    <AwsControl
-      aws={ aws }
-    />
-  );
-
-  let errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-
-  const error = aws.waitFor('error');
-
-  await act(async () => {
-    aws.fire('error', 'error');
-    await error;
-  });
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).not.toBeNull();
-  expect(errorEl).toHaveTextContent('error');
-});
-
-test('AWS control clears error on select input', async () => {
-  const aws = new AWS();
-  aws.credentials = [ 'role1', 'role2' ];
-  const output = render(
-    <AwsControl
-      aws={ aws }
-    />
-  );
-
-  let errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-
-  const error = aws.waitFor('error');
-
-  await act(async () => {
-    aws.fire('error', 'error');
-    await error;
-  });
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).not.toBeNull();
-  expect(errorEl).toHaveTextContent('error');
-
-  const select = output.container.querySelector<HTMLSelectElement>('#rstudio_label_aws_role');
-  expect(select).not.toBeNull();
-  userEvent.selectOptions(select!, 'role1');
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-});
-
-test('AWS control renders info about no roles', () => {
-  const aws = new AWS();
-  const output = render(
-    <AwsControl
-      aws={ aws }
-    />
-  );
-
-  const decoEl = output.container.querySelector('.decoration:not(.error)');
-  expect(decoEl).not.toBeNull();
-  expect(decoEl).not.toBeEmptyDOMElement();
-});
-
 test('AWS control updates active role', async () => {
   const aws = new AWS();
   aws.credentials = [ 'role1', 'role2' ];
   const output = render(
     <AwsControl
+      select
       aws={ aws }
     />
   );

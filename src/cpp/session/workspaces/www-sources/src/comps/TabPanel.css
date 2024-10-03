@@ -7,7 +7,7 @@
 .rstudio-tab-panel .tab-title {
    padding: 1em;
    cursor: pointer;
-   border-bottom: 1px solid var(--grey68);
+   border-bottom: 1px solid var(--grey78);
    flex: 1;
    display: flex;
    justify-content: center;
@@ -24,7 +24,7 @@
 
 .rstudio-tab-panel .tab-title:not(.active):hover,
 .rstudio-tab-panel .tab-title:not(.active):focus {
-   border-color: var(--grey68);
+   border-color: var(--grey78);
    border-width: 3px;
 }
 

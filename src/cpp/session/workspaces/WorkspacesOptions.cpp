@@ -114,6 +114,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("vscode-enabled",
           value<std::string>(&vscodeEnabled_)->default_value("0"),
           "whether or not vscode sessions are enabled")
+         ("positron-enabled",
+          value<std::string>(&positronEnabled_)->default_value("0"),
+          "whether or not positron sessions are enabled")
          ("code-server-user-data-dir",
           value<std::string>(&codeServerUserDataDir)->default_value("~/.vscode-server"),
           "path to code-server user data directory")
