@@ -92,8 +92,8 @@ Only a user's home folder is visible within Jupyter sessions. To access other fo
 
 When running Jupyter sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch Jupyter sessions contain, at minimum, the following:
 
-1)  Python 3.8+
-2)  JupyterLab 3.x or 4.x and/or Jupyter Notebook 6.x or 7.x
+1)  Python 3.9+
+2)  JupyterLab 4.x and/or Jupyter Notebook 6.x or 7.x
 3)  Workbench session binaries
 
 For ease of use, we recommend using the `r-session-complete` Docker image as a base for any Jupyter session images you create. This will allow you to use one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add or modify Jupyter and Python versions if desired. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
@@ -104,13 +104,12 @@ Posit Workbench JupyterLab Sessions should be configured to run with the Posit W
 
 If a user launches a JupyterLab Session without the extension installed, Posit Workbench will attempt to install the extension while launching the session. In most configurations, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To provide the best user experience, admins should pre-install the extension before users run JupyterLab sessions. If you are going to rely on Workbench to install the extension, it must be able to download from [www.pypi.org](https://pypi.org/).
 
-The JupyterLab extension can be installed using `pip`, and it must be installed within the same Python environment that JupyterLab is installed in. Additionally, the extension must be installed on the node that hosts the user's sessions (e.g. the docker image used by a pod in a Kubernetes cluster). When configuring JupyterLab 4 environments, install the extension `pwb_jupyterlab`. When configuring JupyterLab 3 environments, install the extension `workbench_jupyterlab`.
+The JupyterLab extension can be installed using `pip`, and it must be installed within the same Python environment that JupyterLab is installed in. Additionally, the extension must be installed on the node that hosts the user's sessions (e.g. ,the docker image used by a pod in a Kubernetes cluster). When configuring JupyterLab 4 environments, install the extension `pwb_jupyterlab`.
 
 ::: {.callout-important}
-## Use different extensions for JupyterLab 3 vs JupyterLab 4
+## JupyterLab 3 is deprecated
 
-Ensure you are installing only the applicable extension for the version of JupyterLab you are configuring. The extensions are not compatible with the other version of JupyterLab and mixing them will cause issues on JupyterLab session launch. 
-
+JupyterLab 3 reached its [end of maintenance date on May 15, 2024](https://blog.jupyter.org/jupyterlab-3-end-of-maintenance-879778927db2). Given the JupyterLab council is no longer maintaining this older version, Posit Workbench now requires JupyterLab 4.
 :::
 
 #### Installing for JupyterLab 4
@@ -122,16 +121,6 @@ To install the extension in a JupyterLab 4 environment, run the following comman
 ```
 
 To read more about the JupyterLab 4 extension and check the latest version number, visit <https://pypi.org/project/pwb-jupyterlab/>.
-
-#### Installing for JupyterLab 3
-
-To install the extension in a JupyterLab 3 environment, run the following command as a user with write permissions to the Python directory (you may need to include `sudo`):
-
-``` bash
-    pip install workbench_jupyterlab~={{< var jlab3ExtVersion >}}
-```
-
-To read more about the extension and check the latest version number, visit <https://pypi.org/project/workbench-jupyterlab/>.
 
 ::: callout-note
 If the extension hasn't been installed when the user launches a session, they can install it themselves using the same `pip` command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its front-end components are installed for that session, and server proxying will not work properly.
@@ -188,38 +177,6 @@ pip install jupyterlab-kernelspy
 You will need to install the desired extensions on all Launcher nodes that are running JupyterLab sessions. For containerized sessions, the extension must be installed in the container image(s) that are used.
 :::
 
-::: callout-note
-## Installing the JupyterLab Git extension in JupyterLab 3
-The JupyterLab Git extension dropped support for JupyterLab 3 in the 0.50.0 release. To run this extension with JupyterLab 3, install an earlier release. For example, to use pip to install the most recent release less than 0.50.0 run: 
-``` bash
-pip install "jupyterlab-git<0.50.0"
-```
-:::
-
 There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on [Pypi.org](https://pypi.org).
 
 In previous versions of JupyterLab, you needed to install packages from source and build them with `nodejs`. This flow is still supported, but installing prebuilt extensions via `pip` is much simpler. For more information, see the [JupyterLab extension docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
-
-### Installing the Jupyter Notebook Classic plugin
-
-::: callout-note
-This plugin is only required if you configure Jupyter Notebook Classic sessions with Jupyter Notebook \< 6.x. This plugin is not compatible with JupyterLab, if your users will only be using Notebook within JupyterLab sessions, see [Installing the JupyterLab Extension].
-:::
-
-Posit Workbench can further integrate with Jupyter Notebook Classic by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the Workbench homepage under the *Recent Projects* section and provides an easy way for users to leave their notebooks and return to the Workbench homepage.
-
-If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
-
-``` bash
-pip install rsp_jupyter
-jupyter-nbextension install --sys-prefix --py rsp_jupyter
-jupyter-nbextension enable --sys-prefix --py rsp_jupyter
-```
-
-If you need to uninstall the plugin for whatever reason, run the following command:
-
-``` bash
-jupyter-nbextension uninstall --sys-prefix --py rsp_jupyter
-```
-
-To upgrade the plugin, you must first uninstall and then reinstall it.

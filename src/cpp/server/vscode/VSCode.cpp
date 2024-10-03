@@ -70,7 +70,6 @@ const std::string& vscodeCategory()
 
 namespace {
 
-CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
@@ -216,11 +215,6 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    return Success();
 }
 
-CodeServerVersion minCodeServerVersion()
-{
-   return s_minCodeServerVersion;
-}
-
 std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
@@ -291,11 +285,11 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       if (defaultVersion.empty())
       {
          isValid_ = false;
-         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code-server version: " + versionStr);
+         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code server version: " + versionStr);
          return;
       }
 
-      LOG_ERROR_MESSAGE("Invalid VSCode code-server version specified: " + versionStr +
+      LOG_ERROR_MESSAGE("Invalid VSCode code server version specified: " + versionStr +
                         " - assuming version " + defaultVersion);
       parseVersion(defaultVersion);
    }
@@ -460,10 +454,6 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
-   else if (FilePath(kVSCodePathDefaultAlt).exists())
-   {
-      return kVSCodePathDefaultAlt;
-   }
    else
       LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
@@ -572,19 +562,7 @@ Error initialize()
                       ERROR_LOCATION);
       }
       
-      if (isValidInstall && !version.isPWBCodeServer() && (version < minCodeServerVersion()))
-      {
-         LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
-            " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the Posit Workbench VS Code extension. To switch"
-            " to current code-server run 'rstudio-server configure-vs-code'"
-            " to regenerate the vscode.conf configuration file.");
-      }
-
       LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
-
-      if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
-         LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       // Set default option value based on isPWBCodeServer
       if (options().userDataDir().empty())

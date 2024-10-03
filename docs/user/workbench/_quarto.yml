@@ -31,130 +31,151 @@ website:
             href: "https://docs.posit.co"
           - text: "Posit Support"
             href: "https://support.posit.co/hc/en-us/"
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "Posit Workbench"
+        href: posit-workbench/getting-started/index.qmd
+      - text: "RStudio Pro"
+        href: rstudio-pro/getting-started/index.qmd
+      - text: "VS Code"
+        file: vs-code/getting-started/index.qmd
+      - text: "JupyterLab"
+        file: jupyter-lab/getting-started/index.qmd
+      - text: "Jupyter Notebook"
+        file: jupyter-notebook/getting-started/index.qmd
 
   sidebar:
-    collapse-level: 1
-    contents:
-      # Posit Workbench --------------------------------------------------------
-      - text: "<b>Posit Workbench</b>"
-      - text: "Getting Started"
-        href: "index.qmd"
-      - section: "Guide"
-        contents:
-          - posit-workbench/guide/session-management.qmd
-          - text: Users, Admins, and Superusers
-            href: posit-workbench/guide/users-admins-superusers.qmd
-          - text: R
-            href: posit-workbench/guide/r.qmd
-          - text: Python
-            href: posit-workbench/guide/python.qmd
-      - section: "Managed Credentials"
-        contents:
-          - posit-workbench/managed-credentials/managed-credentials.qmd
-          - text: "AWS"
-            href: posit-workbench/managed-credentials/aws.qmd
-          - text: "Databricks"
-            href: posit-workbench/managed-credentials/databricks.qmd
-          - text: "Snowflake"
-            href: posit-workbench/managed-credentials/snowflake.qmd
-      - section: "Reference"
-        contents:
-          - text: "FAQ"
-            href: posit-workbench/reference/faq.qmd
-          - text: "Other Resources"
-            href: posit-workbench/reference/other-resources.qmd
+    # Posit Workbench --------------------------------------------------------
+    - id: posit-workbench
+      title: "Posit Workbench"
+      collapse-level: 1
+      contents:
+        - text: "Posit Workbench"
+        - text: "Getting Started"
+          href: "posit-workbench/getting-started/index.qmd"
+        - posit-workbench/guide/session-management.qmd
+        - text: Users, Admins, and Superusers
+          href: posit-workbench/guide/users-admins-superusers.qmd
+        - text: R
+          href: posit-workbench/guide/r.qmd
+        - text: Python
+          href: posit-workbench/guide/python.qmd
+        - section: "Managed Credentials"
+          contents:
+            - posit-workbench/managed-credentials/managed-credentials.qmd
+            - text: "AWS"
+              href: posit-workbench/managed-credentials/aws.qmd
+            - text: "Databricks"
+              href: posit-workbench/managed-credentials/databricks.qmd
+            - text: "Snowflake"
+              href: posit-workbench/managed-credentials/snowflake.qmd
+        - section: "Reference"
+          contents:
+            - text: "FAQ"
+              href: posit-workbench/reference/faq.qmd
+            - text: "Other Resources"
+              href: posit-workbench/reference/other-resources.qmd
+    # RStudio Pro ------------------------------------------------------------
+    - id: rstudio-pro
+      title: "RStudio Pro"
+      collapse-level: 1
+      contents:
+        - text: "RStudio Pro"
+        - text: "Getting Started"
+          href: rstudio-pro/getting-started/index.qmd
+        - text: Multiple R Versions
+          href: rstudio-pro/guide/multiple-r-versions.qmd
+        - text: Project Sharing
+          href: rstudio-pro/guide/project-sharing.qmd
+        - text: Workbench Jobs
+          href: rstudio-pro/guide/workbench-jobs.qmd
+        - text: Using Managed Credentials
+          href: rstudio-pro/guide/using-managed-credentials.qmd
+        - text: Databricks
+          href: rstudio-pro/guide/databricks.qmd
+        - section: "Reference"
+          contents:
+            - text: FAQ
+              href: rstudio-pro/reference/faq.qmd
+            - text: Other Resources
+              href: rstudio-pro/reference/other-resources.qmd
+    # VS code ----------------------------------------------------------------
+    - id: vs-code
+      title: "VS Code"
+      collapse-level: 1
+      contents:
+        - text: "VS Code"
+        - text: "Getting Started"
+          href: vs-code/getting-started/index.qmd
+        - text: Settings
+          href: vs-code/guide/settings.qmd
+        - text: Extensions
+          href: vs-code/guide/extensions.qmd
+        - text: Workbench Extension
+          href: vs-code/guide/posit-workbench-extension.qmd
+        - text: Proxying Web Servers
+          href: vs-code/guide/proxying-web-servers.qmd
+        - text: Workbench Jobs
+          href: vs-code/guide/workbench-jobs.qmd
+        - text: Recommended Settings & Extensions
+          href: vs-code/guide/recommended-settings-and-extensions.qmd
+        - text: Using Git
+          href: vs-code/guide/git.qmd
+        - text: Python Environments
+          href: vs-code/guide/python-environments.qmd
+        - text: Using Managed Credentials
+          href: vs-code/guide/using-managed-credentials.qmd
+        - section: "Reference"
+          contents:
+            - text: "FAQ"
+              href: vs-code/reference/faq.qmd
+            - text: "Other Resources"
+              href: vs-code/reference/other-resources.qmd
 
-      # RStudio Pro ------------------------------------------------------------
-      - text: <br><b>RStudio Pro</b>
-      - text: "Getting Started"
-        href: rstudio-pro/getting-started/index.qmd
-      - section: "Guide"
-        contents:
-          - text: Multiple R Versions
-            href: rstudio-pro/guide/multiple-r-versions.qmd
-          - text: Project Sharing
-            href: rstudio-pro/guide/project-sharing.qmd
-          - text: Workbench Jobs
-            href: rstudio-pro/guide/workbench-jobs.qmd
-          - text: Using Managed Credentials
-            href: rstudio-pro/guide/using-managed-credentials.qmd
-          - text: Databricks
-            href: rstudio-pro/guide/databricks.qmd
-      - section: "Reference"
-        contents:
-          - text: FAQ
-            href: rstudio-pro/reference/faq.qmd
-          - text: Other Resources
-            href: rstudio-pro/reference/other-resources.qmd
-      
-      # VS code ----------------------------------------------------------------
-      - text: "<br><b>VS Code</b>"
-      - text: "Getting Started"
-        href: vs-code/getting-started/index.qmd
-      - section: "Guide"
-        contents:
-          - text: Settings
-            href: vs-code/guide/settings.qmd
-          - text: Extensions
-            href: vs-code/guide/extensions.qmd
-          - text: Workbench Extension
-            href: vs-code/guide/posit-workbench-extension.qmd
-          - text: Proxying Web Servers
-            href: vs-code/guide/proxying-web-servers.qmd
-          - text: Workbench Jobs
-            href: vs-code/guide/workbench-jobs.qmd
-          - text: Recommended Settings & Extensions
-            href: vs-code/guide/recommended-settings-and-extensions.qmd
-          - text: Using Git
-            href: vs-code/guide/git.qmd
-          - text: Python Environments
-            href: vs-code/guide/python-environments.qmd
-          - text: Using Managed Credentials
-            href: vs-code/guide/using-managed-credentials.qmd
-      - section: "Reference"
-        contents:
-          - text: "FAQ"
-            href: vs-code/reference/faq.qmd
-          - text: "Other Resources"
-            href: vs-code/reference/other-resources.qmd
+    # JupyterLab ------------------------------------------------------------
+    - id: jupyterlab
+      title: "JupyterLab"
+      collapse-level: 1
+      contents:
+        - text: "Jupyter Lab"
+        - text: "Getting Started"
+          href: jupyter-lab/getting-started/index.qmd
+        - text: Settings
+          href: jupyter-lab/guide/settings.qmd
+        - text: Extensions
+          href: jupyter-lab/guide/extensions.qmd
+        - text: Workbench Extension
+          href: jupyter-lab/guide/posit-workbench-extension.qmd
+        - text: Recommended Settings & Extensions
+          href: jupyter-lab/guide/recommended-settings-and-extensions.qmd
+        - text: Using Git
+          href: jupyter-lab/guide/git.qmd
+        - text: Kernel Management
+          href: jupyter-lab/guide/jupyter-kernel-management.qmd
+        - section: "Reference"
+          contents:
+            - text: "FAQ"
+              href: jupyter-lab/reference/faq.qmd
+            - text: "Other Resources"
+              href: jupyter-lab/reference/other-resources.qmd
 
-      # JupyterLab ------------------------------------------------------------
-      - text: "<br><b>JupyterLab</b>"
-      - text: "Getting Started"
-        href: jupyter-lab/getting-started/index.qmd
-      - section: "Guide"
-        contents:
-          - text: Settings
-            href: jupyter-lab/guide/settings.qmd
-          - text: Extensions
-            href: jupyter-lab/guide/extensions.qmd
-          - text: Workbench Extension
-            href: jupyter-lab/guide/posit-workbench-extension.qmd
-          - text: Recommended Settings & Extensions
-            href: jupyter-lab/guide/recommended-settings-and-extensions.qmd
-          - text: Using Git
-            href: jupyter-lab/guide/git.qmd
-          - text: Kernel Management
-            href: jupyter-lab/guide/jupyter-kernel-management.qmd
-      - section: "Reference"
-        contents:
+    # Jupyter notebook -------------------------------------------------------
+    - id: jupyter-notebook
+      title: "Jupyter Notebook"
+      collapse-level: 1
+      contents:
+        - text: "Jupyter Notebook"
+        - text: "Getting Started"
+        - jupyter-notebook/getting-started/index.qmd
+        - jupyter-notebook/guide/index.qmd
+        - section: "Reference"
+          contents:
           - text: "FAQ"
-            href: jupyter-lab/reference/faq.qmd
+            href: jupyter-notebook/reference/faq.qmd
           - text: "Other Resources"
-            href: jupyter-lab/reference/other-resources.qmd
-
-      # Jupyter notebook -------------------------------------------------------
-      - text: "<br><b>Jupyter Notebook</b>"
-      - text: "Getting Started"
-        href: jupyter-notebook/getting-started/index.qmd
-      - text: "Guide"
-        href: jupyter-notebook/guide/index.qmd
-      - section: "Reference"
-        contents:
-        - text: "FAQ"
-          href: jupyter-notebook/reference/faq.qmd
-        - text: "Other Resources"
-          href: jupyter-notebook/reference/other-resources.qmd
+            href: jupyter-notebook/reference/other-resources.qmd
+          
   page-footer:
     left: |
       Copyright © 2014-2024 Posit Software, PBC. All Rights Reserved.

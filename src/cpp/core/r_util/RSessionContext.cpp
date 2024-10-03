@@ -120,6 +120,13 @@ SessionScope SessionScope::vscodeSession(const std::string& id)
    return SessionScope(ProjectId(kVSCodeId), id);
 }
 
+SessionScope SessionScope::positronSession(const std::string& id)
+{
+   // note: project ID is currently unused as it is meaningless
+   // in the context of external workbenches
+   return SessionScope(ProjectId(kPositronId), id);
+}
+
 SessionScope SessionScope::fromSessionId(const std::string& id, const std::string& editor)
 {
    if (editor == kWorkbenchJupyterLab)
@@ -128,6 +135,8 @@ SessionScope SessionScope::fromSessionId(const std::string& id, const std::strin
       return jupyterNotebookSession(id);
    else if (editor == kWorkbenchVSCode)
       return vscodeSession(id);
+   else if (editor == kWorkbenchPositron)
+      return positronSession(id);
    else
       return projectNone(id);
 }
@@ -162,12 +171,19 @@ bool SessionScope::isVSCode() const
    return project_.id() == kVSCodeId;
 }
 
+bool SessionScope::isPositron() const
+{
+   return project_.id() == kPositronId;
+}
+
 std::string SessionScope::workbench() const
 {
    if (isJupyter())
       return isJupyterLab() ? kWorkbenchJupyterLab : kWorkbenchJupyterNotebook;
    else if (isVSCode())
       return kWorkbenchVSCode;
+   else if (isPositron())
+      return kWorkbenchPositron;
    else
       return kWorkbenchRStudio;
 }
@@ -479,9 +495,10 @@ std::string generateScopeId()
    reserved.push_back(kWorkspacesId);
    reserved.push_back(kJupyterLabId);
    reserved.push_back(kJupyterNotebookId);
+   reserved.push_back(kVSCodeId);
+   reserved.push_back(kPositronId);
 
    // a few more for future expansion
-   reserved.push_back("f468a750");
    reserved.push_back("6ae9dc1b");
    reserved.push_back("1d717df9");
    reserved.push_back("6d3c4c0e");
