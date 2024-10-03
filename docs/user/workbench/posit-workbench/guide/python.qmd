@@ -80,7 +80,7 @@ which python3
 
 ### URL prefixes
 
-When running in remote environments, many Python applications require users to specify the URL prefix of where the application is running. Setting this prefix varies by application, but you can use the `rserver-url` binary to generate the value for a given port. The `rserver-url` binary is located at `/usr/lib/rstudio-server/bin`, and we recommend adding this location to your `$PATH` for easy retrieval. Retrieving the prefix for a session running at <br>`https://workbench-server/s/4566a3c9ab5a7ad01e1a7/` for port 8050 would look like:
+When running in remote environments, many Python applications require users to specify the URL prefix of where the application is running. Setting this prefix varies by application, but you can use the `rserver-url` binary to generate the value for a given port. The `rserver-url` binary is located at `/usr/lib/rstudio-server/bin`, and we recommend adding this location to your `$PATH` for easy retrieval. Retrieving the prefix for a session running at `https://workbench-server/s/4566a3c9ab5a7ad01e1a7/` for port 8050 would look like:
 
 ```bash
 $ rserver-url -l 8050
