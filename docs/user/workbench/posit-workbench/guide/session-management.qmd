@@ -142,7 +142,7 @@ In some rare cases, it might be necessary to force quit sessions. Typically, thi
 
 To forcefully quit your session:
 
-- Click the **Info** button located to the right of the session you wish to force quit.
+- Located to the right of the session you wish to force quit, click the **Info** button 
 - In the Session section, scroll down until the Force Quit button displays. 
 - Click the **Force Quit**.
 
