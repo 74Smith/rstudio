@@ -6,11 +6,11 @@ This page covers the basics of using the Posit Workbench home page to work in a 
 
 ## The home page 
 
-After logging in, Workbench redirects users to the Workbench home page that consists of three sections (panes) for session management:
+After logging in, the Workbench home page that consists of three sections (panes) for session management displays:
 
-1. **Sessions** pane: manage sessions and create new ones.
-1. **Projects** pane: create sessions for recently used/shared projects.
-1. **Recently Published** pane: create sessions for recently published projects.
+- **Sessions** pane: manage sessions and create new ones.
+- **Projects** pane: create sessions for recently used/shared projects.
+- **Recently Published** pane: create sessions for recently published projects.
 
 ![The Workbench home page](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench home page"}
 
@@ -158,7 +158,7 @@ If you are encountering unexpected session behavior that you suspect is due to t
 
 ## Troubleshooting
 
-### Find session diagnostics for started sessions
+### Find session diagnostics for active sessions
 
 To find the diagnostics for an active session:
 

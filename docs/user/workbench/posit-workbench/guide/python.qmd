@@ -71,7 +71,7 @@ To create a virtual environment with a specific version of Python, invoke `venv`
 source .venv/bin/activate
 ```
 
-Invoking the `python3` command uses Python in your virtual environment instead of the default interpreter:
+Now, invoking the `python3` command executes the Python interpreter in your virtual environment instead of the default interpreter:
 
 ```bash
 which python3
