@@ -160,7 +160,7 @@ If you are encountering unexpected session behavior that you suspect is due to t
 
 ### Find session diagnostics for started sessions
 
-To find the diagnostics for a started session:
+To find the diagnostics for an active session:
 
 - Navigate to the Workbench home page.
 - Locate the session that you wish to view diagnostics for and click **Info**.
