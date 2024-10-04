@@ -112,7 +112,8 @@ website:
           href: positron/getting-started/index.qmd
         - text: Settings
           href: positron/guide/settings.qmd
-
+        - text: Recommended Settings & Extensions
+          href: positron/guide/settings.qmd#recommended-settings-and-extensions
         - section: "Reference"
           contents:
             - text: "FAQ"
