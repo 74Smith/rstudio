@@ -7,13 +7,17 @@ VS Code is highly customizable due to the extent of changeable settings. Setting
 - User settings apply to all your VS Code sessions.
 - Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
 
-::: callout-note
-This page focuses on the types of settings in VS Code and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
-:::
+
+This page covers some of the types of settings in VS Code and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+
+
+## Types of settings
+
+### User settings
 
 Users can modify settings from the UI editor or directly edit settings.json files.
 
-### UI editor
+#### UI editor
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
@@ -23,20 +27,19 @@ Users can modify settings from the UI editor or directly edit settings.json file
 
 ![Access settings UI editor from the **File** menu](../../images/vscode/vs-code-settings-file-menu.png){fig-alt="VS Code settings file menu"}
 
-## User Settings
+#### Editing the JSON file
 
-All VS Code user settings are specified in a `settings.json` file. You can customize these settings by editing the `settings.json` file directly or using the settings UI editor. To edit `settings.json`, utilize the Command Palette **Cmd** + **Shift** + **P** for macOS or **Ctrl** + **Shift** + **P** for Windows and then type "Preferences: Open Settings (JSON)".
+{{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
+
 
 ![Example of `settings.json` contents](../../images/vscode/vs-code-settings-json-example.png){fig-alt="Example of settings.json contents in the file pane of VS Code" fig-align="left"}
 
-When utilizing the settings UI editor, either of the first two tabs, **User** or **Remote [*{SERVER_ADDRESS}*]**, will work to change User settings.
-
-*{SERVER_ADDRESS}* is your actual Posit Workbench server address.
+{{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
 
 ![](../../images/vscode/vs-code-settings-menu-tabs.png){fig-alt="VS Code User settings UI editor tabs"}
 
-## Workspace Settings
+### Workspace Settings
 
-Each Workspace setting is specified in `.vscode/settings.json` within the workspace folder. The same settings may be set in Workspace settings as in User settings and will override the User settings when opening a Workspace. Settings may be changed by editing the `.vscode/settings.json` file directly or using the settings UI editor and clicking the **Workspace** tab.
+Each Workspace setting is specified in `.vscode-server/settings.json` within the workspace folder. 
 
-
+{{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
