@@ -11,9 +11,15 @@ VS Code is highly customizable due to the extent of changeable settings. Setting
 This page focuses on the types of settings in VS Code and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
 :::
 
-Users can modify settings from the UI editor or edit `settings.json` files directly. Please refer to the screenshots below to access the UI editor. Further details on the contents of User and Workspace settings are in the following sections.
+Users can modify settings from the UI editor or directly edit settings.json files.
+
+### UI editor
+
+{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
 ![Access settings UI editor from the **Manage** icon](../../images/vscode/vs-code-settings-ui-menu.png){fig-alt="VS Code settings menu bar button"}
+
+{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
 ![Access settings UI editor from the **File** menu](../../images/vscode/vs-code-settings-file-menu.png){fig-alt="VS Code settings file menu"}
 
