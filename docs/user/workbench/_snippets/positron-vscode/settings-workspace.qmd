@@ -1,1 +1,4 @@
-Workspace settings mirror User settings but take precedence when you open a Workspace. You can change the settings by editing the JSON file or using the UI editor and selecting the **Workspace** tab.
+Workspace settings mirror User settings but take precedence when you open a Workspace. You can change the settings by:
+
+- Editing the JSON file _or_ 
+- Using the UI editor and selecting the **Workspace** tab
