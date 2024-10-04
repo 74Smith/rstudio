@@ -1,0 +1,3 @@
+When utilizing the settings UI editor, either of the first two tabs, **User** or **Remote [*{SERVER_ADDRESS}*]**, can change User settings.
+
+*{SERVER_ADDRESS}* is your actual Posit Workbench server address.
