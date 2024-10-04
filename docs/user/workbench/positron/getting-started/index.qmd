@@ -12,7 +12,7 @@ Posit Workbench supports launching Positron sessions from the Posit Workbench ho
 
 This section of the Workbench User Guide contains information specific to using Positron within Posit Workbench. For complete details on using the Positron IDE, please refer to the [TODO Positron Documentation]().
 
-## Start a VS Code session
+## Start a Positron session
 
 To start a new session:
 
@@ -20,7 +20,7 @@ To start a new session:
 - Click the **Positron** button.
 - Click the **Start Session** button.
 
-TODO ![](){fig-alt="Screenshot of starting a new PositroN session from the Posit Workbench home page."}
+TODO [](){fig-alt="Screenshot of starting a new PositroN session from the Posit Workbench home page."}
 
 Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
 
