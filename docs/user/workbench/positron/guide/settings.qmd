@@ -9,11 +9,13 @@ Positron is highly customizable due to the extent of changeable settings. Settin
 
 This page covers the some of the types of settings in Positron and how to edit them and the recommended setting configurations and extensions that provide the best user experience for data scientists using Positron on Posit Workbench.
 
-## User settings
+## Types of settings
+
+### User settings
 
 Users can modify settings from the UI editor or directly edit settings.json files.
 
-### UI editor
+#### UI editor
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
@@ -27,12 +29,14 @@ Users can modify settings from the UI editor or directly edit settings.json file
 {{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
 
 
-### Editing the JSON file
+#### Editing the JSON file
 
 {{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
 
-## Workplace settings
+### Workplace settings
 
+Each Workspace setting is specified in `.positron-server/settings.json` within the workspace folder. 
 
+{{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
 
 ## Recommended settings and extensions
