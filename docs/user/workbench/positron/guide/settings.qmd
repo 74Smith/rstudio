@@ -19,11 +19,11 @@ Users can modify settings from the UI editor or directly edit settings.json file
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
-![## - This needs to be replaced with an image from a Positron session in workbench - Access settings UI editor from the **Manage** icon](../../images/positron/settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
+![TODO - This needs to be replaced with an image from a Positron session in workbench - Access settings UI editor from the **Manage** icon](../../images/positron/settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
-**##Need images from positron workbench sessions**
+**TODO Need images from positron workbench sessions**
 
 
 {{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
@@ -40,3 +40,5 @@ Each Workspace setting is specified in `.positron-server/settings.json` within t
 {{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
 
 ## Recommended settings and extensions
+
+TODO
