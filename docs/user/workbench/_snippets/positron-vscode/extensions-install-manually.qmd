@@ -1,0 +1,1 @@
+Extensions can be found and downloaded in VSIX format from online marketplaces such as [Open VSX](https://open-vsx.org). You can install extensions manually by uploading the VSIX file from the menu bar with the **Install from VSIX...** button.

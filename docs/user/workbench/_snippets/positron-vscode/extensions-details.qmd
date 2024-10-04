@@ -1,0 +1,1 @@
+In the Extension View, click an extension icon for more information, including a description, usage details, and version number. The method of extension installation (globally or locally) is denoted just below the **Disable** and **Uninstall** buttons, as highlighted in the images below.

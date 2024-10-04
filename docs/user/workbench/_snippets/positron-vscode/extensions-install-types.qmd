@@ -1,0 +1,4 @@
+Extensions are either installed local to the user or global to the server:
+
+- Local extensions are installed by each user via the [marketplace](#installing-from-the-marketplace), or [manual installation](#installing-manually), and are not shared with any other users.
+- Global extensions are installed by an administrator on each server and are automatically shared across all users.

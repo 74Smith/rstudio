@@ -1,0 +1,9 @@
+The Extensions view displays three views:
+
+1. <`SERVER_ADDRESS`> - Installed
+2. BROWSER - INSTALLED
+3. RECOMMENDED
+
+<`SERVER_ADDRESS`> is your Posit Workbench server address.
+
+The **<`SERVER_ADDRESS`> - Installed** panel lists every extension currently installed, whether globally on the server or by you. The other two panels are not used in the session running on Posit Workbench.
