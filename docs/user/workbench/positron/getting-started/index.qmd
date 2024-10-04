@@ -1,0 +1,15 @@
+---
+title: "Getting Started with Positron"
+format: html
+---
+
+Posit Workbench supports launching Positron sessions from the Posit Workbench home page. 
+
+[##Positron]() is:
+
+- A next-generation data science IDE built by [Posit PBC](https://posit.co/)
+- An extensible, polyglot tool for writing code and exploring data
+- A familiar environment for reproducible authoring and publishing
+
+
+This section of the Workbench User Guide contains information specific to using Positron within Posit Workbench. For complete details on using the Positron IDE, please refer to the [##Positron Documentation]().

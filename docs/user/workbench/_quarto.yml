@@ -36,6 +36,8 @@ website:
         href: index.qmd
       - text: "Posit Workbench"
         href: posit-workbench/getting-started/index.qmd
+      - text: "Positron"
+        href: positron/getting-started/index.qmd
       - text: "RStudio Pro"
         href: rstudio-pro/getting-started/index.qmd
       - text: "VS Code"
@@ -100,6 +102,24 @@ website:
               href: rstudio-pro/reference/faq.qmd
             - text: Other Resources
               href: rstudio-pro/reference/other-resources.qmd
+    # Positron ----------------------------------------------------------------
+    - id: positron
+      title: "Positron"
+      collapse-level: 1
+      contents:
+        - text: "Positron"
+        - text: "Getting Started"
+          href: positron/getting-started/index.qmd
+        - text: Settings
+          href: positron/guide/settings.qmd
+
+        - section: "Reference"
+          contents:
+            - text: "FAQ"
+              href: positron/reference/faq.qmd
+            - text: "Other Resources"
+              href: positron/reference/other-resources.qmd
+
     # VS code ----------------------------------------------------------------
     - id: vs-code
       title: "VS Code"

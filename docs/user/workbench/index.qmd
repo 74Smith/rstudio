@@ -19,7 +19,7 @@ Posit Workbench also allows users to:
 
 ## Choose your IDE
 
-Users can choose between four different IDEs: RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
+Users can choose between five different IDEs: Positron, RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
 
 The following buttons link to each IDE's Getting Started guide:
 
@@ -29,6 +29,11 @@ The following buttons link to each IDE's Getting Started guide:
 ```{=html}
 
 <ul id="index-chooser" class="nav nav-tabs" role="group">
+  <li class="nav-item" role="presentation">
+    <a class="nav-link" href="/positron/getting-started/index.qmd">
+      <img src="images/positron-logo.png" style="width:55px; margin: 26px;"fig-alt="Positron logo" >Positron
+    </a>
+  </li>
   <li class="nav-item" role="presentation">
     <a class="nav-link" href="/rstudio-pro/getting-started/index.qmd">
       <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
