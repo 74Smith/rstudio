@@ -1,0 +1,27 @@
+---
+title: Positron Settings
+---
+
+Positron is highly customizable due to the extent of changeable settings. Settings in Positron allow you to modify almost all aspects, including the editor’s appearance, code formatting, and other behaviors. There are two different scopes for settings:
+
+- User settings apply to all your VS Code sessions.
+- Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+
+This page covers the some of the types of settings in Positron and how to edit them and the recommended setting configurations and extensions that provide the best user experience for data scientists using Positron on Posit Workbench.
+
+## User settings
+
+Users can modify settings from the UI editor or directly edit settings.json files.
+
+### UI editor
+
+{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
+
+![Access settings UI editor from the **Manage** icon](../../images/positron/settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
+
+{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
+
+**##Need images from positron workbench sessions**
+
+## Recommended settings and extensions
+

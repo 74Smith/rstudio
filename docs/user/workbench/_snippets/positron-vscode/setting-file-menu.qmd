@@ -1,0 +1,1 @@
+To modify the settings using the file menu, click **menu** > **File** > **Preference**s > **Settings**:
