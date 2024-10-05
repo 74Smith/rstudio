@@ -62,7 +62,7 @@ To manually add an existing role:
 - Next to the Snowflake role drop-down, click the **Add Role** button.
   ![Click the Add Role button a Snowflake account](../../images/workbench/snowflake-manual-add-role-button.png)
 
-  This switches into the manual role mode.
+  This switches into manual role mode.
   ![Showing the add role mode for a Snowflake account](../../images/workbench/edit_creds_snowflake_add_role_empty.png)
 
 - Under Snowflake account, verify that the correct account is selected.
