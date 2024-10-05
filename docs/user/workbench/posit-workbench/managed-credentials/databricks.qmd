@@ -53,7 +53,7 @@ sc <- spark_connect(
 )
 ```
 
-`odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` if to write your own SQL:
+`odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` to write your own SQL:
 
 ```r
 library(DBI)
