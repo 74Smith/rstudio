@@ -103,7 +103,7 @@ Open an existing session by clicking the session name.
 You can open an existing or shared project in a new session from the Projects page by clicking either:
 
 - A project listed in the Projects section. 
-- A recently published project listed in Recently Published section.
+- A recently published project listed in the Recently Published section.
 
 
 A New Project Session dialog displays to create a session. The project is already loaded for you using your preferred editor.
