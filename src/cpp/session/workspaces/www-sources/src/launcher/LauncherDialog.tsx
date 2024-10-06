@@ -2,20 +2,20 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
-import { RStudio, VSCode, Workbenches } from '../client/Workbenches';
+import { Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
-import { LangError } from './LangError';
+import { WorkbenchError } from './WorkbenchError';
 import { Show } from '../comps/Show';
 import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
 import { CredentialSelection } from '../credentials/CredentialSelection';
 
-import './launcher-ui.css';
+import './LauncherDialog.css';
 import './LaunchModal.css';
 
 export interface LauncherDialogProps extends IModalProps {
@@ -248,7 +248,7 @@ export function LauncherDialog({
             workbenches={ workbenches }
             activeWorkbench={ workbench } 
           />
-          <LangError>
+          <WorkbenchError>
             <Show when={ workbench }>
               <label htmlFor="rstudio_label_session_name">Session Name</label>
               <input 
@@ -256,12 +256,12 @@ export function LauncherDialog({
                 value={ spec.name }
                 onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
               />
-              <Show when={ showProviders && [ VSCode, RStudio ].includes(workbench || '') }>
+              <Show when={ showProviders && [ VSCode, RStudio, Positron ].includes(workbench || '') }>
                 <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
                   <legend className="options">Session Credentials</legend>
                   <EditCredentialsButton 
                     style={ { position: 'absolute', top: '-0.33rem', right: 0 } }
-                    className="btn btn-secondary"
+                    className="btn btn-default"
                     launcherClient={ launcherClient }
                   />
                   <CredentialSelection launcherClient={ launcherClient } style={ { marginTop: '0.5rem' } }/>
@@ -275,7 +275,7 @@ export function LauncherDialog({
                 </div>
               </Show>
             </Show>
-          </LangError>
+          </WorkbenchError>
         </div>
       </LauncherContext.Provider>
     </Modal>

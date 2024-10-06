@@ -1641,7 +1641,10 @@ Error createNewSession(const std::string& hostPageUrl,
    if (error)
       return error;
 
-   if (workbench == kWorkbenchJupyterLab || workbench == kWorkbenchJupyterNotebook || workbench == kWorkbenchVSCode)
+   if (workbench == kWorkbenchJupyterLab || 
+       workbench == kWorkbenchJupyterNotebook || 
+       workbench == kWorkbenchVSCode || 
+       workbench == kWorkbenchPositron)
    {
       // Storing active session for all types of sessions so we can track the status, name, etc. outside of the job launcher info
       Error error = sessions->create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
@@ -1664,6 +1667,10 @@ Error createNewSession(const std::string& hostPageUrl,
       {
          scope = r_util::SessionScope::vscodeSession(sessionId);
          copyVSCodeUserSettingsTemplate();
+      }
+      else if (workbench == kWorkbenchPositron)
+      {
+         scope = r_util::SessionScope::positronSession(sessionId);
       }
    }
    else // default to RStudio workbench

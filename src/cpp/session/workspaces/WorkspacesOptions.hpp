@@ -156,6 +156,11 @@ public:
       return vscodeEnabled_ == "1";
    }
 
+   bool positronEnabled() const
+   {
+      return positronEnabled_ == "1";
+   }
+
    bool sessionUseFileStorage() const
    {
       return sessionUseFileStorage_ == "1";
@@ -187,6 +192,8 @@ private:
    std::string rstudioProEnabled_;
 
    std::string vscodeEnabled_;
+
+   std::string positronEnabled_;
 
    std::string sessionUseFileStorage_;
 };

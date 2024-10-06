@@ -130,6 +130,7 @@ cp ./install/bin/r-ldpath ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/jupyter-session-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/vscode-session-run ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/positron-session-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rsession ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
@@ -158,6 +159,7 @@ cp ./install/VERSION ${OUTPUT_FOLDER}/
 # copy important scripts
 cp ./install/extras/scripts/configure-vs-code ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
+cp ./install/extras/scripts/install-positron-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # copy VS Code files

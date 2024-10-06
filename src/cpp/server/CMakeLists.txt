@@ -127,6 +127,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   positron/Positron.cpp
+   positron/PositronOptions.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp
    snowflake/SnowflakeConfig.cpp

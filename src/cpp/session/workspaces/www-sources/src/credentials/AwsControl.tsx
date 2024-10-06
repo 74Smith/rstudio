@@ -7,6 +7,7 @@ import { Errors } from '../comps/Errors';
 
 import './Credentials.css';
 import logoUrl from '../images/aws_logo.svg';
+import { OAuthControl } from './OAuthControl';
 
 export interface AwsControlProps {
   aws?: AWS
@@ -26,13 +27,7 @@ export function AwsControl({
   const [ roles, setRoles ] = useState([ ...aws.credentials ]);
   const [ role, setRole ] = useState(aws.activeCredential ?? (aws.getDefaultCredential() || ''));
 
-  const [ error, setError ] = useState('');
-
   useEffect(() => {
-    const onError = (error: string) => {
-      setError(error);
-    };
-
     const onCredentials = (roles: string[]) => {
       setRoles([ ...roles ]);
     };
@@ -42,18 +37,15 @@ export function AwsControl({
     };
 
     aws.on('credentials', onCredentials);
-    aws.on('error', onError);
     aws.on('set-active-credential', onSetActive);
 
     return () => {
       aws.off('credentials', onCredentials);
-      aws.off('error', onError);
       aws.off('set-active-credential', onSetActive);
     };
   }, [ aws ]);
 
   const onInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
-    setError('');
     const role = evt.currentTarget.value;
     aws.setActiveCredential(role);
     return;
@@ -75,23 +67,7 @@ export function AwsControl({
 
   if (props.select) { return select; }
 
-  return (
-    <div 
-      className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
-      id="rstudio_group_aws_role"
-      { ...!roles.length && { inert: 'true' } }
-    >
-      <label htmlFor={ id }>AWS Role</label> 
-      <AwsLogo/>
-      { select }
-      <Show when={ error }>
-        <Errors error={ error }/>
-      </Show>
-      <Show when={ !roles.length }>
-        <div className="decoration">AWS roles are not configured</div>
-      </Show>
-    </div>
-  );
+  return null;
 }
 
 export const AwsLogo = ({ grey }: { grey?: boolean }) => (

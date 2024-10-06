@@ -34,17 +34,21 @@
 #define kJupyterNotebookId         "2cb256d2"
 #define kWorkspacesId              "3c286bd3"
 #define kVSCodeId                  "3c9ab5a7"
+#define kPositronId                "f468a750"
 
 #define kWorkbenchRStudio          "RStudio"
 #define kWorkbenchJupyterLab       "JupyterLab"
 #define kWorkbenchJupyterNotebook  "Jupyter Notebook"
 #define kWorkbenchVSCode           "VS Code"
+#define kWorkbenchPositron         "Positron"
 #define kJupyterExecutableName     "jupyter"
 #define kVSCodeExecutableName      "code-server"
+#define kPositronExecutableName    "positron"
 #define kJupyterPathEnvVar         "WORKBENCH_JUPYTER_PATH"
-#define kVSCodePathDefaultAlt      "/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server"
-#define kVSCodePathDefault         "/usr/lib/rstudio-server/bin/code-server/bin/code-server"
+#define kVSCodePathDefault         "/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server"
 #define kVSCodePathEnvVar          "WORKBENCH_VSCODE_PATH"
+#define kPositronPathDefault       "/usr/lib/rstudio-server/bin/positron/bin/positron"
+#define kPositronPathEnvVar        "WORKBENCH_POSITRON_PATH"
 
 #ifdef _WIN32
 typedef unsigned int uid_t;
@@ -167,6 +171,8 @@ public:
 
    static SessionScope vscodeSession(const std::string& id);
 
+   static SessionScope positronSession(const std::string& id);
+
    static SessionScope fromSessionId(const std::string &id, const std::string& editor);
 
    SessionScope()
@@ -181,6 +187,8 @@ public:
    bool isJupyterLab() const;
    bool isJupyterNotebook() const;
    bool isVSCode() const;
+   bool isPositron() const;
+
 
    std::string workbench() const;
 

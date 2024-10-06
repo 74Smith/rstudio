@@ -129,7 +129,7 @@ The `pam_mkhomedir` module can be used to create user home directories on the fl
 The following configuration must be added to the PAM profile that is used by Workbench users:
 
 ```{.ini}
-session required pam_mkhomedir.so skel=/etc/skel umask=0022
+session required pam_mkhomedir.so skel=/etc/skel umask=0077
 ```
 
 In most cases, PAM sessions must be enabled in Workbench to use this module. See this guide's [PAM Sessions & Kerberos](../access_and_security/pam_sessions.qmd) section for more information on how Workbench can be configured to use PAM sessions.

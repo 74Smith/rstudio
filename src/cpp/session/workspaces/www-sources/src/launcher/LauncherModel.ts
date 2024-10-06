@@ -42,6 +42,7 @@ export interface SessionLang {
 export interface WorkbenchDefaults {
    default_cluster: string;
    default_image: string;
+   allow_insecure_context?: boolean;
    lang?: SessionLang;
 }
 

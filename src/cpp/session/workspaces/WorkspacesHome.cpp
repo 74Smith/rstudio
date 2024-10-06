@@ -1030,6 +1030,9 @@ private:
             modelJson["clear_vscode_db_on_logout"] = false;
       }
 
+      if (options().positronEnabled())
+         workbenches.push_back(json::Value(kWorkbenchPositron));
+
       modelJson["workbenches"] = workbenches;
 
       return modelJson;

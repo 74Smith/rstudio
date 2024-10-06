@@ -52,6 +52,7 @@
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/positron/Positron.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -820,7 +821,8 @@ void stopSession(bool killSession,
       // means sending an "abort" RPC call; for others we use a SIGTERM
       // equivalent.
       if (!pJob->hasTag(kLauncherJupyterSessionTag) &&
-          !pJob->hasTag(kLauncherVSCodeSessionTag))
+          !pJob->hasTag(kLauncherVSCodeSessionTag) &&
+          !pJob->hasTag(kLauncherPositronSessionTag))
       {
          // send abort session RPC
          core::json::Array params;
@@ -845,7 +847,8 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
-         if (pJob->hasTag(kLauncherVSCodeSessionTag))
+         if (pJob->hasTag(kLauncherVSCodeSessionTag) ||
+             pJob->hasTag(kLauncherPositronSessionTag))
          {
             vscode::clearSessionState(sessionId);
          }
@@ -1171,6 +1174,7 @@ void sessionStatusRpc(const std::string& username,
 void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
                            const std::vector<std::string>& supportedJupyterClusters,
                            const std::vector<std::string>& supportedVSCodeClusters,
+                           const std::vector<std::string>& supportedPositronClusters,
                            const std::string& jsonAttributeName,
                            json::Array& clusters)
 {
@@ -1187,17 +1191,13 @@ void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
       std::string name;
       Error error = json::readObject(clusterObj, "name", name);
 
-      bool rSupported;
-      bool jupyterSupported;
-      bool vscodeSupported;
+      bool rSupported = false;
+      bool jupyterSupported = false;
+      bool vscodeSupported = false;
+      bool positronSupported = false;
 
       if (error)
-      {
          LOG_ERROR(error);
-         rSupported = false;
-         jupyterSupported = false;
-         vscodeSupported = false;
-      }
       else
       {
          rSupported = supportedRClusters.empty() ||
@@ -1212,6 +1212,10 @@ void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
                std::find(supportedVSCodeClusters.begin(),
                          supportedVSCodeClusters.end(),
                          name) != supportedVSCodeClusters.end();
+         positronSupported = supportedPositronClusters.empty() ||
+            std::find(supportedPositronClusters.begin(),
+                      supportedPositronClusters.end(),
+                      name) != supportedPositronClusters.end();
       }
 
       if (!clusterObj.hasMember("workbenches"))
@@ -1254,6 +1258,15 @@ void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
          json::Object workbench = workbenches[kWorkbenchVSCode].getObject();
          workbench[jsonAttributeName] = vscodeSupported;
       }
+
+      if (positron::options().enabled())
+      {
+         if (!workbenches.hasMember(kWorkbenchPositron))
+            workbenches[kWorkbenchPositron] = json::Object();
+
+         json::Object workbench = workbenches[kWorkbenchPositron].getObject();
+         workbench[jsonAttributeName] = positronSupported;
+      }
    }
 }
 
@@ -1273,6 +1286,7 @@ void markInteractiveSessionClusters(json::Array& clusters)
                          // compatibility.
                          jupyter::sessionClusters().empty() ? supportedClusters : jupyter::sessionClusters(),
                          vscode::sessionClusters().empty() ? supportedClusters : vscode::sessionClusters(),
+                         positron::sessionClusters().empty() ? supportedClusters : positron::sessionClusters(),
                          "supports_interactive_sessions",
                          clusters);
 }
@@ -1292,6 +1306,7 @@ void markAdhocJobsClusters(json::Array& clusters)
                          // backwards compatibility.
                          jupyter::adhocClusters().empty() ? supportedClusters : jupyter::adhocClusters(),
                          // VS Code never had its own setting.
+                         supportedClusters,
                          supportedClusters,
                          "supports_adhoc_jobs",
                          clusters);
@@ -1431,6 +1446,9 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       vsCode["name"] = "code-server";
       vsCode["available"] = vscode::validInstallation();
 
+      json::Object positron;
+      positron["name"] = "Positron";
+      positron["available"] = positron::validInstallation();
 
       json::Object workbenches;
 
@@ -1439,6 +1457,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          json::Object rWorkbench;
          rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
          rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+         rWorkbench["allow_insecure_context"] = true;
          rWorkbench["lang"] = rLang;
          workbenches[kWorkbenchRStudio] = rWorkbench;
       }
@@ -1454,6 +1473,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
             jupyterWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
          }
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
+         jupyterWorkbench["allow_insecure_context"] = true;
 
          if (jupyter::options().labsEnabled())
          {
@@ -1478,7 +1498,23 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          }
          vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
          vscodeWorkbench["lang"] = vsCode;
+         vscodeWorkbench["allow_insecure_context"] = getServerBoolOption(kWorkbenchesAllowInsecureContext);
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
+      }
+
+      if (positron::options().enabled())
+      {
+         json::Object positronWorkbench;
+         positronWorkbench["default_cluster"] = positron::options().defaultSessionCluster();
+         if (positron::options().defaultSessionCluster().empty())
+         {
+            // Fall back to the global default if unset.
+            positronWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+         }
+         positronWorkbench["default_image"] = positron::options().defaultSessionContainerImage();
+         positronWorkbench["lang"] = positron;
+         positronWorkbench["allow_insecure_context"] = getServerBoolOption(kWorkbenchesAllowInsecureContext);
+         workbenches[kWorkbenchPositron] = positronWorkbench;
       }
 
       response.setField("workbenches", workbenches);

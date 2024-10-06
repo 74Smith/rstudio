@@ -1,0 +1,7 @@
+---
+title: "Getting Started with Posit Workbench"
+---
+
+Before you can fully utlize Posit Workbench's functionality, there are several things to configure.
+
+The following pages cover the basics that are required to get started with Posit Workbench.

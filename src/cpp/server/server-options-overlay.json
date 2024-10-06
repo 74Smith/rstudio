@@ -481,6 +481,13 @@
             "description": "Indicates whether or not to include subdomains in HSTS protection."
          },
          {
+            "name": {"constant": "kWorkbenchesAllowInsecureContext", "value": "workbenches-allow-insecure-context"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Set to false (0, default) to allow insecure contexts to launch VS Code and Positron. True (1) requires a secure (SSL-enabled) browser context."
+         },
+         {
             "name": {"constant": "kSessionSslEnabled", "value": "session-ssl-enabled"},
             "type": "bool",
             "defaultValue": true,

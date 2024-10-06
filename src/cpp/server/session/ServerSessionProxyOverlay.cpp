@@ -191,6 +191,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // [nested caputre group] ([\w]+) => capture just the value of the token => CAPTURE INDEX 2
 // \n => ensure we get a newline after, so we know we're at the end of the URL
 const char* s_jupyterUrlRegex = "\\:([\\d]+)(?:\\/[\\S]+)*?\\/s\\/[a-fA-F0-9]{21}\\/(?:lab|tree)?(?:\\?token=([\\w]+))?\n";
+const char* s_positronUrlRegex = "Web UI available at https?:\\/\\/[\\S]+:([\\d]+)\\/?(?:\\?tkn=([\\w-]+))?\n";
 
 const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
@@ -204,6 +205,7 @@ collection::LruCache<std::string, std::string> s_sessionProxyPortCache(2000);
 collection::LruCache<std::string, SessionJobInfo> s_sessionJobInfoCache(2000);
 collection::LruCache<std::string, std::string> s_jupyterSessionTokens(2000);
 collection::LruCache<std::string, std::string> s_vscodeSessionKeys(2000);
+collection::LruCache<std::string, std::string> s_positronSessionTokens(2000);
 
 void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext, bool resumeSession)
 {
@@ -211,7 +213,8 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    http::Response& response = pContext->connection()->response();
 
    if (!pContext->context().scope.isJupyter() &&
-       !pContext->context().scope.isVSCode())
+       !pContext->context().scope.isVSCode() &&
+       !pContext->context().scope.isPositron())
    {
       // regular R IDE sessions redirect via a JSON RPC mechanism
       if (resumeSession)
@@ -386,7 +389,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
 
    // write the response
    if (pContext->context().scope.isJupyter() ||
-       pContext->context().scope.isVSCode())
+       pContext->context().scope.isVSCode() ||
+       pContext->context().scope.isPositron())
    {
       // check for upgrade to websockets
       if (response.statusCode() == http::status::SwitchingProtocols ||
@@ -422,7 +426,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          // proxy handling, as it results in a url like '/proxy/<port>/s/<session-id>/p/<obfuscated-port>'
          // this has not been observed in our ms vscode-server fork and so can be removed when
          // we stop supporting code-server
-         if (pContext->context().scope.isVSCode() && alteredResponse.statusCode() == 302)
+         if (alteredResponse.statusCode() == 302 &&
+            (pContext->context().scope.isVSCode() || pContext->context().scope.isPositron()))
             removeProxyPortPrefixFromRedirectUrl(alteredResponse);
 
          // remove transfer-encoding if present, since we are delivering this response in one-shot
@@ -469,7 +474,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                   http::Headers();
 
          // copy over port token cookie if we haven't sent it yet
-         if (pContext->context().scope.isVSCode() &&
+         if ((pContext->context().scope.isVSCode() || pContext->context().scope.isPositron()) &&
              pContext->request()->cookieValue(kPortTokenCookie).empty())
          {
             http::Headers portTokenCookie =
@@ -562,7 +567,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // the purpose of the connection timeout is to prevent unreachable hosts from stalling
    // connections for lengthy periods of time (as the default connection timeout on most systems is very long)
    boost::shared_ptr<http::IAsyncClient> pClient;
-   if ((pContext->context().scope.isJupyter() || pContext->context().scope.isVSCode()) &&
+   if ((pContext->context().scope.isJupyter() || pContext->context().scope.isVSCode() || pContext->context().scope.isPositron()) &&
        http::util::isWSUpgradeRequest(*pContext->request().get()))
    {
       isLocal = true;
@@ -615,7 +620,9 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    // assign request
    pClient->request().assign(*pContext->request());
 
-   if (!pContext->context().scope.isJupyter() && !pContext->context().scope.isVSCode())
+   if (!pContext->context().scope.isJupyter() && 
+       !pContext->context().scope.isVSCode() && 
+       !pContext->context().scope.isPositron())
    {
       // sign the request - will be verified by the session process that the message belongs to the user
       // and that it is reputable
@@ -637,7 +644,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
                      pContext->request()->debugInfo() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
 
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
-   if (!pContext->context().scope.isVSCode())
+   if (!pContext->context().scope.isVSCode() && !pContext->context().scope.isPositron())
    {
       // code-server sends all of its regular traffic via chunked encoding, which can cause us problems
       // because we need to modify headers on the response, and our chunked encoding support
@@ -730,21 +737,21 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                boost::smatch matches;
                if (boost::regex_search(*pOutput, matches, regex))
                {
-                  if (!isJupyter)
+                  if (isVsCode)
                      proxySession(matches[1]);
                   else if (matches.size() > 2)
                   {
                      if (matches[2].matched)
                         proxySession(matches[2]);
-                     else 
+                     else
                      {
                         // We matched the Jupyter URL but there was no token which means
                         // it was turned off in the Jupyter config. Pass empty string for auth.
                         proxySession("");
-                        LOG_WARNING_MESSAGE("Connecting to a Jupyter session without a token for user " + pContext->context().username +
-                         ". This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
-                         "To resolve this, remove ServerApp.token='' or NotebookApp.token='' from the Jupyter settings.");
-
+                        if (isJupyter)
+                           LOG_WARNING_MESSAGE("Connecting to a Jupyter session without a token for user " + pContext->context().username +
+                           ". This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
+                           "To resolve this, remove ServerApp.token='' or NotebookApp.token='' from the Jupyter settings.");
                      }
                   }
 
@@ -865,6 +872,36 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                getSessionAuth(s_vscodeKeyRegex, proxySession);
          }
       }
+      else if (pContext->context().scope.isPositron())
+      {
+         auto proxySession = [=](const std::string& token)
+         {
+            // If tokens are disabled, the token string will be empty.
+            if (token != "")
+            {
+               // stamp the auth token on the request
+               pContext->request()->addCookie("vscode-tkn", token);
+            }
+
+            // cache token for later quick retrieval
+            s_positronSessionTokens.insert(pContext->sessionIdentifier(), token);
+
+            // perform proxy
+            proxyToLauncherEndpoints(pContext, pEndpoints, errorHandler);
+         };
+
+         // we need to modify the request to ensure it has the correct access token
+         // we check the cache first, but if it's not available we will have to fetch it from the job's output
+         std::string token;
+         if (s_positronSessionTokens.get(pContext->sessionIdentifier(), &token))
+         {
+            proxySession(token);
+         }
+         else
+         {
+            getSessionAuth(boost::regex(s_positronUrlRegex), proxySession);
+         }
+      }
       else
          proxyToLauncherEndpoints(pContext, pEndpoints, onError);
    };
@@ -908,6 +945,8 @@ boost::regex getPortRegexForJob(const rstudio::job_launcher::impls::JobPtr& pJob
       portRegex = s_jupyterUrlRegex;
    else if (pJob->hasTag(kLauncherVSCodeSessionTag))
       portRegex = s_vscodePortRegex;
+   else if (pJob->hasTag(kLauncherPositronSessionTag))
+      portRegex = s_positronUrlRegex;
    else if (pJob->hasTag(kLauncherRSessionTag))
       portRegex = job_launcher::kRSessionPortRegex;
    else
@@ -1927,32 +1966,6 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    // to facilitate with routing the request to the correct module
    removePrefixFromRequestUri("/vscode", pRequest);
 
-   // code-server's favicon is "hideous", so we replace it with our own
-   if (boost::ends_with(pRequest->uri(), "favicon.ico"))
-   {
-      FilePath wwwPath(options().wwwLocalPath());
-      FilePath faviconPath = wwwPath.completePath("vscode-favicon.ico");
-      ptrConnection->response().setFile(faviconPath, ptrConnection->request());
-      ptrConnection->writeResponse();
-      return;
-   }
-
-   if (boost::ends_with(pRequest->uri(), "favicon-dark-support.svg"))
-   {
-      FilePath wwwPath(options().wwwLocalPath());
-      FilePath faviconPath = wwwPath.completePath("vscode-favicon.svg");
-      ptrConnection->response().setFile(faviconPath, ptrConnection->request());
-      ptrConnection->writeResponse();
-      return;
-   }
-
-   if (boost::ends_with(pRequest->uri(), "pwa-icon-192.png"))
-   {
-      ptrConnection->response().setStatusCode(http::status::NotFound);
-      ptrConnection->writeResponse();
-      return;
-   }
-
    if (rejectExposedPortRequest(pRequest, ptrConnection))
       return;
 
@@ -1982,6 +1995,39 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
       proxyRequestToSession(pContext, errorHandler);
 }
+
+void proxyPositronRequest(const r_util::SessionContext& context,
+                          boost::shared_ptr<http::AsyncConnection> ptrConnection,
+                          const http::ErrorHandler& errorHandler)
+{
+   // construct request
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(ptrConnection->request());
+
+   // apply optional proxy filter - this may load balance this request to another server
+   // unlike jupyter, do this before removing the /vscode prefix because it's required
+   // by the session context filter to properly route the request on the other node.
+   if (session_proxy::applyProxyFilter(ptrConnection, pRequest, context))
+      return;
+
+   // rewrite the URL to not include the vscode prefix, added in the session context filter
+   // to facilitate with routing the request to the correct module
+   removePrefixFromRequestUri("/positron", pRequest);
+
+   if (rejectExposedPortRequest(pRequest, ptrConnection))
+      return;
+
+   // create connection context associated with the request
+   boost::shared_ptr<AsyncConnectionContext> pContext =
+       boost::make_shared<AsyncConnectionContext>(RequestType::Positron,
+                                                  pRequest,
+                                                  context,
+                                                  ptrConnection);
+
+   if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
+      proxyRequestToSession(pContext, errorHandler);
+}
+
 
 bool proxyLocalhostRequest(
       http::Request& request,

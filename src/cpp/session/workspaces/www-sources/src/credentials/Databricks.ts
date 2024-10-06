@@ -6,7 +6,10 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 
 export class Databricks extends Credential<DatabricksInstance> {
-  constructor() { super(DEFAULT_DATABRICKS_INSTANCE, 'url'); }
+  constructor() { 
+    super(DEFAULT_DATABRICKS_INSTANCE, 'url'); 
+    this.providerName = 'Databricks';
+  }
 
   getCredentialName(instanceUrl?: string) {
     const [ , instance ] = this.getCredential(instanceUrl);
