@@ -1,0 +1,9 @@
+---
+title: "Posit Workbench Extension in Positron"
+---
+
+The Posit Workbench Extension provides several useful tools when developing in Positron sessions running on Posit Workbench.
+
+{{< include ../../_snippets/positron-vscode/wb-extensions-UI.qmd >}}
+
+TODO - Insert screenshot

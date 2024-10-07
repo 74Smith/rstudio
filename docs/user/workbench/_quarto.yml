@@ -114,6 +114,8 @@ website:
           href: positron/guide/settings.qmd
         - text: Extensions
           href: positron/guide/extensions.qmd
+        - text: Workbench Extension
+          href: positron/guide/posit-workbench-extension.qmd
         - text: Recommended Settings & Extensions
           href: positron/guide/settings.qmd#recommended-settings-and-extensions
         - section: "Reference"

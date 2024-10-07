@@ -1,0 +1,4 @@
+1. Clicking the **Posit logo** in the Activity Bar on the left-hand side displays:
+   a. The Proxied Servers view: Shows available secure proxy applications and API web servers.
+   b. Workbench Jobs: Shows active Workbench Jobs from within the environment. You can easily start new jobs as well as monitor or terminate running jobs. Job output streams can also be viewed for more detail.
+2. Quickly access the Posit Workbench home page by clicking the **Posit Workbench** home button in the Primary Side Bar at the bottom of the screen.
