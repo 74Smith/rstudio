@@ -20,7 +20,7 @@ To start a new session:
 - Click the **Positron** button.
 - Click the **Start Session** button.
 
-TODO [](){fig-alt="Screenshot of starting a new PositroN session from the Posit Workbench home page."}
+![](../../images/positron/start-new-positron-session.png){fig-alt="Screenshot of starting a new PositroN session from the Posit Workbench home page."}
 
 Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
 
