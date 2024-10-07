@@ -1,6 +1,7 @@
 ---
 title: AWS Single Server
 description: Posit Workbench AWS Single Server
+lightbox: true
 ---
 
 You can configure Posit Workbench to run on a single server, without requiring any additional storage resources, by hosting both Workbench and user sessions on the same server. This architecture is designed to provide a simple, cost-effective way to run Workbench for small teams or organizations.
@@ -17,7 +18,7 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Architecture diagram
 
-![](images/aws-single-server.jpg)
+![](images/aws-single-server.jpg){height="500px"}
 
 ## Sizing and performance
 
@@ -25,7 +26,67 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 The EC2 instance needs to be large enough to handle peak usage. The size and type of instance will depend on the needs and the type of workloads of the end users. For the best experience, estimate how many concurrent sessions will run at a given time and how many compute resources will be needed for each session, with a particular focus on CPU and memory. The ideal instance type to choose is one that can handle the maximum number of those sessions that will run at any given time.
 
+A more detailed discussion on node sizing can be found in the [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section.
+
 ### Database
 
-SQLite is the default database provider for Workbench and does not require any additional setup. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter.
+SQLite is the default database provider for Workbench and does not require any setup or maintenance. This database is wholy managed by Workbench. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter.
 
+### User home directories
+
+In this configuration, user home directories are stored on the host EC2 node. The storage capacity of the EC2 instance should be large enough to accommodate the expected number of users and the size of their data.
+
+A more detailed discussion on node sizing can be found in the [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section.
+
+## Configuration details
+
+### Networking
+
+The EC2 instance is placed in a public subnet with network controls. If a private subnet is required, utilize a gateway to permit user access.
+
+## Resiliency and availability
+
+This architecture does not provide high availability or fault tolerance. If the EC2 instance fails or there are outages within the Availability Zone, Posit Workbench will be unavailable until service is restored. 
+
+As a best practice, conduct regular backups of the EBS volume associated with the EC2 instance to ensure that you can recover user data and the Workbench database in the event of a failure. Refer to the [Backup Guide](../server_management/backup_guide.qmd) for more information.
+
+A more robust architecture can be achieved by utilizing a Postgres database for the product metadata and a shared file system for user home directories. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../database/database.qmd) chapter and [Mount shared storage](../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
+
+## Performance
+
+The performance of this architecture is limited by the resources of the EC2 instance. 
+
+### Database 
+
+The SQLite database has low latency because it is on disk. 
+
+### Storage
+
+User home directories are stored on the EC2 instance. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to select the EBS storage specifications that meet your organization's needs.
+
+### CPU
+
+Workbench itself consumes only a small amount of system resources. The number of resources needed for good performance is mostly dictated by the number of Python and R processes running inside of user sessions or in Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the number of CPU cores needed.
+
+### RAM
+
+User sessions and Workbench Jobs consume memory. The amount of memory needed is dictated by the number of users and how they typically work with their data. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
+
+## FAQs
+
+**Do you have any IaC examples for this architecture?**
+
+No, Posit does not provide IaC examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive. In most cases, each organization's internal requirements and preferences would require significant modification to any baseline IaC example, making the baseline IaC irrelevant.
+
+**Can I access data that exists outside of the VPC?**
+Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources is enabled strictly by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.
+
+**Can I use spot instances?**
+No. Workbench is a long-lived, stateful application. Spot instances can be terminated at any time, which would result in sudden termination of user sessions and loss of work.
+
+**Can I deploy in ECS?**
+Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container. Architecturally, Workbench, and all user sessions, exist within the container; user sesssions will not launch into separate ECS containers. 
+
+**Do I need to actively maintain the SQLite database or have a DBA?**
+
+No. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench. You do not need a database administrator to manage the database. e
