@@ -1,0 +1,596 @@
+{
+  "openrpc": "1.2.1",
+  "info": {
+    "title": "Posit Workbench API",
+    "version": "0.1.0"
+  },
+  "methods": [
+    {
+      "name": "launch_session",
+      "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
+      "description": "```bash\nPOST /api/launch_session\n   {\"method\": \"launch_session\",\n   \"kwparams\": { \"workbench\": \"RStudio\", \"name\": \"My RStudio Session\", ...}}\n```\n\n",
+      "paramStructure": "by-name",
+
+      "params": [
+        {
+          "name": "workbench",
+          "required": true,
+          "summary": "The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "username",
+          "required": false,
+          "summary": "Start the session on behalf of this user. If not provided, the auth-token's username is used.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "name",
+          "required": false,
+          "summary": "The new session's name, as it appears in the homepage.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "open_file",
+          "required": false,
+          "summary": "For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE).",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "working_directory",
+          "required": false,
+          "summary": "The current directory for the new session.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        { 
+          "name": "launch_parameters",
+          "required": false,
+          "summary": "Provides additional launch config when launcher sessions are enabled.",
+          "schema": {
+            "ref": "#/components/schemas/LaunchParameters"
+          }
+        }
+      ],
+      "result": {
+         "summary": "Returns a result object with ID, URL, project_id properties identifying the session",
+         "schema": {
+            "type": "object",
+            "properties": {
+               "id": {
+                  "type": "string",
+                  "summary": "The ID of the new session, used in stop_session or get_session to filter the result."
+               },
+               "url": {
+                  "type": "string",
+                  "summary": "The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests."
+               },
+               "project_id": {
+                  "type": "string",
+                  "summary": "A unique identifier for the project used by the session."
+               }
+            }
+         },
+         "examples": [
+            {
+               "url": "/s/0da29cfc78a31acdd5861/",
+               "id": "acdd5861",
+               "project_id": "cfc78a31"
+            }
+        ]
+      }
+    },
+    {
+      "name": "get_session",
+      "summary": "Returns session and job information for a given user.",
+      "description": "```bash\nPOST /api/get_session\n    {\"method\": \"get_session\",\n   \"kwparams\": { \"session_id\": \"id1,id2\",  \"user\": \"username\",\n   \"fields\" : [\"id\", \"url,\", \"activity_state\"], \"include_jobs\" : true}}\n```",
+      "paramStructure": "by-name",
+
+      "params": [
+        { 
+          "name": "session_id",
+          "required": false,
+          "summary": "Return info for a specific session identified by the ID provided.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "summary": "Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "fields",
+          "required": false,
+          "summary": "Array of field names returned by the session to filter whats returned.",
+          "schema": {
+             "type": "array",
+             "items": {
+                "type": "string"
+             }
+          }
+        },
+        {
+          "name": "include_jobs",
+          "required": false,
+          "summary": "Set to true to include job information in the response.",
+          "schema": {
+             "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+         "summary": "Returns a result object with an array of [sessions](#/components/schema/WorkbenchSession) and optionally [jobs](#/components/schema/WorkbenchJob)",
+         "description": "On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.",
+         "schema": {
+            "type": "object",
+            "summary": "The get_session response contains an array of sessions, and optionally and array of jobs.",
+            "properties": {
+               "sessions": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/WorkbenchSession"
+                  }
+               },
+               "jobs": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/WorkbenchJob"
+                  }
+               }
+            }
+         },
+         "examples": [
+            {
+               "sessions": [
+                  {
+                     "url": "/s/0da29cfc78a316124d41f/",
+                     "id": "6124d41f",
+                     "launch_parameters": {
+                        "name": "RStudio Pro Session",
+                        "cluster": "Local",
+                        "placement_constraints": [],
+                        "resource_limits": [],
+                        "queues": [],
+                        "container_image": "",
+                        "default_image": "",
+                        "container_images": [ "" ]
+                     },
+                     "created": 1721684073175,
+                     "activity_state": "suspended",
+                     "last_state_updated": 1721695376181,
+                     "label": "RStudio Pro Session",
+                     "display_name": "RStudio Pro Session",
+                     "status_detail": "",
+                     "project": null,
+                     "project_id": "none",
+                     "running": false,
+                     "working_dir": "~",
+                     "executing": false,
+                     "save_prompt_required": false,
+                     "last_used": 1721694685914,
+                     "r_version": "4.3.0",
+                     "r_version_label": "",
+                     "r_version_home": "/usr/lib/R",
+                     "suspend_size": 20324197,
+                     "workbench": "RStudio"
+                  }
+               ]
+            }
+         ]
+      }
+    },
+    {
+      "name": "get_compute_envs",
+      "summary": "Returns metadata about the environments the server supports for launching new sessions.",
+      "description": "```bash\nGET /api/get_compute_envs\n\nPOST /api/get_compute_envs\n   {\"method\": \"get_compute_envs\"}\n```",
+      "paramStructure": "by-name",
+
+      "params": [],
+      "result": {
+         "summary": "Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo) and a list of supported IDEs",
+         "schema": {
+            "type": "object",
+            "summary": "Return value from get_compute_envs method.",
+            "properties": {
+               "clusters": {
+                  "type": "array",
+                  "items": {
+                     "$ref": "#/components/schema/ComputeEnv"
+                  }
+               },
+               "workbenches": {
+                  "type": "object",
+                  "summary": "An object whose properties are the names of the supported IDEs: 'RStudio', 'VS Code', 'JupyterLab', 'Jupyter Notebook'",
+                  "additionalProperties": {
+                     "$ref": "#/components/schemas/WorkbenchIDEInfo"
+                  }
+               }
+            }
+         },
+         "examples": [
+             {
+                "clusters": [
+                  {
+                    "supportsContainers": false,
+                    "queues": [],
+                    "config": [],
+                    "resourceLimits": [],
+                    "placementConstraints": [],
+                    "resourceProfiles": [],
+                    "name": "Local",
+                    "type": "Local",
+                    "workbenches": {
+                      "RStudio": {
+                        "supports_interactive_sessions": true,
+                        "supports_adhoc_jobs": true
+                      },
+                      "JupyterLab": {
+                        "supports_interactive_sessions": true,
+                        "supports_adhoc_jobs": true
+                      },
+                      "Jupyter Notebook": {
+                        "supports_interactive_sessions": true,
+                        "supports_adhoc_jobs": true
+                      },
+                      "VS Code": {
+                        "supports_interactive_sessions": true,
+                        "supports_adhoc_jobs": true
+                      }
+                    },
+                    "images": []
+                  }
+                ],
+                "workbenches": {
+                  "RStudio": {
+                    "default_cluster": "Localhost",
+                    "default_image": "",
+                    "lang": {
+                      "name": "R",
+                      "available": true
+                    }
+                  },
+                  "JupyterLab": {
+                    "default_cluster": "Local",
+                    "default_image": "",
+                    "lang": {
+                      "name": "Jupyter",
+                      "available": true
+                    }
+                  },
+                  "Jupyter Notebook": {
+                    "default_cluster": "Local",
+                    "default_image": "",
+                    "lang": {
+                      "name": "Jupyter",
+                      "available": true
+                    }
+                  },
+                  "VS Code": {
+                    "default_cluster": "Localhost",
+                    "default_image": "",
+                    "lang": {
+                      "name": "code-server",
+                      "available": false
+                    }
+                  }
+               }
+            }
+         ]
+      }
+    },
+    {
+      "name": "stop_session",
+      "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.",
+      "description": "```bash\nPOST /api/stop_session\n   {\"method\": \"stop_session\", \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\"\n      \"force_quit\" : false\n      \"suspend_session\": false}\n```",
+      "paramStructure": "by-name",
+
+      "params": [
+        { 
+          "name": "session_ids",
+          "required": true,
+          "summary": "A comma separated list of session IDs to stop, suspend or force quit",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "force_quit",
+          "required": false,
+          "summary": "Sends the kill signal to forcefully quit the session process.",
+          "schema": {
+             "type": "boolean"
+          }
+        },
+        {
+          "name": "suspend_session",
+          "required": false,
+          "summary": "For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting.",
+          "schema": {
+             "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "summary": "On success, returns with an HTTP 200 return code and an empty result message.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "name": "version",
+      "summary": "Returns a Json object with version information including a list of enabled features.",
+      "description": "```bash\nGET /api/version\n```",
+      "result": {
+        "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
+        "description": "On success, the result is a Json object with version and feature info.",
+        "schema": {
+           "type": "object",
+           "properties": {
+             "version": {
+               "type": "object",
+               "summary": "An object containing major, minor, patch, build_number, release_name, and build_type string properties",
+               "properties": {
+                  "major": { "type": "string" },
+                  "minor": { "type": "string" },
+                  "patch": { "type": "string" },
+                  "build_number": { "type": "string" },
+                  "release_name": { "type": "string" },
+                  "build_type": { "type": "string" }
+               }
+             },
+             "features": {
+               "type": "array",
+               "summary": "List of the names of features enabled in this server",
+               "items": {
+                  "type": "string"
+               }
+             }
+           }
+        }
+      }
+    }
+  ],
+  "components": {
+    "schemas": {
+      "PlacementConstraint": {
+        "summary": "Name/values that choose launch options defined in the server configuration",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "summary": "Constraint name"
+          },
+          "value": {
+            "type": "string",
+            "summary": "Constraint value"
+          }
+        }
+      },
+      "ResourceLimit": {
+        "summary": "Used to provide limits for the session: memory, cpus, or gpus",
+        "required": [
+          "type",
+          "value"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "max_value": {
+            "type": "string"
+          },
+          "default_value": {
+            "type": "string"
+          }
+        }
+      },
+      "LaunchParameters": {
+        "name": "LaunchParameters",
+        "summary": "Used to define parameters for Job launcher sessions.",
+        "descripion": "Includes placement constraints, container images, selection of a backend session env (cluster), resource limits, queues, and roles for external services.",
+        "required": [
+          "name",
+          "cluster"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "cluster": {
+            "type": "string",
+            "summary": "The compute environment to launch the session"
+          },
+          "container_image": {
+            "type": "string"
+          },
+          "placement_constraints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementConstraint"
+            }
+          },
+          "resource_limits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceLimit"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_image": {
+            "type": "string"
+          },
+          "resource_profile": {
+            "type": "string"
+          },
+          "aws_role_arn": {
+            "type": "string"
+          },
+          "databricks_instance": {
+            "type": "string"
+          },
+          "snowflake_account": {
+            "type": "string"
+          },
+          "snowflake_role": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkbenchSession": {
+         "summary": "The metadata workbench manages for a given session.",
+         "properties": {
+             "name": { "type": "string" },
+             "id": { "type": "string" },
+             "url": { "type": "string" },
+             "launch_parameters": { "$ref": "#/components/schemas/LaunchParameters" },
+             "created": {"type": "number"},
+             "activity_state": {"type": "string"},
+             "last_state_updated": {"type": "number"},
+             "label": {"type": "string"},
+             "display_name": {"type": "string"},
+             "project": {"type": "string"},
+             "project_id": {"type": "string"},
+             "working_dir": {"type": "string"},
+             "running": {"type": "boolean"},
+             "executing": {"type": "boolean"}, 
+             "save_prompt_required": {"type": "boolean"}, 
+             "last_used": {"type": "number"},
+             "r_version": {"type": "string"},
+             "r_version_label": {"type": "string"},
+             "r_version_home": {"type": "string"},
+             "suspend_size": {"type": "number"},
+             "workbench": {"type": "string"}
+         }
+      },
+      "WorkbenchJob": {
+         "summary": "The metadata workbench manages for a given session.",
+         "properties": {
+             "id": { "type": "string" },
+             "cluster": { "type": "string" },
+             "name": { "type": "string" },
+             "group": { "type": "string" },
+             "user": { "type": "string" },
+             "queues": {
+               "type": "array",
+               "items": {
+                 "type": "string"
+               }
+             },
+             "tags": {
+               "type": "array",
+               "items": {
+                 "type": "string"
+               }
+             },
+             "working_directory": { "type": "string" },
+             "container": { "type": "string" },
+             "host": { "type": "string" },
+             "status": { "type": "string" },
+             "statusMessage": { "type": "string" },
+             "statusCode": { "type": "string" },
+             "pid": { "type": "number" },
+             "exitCode": { "type": "number" },
+             "command": { "type": "string" },
+             "stdoutFile": { "type": "string" },
+             "stderrFile": { "type": "string" },
+             "stdin": { "type": "string" },
+             "submissionTime": { "type": "string" },
+             "lastUpdateTime": { "type": "string" }
+         }
+      },
+      "JobConfig": {
+         "properties": {
+            "name": {"type": "string" },
+            "value": {"type": "string" },
+            "valueType": {"type": "string" }
+         }
+      },
+      "ResourceLimit": {
+         "properties": {
+            "name": {"type": "string" },
+            "value": {"type": "string" },
+            "valueType": {"type": "string" }
+         }
+      },
+      "ComputeEnv": {
+         "summary": "An environment for running sessions.",
+         "properties": {
+            "supportsContainers" : {"type": "boolean" },
+            "queues": {
+               "type": "array",
+               "items": {
+                 "type": "string"
+               }
+             },
+            "config": {
+               "type": "array",
+               "items": {
+                  "$ref": "#/components/schema/JobConfig"
+               }
+            },
+            "resourceLimits": {
+               "type": "array",
+               "items": {
+                  "$ref": "#/components/schema/ResourceLimit"
+               }
+            }
+         }
+      },
+      "WorkbenchIDEInfo": {
+        "type": "object",
+        "summary": "Stores default info for a supported IDE",
+        "required": ["default_cluster", "default_image", "lang"],
+        "properties": {
+          "default_cluster": {
+            "type": "string"
+          },
+          "default_image": {
+            "type": "string"
+          },
+          "lang": {
+            "$ref": "#/components/schemas/WorkbenchLanguage"
+          }
+        }
+      },
+      "WorkbenchLanguage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name", "available"]
+      }
+    }
+  }
+}
+

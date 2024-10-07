@@ -415,11 +415,7 @@ public class RCompletionManager implements CompletionManager
          if (keycode == KeyCodes.KEY_TAB && modifier == KeyboardShortcut.NONE)
          {
             invalidatePendingRequests();
-            AceGhostText ghostText = docDisplay_.getGhostText();
-            docDisplay_.replaceRange(
-                  Range.fromPoints(ghostText.position, ghostText.position),
-                  ghostText.text);
-            docDisplay_.removeGhostText();
+            docDisplay_.applyGhostText();
             docDisplay_.scrollCursorIntoViewIfNecessary();
             return true;
          }
@@ -1235,7 +1231,9 @@ public class RCompletionManager implements CompletionManager
             // Try to see if there's an object name we should use to supplement
             // completions
             if (cursor.moveToPosition(input_.getCursorPosition()))
+            {
                infixData = codeModel.getDataFromInfixChain(cursor);
+            }
          }
       }
       
@@ -1654,18 +1652,15 @@ public class RCompletionManager implements CompletionManager
             break;
          
          numCommas = commaCount;
+         dataType = tokenCursor.currentValue() == "("
+               ? AutocompletionContext.TYPE_FUNCTION
+               : AutocompletionContext.TYPE_SINGLE_BRACKET;
          
          TokenCursor declEnd = tokenCursor.cloneCursor();
          if (!tokenCursor.moveToPreviousToken())
             return context;
          
-         if (tokenCursor.currentValue() == "(")
-         {
-            dataType = AutocompletionContext.TYPE_FUNCTION;
-            if (!tokenCursor.moveToPreviousToken())
-               return context;
-         }
-         else if (tokenCursor.currentValue() == "[")
+         if (tokenCursor.currentValue() == "[")
          {
             if (!declEnd.moveToPreviousToken())
                return context;
@@ -1674,13 +1669,8 @@ public class RCompletionManager implements CompletionManager
             if (!tokenCursor.moveToPreviousToken())
                return context;
          }
-         else
-         {
-            dataType = AutocompletionContext.TYPE_SINGLE_BRACKET;
-         }
          
          tokenCursor.findStartOfEvaluationContext();
-         
          assocData =
             docDisplay_.getTextForRange(Range.fromPoints(
                   tokenCursor.currentPosition(),
@@ -1833,7 +1823,7 @@ public class RCompletionManager implements CompletionManager
             // Insert tab if tab auto completion was disabled or the line is all whitespace.
             if (lastInputWasTab && (lineIsWhitespace || !userPrefs_.tabCompletion().getValue()))
             {
-               docDisplay_.insertCode("\t");
+               docDisplay_.blockIndent();
                return;
             }
             
@@ -2131,8 +2121,9 @@ public class RCompletionManager implements CompletionManager
          if (qualifiedName.type == RCompletionType.DIRECTORY)
             value = value + "/";
          
-         if (!RCompletionType.isFileType(qualifiedName.type) &&
-             !shouldQuote)
+         if (!shouldQuote &&
+             !RCompletionType.isFileType(qualifiedName.type) &&
+             !StringUtil.equals(qualifiedName.language, "Python"))
          {
             value = quoteIfNotSyntacticNameCompletion(qualifiedName);
          }

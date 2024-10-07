@@ -46,10 +46,6 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-:::{.callout-note}
-Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
-:::
-
 - Download and install Workbench version {{< var version >}}:
 
 ::: {.panel-tabset}
@@ -67,7 +63,7 @@ $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## Ubuntu
-###### Ubuntu 22 / Debian 12
+###### Ubuntu 24 / 22 | Debian 12
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
@@ -130,13 +126,24 @@ that your evaluation license is active:
 
 ## Next steps
 
-### Enable Jupyter
+### Jupyter Configuration
 
-We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. 
+Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
 
-To enable Jupyter, follow the [Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server](../../integration/jupyter-standalone.qmd) procedures.
+JupyterLab is enabled by default for new installs via the `labs-enabled=1` setting that's placed in the default version of `jupyter.conf`.
 
-Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
+:::{.callout-note}
+We have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+:::
+
+Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebook-enabled=1` in `jupyter.conf`.
+
+For additional Jupyter configuration options, follow the process most appropriate for your installation type:
+
+  - [On a Single Server](../../integration/jupyter-standalone.qmd)
+  - [On a Load-balanced Cluster](../../integration/jupyter-ha.qmd)
+  - [On a Slurm cluster](../../integration/jupyter-slurm.qmd)
+  - [On a Kubernetes cluster](../../integration/jupyter-kubernetes.qmd)
 
 ### IDE selection
 
@@ -147,18 +154,3 @@ Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd)
 ### Quarto
 
 [Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
-
-## Additional information
-
-### Posit Launcher
-
-The Posit Job Launcher provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
-
-We offer the following integration options:
-
-  - [Single Server (Local)](https://docs.rstudio.com/rsw/integration/jupyter-standalone/)
-  - [HA Cluster](https://docs.rstudio.com/rsw/integration/jupyter-ha/) 
-  - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
-  - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
-  
-See the Job Launcher Administration documentation [here](../../job_launcher/job_launcher.qmd).

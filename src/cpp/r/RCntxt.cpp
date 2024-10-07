@@ -241,7 +241,7 @@ bool RCntxt::operator==(const RCntxt& other) const
 
 bool RCntxt::operator!=(const RCntxt& other) const
 {
-   return other.pCntxt_ != pCntxt_;
+   return !(*this == other);
 }
 
 RCntxt::iterator RCntxt::begin()

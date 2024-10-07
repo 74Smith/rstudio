@@ -26,6 +26,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand reformatDocument() {
+        return null;
+    }
+
+    @Override
     public AppCommand newSourceDoc() {
         return null;
     }
@@ -314,6 +319,11 @@ public class DummyCommands extends Commands {
     public AppCommand insertChunkD3() {
         return null;
     }
+    
+    @Override
+    public AppCommand insertChunkJulia() {
+        return null;
+    }
 
     @Override
     public AppCommand insertChunkPython() {
@@ -332,6 +342,16 @@ public class DummyCommands extends Commands {
 
     @Override
     public AppCommand insertChunkSQL() {
+        return null;
+    }
+
+    @Override
+    public AppCommand insertChunkMermaid() {
+        return null;
+    }
+
+    @Override
+    public AppCommand insertChunkGraphViz() {
         return null;
     }
 

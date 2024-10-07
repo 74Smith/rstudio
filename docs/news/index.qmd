@@ -9,11 +9,149 @@ format:
 
 This page provides the release notes associated with each release of RStudio and Posit Workbench. Please contact customer support (<a href="mailto:support@posit.co">support@posit.co</a>) for questions about the described changes.
 
+## RStudio 2024.09.0
+
+**"Cranberry Hibiscus"**
+
+>Date: 2024-09-23
+
+### New
+
+- Posit Product Documentation theme v4.0.2; adds dark mode and several accessibility improvements. (rstudio-pro#6373)
+- Added ability for RStudio and Workbench to use AES 256 encryption. (rstudio-pro#4011)
+
+#### RStudio
+
+- You can now toggle between R and Python in the Console by clicking the language's logo in the Console pane header. (#11613)
+- Allow customization of the project scratch path location. (#14875)
+- Restart commands are now run after restoring the search path + global environment by default. (#14636)
+- The "Save as Image" dialog now includes a "Use device pixel ratio" check box, controlling whether plots are scaled according to the current display's DPI. (#14727)
+- The "Soft-wrap R source files" preference now applies to all source files, and has been relabelled appropriately. (#10940)
+- RStudio now supports Electron flags set via `~/.config/rstudio/electron-flags.conf` or `~/.config/electron-flags.conf` on Linux / macOS. On Windows, the paths are `%LocalAppData%\RStudio\electron-flags.conf` and `%LocalAppData%\electron-flags.conf`. (#14641)
+- RStudio now uses a glimpse-like display for data.frame list-column entries. (#14257)
+
+#### Posit Workbench
+
+- Quitting Jupyter and VS Code sessions from the home page no longer force quits them immediately; instead, they are given time to exit gracefully, as with RStudio Pro sessions. (rstudio-pro#5317)
+- Workbench jobs launched on Kubernetes or on Slurm with Singularity support now default to using the same container image as the parent session. (rstudio-pro#5875)
+- Workbench's Prometheus metrics now track R and Python jobs launched, in addition to sessions. (rstudio-pro#6271)
+- When launching sessions on Slurm, environment variables set by the Slurm scheduler itself should now be available to sessions. (rstudio-pro#5148, rstudio-pro#4692, rstudio-pro#3255)
+- The `launcher-sessions-forward-container-environment` flag has been deprecated and will be removed in a future version. Use `launcher-sessions-forward-environment=0` to disable environment variable forwarding instead. (rstudio-pro#5895)
+- The New Project dialog in RStudio Pro now defaults to the R version of the current session, rather than the system default. (rstudio-pro#4244)
+- Workbench jobs launched from RStudio Pro now default to the R version of the current session, rather than the system default. (rstudio-pro#5903)
+- Added support for Jupyter Notebook 7. (rstudio-pro#6266)
+- Replaced code server binary with PWB Code Server. PWB Code Server is bundled with the PWB VS Code Extension, so a separate install is no longer required. It is a fork of VS Code 1.93.0. (rstudio-pro#6265)
+- In VS Code sessions, Workbench now preserves the open directory or workspace on a per-session basis. (rstudio-pro#6491)
+- Fixed an issue preventing potential data leakage between users in the same browser session. (vscode-server#17)
+- Disabled Jupyter Notebooks by default on fresh installs of PWB. (rstudio-pro#6269)
+- Workbench now respects the `SLURM_CONF` environment variable, which can be used to point to a non-standard location for the Slurm configuration file. (launcher#767)
+- Workbench now does a better job of tracking which Slurm jobs it owns, allowing multiple independent Workbench servers to use the same Slurm cluster, or a single Workbench server to use the same backing Slurm cluster with different configurations. (launcher#908)
+- Preview of the workbench api, using api-tokens for launching sessions and session status. See documentation for details.
+- Added support for just-in-time provisioning of local user accounts for Proxied Auth, OpenID Connect, and SAML Authentication. Just-in-time provisioning creates users on first login, and can serve as an alternative to SCIM-based provisioning for Identity Providers that do not support the SCIM protocol. (rstudio-pro#5909)
+- Workbench now has a native integration for Snowflake that includes support for managed Snowflake OAuth credentials, allowing end users to sign into a Snowflake account from the home page and, using their existing identity, be immediately granted access to data and warehouses. (rstudio-pro#6280)
+- Added visual credential controls to the New Session dialog to quickly sign into and select credentials for new sessions. (rstudio-pro#6287)
+- Added an Edit Credentials dialog to allow users to select and sign into Workbench-supported cloud providers, with a few additional controls over the selection widget. (rstudio-pro#6287)
+- Updated Admin Guide with additional guidance for Kubernetes installations on [accessing license files from secrets](https://docs.posit.co/ide/server-pro/2024.09.0/getting_started/installation/kubernetes_installation.html#create-a-secret-containing-a-license-file) and [specifying PostgreSQL database passwords as environment variables](https://docs.posit.co/ide/server-pro/2024.09.0/getting_started/installation/kubernetes_installation.html#create-a-secret-containing-a-postgresql-database-password). (rstudio-pro#5312)
+- Improved performance of Workbench when automatic user provisioning is enabled by adding support for the Workbench NSS library to communicate over unix socket. (rstudio-pro#6591)
+
+### Fixed
+
+#### RStudio
+
+- The RStudio diagnostics system no longer automatically loads packages when encountering calls of the form `dplyr::mutate()`. (#9692)
+- Fixed an issue where breakpoints set within `observeEvent()` calls in Shiny applications did not behave correctly. (#14815)
+- Fixed an issue where Build output from 'Run Tests' was not appropriately colored. (#13088)
+- Fixed an issue where various editor commands (Reindent Lines; Run Chunks) could fail in a document containing Quarto callout blocks. (#14640)
+- Fixed an issue where end fold markers were not rendered correctly in Quarto documents. (#14699)
+- Fixed an issue where the context menu sometimes did not display when right-clicking a word in the editor. (#14575)
+- Fixed an issue where the "Go to directory..." button brought up the wrong dialog (#14501; Desktop)
+- Fixed an issue where "View plot after saving" in the Save Plot as Image dialog sometimes did not work. (#14702)
+- Fixed an issue where the IDE could hang when navigating the Files pane to a directory containing a very large number of files. (#13426)
+- Fixed an issue where RStudio could trigger active bindings in environments when requesting completions. (#14784)
+- Fixed an issue where the editor scroll speed had inadvertently been decreased. (#14664)
+- Fixed an issue where external links couldn't be opened from a popped-out Help pane window. (#14801; Desktop)
+- Fixed an issue where loaded package DLLs were not unloaded prior to attempting to build and install an under-development package from the Packages pane. (#13399)
+- Fixed an issue where breakpoints could not be added to an already-sourced file in some cases. (#14682)
+- Fixed an issue where autocompletion results did not display for datasets imported via `haven::read_sav()` in some scenarios. (#14672)
+- Fixed an issue where paths were not tilde-aliased after selection in certain desktop dialogs. (#14851)
+- Fixed an issue where the RStudio diagnostics system could emit spurious errors for documents using the R pipebind placeholder `_`. (#14713)
+- Fixed an issue where RStudio incorrectly modified the PATH when "Automatically activate project-local Python environments" was selected. (#14659)
+- Fixed an issue where column name completions could be very slow for SQL tables with dbplyr (>= 2.4.0). (#14864)
+- Remove superfluous Uninstall shortcut and Start Menu folder (#1900; Desktop installer on Windows)
+- Hide Refresh button while Replace All operation is running in the Find in Files pane. (#13873)
+- Stop the File Pane's "Copy To" operation from deleting the file when source and destination are the same. (#14525)
+- Fix keyboard shortcuts acting on the wrong source file when using Visual Editor in source columns or separate windows. (#12581, #11684)
+- Fix startup error due to invalid zoom setting triggering a config schema violation. (#14690) 
+- Removed extra spaces after package names in warning message about required packages. (#14608)
+- Moved the "Sign commit" check box to Git/Svn global options panel. (##14559)
+- RStudio's editor highlighting no longer accepts embedded spaces in '#|' comment prefixes. (#14592)
+- RStudio now preserves a file's existing line endings when performing a Find and Replace. (#14796)
+- Fixed an issue with loading and saving files to folders whose path partially patches the user's home folder. (#14764)
+- Fixed an issue where headers without a label in R Markdown documents were not shown in the scope tree. (#13159)
+- Fixed an issue where RStudio could launch with an incorrect initial working directory when using multiple sessions. (#14695)
+- Fixed an issue where ggplot2 aesthetic completions were not provided for plots assigned to a variable. (#14566)
+- Fixed an issue where attempting to inspect a list-column entry in a View()-ed data.frame with custom row names would fail. (#14509)
+- Fixed an issue where the document outline in Quarto documents could incorrectly render in very long documents in some scenarios. (#14906)
+- Fixed an issue with a once-in-a-long-while auto-save error dialog. (rstudio-pro#6468)
+- Fixed an issue with linux PAM session error handling. (#12116)
+- Fixed an issue where the RStudio debugger location could be incorrect when debugging a package's S3 method. (#14499)
+- Fixed an issue where RStudio could hang when clicking on a citation in the visual editor. (#10823)
+- Fixed RStudio Desktop Pro crashing at startup on macOS 15 Sequoia. (rstudio-pro#6777)
+
+#### Posit Workbench
+
+- Workbench jobs now set resource profiles correctly. (rstudio-pro#5217)
+- When launching a Workbench job from RStudio Pro, changing fields in the Options tab no longer resets the selected R version in the Environment tab. (rstudio-pro#5218)
+- Fixed bug that prevented users from receiving the admin-configured default settings when launching VS Code sessions. (rstudio-pro#6207)
+- RStudio Pro sessions running inside Singularity containers on Slurm now respect the `modules-bin-path` setting. (rstudio-pro#6319)
+- When user provisioning is enabled, server logs no longer contain related debug messages unless debug logging is enabled. (rstudio-pro#6480)
+- Trailing slashes in Databricks workspace URLs in the `databricks.conf` file no longer prevent users from signing in to Databricks from the home page. (rstudio-pro#6435)
+- Resource profiles on Kubernetes and Slurm are now listed in the order in which they appear in the config file. (rstudio-pro#6485)
+- Switching the selected IDE when launching a session from the home page no longer resets the image selection. (rstudio-pro#4079)
+- Removed an error starting sessions in some docker containers about resetting keyrings, other unnecessary debug messages. (rstudio-pro#6444)
+- Fixed a bug where users who attempted login before being provisioned could not log in after being provisioned. (rstudio-pro#6564)
+- Fixed bug that prevented Workbench from respecting licenses with an unlimited named user limit when re-activating SCIM provisioned users. (rstudio-pro#6561)
+- Fixed bug where user provisioning would not work properly if the homedir column in the database for any user was null. (rstudio-pro#6587)
+- Fixed a pagination issue in the SCIM API that could prevent more than 100 users from being provisioned via Okta. (rstudio-pro#6608)
+- Fixed various bugs that could cause NSS requests to fail when automatic user provisioning is enabled. (rstudio-pro#6676, rstudio-pro#6657)
+
+### Upgrade Instructions
+
+#### Posit Workbench {#upgrade-pwb-fr-2024.04.X}
+
+If upgrading from Workbench <u>2024.04.x</u> with automatic user provisioning enabled, fix a performance and reliability issue:
+
+- In the `workbench-nss.conf` file, update the `server-address` setting to: <br>`unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket` 
+
+See the [User Provisioning Configuration](https://docs.posit.co/ide/server-pro/user_provisioning/configuration.html) section in the Posit Workbench Administrator Guide for more information. (rstudio-pro#6591)
+
+### Dependencies {#2024.09.X-dependencies}
+
+Updated the following dependencies to the listed version:
+
+| Name | Version | Reference |
+|------|:--------|:----------|
+MathJax | 2.7.9 | (#11535)
+node.js | 20.15.1 | (#14826) 
+Electron | 30.4.0 | (#14582; Desktop)
+| Quarto| 1.5.57 | (#14884, #15102)
+| rserver-saml | 0.8.0 | (rstudio-pro#6529)
+| rserver-openid | 0.7.0 | (rstudio-pro#6635)
+
 ## RStudio 2024.04.2
 
 **"Chocolate Cosmos"**
 
 >Date: 2024-06-10
+
+### New
+
+#### Posit Workbench
+
+- Added a Generic Architectures page to the Workbench Admin Guide <i class="bi bi-info-circle-fill" title="Documentation change since last release/patch."></i>
+- Added an AWS Single Server reference architecture to the Workbench Admin Guide <i class="bi bi-info-circle-fill" title="Documentation change since last release/patch."></i>
+- Added an AWS EKS reference architecture to the Workbench Admin Guide <i class="bi bi-info-circle-fill" title="Documentation change since last release/patch."></i>
+- Added a Background Jobs vs Workbench jobs page to the Workbench Admin Guide <i class="bi bi-info-circle-fill" title="Documentation change since last release/patch."></i>
 
 ### Fixed
 
@@ -26,6 +164,7 @@ This page provides the release notes associated with each release of RStudio and
 #### Posit Workbench
 
 - Fixed an issue introduced in 2024.04.0 with the create-container-user feature for job launcher plugins that reuse a container for more than one session (rstudio/rstudio-pro#6408)
+- Improved some AWS documentation links in the reference architecture section <i class="bi bi-info-circle-fill" title="Documentation change since last release/patch."></i>
 
 ### Dependencies
 
@@ -1024,7 +1163,7 @@ For Ubuntu 22.04 ("Jammy"), Fedora 35, and other distros with with newer version
 
 While we will continue to support the Chromium security sandbox for other versions of Linux and in our upcoming Electron version on all platforms, we believe the product security for RStudio Desktop on Ubuntu 22.04 and Fedora 35 will not be significantly affected even with this security feature disabled. Software security is not a perfect science so we want to be clear about the implications so users can make informed choices.
 
-RStudio Desktop is a developer’s tool that is commonly runs custom code outside of the browser sandbox. Users already must take care to trust the code they run, and are protected by the language and library interfaces they use, as well as a trusted supply chain of package managers. RStudio Desktop either accesses all files on the local system, or connects through an explicit process to trusted servers.
+RStudio Desktop is a developer's tool that is commonly runs custom code outside of the browser sandbox. Users already must take care to trust the code they run, and are protected by the language and library interfaces they use, as well as a trusted supply chain of package managers. RStudio Desktop either accesses all files on the local system, or connects through an explicit process to trusted servers.
 
 See https://chromium.googlesource.com/chromium/src/+/0e94f26e8/docs/linux_sandboxing.md#the-sandbox-1 for more details.
 :::
@@ -2088,7 +2227,7 @@ RStudio Server Pro
 - Fix parsing multi-line expressions with single brackets inside strings (#4452)
 - Improve detection of remote sessions on Windows (#4466)
 - Fix issue where text in prompts would fail to display on macOS Mojave (#4497)
-- Fix “Reload App” button for Shiny applications in Firefox on RStudio Server (#4552)
+- Fix "Reload App" button for Shiny applications in Firefox on RStudio Server (#4552)
 - Fix issue where themes without names would not use the file name as a name instead (#4553)
 - Fix NULL in code preview on first attempt to import data (#4563)
 - Prompt for permissions on macOS Mojave when R packages require them (#4579)
@@ -2153,7 +2292,7 @@ PowerPoint
 Package Management
 
 - Specify a primary CRAN URL and secondary CRAN repos from the package preferences pane.
-- Link to a package’s primary CRAN page from the packages pane.
+- Link to a package's primary CRAN page from the packages pane.
 - Configure CRAN repos with a repos.conf configuration file and the r-cran-repos-file option.
 - Suggest additional secondary CRAN repos with the r-cran-repos-url option.
 
@@ -2165,7 +2304,7 @@ Plumber
 
 Miscellaneous
 
-- Git ‘Create Branch’ dialog defaults to remote associated w/current branch (if any)
+- Git 'Create Branch' dialog defaults to remote associated w/current branch (if any)
 - Added link to purrr cheatsheet (in Help) and link to browse all cheatsheets
 - Added option to temporarily disable environment pane refreshing
 - Improve NSE detection for dplyr (better understands S3 dispatch and idioms)
@@ -2180,7 +2319,7 @@ Miscellaneous
 - Allow opening .ini files with file.edit (#2116)
 - Add shinymod snippet for Shiny modules (#2078)
 - Allow changing zoom level without reloading (#2125)
-- New command ‘Pull with Rebase’ to pull and rebase a branch in a single step (#2151)
+- New command 'Pull with Rebase' to pull and rebase a branch in a single step (#2151)
 - Click on promises in the Environment pane now calls force on the promise
 - Add Rename command to File menu for quick rename of current file (#2199)
 - Numeric filtering in data viewer shows value distribution and supports user-entered values (#2230)
@@ -2194,11 +2333,11 @@ Miscellaneous
 
 ### Fixed
 
-- Fix “Invalid byte sequence” when spell checking
+- Fix "Invalid byte sequence" when spell checking
 - Fix incorrect Git status pane display when git detects that a file has been copied
 - Fix hang when submitting empty passwords and password encryption is turned off (#1545)
 - Fix HTTP 500 error when navigating to directories such as /js/ (#1561)
-- Fix issue where Build pane would get ‘stuck’ on failed Rcpp::compileAttributes() call (#1601)
+- Fix issue where Build pane would get 'stuck' on failed Rcpp::compileAttributes() call (#1601)
 - Fix low/no-contrast colors with HTML widgets in notebooks with a dark theme (#1615)
 - Fix invalid YAML in some cases when changing R Markdown output type via dialog (#1609)
 - Fix error when quitting while a function named q() is present (#1647)
@@ -2221,7 +2360,7 @@ Miscellaneous
 - Fix external process slowness (git, etc.) when open file limit RLIMIT_NOFILE is high (#2470)
 - Fix issue caused by resolving symlinks when choosing Git path (#2476)
 - Fix display of consecutive spaces in the Data Viewer (#2499)
-- Fix issue where ‘#’ in YAML strings would be highlighted as comments (#2591)
+- Fix issue where '#' in YAML strings would be highlighted as comments (#2591)
 - Fix over-eager loading of yaml package when IDE starts up (#2602)
 - Fix issue on Windows with R dialogs showing behind RStudio window (#2901)
 - Fix incorrect insertion of mousewheel handler into HTML widget JavaScript (#2634)
@@ -2472,7 +2611,7 @@ R 3.4 Support
 - Fix bug causing R Notebook chunk temporary folder errors
 - Fix scroll jump when clicking on the Console pane in newer versions of Chrome
 - Fix errors when printing data frames containing dates
-- Server Pro: Fix issue with collaborative editing when owner’s session is suspended
+- Server Pro: Fix issue with collaborative editing when owner's session is suspended
 
 Miscellaneous
 
@@ -2582,18 +2721,18 @@ Source Editor
 - Ctrl+Enter now executes current R statement when selection is empty
 - Use Shift+Click to open web links in source editor (Command+Click on OS X)
 - Enabled auto-pairing of backticks in R documents
-- Fixed regression re: folding of unnamed sections, e.g. ‘#####’
+- Fixed regression re: folding of unnamed sections, e.g. '#####'
 - Implemented folding for sub-sections in R documents
-- Added option for display of ‘end’ fold markers
+- Added option for display of 'end' fold markers
 - Display function tooltip on mouse over of function name
 - Added option to display function signature tooltip on cursor idle
-- Autocompletion allows mismatch between ‘.’, ‘_’ in token
-- Improvements to refactoring utility ‘Rename in Scope’
+- Autocompletion allows mismatch between '.', '_' in token
+- Improvements to refactoring utility 'Rename in Scope'
 - Expand selection command learns how to expand to current statement
-- Added (as unbound command) Sublime Text style ‘Quick Add Next’
-- The various ‘yank’ commands are now rebindable (Ctrl + Y, Ctrl + K, Ctrl + U)
-- Insert assignment operator (Alt+-, ‘<-’) is now rebindable
-- Insert pipe operator (Cmd+Shift+M, ‘%>%’) is now rebindable
+- Added (as unbound command) Sublime Text style 'Quick Add Next'
+- The various 'yank' commands are now rebindable (Ctrl + Y, Ctrl + K, Ctrl + U)
+- Insert assignment operator (Alt+-, '<-') is now rebindable
+- Insert pipe operator (Cmd+Shift+M, '%>%') is now rebindable
 - Enable implementors of .DollarNames to provide custom types  
 
 R Markdown
@@ -2601,7 +2740,7 @@ R Markdown
 - Inline preview for MathJax equations
 - Show custom formats in Knit menu
 - Show options menu and Knit w/ Params for custom formats
-- Use “Run Document” for custom formats with runtime: shiny
+- Use "Run Document" for custom formats with runtime: shiny
 - Add option to suppress Knit preview entirely
 - Add R Markdown pane to global options dialog
 - Build tab and preview support for R Markdown websites
@@ -2613,7 +2752,7 @@ R Markdown
 C/C++
 
 - Provide autocompletion of header paths
-- Syntax highlighting of raw, wide, unicode string literals (e.g R“hello”)
+- Syntax highlighting of raw, wide, unicode string literals (e.g R"hello")
 
 Server
 
@@ -2626,7 +2765,7 @@ Server
 
 Miscellaneous
 
-- Improved performance of ‘Find in Files’ tool
+- Improved performance of 'Find in Files' tool
 - Attempting to cut or copy with an empty selection no longer clears the clipboard
 - Files pane now has a fixed header row
 - Attempting to check out remote git branch now checks out local copy tracking remote
@@ -2638,7 +2777,7 @@ Miscellaneous
 - Improved keyboard navigation in browser file widgets
 - Added option to limit length of lines in console history
 - Improved performance when many lines of code sent to console
-- ‘save()’ warnings no longer emitted when saving session state
+- 'save()' warnings no longer emitted when saving session state
 - Update C++ unit testing library (catch) to v1.3.3 (fix gcc >=5 compilation errors)
 - Change default max.print to 1000 (was 10000)
 
@@ -2646,55 +2785,55 @@ Miscellaneous
 
 - Fixed a hang on Windows + 64bit R when errors occurred while resizing Plots pane
 - Fixed an issue where a user-defined git executable was sometimes not respected on OS X
-- Data Viewer: fixed a crash that could occur when calling ‘View()’ on matrix
+- Data Viewer: fixed a crash that could occur when calling 'View()' on matrix
 - R Markdown: hide chunk toolbar when chunk is hidden by folded Markdown section
 - R Markdown: fixed highlighting with multiple Markdown links on one line
-- R Markdown: improved highlighting for ‘*’, ‘_’<span style="display: none">*</span> text
+- R Markdown: improved highlighting for '*', '_'<span style="display: none">*</span> text
 - R Markdown: fixed issue where sections did not display in document outline when following empty bulleted list
-- Reformat code: fixed an issue where <div class="d-inline">‘**’</div> was not recognized as a single token
+- Reformat code: fixed an issue where <div class="d-inline">'**'</div> was not recognized as a single token
 - SVN: avoid recursive revert when reverting changes to modified directory properties
-- Autocompletion: fixed errors printed in console when ‘devtools::load_all()’ active
-- Autocompletion: fixed errors printed in console for functions ‘force’, ‘identity’
+- Autocompletion: fixed errors printed in console when 'devtools::load_all()' active
+- Autocompletion: fixed errors printed in console for functions 'force', 'identity'
 - Autocompletion: ensure .DollarNames method respected when discovered
 - Autocompletion: avoid errors when retrieving completions in debugger
-- Viewer: Fixed issue in ‘Export -> Copy to Clipboard’ when IDE not at default zoom level
+- Viewer: Fixed issue in 'Export -> Copy to Clipboard' when IDE not at default zoom level
 - Fix hang caused by large, heavily-nested S4 objects
-- Fix for ‘httpdPort’ detection error sometimes seen with R built from source
+- Fix for 'httpdPort' detection error sometimes seen with R built from source
 - Fixed a hang on Windows with 64-bit R when attempting to load a corrupted workspace
 - Fixed an issue where non-interactive addins could not be executed in popped out windows
-- Diagnostics: fix false positive errors with ‘{’ following function calls
-- Diagnostics: engine better understands ‘data()’ calls (fixes ‘no symbol in scope’ false positive)
+- Diagnostics: fix false positive errors with '{' following function calls
+- Diagnostics: engine better understands 'data()' calls (fixes 'no symbol in scope' false positive)
 - Improved performance of document tokenization (fix laggy typing)
 - Sweave: Fix block commenting of chunks
-- Sweave: Fixed an issue where TOC headings weren’t displayed in document outline
-- Fix highlighting of escaped ‘$’ in inline Mathjax expressions
+- Sweave: Fixed an issue where TOC headings weren't displayed in document outline
+- Fix highlighting of escaped '$' in inline Mathjax expressions
 - Fix editor preview vanishing on zoom level change
 - Emacs mode: C-f now moves the cursor forward instead of opening Find dialog
 - Emacs mode: C-r now performs a reverse isearch on Windows (rather than running code)
 - Ensure that modal dialogs capture all input even in the presence of multiple modals
-- Filter out “00LOCK” directories from package name completions
-- Provide completions for ‘lazydata’ objects within namespaces
+- Filter out "00LOCK" directories from package name completions
+- Provide completions for 'lazydata' objects within namespaces
 - Prevent warnings from leaking when accessing refClass elements for completions
 - Fix inablity to get active frame for completions when package lfe was loaded
 - Prevent completion popup from appearing offscreen for very long completion names
-- Don’t pass encoding=“” to knitr for .Rpres files not in a project
+- Don't pass encoding="" to knitr for .Rpres files not in a project
 - Avoid duplicating keydown handlers in image list boxes (e.g. New R Markdown template)
 - Ensure editor completion popups are hidden when editor loses focus
 - Cleanup R auto-indentation for plain () or [] <div class="d-inline">(i.e., when not in a function call)</div>
 - Suppress httpd warnings on invalid help queries
 - Correct syntax highlighting for operator << in C++ mode
-- Fix highlighting in R mode for numbers with only a trailing decimal (e.g. ‘1.’)
+- Fix highlighting in R mode for numbers with only a trailing decimal (e.g. '1.')
 - Ensure that SparkR DataFrames appear as data in environment pane
 - Avoid firing active bindings in completion system
 - Fix copy, cut, paste handling when Emacs mode enabled
 - Avoid perturbing RNG state when invoking View()
-- Fix unlinked directories in Files pane when other users’ folders are browseable
+- Fix unlinked directories in Files pane when other users' folders are browseable
 - Fixed an issue where nested folds were not preserved correctly on save / load
 - Prevent lines terminated by from entering editor (cause of many subtle problems)
 - Fix error message when invoking View() on an object with no columns
-- Fix blank screen on log-in when PAM username capitalization doesn’t match system
+- Fix blank screen on log-in when PAM username capitalization doesn't match system
 - Prompt to save untitled (never saved) documents when closing source windows
-- Don’t depend on number of call frames when detecting install.packages call
+- Don't depend on number of call frames when detecting install.packages call
 - Fix failure to install packages with long install.packages commands after restart
 - Server Pro: Fix issue causing sporadic session launch failures when using PAM sessions 
 
@@ -2734,7 +2873,7 @@ Source Editor
 - F2 now navigates into files (e.g. within calls to source)
 - Yank before/after (Ctrl+K, Ctrl+U) now use system clipboard on RStudio Desktop
 - Yank after cursor (Ctrl+K) no longer eats end of line character
-- Added option controlling ‘surround on text insertion’ behavior
+- Added option controlling 'surround on text insertion' behavior
 
 R Markdown
 
@@ -2761,7 +2900,7 @@ Miscellaneous
 - New Shiny App command for quick creation of Shiny applications
 - Data Viewer: Filter factor columns by text or level
 - Raise limit on shinyapps uploads to 1GB from 100MB
-- ‘Edit -> Replace and Find’ opens Find toolbar if not already open (e.g. with Cmd+Shift+J)
+- 'Edit -> Replace and Find' opens Find toolbar if not already open (e.g. with Cmd+Shift+J)
 - Improve performance of console for large and/or rapidly updating output
 - Roxygen quick reference available from the Help menu
 - Links to RStudio cheatsheets available on the Help menu
@@ -2769,14 +2908,14 @@ Miscellaneous
 - Run app command and shortcut now works for running single file Shiny applications
 - Move running Shiny apps between IDE panes and windows without restarting the app
 - Add support for single-file, standalone Shiny applications
-- Parse TeX magic comments that start with “%%” (ESS compatibility).
+- Parse TeX magic comments that start with "%%" (ESS compatibility).
 - Change default Rpres template to specify autosize: true
 - Automatically create ~/.ssh directory if necessary on Windows
 - Added Makefile mode (used for Makefile, Makevars)
 - Always use LF for line endings in Unix Makefiles in R packages
 - Return environment variables as completions within Sys.getenv(), Sys.setenv() calls
-- Add ‘R Scripts’ preset filter to Find in Files dialog
-- OS X: Support for executing commands via AppleScript via ‘cmd’ verb
+- Add 'R Scripts' preset filter to Find in Files dialog
+- OS X: Support for executing commands via AppleScript via 'cmd' verb
 - OS X: Enable WebKit WebGL by default
 - OS X: Enable WebKit DeveloperExtras by default
 - OS X: Enable creation of directories in folder picker dialog
@@ -2806,7 +2945,7 @@ Server
 - Server Pro: Support for running against multiple versions of R
 - Server Pro: Ability to record user console history for audit purposes
 - Server Pro: Home page for navigating to active sessions and recent projects
-- Server Pro: Don’t close PAM sessions by default (configurable via an option)
+- Server Pro: Don't close PAM sessions by default (configurable via an option)
 - Server Pro: Remove Google OpenID auth (deprecated by Google in favor of OAuth)
 - Server Pro: Add option to specify client-id for Graphite metrics back end
 - Server Pro: Supported SSL protocols is now configurable
@@ -2819,7 +2958,7 @@ Server
 - Diagnostics: Fix invalid diagnostics within formulas
 - Diagnostics: Respect // [[Rcpp::export]] functions used in R code
 - Fix grid metrics issues (e.g. text too small) by using res of 96 rather than 72
-- Correct computation of getOption(“width”) on high DPI displays
+- Correct computation of getOption("width") on high DPI displays
 - Rcpp: Parse attributes when generating diagnostics for header files
 - Enable outdenting in Rhtml documents
 - Find all now respects active search/replace options
@@ -2837,13 +2976,13 @@ Server
 - OS X: Viewer now correctly recognizes session temp dir even when prefixed by /private
 - OS X: Word document preview now correctly reloads for newer versions of Office
 - Fix issue with rstudioapi previewRd function when path included spaces
-- R 3.3: Don’t call setInternet2 or use –internet2 flag for child R processes
-- Linux, Windows: ensure native printer used (don’t default to PDF printing)
+- R 3.3: Don't call setInternet2 or use –internet2 flag for child R processes
+- Linux, Windows: ensure native printer used (don't default to PDF printing)
 - Linux: Install on Debian Sid and Ubuntu 16.04 via addition of libgstreamer-0.10 dependencies
 - Prevent spurious navigation when user cancels from the file upload dialog
-- Don’t include H3 (and higher) headers when creating presentation slide preview navigation menu
-- Don’t allow long file paths to overflow in message dialogs
-- RPM: Set autreqprov to “no” for both desktop and server
+- Don't include H3 (and higher) headers when creating presentation slide preview navigation menu
+- Don't allow long file paths to overflow in message dialogs
+- RPM: Set autreqprov to "no" for both desktop and server
 - Prevent periods from being used in Rmd date field (caused LaTeX errors)
 
 ## RStudio 0.99.902
@@ -2871,7 +3010,7 @@ R Code Completion
 - Completions from packages in library, require calls automatically inferred and supplied even when not loaded
 - Completions for knitr options, e.g. in opts_chunk$get(), are now supplied
 - Completions for dynamic symbols within .C, .Call, .Fortran, .External
-- Completions for object names for ‘formula’ arguments, e.g. lm(.., data = mtcars)
+- Completions for object names for 'formula' arguments, e.g. lm(.., data = mtcars)
 
 R Code Diagnostics
 
@@ -2943,7 +3082,7 @@ Workspace
 
 Debugging
 
-- Allow ‘debugSource’ to be executed in user-specified environment
+- Allow 'debugSource' to be executed in user-specified environment
 - Improved heuristics for locating the stack frame where errors originated
 - Autocompletions now available when debugging
 - Improved debug stepping through statements wrapped in tryCatch()
@@ -2955,7 +3094,7 @@ Packages
 - Improvements to New Package:
 - Generate cleaner packages with no warnings
 - Respect various devtools options
-- Support for roxygen2 ‘vignette’ roclet
+- Support for roxygen2 'vignette' roclet
 - Insert Roxygen Skeleton command (Ctrl+Alt+Shift+R)
 - Default to roxygenize for Build and Reload
 - Improved checking for supported protocol with packrat package
@@ -2974,7 +3113,7 @@ R Markdown
 
 - Updated to pandoc 1.13.1
 - Support for parameterized R Markdown reports
-- Ensure that .RData from Rmd directory isn’t loaded during Knit
+- Ensure that .RData from Rmd directory isn't loaded during Knit
 - Improved handling of lists in editor
 - Syntax highlighting for comments in markdown documents
 - Make publishing UI easier to discover
@@ -2991,7 +3130,7 @@ Miscellaneous
 - Windows: Use Rtools 3.3 when running under R 3.2
 - Use system.file() rather than .packages() to query for package availability.
 - Bind Cmd+Shift+K shortcut to Compile PDF and Preview HTML
-- When evaluating R strings ensure ‘try’ is called from base package
+- When evaluating R strings ensure 'try' is called from base package
 - Default to current working directory for New Project from existing directory
 - Add Clear Recent Projects menu item to toolbar project menu
 - Command to sync current working directory and Files pane to project directory
@@ -3003,7 +3142,7 @@ Miscellaneous
 - Enable specification of Sweave driver in Rnw magic comment
 - Re-map prev/next tab shortcuts to eliminate conflicts with window managers
 - Run App command for single file Shiny applications
-- Deprecated ‘source.with.encoding’ in favor of source(…, encoding = “…”)
+- Deprecated 'source.with.encoding' in favor of source(..., encoding = "...")
 - Make source code compatible with -std=c++11
 - Allow specifying character encoding, row name source, and comment character when importing data
 - Jump to the definition of a function by clicking it in the environment pane
@@ -3016,22 +3155,22 @@ Server
 - Improved installation by reducing dependencies and providing additional platform-specific builds (e.g. SUSE, RHEL5 vs. RHEL6/7)
 - Server Pro: Support for SPDY protocol
 - Server Pro: Custom header name for proxied authentication
-- Server Pro: Option to eliminate “stay signed in” option for PAM authentication.
+- Server Pro: Option to eliminate "stay signed in" option for PAM authentication.
 - Server Pro: Update to Nginx 1.8.0
 
 ### Fixed
 
-- Prevent error dialog when getOption(“repos”) is an unnamed vector
+- Prevent error dialog when getOption("repos") is an unnamed vector
 - Fix for regex Find/Replace lockup with empty strings
 - Fix for console text unselectable in Firefox
 - Find in Files now always activates result pane
 - Correctly reflow comments in Rmd C++ code chunks
-- Don’t warn when saving C/C++ file with .hpp extension on OS X
+- Don't warn when saving C/C++ file with .hpp extension on OS X
 - Ensure that rmarkdown documents render within input directory
 - Eliminate race condition that could cause crash when polling child processes
 - Correct handling for breakpoints in files with non-ascii filenames on Windows
 - Next/previous word behavior in Rmd is now consistent with behavior in R scripts
-- Don’t parse YAML front matter if not preceded by whitespace
+- Don't parse YAML front matter if not preceded by whitespace
 - Eliminate some UI problems on Windows HDPI systems
 - Prevent null reference exception in packages pane with active filter + packrat
 - Allow JSON as text file type in the editor
@@ -3040,10 +3179,10 @@ Server
 - Server: Ensure that LANG is populated from system default when not inherited
 - Server: Provide required domain socket permissions during startup
 - IE 11: Strip unprintable unicode characters in Rmd front matter dates
-- Only filter object file listings in ‘src’ directory
+- Only filter object file listings in 'src' directory
 - Fix crash in R tokenizer when source files have binary 0xFFF
 - Correctly navigate to package inst/include directory for template errors
-- Fix visual debugging issues when code isn’t saved in system encoding
+- Fix visual debugging issues when code isn't saved in system encoding
 - Fix compilation errors that occurred as a result of GCC concept checks
 - Persist last size setting in Save Plot as PDF dialog
 - R 3.2: Specify .Platform$pkgType when installing binary package archives

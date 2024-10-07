@@ -19,17 +19,18 @@
 
 #include <server/ServerPaths.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include "UserServiceProcessOptions.hpp"
 
 using namespace rstudio::core;
 
-namespace rstudio
-{
-namespace server
-{
-namespace user_service
-{
+namespace rstudio {
+namespace server {
+namespace user_service {
+
+const Result<std::string> nssUserToken = "user-token";
+const Result<std::string> nssRootToken = "root-token";
 
 test_context("User Service Process Options Tests")
 {
@@ -38,7 +39,8 @@ test_context("User Service Process Options Tests")
       database::SqliteConnectionOptions sqliteOptions;
       sqliteOptions.file = "/tmp/test.db";
       UserServiceProcessOptions options;
-      options.configure(sqliteOptions);
+
+      options.configure(sqliteOptions, nssUserToken, nssRootToken);
       const auto& env = options.environment();
 
       std::pair<std::string, std::string> expectedPair =
@@ -52,6 +54,49 @@ test_context("User Service Process Options Tests")
           std::make_pair(kUserServiceHomeDirRootEnvVar,
                          getServerStringOption(kUserProvisioningHomeDirRoot));
       expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
+      expectedPair = std::make_pair(
+          kNamedUserLimitEnvVar,
+          std::to_string(auth::handler::overlay::getNamedUserLimit()));
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
+      expectedPair =
+          std::make_pair(kStartUidEnvVar, std::to_string(minStartUid));
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
+      expectedPair = std::make_pair(kUserServiceRequestKeyEnvVar,
+                                    userServiceRequestKey().value());
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
+      expectedPair =
+          std::make_pair(kUserServiceNssRootTokenEnvVar, nssRootToken.value());
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
+      expectedPair =
+          std::make_pair(kUserServiceNssUserTokenEnvVar, nssUserToken.value());
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+   }
+
+   test_that("Invalid NSS user token")
+   {
+      UserServiceProcessOptions options;
+      const Result<std::string> invalidToken =
+          Unexpected(systemError(boost::system::errc::invalid_argument,
+                                 ERROR_LOCATION));
+      const auto error = options.configure(
+          database::SqliteConnectionOptions(), invalidToken, nssRootToken);
+      expect_true(error);
+   }
+
+   test_that("Invalid NSS root token")
+   {
+      UserServiceProcessOptions options;
+      const Result<std::string> invalidToken =
+          Unexpected(systemError(boost::system::errc::invalid_argument,
+                                 ERROR_LOCATION));
+      const auto error = options.configure(
+          database::SqliteConnectionOptions(), nssUserToken, invalidToken);
+      expect_true(error);
    }
 
    test_that("Sqlite Database options")
@@ -59,7 +104,7 @@ test_context("User Service Process Options Tests")
       database::SqliteConnectionOptions sqliteOptions;
       sqliteOptions.file = "/tmp/test.db";
       UserServiceProcessOptions options;
-      options.configure(sqliteOptions);
+      options.configure(sqliteOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -75,7 +120,7 @@ test_context("User Service Process Options Tests")
       database::PostgresqlConnectionOptions postgresqlOptions;
       postgresqlOptions.connectionUri = "postgresql://user:pass@host:port/db";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -93,7 +138,7 @@ test_context("User Service Process Options Tests")
       postgresqlOptions.connectionUri = "postgresql://user@host:port/db";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -110,7 +155,7 @@ test_context("User Service Process Options Tests")
       database::PostgresqlConnectionOptions postgresqlOptions;
       postgresqlOptions.connectionUri = "postgresql://user@host:port/db";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -128,7 +173,7 @@ test_context("User Service Process Options Tests")
       postgresqlOptions.connectionUri = "postgresql://host:port/db";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -147,7 +192,7 @@ test_context("User Service Process Options Tests")
           "postgresql://user@host:port/db?param1=value1&param2=value2";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
@@ -169,7 +214,7 @@ test_context("User Service Process Options Tests")
       postgresqlOptions.username = "user";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions);
+      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");

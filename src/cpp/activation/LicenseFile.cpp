@@ -14,6 +14,7 @@
  */
 
 #include "ActivationContextFile.hpp"
+#include "ActivationEncryption.hpp"
 
 #include <gsl/gsl>
 
@@ -94,7 +95,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file,
    // perform the decryption using remaining bytes
    std::vector<unsigned char> decrypted;
    decoded.erase(decoded.begin(), decoded.begin() + 16);
-   error = core::system::crypto::aesDecrypt(decoded, kv, iv, decrypted);
+   error = activationDecrypt(decoded, kv, iv, decrypted);
    if (error)
    {
       return LF_E_DECRYPT;

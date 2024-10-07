@@ -345,7 +345,12 @@
      return(c(0L, 0L, 0L, 0L, 0L, 0L))
 
   pos <- gregexpr(calltext, singleline, fixed = TRUE)[[1]]
-  if (length(pos) > 1)
+  if (length(linepref) == 0L || linepref <= 0L)
+  {
+     endpos <- pos[[1L]] + attr(pos, "match.length")[[1L]]
+     pos <- pos[[1L]]
+  }
+  else if (length(pos) > 1)
   {
      # There is more than one instance of the call text in the function; try
      # to pick the first match past the preferred line.
@@ -365,7 +370,8 @@
   }
   else
   {
-     endpos <- pos + attr(pos, "match.length")
+     endpos <- pos[[1L]] + attr(pos, "match.length")[[1L]]
+     pos <- pos[[1L]]
   }
 
   # Return an empty source ref if we couldn't find a match

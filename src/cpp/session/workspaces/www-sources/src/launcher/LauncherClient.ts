@@ -1,4 +1,4 @@
-import { JupyterLab, JupyterNotebook, RStudio, Workbenches } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from '../client/HomepageClient';
@@ -166,7 +166,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   customName = false;
 
   sessionPrereqs: Record<string, boolean> = { 
-    lang: true
+    lang: true,
+    allowInsecure: true
   };
 
   workbench = '';
@@ -409,7 +410,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workbenchInfo = this.info?.workbenches?.[workbench];
     if (workbenchInfo) {
       const workbenchAvailable = workbenchInfo.lang?.available ?? true;
-      this.updateSessionPrereqs({ lang: workbenchAvailable });
+      const allowInsecure = (workbenchInfo.allow_insecure_context ?? true) ? true : window.isSecureContext;
+      this.updateSessionPrereqs({ 
+        lang: workbenchAvailable, 
+        allowInsecure
+      });
       
       const workbenchDefaultImage = workbenchInfo.default_image;
       if (workbenchDefaultImage) {
@@ -418,7 +423,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       
       if (workbenchInfo.default_cluster) {
         this.setCluster(workbenchInfo.default_cluster);
+      } else {
+        const availableClusters = this.getAvailableClusters(workbench);
+        this.setCluster(availableClusters[0].name);
       }
+    }
+
+    if (!this.spec.cluster) {
+      const availableClusters = this.getAvailableClusters(workbench);
+      this.setCluster(availableClusters[0].name);
     }
 
     if (Object.keys(updates).length) {

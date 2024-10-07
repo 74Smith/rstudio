@@ -6,3 +6,71 @@
   margin-bottom: 25px !important;
   display: inline-block !important;
 }
+
+/* Docs "buttons"  - quarto styles */
+
+.nav-tabs {
+  margin-top: 0.5rem;
+  border-bottom: none;
+}
+
+.callout {
+  margin-top: 0;
+}
+
+.navbar .navbar-container>.navbar-nav {
+  order: 20;
+  margin-left: 35px !important;
+}
+
+.nav-tabs .nav-link {
+  text-align: center;
+  margin-right: 15px;
+  margin: 10px;
+  width: 147px;
+  font-size: 0.8em;
+  font-weight: 600 !important;
+  background-color: #ffffff;
+  color: #000000 !important;
+}
+
+.nav-tabs .nav-link, 
+.nav-tabs .nav-link.active, 
+.nav-tabs .nav-item.show .nav-link {
+  border: 1px solid  rgb(29, 91, 152);
+  border-radius: 10px;
+  /*color: rgb(80,146,221);*/
+}
+.nav-tabs .nav-link:hover {
+   border-color: rgb(80,146,221);
+   border-width: 1px;
+   box-shadow: 0 .2rem .5rem #6c757d, 0 0 .05rem #6c757d;
+} 
+
+.nav-tabs .nav-link.active, 
+.nav-tabs .nav-item.show .nav-link {
+  border-color: rgb(80,146,221);
+  border-width: 2px;
+}
+
+
+.nav-tabs .nav-link i {
+  display: block;
+  font-size: 3rem;
+  color: rgb(80,146,221);
+  margin-bottom: 5px;
+}
+
+.quarto-listing {
+  margin-top: 2em;
+}
+
+.quarto-listing .listing-name,
+.quarto-listing .listing-author {
+  white-space: nowrap;
+}
+
+.quarto-listing .listing-actions-group h3 {
+  margin-top: 0;
+}
+

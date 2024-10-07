@@ -706,6 +706,24 @@ public interface StudioClientCommonConstants extends com.google.gwt.i18n.client.
     String passwordTitle();
 
     /**
+     * Translated "Personal Access Token".
+     *
+     * @return translated "Personal Access Token"
+     */
+    @DefaultMessage("Personal Access Token")
+    @Key("patTitle")
+    String patTitle();
+
+    /**
+     * Translated "Personal access token".
+     *
+     * @return translated "Personal access token"
+     */
+    @DefaultMessage("Personal access token")
+    @Key("patPrompt")
+    String patPrompt();
+
+    /**
      * Translated "Username".
      *
      * @return translated "Username"
@@ -1461,6 +1479,24 @@ public interface StudioClientCommonConstants extends com.google.gwt.i18n.client.
     @DefaultMessage("Executing addins")
     @Key("withShinyAddinsUserAction")
     String withShinyAddinsUserAction();
+
+    /**
+     * Translated "Reformatting code...".
+     *
+     * @return translated "Reformatting code..."
+     */
+    @DefaultMessage("Reformatting code...")
+    @Key("withStylerCaption")
+    String withStylerCaption();
+
+    /**
+     * Translated "Reformatting code with styler".
+     *
+     * @return translated "Reformatting code with styler"
+     */
+    @DefaultMessage("Reformatting code with styler")
+    @Key("withStylerUserAction")
+    String withStylerUserAction();
 
     /**
      * Translated "Preparing import from CSV".

@@ -212,6 +212,23 @@ Error encryptPassword(const std::string& secureKey, const std::string& keyHash, 
 Error decryptPassword(const std::string& secureKey, std::string& password);
 Error decryptPassword(const std::string& secureKey, const std::string& decryptionKeyHash, std::string& password);
 
+/**
+ * @brief Create a password-based key hash using the PBKDF2 algorithm with SHA256 hashing
+ *
+ * @param data The plaintext secret data to hash
+ * @param salt The (>16-byte) salt to add to the hash
+ * @param out Output parameter containing the hash value
+ * @param outLen (optional) The desired length of the output hash, in bytes
+ * @param iterations (optional) The number of iterations (>1000) to use in calculating the hash
+ *
+ * @return Success on success, Error otherwise
+ */
+Error PBKDF2_HMAC_SHA256(const std::string& data,
+                         const std::vector<unsigned char>& salt,
+                         std::vector<unsigned char>& out,
+                         int outLen = 128,
+                         int iterations = 2048);
+
 std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password);
 bool passwordContainsKeyHash(const std::string& password);
 

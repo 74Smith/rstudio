@@ -3,6 +3,12 @@
 # set professional suffix
 set(RSTUDIO_PACKAGE_SUFFIX "${RSTUDIO_PACKAGE_SUFFIX}pro-")
 
+# help install script find arm64 components
+set(
+   LICENSEMANAGER_ARM64_PATH
+   "${CMAKE_CURRENT_SOURCE_DIR}/build-arm64/src/cpp/activation/license-manager"
+   CACHE INTERNAL "")
+
 # developer-id code signing
 if (RSTUDIO_PACKAGE_BUILD)
    INSTALL(CODE "

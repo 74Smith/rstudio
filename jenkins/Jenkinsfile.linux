@@ -365,6 +365,7 @@ pipeline {
                           // publish build to dailies page
                           echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
                           utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                          utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
                         }
                       }
 
@@ -372,6 +373,7 @@ pipeline {
                         script {
                           if (FLAVOR == "Electron") {
                             utils.publishToDailiesSite TAR_PACKAGE_FILE, "${DAILIES_PATH}-xcopy", AWS_PATH
+                            utils.optionalPublishToDailies TAR_PACKAGE_FILE, "${DAILIES_PATH}-xcopy", AWS_PATH
                           }
                         }
                       }
@@ -440,22 +442,6 @@ pipeline {
           }
         }
 
-        stage('Trigger Desktop Automation Testing') {
-          when {
-              expression { return !params.IS_PRO }
-          }
-
-          steps {
-            build(
-              wait: false,
-              job: "IDE/rstudio-ide-automation-desktop/main",
-              parameters: [
-                string(name: 'RSTUDIO_VERSION', value: "${RSTUDIO_VERSION}"),
-                string(name: 'GITHUB_BRANCH', value: "${env.BRANCH_NAME}")
-              ]
-            )
-          }
-        }
       }
     }
   }

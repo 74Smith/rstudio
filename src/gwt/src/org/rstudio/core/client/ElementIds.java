@@ -168,6 +168,7 @@ public class ElementIds
 
    public final static String EDIT_EDITING_PREFS = "edit_editing_prefs";
    public final static String EDIT_DISPLAY_PREFS = "edit_display_prefs";
+   public final static String EDIT_FORMATTING_PREFS = "edit_formatting_prefs";
    public final static String EDIT_SAVING_PREFS = "edit_saving_prefs";
    public final static String EDIT_COMPLETION_PREFS = "editing_completion_prefs";
    public final static String EDIT_DIAGNOSTICS_PREFS = "editing_diagnostics_prefs";
@@ -320,6 +321,7 @@ public class ElementIds
       CA_BUNDLE("ca_bundle"),
       DEFAULT_WORKING_DIR("default_working_dir"),
       DEFAULT_OPEN_PROJECT_DIR("default_open_project_dir"),
+      PROJECT_USER_DATA_DIR("project_user_data_dir"),
       ZOTERO_DATA_DIRECTORY("zotero_data_directory"),
       EXISTING_PROJECT_DIR("existing_project_dir"),
       FIND_IN("find_in"),
@@ -353,7 +355,8 @@ public class ElementIds
       VCS_TERMINAL("vcs_terminal"),
       CHOOSE_IMAGE("choose_image"),
       PYTHON_PATH("python_path"),
-      PROJECT_SCRATCH_PATH("project_scratch_path");
+      PROJECT_SCRATCH_PATH("project_scratch_path"),
+      REFORMAT_ON_SAVE_COMMAND("reformat_on_save_command");
 
       TextBoxButtonId(String value)
       {
@@ -749,6 +752,21 @@ public class ElementIds
    public final static String PROJ_DISPLAY_NAME = "proj_display_name";
    
    // Data viewer
+   public final static String DATA_EDITING_TOOLBAR = "data_editing_toolbar";
    public final static String DATA_VIEWER_FRAME = "data_viewer_frame";
+   
+   // DocTabLayoutPanel
+   public final static String DOC_TAB_PANEL_ACTIVE_TAB = "doc_tab_panel_active_tab";
+   
+   // Chunk Options Panels
+   public final static String CHUNK_OPTIONS_NAME = "chunk_opt_name";
+   public final static String CHUNK_OPTIONS_OUTPUT = "chunk_opt_output";
+   public final static String CHUNK_OPTIONS_WARNINGS = "chunk_opt_warnings";
+   public final static String CHUNK_OPTIONS_MESSAGES = "chunk_opt_messages";
+   public final static String CHUNK_OPTIONS_TABLES = "chunk_opt_tables";
+   public final static String CHUNK_OPTIONS_FIGURESIZE = "chunk_opt_figuresize";
+   public final static String CHUNK_OPTIONS_CACHE = "chunk_opt_cache";
+   public final static String CHUNK_OPTIONS_APPLY = "chunk_opt_apply";
+   public final static String CHUNK_OPTIONS_REVERT = "chunk_opt_revert";
    
 }

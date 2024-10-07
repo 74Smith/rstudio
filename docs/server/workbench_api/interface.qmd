@@ -1,0 +1,8 @@
+---
+title: "Interface"
+---
+{{< tier Workbench >}} 
+
+## Workbench API {.preview-header}
+
+{{< include "interface_api.gen.qmd" >}}

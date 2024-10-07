@@ -15,6 +15,7 @@ test('Databricks control renders instances, client contains instances', () => {
   databricks.credentials = testInstances();
   const output = render(
     <DatabricksControl
+      select
       databricks={ databricks }
     />
   );
@@ -32,6 +33,7 @@ test('Databricks control renders instances, no initial instances, client updates
   const databricks = new Databricks();
   const output = render(
     <DatabricksControl
+      select
       databricks={ databricks }
     />
   );
@@ -62,6 +64,7 @@ test('Databricks control responds to changing roles', async () => {
   databricks.credentials = testInstances();
   const output = render(
     <DatabricksControl
+      select
       databricks={ databricks }
     />
   );
@@ -95,29 +98,6 @@ test('Databricks control responds to changing roles', async () => {
 
 test('Databricks control renders an error', async () => {
   const databricks = new Databricks();
-  const output = render(
-    <DatabricksControl
-      databricks={ databricks }
-    />
-  );
-
-  let errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-
-  const error = databricks.waitFor('error');
-
-  await act(async () => {
-    databricks.fire('error', 'error');
-    await error;
-  });
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
-});
-
-test('Databricks control clears error on select input', async () => {
-  const databricks = new Databricks();
   databricks.credentials = testInstances();
   const output = render(
     <DatabricksControl
@@ -137,27 +117,7 @@ test('Databricks control clears error on select input', async () => {
 
   errorEl = output.container.querySelector('.decoration.error');
   expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
-
-  const select = output.container.querySelector<HTMLSelectElement>('#rstudio_label_databricks_workspace');
-  expect(select).not.toBeNull();
-  userEvent.selectOptions(select!, databricks.credentials[0].url);
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-});
-
-test('Databricks control renders info about no workspaces', () => {
-  const databricks = new Databricks();
-  const output = render(
-    <DatabricksControl
-      databricks={ databricks }
-    />
-  );
-
-  const decoEl = output.container.querySelector('.decoration:not(.error)');
-  expect(decoEl).not.toBeNull();
-  expect(decoEl).not.toBeEmptyDOMElement();
+  expect(errorEl).toHaveTextContent('error');
 });
 
 test('Databricks control updates active role', async () => {
@@ -165,6 +125,7 @@ test('Databricks control updates active role', async () => {
   databricks.credentials = testInstances();
   const output = render(
     <DatabricksControl
+      select
       databricks={ databricks }
     />
   );
@@ -334,7 +295,7 @@ describe('Databricks control sign in button states', () => {
       expect(signInBtn).not.toBeDisabled();
     });
 
-    test('authed, displays "Signed In"', async () => {
+    test('authed, displays "Sign Out"', async () => {
       const databricks = new Databricks();
       databricks.credentials = testInstances();
 
@@ -364,8 +325,8 @@ describe('Databricks control sign in button states', () => {
         await credentials;
       });
 
-      expect(signInBtn).toHaveTextContent('Signed In');
-      expect(signInBtn).toBeDisabled();
+      expect(signInBtn).toHaveTextContent('Sign Out');
+      expect(signInBtn).not.toBeDisabled();
     });
 
     test('hides cancel sign in option', async () => {
@@ -397,7 +358,7 @@ describe('Databricks control sign in button states', () => {
     });
   });
 
-  test('displays "Signed in" (disabled) if instance is already authed', () => {
+  test('displays "Sign Out" if instance is already authed', () => {
     const databricks = new Databricks();
     databricks.credentials = testInstances();
     databricks.credentials[0].authenticated = true;
@@ -408,11 +369,11 @@ describe('Databricks control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector('button[data-action="sign-out"]');
     expect(signInBtn).not.toBeNull();
 
-    expect(signInBtn).toHaveTextContent('Signed In');
-    expect(signInBtn).toBeDisabled();
+    expect(signInBtn).toHaveTextContent('Sign Out');
+    expect(signInBtn).not.toBeDisabled();
   });
 
   test('cancel sign in button hidden if instance is already authed', () => {
@@ -428,29 +389,6 @@ describe('Databricks control sign in button states', () => {
 
     const cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
     expect(cancelSignInBtn).toBeNull();
-  });
-
-  test('displays "Retry" if there is an error', async () => {
-    const databricks = new Databricks();
-    databricks.credentials = testInstances();
-
-    const output = render(
-      <DatabricksControl
-        databricks={ databricks }
-      />
-    );
-
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
-    expect(signInBtn).not.toBeNull();
-
-    const error = databricks.waitFor('error');
-    await act(async () => {
-      databricks.fire('error', 'error');
-      await error;
-    });
-
-    expect(signInBtn).toHaveTextContent('Retry');
-    expect(signInBtn).not.toBeDisabled();
   });
 
 });

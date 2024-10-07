@@ -37,6 +37,7 @@
 #include <core/system/PosixGroup.hpp>
 #include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/system/encryption/Encryption.hpp>
 #include <core/text/DcfParser.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -49,6 +50,7 @@
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
+#include <server/positron/Positron.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
@@ -126,11 +128,13 @@ WorkbenchScope workbenchScopeFromSessionScope(const r_util::SessionScope& scope)
 {
    if (scope.isVSCode())
       return WorkbenchScope::VS_CODE;
+   else if (scope.isPositron())
+      return WorkbenchScope::POSITRON;
+   else if (scope.isJupyter())
+      return scope.isJupyterLab() ? WorkbenchScope::JUPYTER_LAB :
+                                    WorkbenchScope::JUPYTER_NOTEBOOK;
    else
-      return (!scope.isJupyter() ? WorkbenchScope::RSTUDIO :
-                                   (scope.isJupyterLab() ?
-                                       WorkbenchScope::JUPYTER_LAB :
-                                       WorkbenchScope::JUPYTER_NOTEBOOK));
+      return WorkbenchScope::RSTUDIO;
 }
 
 Error parseJobTypeString(const std::string& jobType,
@@ -1462,6 +1466,8 @@ Error setProfile(const std::string& sessionUrl,
 {
    bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile->context.scope.isVSCode();
+   bool isPositron = pProfile->context.scope.isPositron();
+
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly long expiration
    // because it is only applicable to the job launcher session and users should always be able
@@ -1695,7 +1701,7 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, &password);
+      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
       if (error)
          LOG_ERROR(error);
 
@@ -1740,6 +1746,66 @@ Error setProfile(const std::string& sessionUrl,
       // Workbench.
       pProfile->config.environment.push_back(
          std::make_pair("SF_PARTNER", "posit_workbench_vscode/" RSTUDIO_VERSION));
+
+      return Success();
+   }
+
+   if (isPositron)
+   {
+      pProfile->executablePath = positron::options().positronSessionPath();
+
+      core::system::Options args = positron::positronOptions();
+
+      // if running a container session, we need to bind to a specific port
+      if (!useHostPorts)
+         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+      else
+         args.push_back({"--port=0", std::string()});
+
+      std::string userDataDir = positron::options().userDataDir();
+      if (!userDataDir.empty())
+      {
+         // we pass the user data dir as --user-data-dir <dir> instead of --user-data-dir=<dir>
+         // so that ~ can properly be resolved by bash when launching the session
+         args.push_back({"--user-data-dir", std::string()});
+         args.push_back({userDataDir, std::string()});
+      }
+
+      std::string baseUrl, sessionPrefix, urlWithoutPrefix;
+      setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrl, &sessionPrefix, &urlWithoutPrefix, pProfile);
+      
+      // set home so that the 'Go Home' button navigates back to RStudio's homepage
+      std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
+      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+
+      // disable telemetry
+      args.push_back({"--telemetry-level", std::string()}); 
+      args.push_back({"off", std::string()}); 
+
+      // disable the extensions marketplace if the user doesn't have write access to the directory
+      if (!positron::globalExtensionsDir().isEmpty())
+      {
+         bool writeable = false;
+         Error error = positron::testExtensionDirWriteability(user, writeable);
+         if (error)
+            LOG_ERROR(error);
+         if (!writeable)
+         {
+            pProfile->config.environment.push_back(
+               {kCodeServerExtensionsGallaryEnvVar, "{\"serviceUrl\": \"\"}"});
+         }
+      }
+
+      pProfile->config.args = args;
+
+      if (!options().verifyInstallation())
+      {
+         // This tells positron-session-run to install extensions from 
+         // positron.extensions.conf if it exists
+         pProfile->config.environment.push_back({kPositronUserExtensionConfigEnvVar, "1"});
+      }
+
+      pProfile->config.environment.push_back({kPositronBaseUrlEnvVar, baseUrl + sessionPrefix });
 
       return Success();
    }
@@ -1797,6 +1863,14 @@ Error setProfile(const std::string& sessionUrl,
                                     options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
+   // Set up a Workbench-managed Git configuration.
+   Error error;
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error))
+   {
+      system::setenv(&pProfile->config.environment, "GIT_CONFIG_SYSTEM",
+                     "/tmp/" + user.getUsername() + "/posit-workbench/gitconfig");
+   }
+
    // set file locking to distributed mode - this is necessary for the session file locks
    // to play nicely in a distributed manner
    // (it is important for the session to not treat pids as reliable indicators
@@ -1822,6 +1896,7 @@ void constructJob(const std::string& sessionUrl,
 {
    bool isJupyter = profile.context.scope.isJupyter();
    bool isVSCode = profile.context.scope.isVSCode();
+   bool isPositron = profile.context.scope.isPositron();
    WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
 
    // create default job name; we embed a lot of metadata here to make it easy to find the job on
@@ -1873,6 +1948,22 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
+   }
+   else if (isPositron)
+   {
+      pJob->tags.push_back(kLauncherPositronSessionTag);
+      pJob->workingDirectory = user.getHomePath().getAbsolutePath();
+
+      std::string execCommand = positron::options().exe();
+      if (execCommand != "") {
+         pJob->args.push_back("--" kLauncherEditorExecPath);
+         pJob->args.push_back(execCommand);
+      }
+   }
+   else
+   {
+      pJob->tags.push_back(kLauncherRSessionTag);
+      pJob->workingDirectory = user.getHomePath().getAbsolutePath();
    }
 
    // Set the session storage type
@@ -2143,6 +2234,9 @@ void constructJob(const std::string& sessionUrl,
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
 
+   // forward the encryption version environment variables
+   core::system::crypto::encryption::forwardEncryptionEnvVars(&pJob->environment);
+
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
@@ -2227,6 +2321,10 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       else if (job.hasTag(kLauncherVSCodeSessionTag))
       {
          editor = metrics::kEditorVSCode;
+      }
+      else if (job.hasTag(kLauncherPositronSessionTag))
+      {
+         editor = metrics::kEditorPositron;
       }
       const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
       {
@@ -2337,6 +2435,8 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
       return "jupyter";
    else if (pJob->hasTag(kLauncherVSCodeSessionTag))
       return "vscode";
+   else if (pJob->hasTag(kLauncherPositronSessionTag))
+      return "positron";
    // should be last because all workbench jobs have this tag
    else if (pJob->hasTag(kLauncherRSessionTag))
       return "rstudio-pro";

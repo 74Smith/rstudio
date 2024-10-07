@@ -103,6 +103,10 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                         const http::ErrorHandler& errorHandler);
 
+void proxyPositronRequest(const r_util::SessionContext& context,
+                        boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                        const http::ErrorHandler& errorHandler);
+
 bool proxyLocalhostRequest(http::Request& request,
                            const std::string& port,
                            const r_util::SessionContext& context,
@@ -1127,6 +1131,20 @@ void proxyVSCodeRequest(
    overlay::proxyVSCodeRequest(context,
                                ptrConnection,
                                boost::bind(handleContentError, ptrConnection, context, _1));
+}
+
+void proxyPositronRequest(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // get session context
+   r_util::SessionContext context;
+   if (!sessionContextForRequest(ptrConnection, username, &context))
+      return;
+
+   overlay::proxyPositronRequest(context,
+                                 ptrConnection,
+                                 boost::bind(handleContentError, ptrConnection, context, _1));
 }
 
 void proxyLocalhostRequest(

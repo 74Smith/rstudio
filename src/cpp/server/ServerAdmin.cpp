@@ -72,6 +72,9 @@ void validateAdminSuperuserLicense()
 bool isAdminRegular(const std::string& username)
 {
    std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
+   // Need to set an explicit admin group to allow regular admins (or else everyone is an admin)
+   if (adminGroup.empty())
+      return false;
    return auth::validateUser(username, adminGroup, server::options().authMinimumUserId(), true);
 }
 
@@ -362,7 +365,7 @@ void handleServer(const std::string& username,
                   core::http::Response* pResponse)
 {
    // this requires regular admin privs
-   if (!isAdminRegular(username))
+   if (!isAdminRegular(username) && !isAdminSuperuser(username))
    {
       pResponse->setError(http::status::Unauthorized, "Unauthorized");
       return;

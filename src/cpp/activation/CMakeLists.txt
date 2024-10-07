@@ -67,67 +67,73 @@ endif()
 
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
-  if(RSTUDIO_SERVER)
-    # RStudio Workbench
-    set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
-  else()
-    # RStudio Desktop Pro
-    set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
-    set(LICENSE_MANAGER_DESKTOP_BUILD TRUE)
-  endif()
+   if(RSTUDIO_SERVER)
+      # RStudio Workbench
+      set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+   else()
+      # RStudio Desktop Pro
+      set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
+      set(LICENSE_MANAGER_DESKTOP_BUILD TRUE)
+   endif()
 else()
-  set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
+   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
 if("$ENV{LIMELM_STAGING_VERSION_GUID}" STREQUAL "")
-  if(RSTUDIO_SERVER)
-    set(LIMELM_STAGING_VERSION_GUID "wcggg2vom3vx5xyuppjenmo5fbfoqia")
-  else()
-    set(LIMELM_STAGING_VERSION_GUID "jb7c7l7qks3zjmwm5xq7hd5gpwk5cda")
-  endif()
+   if(RSTUDIO_SERVER)
+      set(LIMELM_STAGING_VERSION_GUID "wcggg2vom3vx5xyuppjenmo5fbfoqia")
+   else()
+      set(LIMELM_STAGING_VERSION_GUID "jb7c7l7qks3zjmwm5xq7hd5gpwk5cda")
+   endif()
 else()
-  set(LIMELM_STAGING_VERSION_GUID $ENV{LIMELM_STAGING_VERSION_GUID})
+   set(LIMELM_STAGING_VERSION_GUID $ENV{LIMELM_STAGING_VERSION_GUID})
 endif()
 if("$ENV{LICENSE_MANAGER_VERIFY_CONFIG}" STREQUAL "")
-    if(RSTUDIO_SERVER)
+   if(RSTUDIO_SERVER)
       set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
-    elseif(WIN32)
-       # %PROGRAMDATA%\${LICENSE_MANAGER_CONFIG}\verify
+   elseif(WIN32)
+      # %PROGRAMDATA%\${LICENSE_MANAGER_CONFIG}\verify
       set(LICENSE_MANAGER_VERIFY_CONFIG "RStudio-Desktop")
-    else()
+   else()
       set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-desktop/verify")
-    endif()
+   endif()
 else()
-  set(LICENSE_MANAGER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_VERIFY_CONFIG})
+   set(LICENSE_MANAGER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_VERIFY_CONFIG})
 endif()
 if("$ENV{LICENSE_MANAGER_USER_VERIFY_CONFIG}" STREQUAL "")
-  # Windows: %LOCALAPPDATA%\${LICENSE_MANAGER_USER_VERIFY_CONFIG}\verify
-  # Posix: ~/${LICENSE_MANAGER_USER_VERIFY_CONFIG}/verify
-  set(LICENSE_MANAGER_USER_VERIFY_CONFIG "RStudio-Desktop")
+   # Windows: %LOCALAPPDATA%\${LICENSE_MANAGER_USER_VERIFY_CONFIG}\verify
+   # Posix: ~/${LICENSE_MANAGER_USER_VERIFY_CONFIG}/verify
+   set(LICENSE_MANAGER_USER_VERIFY_CONFIG "RStudio-Desktop")
 else()
-  set(LICENSE_MANAGER_USER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_USER_VERIFY_CONFIG})
+   set(LICENSE_MANAGER_USER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_USER_VERIFY_CONFIG})
 endif()
 if("$ENV{LICENSE_MANAGER_INSTALL_BIN}" STREQUAL "")
-  set(LICENSE_MANAGER_INSTALL_BIN "${RSTUDIO_INSTALL_BIN}")
+   set(LICENSE_MANAGER_INSTALL_BIN "${RSTUDIO_INSTALL_BIN}")
 else()
-  set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
+   set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
 endif()
 if(APPLE AND RSTUDIO_PACKAGE_BUILD)
-  # Gatekeeper requires that .dylib files go into Frameworks
-  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}/../Frameworks")
+   if (RSESSION_ALTERNATE_BUILD)
+      set(FRAMEWORKS_FOLDER "Frameworks/arm64")
+   else()
+      set(FRAMEWORKS_FOLDER "Frameworks")
+   endif()
+
+   # Gatekeeper requires that .dylib files go into Frameworks
+   set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}/../${FRAMEWORKS_FOLDER}")
 else()
-  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}")
+   set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}")
 endif()
 if("$ENV{LICENSE_MANAGER_DEFAULT_PORT}" STREQUAL "")
-  if(RSTUDIO_SERVER)
-    # default license server port for RStudio Server
-    set(LICENSE_MANAGER_DEFAULT_PORT "8989")
-  else()
-    # RStudio Desktop Pro
-    set(LICENSE_MANAGER_DEFAULT_PORT "9019")
-  endif()
+   if(RSTUDIO_SERVER)
+      # default license server port for RStudio Server
+      set(LICENSE_MANAGER_DEFAULT_PORT "8989")
+   else()
+      # RStudio Desktop Pro
+      set(LICENSE_MANAGER_DEFAULT_PORT "9019")
+   endif()
 else()
-  # used when building a license manager for another RStudio product
-  set(LICENSE_MANAGER_DEFAULT_PORT $ENV{LICENSE_MANAGER_DEFAULT_PORT})
+   # used when building a license manager for another RStudio product
+   set(LICENSE_MANAGER_DEFAULT_PORT $ENV{LICENSE_MANAGER_DEFAULT_PORT})
 endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
@@ -169,10 +175,10 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationContextFile.cpp
    ActivationContextLocal.cpp
    ActivationContextRemote.cpp
+   ActivationEncryption.cpp
    ActivationOptions.cpp
    ActivationResult.cpp
    ActivationVerifyConfig.cpp
-   ActivationContext.cpp
    ActivationSystem.cpp
    LicenseFile.cpp
    LicenseFileKey.cpp
@@ -230,7 +236,7 @@ add_stripped_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
 # set run path after install so the library can be located
 if(APPLE)
    if(RSTUDIO_PACKAGE_BUILD)
-      set(LINK_FLAGS -Wl,-rpath,@executable_path/../Frameworks)
+      set(LINK_FLAGS -Wl,-rpath,@executable_path/../${FRAMEWORKS_FOLDER})
    else()
       set(LINK_FLAGS -Wl,-rpath,@executable_path)
    endif()
@@ -258,12 +264,15 @@ install(PROGRAMS ${TURBO_ACTIVATE_LIB}
         DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
 install(PROGRAMS ${TURBO_FLOAT_LIB}
         DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
+install(PROGRAMS ${TURBO_ACTIVATE_LIB}
+        DESTINATION "${LICENSE_MANAGER_INSTALL_LIBS}/arm64")
+install(PROGRAMS ${TURBO_FLOAT_LIB}
+        DESTINATION "${LICENSE_MANAGER_INSTALL_LIBS}/arm64")
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 
 # if doing a package build on MacOS, reroute the OpenSSL libraries to our bundled copies
 if(APPLE AND RSTUDIO_PACKAGE_BUILD)
-
    find_package(OpenSSL REQUIRED QUIET)
    foreach(lib ${OPENSSL_CRYPTO_LIBRARY} ${OPENSSL_SSL_LIBRARY})
       # get the real path to the library (with all symlinks resolved) and filename
@@ -277,14 +286,14 @@ if(APPLE AND RSTUDIO_PACKAGE_BUILD)
       # 3. runs install_name_tool and tells it to replace the path with one that
       #    points to a bundled copy of the same file
       add_custom_command (TARGET license-manager POST_BUILD
-         COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_FILE} | awk '{ print $$1 }'` @executable_path/../Frameworks/${LIB_FILE} ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
+         COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_FILE} | awk '{ print $$1 }'` @executable_path/../${FRAMEWORKS_FOLDER}/${LIB_FILE} ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
    endforeach()
 
    # do something similar to the above to fix paths to SOCI libraries
    foreach(lib ${SOCI_DEPENDENCIES})
       get_filename_component(LIB_NAME "${lib}" NAME_WE)
       add_custom_command (TARGET license-manager POST_BUILD
-          COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }'` @executable_path/../Frameworks/$$\(otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }' | xargs basename\) ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
+          COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }'` @executable_path/../${FRAMEWORKS_FOLDER}/$$\(otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }' | xargs basename\) ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
    endforeach()
 
 endif()

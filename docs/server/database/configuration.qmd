@@ -29,8 +29,9 @@ Posit Workbench requires PostgreSQL to be configured with either password-based 
 
 Because the internal database can contain sensitive information, it is strongly recommended to configure your PostgreSQL instance to use SSL (TLS) encrypted connections. More information can be found in the [Secure TCP/IP Connections with SSL section of the PostgreSQL documentation](https://www.postgresql.org/docs/current/ssl-tcp.html).
 
-Sample configuration
-```
+Sample configuration:
+
+``` {.ini filename="/etc/rstudio/database.conf"} 
 # Note: when connecting to a PostgreSQL database, a default empty database called 'rstudio' must first be created!
 provider=postgresql
 
@@ -54,6 +55,7 @@ password=test
 ```
 
 Sample configuration using connection-uri:
+
 ``` {.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
  
@@ -113,7 +115,7 @@ WORKBENCH_POSTGRES_PASSWORD_FILE=/run/secrets/test
 
 Environment variables take precedence over any settings in the `database.conf` file, and `WORKBENCH_POSTGRES_PASSWORD` takes precedence over `WORKBENCH_POSTGRES_PASSWORD_FILE` when both are set.
 
-See [Core Administrative Tasks](../server-management/core_administrative_tasks.qmd) for more information on setting environment variables.
+For more information on setting environment variables, see [Core Administrative Tasks](../server_management/core_administrative_tasks.qmd).
 
 #### Schemas
 

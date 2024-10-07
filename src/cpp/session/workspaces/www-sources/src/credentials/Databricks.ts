@@ -6,7 +6,10 @@ import { DatabricksInstance } from '../launcher/LauncherModel';
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 
 export class Databricks extends Credential<DatabricksInstance> {
-  constructor() { super(DEFAULT_DATABRICKS_INSTANCE, 'url'); }
+  constructor() { 
+    super(DEFAULT_DATABRICKS_INSTANCE, 'url'); 
+    this.providerName = 'Databricks';
+  }
 
   getCredentialName(instanceUrl?: string) {
     const [ , instance ] = this.getCredential(instanceUrl);
@@ -57,18 +60,13 @@ export class Databricks extends Credential<DatabricksInstance> {
     const instances: DatabricksInstance[] = [];
     for (const entry of result.instances) {
       const instance: DatabricksInstance = { ...entry, oauth_client: null };
-      if (!instance.authenticated) {
-        // Create an OAuth client for instances that we aren't already signed in
-        // to.
-        const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
-        instance.oauth_client = new WorkbenchOAuthClient(
-          entry.client_id ?? '',
-          entry.auth_url,
-          entry.url + '/oidc',
-          scopes,
-          serverUrl,
-          this.csrfToken);
-      }
+      instance.oauth_client = new WorkbenchOAuthClient(
+        entry.client_id ?? '',
+        entry.auth_url,
+        entry.url + '/oidc',
+        entry.scopes ?? [ 'all-apis', 'offline_access' ],
+        serverUrl,
+        this.csrfToken);
       instances.push(instance);
     }
 

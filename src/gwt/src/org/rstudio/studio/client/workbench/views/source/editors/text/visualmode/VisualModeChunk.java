@@ -19,18 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.google.gwt.aria.client.ExpandedValue;
-import com.google.gwt.aria.client.Roles;
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.JsArray;
-import com.google.gwt.core.client.JsArrayString;
-import com.google.gwt.dom.client.Element;
-import com.google.gwt.dom.client.NativeEvent;
-import com.google.gwt.dom.client.SpanElement;
-import com.google.gwt.resources.client.ClientBundle;
-import com.google.gwt.resources.client.CssResource;
-import com.google.gwt.user.client.DOM;
-import com.google.gwt.user.client.Event;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
@@ -41,7 +29,9 @@ import org.rstudio.core.client.theme.ThemeFonts;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.filetypes.FileType;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
+import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.rnw.RnwWeave;
 import org.rstudio.studio.client.panmirror.ui.PanmirrorUIChunkCallbacks;
 import org.rstudio.studio.client.panmirror.ui.PanmirrorUIChunkEditor;
@@ -51,6 +41,7 @@ import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.source.ViewsSourceConstants;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTargetCodeExecution;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
+import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor.EditorBehavior;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkOutputWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkRowExecState;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
@@ -61,7 +52,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditing
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetPrefsHelper;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetQuartoHelper;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetScopeHelper;
-import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor.EditorBehavior;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
@@ -77,13 +67,25 @@ import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 import org.rstudio.studio.client.workbench.views.source.model.RnwChunkOptions;
 import org.rstudio.studio.client.workbench.views.source.model.RnwCompletionContext;
 
+import com.google.gwt.aria.client.ExpandedValue;
+import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.dom.client.Document;
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.NativeEvent;
+import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.event.dom.client.KeyDownHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.DOM;
+import com.google.gwt.user.client.Event;
 
 import jsinterop.base.Js;
 
@@ -119,6 +121,7 @@ public class VisualModeChunk
                           DocUpdateSentinel sentinel,
                           TextEditingTarget target,
                           EventBus events,
+                          FileTypeRegistry fileTypes,
                           VisualModeEditorSync sync)
    {
       element_ = element;
@@ -128,6 +131,7 @@ public class VisualModeChunk
       parent_ = target.getDocDisplay();
       target_ = target;
       events_ = events;
+      fileTypes_ = fileTypes;
       active_ = false;
       markdownIndex_ = index;
       releaseOnDismiss_ = new ArrayList<>();
@@ -735,7 +739,14 @@ public class VisualModeChunk
    
    private void setMode(AceEditor editor, String mode)
    {
-      switch(mode)
+      FileType fileType = fileTypes_.getTypeByTypeName(mode);
+      if (fileType != null && fileType instanceof TextFileType)
+      {
+         editor.setFileType((TextFileType) fileType);
+         return;
+      }
+      
+      switch(mode.toLowerCase())
       {
       case "r":
          editor.setFileType(FileTypeRegistry.R);
@@ -787,6 +798,9 @@ public class VisualModeChunk
       case "bash":
          editor.setFileType(FileTypeRegistry.SH);
          break;
+      case "stan":
+         editor.setFileType(FileTypeRegistry.STAN);
+         break;
       case "theorem":
       case "lemma":
       case "corollary":
@@ -797,6 +811,7 @@ public class VisualModeChunk
       case "exercise":
          // These are Bookdown theorem types
          editor.setFileType(FileTypeRegistry.TEX);
+         break;
       default:
          editor.setFileType(FileTypeRegistry.TEXT);
          break;
@@ -1127,7 +1142,7 @@ public class VisualModeChunk
                engine = "YAML";
                label = "Metadata";
             }
-            else
+            else if (line.startsWith("{") && line.endsWith("}"))
             {
                // This is the first line in the chunk (its header). Parse it, reintroducing
                // the backticks since they aren't present in the embedded editor.
@@ -1148,6 +1163,11 @@ public class VisualModeChunk
                {
                   label = StringUtil.stringValue(labelEngine);
                }
+            }
+            else
+            {
+               // if this is a chunk without a header, it's a 'raw' chunk
+               engine = "raw chunk";
             }
          }
          else
@@ -1241,6 +1261,7 @@ public class VisualModeChunk
    private final Map<Integer,VisualModeChunkRowState> rowState_;
    private final TextEditingTarget target_;
    private final EventBus events_;
+   private final FileTypeRegistry fileTypes_;
    private final int markdownIndex_;
    private static final ViewsSourceConstants constants_ = GWT.create(ViewsSourceConstants.class);
 }

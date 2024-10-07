@@ -34,7 +34,7 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-using SendRequestFunction = std::function<core::Error(const core::http::Request&, core::http::Response*)>;
+using SendRequestFunction = std::function<core::Error(core::http::Request&, core::http::Response*)>;
 
 static constexpr const char* kUserExtSchema =
     "urn:rstudio:params:scim:schemas:extension:"
@@ -94,9 +94,21 @@ class ScimClient
     *
     * @param posixName The posix username of the user to be unlocked.
     * @return An instance of the core::Error class representing any error that
-    * occurred during the operation.
+    * occurred during the operation, or Success if the operation was successful.
     */
    core::Error unlockUser(const std::string& posixName) const;
+
+   /**
+    * @brief Sets the admin status for the user with the specified username.
+    * 
+    * @param posixName The posix username of the user to set the admin status
+    * for.
+    * 
+    * @param isAdmin The new admin status for the user.
+    * @return An instance of the core::Error class representing any error that
+    * occurred during the operation, or Success if the operation was successful.
+    */
+   core::Error setAdmin(const std::string& posixName, bool isAdmin) const;
 
    /**
     * @brief Updates the last sign-in time for the user with the specified posix

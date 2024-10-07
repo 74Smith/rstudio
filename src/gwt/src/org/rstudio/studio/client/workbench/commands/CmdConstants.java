@@ -1218,6 +1218,24 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("Insert a new D3 chunk") // $NON-NLS-1$
     String insertChunkD3Desc();
     
+    // insertChunkGraphViz
+    @DefaultStringValue("GraphViz") // $NON-NLS-1$
+    String insertChunkGraphVizMenuLabel();
+    @DefaultStringValue("Insert a new GraphViz chunk") // $NON-NLS-1$
+    String insertChunkGraphVizDesc();
+    
+    // insertChunkJulia
+    @DefaultStringValue("Julia") // $NON-NLS-1$
+    String insertChunkJuliaMenuLabel();
+    @DefaultStringValue("Insert a new Julia chunk") // $NON-NLS-1$
+    String insertChunkJuliaDesc();
+    
+    // insertChunkMermaid
+    @DefaultStringValue("Mermaid") // $NON-NLS-1$
+    String insertChunkMermaidMenuLabel();
+    @DefaultStringValue("Insert a new Mermaid chunk") // $NON-NLS-1$
+    String insertChunkMermaidDesc();
+    
     // insertChunkPython
     @DefaultStringValue("Python") // $NON-NLS-1$
     String insertChunkPythonMenuLabel();
@@ -1486,10 +1504,18 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("Comment or uncomment the current line/selection") // $NON-NLS-1$
     String commentUncommentDesc();
     
+    // reformatDocument
+    @DefaultStringValue("Reformat Current Document") // $NON-NLS-1$
+    String reformatDocumentLabel();
+    @DefaultStringValue("Reformat _Document") // $NON-NLS-1$
+    String reformatDocumentMenuLabel();
+    @DefaultStringValue("Reformat the current document") // $NON-NLS-1$
+    String reformatDocumentDesc();
+    
     // reformatCode
     @DefaultStringValue("Reformat Current Selection") // $NON-NLS-1$
     String reformatCodeLabel();
-    @DefaultStringValue("Re_format Code") // $NON-NLS-1$
+    @DefaultStringValue("Re_format Selection") // $NON-NLS-1$
     String reformatCodeMenuLabel();
     @DefaultStringValue("Reformat the current line/selection") // $NON-NLS-1$
     String reformatCodeDesc();
@@ -1957,13 +1983,13 @@ public interface CmdConstants extends Constants {
     String touchSweaveDocDesc();
     
     // touchRMarkdownDoc
-    @DefaultStringValue("R _Markdown...") // $NON-NLS-1$
+    @DefaultStringValue("R _Markdown") // $NON-NLS-1$
     String touchRMarkdownDocMenuLabel();
     @DefaultStringValue("Create a blank R Markdown document in current directory") // $NON-NLS-1$
     String touchRMarkdownDocDesc();
     
     // touchQuartoDoc
-    @DefaultStringValue("_Quarto Doc...") // $NON-NLS-1$
+    @DefaultStringValue("_Quarto Document") // $NON-NLS-1$
     String touchQuartoDocMenuLabel();
     @DefaultStringValue("Create a blank Quarto document in current directory") // $NON-NLS-1$
     String touchQuartoDocDesc();

@@ -127,12 +127,15 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   positron/Positron.cpp
+   positron/PositronOptions.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp
    snowflake/SnowflakeConfig.cpp
    auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/scim/ScimClient.cpp
+   user_service/scim/ScimClientErrors.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
    auth/api/TokenService.cpp
@@ -283,7 +286,7 @@ install(FILES ${DB_MIGRATION_FILES_SQL} ${DB_MIGRATION_FILES_SQLITE} ${DB_MIGRAT
 # install db migration utility
 set(DB_MIGRATE_SCRIPT "db/migrate.sh")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${DB_MIGRATE_SCRIPT}.in
-               ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT})
+               ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT} @ONLY)
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT}
                   DESTINATION ${RSTUDIO_INSTALL_BIN})
 

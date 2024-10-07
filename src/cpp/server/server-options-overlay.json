@@ -360,7 +360,7 @@
          {
             "name": {"constant": "kLauncherSessionsProxyTimeoutSeconds", "value": "launcher-sessions-proxy-timeout-seconds"},
             "type": "int",
-            "defaultValue": 25,
+            "defaultValue": 5,
             "description": "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request."
          },
          {
@@ -479,6 +479,13 @@
             "type": "bool",
             "defaultValue": false,
             "description": "Indicates whether or not to include subdomains in HSTS protection."
+         },
+         {
+            "name": {"constant": "kWorkbenchesAllowInsecureContext", "value": "workbenches-allow-insecure-context"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Set to false (0, default) to allow insecure contexts to launch VS Code and Positron. True (1) requires a secure (SSL-enabled) browser context."
          },
          {
             "name": {"constant": "kSessionSslEnabled", "value": "session-ssl-enabled"},

@@ -456,6 +456,51 @@ Error decryptPassword(const std::string& secureKey, std::string& password)
    return decryptPassword(secureKey, ""/*don't know encryption keyHash*/, password);
 }
 
+/**
+ * @note Similarly to the [encrypt/decrypt]Password functions above, move this function into
+ * open-source only on careful consideration
+ *
+ * @brief Create a password-based key hash using the PBKDF2 algorithm with SHA256 hashing
+ *
+ * @param data The plaintext secret data to hash
+ * @param salt The (>16-byte) salt to add to the hash
+ * @param out Output parameter containing the hash value
+ * @param outLen (optional) The desired length of the output hash, in bytes
+ * @param iterations (optional) The number of iterations (>1000) to use in calculating the hash
+ *
+ * @return Success on success, Error otherwise
+ */
+Error PBKDF2_HMAC_SHA256(const std::string& data,
+                         const std::vector<unsigned char>& salt,
+                         std::vector<unsigned char>& out,
+                         int outLen,
+                         int iterations)
+{
+   // It's best practice to include a salt >= 16 bytes in length. Throw a fit if one isn't provided
+   if (salt.size() < 16)
+   {
+      out.resize(0);
+      return Error(boost::system::errc::invalid_argument, "Invalid salt length", ERROR_LOCATION);
+   }
+   // Best practice is to keep iterations above 1000. Throw a fit if iterations is too low
+   if (iterations < 1000)
+   {
+      out.resize(0);
+      return Error(boost::system::errc::invalid_argument, "Iteration count too low", ERROR_LOCATION);
+   }
+
+   out.resize(outLen);
+
+   // Hash the data.
+   if (1 != PKCS5_PBKDF2_HMAC(data.c_str(), data.size(), salt.data(), salt.size(), iterations, EVP_sha256(), outLen, out.data()))
+   {
+      out.resize(0);
+      return getLastCryptoError(ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
 std::pair<std::string, std::string> splitPasswordKeyHash(const std::string& password)
 {
    // Detect if encrypted password contains original encryption key hash,

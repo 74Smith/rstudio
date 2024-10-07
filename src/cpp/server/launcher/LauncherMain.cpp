@@ -21,7 +21,6 @@
 #include <boost/make_shared.hpp>
 
 #include <core/CrashHandler.hpp>
-#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/SocketRpc.hpp>
@@ -31,10 +30,14 @@
 #include <core/system/System.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/encryption/Encryption.hpp>
 
 #include <core/r_util/REnvironment.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
+
+#include <shared_core/Error.hpp>
+#include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 
 #include <server_core/RVersionsScanner.hpp>
 #include <server_core/system/PAMSession.hpp>
@@ -383,7 +386,9 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
-   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
+   if (!profile.context.scope.isJupyter() && 
+       !profile.context.scope.isVSCode() &&
+       !profile.context.scope.isPositron())
    {
       // add process config filter if we aren't in development mode
       *pProcessConfigFilter = session::processConfigFilter(
@@ -427,8 +432,12 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    }
    if (profile.context.scope.isVSCode())
    {
-      std::string defaultPath = core::FilePath(kVSCodePathDefault).exists() ? kVSCodePathDefault : kVSCodePathDefaultAlt;
+      std::string defaultPath = kVSCodePathDefault;
       setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, defaultPath, &profile.config.environment);
+   }
+   if (profile.context.scope.isPositron())
+   {
+      setEditorExecutablePath(kPositronPathEnvVar, kPositronExecEnvVar, kPositronExecutableName, kPositronPathDefault, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
@@ -534,6 +543,10 @@ Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                const std::vector<r_util::RVersion>& rVersions)
 {
+   bool isRStudioOrWorkspaces = !profile.context.scope.isJupyter() &&
+      !profile.context.scope.isVSCode() &&
+      !profile.context.scope.isPositron();
+   
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
 
@@ -691,7 +704,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       }
    }
 
-   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
+   if (isRStudioOrWorkspaces)
    {
       // if we have a profile version of R (from /etc/rstudio/profiles),
       // try to match it and set its environment variables so that the session launches
@@ -737,7 +750,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       LOG_ERROR(error);
    }
 
-   if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
+   if (isRStudioOrWorkspaces)  
    {
       // launch rsession in standalone mode and tell it to bind on all interfaces with the specified port
       // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
@@ -864,6 +877,8 @@ int main(int argc, char * const argv[])
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode();
+
+      core::system::crypto::encryption::initialize();
 
       // enable stderr logging if requested
       if(options.logStderr())
@@ -1004,7 +1019,7 @@ int main(int argc, char * const argv[])
 
          // read R versions only if we are launching an R session
          std::vector<r_util::RVersion> rVersions;
-         if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
+         if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode() && !profile.context.scope.isPositron())
             rVersions = readRVersions(profile);
 
          error = launchJobLauncherSession(profile, rVersions);

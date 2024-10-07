@@ -437,6 +437,11 @@ func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
 }
 
 func (f *workbenchFilter) isUserLimitReached() (bool, error) {
+	// If the limit is set to 0, the license has no limit on named users
+	if f.activeUserLimit == 0 {
+		slog.Info("Named user limit is not set")
+		return false, nil
+	}
 	var numActiveUsers int
 	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
 	yearAgoStr := yearAgo.Format("2006-01-02T15:04:05.000000Z")
@@ -476,6 +481,14 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 	if u != nil {
 		return strconv.Atoi(u.Uid)
 	}
+
+	// If we've been provided an id, we should use that, otherwise we need to
+	// find the next available.
+	if id != 0 {
+		slog.Debug("Using provided user ID", "id", id)
+		return id, nil
+	}
+
 	// Find the next available UID by brute force. Yes, this is how adduser
 	// works. We also need to check group to ensure that the primary GID is
 	// available.

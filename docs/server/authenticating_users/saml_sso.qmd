@@ -17,7 +17,11 @@ To get started with SAML for Workbench, you need:
 - Local system accounts
 
 ::: {.callout-important}
-SAML authentication requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually, one-by-one.
+SAML authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
+
+- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
+- Local system accounts can be created manually. We do not recommend this in production deployments.
 :::
 
 ## Enabling SAML SSO
@@ -51,7 +55,7 @@ See these sections for additional setup if they apply:
 * [Proxy considerations]
 * [SAML with load balancing]
 
-## Step 1. Configure Workbench with IdP metadata
+## Step 1. Configure Workbench with IdP metadata {#configure-workbench-with-idp-metadata}
 
 There are three ways to provide Workbench with the metadata from your IdP:
 

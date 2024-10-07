@@ -159,7 +159,6 @@ export function createPublishRecord(): IPublishRecord {
     edit_url: LOCAL_URL,
     name: 'New App',
     url: LOCAL_URL,
-    when: new Date().toISOString(),
     formatted: new Map<string & keyof IPublishRecord, Primitive>()
   };
 }

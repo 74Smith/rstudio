@@ -110,7 +110,7 @@ void run(boost::shared_ptr<IConnection> connection)
          scope = "scope";
          CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                 &refreshToken, &expiryOut, &exists,
-                                connection));
+                                false, connection));
          CHECK_FALSE(exists);
       }
 
@@ -127,7 +127,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
             CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
@@ -139,7 +139,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(scope == "scope");
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
@@ -152,7 +152,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope2";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE_FALSE(exists);
          }
 
@@ -166,9 +166,19 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   connection));
+                                   false, connection));
             REQUIRE(exists);
             CHECK(token == "872efb02407248b048718f952d9e9f55");
+         }
+
+         THEN("It can be cleared for that user")
+         {
+            CHECK_FALSE(clearOAuthTokens("nobody", "issuer", connection));
+            scope = "";
+            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
+                                   &refreshToken, &expiryOut, &exists,
+                                   false, connection));
+            CHECK_FALSE(exists);
          }
       }
 
@@ -509,6 +519,13 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
       CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleDeleteOAuthTokens("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
    }
 
    SECTION("Malformed requests generate errors")
@@ -535,6 +552,14 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
 
       req.setBody(rpcRequest.toJsonObject().write());
       handleGetOAuthToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleDeleteOAuthTokens("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
@@ -573,6 +598,18 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       rpcRequest.kwparams = json::Object();
       req.setBody(rpcRequest.toJsonObject().write());
       handleGetOAuthToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      params = json::Array();
+      params.push_back(1); // Not a string.
+      rpcRequest.params = params;
+      rpcRequest.kwparams = json::Object();
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleDeleteOAuthTokens("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
@@ -1030,6 +1067,20 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       rpcRequest.params = json::Array();
       rpcRequest.params.push_back("issuer");
       rpcRequest.params.push_back("wrong");
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
+
+      // And we should be able to clear it.
+
+      REQUIRE_FALSE(clearOAuthTokens("nobody", "issuer", connection));
+
+      rpcRequest.params = json::Array();
+      rpcRequest.params.push_back("issuer");
+      rpcRequest.params.push_back(""); // Empty scope.
       req.setBody(rpcRequest.toJsonObject().write());
 
       handleGetOAuthToken("nobody", req, &resp, connection);

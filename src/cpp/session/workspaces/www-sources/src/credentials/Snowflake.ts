@@ -1,13 +1,9 @@
 import { ISnowflakeAccountsResult, ISnowflakeRolesResult, ISnowflakeRefreshRolesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
-import { SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
+import { OAuthClient, SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
-
-export interface SnowflakeEvents {
-  'error': (error: string) => void
-}
 
 interface DefaultCredential {
   defaultAccountId: string;
@@ -22,6 +18,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   ) { 
     super(DEFAULT_SNOWFLAKE_ROLE, 'uid'); 
     this.accounts = accounts;
+    this.providerName = 'Snowflake';
   }
   private idIdx = 0;
 
@@ -159,13 +156,15 @@ export class Snowflake extends Credential<SnowflakeRole> {
     const existingUid = this.getSnowflakeCredUid(accountId, roleName);
     if (typeof existingUid === 'string') { return; }
 
+    let uid = '';
+
     try {
       const roleAccount = this.accounts.get(accountId);
       if (!roleAccount) {
         throw Error('Could not find Snowflake account');
       }
 
-      const uid = this.newUid();
+      uid = this.newUid();
 
       this.credentials = [ ...this.credentials, {
         account_id: accountId,
@@ -185,7 +184,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       await this.signIn(uid);
 
       const newRole = this.credentials.find(role => role.uid === uid);
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(uid);
 
       if (!newRole) {
         throw Error('Could not sign in to Snowflake role');
@@ -205,21 +204,23 @@ export class Snowflake extends Credential<SnowflakeRole> {
       this.fire('add-credential', newRole);
       this.fire('credentials', this.credentials);
     } catch (err) {
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(uid);
       this.fire('credentials', this.credentials);
       this.fire('error', (err as Error).message);
     }
   }
 
-  clearPendingAddRoles() {
-    for (const uid of this.pendingAddRoles) {
+  clearPendingAddRole(uid?: string) {
+    if (!uid) { return; }
+    // only remove from credentials list if 
+    // pendingAddRoles has the target uid
+    if (this.pendingAddRoles.delete(uid)) {
       const [ index ] = this.getCredential(uid);
       if (index !== -1) {
         this.credentials.splice(index, 1);
         this.credentials = [ ...this.credentials ];
       }
     }
-    this.pendingAddRoles = new Set<string>();
   }
 
   getSnowflakeCredUid(accountId?: string, roleName?: string) {
@@ -256,7 +257,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     try {
       scope = await super.signIn(targetUid);
     } catch (err) {
-      this.fire('error', (err as Error).message);
+      this.fire('error', (err as Error).message, targetUid);
       return;
     }
     if (typeof scope === 'undefined') { return; }
@@ -302,7 +303,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         await this.registerRole(this.credentials[roleIndex]);
         this.credentials[roleIndex].registered = true;
       } catch (err) {
-        this.fire('error', (err as Error).message);
+        this.fire('error', (err as Error).message, targetUid);
       }
     }
 
@@ -318,9 +319,43 @@ export class Snowflake extends Credential<SnowflakeRole> {
     try {
       await super.cancelSignIn(targetUid);
     } finally {
-      this.clearPendingAddRoles();
+      this.clearPendingAddRole(targetUid);
       this.fire('credentials', this.credentials);
     }
+  }
+
+  async signOut(targetUid?: string, client?: OAuthClient) {
+    if (!this.csrfToken || !targetUid) { return; }
+
+    const [ , role ] = this.getCredential(targetUid);
+    if (!role) { return; }
+
+    // Create a partial OAuth client to allow clearing the tokens (which only
+    // requires the issuer).
+    if (!client) {
+      const account = this.accounts.get(role.account_id);
+      if (!account) { return; }
+
+      const serverUrl = window.location.href.split('/s/')[0];
+      client = new WorkbenchOAuthClient(
+        '', '', account.issuer, [], serverUrl, this.csrfToken);
+    }
+
+    try {
+      await client.clearTokens();
+      this.fire('signed-out', role);
+    } catch (err) {
+      this.fire('error', (err as Error).message, targetUid);
+    }
+
+    // Mark all of the roles that use this account as unauthenticated now.
+    this.credentials = this.credentials.map(r => {
+      if (r.account_id == role.account_id) {
+        r.authenticated = false;
+      }
+      return r;
+    });
+    this.fire('credentials', this.credentials);
   }
 
   async refreshRoles() {

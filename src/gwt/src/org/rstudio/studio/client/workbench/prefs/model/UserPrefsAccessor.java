@@ -800,6 +800,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation.
+    */
+   public PrefValue<Boolean> codeCompletionIncludeAlreadyUsed()
+   {
+      return bool(
+         "code_completion_include_already_used",
+         _constants.codeCompletionIncludeAlreadyUsedTitle(), 
+         _constants.codeCompletionIncludeAlreadyUsedDescription(), 
+         false);
+   }
+
+   /**
     * Whether to show function signature tooltips during autocompletion.
     */
    public PrefValue<Boolean> showFunctionSignatureTooltips()
@@ -1900,6 +1912,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * The font size to use for items in the document outline.
+    */
+   public PrefValue<Integer> documentOutlineFontSize()
+   {
+      return integer(
+         "document_outline_font_size",
+         _constants.documentOutlineFontSizeTitle(), 
+         _constants.documentOutlineFontSizeDescription(), 
+         9);
+   }
+
+   /**
     * Whether to automatically run an R Markdown document's Setup chunk before running other chunks.
     */
    public PrefValue<Boolean> autoRunSetupChunk()
@@ -2149,7 +2173,7 @@ public class UserPrefsAccessor extends Prefs
          "always_shown_extensions",
          _constants.alwaysShownExtensionsTitle(), 
          _constants.alwaysShownExtensionsDescription(), 
-         JsArrayUtil.createStringArray(".circleci", ".gitattributes", ".github", ".gitignore", ".httr-oauth", ".lintr", ".quartoignore", ".r", ".rbuildignore", ".rdata", ".renvignore", ".renviron", ".rhistory", ".rprofile", ".ruserdata"));
+         JsArrayUtil.createStringArray(".circleci", ".env", ".gitattributes", ".github", ".gitignore", ".httr-oauth", ".lintr", ".quartoignore", ".r", ".rbuildignore", ".rdata", ".renvignore", ".renviron", ".rhistory", ".rprofile", ".ruserdata"));
    }
 
    /**
@@ -2604,6 +2628,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * When set, RStudio will build your package in a '_build' sub-directory of your current library paths.
+    */
+   public PrefValue<Boolean> useBuildSubdirectory()
+   {
+      return bool(
+         "use_build_subdirectory",
+         _constants.useBuildSubdirectoryTitle(), 
+         _constants.useBuildSubdirectoryDescription(), 
+         true);
+   }
+
+   /**
     * Whether to use secure downloads when fetching R packages.
     */
    public PrefValue<Boolean> useSecureDownload()
@@ -2863,18 +2899,6 @@ public class UserPrefsAccessor extends Prefs
          _constants.findPanelLegacyTabSequenceTitle(), 
          _constants.findPanelLegacyTabSequenceDescription(), 
          false);
-   }
-
-   /**
-    * Control with keyboard focus displays a visual focus indicator.
-    */
-   public PrefValue<Boolean> showFocusRectangles()
-   {
-      return bool(
-         "show_focus_rectangles",
-         _constants.showFocusRectanglesTitle(), 
-         _constants.showFocusRectanglesDescription(), 
-         true);
    }
 
    /**
@@ -3658,6 +3682,80 @@ public class UserPrefsAccessor extends Prefs
    public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_PROJECT = "project";
    public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_SCRIPT = "script";
 
+   /**
+    * The formatter to use when reformatting code.
+    */
+   public PrefValue<String> codeFormatter()
+   {
+      return enumeration(
+         "code_formatter",
+         _constants.codeFormatterTitle(), 
+         _constants.codeFormatterDescription(), 
+         new String[] {
+            CODE_FORMATTER_NONE,
+            CODE_FORMATTER_STYLER,
+            CODE_FORMATTER_EXTERNAL
+         },
+         "none",
+         new String[] {
+            _constants.codeFormatterEnum_none(),
+            _constants.codeFormatterEnum_styler(),
+            _constants.codeFormatterEnum_external()
+         });
+   }
+
+   public final static String CODE_FORMATTER_NONE = "none";
+   public final static String CODE_FORMATTER_STYLER = "styler";
+   public final static String CODE_FORMATTER_EXTERNAL = "external";
+
+   /**
+    * When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details.
+    */
+   public PrefValue<Boolean> codeFormatterStylerStrict()
+   {
+      return bool(
+         "code_formatter_styler_strict",
+         _constants.codeFormatterStylerStrictTitle(), 
+         _constants.codeFormatterStylerStrictDescription(), 
+         true);
+   }
+
+   /**
+    * The external command to be used when reformatting code.
+    */
+   public PrefValue<String> codeFormatterExternalCommand()
+   {
+      return string(
+         "code_formatter_external_command",
+         _constants.codeFormatterExternalCommandTitle(), 
+         _constants.codeFormatterExternalCommandDescription(), 
+         "");
+   }
+
+   /**
+    * When set, the selected formatter will be used to reformat documents on save.
+    */
+   public PrefValue<Boolean> reformatOnSave()
+   {
+      return bool(
+         "reformat_on_save",
+         _constants.reformatOnSaveTitle(), 
+         _constants.reformatOnSaveDescription(), 
+         false);
+   }
+
+   /**
+    * The folder in which RStudio should store project .Rproj.user data.
+    */
+   public PrefValue<String> projectUserDataDirectory()
+   {
+      return string(
+         "project_user_data_directory",
+         _constants.projectUserDataDirectoryTitle(), 
+         _constants.projectUserDataDirectoryDescription(), 
+         "");
+   }
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -3752,6 +3850,8 @@ public class UserPrefsAccessor extends Prefs
          codeCompletionDelay().setValue(layer, source.getInteger("code_completion_delay"));
       if (source.hasKey("code_completion_characters"))
          codeCompletionCharacters().setValue(layer, source.getInteger("code_completion_characters"));
+      if (source.hasKey("code_completion_include_already_used"))
+         codeCompletionIncludeAlreadyUsed().setValue(layer, source.getBool("code_completion_include_already_used"));
       if (source.hasKey("show_function_signature_tooltips"))
          showFunctionSignatureTooltips().setValue(layer, source.getBool("show_function_signature_tooltips"));
       if (source.hasKey("show_data_preview"))
@@ -3924,6 +4024,8 @@ public class UserPrefsAccessor extends Prefs
          rmdChunkOutputInline().setValue(layer, source.getBool("rmd_chunk_output_inline"));
       if (source.hasKey("show_doc_outline_rmd"))
          showDocOutlineRmd().setValue(layer, source.getBool("show_doc_outline_rmd"));
+      if (source.hasKey("document_outline_font_size"))
+         documentOutlineFontSize().setValue(layer, source.getInteger("document_outline_font_size"));
       if (source.hasKey("auto_run_setup_chunk"))
          autoRunSetupChunk().setValue(layer, source.getBool("auto_run_setup_chunk"));
       if (source.hasKey("hide_console_on_chunk_execute"))
@@ -4022,6 +4124,8 @@ public class UserPrefsAccessor extends Prefs
          useDevtools().setValue(layer, source.getBool("use_devtools"));
       if (source.hasKey("clean_before_install"))
          cleanBeforeInstall().setValue(layer, source.getBool("clean_before_install"));
+      if (source.hasKey("use_build_subdirectory"))
+         useBuildSubdirectory().setValue(layer, source.getBool("use_build_subdirectory"));
       if (source.hasKey("use_secure_download"))
          useSecureDownload().setValue(layer, source.getBool("use_secure_download"));
       if (source.hasKey("cleanup_after_r_cmd_check"))
@@ -4062,8 +4166,6 @@ public class UserPrefsAccessor extends Prefs
          tabKeyMoveFocus().setValue(layer, source.getBool("tab_key_move_focus"));
       if (source.hasKey("find_panel_legacy_tab_sequence"))
          findPanelLegacyTabSequence().setValue(layer, source.getBool("find_panel_legacy_tab_sequence"));
-      if (source.hasKey("show_focus_rectangles"))
-         showFocusRectangles().setValue(layer, source.getBool("show_focus_rectangles"));
       if (source.hasKey("show_panel_focus_rectangle"))
          showPanelFocusRectangle().setValue(layer, source.getBool("show_panel_focus_rectangle"));
       if (source.hasKey("auto_save_on_idle"))
@@ -4170,6 +4272,16 @@ public class UserPrefsAccessor extends Prefs
          projectName().setValue(layer, source.getString("project_name"));
       if (source.hasKey("run_background_job_default_working_dir"))
          runBackgroundJobDefaultWorkingDir().setValue(layer, source.getString("run_background_job_default_working_dir"));
+      if (source.hasKey("code_formatter"))
+         codeFormatter().setValue(layer, source.getString("code_formatter"));
+      if (source.hasKey("code_formatter_styler_strict"))
+         codeFormatterStylerStrict().setValue(layer, source.getBool("code_formatter_styler_strict"));
+      if (source.hasKey("code_formatter_external_command"))
+         codeFormatterExternalCommand().setValue(layer, source.getString("code_formatter_external_command"));
+      if (source.hasKey("reformat_on_save"))
+         reformatOnSave().setValue(layer, source.getBool("reformat_on_save"));
+      if (source.hasKey("project_user_data_directory"))
+         projectUserDataDirectory().setValue(layer, source.getString("project_user_data_directory"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -4220,6 +4332,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(consoleCodeCompletion());
       prefs.add(codeCompletionDelay());
       prefs.add(codeCompletionCharacters());
+      prefs.add(codeCompletionIncludeAlreadyUsed());
       prefs.add(showFunctionSignatureTooltips());
       prefs.add(showDataPreview());
       prefs.add(showDiagnosticsR());
@@ -4306,6 +4419,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(publishCaBundle());
       prefs.add(rmdChunkOutputInline());
       prefs.add(showDocOutlineRmd());
+      prefs.add(documentOutlineFontSize());
       prefs.add(autoRunSetupChunk());
       prefs.add(hideConsoleOnChunkExecute());
       prefs.add(executionBehavior());
@@ -4355,6 +4469,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(sshKeyType());
       prefs.add(useDevtools());
       prefs.add(cleanBeforeInstall());
+      prefs.add(useBuildSubdirectory());
       prefs.add(useSecureDownload());
       prefs.add(cleanupAfterRCmdCheck());
       prefs.add(viewDirAfterRCmdCheck());
@@ -4375,7 +4490,6 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(reducedMotion());
       prefs.add(tabKeyMoveFocus());
       prefs.add(findPanelLegacyTabSequence());
-      prefs.add(showFocusRectangles());
       prefs.add(showPanelFocusRectangle());
       prefs.add(autoSaveOnIdle());
       prefs.add(autoSaveIdleMs());
@@ -4429,6 +4543,11 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(copilotIndexingEnabled());
       prefs.add(projectName());
       prefs.add(runBackgroundJobDefaultWorkingDir());
+      prefs.add(codeFormatter());
+      prefs.add(codeFormatterStylerStrict());
+      prefs.add(codeFormatterExternalCommand());
+      prefs.add(reformatOnSave());
+      prefs.add(projectUserDataDirectory());
       return prefs;
    }
    

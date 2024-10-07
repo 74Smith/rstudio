@@ -214,49 +214,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
   public async componentDidMount() {
     if (this.props.client.getClearVSCodeDbOnLogout() && !localStorage.getItem('vscodeDataLoaded')) {
-  
-      const databaseInfo = Array.from(await indexedDB.databases()).filter(
-        db => db.name && db.name.startsWith('vscode-web'));
-      
-      const dbCount = databaseInfo.length;
-      let processed = 0;
-      if (dbCount == 0) {
-        this.props.client.loadVSCodeState();
-      } else {
-        // if the database exists, check if it is empty
-        let hasData = false;
-        for (const info of databaseInfo) {
-          const dbName = info.name;
-          if (!dbName) { continue; } 
-          const request = indexedDB.open(dbName);
-  
-          request.onerror = () => {
-            // set hasData to true to prevent the client from loading the state
-            hasData = true;
-            processed++;
-            console.error(`Could not open IndexedDB ${dbName} to check if state should be loaded.`);
-          };
-  
-          request.onsuccess = () => {
-            if (hasData) { localStorage.setItem('vscodeDataLoaded', 'true'); return;}
-            const db = request.result;
-            const transaction = db.transaction(db.objectStoreNames, 'readonly');
-            for (const store of transaction.objectStoreNames) {
-              const cursor = transaction.objectStore(store).openCursor();
-              if (cursor.result) {
-                localStorage.setItem('vscodeDataLoaded', 'true');
-                hasData = true;
-                break;
-              }
-            }
-            processed++;
-            if (!hasData && processed == dbCount) {
-              this.props.client.loadVSCodeState();
-            }
-            db.close();
-          };
-        }
-      }
+      this.props.client.loadVSCodeState();
     }
   }
 
@@ -282,13 +240,19 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          (!model.launcher_sessions && errorMessage === 'Connection refused');
 
     // in launcher mode, only enable click-to-open for published content if we have a live session
-    const enableOpen = model.has_sessions || !model.launcher_sessions;
-    const publishedApps = model.published_apps.map((p: IPublishRecord): JSX.Element => {
-      return <Published kind="app" enable={ enableOpen } record={ p } key={ p.appPath } />;
-    });
-    const publishedReports = model.published_reports.map((p: IPublishRecord): JSX.Element => {
-      return <Published kind="report" enable={ enableOpen } record={ p } key={ p.appPath } />;
-    });
+    const projectMap = new Map<string, IRecentProject>(model.projects.map(project => [ project.id, project ]));
+    const publishedElement = (pub: IPublishRecord, kind: string) => {
+      const project = pub.projectId ? projectMap.get(pub.projectId) : undefined;
+      const onNavigate = project ? () => this.launchProjectSession(project) : undefined;
+      return <Published 
+        kind={ kind }
+        record={ pub } 
+        key={ pub.appPath }
+        onNavigate={ onNavigate }
+      />;
+    };
+    const publishedApps = model.published_apps.map(pub => publishedElement(pub, 'app'));
+    const publishedReports = model.published_reports.map(pub => publishedElement(pub, 'report'));
 
     const reload = () => {
       window.location.reload();

@@ -26,14 +26,13 @@ $ which R
 
 The `which` command performs a search for the R executable using the system PATH. Therefore, RStudio Pro defaults to this version of R.
 
-For versions of R installed by system package managers this will be `/usr/lib/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/lib/R`.
+For versions of R installed by system package managers this will be `/usr/bin/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/bin/R`. For versions installed using [Posit's best practice](https://docs.posit.co/resources/install-r) this will be similar to `/opt/R/4.4.0/bin/R`.
 
 If you want to override which version of R is used, then you can use the `rsession-which-r` setting. For example:
 
 
-
 ```{.bash filename="/etc/rstudio/rserver.conf"}
-rsession-which-r=/usr/local/lib/R
+rsession-which-r=/usr/local/bin/R
 ```
 
 **Note:** This change will not take effect until the server is restarted. 

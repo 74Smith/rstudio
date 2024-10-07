@@ -17,7 +17,6 @@
 
 #include <core/RegexUtils.hpp>
 #include <core/http/HeaderCookieConstants.hpp>
-#include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/system/Xdg.hpp>
@@ -35,6 +34,7 @@
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/SafeConvert.hpp>
+#include <shared_core/system/Crypto.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -70,7 +70,6 @@ const std::string& vscodeCategory()
 
 namespace {
 
-CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
@@ -216,11 +215,6 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    return Success();
 }
 
-CodeServerVersion minCodeServerVersion()
-{
-   return s_minCodeServerVersion;
-}
-
 std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
@@ -291,11 +285,11 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       if (defaultVersion.empty())
       {
          isValid_ = false;
-         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code-server version: " + versionStr);
+         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code server version: " + versionStr);
          return;
       }
 
-      LOG_ERROR_MESSAGE("Invalid VSCode code-server version specified: " + versionStr +
+      LOG_ERROR_MESSAGE("Invalid VSCode code server version specified: " + versionStr +
                         " - assuming version " + defaultVersion);
       parseVersion(defaultVersion);
    }
@@ -460,10 +454,6 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
-   else if (FilePath(kVSCodePathDefaultAlt).exists())
-   {
-      return kVSCodePathDefaultAlt;
-   }
    else
       LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
@@ -504,47 +494,43 @@ CodeServerVersion codeServerVersion()
 }
 
 Error sessionPassword(const std::string& sessionId,
+                      const std::string& username,
                       std::string* pPassword)
 {
-   // we generate the password by combining the session identifier with some static magic and then encrypting
-   // the value using the secure-cookie-key - this makes the password strong and secure (assuming security of the key)
-   // while making it simple to calculate and obviating the need to store it on disk
-   std::string sessionPassword = sessionId + ":2e41d0f11a264e3996242270eefc3cf4";
-   std::vector<unsigned char> data;
-   std::copy(sessionPassword.begin(), sessionPassword.end(), std::back_inserter(data));
+   // we generate the password by combining the session identifier and username with some static magic
+   // the "password" is then hashed into a token by salting the "password" with the session ID
+   std::string sessionPassword = sessionId + username + ":2e41d0f11a264e3996242270eefc3cf4";
+   std::vector<unsigned char> id;
+   std::copy(sessionId.begin(), sessionId.end(), std::back_inserter(id));
 
-   std::string keyStr = core::http::secure_cookie::getKey();
-   std::vector<unsigned char> key;
-   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
-
-   std::vector<unsigned char> encrypted;
-   Error error = core::system::crypto::aesEncrypt(data, key, encrypted);
+   std::vector<unsigned char> hash;
+   Error error = core::system::crypto::PBKDF2_HMAC_SHA256(sessionPassword, id, hash, 64);
    if (error)
    {
       error.addProperty("description",
-                        "Could not calculate VS Code session password for session " + sessionId);
+                        "Could not calculate VS Code session hash for session " + sessionId);
       return error;
    }
 
-   std::string encryptedPassword;
-   error = core::system::crypto::base64Encode(encrypted, encryptedPassword);
+   std::string encodedHash;
+   error = core::system::crypto::base64Encode(hash, encodedHash);
    if (error)
    {
       error.addProperty("description",
-                        "Could not calculate VS Code session password for session " + sessionId);
+                        "Could not calculate VS Code session hash for session " + sessionId);
       return error;
    }
 
    if (codeServerVersion().isPWBCodeServer())
    {
       // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and - 
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', 's');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '=', 'e');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '+', 'x');
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '-', 'd');
+      std::replace( encodedHash.begin(), encodedHash.end(), '/', 's');
+      std::replace( encodedHash.begin(), encodedHash.end(), '=', 'e');
+      std::replace( encodedHash.begin(), encodedHash.end(), '+', 'x');
+      std::replace( encodedHash.begin(), encodedHash.end(), '-', 'd');
    }
 
-   *pPassword = encryptedPassword;
+   *pPassword = encodedHash;
    return Success();
 }
 
@@ -576,19 +562,7 @@ Error initialize()
                       ERROR_LOCATION);
       }
       
-      if (isValidInstall && !version.isPWBCodeServer() && (version < minCodeServerVersion()))
-      {
-         LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
-            " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the Posit Workbench VS Code extension. To switch"
-            " to current code-server run 'rstudio-server configure-vs-code'"
-            " to regenerate the vscode.conf configuration file.");
-      }
-
       LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
-
-      if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
-         LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       // Set default option value based on isPWBCodeServer
       if (options().userDataDir().empty())

@@ -53,15 +53,31 @@ void handleWriteStateRpcImpl(const std::string& username,
                       vscodeDbName + " with content length " + std::to_string(content.length()) +
                       " characters.");
 
-   boost::shared_ptr<database::IConnection> dbConnection;
-   error = getConnection(&dbConnection, "VS Code write state");
-   if (!error)
-   {
-      Transaction transaction(dbConnection);
-      error = insertOrUpdateState(username, vscodeDbName, content, dbConnection);
-      transaction.commit();
-   }
-   if (error)
+   int retryCount = 5;
+   bool wroteState = false;   
+   do {
+      if (retryCount < 5)
+      {
+         LOG_DEBUG_MESSAGE("Retrying VS Code write state for user: " + username + " and db " +
+                           vscodeDbName + " retry count: " + std::to_string(5 - retryCount));
+      }
+      boost::shared_ptr<database::IConnection> dbConnection;
+      error = getConnection(&dbConnection, "VS Code write state");
+      if (!error)
+      {
+         Transaction transaction(dbConnection);
+         error = insertOrUpdateState(username, vscodeDbName, content, dbConnection);
+         transaction.commit();
+         if (!error)
+         {
+            LOG_DEBUG_MESSAGE("Successfully saved VS Code state for user: " + username + " and db "
+                              + vscodeDbName);
+            wroteState = true;
+            break;
+         }
+      }
+   } while (--retryCount > 0);
+   if (!wroteState)
    {
       pConnection->response().setError(http::status::InternalServerError, error.getMessage());
       LOG_ERROR(error);

@@ -78,3 +78,24 @@ if os.path.exists("/etc/rstudio/rserver.conf"):
             rserver_config["*"]["auth-proxy-sign-in-delay"] = "2"
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])
+
+user_provisioning_token = os.getenv("USER_PROVISIONING_TOKEN")
+if user_provisioning_token:
+    with open("/etc/rstudio/user-provisioning-token", "w") as f:
+        f.write(user_provisioning_token)
+    with open("/etc/rstudio/env-vars", "w") as f:
+        f.write("WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH=/etc/rstudio/user-provisioning-token\n")
+
+# update database.conf
+if os.getenv("POSTGRES_USER"):
+    if os.path.exists("/etc/rstudio/database.conf"):
+        with open ("/etc/rstudio/database.conf", "r+") as f:
+            database_config = ConfigUpdater()
+            database_config.read_string("[*]\n" + f.read())
+            database_config["*"]["provider"] = "postgresql"
+            database_config["*"]["host"] = "postgresql"
+            database_config["*"]["port"] = "5432"
+            database_config["*"]["username"] = os.getenv("POSTGRES_USER")
+            database_config["*"]["password"] = os.getenv("POSTGRES_PASSWORD")
+            f.seek(0)
+            f.write(database_config.__str__().split("\n", 1)[1])

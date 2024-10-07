@@ -16,6 +16,7 @@ test('Snowflake control renders roles, client contains roles', () => {
   snowflake.credentials = testRoles();
   const output = render(
     <SnowflakeControl
+      select
       snowflake={ snowflake }
     />
   );
@@ -40,6 +41,7 @@ test('Snowflake control renders roles, no initial roles, client updates roles af
   const snowflake = new Snowflake(testAccountsMap());
   const output = render(
     <SnowflakeControl
+      select
       snowflake={ snowflake }
     />
   );
@@ -73,6 +75,7 @@ test('Snowflake control responds to changing roles', async () => {
   snowflake.credentials = testRoles();
   const output = render(
     <SnowflakeControl
+      select
       snowflake={ snowflake }
     />
   );
@@ -111,29 +114,6 @@ test('Snowflake control responds to changing roles', async () => {
 
 test('Snowflake control renders an error', async () => {
   const snowflake = new Snowflake(testAccountsMap());
-  const output = render(
-    <SnowflakeControl
-      snowflake={ snowflake }
-    />
-  );
-
-  let errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-
-  const error = snowflake.waitFor('error');
-
-  await act(async () => {
-    snowflake.fire('error', 'error');
-    await error;
-  });
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
-});
-
-test('Snowflake control clears error on select input', async () => {
-  const snowflake = new Snowflake(testAccountsMap());
   snowflake.credentials = testRoles();
   const output = render(
     <SnowflakeControl
@@ -153,27 +133,7 @@ test('Snowflake control clears error on select input', async () => {
 
   errorEl = output.container.querySelector('.decoration.error');
   expect(errorEl).not.toBeNull();
-  expect(errorEl?.textContent).toBe('error');
-
-  const select = output.container.querySelector<HTMLSelectElement>('#rstudio_label_snowflake_role');
-  expect(select).not.toBeNull();
-  userEvent.selectOptions(select!, snowflake.credentials[0].uid);
-
-  errorEl = output.container.querySelector('.decoration.error');
-  expect(errorEl).toBeNull();
-});
-
-test('Snowflake control renders info about no roles', () => {
-  const snowflake = new Snowflake();
-  const output = render(
-    <SnowflakeControl
-      snowflake={ snowflake }
-    />
-  );
-
-  const decoEl = output.container.querySelector('.decoration:not(.error)');
-  expect(decoEl).not.toBeNull();
-  expect(decoEl).not.toBeEmptyDOMElement();
+  expect(errorEl).toHaveTextContent('error');
 });
 
 test('Snowflake control updates active role', async () => {
@@ -181,6 +141,7 @@ test('Snowflake control updates active role', async () => {
   snowflake.credentials = testRoles();
   const output = render(
     <SnowflakeControl
+      select
       snowflake={ snowflake }
     />
   );
@@ -196,6 +157,10 @@ test('Snowflake control updates active role', async () => {
   expect(snowflake.activeCredential).toBe(snowflake.credentials[0].uid);
 });
 
+function controlId(snowflake: Snowflake) {
+  return `${snowflake.providerName?.toLowerCase()}-${snowflake.credentials[0].uid}`;
+}
+
 describe('Snowflake control sign in button states', () => {
   test('displays "Sign In" if role is not authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
@@ -206,7 +171,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
     expect(signInBtn).not.toBeNull();
 
     expect(signInBtn).toHaveTextContent('Sign In');
@@ -222,7 +187,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+    const cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
     expect(cancelSignInBtn).toBeNull();
   });
 
@@ -239,7 +204,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
     expect(signInBtn).not.toBeNull();
 
     expect(signInBtn).toHaveTextContent('Signing In...');
@@ -259,7 +224,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+    const cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
     expect(cancelSignInBtn).not.toBeNull();
   });
 
@@ -272,7 +237,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
     expect(signInBtn).not.toBeNull();
 
     expect(signInBtn).toHaveTextContent('Sign In');
@@ -302,7 +267,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    let cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+    let cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
     expect(cancelSignInBtn).toBeNull();
 
     const signIn = new Deferred<string>();
@@ -314,7 +279,7 @@ describe('Snowflake control sign in button states', () => {
       await started;
     });
 
-    cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+    cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
     expect(cancelSignInBtn).not.toBeNull();
   });
 
@@ -333,7 +298,7 @@ describe('Snowflake control sign in button states', () => {
         />
       );
 
-      const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+      const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
       expect(signInBtn).not.toBeNull();
 
       expect(signInBtn).toHaveTextContent('Signing In...');
@@ -350,7 +315,7 @@ describe('Snowflake control sign in button states', () => {
       expect(signInBtn).not.toBeDisabled();
     });
 
-    test('authed, displays "Signed In"', async () => {
+    test('authed, displays "Sign Out"', async () => {
       const snowflake = new Snowflake(testAccountsMap());
       snowflake.credentials = testRoles();
 
@@ -363,7 +328,7 @@ describe('Snowflake control sign in button states', () => {
         />
       );
 
-      const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+      const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-in"]`);
       expect(signInBtn).not.toBeNull();
 
       expect(signInBtn).toHaveTextContent('Signing In...');
@@ -380,8 +345,8 @@ describe('Snowflake control sign in button states', () => {
         await credentials;
       });
 
-      expect(signInBtn).toHaveTextContent('Signed In');
-      expect(signInBtn).toBeDisabled();
+      expect(signInBtn).toHaveTextContent('Sign Out');
+      expect(signInBtn).not.toBeDisabled();
     });
 
     test('hides cancel sign in option', async () => {
@@ -397,7 +362,7 @@ describe('Snowflake control sign in button states', () => {
         />
       );
 
-      let cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+      let cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
       expect(cancelSignInBtn).not.toBeNull();
     
       const ended = snowflake.waitFor('end-sign-in');
@@ -407,13 +372,13 @@ describe('Snowflake control sign in button states', () => {
         await ended;
       });
 
-      cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+      cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
 
       expect(cancelSignInBtn).toBeNull();
     });
   });
 
-  test('displays "Signed in" (disabled) if role is already authed', () => {
+  test('displays "Sign Out" if role is already authed', () => {
     const snowflake = new Snowflake(testAccountsMap());
     snowflake.credentials = testRoles();
     snowflake.credentials[0].authenticated = true;
@@ -424,11 +389,11 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
+    const signInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="sign-out"]`);
     expect(signInBtn).not.toBeNull();
 
-    expect(signInBtn).toHaveTextContent('Signed In');
-    expect(signInBtn).toBeDisabled();
+    expect(signInBtn).toHaveTextContent('Sign Out');
+    expect(signInBtn).not.toBeDisabled();
   });
 
   test('cancel sign in button hidden if role is already authed', () => {
@@ -442,74 +407,7 @@ describe('Snowflake control sign in button states', () => {
       />
     );
 
-    const cancelSignInBtn = output.container.querySelector('button[data-action="cancel-sign-in"]');
+    const cancelSignInBtn = output.container.querySelector(`[id="${controlId(snowflake)}"] button[data-action="cancel-sign-in"]`);
     expect(cancelSignInBtn).toBeNull();
-  });
-
-  test('displays "Retry" if there is an error', async () => {
-    const snowflake = new Snowflake(testAccountsMap());
-    snowflake.credentials = testRoles();
-
-    const output = render(
-      <SnowflakeControl
-        snowflake={ snowflake }
-      />
-    );
-
-    const signInBtn = output.container.querySelector('button[data-action="sign-in"]');
-    expect(signInBtn).not.toBeNull();
-
-    const error = snowflake.waitFor('error');
-    await act(async () => {
-      snowflake.fire('error', 'error');
-      await error;
-    });
-
-    expect(signInBtn).toHaveTextContent('Retry');
-    expect(signInBtn).not.toBeDisabled();
-  });
-});
-
-describe('Snowflake control switches to add role mode', () => {
-  test('user clicks "Add Role"', () => {
-    const snowflake = new Snowflake(testAccountsMap());
-    snowflake.credentials = testRoles();
-    const output = render(
-      <SnowflakeControl
-        snowflake={ snowflake }
-      />
-    );
-
-    const addRoleBtn = output.container.querySelector('button[data-action="add-role"]');
-    expect(addRoleBtn).not.toBeNull();
-
-    userEvent.click(addRoleBtn!);
-
-    const cancelAddRoleBtn = output.container.querySelector('button[data-action="submit-add-role"]');
-    expect(cancelAddRoleBtn).not.toBeNull();
-
-    const backBtn = output.container.querySelector('button[data-action="back"]');
-    expect(backBtn).not.toBeNull();
-  });
-
-  test('automatically switches mode on mount if add role is already pending', () => {
-    const snowflake = new Snowflake(testAccountsMap());
-    snowflake.credentials = testRoles();
-    snowflake.pendingAddRoles.add(snowflake.credentials[0].uid);
-
-    const output = render(
-      <SnowflakeControl
-        snowflake={ snowflake }
-      />
-    );
-
-    const addRoleBtn = output.container.querySelector('button[data-action="add-role"]');
-    expect(addRoleBtn).toBeNull();
-
-    const cancelAddRoleBtn = output.container.querySelector('button[data-action="submit-add-role"]');
-    expect(cancelAddRoleBtn).not.toBeNull();
-
-    const backBtn = output.container.querySelector('button[data-action="back"]');
-    expect(backBtn).not.toBeNull();
   });
 });
