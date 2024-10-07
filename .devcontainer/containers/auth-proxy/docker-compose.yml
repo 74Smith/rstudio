@@ -1,6 +1,6 @@
 services:
     auth_proxy:
-        container_name: auth_proxy
+        container_name: ${CONTAINER_PREFIX}auth_proxy-${OS_ARCH}
         build:
             context: .
         ports:

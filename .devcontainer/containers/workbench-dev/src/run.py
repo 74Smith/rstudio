@@ -37,6 +37,10 @@ for root, dirs, files in os.walk(conf_dir):
         print(f"Failed to copy {file_path} to {dest_path}")
         pass
 
+if os.environ.get("HTTP_PROXY"):
+  # Run the firewall setup script
+  subprocess.run(["sudo", "/pwb/external-proxy-firewall.sh"])
+
 supervisor = shutil.which("supervisord")
 
 if supervisor is not None:

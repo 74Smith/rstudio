@@ -2,7 +2,7 @@
 services:
   postgresql:
     image: postgres:13
-    container_name: postgresql
+    container_name: ${CONTAINER_PREFIX}postgresql-${OS_ARCH}
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -14,3 +14,4 @@ services:
       - postgresql:/data/postgres
 volumes:
   postgresql:
+    name: ${CONTAINER_PREFIX}postgresql-${OS_ARCH}

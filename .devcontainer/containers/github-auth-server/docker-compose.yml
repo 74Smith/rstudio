@@ -1,6 +1,6 @@
 services:
     github_auth_server:
-        container_name: github_auth_server
+        container_name: ${CONTAINER_PREFIX}github_auth_server-${OS_ARCH}
         build:
             context: .
         environment:

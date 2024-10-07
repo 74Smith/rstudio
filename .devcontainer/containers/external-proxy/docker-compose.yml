@@ -1,0 +1,8 @@
+services:
+  external_proxy:
+    image: ubuntu/squid:latest
+    container_name: ${CONTAINER_PREFIX}external_proxy-${OS_ARCH}
+    ports:
+      - "3128:3128"
+    volumes:
+      - ./snippet.conf:/etc/squid/conf.d/snippet.conf
