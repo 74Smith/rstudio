@@ -72,7 +72,7 @@
                },
                "url": {
                   "type": "string",
-                  "summary": "The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests."
+                  "summary": "The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further API requests."
                },
                "project_id": {
                   "type": "string",
@@ -99,7 +99,7 @@
         {
           "name": "job",
           "required": true,
-          "summary": "An object that provides the initial properties for the job: name, exe, args, cluster and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin api-token to impersonate another user. If user is not set, the user from the api token is used.",
+          "summary": "An object that provides the initial properties for the job: name, exe, args, cluster, and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin API token to impersonate another user. If the user property is not set, the user from the API token is used.",
           "schema": {
             "type": "object",
              "additionalProperties": {
@@ -117,7 +117,7 @@
         }
       ],
       "result": {
-        "summary": "Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g. status, process id, the host for the job, and timestamps).",
+        "summary": "Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g., status, process id, the host for the job, and timestamps).",
         "schema": {
           "type": "object",
           "properties": {
@@ -371,7 +371,7 @@
     },
     {
       "name": "get_job_output",
-      "summary": "Returns a specific job's output for either a live running job, or a job that finished but has not yet been removed from the system. The output is returned in a stream of Json objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.",
+      "summary": "Returns a specific job's output for either a live running job, or a job that finished but hasn't been removed from the system yet. The output is returned in a stream of JSON objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.",
       "description": "```bash\nPOST /api/get_job_output {\n   \"method\": \"get_job_output\",\n   \"kwparams\": {\n      \"job_id\": \"job_id\",\n      \"user\": \"job-user\"\n   }\n}\n```",
       "paramStructure": "by-name",
       "params": [
@@ -393,7 +393,7 @@
         }
       ],
       "result": {
-        "summary": "Returns a stream of Json objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.",
+        "summary": "Returns a stream of JSON objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.",
         "description": "```json\n{\"jobId\":\"....\", \"outputType\":\"stdout\", \"output\":\"A chunk of the job's standard output\"}\n```\n```json\n{\"jobId\":\"...\", \"outputType\":\"stderr\", \"output\":\"A chunk of the job's error output\"}\n```\n",
         "schema": {
           "type": "object"
@@ -472,11 +472,11 @@
     },
     {
       "name": "version",
-      "summary": "Returns a Json object with version information including a list of enabled features.",
+      "summary": "Returns a JSON object with version information including a list of enabled features.",
       "description": "```bash\nGET /api/version\n```",
       "result": {
         "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
-        "description": "On success, the result is a Json object with version and feature info.",
+        "description": "On success, the result is a JSON object with version and feature info.",
         "schema": {
            "type": "object",
            "properties": {
@@ -612,7 +612,7 @@
              "url": { "type": "string" },
              "launch_parameters": { "$ref": "#/components/schemas/LaunchParameters" },
              "created": {"type": "number"},
-             "activity_state": {"type": "string", "summary": "Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio)"},
+             "activity_state": {"type": "string", "summary": "Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting, and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio)"},
              "last_state_updated": {"type": "number", "summary": "Timestamp for last state change"},
              "label": {"type": "string"},
              "display_name": {"type": "string"},
