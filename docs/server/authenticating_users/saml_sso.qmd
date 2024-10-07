@@ -302,15 +302,8 @@ In general, you can use this setting to specify the external base URL to be used
 
 ## Outgoing proxies
 
-Some SAML authentication features require Workbench to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making the request. 
+Some SAML authentication features require Workbench to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making the request. See the [Outgoing Proxies](../access_and_security/outgoing_proxies.html) section for more information on how to configure these variables.
 
-One way to do this is to add the variables to the `env-vars` file as follows:
-
-```{.ini filename="/etc/rstudio/env-vars"}
-HTTP_PROXY=http://192.168.1.1:8080
-HTTPS_PROXY=http://192.168.1.1:8080
-NO_PROXY=localhost,192.168.1.10
-```
 ## Troubleshooting
 
 Additional information about the SAML flow and the received assertion may be written to the logs.

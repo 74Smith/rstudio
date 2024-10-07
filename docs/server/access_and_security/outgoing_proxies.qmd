@@ -1,0 +1,44 @@
+---
+title: "Outgoing Proxies"
+---
+
+## Overview
+
+Some features of Workbench require the server to make outgoing connections to the internet, such as:
+
+- Some OpenID authentication features. See the [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd) section for more information.
+- Some SAML authentication features. See the [SAML Single Sign-On Authentication](../authenticating_users/saml_sso.qmd) section for more information.
+- Databricks native integration. See the [Integrate Workbench with Databricks](../integration/databricks.qmd) section for more information.
+- Snowflake native integration. See the [Integrate Workbench with Snowflake](../integration/snowflake.qmd) section for more information.
+
+If your environment requires use of an outbound proxy server to access the internet, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making these requests.
+
+The variables can be added to `env-vars`:
+
+```{.ini filename="/etc/rstudio/env-vars"}
+http_proxy=http://192.168.1.1:8080
+https_proxy=http://192.168.1.1:8080
+no_proxy=localhost,192.168.1.10
+```
+
+:::{.callout-note}
+These variables are also forwarded to Workbench job launcher sessions
+:::
+
+### Supported proxy variables
+
+- `http_proxy` - The proxy server to use for HTTP requests. `HTTP_PROXY` is also supported.
+- `https_proxy` - The proxy server to use for HTTPS requests. `HTTPS_PROXY` is also supported.
+- `no_proxy` - A comma-separated list of hostnames, IP addresses, CIDR ranges, or domain names that should not be accessed through the proxy. `NO_PROXY` is also supported.
+
+### No proxy configuration
+
+The `no_proxy` environment variable should be set to ignore the proxy for all local addresses. This is important for internal server communications, such as allowing Workbench to proxy communications to job launcher sessions, and sessions to call back to the Workbench server.
+
+The `no_proxy` variable supports:
+
+- **Hostnames (port optional)** - `localhost`, `myserver.example.com`, `example.com:443`
+- **IP addresses** - `172.168.1.1`
+- **Domains** - `.example.com` (matches all subdomains of `example.com`)
+- **CIDR ranges** - `172.4.0.0/16`
+- **Wildcard** - `*` effectively disables the proxy for all requests
