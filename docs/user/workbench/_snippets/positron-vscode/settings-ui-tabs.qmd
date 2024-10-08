@@ -3,4 +3,4 @@ When utilizing the settings UI editor, either of the first two tabs can change U
 - **User**
 - **Remote [<`SERVER_ADDRESS:PORT`>]**
 
-`SERVER_ADDRESS` is your actual Posit Workbench server address.
+    `SERVER_ADDRESS` is your actual Posit Workbench server address.
