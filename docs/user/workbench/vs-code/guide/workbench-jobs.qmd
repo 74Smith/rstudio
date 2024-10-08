@@ -13,7 +13,6 @@ title: "Utilizing the Workbench Job Launcher"
 
 ![](../../images/vscode/vscode-wb-launch-job-base.png){fig-alt="Workbench extension launcher dialog in its default configuration"}
 
-
 ### Version and Arguments
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-vers-args.qmd >}}
@@ -27,7 +26,6 @@ title: "Utilizing the Workbench Job Launcher"
 {{< include ../../_snippets/positron-vscode/workbench-jobs-arg-flags.qmd >}}
 
 ## Viewing and Managing Jobs
-
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-view-manage.qmd >}}
 
