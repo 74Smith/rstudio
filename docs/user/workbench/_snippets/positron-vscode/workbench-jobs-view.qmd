@@ -1,0 +1,1 @@
+Navigate to the Posit Workbench Extension tab in the Activity Bar to view the Workbench Jobs view. This view provides controls for starting new jobs as well as a list for viewing the status of existing jobs.

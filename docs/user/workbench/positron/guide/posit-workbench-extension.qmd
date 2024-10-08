@@ -6,4 +6,6 @@ The Posit Workbench Extension provides several useful tools when developing in P
 
 {{< include ../../_snippets/positron-vscode/wb-extensions-UI.qmd >}}
 
-TODO - Insert screenshot
+
+![Posit Workbench extension](../../images/positron/positron-workbench-extension-icon.png)
+

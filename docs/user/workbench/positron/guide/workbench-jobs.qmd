@@ -1,0 +1,20 @@
+---
+title: "Utilizing the Workbench Job Launcher"
+---
+{{< tier Advanced >}}
+
+## The Workbench Jobs view
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-view.qmd >}}
+
+![Display the Workbench Jobs view](../../images/positron/workbench-jobs-view.png){fig-alt="Positron Workbench extension highlighting the Workbench Jobs view"}
+
+## Start a Workbench Job
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-start.qmd >}}
+
+![Start a new job](../../images/positron/workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
+
+![Launcher options](../../images/positron/workbench-jobs-base.png){fig-alt="Workbench Jobs - Start new button" width="85%" fig-align="center"}
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-config.qmd >}}
