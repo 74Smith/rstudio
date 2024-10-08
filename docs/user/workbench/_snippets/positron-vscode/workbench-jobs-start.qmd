@@ -1,3 +1,3 @@
-At the top right of the Workbench Jobs view, click **+**. The Launcher options for a new job displays. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
+In the top right corner of the Workbench Jobs view, click **+**. The Launcher options for a new job appear. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
 
-To enable the launch button, the job name must be specified, and the script extension
+To enable the launch button, specify the job name and script extension.
