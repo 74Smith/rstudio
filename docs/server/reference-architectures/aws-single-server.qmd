@@ -22,21 +22,29 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Sizing and performance
 
-### Nodes
+The performance of this architecture is dictated by EC2 type and the CPU, RAM, and storage characteristics of the machine. 
+
+### Node
 
 The EC2 instance needs to be large enough to handle peak usage. The size and type of instance will depend on the needs and the type of workloads of the end users. For the best experience, estimate how many concurrent sessions will run at a given time and how many compute resources will be needed for each session, with a particular focus on CPU and memory. The ideal instance type to choose is one that can handle the maximum number of those sessions that will run at any given time.
+
+#### CPU
+
+Workbench itself consumes only a small amount of system resources. The number of resources needed for good performance is mostly dictated by the number of Python and R processes running inside of user sessions or in Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the number of CPU cores needed.
+
+#### RAM
+
+User sessions and Workbench Jobs consume memory. The amount of memory needed is dictated by the number of users and how they typically work with their data. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
+
+#### Storage
+
+In this configuration, user home directories are stored on the host EC2 node. The storage capacity of the EC2 instance should be large enough to accommodate the expected number of users and the size of their data.
 
 A more detailed discussion on node sizing can be found in the [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section.
 
 ### Database
 
-SQLite is the default database provider for Workbench and does not require any setup or maintenance. This database is wholy managed by Workbench. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter.
-
-### User home directories
-
-In this configuration, user home directories are stored on the host EC2 node. The storage capacity of the EC2 instance should be large enough to accommodate the expected number of users and the size of their data.
-
-A more detailed discussion on node sizing can be found in the [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section.
+SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholy managed by Workbench. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter. The SQLite database has low latency because it is on disk. 
 
 ## Configuration details
 
@@ -52,31 +60,12 @@ As a best practice, conduct regular backups of the EBS volume associated with th
 
 A more robust architecture can be achieved by utilizing a Postgres database for the product metadata and a shared file system for user home directories. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../database/database.qmd) chapter and [Mount shared storage](../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
 
-## Performance
-
-The performance of this architecture is limited by the resources of the EC2 instance. 
-
-### Database 
-
-The SQLite database has low latency because it is on disk. 
-
-### Storage
-
-User home directories are stored on the EC2 instance. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to select the EBS storage specifications that meet your organization's needs.
-
-### CPU
-
-Workbench itself consumes only a small amount of system resources. The number of resources needed for good performance is mostly dictated by the number of Python and R processes running inside of user sessions or in Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the number of CPU cores needed.
-
-### RAM
-
-User sessions and Workbench Jobs consume memory. The amount of memory needed is dictated by the number of users and how they typically work with their data. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
 
 ## FAQs
 
-**Do you have any IaC examples for this architecture?**
+**Do you have any infrastructure as code (IaC) examples for this architecture?**
 
-No, Posit does not provide IaC examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive. In most cases, each organization's internal requirements and preferences would require significant modification to any baseline IaC example, making the baseline IaC irrelevant.
+No, Posit does not provide infrastructure as code examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive.
 
 **Can I access data that exists outside of the VPC?**
 Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources is enabled strictly by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.
