@@ -1,0 +1,5 @@
+The Version and Arguments parameters are preconfigured based on the type of script selected. (System Default) is a safe option for running jobs in clusters like Kubernetes, which may not include the R Versions presented in the drop-down. The version information is pulled from the local server, and not from the Kubernetes image, so it is possible there could be a version mismatch. A reminder is displayed if you select a non-local cluster and specify a version other than (System Default).
+
+(System Default) calls R or Python3 directly, and assumes that they are specified on the `PATH` variable. Local Version information is read from the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](https://docs.posit.co/ide/server-pro/rstudio_server_configuration/rserver_conf.html#r-versions-path).
+
+The user can also specify a custom path by selecting the **Other...** option and browsing for it, or by typing a custom path directly into the text field.

@@ -1,0 +1,7 @@
+Once a job has been submitted, it displays in the **Workbench Jobs** view and updates automatically. This list mirrors the list displayed on the homepage.
+
+The drop-down arrow next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
+
+The notepad button on the right, adjacent to the X button, opens that job's output stream and views it in the **Output** viwer. The Output viewer automatically opens. If it does not, then view it with **View** > **Output**. 
+
+The X button stops a running job. Additional confirmation is required for this operation.

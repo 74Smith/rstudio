@@ -18,3 +18,21 @@ title: "Utilizing the Workbench Job Launcher"
 ![Launcher options](../../images/positron/workbench-jobs-base.png){fig-alt="Workbench Jobs - Start new button" width="85%" fig-align="center"}
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-config.qmd >}}
+
+### Version and Arguments
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-vers-args.qmd >}}
+
+![TODO](../../images){fig-alt="Select custom version path, and showing reminder about version on cluster"}
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-mod-args.qmd >}}
+
+![TODO](../../images/){fig-alt="Modify arguments of the script before launch"}
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-arg-flags.qmd >}}
+
+## Viewing and Managing Jobs
+
+{{< include ../../_snippets/positron-vscode/workbench-jobs-view-manage.qmd >}}
+
+![TODO](../../images){fig-alt="View and manage the job statuses and stream their output to Positron"}
