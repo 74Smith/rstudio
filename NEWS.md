@@ -20,10 +20,14 @@
 - Available environment variables are now provided as completion suggestions within `Sys.unsetenv()` (#15215)
 - RStudio IDE User Guide and RStudio & Posit Workbench Release Notes now includes release version in navigation bar reference URLs (#15223)
 - Rename in Scope now operates across chunks within R Markdown and Quarto documents (#4961)
+- RStudio now respects the chunk 'dpi' option when generating plots in R Markdown / Quarto documents (#11649)
+- RStudio now supports the display of an HTML table of contents for R help files when `options(help.htmltoc = TRUE)` is set (#14523)
+- RStudio now includes `.env` files in the fuzzy finder, and also displays these files in the Files pane
 
 #### Posit Workbench
 
 - Posit Workbench Administration Guide & User Guide and Posit Workbench Licenses guide now includes release version in navigation bar reference URLs. (rstudio-pro#6826)
+- Restrict Positron and VS Code sessions for insecure (non-SSL) contexts. These editors do not work properly otherwise. (rstudio-pro#3741)
 
 ### Fixed
 #### RStudio
@@ -62,6 +66,8 @@
 - RStudio Desktop now forwards `LD_LIBRARY_PATH` when detecting available R installations (#15044)
 - Fixed an issue with incorrect completions provided in `readline()` context (#15238)
 - Fixed an issue where ghost text could not be inserted in non-chunk parts of an R Markdown / Quarto document (#14507)
+- Fixed Mac Desktop Pro so it starts on an ARM (Mx) Mac that doesn't have Rosetta2 installed (rstudio-pro#3558)
+- Fixed Windows Desktop Pro so it starts up after using the Choose R dialog (rstudio-pro#6062)
 
 #### Posit Workbench
 - Fixed an issue with Workbench login not respecting "Stay signed in when browser closes" when using Single Sign-On (rstudio-pro#5392)

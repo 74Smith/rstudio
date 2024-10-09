@@ -259,6 +259,9 @@ void Options::addOverlayOptions(
       (kSslHstsIncludeSubdomains,
       value<std::string>(&overlayOptions_[kSslHstsIncludeSubdomains])->default_value("0"),
       "Indicates whether or not to include subdomains in HSTS protection.")
+      (kWorkbenchesAllowInsecureContext,
+      value<std::string>(&overlayOptions_[kWorkbenchesAllowInsecureContext])->default_value("0"),
+      "Set to false (0, default) to allow insecure contexts to launch VS Code and Positron. True (1) requires a secure (SSL-enabled) browser context.")
       (kSessionSslEnabled,
       value<std::string>(&overlayOptions_[kSessionSslEnabled])->default_value("1"),
       "Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated.")
