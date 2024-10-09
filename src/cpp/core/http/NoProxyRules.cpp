@@ -1,5 +1,5 @@
 /*
- * NoProxyRules.hpp
+ * NoProxyRules.cpp
  *
  * Copyright (C) 2024 by Posit Software, PBC
  *

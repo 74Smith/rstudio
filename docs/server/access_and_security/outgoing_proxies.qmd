@@ -11,7 +11,7 @@ Some features of Workbench require the server to make outgoing connections to th
 - Databricks native integration. See the [Integrate Workbench with Databricks](../integration/databricks.qmd) section for more information.
 - Snowflake native integration. See the [Integrate Workbench with Snowflake](../integration/snowflake.qmd) section for more information.
 
-If your environment requires use of an outbound proxy server to access the internet, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making these requests.
+If your environment requires use of an outbound proxy server to access the internet, to use these features set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making these requests.
 
 The variables can be added to `env-vars`:
 

@@ -90,7 +90,7 @@ class NoProxyRuleWildcard : public NoProxyRule
  * @class NoProxyRuleAddress
  * @brief A rule that matches an address and optional port.
  *
- * This class provides a rule that matches exactly to and address and optional
+ * This class provides a rule that matches exactly to an address and optional
  * port.
  */
 class NoProxyRuleAddress : public NoProxyRule
