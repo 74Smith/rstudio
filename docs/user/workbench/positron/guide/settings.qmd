@@ -1,5 +1,6 @@
 ---
 title: Positron Settings
+settings-file: .positron-server/settings.json
 ---
 
 Positron is highly customizable due to the extent of changeable settings. Settings in Positron allow you to modify almost all aspects, including the editor’s appearance, code formatting, and other behaviors. There are two different scopes for settings:
@@ -30,7 +31,5 @@ Users can modify settings from the UI editor or directly edit settings.json file
 {{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
 
 ### Workplace settings
-
-Each Workspace setting is specified in `.positron-server/settings.json` within the workspace folder. 
 
 {{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}

@@ -1,5 +1,6 @@
 ---
 title: "VS Code Settings"
+settings-file: .vscode-server/settings.json
 ---
 
 VS Code is highly customizable due to the extent of changeable settings. Settings in VS Code allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. There are two different scopes for settings:
@@ -31,7 +32,6 @@ Users can modify settings from the UI editor or directly edit settings.json file
 
 {{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
 
-
 ![Example of `settings.json` contents](../../images/vscode/vs-code-settings-json-example.png){fig-alt="Example of settings.json contents in the file pane of VS Code" fig-align="left"}
 
 {{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
@@ -39,7 +39,5 @@ Users can modify settings from the UI editor or directly edit settings.json file
 ![](../../images/vscode/vs-code-settings-menu-tabs.png){fig-alt="VS Code User settings UI editor tabs"}
 
 ### Workspace Settings
-
-Each Workspace setting is specified in `.vscode-server/settings.json` within the workspace folder. 
 
 {{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
