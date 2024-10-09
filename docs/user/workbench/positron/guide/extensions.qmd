@@ -3,8 +3,6 @@ title: "Positron Extensions"
 ide: Positron
 ---
 
-This page explains the different methods of installing extensions while using Positron in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](settings.qmd#recommended-settings-and-extensions).
-
 
 {{< include ../../_snippets/positron-vscode/extensions-install-types.qmd >}}
 

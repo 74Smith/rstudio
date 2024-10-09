@@ -1,3 +1,5 @@
+{{< meta ide >}} is highly customizable and has a rich ecosystem of extensions that can extend {{< meta ide >}}'s functionality. This page explains the different methods of installing extensions while using {{< meta ide >}} in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+
 Extensions are either installed local to the user or global to the server:
 
 - Local extensions are installed by each user via the [marketplace](#installing-from-the-marketplace), or [manual installation](#installing-manually), and are not shared with any other users.

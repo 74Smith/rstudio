@@ -121,7 +121,7 @@ website:
         - text: Workbench Jobs
           href: positron/guide/workbench-jobs.qmd
         - text: Recommended Settings & Extensions
-          href: positron/guide/settings.qmd#recommended-settings-and-extensions
+          href: positron/guide/recommended-settings-and-extensions.qmd
         - text: Using Git
           href: positron/guide/git.qmd
         - text: Python Environments

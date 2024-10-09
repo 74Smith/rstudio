@@ -34,7 +34,3 @@ Users can modify settings from the UI editor or directly edit settings.json file
 Each Workspace setting is specified in `.positron-server/settings.json` within the workspace folder. 
 
 {{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
-
-## Recommended settings and extensions
-
-TODO
