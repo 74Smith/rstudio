@@ -13,11 +13,16 @@
  *
  */
 
+import { app } from 'electron';
 import { FilePath } from '../../core/file-path';
 import { fixupExecutablePath } from '../../core/system';
 
 export function findLicenseManagerPath(installPath: FilePath, devMode: boolean): FilePath {
-  return fixupExecutablePath(installPath.completePath(`${devMode ? 'activation/' : 'bin/'}license-manager`));
+  let licenseManagerBinary = 'license-manager';
+  if (app.isPackaged && process.platform === 'darwin' && process.arch === 'arm64') {
+    licenseManagerBinary = 'license-manager-arm64';
+  }
+  return fixupExecutablePath(installPath.completePath(`${devMode ? 'activation/' : 'bin/'}${licenseManagerBinary}`));
 }
 
 export function preventAppQuitOnLastWindowClosed() {
