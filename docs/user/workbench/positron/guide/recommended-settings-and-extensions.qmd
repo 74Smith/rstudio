@@ -26,3 +26,4 @@ ide: Positron
 ## Recommended extensions
 
 {{< include ../../_snippets/positron-vscode/rec-settings-extensions.qmd >}}
+
