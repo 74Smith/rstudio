@@ -16,15 +16,15 @@ website:
       - text: "Versions"
         url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"
+        url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
       - text: "Guides"
         menu:
           - text: "Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/'
+            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
           - text: Workbench Licenses
             url: 'https://docs.posit.co/ide/licenses/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/'
+            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
