@@ -1,5 +1,6 @@
 ---
 title: "Using Git with VS Code"
+ide: VS Code
 ---
 
 ## Using the built-in Git tools
