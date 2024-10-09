@@ -122,6 +122,10 @@ website:
           href: positron/guide/workbench-jobs.qmd
         - text: Recommended Settings & Extensions
           href: positron/guide/settings.qmd#recommended-settings-and-extensions
+        - text: Using Git
+          href: positron/guide/git.qmd
+        - text: Python Environments
+          href: positron/guide/python-environments.qmd
         - section: "Reference"
           contents:
             - text: "FAQ"

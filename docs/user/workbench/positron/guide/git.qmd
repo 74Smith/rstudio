@@ -1,5 +1,6 @@
 ---
 title: "Using Git with Positron"
+ide: Positron
 ---
 
 ## Using the built-in Git tools
@@ -13,3 +14,4 @@ For more on installing recommended extensions see [Positron Extensions](extensio
 ## Using the terminal
 
 {{< include ../../_snippets/positron-vscode/git-using-terminal.qmd >}}
+
