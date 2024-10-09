@@ -1,0 +1,4 @@
+Users can also work with Git via a terminal in the IDE. To open a terminal using the Command Palette:
+
+- Press **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. 
+- Then, type "Terminal: Create New Terminal" and press **Enter**.
