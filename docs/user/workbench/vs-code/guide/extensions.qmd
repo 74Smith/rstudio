@@ -1,5 +1,6 @@
 ---
 title: "VS Code Extensions"
+ide: VS Code
 ---
 
 VS Code is highly customizable and has a rich ecosystem of extensions that can extend VS Code's functionality. This page explains the different methods of installing extensions while using VS Code in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
@@ -25,10 +26,7 @@ There are two methods you can utilize to install extensions in VS Code, from the
 ### Installing from the marketplace
 
 ::: callout-note
-In VS Code running on Posit Workbench:
-
 {{< include ../../_snippets/positron-vscode/extensions-note-termsofuse.qmd >}}
-
 :::
 
 Reference VS Code's [Install an extension](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-an-extension) documentation for the steps to install extensions from the marketplace. 

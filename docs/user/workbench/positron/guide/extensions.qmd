@@ -1,5 +1,6 @@
 ---
 title: "Positron Extensions"
+ide: Positron
 ---
 
 This page explains the different methods of installing extensions while using Positron in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](settings.qmd#recommended-settings-and-extensions).
@@ -26,8 +27,6 @@ There are two methods you can utilize to install extensions in Positron, from th
 ### Installing from the marketplace
 
 ::: callout-note
-In Positron running on Posit Workbench:
-
 {{< include ../../_snippets/positron-vscode/extensions-note-termsofuse.qmd >}}
 :::
 
