@@ -9,7 +9,7 @@ import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
-import { LangError } from './LangError';
+import { WorkbenchError } from './WorkbenchError';
 import { Show } from '../comps/Show';
 import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
@@ -248,7 +248,7 @@ export function LauncherDialog({
             workbenches={ workbenches }
             activeWorkbench={ workbench } 
           />
-          <LangError>
+          <WorkbenchError>
             <Show when={ workbench }>
               <label htmlFor="rstudio_label_session_name">Session Name</label>
               <input 
@@ -275,7 +275,7 @@ export function LauncherDialog({
                 </div>
               </Show>
             </Show>
-          </LangError>
+          </WorkbenchError>
         </div>
       </LauncherContext.Provider>
     </Modal>

@@ -870,9 +870,6 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
       install(DIRECTORY "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/gnugrep/3.0"
               USE_SOURCE_PERMISSIONS
               DESTINATION  "${RSTUDIO_INSTALL_BIN}/gnugrep")
-      install(DIRECTORY "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/msys-ssh-1000-18"
-              USE_SOURCE_PERMISSIONS
-              DESTINATION  ${RSTUDIO_INSTALL_BIN})
 
       install(PROGRAMS "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/sumatra/3.1.2/SumatraPDF.exe"
               DESTINATION  "${RSTUDIO_INSTALL_BIN}/sumatra")
@@ -896,14 +893,4 @@ endif()
 # add overlay if it exists
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
    include(CMakeOverlay.txt)
-endif()
-
-if(APPLE)
-
-   if(RSESSION_ALTERNATE_BUILD)
-      set(RSESSION_DYLIB_PREFIX "@executable_path/../Frameworks/arm64")
-   else()
-      set(RSESSION_DYLIB_PREFIX "@executable_path/../Frameworks")
-   endif()
-
 endif()
