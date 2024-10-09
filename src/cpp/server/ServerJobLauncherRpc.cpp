@@ -1457,6 +1457,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          json::Object rWorkbench;
          rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
          rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+         rWorkbench["allow_insecure_context"] = true;
          rWorkbench["lang"] = rLang;
          workbenches[kWorkbenchRStudio] = rWorkbench;
       }
@@ -1472,6 +1473,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
             jupyterWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
          }
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
+         jupyterWorkbench["allow_insecure_context"] = true;
 
          if (jupyter::options().labsEnabled())
          {
@@ -1496,6 +1498,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          }
          vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
          vscodeWorkbench["lang"] = vsCode;
+         vscodeWorkbench["allow_insecure_context"] = getServerBoolOption(kWorkbenchesAllowInsecureContext);
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
@@ -1510,6 +1513,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          }
          positronWorkbench["default_image"] = positron::options().defaultSessionContainerImage();
          positronWorkbench["lang"] = positron;
+         positronWorkbench["allow_insecure_context"] = getServerBoolOption(kWorkbenchesAllowInsecureContext);
          workbenches[kWorkbenchPositron] = positronWorkbench;
       }
 
