@@ -1,15 +1,10 @@
 ---
 title: "VS Code Settings"
 settings-file: .vscode-server/settings.json
+ide: VS Code
 ---
 
-VS Code is highly customizable due to the extent of changeable settings. Settings in VS Code allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. There are two different scopes for settings:
-
-- User settings apply to all your VS Code sessions.
-- Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
-
-
-This page covers some of the types of settings in VS Code and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+{{< include ../../_snippets/positron-vscode/settings-intro.qmd >}}
 
 
 ## Types of settings

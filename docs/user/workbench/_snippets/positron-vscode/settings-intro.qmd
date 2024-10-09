@@ -1,0 +1,7 @@
+{{< meta ide >}} is highly customizable due to the extent of changeable settings. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. There are two different scopes for settings:
+
+- User settings apply to all your {{< meta ide >}} sessions.
+- Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+
+
+This page covers some of the types of settings in {{< meta ide >}} and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
