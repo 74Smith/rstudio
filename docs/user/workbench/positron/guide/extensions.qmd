@@ -36,7 +36,7 @@ Reference Positron's [TODO Install an extension]() documentation for the steps t
 
 > TODO IMAGE
 
-If the latest version of the extension is incompatible with the version of Positron on Workbench, it fails to install. You can try using an older version of the extension in this case.
+{{< include ../../_snippets/positron-vscode/extensions-incompatible-ext.qmd >}}
 
 TODO - ADD LINK TO POSITRON DOCS?
 

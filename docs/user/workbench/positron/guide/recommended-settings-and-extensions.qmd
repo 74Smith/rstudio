@@ -1,3 +1,28 @@
 ---
 title: "Recommended Settings and Extensions in Positron"
+ide-file: positron
+ide-filename: positron
+ide: Positron
 ---
+
+{{< include ../../_snippets/positron-vscode/rec-settings-intro.qmd >}}
+
+## Recommended settings
+
+{{< include ../../_snippets/positron-vscode/rec-settings-json.qmd >}}
+
+### `[python]`
+
+{{< include ../../_snippets/positron-vscode/rec-settings-py.qmd >}}
+
+### `[r]`
+
+{{< include ../../_snippets/positron-vscode/rec-settings-r-files.qmd >}}
+
+### `jupyter.sendSelectionToInteractiveWindow`
+
+{{< include ../../_snippets/positron-vscode/rec-settings-jupyter.qmd >}}
+
+## Recommended extensions
+
+{{< include ../../_snippets/positron-vscode/rec-settings-extensions.qmd >}}

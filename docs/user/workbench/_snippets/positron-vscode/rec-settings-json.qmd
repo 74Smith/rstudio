@@ -1,0 +1,19 @@
+We recommend configuring the following settings at the user level. To edit your user settings file activate the Command Palette using **CMD** + **Shift** + **P** and then type "Preferences: Open Settings (JSON)".
+
+``` json
+{
+  "[python]": {
+    "editor.rulers": [
+      80
+    ],
+    "editor.tabSize": 4
+  },
+  "[r]": {
+    "editor.rulers": [
+      80
+    ],
+    "editor.tabSize": 2
+  },
+  "jupyter.sendSelectionToInteractiveWindow": true
+}
+```

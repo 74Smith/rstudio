@@ -1,0 +1,1 @@
+{{< meta ide >}} is highly customizable and has a rich ecosystem of extensions that can extend VS Code's functionality. In this section, we recommend several setting configurations and extensions that we have found provide the best user experience for data scientists using {{< meta ide >}} on Posit Workbench.
