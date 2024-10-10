@@ -86,6 +86,9 @@ boost::optional<URL> ProxyUtils::httpsProxyUrl(const std::string& address,
 bool ProxyUtils::shouldProxy(const std::string& address,
                              const std::string& port) const
 {
+   if (address.empty() && port.empty())
+      return true;
+
    for(const auto& rule : noProxyRules_)
    {
       if (rule->match(address, port))

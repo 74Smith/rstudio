@@ -39,11 +39,21 @@ bool NoProxyRuleDomain::match(const std::string& address,
           address == domain_;
 }
 
+std::string NoProxyRuleDomain::toString() const
+{
+   return "." + domain_;
+}
+
 bool NoProxyRuleWildcard::match(const std::string& address,
                                 const std::string& port) const
 {
    // Always match
    return true;
+}
+
+std::string NoProxyRuleWildcard::toString() const
+{
+   return "*";
 }
 
 NoProxyRuleAddress::NoProxyRuleAddress(const std::string& address,
@@ -57,6 +67,11 @@ bool NoProxyRuleAddress::match(const std::string& address,
 {
    // Check if the address and port match
    return address == address_ && (port_.empty() || port == port_);
+}
+
+std::string NoProxyRuleAddress::toString() const
+{
+   return address_ + (port_.empty() ? "" : ":" + port_);
 }
 
 NoProxyRuleCidrBlock::NoProxyRuleCidrBlock(uint32_t range, uint32_t mask)
@@ -92,9 +107,14 @@ NoProxyRuleCidrBlock::parseCidrBlock(const std::string& cidrBlock)
    try
    {
       const auto range = rangeResult.value();
-      const auto mask = 0xFFFFFFFF
-                        << (32 - boost::lexical_cast<uint32_t>(parts[1]));
-      return CidrBlock{range, mask};
+      const auto mask = boost::lexical_cast<uint32_t>(parts[1]);
+      if (mask > 32)
+         return Unexpected(systemError(boost::system::errc::invalid_argument,
+                                       "Invalid CIDR block: " + cidrBlock +
+                                           ". Mask must be between 0 and 32.",
+                                       ERROR_LOCATION));
+      const auto maskBits = 0xFFFFFFFF << (32 - mask);
+      return CidrBlock{range, maskBits};
    }
    catch (const boost::bad_lexical_cast& e)
    {
@@ -120,6 +140,23 @@ bool NoProxyRuleCidrBlock::match(const std::string& address,
 
    // Check if the address is within the CIDR block
    return (addr & cidrBlock_.mask) == cidrBlock_.range;
+}
+
+std::string NoProxyRuleCidrBlock::toString() const
+{
+   std::string address;
+   address += std::to_string((cidrBlock_.range >> 24) & 0xFF);
+   address += ".";
+   address += std::to_string((cidrBlock_.range >> 16) & 0xFF);
+   address += ".";
+   address += std::to_string((cidrBlock_.range >> 8) & 0xFF);
+   address += ".";
+   address += std::to_string(cidrBlock_.range & 0xFF);
+
+   std::string mask;
+   mask += std::to_string(32 - __builtin_clz(cidrBlock_.mask));
+
+   return address + "/" + mask;
 }
 
 Result<uint32_t>

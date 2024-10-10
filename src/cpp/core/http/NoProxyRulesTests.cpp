@@ -30,6 +30,7 @@ test_context("NoProxyRulesTests")
       REQUIRE(rule.match("anything", "anyport"));
       REQUIRE(rule.match("192.168.1.1", "80"));
       REQUIRE(rule.match("example.com", "443"));
+      REQUIRE(rule.match("", ""));
    }
 
    test_that("NoProxyRuleDomain matches domains and subdomains")
@@ -98,6 +99,14 @@ test_context("NoProxyRulesTests")
       REQUIRE_FALSE(invalidMaskBlockResult);
       REQUIRE(invalidMaskBlockResult.error() == systemError(boost::system::errc::invalid_argument,
                                                              ERROR_LOCATION));
+
+      const auto invalidMaskBlockAbove32 = "127.0.0.0/400";
+      const auto invalidMaskBlockAbove32Result = NoProxyRuleCidrBlock::parseCidrBlock(invalidMaskBlockAbove32);
+      REQUIRE_FALSE(invalidMaskBlockAbove32Result);
+
+      const auto invalidMaskBlockNegative = "127.0.0.0/-32";
+      const auto invalidMaskBlockNegativeResult = NoProxyRuleCidrBlock::parseCidrBlock(invalidMaskBlockNegative);
+      REQUIRE_FALSE(invalidMaskBlockNegativeResult);
 
    }
 

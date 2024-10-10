@@ -46,6 +46,14 @@ class NoProxyRule
     */
    virtual bool match(const std::string& address,
                       const std::string& port) const = 0;
+   /**
+    * @brief Converts the rule to a string.
+    * 
+    * This function converts the rule to a string.
+    * 
+    * @return The rule as a string.
+    */
+   virtual std::string toString() const = 0;
    virtual ~NoProxyRule() = default;
 };
 
@@ -65,6 +73,7 @@ class NoProxyRuleDomain : public NoProxyRule
    explicit NoProxyRuleDomain(const std::string& domain);
    bool match(const std::string& address,
               const std::string& port) const override;
+   std::string toString() const override;
 
  private:
    std::string domain_;
@@ -84,6 +93,7 @@ class NoProxyRuleWildcard : public NoProxyRule
  public:
    bool match(const std::string& address,
               const std::string& port) const override;
+   std::string toString() const override;
 };
 
 /**
@@ -101,6 +111,7 @@ class NoProxyRuleAddress : public NoProxyRule
 
    bool match(const std::string& address,
               const std::string& port) const override;
+   std::string toString() const override;
 
  private:
    std::string address_;
@@ -131,6 +142,7 @@ class NoProxyRuleCidrBlock : public NoProxyRule
 
    bool match(const std::string& address,
               const std::string& port) const override;
+   std::string toString() const override;
 
  private:
    static Result<uint32_t> parseIpAddress(const std::string& address);

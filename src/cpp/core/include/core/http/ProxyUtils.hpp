@@ -30,12 +30,15 @@ class ProxyUtils
 {
 public:
    ProxyUtils();
-   boost::optional<URL> httpProxyUrl(const std::string& address,
-                                           const std::string& port) const;
+   boost::optional<URL>
+   httpProxyUrl(const std::string& address = std::string(),
+                const std::string& port = std::string()) const;
 
-   boost::optional<URL> httpsProxyUrl(const std::string& address,
-                                            const std::string& port) const;
-      
+   boost::optional<URL>
+   httpsProxyUrl(const std::string& address = std::string(),
+                 const std::string& port = std::string()) const;
+
+   const NoProxyRules& noProxyRules() const { return noProxyRules_; }      
 private:
    bool shouldProxy(const std::string& address, const std::string& port) const;
    std::string httpProxyVar_;
