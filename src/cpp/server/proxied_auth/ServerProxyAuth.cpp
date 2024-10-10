@@ -172,7 +172,8 @@ std::string getUsernameFromHeader(const core::http::Request& request)
       std::string replacement;
       std::string errMsg;
       if (parseHeaderRewriteRule(rewriteRule, &re, &replacement, &errMsg))
-         usernameHeader = boost::regex_replace(usernameHeader, re, replacement);
+         // use format_all to support conditional replacement
+         usernameHeader = boost::regex_replace(usernameHeader, re, replacement, boost::match_flag_type::format_all);
    }
 
    // take content prior to any slash
