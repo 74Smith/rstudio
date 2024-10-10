@@ -21,7 +21,7 @@ This architecture uses [Helm](https://helm.sh/) in concert with other tools to r
 
 This architecture also requires the following to run Posit Workbench:
 
-- An [Application Load Balancer](https://aws.amazon.com/elasticloadbalancing/application-load-balancer/) (ALB) to balance requests across the multiple Workbench pods, spread across multiple Availability Zones
+- An [Application Load Balancer](https://aws.amazon.com/elasticloadbalancing/application-load-balancer/) (ALB) with sticky sessions enabled to balance requests across the multiple Workbench pods, spread across multiple Availability Zones
 - An [FSx for OpenZFS](https://docs.aws.amazon.com/fsx/latest/OpenZFSGuide/what-is-fsx.html) volume to store both Workbench configuration and user home directories
   - This component can only be deployed in a maximum of two Availability Zones.
 - An [RDS PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html) database to store Posit Workbench metadata
@@ -51,22 +51,15 @@ Another important consideration is that your instance type must be able to suppo
 
 Karpenter allows administrators to choose multiple instance types by supplying a list of acceptable instance types to the `node.kubernetes.io/instance-type` label, which is a well-known label implemented by AWS. For more details, See the [Karpenter documentation for Instance Types in the Node Pools chapter](https://karpenter.sh/docs/concepts/nodepools/#instance-types). More complex instance definitions can be set with combinations of well-known labels and Karpenter-specific labels.
 
-### PostgreSQL & MySQL database
+### PostgreSQL database
 
-This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a db.t3.micro instance have been tested with no notable performance degradation.
+This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
 
 ### Storage
 
 For this architecture, FSx for OpenZFS is recommended instead of Regional EFS or Single Zone EFS because it provides much better performance while still allowing for deployment in multiple Availability Zones, increasing the resiliency of the system.
 
 FSx for OpenZFS volumes are provisioned in 1.2 TB chunks; however, this amount can be shared across all user home directories, Workbench configuration, and Workbench state storage. Workbench's filesystem usage for configuration and state storage is modest -- likely less than a few GB for a production system -- therefore, the size of your FSx for OpenZFS volume will depend almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups to determine the appropriate size.
-
-
-## Resiliency and availability
-
-This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. 
-
-This deployment is configured across three different AWS Availability Zones (AZ) to protect as much as possible against the loss of any single Availability Zone.
 
 ## Configuration details
 
@@ -86,7 +79,7 @@ Posit provides Helm charts that can be used to deploy Posit Workbench in a Kuber
 
 If you wish to customize further, Posit provides examples of how to modify the Posit Helm charts in the [Posit Helm Charts guide](https://docs.posit.co/helm/examples/workbench/ingress/aws-alb.html).
 
-### Container Images
+### Container images
 
 To use this architecture, a minimum of two images will be needed: one for the Workbench nodes and one for starting sessions. Administrators may choose to create additional images for sessions that have different combinations of R, Python, or other dependencies. For more information about configuring multiple session images, see the `launcher-sessions-container-image` and `launcher-session-container-images` options in the [Launcher Configuration chapter](../job_launcher/configuration.qmd).
 
@@ -153,3 +146,25 @@ While we recommend using FSx for OpenZFS as the file system for this architectur
 - POSIX compliance
 - Read-write-many support
 
+
+## Resiliency and availability
+
+This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. 
+
+This deployment is configured across three different AWS Availability Zones (AZ) to protect as much as possible against the loss of any single Availability Zone.
+
+## FAQs
+
+{{< include _snippets/_iac.qmd >}}
+
+{{< include _snippets/_external_data_access.qmd >}}
+
+{{< include _snippets/_pwb_spot_instances.qmd >}}
+
+**What are the characteristics of a performant file system?**
+
+TO DO: LINK TO SAM'S STORAGE ARTICLE
+
+**Is autoscaling required?**
+
+TO DO: ANSWER
