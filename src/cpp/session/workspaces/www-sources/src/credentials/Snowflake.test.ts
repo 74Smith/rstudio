@@ -342,3 +342,16 @@ describe('Snowflake OAuth scope parameter', () => {
   });
 });
 
+describe('Snowflake Role identifier from token scope', () => {
+  test('token scope containing role with spaces and special characters', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(
+      provider.exctractRoleFromScope('refresh_token session:role:MY $$UPER."Dev" и ROLE'))
+      .toBe('"MY $$UPER."Dev" и ROLE"');
+  });
+
+  test('token scope containing regular role identifier', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.exctractRoleFromScope('refresh_token session:role:MY_ROLE')).toBe('MY_ROLE');
+  });
+});

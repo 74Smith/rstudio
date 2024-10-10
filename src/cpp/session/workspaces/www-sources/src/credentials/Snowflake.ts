@@ -70,11 +70,36 @@ export class Snowflake extends Credential<SnowflakeRole> {
     console.log("prepareScopeParam", roleName);
     if (roleName.startsWith('"')) {
       roleName = encodeURIComponent(roleName.slice(1, -1));
-      console.log(roleName);
       return `session:role-encoded:${roleName}`;
     } else {
       return `session:role:${roleName}`;
     }
+  }
+
+  /**
+   * Extracts the role name from a given session role scope string.
+   * 
+   * Snowflake allows role identifiers to contain spaces and special characters
+   * if wrapped in double-quotes. When extracting the role name from the scope,
+   * we check if it contains spaces or special characters, and wrap it in
+   * double quotes so that it will match the role identifier.
+   * 
+   * @param scope - The scope string from which to extract the role name.
+   * @returns The extracted role name, wrapped in double quotes if it contains
+   * spaces or special characters.
+   */
+  exctractRoleFromScope(scope: string) {
+    // If "session:role:" is found in the returned scope, we can assume that
+    // the role name is the next part of the scope
+    let roleName = '';
+    if (scope.indexOf('session:role:') !== -1) {
+      roleName = scope.substring(scope.indexOf('session:role:') + 'session:role:'.length);
+      if (roleName.match(/\s|[^a-zA-Z0-9_]/)) {
+        roleName = `"${roleName}"`;
+      }
+    }
+
+    return roleName;
   }
 
   /**
@@ -285,15 +310,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
     if (typeof scope === 'undefined') { return; }
 
-    let roleName = '';
-    //TODO: We might have trouble splitting on ' ' here as the scopes returned
-    // from the OAuth flow are unencoded and can contain spaces
-    for (const s of scope.split(' ')) {
-      if (s.startsWith('session:role:')) {
-        roleName = s.replace('session:role:', '');
-        break;
-      }
-    }
+    const roleName = this.exctractRoleFromScope(scope);
 
     // If we signed in to the default role, we either want to select the resolved role
     // or add the new role to the list of credentials.
