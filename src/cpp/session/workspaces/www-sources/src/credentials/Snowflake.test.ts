@@ -234,7 +234,7 @@ describe('Snowflake add role', () => {
     expect(provider.credentials.at(-1)?.name).toBe('NEW_ROLE');
     expect(provider.credentials.at(-1)?.authenticated).toBe(false);
     expect(provider.credentials.at(-1)?.registered).toBe(false);
-    expect(provider.credentials.length).toBe(5);
+    expect(provider.credentials.length).toBe(6);
 
     deferSignIn.resolve('token');
     // expect not to time out here
@@ -242,7 +242,7 @@ describe('Snowflake add role', () => {
 
     // should clear pending add roles
     expect(provider.pendingAddRoles.size).toBe(0);
-    expect(provider.credentials.length).toBe(5);
+    expect(provider.credentials.length).toBe(6);
     expect(provider.use).toBe(false);
   });
 
@@ -264,7 +264,7 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not sign in to Snowflake role');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 
@@ -288,7 +288,7 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not resolve Snowflake role name');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 
@@ -313,9 +313,32 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not register new Snowflake role');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 });
 
+describe('Snowflake OAuth scope parameter', () => {
+  test('double-quoted role with spaces and special characters', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(
+      provider.prepareScopeParam('"MY $$UPER."Dev" и ROLE"'))
+      .toBe('session:role-encoded:MY%20%24%24UPER.%22Dev%22%20%D0%B8%20ROLE');
+  });
+
+  test('unquoted role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('MY_ROLE')).toBe('session:role:MY_ROLE');
+  });
+
+  test('empty role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('')).toBe('session:role:');
+  });
+
+  test('empty double-quoted role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('""')).toBe('session:role-encoded:');
+  });
+});
 

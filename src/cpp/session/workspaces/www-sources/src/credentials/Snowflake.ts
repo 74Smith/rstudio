@@ -54,6 +54,30 @@ export class Snowflake extends Credential<SnowflakeRole> {
   }
 
   /**
+   * Prepares the scope parameter for a given role name for use in the OAuth
+   * flow.
+   *
+   * Snowflake roles that are wrapped in quotes may contain characters that must
+   * be URL encoded. In this case, the role name must be URL encoded and the
+   * scope parameter must be formatted as session:role-encoded:urlEncodedRoleName.
+   * 
+   * See https://docs.snowflake.com/en/user-guide/oauth-custom#scope
+   *
+   * @param roleName - The name of the role to prepare the scope parameter for.
+   * @returns A string representing the scope for the role, either encoded or not.
+   */
+  prepareScopeParam(roleName: string) {
+    console.log("prepareScopeParam", roleName);
+    if (roleName.startsWith('"')) {
+      roleName = encodeURIComponent(roleName.slice(1, -1));
+      console.log(roleName);
+      return `session:role-encoded:${roleName}`;
+    } else {
+      return `session:role:${roleName}`;
+    }
+  }
+
+  /**
    * Populates available Snowflake roles.
    */
   public async fetchCredentials() {
@@ -240,7 +264,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
     const scopes = [ 'refresh_token' ];
     if (role.name !== '') {
-      scopes.push(`session:role:${role.name}`);
+      scopes.push(this.prepareScopeParam(role.name));
     }
     const account = this.accounts.get(role.account_id);
     if (!account) { return; }
@@ -262,6 +286,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
     if (typeof scope === 'undefined') { return; }
 
     let roleName = '';
+    //TODO: We might have trouble splitting on ' ' here as the scopes returned
+    // from the OAuth flow are unencoded and can contain spaces
     for (const s of scope.split(' ')) {
       if (s.startsWith('session:role:')) {
         roleName = s.replace('session:role:', '');
@@ -493,6 +519,14 @@ export const testRoles = (): SnowflakeRole[] => ([
     authenticated: false,
     oauth_client: null,
     uid: 'snowflake-role-1',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc-dev',
+    name: '"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-2',
     registered: false
   },
   {
