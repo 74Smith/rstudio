@@ -1,10 +1,11 @@
 ---
 title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
+lightbox: true
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
+You can configure Posit Workbench to use AWS ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
 
 A ParallelCluster-based architecture can support dozens to thousands of users, and is suitable for teams that want to autoscale their computational load based on demand. However, the complexity of this architecture is unnecessary for relatively small teams with stable workloads.
 
@@ -12,13 +13,12 @@ A ParallelCluster-based architecture can support dozens to thousands of users, a
 
 This architecture uses a combination of several services to run Posit Workbench in AWS ParallelCluster.
 
-AWS’s ParallelCluster includes the following as sub-components:
+AWS ParallelCluster includes the following as sub-components:
 
 - EC2 instances for the Slurm login, head, and compute nodes.
 - An [AWS Elastic Load Balancer (ELB)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) for ingress.
 - An [AWS Elastic File System (EFS)](https://docs.aws.amazon.com/efs/) for shared data for the Slurm cluster.
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
-
 
 For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://docs.aws.amazon.com/parallelcluster/) documentation.  
 
@@ -40,7 +40,7 @@ The minimum version of AWS ParallelCluster required for this architecture is 3.8
 
 There are three types of nodes in a Slurm cluster:
 
-1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and sessions. 
+1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and interactive sessions. 
 2. Login nodes, where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
 3. Head nodes, which control the assignment of jobs and sessions to compute nodes.
 
@@ -48,7 +48,7 @@ Each of these components has different sizing requirements based on the work the
 
 #### Compute nodes
 
-For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
+For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section offers information on general sizing recommendations for your reference.
 
 #### Login and head nodes
 
@@ -80,14 +80,6 @@ This configuration puts minimal stress on the databases. We have tested up to 5,
 In this configuration, the EFS file systems store modest amounts of metadata, perhaps a few GBs for a production system. Since EFS autoscales with usage, the initial sizing is not important.
 
 The appropriate size for the FSx for Lustre volume depends on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GBs per person. Other teams may download large files into their home directories and will need much more. System administrators should consult with their user groups to determine the best size for their usage patterns. 
-
-## Resiliency and availability
-
-This architecture includes Workbench on dual login nodes configured in a load-balanced setup, making it resilient to failures of either login node. AWS ParallelCluster automatically provisions new login nodes to keep the number of login nodes constant.  RDS, EFS, and FSx allow for backup and redundancy configuration within the service. 
-
-This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will result in an outage of the service. 
-
-The Slurm head node is not load-balanced. If that node goes down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
 
 ## Configuration details
 
@@ -152,6 +144,35 @@ Provision a separate EFS file system for Posit Workbench that will be used to pr
 
 ### FSx for Lustre
 
-The FSx for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the `SharedStorage` section of the YAML file. You need to mount this volume at `/home`.
+The FSx for Lustre volume hosts user home directories and must be mounted to all login and compute nodes (Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the `SharedStorage` section of the YAML file. You need to mount this volume at `/home`.
 
 Configure the same FSx file system to host the shared data of Workbench by setting `server-shared-storage` to `/home/rstudio/shared-storage` in `rserver.conf`.  This is especially important for Workbench (and R) features that need to use POSIX ACLs. 
+
+## Resiliency and availability
+
+This architecture includes Workbench on dual login nodes configured in a load-balanced setup, making it resilient to failures of either login node. AWS ParallelCluster automatically provisions new login nodes to keep the number of login nodes constant.  RDS, EFS, and FSx allow for backup and redundancy configuration within the service. 
+
+This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will result in an outage of the service. 
+
+The Slurm head node is not load-balanced. If that node goes down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
+
+## FAQs
+
+{{< include _snippets/_iac.qmd >}}
+
+{{< include _snippets/_external_data_access.qmd >}}
+
+{{< include _snippets/_pwb_spot_instances.qmd >}}
+
+**What are the characteristics of a performant file system?**
+
+TO DO: LINK TO SAM'S STORAGE ARTICLE
+
+**How can I make this architecture highly available?**
+
+TO DO: ANSWER. AND WOULD THE FILE SYSTEM RECOMMENDATION CHANGE IN THIS SITUATION?
+
+**Can this architecture reside in a private subnet?**
+
+TO DO: ANSWER
+
