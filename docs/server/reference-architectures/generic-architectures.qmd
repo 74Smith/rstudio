@@ -10,7 +10,7 @@ The following section provides specific reference architectures organized by tar
 
 Posit Workbench can be deployed on-premises or within a cloud environment. 
 
-## Workbench on a Single Server
+## Workbench on a single server
 
 In this configuration, Workbench is installed on a single Linux server and enables:
 
