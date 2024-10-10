@@ -1,0 +1,2 @@
+**Can I use spot instances?**
+No. Workbench is a long-lived, stateful application. Spot instances can be terminated at any time, which would result in sudden termination of user sessions and loss of work.

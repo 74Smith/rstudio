@@ -1,0 +1,2 @@
+**Can I access data that exists outside of the VPC?**
+Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources is enabled strictly by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.

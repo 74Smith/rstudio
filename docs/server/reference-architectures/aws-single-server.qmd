@@ -58,24 +58,20 @@ This architecture does not provide high availability or fault tolerance. If the 
 
 As a best practice, conduct regular backups of the EBS volume associated with the EC2 instance to ensure that you can recover user data and the Workbench database in the event of a failure. Refer to the [Backup Guide](../server_management/backup_guide.qmd) for more information.
 
-A more robust architecture can be achieved by utilizing a Postgres database for the product metadata and a shared file system for user home directories. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../database/database.qmd) chapter and [Mount shared storage](../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
+A more robust architecture can be achieved by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../database/database.qmd) chapter and [Mount shared storage](../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
 
 
 ## FAQs
 
-**Do you have any infrastructure as code (IaC) examples for this architecture?**
+{{< include _snippets/_iac.qmd >}}
 
-No, Posit does not provide infrastructure as code examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive.
+{{< include _snippets/_external_data_access.qmd >}}
 
-**Can I access data that exists outside of the VPC?**
-Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources is enabled strictly by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.
-
-**Can I use spot instances?**
-No. Workbench is a long-lived, stateful application. Spot instances can be terminated at any time, which would result in sudden termination of user sessions and loss of work.
+{{< include _snippets/_pwb_spot_instances.qmd >}}
 
 **Can I deploy in ECS?**
 Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container. Architecturally, Workbench, and all user sessions, exist within the container; user sesssions will not launch into separate ECS containers. 
 
 **Do I need to actively maintain the SQLite database or have a DBA?**
 
-No. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench. You do not need a database administrator to manage the database. e
+No. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench. You do not need a database administrator to manage the database. 

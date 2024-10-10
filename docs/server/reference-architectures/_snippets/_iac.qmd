@@ -1,0 +1,3 @@
+**Do you have any infrastructure as code (IaC) examples for this architecture?**
+
+No, Posit does not provide infrastructure as code examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive.
