@@ -1,6 +1,8 @@
 ---
 title: AWS Single Server
-description: Posit Workbench AWS Single Server
+description: Posit Workbench on AWS Single Server
+aliases: 
+  - ../aws-single-server.html
 ---
 
 You can configure Posit Workbench to run on a single server, without requiring any additional storage resources, by hosting both Workbench and user sessions on the same server. This architecture is designed to provide a simple, cost-effective way to run Workbench for small teams or organizations.
@@ -27,5 +29,5 @@ The EC2 instance needs to be large enough to handle peak usage. The size and typ
 
 ### Database
 
-SQLite is the default database provider for Workbench and does not require any additional setup. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter.
+SQLite is the default database provider for Workbench and does not require any additional setup. Find additional information about SQLite and the database in the [Database](../../database/database.qmd) documentation.
 

@@ -4,12 +4,7 @@ title: Generic Architectures for Posit Workbench
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.
 
-Specific reference architectures for selected environments and architectures are also available in the following chapters of the Workbench Administration Guide:
-
-- [AWS Single Server](aws-single-server.qmd)
-- [AWS ParallelCluster](aws-parallelcluster.qmd)
-- [AWS EKS](aws-eks.qmd)
-
+The following section provides specific reference architectures organized by target environment. 
 
 ## Target environments
 
@@ -23,11 +18,7 @@ In this configuration, Workbench is installed on a single Linux server and enabl
 - Multiple concurrent sessions per user
 - Use of multiple versions of Python and R
 
-### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS Single Server](aws-single-server.qmd) reference architecture chapter of the Workbench Administration Guide.
-
-### Generic architecture
+### Gereric architecture
 
 ```{mermaid}
 
@@ -141,7 +132,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server1,server2 server
 class workbench1,workbench2 product
@@ -198,7 +189,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server1,server2 server
 class workbench1,workbench2 product
@@ -280,7 +271,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class server,cluster server
 class workbench,launcher product
@@ -305,11 +296,6 @@ In this configuration, Workbench is installed entirely inside a Kubernetes clust
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
-
-
-#### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS EKS](aws-eks.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 #### Generic architecture
 
@@ -354,7 +340,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 
 class k8s server
 class workbench product
@@ -387,10 +373,6 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 * Session components need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](https://solutions.posit.co/architecting/launcher/singularity/) can be used as session containers.
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
-
-#### Reference architecture
-
-A specific example of deploying this architecture in AWS is available in the [AWS ParallelCluster](aws-parallelcluster.qmd) reference architecture chapter of the Workbench Administration Guide.
 
 #### Generic architecture
 
@@ -473,7 +455,7 @@ classDef server fill:#FAEEE9,stroke:#ab4d26
 classDef product fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
 classDef element fill:#C2C2C4,stroke:#213D4F
-classDef req fill:#72994E,stroke:#1F4F4F
+classDef req fill:#72994E,stroke:#1F4F4F,color:#F2F2F2
 classDef note fill:#eeeeee,stroke:#333,stroke-width:0px,color:#213D4F,stroke-dasharray: 5 5
 classDef box fill:#eeeeee,stroke:#eeeeee
 
