@@ -1,10 +1,10 @@
 /*
  * GetSessionApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -166,12 +166,16 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
    }
    
    json::Array result = fetchSessionInfo(activeSessions, fields);
+
+   json::Object resultObj;
+   resultObj["sessions"] = result;
    
    json::JsonRpcResponse rpcResponse;
-   rpcResponse.setResult(true);
-   rpcResponse.setField("sessions", result);
    if (includeJobs)
-      rpcResponse.setField("jobs", filteredJobs);
+      resultObj["jobs"] = filteredJobs;
+
+   rpcResponse.setResult(resultObj);
+
    json::setJsonRpcResponse(rpcResponse, &(ptrConnection->response()));
 
    LOG_DEBUG_MESSAGE("Reply to get_sessions with: " + std::to_string(result.getSize()) + " sessions for: " + ptrConnection->request().debugInfoFinal());
@@ -183,8 +187,16 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
+   if (error)
    {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+   if (ptrConnection->request().method() != "POST" || request.method != kMethodGetSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + ptrConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(ptrConnection, error);
       return;
    }

@@ -90,6 +90,7 @@ export class LicenseCommand {
       rawResult = await this.runLicenseCommand(command, args.concat('--output=json'));
     } catch (e) {
       const error = e as ExecFileError;
+      let result = LicError.FAIL;
       let message = error.message && error.message === 'string' ? error.message : '';
       if (error.stdout && error.stdout.length > 0) {
         // parse the error response JSON to extract message
@@ -98,12 +99,13 @@ export class LicenseCommand {
           message = `Unable to parse license error response: '${error.stdout}'`;
         } else {
           message = json.message && json.message.length > 0 ? json.message : '';
+          result = json.result;
         }
       }
       if (message.length === 0 && error.stderr && error.stderr.length > 0) {
         message = error.stderr;
       } 
-      return { json: {}, message: message, code: LicError.FAIL };
+      return { json: {}, message: message, code: result };
     }
 
     // parse the response JSON to extract result code
