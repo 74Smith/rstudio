@@ -2,9 +2,10 @@ include:
     - ${GITHUB_AUTH_SERVICE}
     - ${AUTH_PROXY_SERVICE}
     - ${POSTGRES_SERVICE}
+    - ${EXTERNAL_PROXY_SERVICE}
 services:
     workbench:
-        container_name: workbench
+        container_name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
         command: ["--cap-add=SYS_PTRACE"]
         build:
             context: .
@@ -21,11 +22,20 @@ services:
                 - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
                 - POSTGRES_DB=${POSTGRES_DB}
         environment:
+                - WORKBENCH_DEV_CONTAINER=1
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
                 - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
+                - HTTP_PROXY=${HTTP_PROXY}
+                - HTTPS_PROXY=${HTTPS_PROXY}
+                - http_proxy=${HTTP_PROXY}
+                - https_proxy=${HTTPS_PROXY}
+                - NO_PROXY=${NO_PROXY}
+                - no_proxy=${NO_PROXY}
+                - OS_ARCH=${OS_ARCH}
+                - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
-            - "4001:4001"
+            - "${EXTERNAL_HOT_RELOAD_PORT}:4001"
         tty: true
         privileged: true
         volumes:
@@ -37,4 +47,6 @@ services:
             - /var/run/docker.sock:/var/run/docker.sock
 volumes:
     build_dir:
+        name: workbench-build-${OS_ARCH}
     build_cache:
+        name: workbench-build-cache-${OS_ARCH}

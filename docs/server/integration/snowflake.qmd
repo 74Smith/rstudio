@@ -33,6 +33,7 @@ Before you begin, you must:
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
 - Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../../job_launcher/job_launcher.qmd) section for more information.
 - Have a Snowflake administrator available to create a custom OAuth integration for Workbench.
+- If your environment requires an HTTP or HTTPS proxy for outbound requests, ensure that the Workbench service is configured to use the proxy. See the [Outgoing Proxies](../access_and_security/outgoing_proxies.qmd) section for more information.
 
 ### Snowflake configuration {#snowflake-configuration}
 

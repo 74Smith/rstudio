@@ -70,6 +70,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include "ServerEnvVars.hpp"
 #include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "load_balancer/LoadBalancerDb.hpp"
@@ -2240,6 +2241,8 @@ void constructJob(const std::string& sessionUrl,
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
+
+   env_vars::forwardHttpProxyVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,

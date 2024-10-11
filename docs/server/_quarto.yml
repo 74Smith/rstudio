@@ -132,6 +132,7 @@ website:
           - access_and_security/cookies.qmd
           - access_and_security/server_permissions.qmd
           - access_and_security/running_with_a_proxy.qmd
+          - access_and_security/outgoing_proxies.qmd
           - text: "PAM Sessions & Kerberos"
             href: access_and_security/pam_sessions.qmd
       - text: "---"
