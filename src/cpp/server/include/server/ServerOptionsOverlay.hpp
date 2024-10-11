@@ -51,6 +51,8 @@ std::string getSessionSslCertAuthority();
 
 std::string getSessionSslVerifyAddress();
 
+bool loadBalanceWorkspaces();
+
 } // namespace server
 } // namespace rstuido
 
