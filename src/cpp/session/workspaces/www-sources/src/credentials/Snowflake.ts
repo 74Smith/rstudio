@@ -67,7 +67,6 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * @returns A string representing the scope for the role, either encoded or not.
    */
   prepareScopeParam(roleName: string) {
-    console.log("prepareScopeParam", roleName);
     if (roleName.startsWith('"')) {
       roleName = encodeURIComponent(roleName.slice(1, -1));
       return `session:role-encoded:${roleName}`;
