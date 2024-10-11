@@ -230,8 +230,12 @@ format:
     code-overflow: scroll
     format-links: false
     lightbox: true
+    css: styles/styles.scss
 
 quarto-tiers:
+  Preview:
+    title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
+    url: 
   Enhanced:
     title: This feature is only available with the purchase of the Enhanced or Advanced product tier. Click the badge for additional info.
     url: https://docs.posit.co/ide/server-pro/license_management/license_management.html#product-tiers

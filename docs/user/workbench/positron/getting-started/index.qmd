@@ -2,6 +2,8 @@
 title: "Getting Started with Positron"
 ---
 
+{{< include ../../_preview_text.qmd >}}
+
 Posit Workbench supports launching Positron sessions from the Posit Workbench home page. 
 
 [TODO Positron]() is:

@@ -5,5 +5,7 @@ ide-file: positron
 ide-filename: positron
 ---
 
+{{< tier Preview >}}
+
 {{< include ../../_snippets/positron-vscode/extensions.qmd >}}
 

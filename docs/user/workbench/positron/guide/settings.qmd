@@ -4,6 +4,8 @@ settings-file: .positron-server/settings.json
 ide: Positron
 ---
 
+{{< tier Preview >}}
+
 {{< include ../../_snippets/positron-vscode/settings-intro.qmd >}}
 
 ## Types of settings
