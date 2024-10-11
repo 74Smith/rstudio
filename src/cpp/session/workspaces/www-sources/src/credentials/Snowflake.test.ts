@@ -126,7 +126,7 @@ describe('Snowflake credential uid resolution', () => {
 
     // this is the default role for the account
     expect(provider.getSnowflakeCredUid('posit-software-pbc-dev', '')).toBe('snowflake-role-0');
-    expect(provider.getSnowflakeCredUid('posit-software-pbc', '')).toBe('snowflake-role-2');
+    expect(provider.getSnowflakeCredUid('posit-software-pbc', '')).toBe('snowflake-role-3');
   });
 
   test('credentials loaded, valid account supplied, invalid role supplied', () => {
@@ -144,7 +144,7 @@ describe('Snowflake credential uid resolution', () => {
     provider.credentials = testRoles();
 
     expect(provider.getSnowflakeCredUid('posit-software-pbc-dev', 'DEVELOPER')).toBe('snowflake-role-1');
-    expect(provider.getSnowflakeCredUid('posit-software-pbc', 'DEVELOPER')).toBe('snowflake-role-3');
+    expect(provider.getSnowflakeCredUid('posit-software-pbc', 'DEVELOPER')).toBe('snowflake-role-4');
   });
 });
 
@@ -341,6 +341,7 @@ describe('Snowflake OAuth scope parameter', () => {
     expect(provider.prepareScopeParam('""')).toBe('session:role-encoded:');
   });
 });
+
 
 describe('Snowflake Role identifier from token scope', () => {
   test('token scope containing role with spaces and special characters', () => {

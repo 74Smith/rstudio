@@ -551,7 +551,7 @@ export const testRoles = (): SnowflakeRole[] => ([
     name: '',
     authenticated: false,
     oauth_client: null,
-    uid: 'snowflake-role-2',
+    uid: 'snowflake-role-3',
     registered: false
   },
   {
@@ -559,7 +559,7 @@ export const testRoles = (): SnowflakeRole[] => ([
     name: 'DEVELOPER',
     authenticated: false,
     oauth_client: null,
-    uid: 'snowflake-role-3',
+    uid: 'snowflake-role-4',
     registered: false
   }
 ]);
