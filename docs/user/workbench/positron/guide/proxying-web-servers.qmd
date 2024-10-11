@@ -1,5 +1,5 @@
 ---
-title: "Proxying web servers in the Workbench Extension"
+title: "Proxying Web Servers in the Workbench Extension"
 ---
 
 ## Proxying web servers

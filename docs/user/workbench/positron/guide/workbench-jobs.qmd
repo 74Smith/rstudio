@@ -8,15 +8,15 @@ ide: Positron
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-view.qmd >}}
 
-![Display the Workbench Jobs view](../../images/positron/workbench-jobs-view.png){fig-alt="Positron Workbench extension highlighting the Workbench Jobs view"}
+![Display the Workbench Jobs view](../../images/positron/positron-workbench-jobs-view.png){fig-alt="Positron Workbench extension highlighting the Workbench Jobs view"}
 
 ## Start a Workbench Job
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-start.qmd >}}
 
-![Start a new job](../../images/positron/workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
+![Start a new job](../../images/positron/positron-workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
 
-![Launcher options](../../images/positron/workbench-jobs-base.png){fig-alt="Workbench Jobs - Start new button" width="85%" fig-align="center"}
+![Launcher options](../../images/positron/positron-workbench-jobs-base.png){fig-alt="Workbench Jobs - Start new button" width="85%" fig-align="center"}
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-config.qmd >}}
 
@@ -24,11 +24,11 @@ ide: Positron
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-vers-args.qmd >}}
 
-![TODO](../../images){fig-alt="Select custom version path, and showing reminder about version on cluster"}
+![TODO](../../images/positron/positron-){fig-alt="Select custom version path, and showing reminder about version on cluster"}
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-mod-args.qmd >}}
 
-![TODO](../../images/){fig-alt="Modify arguments of the script before launch"}
+![TODO](../../images/positron/positron-){fig-alt="Modify arguments of the script before launch"}
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-arg-flags.qmd >}}
 
