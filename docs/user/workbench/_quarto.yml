@@ -124,6 +124,8 @@ website:
           href: positron/guide/recommended-settings-and-extensions.qmd
         - text: Python Environments
           href: positron/guide/python-environments.qmd
+        - text: Using Managed Credentials
+          href: positron/guide/using-managed-credentials.qmd
         - section: "Reference"
           contents:
             - text: "FAQ"
