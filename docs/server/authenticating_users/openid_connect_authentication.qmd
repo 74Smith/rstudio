@@ -6,9 +6,31 @@ aliases:
 
 {{< tier Workbench >}}
 
-Posit Workbench can be configured to authenticate users via OpenID Connect. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their OpenID Provider (OP) account.
+Posit Workbench can be configured to authenticate users via OpenID Connect (OIDC). This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their OpenID Provider (OP) account.
 
-### Enabling OpenID Connect
+## Prerequisites
+
+To get started with OpenID Connect for Workbench, you need:
+
+- Information about your OIDC Identity Provider
+- The URL where users access Workbench
+- Local system accounts
+
+::: {.callout-important}
+OpenID Connect authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
+
+- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
+- Local system accounts can be created manually. We do not recommend this in production deployments.
+:::
+
+## Supported Features
+
+- Service Provider (SP)-initiated Single-Sign-On (SSO)
+- Just-in-Time Provisioning
+- SCIM User Provisioning
+
+## Enabling OpenID Connect
 
 To enable authentication with OpenID you add the `auth-openid` option to the Workbench configuration file:
 
@@ -22,15 +44,7 @@ auth-openid=1
 **Once you enable authentication with OpenID, that becomes the exclusive means of authentication** (you can't concurrently use both PAM and OpenID authentication).
 :::
 
-::: {.callout-important}
-OpenID authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
-
-- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
-- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
-- Local system accounts can be created manually. We do not recommend this in production deployments.
-:::
-
-### Configuring your OpenID provider
+## Configuring your OpenID provider
 
 In order to use OpenID with Workbench you need to register your server on your OpenID Provider (OP) first.
 
@@ -39,11 +53,11 @@ Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
 :::
 
 
-#### OpenID URLs
+### OpenID URLs
 
 Workbench expects an OAuth2 callback in order to complete the OpenID authentication. The endpoint responsible for handling this callback from the OP is located at `/openid/callback`. For example, if your Workbench server is hosted at `https://rstudio.example.com/` the callback URL will be `https://rstudio.example.com/openid/callback`. While registering Workbench on your OpenID Provider, this URL will be requested. Your server URL may also be requested as part of that setup.
 
-#### Client credentials
+### Client credentials
 
 As part of the Workbench registration on your OP, a "client ID" and a "client secret" may be presented to you. You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret`. For example, the configuration file might look like this:
 
@@ -65,7 +79,7 @@ The above `client-id` and `client-secret` aren't the actual values you'll use. R
 :::
 
 
-##### Client secret encryption
+#### Client secret encryption
 
 An unencrypted value in the `client-secret` option of the `/etc/rstudio/openid-client-secret` file must only be used temporarily for testing purposes. A warning will be present in Workbench log output when an unencrypted secret is being used.
 
@@ -87,7 +101,7 @@ cat secretfile | sudo rstudio-server encrypt-password
 :::
 
 
-#### OpenID issuer and well-known configuration
+### OpenID issuer and well-known configuration
 
 Workbench also needs to be configured to be able to authenticate the authorization codes returned by the OP. In order to do that, Workbench needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be an HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.
 
@@ -95,7 +109,7 @@ Workbench also needs to be configured to be able to authenticate the authorizati
 auth-openid-issuer=https://op.example.com
 ```
 
-#### OpenID claims {#openid-claims}
+### OpenID claims {#openid-claims}
 
 :::{.callout-important}
 Your OP must return at least one claim matching the user's valid Linux account username. See [PAM basics](pam_authentication.html) for details on username handling.
@@ -117,8 +131,17 @@ These restrictions my vary depending on the flavor of Linux, but the 32 characte
 
 Also, be aware that Workbench currently does not support custom post-processing (or mapping) of claims. 
 
+## SP-initiated SSO
 
-### Advanced options
+Once you have configured your OpenID Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
+
+1. Navigate to the Workbench login page. 
+2. Click the "Sign in with OpenID" button.
+3. You will be redirected to your OpenID Provider's login page.
+4. Enter your credentials and sign in.
+5. You will be redirected back to Workbench and automatically logged in.
+
+## Advanced options
 
 Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". Workbench automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
 
@@ -131,7 +154,7 @@ auth-openid-scopes=scope1 scope2
 Quotation marks are not accepted around the scope values.
 :::
 
-### Proxy considerations
+## Proxy considerations
 
 If you are running Workbench behind a proxy, you will need to configure your proxy in a way that Workbench can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.html).
 
@@ -160,7 +183,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 auth-openid-base-uri=http://testdomain.com/rstudio/
 ```
 
-### Outgoing proxies
+## Outgoing proxies
 
 Some OpenID authentication features require Workbench to make a call to an external service over HTTP or HTTPS; for example, to retrieve the provider's OpenID configuration from a known endpoint. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making the request. 
 
@@ -174,7 +197,7 @@ HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10
 ```
 
-### Troubleshooting
+## Troubleshooting
 
 Additional information about the OpenID flow and the received claims may be written to the logs.
 Be sure to configure `rserver` logs to output `debug` level messages in `/etc/rstudio/logging.conf` to see these entries.
