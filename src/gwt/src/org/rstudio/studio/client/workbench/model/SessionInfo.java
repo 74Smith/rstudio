@@ -696,6 +696,7 @@ public class SessionInfo extends JavaScriptObject
    public final native boolean isAutomationAgent() /*-{
       return this.is_automation_agent;
    }-*/;
+   
 
    public final native boolean getDatabricksEnabled() /*-{
       return this.databricks_enabled;

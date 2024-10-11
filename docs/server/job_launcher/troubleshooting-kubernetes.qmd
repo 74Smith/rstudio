@@ -4,6 +4,7 @@ aliases:
   - /job-launcher.html#launcher-troubleshooting
   - /job-launcher.html#job-launcher-troubleshooting
   - /job_launcher/troubleshooting.qmd
+  - /job_launcher/troubleshooting.html
 listing:
   contents: "troubleshooting/*.qmd"
   type: table
@@ -17,7 +18,7 @@ listing:
 ---
 {{< tier Workbench >}}
 
-The `/status` endpoint of the Job Launcher can be used to get the current health status and other connection information. Unlike other Job Launcher endpoints, this endpoint does not require authorization and may be queried by any monitoring or load balancing software to determine the health of a specific Job Launcher node. 
+The `/status` endpoint of the Job Launcher fetches the current health status and other connection information. Unlike other Job Launcher endpoints, this endpoint does not require authorization and may be queried by any monitoring or load balancing software to determine the health of a specific Job Launcher node. 
 
 The `status` field indicates whether a node is experiencing:
 

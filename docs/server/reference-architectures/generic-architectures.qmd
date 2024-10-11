@@ -15,7 +15,7 @@ Specific reference architectures for selected environments and architectures are
 
 Posit Workbench can be deployed on-premises or within a cloud environment. 
 
-## Workbench on a Single Server
+## Workbench on a single server
 
 In this configuration, Workbench is installed on a single Linux server and enables:
 
@@ -27,7 +27,7 @@ In this configuration, Workbench is installed on a single Linux server and enabl
 
 A specific example of deploying this architecture in AWS is available in the [AWS Single Server](aws-single-server.qmd) reference architecture chapter of the Workbench Administration Guide.
 
-### Gereric architecture
+### Generic architecture
 
 ```{mermaid}
 

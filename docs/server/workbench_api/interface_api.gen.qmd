@@ -7,9 +7,17 @@
 Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.
 
 ```bash
-POST /api/launch_session
-   {"method": "launch_session",
-   "kwparams": { "workbench": "RStudio", "name": "My RStudio Session", ...}}
+POST /api/launch_session {
+   "method": "launch_session",
+   "kwparams": {
+      "workbench": "RStudio",
+      "name": "My RStudio Session",
+      "launch_parameters": {
+         "name": "Job name", "cluster": "Local",
+         "placement_constraints":[], "resource_limits":[], "queues":[]
+      }
+   }
+}
 ```
 
 
@@ -20,17 +28,17 @@ POST /api/launch_session
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| workbench (required)   | string                                | The IDE name to use: one of: 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code'. |
+| workbench (required)   | string                                | The IDE name to use: one of: `RStudio`, `JupyterLab`, `Jupyter Notebook`, `VS Code`. |
 | username               | string                                | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
 | name                   | string                                | The new session's name, as it appears in the homepage. |
 | open_file              | string                                | For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
 | working_directory      | string                                | The current directory for the new session. |
-| launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config when launcher sessions are enabled. |
+| launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
 
 
 #### Result
 
-Returns a result object with ID, URL, project_id properties identifying the session
+Returns a result object with ID, URL, and project_id properties identifying the session
 
 
 
@@ -61,15 +69,111 @@ Returns a result object with ID, URL, project_id properties identifying the sess
 
 
 
+### Method launch_job
+
+Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie.
+
+```bash
+POST /api/launch_job {
+   "method": "launch_job",
+   "kwparams": {
+      "job": {
+         "cluster": "Local",
+         "name": "Job Test",
+         "exe": "/bin/bash",
+         "args": ["-c", "R -f JobTest.R"]
+      }
+   }
+}
+```
+
+
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| job (required)         | object                                | An object that provides the initial properties for the job: name, exe, args, cluster and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin api-token to impersonate another user. If user is not set, the user from the api token is used. |
+| apply_config_settings  | boolean                               | Set this to false to bypass launcher mounts and other global settings normally applied to all jobs |
+
+
+#### Result
+
+Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g. status, process id, the host for the job, and timestamps).
+
+
+
+
+   
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| job              | object               | The [WorkbenchJob](#workbenchjob) with job_id and status fields populated |
+
+
+
+#### Example results:
+   
+```json
+{
+  "result": {
+    "result": {
+      "job": {
+        "id": "...",
+        "cluster": "Local",
+        "name": "JobTest.R",
+        "user": "jvroom",
+        "queues": [],
+        "workingDirectory": "",
+        "host": "localhost",
+        "status": "Pending",
+        "pid": 729383,
+        "command": "",
+        "exe": "/bin/bash",
+        "stdoutFile": "",
+        "stderrFile": "",
+        "stdin": "",
+        "args": [
+          "-c",
+          "R -f /tmp/JobTest.R"
+        ],
+        "environment": [],
+        "placementConstraints": [],
+        "lastUpdateTime": "2024-10-01T20:49:32.294130Z",
+        "submissionTime": "2024-10-01T20:49:32.294014Z",
+        "exposedPorts": [],
+        "mounts": [],
+        "config": [],
+        "resourceLimits": [],
+        "tags": [],
+        "metadata": {},
+        "resourceProfile": "custom"
+      }
+    }
+  }
+}
+```
+
+
+
+
+
+
 ### Method get_session
 
 Returns session and job information for a given user.
 
 ```bash
-POST /api/get_session
-    {"method": "get_session",
-   "kwparams": { "session_id": "id1,id2",  "user": "username",
-   "fields" : ["id", "url,", "activity_state"], "include_jobs" : true}}
+POST /api/get_session {
+   "method": "get_session",
+   "kwparams": {
+      "session_id": "id1,id2",
+      "user": "username",
+      "fields" : ["id", "url", "activity_state"],
+      "include_jobs" : true
+   }
+}
 ```
 
 
@@ -86,7 +190,7 @@ POST /api/get_session
 
 #### Result
 
-Returns a result object with an array of [sessions](#/components/schema/WorkbenchSession) and optionally [jobs](#/components/schema/WorkbenchJob)
+Returns a result object with an array of [sessions](#workbenchsession) and optionally [jobs](#workbenchjob)
 
 On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
 
@@ -156,8 +260,7 @@ Returns metadata about the environments the server supports for launching new se
 ```bash
 GET /api/get_compute_envs
 
-POST /api/get_compute_envs
-   {"method": "get_compute_envs"}
+POST /api/get_compute_envs {"method": "get_compute_envs"}
 ```
 
 
@@ -165,7 +268,7 @@ POST /api/get_compute_envs
 
 #### Result
 
-Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo) and a list of supported IDEs
+Returns a result object with [ComputeEnv](#workbenchideinfo) and a list of supported IDEs
 
 
 
@@ -257,16 +360,62 @@ Returns a result object with [ComputeEnv](#/components/schemas/WorkbenchIDEInfo)
 
 
 
+### Method get_job_output
+
+Returns a specific job's output for either a live running job, or a job that finished but has not yet been removed from the system. The output is returned in a stream of Json objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.
+
+```bash
+POST /api/get_job_output {
+   "method": "get_job_output",
+   "kwparams": {
+      "job_id": "job_id",
+      "user": "job-user"
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| job_id (required)      | string                                | The id of the job. |
+| user                   | string                                | The user that owns the job, required if using a super-admin token for impersonation. |
+
+
+#### Result
+
+Returns a stream of Json objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.
+
+```json
+{"jobId":"....", "outputType":"stdout", "output":"A chunk of the job's standard output"}
+```
+```json
+{"jobId":"...", "outputType":"stderr", "output":"A chunk of the job's error output"}
+```
+
+
+
+   
+
+
+
+
+
 ### Method stop_session
 
 Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.
 
 ```bash
-POST /api/stop_session
-   {"method": "stop_session", "kwparams": {
-      "session_ids": "id1,id2,..."
-      "force_quit" : false
-      "suspend_session": false}
+POST /api/stop_session {
+   "method": "stop_session",
+   "kwparams": {
+      "session_ids": "id1,id2,...",
+      "force_quit" : false,
+      "suspend_session": false
+   }
+}
 ```
 
 
@@ -278,6 +427,43 @@ POST /api/stop_session
 | session_ids (required) | string                                | A comma separated list of session IDs to stop, suspend or force quit |
 | force_quit             | boolean                               | Sends the kill signal to forcefully quit the session process. |
 | suspend_session        | boolean                               | For sessions that support suspension, e.g. RStudio, tells the session to save its state before exiting. |
+
+
+#### Result
+
+On success, returns with an HTTP 200 return code and an empty result message.
+
+
+
+
+   
+
+
+
+
+
+### Method stop_job
+
+Stops a workbench job given the job_id 
+
+```bash
+POST /api/stop_job {
+   "method": "stop_job",
+   "kwparams": {
+      "job_id": "id1"
+      "force_quit" : false
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| job_id (required)      | string                                | The individual job id of the job to stop. |
+| force_quit             | boolean                               | With force_quit is true, the kill signal is used instead of terminate (i.e. `kill -9 <pid>` instead of `kill <pid>`). |
 
 
 #### Result
@@ -320,7 +506,9 @@ On success, the result is a Json object with version and feature info.
 
 
 
-### Resources
+### Data types
+
+These types are used in the Workbench API.
 
 
 
@@ -364,7 +552,7 @@ Name/values that choose launch options defined in the server configuration
 Used to define parameters for Job launcher sessions.
 
 
-**Required Properties:** name, cluster
+**Required Properties:** name, cluster, resource_limits, placement_constraints, queues
 
 
 ##### Properties
@@ -402,15 +590,15 @@ The metadata workbench manages for a given session.
 | url              | string               |  |
 | launch_parameters |                      |  |
 | created          | number               |  |
-| activity_state   | string               |  |
-| last_state_updated | number               |  |
+| activity_state   | string               | Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio) |
+| last_state_updated | number               | Timestamp for last state change |
 | label            | string               |  |
 | display_name     | string               |  |
 | project          | string               |  |
 | project_id       | string               |  |
 | working_dir      | string               |  |
 | running          | boolean              |  |
-| executing        | boolean              |  |
+| executing        | boolean              | The session is active and busy. |
 | save_prompt_required | boolean              |  |
 | last_used        | number               |  |
 | r_version        | string               |  |
@@ -432,25 +620,26 @@ The metadata workbench manages for a given session.
 
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
-| id               | string               |  |
-| cluster          | string               |  |
-| name             | string               |  |
-| group            | string               |  |
-| user             | string               |  |
+| name             | string               | Required job's name. |
+| cluster          | string               | The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes |
+| exe              | string               | The executable on the session node to run |
+| args             | array of string      | List of string arguments to provide to the exe. |
+| command          | string               | An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`). |
+| working_directory | string               | Provides the initial working directory for the job. |
+| user             | string               | The username of the job's owner |
 | queues           | array of string      |  |
 | tags             | array of string      |  |
-| working_directory | string               |  |
+| id               | string               | The job's id, returned from the launch_job API. |
 | container        | string               |  |
 | host             | string               |  |
+| group            | string               |  |
 | status           | string               |  |
 | statusMessage    | string               |  |
 | statusCode       | string               |  |
 | pid              | number               |  |
 | exitCode         | number               |  |
-| command          | string               |  |
 | stdoutFile       | string               |  |
 | stderrFile       | string               |  |
-| stdin            | string               |  |
 | submissionTime   | string               |  |
 | lastUpdateTime   | string               |  |
 
