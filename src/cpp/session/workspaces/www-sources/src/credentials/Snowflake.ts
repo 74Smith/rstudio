@@ -73,10 +73,11 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * @returns A string representing the scope for the role, either encoded or not.
    */
   prepareScopeParam(roleName: string) {
-    if (/^[a-zA-Z_][a-zA-Z0-9_$]*$/.test(roleName)) {
+    if (/^(|[a-zA-Z_][a-zA-Z0-9_$]*)$/.test(roleName)) {
+      // Don't encode empty roles or valid unquoted identifiers
       return `session:role:${roleName}`;
     } else {
-      if (roleName.startsWith('"')) {
+      if (roleName.startsWith('"') && roleName.endsWith('"')) {
         roleName = roleName.slice(1, -1);
       }
       return `session:role-encoded:${encodeURIComponent(roleName)}`;
@@ -95,12 +96,12 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * @returns The extracted role name, wrapped in double quotes if it contains
    * spaces or special characters.
    */
-  exctractRoleFromScope(scope: string) {
+  extractRoleFromScope(scope: string) {
     // If "session:role:" is found in the returned scope, we can assume that
     // the role name is the next part of the scope
     let roleName = '';
     if (scope.indexOf('session:role:') !== -1) {
-      roleName = scope.substring(scope.indexOf('session:role:') + 'session:role:'.length);
+      roleName = scope.slice(scope.indexOf('session:role:') + 'session:role:'.length);
       if (roleName.match(/\s|[^a-zA-Z0-9_]/)) {
         roleName = `"${roleName}"`;
       }
@@ -317,7 +318,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
     if (typeof scope === 'undefined') { return; }
 
-    const roleName = this.exctractRoleFromScope(scope);
+    const roleName = this.extractRoleFromScope(scope);
 
     // If we signed in to the default role, we either want to select the resolved role
     // or add the new role to the list of credentials.
