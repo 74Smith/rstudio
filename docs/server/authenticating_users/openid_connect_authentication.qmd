@@ -6,7 +6,7 @@ aliases:
 
 {{< tier Workbench >}}
 
-Posit Workbench can be configured to authenticate users via OpenID Connect (OIDC). This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their OpenID Provider (OP) account.
+You can configure Posit Workbench to authenticate users via OpenID Connect (OIDC). This enables users to log in with their existing Single Sign-On (SSO) credentials and be automatically authenticated to Workbench whenever they are logged into their OpenID Provider (OP) account.
 
 ## Prerequisites
 
@@ -17,17 +17,17 @@ To get started with OpenID Connect for Workbench, you need:
 - Local system accounts
 
 ::: {.callout-important}
-OpenID Connect authentication still requires that users have a corresponding local system account. There are a few ways to achieve this:
+OpenID Connect authentication requires that users have a corresponding local system account. There are a few ways to achieve this:
 
-- Workbench itself can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- Workbench can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
 - You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
-- Local system accounts can be created manually. We do not recommend this in production deployments.
+- Local system accounts can be created manually. However, we do not recommend this in production deployments.
 :::
 
 ## Supported Features
 
 - Service Provider (SP)-initiated Single-Sign-On (SSO)
-- Just-in-Time Provisioning
+- Just-in-Time (JIT) Provisioning
 - SCIM User Provisioning
 
 ## Enabling OpenID Connect
@@ -133,10 +133,10 @@ Also, be aware that Workbench currently does not support custom post-processing 
 
 ## SP-initiated SSO
 
-Once you have configured your OpenID Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
+After configuring your OpenID Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
 
 1. Navigate to the Workbench login page. 
-2. Click the "Sign in with OpenID" button.
+2. Click the **Sign in with OpenID** button.
 3. You will be redirected to your OpenID Provider's login page.
 4. Enter your credentials and sign in.
 5. You will be redirected back to Workbench and automatically logged in.
