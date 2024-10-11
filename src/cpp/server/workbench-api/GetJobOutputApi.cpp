@@ -1,0 +1,85 @@
+/*
+ * GetJobOutputApi.cpp
+ *
+ * Copyright (C) 2024 by Posit, PBC
+ *
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "WorkbenchApi.hpp"
+
+#include <server/auth/api/AuthToken.hpp>
+#include <server/auth/api/AuthTokenStore.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
+#include "../ServerJobLauncher.hpp"
+#include "../ServerJobLauncherRpc.hpp"
+
+using namespace rstudio::core;
+using namespace boost::placeholders;
+
+namespace rstudio {
+namespace server {
+namespace api {
+
+void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (pConnection->request().method() != "POST" || request.method != kMethodGetJobOutput)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   json::Object params = request.kwparams;
+   std::string jobId;
+   bool forceQuit;
+   std::string requestUser;
+
+   // If not set, will use the api token's user
+   error = getJsonString(params, "job_id", false /* optional */, &jobId);
+   if (!error)
+      error = getJsonString(params, "user", true /* optional */, &requestUser);
+
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   std::string authUser;
+   // requires matching user or admin privs - so admins can stop run-away sessions
+   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE,
+                             false /* impersonate */, false /* allow cookie */, &authUser))
+   {
+      pConnection->response().setStatusCode(http::status::Unauthorized);
+      pConnection->writeResponse();
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Sending getJobOutput request to job launcher " + jobId + " for: " + pConnection->request().debugInfo());
+
+   job_launcher::rpc::startJobOutputStreamFromApi(authUser, pConnection, jobId);
+}
+
+} // namespace api
+} // namespace server
+} // namespace rstudio

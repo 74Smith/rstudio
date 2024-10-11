@@ -1,10 +1,10 @@
 /*
  * GetComputeEnvsApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -29,28 +29,38 @@ namespace rstudio {
 namespace server {
 namespace api {
 
-void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    std::string authUser;
-   if (!api::validateRequest(ptrConnection, std::string(), Permission::READ,
-                             false /* impersonate/super-admin */, false /* allow cookie */, &authUser))
+   std::string requestMethod = pConnection->request().method();
+   // Allow either post/json rpc or simple get for this request since there are no params
+   if (requestMethod != "POST" && requestMethod != "GET")
    {
-      ptrConnection->response().setStatusCode(http::status::Unauthorized);
-      ptrConnection->writeResponse();
+      Error error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + requestMethod, ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (!api::validateRequest(pConnection, std::string(), Permission::READ,
+                             false /* impersonate/super-admin */, true /* allow cookie */, &authUser))
+   {
+      pConnection->response().setStatusCode(http::status::Unauthorized);
+      pConnection->writeResponse();
       return;
    }
 
    if (!job_launcher::launcherSessionsEnabled(false))
    {
       json::JsonRpcResponse rpcResponse;
-      rpcResponse.setResult(true);
-      rpcResponse.setField("version", getVersionJson());
-      json::setJsonRpcResponse(rpcResponse, &(ptrConnection->response()));
-      ptrConnection->writeResponse();
+      json::Object resultObj;
+      resultObj["version"] = getVersionJson();
+      rpcResponse.setResult(resultObj);
+      json::setJsonRpcResponse(rpcResponse, &(pConnection->response()));
+      pConnection->writeResponse();
    }
    else
    {
-      job_launcher::rpc::handleGetComputeEnvs(authUser, ptrConnection);
+      job_launcher::rpc::handleGetComputeEnvs(authUser, pConnection);
    }
 }
 

@@ -1,10 +1,10 @@
 /*
  * GetComputeEnvsApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -141,8 +141,16 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodLaunchSession)
+   if (error)
    {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+   if (ptrConnection->request().method() != "POST" || request.method != kMethodLaunchSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + ptrConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(ptrConnection, error);
       return;
    }
@@ -162,13 +170,13 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    if (!error)
       error = getJsonString(params, "name", true /* optional */, &sessionName);
    if (!error)
-      error = getJsonString(params, "working_directory", true /* required */, &workingDir);
+      error = getJsonString(params, "working_directory", true /* optional */, &workingDir);
    if (!error)
-      error = getJsonString(params, "workbench", false /* required */, &editorName);
+      error = getJsonString(params, "workbench", false /* optional */, &editorName);
    if (!error)
-      error = getJsonString(params, "project_id", false /* required */, &projectId);
+      error = getJsonString(params, "project_id", true /* optional */, &projectId);
    if (!error)
-      error = getJsonString(params, "open_file", false /* required */, &openFile);
+      error = getJsonString(params, "open_file", true /* optional */, &openFile);
 
    if (!error)
    {
