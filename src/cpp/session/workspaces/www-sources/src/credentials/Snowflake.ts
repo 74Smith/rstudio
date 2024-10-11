@@ -63,15 +63,23 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * 
    * See https://docs.snowflake.com/en/user-guide/oauth-custom#scope
    *
+   * Valid unquoted identifiers must
+   * - Start with a letter (A-Z, a-z) or an underscore ("_").
+   * - Contain only letters, underscores, decimal digits (0-9), and dollar signs ("$").
+   *
+   * See https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+   *
    * @param roleName - The name of the role to prepare the scope parameter for.
    * @returns A string representing the scope for the role, either encoded or not.
    */
   prepareScopeParam(roleName: string) {
-    if (roleName.startsWith('"')) {
-      roleName = encodeURIComponent(roleName.slice(1, -1));
-      return `session:role-encoded:${roleName}`;
-    } else {
+    if (/^[a-zA-Z_][a-zA-Z0-9_$]*$/.test(roleName)) {
       return `session:role:${roleName}`;
+    } else {
+      if (roleName.startsWith('"')) {
+        roleName = roleName.slice(1, -1);
+      }
+      return `session:role-encoded:${encodeURIComponent(roleName)}`;
     }
   }
 
