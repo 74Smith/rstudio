@@ -1,53 +1,8 @@
 ---
 title: "VS Code Extensions"
 ide: VS Code
+ide-file: vscode
+ide-filename: vs-code
 ---
 
-{{< include ../../_snippets/positron-vscode/extensions-install-types.qmd >}}
-
-  ::: callout-note
-  The default Posit Workbench VS Code configuration allows users to manage their own extensions; however, administrators may configure VS Code with a global extensions directory, restricting the ability for users to install extensions from the marketplace or manually. For more details on administrating VS Code please refer to the [Posit Workbench Administrator Guide section on VS Code installation](https://docs.posit.co/ide/server-pro/{{< var version >}}/vscode_sessions/vs_code_sessions.html).
-  :::
-
-## Extensions view  
-
-Open the Extensions view by clicking on the icon in the sidebar.
-
-![](../../images/vscode/vs-code-extensions-button.png){fig-alt="VS Code extensions menu bar button"}
-
-{{< include ../../_snippets/positron-vscode/extensions-view.qmd >}}
-
-## Installing extensions
-
-There are two methods you can utilize to install extensions in VS Code, from the marketplace or manually.
-
-### Installing from the marketplace
-
-::: callout-note
-{{< include ../../_snippets/positron-vscode/extensions-note-termsofuse.qmd >}}
-:::
-
-Reference VS Code's [Install an extension](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-an-extension) documentation for the steps to install extensions from the marketplace. 
-
-### Installing manually
-
-{{< include ../../_snippets/positron-vscode/extensions-install-manually.qmd >}}
-
-![](../../images/vscode/vs-code-extensions-manual-install-example.png){fig-alt="VS Code extension manual VSIX file upload button"}
-
-{{< include ../../_snippets/positron-vscode/extensions-incompatible-ext.qmd >}}
-
-Reference VS Code's [Install from a VSIX](https://code.visualstudio.com/docs/editor/extension-marketplace#_install-from-a-vsix) for more information.
-
-## Listing extensions
-
-Reference VS Code's [List installed extensions](https://code.visualstudio.com/docs/editor/extension-marketplace#_list-installed-extensions) documentation for the steps to view to a list of installed extensions.
-
-## Installed extension details
-
-{{< include ../../_snippets/positron-vscode/extensions-details.qmd >}}
-
-![Globally installed extension example](../../images/vscode/vs-code-extensions-global-example.png){fig-alt="VS Code extension globally installed example"}
-
-![Locally installed extension example](../../images/vscode/vs-code-extensions-local-example.png){fig-alt="VS Code extension locally installed example"}
-
+{{< include ../../_snippets/positron-vscode/extensions.qmd >}}

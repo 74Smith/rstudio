@@ -1,53 +1,9 @@
 ---
 title: "Positron Extensions"
 ide: Positron
+ide-file: positron
+ide-filename: positron
 ---
 
+{{< include ../../_snippets/positron-vscode/extensions.qmd >}}
 
-{{< include ../../_snippets/positron-vscode/extensions-install-types.qmd >}}
-
-  :::{.callout-note}
-  The default Posit Workbench Positron configuration allows users to manage their own extensions; however, administrators may configure Positron with a global extensions directory, restricting the ability for users to install extensions from the marketplace or manually. For more details on administrating Positron please refer to the [TODO Posit Workbench Administrator Guide section on Positron installation]().
-  :::
-
-## Extensions view  
-
-Open the Extensions view by clicking on the icon in the sidebar.
-
->TODO Insert Image
-
-{{< include ../../_snippets/positron-vscode/extensions-view.qmd >}}
-
-## Installing extensions
-
-There are two methods you can utilize to install extensions in Positron, from the marketplace or manually.
-
-### Installing from the marketplace
-
-::: callout-note
-{{< include ../../_snippets/positron-vscode/extensions-note-termsofuse.qmd >}}
-:::
-
-Reference Positron's [TODO Install an extension]() documentation for the steps to install extensions from the marketplace. 
-
-### Installing manually
-
-{{< include ../../_snippets/positron-vscode/extensions-install-manually.qmd >}}
-
-> TODO IMAGE
-
-{{< include ../../_snippets/positron-vscode/extensions-incompatible-ext.qmd >}}
-
-TODO - ADD LINK TO POSITRON DOCS?
-
-## Listing extensions
-
-Reference VS Code's [TODO - ADD LINK TO POSITRON DOCS?]() documentation for the steps to view to a list of installed extensions.
-
-## Installed extension details
-
-{{< include ../../_snippets/positron-vscode/extensions-details.qmd >}}
-
-> TODO IMAGE
->
-> TODO IMAGE
