@@ -1,5 +1,5 @@
 import { Deferred } from '../client/Deferred';
-import { Snowflake, testRoles, testAccountsMap } from './Snowflake';
+import { Snowflake, testRoles, testAccountsMap, toValidIdentifier } from './Snowflake';
 
 const localStore = (account?: string, role?: string) => window.localStorage.setItem(
   'default-snowflake-role',
@@ -11,6 +11,28 @@ const localStore = (account?: string, role?: string) => window.localStorage.setI
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+describe('Snowflake identifier validation', () => {
+  test('valid identifier, is unchanged', () => {
+    expect(toValidIdentifier('_MY$ROLE123')).toBe('_MY$ROLE123');
+  });
+
+  test('quoted identifier, is unchanged', () => {
+    expect(toValidIdentifier('"MY QUOTED ROLE"')).toBe('"MY QUOTED ROLE"');
+  });
+
+  test('empty identifier, is unchanged', () => {
+    expect(toValidIdentifier('')).toBe('');
+  });
+
+  test('identifier with spaces, is quoted', () => {
+    expect(toValidIdentifier('MY ROLE')).toBe('"MY ROLE"');
+  });
+
+  test('identifier with spaces and special characters, is quoted', () => {
+    expect(toValidIdentifier('MY $$UPER."Dev" и ROLE')).toBe('"MY $$UPER."Dev" и ROLE"');
+  });
 });
 
 describe('Snowflake provider gets default credential', () => {

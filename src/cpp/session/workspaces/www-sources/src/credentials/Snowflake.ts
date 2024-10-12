@@ -5,6 +5,33 @@ import { SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../lau
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
+/**
+ * Valid unquoted identifiers must
+ * - Start with a letter (A-Z, a-z) or an underscore ("_").
+ * - Contain only letters, underscores, decimal digits (0-9), and dollar signs ("$").
+ *
+ * See https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+ */
+const IDENTIFIER_REGEX = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+
+const isValidIdentifier = (identifier: string): boolean => {
+  return identifier === '' || IDENTIFIER_REGEX.test(identifier);
+};
+
+const isQuotedIdentifier = (identifier: string): boolean => {
+  return identifier.startsWith('"') && identifier.endsWith('"');
+};
+
+export const toValidIdentifier = (identifier: string): string => {
+  if (isQuotedIdentifier(identifier)) {
+    return identifier;
+  } else if (identifier !== '' && !IDENTIFIER_REGEX.test(identifier)) {
+    return `"${identifier}"`;
+  };
+
+  return identifier;
+};
+
 export interface SnowflakeEvents {
   'error': (error: string) => void
 }
@@ -63,21 +90,14 @@ export class Snowflake extends Credential<SnowflakeRole> {
    * 
    * See https://docs.snowflake.com/en/user-guide/oauth-custom#scope
    *
-   * Valid unquoted identifiers must
-   * - Start with a letter (A-Z, a-z) or an underscore ("_").
-   * - Contain only letters, underscores, decimal digits (0-9), and dollar signs ("$").
-   *
-   * See https://docs.snowflake.com/en/sql-reference/identifiers-syntax
-   *
    * @param roleName - The name of the role to prepare the scope parameter for.
    * @returns A string representing the scope for the role, either encoded or not.
    */
   prepareScopeParam(roleName: string) {
-    if (/^(|[a-zA-Z_][a-zA-Z0-9_$]*)$/.test(roleName)) {
-      // Don't encode empty roles or valid unquoted identifiers
+    if (isValidIdentifier(roleName)) {
       return `session:role:${roleName}`;
     } else {
-      if (roleName.startsWith('"') && roleName.endsWith('"')) {
+      if (isQuotedIdentifier(roleName)) {
         roleName = roleName.slice(1, -1);
       }
       return `session:role-encoded:${encodeURIComponent(roleName)}`;
@@ -101,10 +121,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     // the role name is the next part of the scope
     let roleName = '';
     if (scope.indexOf('session:role:') !== -1) {
-      roleName = scope.slice(scope.indexOf('session:role:') + 'session:role:'.length);
-      if (roleName.match(/\s|[^a-zA-Z0-9_]/)) {
-        roleName = `"${roleName}"`;
-      }
+      roleName = toValidIdentifier(scope.slice(scope.indexOf('session:role:') + 'session:role:'.length));
     }
 
     return roleName;
