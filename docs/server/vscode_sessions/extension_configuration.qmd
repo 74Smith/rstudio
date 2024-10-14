@@ -3,7 +3,7 @@ title: "Extension Configuration"
 ---
 {{< tier Workbench >}}
 
-## Global extensionsions directory
+## Global extensions directory
 
 The default configuration allows users to manage their own extensions. Alternatively, you can configure your environment to use a global extensions directory containing pre-installed extensions for your users. To configure a global extensions directory, pass the `--extensions-dir` argument to the `rstudio-server configure-vs-code` command when first configuring VS Code sessions or add it as an argument to `vscode.conf`. For example, to use a global extensions directory at `/opt/code-server/extensions`:
 
