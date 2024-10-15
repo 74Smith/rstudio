@@ -49,6 +49,7 @@
 #define kServerUrlEnvVar                  "RS_SERVER_URL"
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
 #define kServerAddressEnvVar              "RS_SERVER_ADDRESS"
+#define kPositronEnvVar                   "POSITRON"
 
 #define kSessionSslCertEnvVar             "RS_SESSION_SSL_CERT"
 #define kSessionSslCertKeyEnvVar          "RS_SESSION_SSL_CERT_KEY"
