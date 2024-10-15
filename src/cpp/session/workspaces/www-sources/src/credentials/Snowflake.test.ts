@@ -1,5 +1,5 @@
 import { Deferred } from '../client/Deferred';
-import { Snowflake, testRoles, testAccountsMap } from './Snowflake';
+import { Snowflake, testRoles, testAccountsMap, toValidIdentifier } from './Snowflake';
 
 const localStore = (account?: string, role?: string) => window.localStorage.setItem(
   'default-snowflake-role',
@@ -11,6 +11,28 @@ const localStore = (account?: string, role?: string) => window.localStorage.setI
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+describe('Snowflake identifier validation', () => {
+  test('valid identifier, is unchanged', () => {
+    expect(toValidIdentifier('_MY$ROLE123')).toBe('_MY$ROLE123');
+  });
+
+  test('quoted identifier, is unchanged', () => {
+    expect(toValidIdentifier('"MY QUOTED ROLE"')).toBe('"MY QUOTED ROLE"');
+  });
+
+  test('empty identifier, is unchanged', () => {
+    expect(toValidIdentifier('')).toBe('');
+  });
+
+  test('identifier with spaces, is quoted', () => {
+    expect(toValidIdentifier('MY ROLE')).toBe('"MY ROLE"');
+  });
+
+  test('identifier with spaces and special characters, is quoted', () => {
+    expect(toValidIdentifier('MY $$UPER."Dev" и ROLE')).toBe('"MY $$UPER."Dev" и ROLE"');
+  });
 });
 
 describe('Snowflake provider gets default credential', () => {
@@ -126,7 +148,7 @@ describe('Snowflake credential uid resolution', () => {
 
     // this is the default role for the account
     expect(provider.getSnowflakeCredUid('posit-software-pbc-dev', '')).toBe('snowflake-role-0');
-    expect(provider.getSnowflakeCredUid('posit-software-pbc', '')).toBe('snowflake-role-2');
+    expect(provider.getSnowflakeCredUid('posit-software-pbc', '')).toBe('snowflake-role-3');
   });
 
   test('credentials loaded, valid account supplied, invalid role supplied', () => {
@@ -144,7 +166,7 @@ describe('Snowflake credential uid resolution', () => {
     provider.credentials = testRoles();
 
     expect(provider.getSnowflakeCredUid('posit-software-pbc-dev', 'DEVELOPER')).toBe('snowflake-role-1');
-    expect(provider.getSnowflakeCredUid('posit-software-pbc', 'DEVELOPER')).toBe('snowflake-role-3');
+    expect(provider.getSnowflakeCredUid('posit-software-pbc', 'DEVELOPER')).toBe('snowflake-role-4');
   });
 });
 
@@ -234,7 +256,7 @@ describe('Snowflake add role', () => {
     expect(provider.credentials.at(-1)?.name).toBe('NEW_ROLE');
     expect(provider.credentials.at(-1)?.authenticated).toBe(false);
     expect(provider.credentials.at(-1)?.registered).toBe(false);
-    expect(provider.credentials.length).toBe(5);
+    expect(provider.credentials.length).toBe(6);
 
     deferSignIn.resolve('token');
     // expect not to time out here
@@ -242,7 +264,7 @@ describe('Snowflake add role', () => {
 
     // should clear pending add roles
     expect(provider.pendingAddRoles.size).toBe(0);
-    expect(provider.credentials.length).toBe(5);
+    expect(provider.credentials.length).toBe(6);
     expect(provider.use).toBe(false);
   });
 
@@ -264,7 +286,7 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not sign in to Snowflake role');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 
@@ -288,7 +310,7 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not resolve Snowflake role name');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 
@@ -313,9 +335,46 @@ describe('Snowflake add role', () => {
 
     const [ message ] = await error;
     expect(message).toBe('Could not register new Snowflake role');
-    expect(provider.credentials.length).toBe(4);
+    expect(provider.credentials.length).toBe(5);
     expect(provider.pendingAddRoles.size).toBe(0);
   });
 });
 
+describe('Snowflake OAuth scope parameter', () => {
+  test('double-quoted role with spaces and special characters', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(
+      provider.prepareScopeParam('"MY $$UPER."Dev" и ROLE"'))
+      .toBe('session:role-encoded:MY%20%24%24UPER.%22Dev%22%20%D0%B8%20ROLE');
+  });
 
+  test('unquoted role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('MY_ROLE')).toBe('session:role:MY_ROLE');
+  });
+
+  test('empty role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('')).toBe('session:role:');
+  });
+
+  test('empty double-quoted role name', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.prepareScopeParam('""')).toBe('session:role-encoded:');
+  });
+});
+
+
+describe('Snowflake Role identifier from token scope', () => {
+  test('token scope containing role with spaces and special characters', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(
+      provider.extractRoleFromScope('refresh_token session:role:MY $$UPER."Dev" и ROLE'))
+      .toBe('"MY $$UPER."Dev" и ROLE"');
+  });
+
+  test('token scope containing regular role identifier', () => {
+    const provider = new Snowflake(testAccountsMap());
+    expect(provider.extractRoleFromScope('refresh_token session:role:MY_ROLE')).toBe('MY_ROLE');
+  });
+});

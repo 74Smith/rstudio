@@ -85,7 +85,7 @@ describe('Snowflake add role, submission logic', () => {
 
     userEvent.click(addRoleButton!);
 
-    expect(snowflake.setActiveCredential).toHaveBeenCalledWith('snowflake-role-2'); 
+    expect(snowflake.setActiveCredential).toHaveBeenCalledWith('snowflake-role-3');
     expect(snowflake.signIn).toHaveBeenCalled(); 
     expect(onCanceled).toHaveBeenCalled();
 
@@ -116,7 +116,7 @@ describe('Snowflake add role, submission logic', () => {
 
     userEvent.click(addRoleButton!);
 
-    expect(snowflake.setActiveCredential).toHaveBeenCalledWith('snowflake-role-3'); 
+    expect(snowflake.setActiveCredential).toHaveBeenCalledWith('snowflake-role-4');
     expect(snowflake.signIn).toHaveBeenCalled(); 
     expect(onCanceled).toHaveBeenCalled();
 
@@ -151,6 +151,6 @@ describe('Snowflake add role, submission logic', () => {
     expect(snowflake.signIn).not.toHaveBeenCalled(); 
     expect(onCanceled).not.toHaveBeenCalled();
 
-    expect(snowflake.addRole).toHaveBeenCalledWith('posit-software-pbc', 'NEW ROLE');
+    expect(snowflake.addRole).toHaveBeenCalledWith('posit-software-pbc', '"NEW ROLE"');
   });
 });

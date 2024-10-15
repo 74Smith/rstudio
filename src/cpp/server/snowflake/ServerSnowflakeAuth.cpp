@@ -105,60 +105,6 @@ Error loadSnowflakeConfig()
    return Success();
 }
 
-std::vector<SnowflakeRole> getRoles(const std::string& username,
-                           const SnowflakeAccount& account,
-                           boost::shared_ptr<database::IConnection> connection)
-{
-   const auto rolesResult = external_apps::appRolesStore().getRoles(
-       username, "snowflake", account.accountId);
-
-   std::vector<SnowflakeRole> roles;
-   if (!rolesResult)
-   {
-      LOG_ERROR(
-          Error(json::errc::ExecutionError,
-                "Failed to get roles for user " + username + " from database",
-                rolesResult.error(),
-                ERROR_LOCATION));
-   }
-   else
-   {
-      for (const auto& role : rolesResult.value())
-      {
-         bool authenticated = false;
-         bool exists = false;
-
-         // For each role, check if we have existing, non-expired credentials
-         // or if we need to re-authenticate.
-         const boost::posix_time::ptime deadline =
-             boost::posix_time::second_clock::universal_time() -
-             boost::posix_time::minutes(5);
-         std::string expectedScope = "refresh_token session:role:" + role.name;
-         std::string token, refreshToken;
-         boost::posix_time::ptime expiry;
-         Error error = oauthToken(username,
-                                  account.client.issuer,
-                                  &expectedScope,
-                                  &token,
-                                  &refreshToken,
-                                  &expiry,
-                                  &exists,
-                                  connection);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         else if (exists && expiry > deadline)
-         {
-            authenticated = true;
-         }
-
-         roles.push_back(SnowflakeRole(role.instanceId, role.name, authenticated));
-      }
-   }
-   return roles;
-}
-
 Result<std::string> snowflakeApiToken(const std::string& username,
                                       const SnowflakeAccount& account,
                                       boost::shared_ptr<database::IConnection> connection)
@@ -206,10 +152,27 @@ bool isRoleAuthenticated(const std::string& roleName,
    bool authenticated = false;
    bool exists = false;
 
+   // Snowflake Role identifiers can be wrapped in quotes when they contain
+   // special characters or are case sensitive. However, the scope returned
+   // by the OAuth2 token endpoint does not include quotes. We need to
+   // construct the expected scope to match the token scope.
+   std::string roleScope;
+   if (roleName.size() > 2 &&
+       boost::algorithm::starts_with(roleName, "\"") &&
+       boost::algorithm::ends_with(roleName, "\""))
+   {
+      roleScope = roleName.substr(1, roleName.size() - 2);
+   } else {
+      roleScope = roleName;
+   }
+   std::string expectedScope = "refresh_token session:role:" + roleScope;
+   
+   LOG_DEBUG_MESSAGE("Checking if Snowflake role " + roleName +
+      " with scope " + expectedScope + " is authenticated for user " + username);
+   
    const boost::posix_time::ptime deadline =
          boost::posix_time::second_clock::universal_time() -
          boost::posix_time::minutes(5);
-   std::string expectedScope = "refresh_token session:role:" + roleName;
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    Error error = oauthToken(username,
@@ -230,6 +193,34 @@ bool isRoleAuthenticated(const std::string& roleName,
    }
 
    return authenticated;
+}
+
+std::vector<SnowflakeRole> getRoles(const std::string& username,
+                           const SnowflakeAccount& account,
+                           boost::shared_ptr<database::IConnection> connection)
+{
+   const auto rolesResult = external_apps::appRolesStore().getRoles(
+       username, "snowflake", account.accountId);
+
+   std::vector<SnowflakeRole> roles;
+   if (!rolesResult)
+   {
+      LOG_ERROR(
+          Error(json::errc::ExecutionError,
+                "Failed to get roles for user " + username + " from database",
+                rolesResult.error(),
+                ERROR_LOCATION));
+   }
+   else
+   {
+      for (const auto& role : rolesResult.value())
+      {
+         bool authenticated = isRoleAuthenticated(role.name, username, account, connection);
+
+         roles.push_back(SnowflakeRole(role.instanceId, role.name, authenticated));
+      }
+   }
+   return roles;
 }
 
 Result<std::vector<SnowflakeRole>> refreshRoles(const std::string& username,

@@ -24,11 +24,12 @@ test('Snowflake control renders roles, client contains roles', () => {
   expect(select).not.toBeNull();
 
   const options = select?.querySelectorAll('option');
-  expect(options).toHaveLength(4);
+  expect(options).toHaveLength(5);
   expect(options?.item(0)).toHaveTextContent('Default Role');
   expect(options?.item(1)).toHaveTextContent('DEVELOPER');
   expect(options?.item(2)).toHaveTextContent('Default Role');
-  expect(options?.item(3)).toHaveTextContent('DEVELOPER');
+  expect(options?.item(3)).toHaveTextContent('"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"');
+  expect(options?.item(4)).toHaveTextContent('DEVELOPER');
 
   const groups = select?.querySelectorAll('optgroup');
   expect(groups).toHaveLength(2);
@@ -61,11 +62,12 @@ test('Snowflake control renders roles, no initial roles, client updates roles af
   expect(select).not.toBeNull();
 
   options = select?.querySelectorAll('option');
-  expect(options).toHaveLength(4);
+  expect(options).toHaveLength(5);
   expect(options?.item(0)).toHaveTextContent('Default Role');
   expect(options?.item(1)).toHaveTextContent('DEVELOPER');
   expect(options?.item(2)).toHaveTextContent('Default Role');
-  expect(options?.item(3)).toHaveTextContent('DEVELOPER');
+  expect(options?.item(3)).toHaveTextContent('"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"');
+  expect(options?.item(4)).toHaveTextContent('DEVELOPER');
 });
 
 test('Snowflake control responds to changing roles', async () => {
@@ -81,11 +83,12 @@ test('Snowflake control responds to changing roles', async () => {
   expect(select).not.toBeNull();
 
   let options = select?.querySelectorAll('option');
-  expect(options).toHaveLength(4);
+  expect(options).toHaveLength(5);
   expect(options?.item(0)).toHaveTextContent('Default Role');
   expect(options?.item(1)).toHaveTextContent('DEVELOPER');
   expect(options?.item(2)).toHaveTextContent('Default Role');
-  expect(options?.item(3)).toHaveTextContent('DEVELOPER');
+  expect(options?.item(3)).toHaveTextContent('"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"');
+  expect(options?.item(4)).toHaveTextContent('DEVELOPER');
 
   snowflake.credentials = [ ...snowflake.credentials, { 
     account_id: 'posit-software-pbc-dev',
@@ -105,8 +108,8 @@ test('Snowflake control responds to changing roles', async () => {
   expect(select).not.toBeNull();
 
   options = select?.querySelectorAll('option');
-  expect(options).toHaveLength(5);
-  expect(options?.item(4)).toHaveTextContent('NEW_ROLE');
+  expect(options).toHaveLength(6);
+  expect(options?.item(5)).toHaveTextContent('NEW_ROLE');
 });
 
 test('Snowflake control renders an error', async () => {
