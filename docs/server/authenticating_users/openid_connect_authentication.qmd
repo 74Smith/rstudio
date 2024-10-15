@@ -136,10 +136,8 @@ Also, be aware that Workbench currently does not support custom post-processing 
 After configuring your OpenID Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
 
 1. Navigate to the Workbench login page. 
-2. Click the **Sign in with OpenID** button.
-3. You will be redirected to your OpenID Provider's login page.
-4. Enter your credentials and sign in.
-5. You will be redirected back to Workbench and automatically logged in.
+1. Click the **Sign in with OpenID** button. You will be redirected to your OpenID Provider's login page.
+1. Enter your credentials and sign in. You will be redirected back to Workbench and automatically logged in.
 
 ## Advanced options
 
