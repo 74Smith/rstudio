@@ -17,7 +17,7 @@ mkdir -p ./rstudio-server
 # Pull the components from the dailies site e.g. ["session"]["platforms"]["rhel9-x86_64"]["link"]
 PLATFORMS=("rhel9-x86_64" "jammy-amd64" "rhel8-x86_64" "focal-amd64" "opensuse15-x86_64")
 
-# for PLATFORM in "${PLATFORMS[@]}"
+for PLATFORM in "${PLATFORMS[@]}"
 do
   echo "Getting link for $PLATFORM"
   LINK=$(curl -s https://dailies.rstudio.com/rstudio/$BRANCH_NAME/index.json | jq -r ".session.platforms.\"$PLATFORM\".link")
