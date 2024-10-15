@@ -151,6 +151,6 @@ describe('Snowflake add role, submission logic', () => {
     expect(snowflake.signIn).not.toHaveBeenCalled(); 
     expect(onCanceled).not.toHaveBeenCalled();
 
-    expect(snowflake.addRole).toHaveBeenCalledWith('posit-software-pbc', 'NEW ROLE');
+    expect(snowflake.addRole).toHaveBeenCalledWith('posit-software-pbc', '"NEW ROLE"');
   });
 });
