@@ -22,15 +22,15 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Sizing and performance
 
-The performance of this architecture is dictated by EC2 type and the CPU, RAM, and storage characteristics of the machine. 
+The performance of this architecture is dictated by EC2 type and the CPU, RAM, and storage characteristics of the machine.  
 
 ### Node
 
-The EC2 instance needs to be large enough to handle peak usage. The size and type of instance will depend on the needs and the type of workloads of the end users. For the best experience, estimate how many concurrent sessions will run at a given time and how many compute resources will be needed for each session, with a particular focus on CPU and memory. The ideal instance type to choose is one that can handle the maximum number of those sessions that will run at any given time.
+The EC2 instance needs to be large enough to handle peak usage. The size and type of instance will depend on the needs and the type of workloads of the end users. For the best experience, estimate how many concurrent sessions will run at a given time and how many compute resources will be needed for each session, with a particular focus on CPU and memory. The ideal instance type to choose is one that can handle the maximum number of those sessions that will run at any given time. In practice, a single server implementation will become resource-limited when servicing more than 10-20 concurrent users.
 
 #### CPU
 
-Workbench itself consumes only a small amount of system resources. The number of resources needed for good performance is mostly dictated by the number of Python and R processes running inside of user sessions or in Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the number of CPU cores needed.
+Workbench itself consumes only a small amount of system resources, but in estimating need, 2 to 6 cores should be reserved for Workbench itself, in addition to accounting for the Python and R processes running inside of user sessions or in Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the total number of CPU cores needed.
 
 #### RAM
 
@@ -50,7 +50,7 @@ SQLite is the default database provider for Workbench and does not require any s
 
 ### Networking
 
-The EC2 instance is placed in a public subnet with network controls. If a private subnet is required, utilize a gateway to permit user access.
+The EC2 instance is placed in a public subnet with network controls such as use of TLS / SSL and accepted IP addresses for inbound connections. These settings are detailed in the [Access and Security](../access_and_security/access_and_security.qmd) chapter. If a private subnet is required, utilize an [Elastic Load Balancer](https://aws.amazon.com/elasticloadbalancing/) or proxy to permit user access into the private subnet.
 
 ## Resiliency and availability
 
@@ -63,15 +63,16 @@ A more robust architecture can be achieved by utilizing a Postgres database for 
 
 ## FAQs
 
-{{< include _snippets/_iac.qmd >}}
+{{< include _snippets/faq_iac.qmd >}}
 
-{{< include _snippets/_external_data_access.qmd >}}
+{{< include _snippets/faq_external_data_access.qmd >}}
 
-{{< include _snippets/_pwb_spot_instances.qmd >}}
+{{< include _snippets/faq_pwb_spot_instances.qmd >}}
 
 **Can I deploy in ECS?**
+
 Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container. Architecturally, Workbench, and all user sessions, exist within the container; user sesssions will not launch into separate ECS containers. 
 
 **Do I need to actively maintain the SQLite database or have a DBA?**
 
-No. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench. You do not need a database administrator to manage the database. 
+No, you do not need a database administrator to manage the SQLite database. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench.

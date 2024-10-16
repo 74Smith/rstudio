@@ -158,21 +158,23 @@ The Slurm head node is not load-balanced. If that node goes down, the system wil
 
 ## FAQs
 
-{{< include _snippets/_iac.qmd >}}
+{{< include _snippets/faq_iac.qmd >}}
 
-{{< include _snippets/_external_data_access.qmd >}}
+{{< include _snippets/faq_external_data_access.qmd >}}
 
-{{< include _snippets/_pwb_spot_instances.qmd >}}
+{{< include _snippets/faq_pwb_spot_instances.qmd >}}
 
 **What are the characteristics of a performant file system?**
 
-TO DO: LINK TO SAM'S STORAGE ARTICLE
+We recommend using FSx for Lustre for this architecture. The choice in file system has a significant impact on the performance of the system. For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide. Use of EFS for user home directories is not recommended due to performance impacts.
 
 **How can I make this architecture highly available?**
 
-TO DO: ANSWER. AND WOULD THE FILE SYSTEM RECOMMENDATION CHANGE IN THIS SITUATION?
+TO DO: ANSWER. AND WOULD THE FILE SYSTEM RECOMMENDATION CHANGE IN THIS SITUATION?  talk to sam or michael if we want to do this. technically possible.
 
 **Can this architecture reside in a private subnet?**
 
 TO DO: ANSWER
+it is this way bc its' pc config to put it all togetehr . could do another alb up front or a vpn.  maybe we dont put this in right now.
+
 

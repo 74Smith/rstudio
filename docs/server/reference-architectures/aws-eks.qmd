@@ -57,7 +57,7 @@ This configuration puts little stress on the database. Up to 5,000 concurrent se
 
 ### Storage
 
-For this architecture, FSx for OpenZFS is recommended instead of Regional EFS or Single Zone EFS because it provides much better performance while still allowing for deployment in multiple Availability Zones, increasing the resiliency of the system.
+For this architecture, FSx for OpenZFS is recommended instead of Regional EFS or Single Zone EFS because it provides much better performance while still allowing for deployment in multiple Availability Zones, increasing the resiliency of the system. FSx for Lustre is a performant choice as well, however it is not available in multiple Availability Zones.
 
 FSx for OpenZFS volumes are provisioned in 1.2 TB chunks; however, this amount can be shared across all user home directories, Workbench configuration, and Workbench state storage. Workbench's filesystem usage for configuration and state storage is modest -- likely less than a few GB for a production system -- therefore, the size of your FSx for OpenZFS volume will depend almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups to determine the appropriate size.
 
@@ -90,7 +90,8 @@ Posit provides the follow images as examples or starting points for use in conta
 
 ### RDS
 
-A multi-AZ RDS instance should be configured with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance needs to be reachable by all Workbench hosts. 
+A multi-AZ RDS instance should be configured with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance needs to be reachable by all Workbench hosts. In this configuration, two RDS are used, one in each of two AZs. The two RDS instances are configured for auto-failover.
+
 
 ### Autoscaling
 
@@ -140,31 +141,33 @@ It is possible to configure Posit Workbench with OpenID or SAML-based SSO for au
 ### FSx for OpenZFS
 
 The FSx for OpenZFS volume will host user home directories, server configuration, and server state. The volume must be created before the Helm charts are deployed. Once the file system is created, a Persistent Volume (PV) can be added to the EKS cluster using a Helm chart. The [Required Configuration section of the Posit Workbench Helm chart README](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#required-configuration) includes instructions on how to configure a Persistent Volume Claim (PVC) for the EKS cluster. 
-
-While we recommend using FSx for OpenZFS as the file system for this architecture, it is possible to use other file systems with Posit Workbench. Workbench has the following requirements for file systems if you choose not to use our recommended approach:
-
-- POSIX compliance
-- Read-write-many support
-
+ 
 
 ## Resiliency and availability
 
-This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. 
+This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. RDS is configured with automatic failover. 
 
 This deployment is configured across three different AWS Availability Zones (AZ) to protect as much as possible against the loss of any single Availability Zone.
 
 ## FAQs
 
-{{< include _snippets/_iac.qmd >}}
+{{< include _snippets/faq_iac.qmd >}}
 
-{{< include _snippets/_external_data_access.qmd >}}
+{{< include _snippets/faq_external_data_access.qmd >}}
 
-{{< include _snippets/_pwb_spot_instances.qmd >}}
+{{< include _snippets/faq_pwb_spot_instances.qmd >}}
 
-**What are the characteristics of a performant file system?**
+**Can I use a different file system for storage?**
 
-TO DO: LINK TO SAM'S STORAGE ARTICLE
+While we recommend using FSx for OpenZFS as the file system for this architecture, it is possible to use other file systems with Posit Workbench. FSx for Lustre is a performant choice for this architecture as well, however it is not available in multiple Availability Zones. Workbench has the following requirements for file systems if you choose not to use our recommended approach:
+
+- POSIX compliance
+- Read-write-many support
+
+The choice in file system has a significant impact on the performance of the system. For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide.
 
 **Is autoscaling required?**
 
-TO DO: ANSWER
+No, autoscaling is not required, but it is recommended for cost savings. Autoscaling with Karpenter provides the best experience over other autoscaling methods.
+
+add info re: RDS being auto fail over, 2 zones because that's what it supports. could to 3 zones and have db set as readers with additional configuration.
