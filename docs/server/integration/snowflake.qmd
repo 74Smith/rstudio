@@ -82,7 +82,7 @@ Workbench-managed credentials are refreshed automatically when sessions are acti
 
 Configure available Snowflake accounts in the `/etc/rstudio/snowflake.conf` file. Below is an example of what this file could contain:
 
-```{.ini filename=/etc/rstudio/snowflake.conf}
+```{.ini filename="/etc/rstudio/snowflake.conf"}
 [dev-partner-account]
 name=Dev Partner Account
 account=zfsccal-dev_partner_account
@@ -149,7 +149,7 @@ Users can also trigger a manual refresh of their roles by clicking the refresh c
 
 Automatic discovery of Snowflake roles is enabled by default. To disable this feature, set `allow-refresh-snowflake-roles=0`:
 
-```{.ini filename=/etc/rstudio/rserver.conf}
+```{.ini filename="/etc/rstudio/rserver.conf"}
 allow-refresh-snowflake-roles=0
 ```
 
