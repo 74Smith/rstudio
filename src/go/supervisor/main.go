@@ -30,26 +30,14 @@ func main() {
 
 	var si sysinfo.SysInfo
 	si.GetSysInfo()
-	lgr.Info("System info", "sysinfo", si)
+	lgr.Info("System info:", "os", si.OS.Name, "vendor", si.OS.Vendor, "version", si.OS.Version, "release", si.OS.Release)
 
 	vendor := si.OS.Vendor
-	arch := si.OS.Architecture
 	version := strings.Split(si.OS.Version, ".")[0]
-	if vendor == "rhel" {
-		vendor = fmt.Sprintf("%s%s", vendor, version)
-	}
+	platform := fmt.Sprintf("%s%s", vendor, version)
 
-	// search for the correct rserver-launcher path /usr/lib/rstudio-server/bin/{vendor}-{arch}/rserver-launcher
-	// lowercase, might be amd64 or x86_64
-
-	cmd_path := fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-%s/rserver-launcher", vendor, arch)
-	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
-		if arch == "amd64" {
-			cmd_path = fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-x86_64/rserver-launcher", vendor)
-		} else {
-			cmd_path = fmt.Sprintf("/usr/lib/rstudio-server/bin/%s-amd64/rserver-launcher", vendor)
-		}
-	}
+	// search for the correct rserver-launcher path /usr/lib/rstudio-server/bin/{platform}/rserver-launcher
+	cmd_path := fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/rserver-launcher", platform)
 
 	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
 		lgr.Error("rserver-launcher not found", "path", cmd_path)
