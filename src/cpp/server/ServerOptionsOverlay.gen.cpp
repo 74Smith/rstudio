@@ -232,7 +232,13 @@ void Options::addOverlayOptions(
       "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.")
       (kLauncherSessionsForwardEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
-      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.");
+      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.")
+      (kPwbSupervisorPath,
+      value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
+      "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
+      (kLauncherSessionsEnableMultiPlatformCompatibility,
+      value<std::string>(&overlayOptions_[kLauncherSessionsEnableMultiPlatformCompatibility])->default_value("0"),
+      "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).");
 
    pWww->add_options()
       (kSslEnabled,

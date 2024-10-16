@@ -1914,8 +1914,7 @@ void constructJob(const std::string& sessionUrl,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
 
    pJob->user = profile.context.username;
-   pJob->exe = "/usr/lib/rstudio-server/bin/supervisor";
-   // pJob->exe = getServerStringOption(kLauncherPath);
+   pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
 
    if (isJupyter)
@@ -2123,6 +2122,11 @@ void constructJob(const std::string& sessionUrl,
 
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+
+      if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
+      {
+         pJob->exe = getServerStringOption(kPwbSupervisorPath);
+      }
    }
 
    if (getServerBoolOption(kLauncherSessionsForwardEnvironment) &&
