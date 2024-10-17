@@ -78,6 +78,7 @@ class MockTokenStore : public IAuthTokenStore
    virtual bool validateApiRequest(const core::http::Request& request,
                                    const std::string& username,
                                    const Permission perm,
+                                   const AccessLevel accessLevel,
                                    bool impersonate,
                                    std::string* pTokenName,
                                    std::string* pRequestName) override

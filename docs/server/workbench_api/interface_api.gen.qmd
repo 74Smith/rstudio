@@ -4,7 +4,7 @@
 
 ### Method launch_session
 
-Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.
+Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a session on behalf of a different user than the API token owner.
 
 ```bash
 POST /api/launch_session {
@@ -47,7 +47,7 @@ Returns a result object with ID, URL, and project_id properties identifying the 
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
 | id               | string               | The ID of the new session, used in stop_session or get_session to filter the result. |
-| url              | string               | The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further api requests. |
+| url              | string               | The URL starting with a / to use to join the session. If the server context has changed, prepend the appropriate https://server-name part to the returned value before opening the URL in the browser, or using it in further API requests. |
 | project_id       | string               | A unique identifier for the project used by the session. |
 
 
@@ -71,7 +71,7 @@ Returns a result object with ID, URL, and project_id properties identifying the 
 
 ### Method launch_job
 
-Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie.
+Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.
 
 ```bash
 POST /api/launch_job {
@@ -95,13 +95,13 @@ POST /api/launch_job {
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| job (required)         | object                                | An object that provides the initial properties for the job: name, exe, args, cluster and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin api-token to impersonate another user. If user is not set, the user from the api token is used. |
+| job (required)         | object                                | An object that provides the initial properties for the job: name, exe, args, cluster, and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin API token to impersonate another user. If the user property is not set, the user from the API token is used. |
 | apply_config_settings  | boolean                               | Set this to false to bypass launcher mounts and other global settings normally applied to all jobs |
 
 
 #### Result
 
-Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g. status, process id, the host for the job, and timestamps).
+Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g., status, process id, the host for the job, and timestamps).
 
 
 
@@ -162,7 +162,7 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 ### Method get_session
 
-Returns session and job information for a given user.
+Returns session and job information for a given user. An admin or super-admin API token is required to retrieve a session for a user other the API token's owner.
 
 ```bash
 POST /api/get_session {
@@ -183,7 +183,7 @@ POST /api/get_session {
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
 | session_id             | string                                | Return info for a specific session identified by the ID provided. |
-| user                   | string                                | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user. |
+| user                   | string                                | Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions with read access to get the session info for a different user. |
 | fields                 | array of string                       | Array of field names returned by the session to filter whats returned. |
 | include_jobs           | boolean                               | Set to true to include job information in the response. |
 
@@ -253,14 +253,77 @@ On error, either a 40x, 50x http status code, or a JSON RPC error will be return
 
 
 
+### Method resume_session
+
+Resumes a suspended Posit Workbench Session (RStudio Pro sessions only). Provide the username of the session owner and the session id. If a `username` parameter is not provided, the owner of the API token or auth cookie used instead. A super-admin API token is required to resume a session on behalf of a different user than the API token owner.
+
+```bash
+POST /api/resume_session {
+   "method": "resume_session",
+   "kwparams": {
+      "username": "optional-session-username",
+      "session_id": "<the-session-id-returned>",
+      "launch_parameters": {
+         "name": "Job name", "cluster": "Local",
+         "placement_constraints":[], "resource_limits":[], "queues":[]
+      }
+   }
+}
+```
+
+
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| session_id (required)  | string                                | The session id of the suspended session to resume. Use get_session to get the session_id, or store the value returned from launch_session. |
+| username               | string                                | The owner of the session. If not provided the API token's owner is used. |
+| launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
+
+
+#### Result
+
+Returns a result object with ID, URL, and project_id properties identifying the session
+
+
+
+
+   
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| url              | string               | The URL starting with a / to use to join the session, that was returned in launch_session. |
+| project_id       | string               | The unique identifier for the project used by the session, that was returned in launch_session. |
+
+
+
+#### Example results:
+   
+```json
+{
+  "result": {
+    "url": "/s/0da29cfc78a31acdd5861/",
+    "id": "acdd5861",
+    "project_id": "cfc78a31"
+  }
+}
+```
+
+
+
+
+
+
 ### Method get_compute_envs
 
-Returns metadata about the environments the server supports for launching new sessions.
+Returns metadata about the environments the server supports for launching new sessions, including resource limits for a given user. When using an admin or super-admin token with read access, it's possible to retrieve the environment for a supplied user. Use the `POST` method and provide the username as a named parameter.
 
 ```bash
 GET /api/get_compute_envs
 
-POST /api/get_compute_envs {"method": "get_compute_envs"}
+POST /api/get_compute_envs {"method": "get_compute_envs", "kwparams":{ "user": "session-username"}}
 ```
 
 
@@ -362,7 +425,7 @@ Returns a result object with [ComputeEnv](#workbenchideinfo) and a list of suppo
 
 ### Method get_job_output
 
-Returns a specific job's output for either a live running job, or a job that finished but has not yet been removed from the system. The output is returned in a stream of Json objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.
+Returns a specific job's output for either a live running job, or a job that finished but hasn't been removed from the system yet. The output is returned in a stream of JSON objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer. An admin or super-admin API token with read access is required to retrieve the job output for a user other than the API token's owner.
 
 ```bash
 POST /api/get_job_output {
@@ -386,7 +449,7 @@ POST /api/get_job_output {
 
 #### Result
 
-Returns a stream of Json objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.
+Returns a stream of JSON objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr` and `output` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.
 
 ```json
 {"jobId":"....", "outputType":"stdout", "output":"A chunk of the job's standard output"}
@@ -405,7 +468,7 @@ Returns a stream of Json objects, each one containing a chunk of either the stdo
 
 ### Method stop_session
 
-Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.
+Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions. Use an admin or super-admin API token with write access to stop a session on behalf of another user.
 
 ```bash
 POST /api/stop_session {
@@ -444,7 +507,7 @@ On success, returns with an HTTP 200 return code and an empty result message.
 
 ### Method stop_job
 
-Stops a workbench job given the job_id 
+Stops a workbench job given the job_id. Use an admin or super-admin API token with write access to stop a job on behalf of another user.
 
 ```bash
 POST /api/stop_job {
@@ -481,7 +544,7 @@ On success, returns with an HTTP 200 return code and an empty result message.
 
 ### Method version
 
-Returns a Json object with version information including a list of enabled features.
+Returns a JSON object with version information including a list of enabled features.
 
 ```bash
 GET /api/version
@@ -494,7 +557,7 @@ GET /api/version
 
 Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
 
-On success, the result is a Json object with version and feature info.
+On success, the result is a JSON object with version and feature info.
 
 
    
@@ -502,6 +565,57 @@ On success, the result is a Json object with version and feature info.
 |------------------|----------------------|------------------------------------|
 | version          | object               | An object containing major, minor, patch, build_number, release_name, and build_type string properties |
 | features         | array of string      | List of the names of features enabled in this server |
+
+
+
+
+
+
+### Method get_users
+
+Returns a JSON array containing the users registered in Posit Workbench. Requires `read` access with an admin or super-admin API token. 
+
+```bash
+GET /api/get_users
+```
+
+
+
+
+#### Result
+
+Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.
+
+On success, the result is a JSON object with version and feature info.
+
+
+   
+
+
+#### Example results:
+   
+```json
+{
+  "result": [
+    {
+      "username": "user1",
+      "status": "Active",
+      "isAdmin": false,
+      "uid": 1037,
+      "lastSignIn": "2024-07-30T23:45:28.351868Z",
+      "created": "2024-07-30T23:41:28.109218Z"
+    },
+    {
+      "username": "user2",
+      "status": "Inactive",
+      "isAdmin": false,
+      "uid": 1038,
+      "lastSignIn": "2024-07-25T13:43:25.231845Z",
+      "created": "2024-07-30T23:41:28.109218Z"
+    }
+  ]
+}
+```
 
 
 
@@ -590,7 +704,7 @@ The metadata workbench manages for a given session.
 | url              | string               |  |
 | launch_parameters |                      |  |
 | created          | number               |  |
-| activity_state   | string               | Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio) |
+| activity_state   | string               | Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting, and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio) |
 | last_state_updated | number               | Timestamp for last state change |
 | label            | string               |  |
 | display_name     | string               |  |
@@ -714,6 +828,27 @@ Stores default info for a supported IDE
 |------------------|----------------------|------------------------------------|
 | name             | string               |  |
 | available        | boolean              |  |
+
+
+
+
+#### WorkbenchUser
+
+
+
+
+
+##### Properties
+
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| username         | string               | Contains the username of the user. |
+| status           | string               | Contains the user's status: `Active` or `Inactive`. |
+| isAdmin          | boolean              | This value is `true` if the user has the ability to access the /admin UI. |
+| isSuperAdmin     | boolean              | This value is `true` if the user has the super-admin role that can also start sessions/jobs on behalf of other users. |
+| uid              | int                  | Contains the posix user's `uid` used as an attribute on files for permissions. |
+| lastSignIn       | string               |  |
+| created          | string               |  |
 
 
 

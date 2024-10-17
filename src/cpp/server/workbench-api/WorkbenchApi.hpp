@@ -41,6 +41,8 @@ const std::string kMethodStopJob = "stop_job";
 const std::string kMethodGetJobOutput = "get_job_output";
 const std::string kMethodVersion = "version";
 const std::string kMethodGetComputeEnvs = "get_compute_envs";
+const std::string kMethodGetUsers = "get_users";
+const std::string kMethodResumeSession = "resume_session";
 const std::string kApiPrefix = "/api/";
   
 core::Error initialize();
@@ -68,6 +70,7 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                      const std::string& username,
                      auth::api::Permission permission,
+                     auth::api::AccessLevel accessLevel,
                      bool impersonate,
                      bool allowAuthCookie,
                      std::string* pAuthUser);
@@ -79,6 +82,8 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
 void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleStopJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 core::Error getJsonString(const core::json::Object &obj, const std::string& key, bool optional, std::string* pRes);
 

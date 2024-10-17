@@ -51,6 +51,8 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopJob, boost::bind(handleStopJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
    }
    return Success();
 }
@@ -143,15 +145,15 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
  * the other user apply.
  */
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                     const std::string& username, Permission permission, bool impersonate,
-                      bool allowAuthCookie, std::string* pAuthUser)
+                     const std::string& username, Permission permission, AccessLevel accessLevel,
+                     bool impersonate, bool allowAuthCookie, std::string* pAuthUser)
 {
    const core::http::Request& request = ptrConnection->request();
    std::string tokenUser;
    std::string requestUser;
 
    // when these get used in the UI check cookie first for performance
-   if (!tokenStore().validateApiRequest(request, username, permission, impersonate, &tokenUser, &requestUser))
+   if (!tokenStore().validateApiRequest(request, username, permission, accessLevel, impersonate, &tokenUser, &requestUser))
    {
       if (allowAuthCookie)
       {

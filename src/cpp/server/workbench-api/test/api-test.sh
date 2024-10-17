@@ -206,6 +206,12 @@ basicRSessionTest()
    testApi "get_compute_envs" '' "$USER_TOKEN"
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
 
+   testApi "get_compute_envs" "{\"user\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
+   testApi "get_compute_envs" "{\"user\":\"${SESSION_USER2}\"}" "$USER_TOKEN" 401
+   testApi "get_compute_envs" "{\"user\":\"${SESSION_USER2}\"}" "$ADMIN_TOKEN" 200
+   testApi "get_compute_envs" "{\"user\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 200
+   testApi "get_compute_envs" "{\"user\":\"${SESSION_USER2}\"}" "$SUPER_ADMIN_TOKEN" 200
+
    # 401: invalid token can't launch
    testApi "launch_session" "{\"workbench\":\"RStudio\", \"launch_parameters\":{\"name\":\"API:Invalid RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$BAD_TOKEN" 401
 
@@ -390,7 +396,10 @@ pwbJobsStartOutput()
 {
    CURRENT_TEST=workbenchJobsTest
 
-   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
+   #testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
+
+   # Like the above but with minimum args
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
 

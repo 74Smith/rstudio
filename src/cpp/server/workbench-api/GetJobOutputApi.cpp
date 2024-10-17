@@ -51,7 +51,6 @@ void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 
    json::Object params = request.kwparams;
    std::string jobId;
-   bool forceQuit;
    std::string requestUser;
 
    // If not set, will use the api token's user
@@ -66,8 +65,8 @@ void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    }
 
    std::string authUser;
-   // requires matching user or admin privs - so admins can stop run-away sessions
-   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE,
+   // requires matching user or admin privs
+   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              false /* impersonate */, false /* allow cookie */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);

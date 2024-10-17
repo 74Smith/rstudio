@@ -33,6 +33,8 @@ void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> 
 {
    std::string authUser;
    std::string requestMethod = pConnection->request().method();
+   std::string requestUser;
+
    // Allow either post/json rpc or simple get for this request since there are no params
    if (requestMethod != "POST" && requestMethod != "GET")
    {
@@ -41,8 +43,20 @@ void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> 
       writeErrorResponse(pConnection, error);
       return;
    }
-   if (!api::validateRequest(pConnection, std::string(), Permission::READ,
-                             false /* impersonate/super-admin */, true /* allow cookie */, &authUser))
+   if (requestMethod == "POST")
+   {
+      json::JsonRpcRequest request;
+
+      Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+      json::Object params = request.kwparams;
+      // For impersonation, since the job launcher returns profile specific info
+      if (!error)
+         error = getJsonString(params, "user", true /* optional */, &requestUser);
+      if (error)
+         writeErrorResponse(pConnection, error);
+   }
+   if (!api::validateRequest(pConnection, requestUser, Permission::READ, AccessLevel::USER,
+                             false /* impersonate */, true /* allow cookie */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();

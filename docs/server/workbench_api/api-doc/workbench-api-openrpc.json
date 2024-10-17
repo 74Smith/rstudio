@@ -7,7 +7,7 @@
   "methods": [
     {
       "name": "launch_session",
-      "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie.",
+      "summary": "Launches a Posit Workbench Session on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a session on behalf of a different user than the API token owner.",
       "description": "```bash\nPOST /api/launch_session {\n   \"method\": \"launch_session\",\n   \"kwparams\": {\n      \"workbench\": \"RStudio\",\n      \"name\": \"My RStudio Session\",\n      \"launch_parameters\": {\n         \"name\": \"Job name\", \"cluster\": \"Local\",\n         \"placement_constraints\":[], \"resource_limits\":[], \"queues\":[]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
 
@@ -91,7 +91,7 @@
     },
     {
       "name": "launch_job",
-      "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie.",
+      "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.",
       "description": "```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
 
@@ -168,7 +168,7 @@
     },
     {
       "name": "get_session",
-      "summary": "Returns session and job information for a given user.",
+      "summary": "Returns session and job information for a given user. An admin or super-admin API token is required to retrieve a session for a user other the API token's owner.",
       "description": "```bash\nPOST /api/get_session {\n   \"method\": \"get_session\",\n   \"kwparams\": {\n      \"session_id\": \"id1,id2\",\n      \"user\": \"username\",\n      \"fields\" : [\"id\", \"url\", \"activity_state\"],\n      \"include_jobs\" : true\n   }\n}\n```",
       "paramStructure": "by-name",
 
@@ -184,7 +184,7 @@
         {
           "name": "user",
           "required": false,
-          "summary": "Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions to get the session info for a different user.",
+          "summary": "Return sessions for the given user, defaulting to the api token's username. The token must have at least read-only admin or super-admin permissions with read access to get the session info for a different user.",
           "schema": {
              "type": "string"
           }
@@ -271,9 +271,64 @@
       }
     },
     {
+      "name": "resume_session",
+      "summary": "Resumes a suspended Posit Workbench Session (RStudio Pro sessions only). Provide the username of the session owner and the session id. If a `username` parameter is not provided, the owner of the API token or auth cookie used instead. A super-admin API token is required to resume a session on behalf of a different user than the API token owner.",
+      "description": "```bash\nPOST /api/resume_session {\n   \"method\": \"resume_session\",\n   \"kwparams\": {\n      \"username\": \"optional-session-username\",\n      \"session_id\": \"<the-session-id-returned>\",\n      \"launch_parameters\": {\n         \"name\": \"Job name\", \"cluster\": \"Local\",\n         \"placement_constraints\":[], \"resource_limits\":[], \"queues\":[]\n      }\n   }\n}\n```\n\n",
+      "paramStructure": "by-name",
+
+      "params": [
+        {
+          "name": "session_id",
+          "required": true,
+          "summary": "The session id of the suspended session to resume. Use get_session to get the session_id, or store the value returned from launch_session.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "username",
+          "summary": "The owner of the session. If not provided the API token's owner is used.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        { 
+          "name": "launch_parameters",
+          "required": false,
+          "summary": "Provides additional launch config, required when launcher sessions are enabled.",
+          "schema": {
+            "ref": "#/components/schemas/LaunchParameters"
+          }
+        }
+      ],
+      "result": {
+         "summary": "Returns a result object with ID, URL, and project_id properties identifying the session",
+         "schema": {
+            "type": "object",
+            "properties": {
+               "url": {
+                  "type": "string",
+                  "summary": "The URL starting with a / to use to join the session, that was returned in launch_session."
+               },
+               "project_id": {
+                  "type": "string",
+                  "summary": "The unique identifier for the project used by the session, that was returned in launch_session."
+               }
+            }
+         },
+         "examples": [
+            {
+               "url": "/s/0da29cfc78a31acdd5861/",
+               "id": "acdd5861",
+               "project_id": "cfc78a31"
+            }
+        ]
+      }
+    },
+    {
       "name": "get_compute_envs",
-      "summary": "Returns metadata about the environments the server supports for launching new sessions.",
-      "description": "```bash\nGET /api/get_compute_envs\n\nPOST /api/get_compute_envs {\"method\": \"get_compute_envs\"}\n```",
+      "summary": "Returns metadata about the environments the server supports for launching new sessions, including resource limits for a given user. When using an admin or super-admin token with read access, it's possible to retrieve the environment for a supplied user. Use the `POST` method and provide the username as a named parameter.",
+      "description": "```bash\nGET /api/get_compute_envs\n\nPOST /api/get_compute_envs {\"method\": \"get_compute_envs\", \"kwparams\":{ \"user\": \"session-username\"}}\n```",
       "paramStructure": "by-name",
 
       "params": [],
@@ -371,7 +426,7 @@
     },
     {
       "name": "get_job_output",
-      "summary": "Returns a specific job's output for either a live running job, or a job that finished but hasn't been removed from the system yet. The output is returned in a stream of JSON objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.",
+      "summary": "Returns a specific job's output for either a live running job, or a job that finished but hasn't been removed from the system yet. The output is returned in a stream of JSON objects that are parsed one after another. For a live job, the chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer. An admin or super-admin API token with read access is required to retrieve the job output for a user other than the API token's owner.",
       "description": "```bash\nPOST /api/get_job_output {\n   \"method\": \"get_job_output\",\n   \"kwparams\": {\n      \"job_id\": \"job_id\",\n      \"user\": \"job-user\"\n   }\n}\n```",
       "paramStructure": "by-name",
       "params": [
@@ -402,7 +457,7 @@
     },
     {
       "name": "stop_session",
-      "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions.",
+      "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions. Use an admin or super-admin API token with write access to stop a session on behalf of another user.",
       "description": "```bash\nPOST /api/stop_session {\n   \"method\": \"stop_session\",\n   \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\",\n      \"force_quit\" : false,\n      \"suspend_session\": false\n   }\n}\n```",
       "paramStructure": "by-name",
 
@@ -441,7 +496,7 @@
     },
     {
       "name": "stop_job",
-      "summary": "Stops a workbench job given the job_id ",
+      "summary": "Stops a workbench job given the job_id. Use an admin or super-admin API token with write access to stop a job on behalf of another user.",
       "description": "```bash\nPOST /api/stop_job {\n   \"method\": \"stop_job\",\n   \"kwparams\": {\n      \"job_id\": \"id1\"\n      \"force_quit\" : false\n   }\n}\n```",
       "paramStructure": "by-name",
 
@@ -501,6 +556,42 @@
              }
            }
         }
+      }
+    },
+    {
+      "name": "get_users",
+      "summary": "Returns a JSON array containing the users registered in Posit Workbench. Requires `read` access with an admin or super-admin API token. ",
+      "description": "```bash\nGET /api/get_users\n```",
+      "result": {
+        "summary": "Returns an HTTP 401 code for permission denied, 50x for server problems, or 200 with a JSON result indicating success or error.",
+        "description": "On success, the result is a JSON object with version and feature info.",
+        "schema": {
+          "type": "array",
+          "summary": "List of users",
+          "items": {
+            "$ref": "#/components/schema/WorkbenchUser"
+          }
+        },
+        "examples": [
+          [
+            {
+              "username": "user1",
+              "status": "Active",
+              "isAdmin": false,
+              "uid": 1037,
+              "lastSignIn": "2024-07-30T23:45:28.351868Z",
+              "created": "2024-07-30T23:41:28.109218Z"
+            },
+            {
+              "username": "user2",
+              "status": "Inactive",
+              "isAdmin": false,
+              "uid": 1038,
+              "lastSignIn": "2024-07-25T13:43:25.231845Z",
+              "created": "2024-07-30T23:41:28.109218Z"
+            }
+          ]
+        ]
       }
     }
   ],
@@ -734,6 +825,37 @@
           }
         },
         "required": ["name", "available"]
+      },
+      "WorkbenchUser": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "summary": "Contains the username of the user."
+          },
+          "status": {
+            "type": "string",
+            "summary": "Contains the user's status: `Active` or `Inactive`."
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "summary": "This value is `true` if the user has the ability to access the /admin UI."
+          },
+          "isSuperAdmin": {
+            "type": "boolean",
+            "summary": "This value is `true` if the user has the super-admin role that can also start sessions/jobs on behalf of other users."
+          },
+          "uid": {
+            "type": "int",
+            "summary": "Contains the posix user's `uid` used as an attribute on files for permissions."
+          },
+          "lastSignIn": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          }
+        }
       }
     }
   }
