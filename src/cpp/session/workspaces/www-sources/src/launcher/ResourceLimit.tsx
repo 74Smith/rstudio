@@ -45,18 +45,8 @@ export function ResourceLimitField({
 
   useEffect(() => {
     setValue(propValue ?? defaultValue ?? '');
-    const error = launcherClient.setResourceLimit(type, propValue ?? defaultValue ?? '');
-
-    setError(error || '');
-
-    if (error) {
-      // clear hint on error
-      setHint('');
-      return; 
-    }   
-    
     setHint(resetHint(maxValue, units));
-  }, [ defaultValue, launcherClient, maxValue, propValue, type, units ]);
+  }, [ propValue, defaultValue, maxValue, units ]);
   
   const onInput = (evt: React.FormEvent<HTMLInputElement>) => {
     setValue(evt.currentTarget.value);

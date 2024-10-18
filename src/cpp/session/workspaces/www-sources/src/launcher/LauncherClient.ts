@@ -321,7 +321,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     this.fire('spec-updated', this.spec);
-    this.fire('can-start', this.canStartSession());
     this.fire('info-updated', this.info);
   }
 
@@ -375,6 +374,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.spec.queues = [ cluster.defaultQueue ];
     }
 
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
   }
 
@@ -621,36 +621,58 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       value
     };
 
+    const cluster = this.getCluster();
+    const profile = this.getProfile();
+    const allLimits = [ ...cluster?.resourceLimits || [], ...profile?.limits || [] ];
+    if (!allLimits.find(limit => limit.type === type)) {
+      return;
+    }
+
     let error: string | undefined;
     const existingLimitIndex = this.spec.resource_limits.findIndex(limit => limit.type === type);
     if (existingLimitIndex === -1) {
       this.spec.resource_limits.push(updates);
-      this.fire('spec-updated', this.spec);
       const clusterLimit = { ...this.getResourceLimit(type), ...updates };
+      const units = resourceUnits(clusterLimit.type);
+      error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
+    } else {
+      const updatedLimit = { ...this.spec.resource_limits[existingLimitIndex], ...updates };
+      const clusterLimit = { ...this.getResourceLimit(type), ...updatedLimit };
+      this.spec.resource_limits[existingLimitIndex] = updatedLimit;
+      this.spec.resource_limits = [ ...this.spec.resource_limits ];
       const units = resourceUnits(clusterLimit.type);
       error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
     }
 
-    const updatedLimit = { ...this.spec.resource_limits[existingLimitIndex], ...updates };
-    const clusterLimit = { ...this.getResourceLimit(type), ...updatedLimit };
-    const units = resourceUnits(clusterLimit.type);
-    error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
-
     // set the value anyway since the user is expecting to see an updated value in the input
     // the spec won't pass final validation before launching either way
-    this.spec.resource_limits.splice(existingLimitIndex, 1, updatedLimit);
-    this.spec.resource_limits = [ ...this.spec.resource_limits ];
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
 
-    this.fire('can-start', this.canStartSession());
     return error;
   }
 
   getResourceLimit(type: string) {
     const existingLimit = this.spec.resource_limits.find(limit => limit.type === type);
-    const clusterLimit = this.getCluster()?.resourceLimits?.find(limit => limit.type === type);
     if (!existingLimit) { return; }
-    return { ...clusterLimit, ...existingLimit };
+
+    const cluster = this.getCluster();
+    const profile = this.getProfile();
+    const allLimits = [ ...cluster?.resourceLimits || [], ...profile?.limits || [] ];
+    const foundLimits = allLimits.filter(limit => limit.type === type);
+
+    const result = { ...existingLimit };
+    for (const clusterLimit of foundLimits) {
+      // profile limits always come after cluster limits
+      // so they take precedence if they include max and default values
+      if (typeof clusterLimit.maxValue === 'string') {
+        result.maxValue = clusterLimit.maxValue;
+      }
+      if (typeof clusterLimit.defaultValue === 'string') {
+        result.defaultValue = clusterLimit.defaultValue;
+      }
+    }
+    return result;
   }
 
   setPlacementConstraint(name: string, value?: string) {
@@ -661,16 +683,25 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       value
     };
 
-    const existingConstraintIndex = this.spec.placement_constraints.findIndex(limit => limit.name === name);
+    const cluster = this.getCluster();
+    if (cluster) {
+      if (cluster.placementConstraints && !cluster.placementConstraints.find(pc => pc.name === name)) {
+        return;
+      }
+    }
+
+    const existingConstraintIndex = this.spec.placement_constraints.findIndex(pc => pc.name === name);
     if (existingConstraintIndex === -1) {
       this.spec.placement_constraints.push(updates);
+      this.fire('can-start', this.canStartSession());
       this.fire('spec-updated', this.spec);
       return;
     }
 
     const updatedConstraint = { ...this.spec.placement_constraints[existingConstraintIndex], ...updates };
-    this.spec.placement_constraints.splice(existingConstraintIndex, 1, updatedConstraint);
+    this.spec.placement_constraints[existingConstraintIndex] = updatedConstraint;
     this.spec.placement_constraints = [ ...this.spec.placement_constraints ];
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
   }
 
@@ -883,16 +914,30 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   validateLaunchSpec(spec = this.spec) {
     const cluster = this.getCluster();
     if (!cluster) { return [ 'a cluster must be specified' ]; }
+    const profile = this.getProfile();
 
     const errors: [string, string][] = [];
     for (const limit of spec.resource_limits) {
 
-      const clusterLimit = cluster.resourceLimits?.find(lim => lim.type === limit.type);
+      const clusterLimit = [ ...cluster.resourceLimits || [], ...profile?.limits || [] ].find(lim => lim.type === limit.type);
+      if (!clusterLimit) {
+        errors.push([ limit.type, 'additional limit has been added which is not in the cluster spec' ]);
+      }
 
       const units = resourceUnits(limit.type);
       const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);
       if (!error) { continue; }
       errors.push([ limit.type, error ]);
+    }
+
+    if (this.spec.placement_constraints.length) {
+      const allPlacementConstraints = this.getPlacementConstraints(cluster, spec.resource_profile);
+      for (const constraint of spec.placement_constraints) {
+        if (!allPlacementConstraints.has(constraint.name)) {
+          errors.push([ constraint.name, 'additional placement constraint has been added which is not in the cluster spec' ]);
+          continue;
+        }
+      }
     }
 
     return errors;
