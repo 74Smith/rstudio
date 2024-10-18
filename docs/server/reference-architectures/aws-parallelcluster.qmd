@@ -16,7 +16,7 @@ This architecture uses a combination of several services to run Posit Workbench 
 AWS ParallelCluster includes the following as sub-components:
 
 - EC2 instances for the Slurm login, head, and compute nodes.
-- An [AWS Elastic Load Balancer (ELB)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) for ingress.
+- An [AWS Elastic Load Balancer (ELB)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) with sticky sessions enabled for ingress.
 - An [AWS Elastic File System (EFS)](https://docs.aws.amazon.com/efs/) for shared data for the Slurm cluster.
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
 
