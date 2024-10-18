@@ -829,6 +829,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerAclsHelperPath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerSessionReaperPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kPwbSupervisorPath]);
 }
 
 std::string Options::gwtPrefix() const

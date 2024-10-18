@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"log/slog"
@@ -17,20 +18,59 @@ import (
 	"github.com/zcalusic/sysinfo"
 )
 
+const (
+	RSessionTag        = "rstudio-r-session"
+	JupyterSessionTag  = "rstudio-jupyter-session"
+	VSCodeSessionTag   = "rstudio-vscode-session"
+	PositronSessionTag = "rstudio-positron-session"
+)
+
 func main() {
-	// profile, err := ReadLaunchProfile(os.Stdin, os.Getenv)
-	// if err != nil {
-	// 	// Emulate rserver-launcher's error message for this scenario.
-	// 	fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
-	// 	os.Exit(1)
-	// }
-	// options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
-	lgr := slogger.NewDefault(slog.LevelDebug)
+
+	input, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Unable to read input: %v\n", err)
+		os.Exit(1)
+	}
+	inputReader := strings.NewReader(string(input))
+
+	profile, err := ReadLaunchProfile(inputReader, os.Getenv)
+
+	if err != nil {
+		// Emulate rserver-launcher's error message for this scenario.
+		fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
+		os.Exit(1)
+	}
+	options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
+	lgr := slogger.NewDefault(options.LogLevel)
 	slog.SetDefault(lgr)
 
+	// See LauncherConstansts.hpp and ServerJobLauncher.cpp
+	lgr.Debug("Session: ", "type", os.Getenv("PWB_SESSION_TYPE"))
+	switch os.Getenv("PWB_SESSION_TYPE") {
+	// Empty indicates this is an adhoc job.
+	case "":
+		StartAdhocJob(lgr, options, profile)
+	case RSessionTag:
+		fallthrough
+	case JupyterSessionTag:
+		fallthrough
+	case VSCodeSessionTag:
+		fallthrough
+	case PositronSessionTag:
+		StartRserverLauncher(lgr, input)
+	}
+}
+
+func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) {
+	os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
+		os.Stderr, os.Environ()))
+}
+
+func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	var si sysinfo.SysInfo
 	si.GetSysInfo()
-	lgr.Info("System info:", "os", si.OS.Name, "vendor", si.OS.Vendor, "version", si.OS.Version, "release", si.OS.Release)
+	lgr.Debug("System info:", "os", si.OS.Name, "vendor", si.OS.Vendor, "version", si.OS.Version, "release", si.OS.Release)
 
 	vendor := si.OS.Vendor
 	version := strings.Split(si.OS.Version, ".")[0]
@@ -46,21 +86,17 @@ func main() {
 
 	// run cmd with same stdin and environment as this process
 	cmd := exec.Command(cmd_path, os.Args[1:]...)
-	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = os.Environ()
 
-	// lgr.Info("Running job process", "cmd", os.Stdin)
+	lgr.Debug("Running rserver-launcher", "path", cmd_path)
 
-	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30)
+	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30, input)
 	if err != nil {
 		lgr.Error("Error running job process", "error", err.Error())
 	}
 	os.Exit(code)
-
-	// os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
-	// 	os.Stderr, os.Environ()))
 }
 
 func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {
@@ -98,18 +134,37 @@ func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *Launc
 
 	cmd := profile.Command(options.WorkingDir)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
-	err, code := RunChildCmd(ctx, lgr, cmd, time.Second*30)
+	err, code := RunChildCmd(ctx, lgr, cmd, time.Second*30, nil)
 	if err != nil {
 		lgr.Error("Error running job process", "error", err.Error())
 	}
 	return code
 }
 
-func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace time.Duration) (error, int) {
+func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace time.Duration, stdin []byte) (error, int) {
+	var stdinPipe io.WriteCloser
+	var err error
+	if stdin != nil {
+		stdinPipe, err = cmd.StdinPipe()
+		if err != nil {
+			return fmt.Errorf("failed to open stdin pipe: %w", err), 1
+		}
+	}
+
 	if err := cmd.Start(); err != nil {
 		// Some sort of invocation issue.
 		return fmt.Errorf("failed to start process: %w", err), 1
 	}
+
+	if stdinPipe != nil {
+		if _, err := stdinPipe.Write(stdin); err != nil {
+			return fmt.Errorf("failed to write to stdin: %w", err), 1
+		}
+		if err := stdinPipe.Close(); err != nil {
+			return fmt.Errorf("failed to close stdin: %w", err), 1
+		}
+	}
+
 	// Wait for the process to finish, or send it SIGTERM if this process is
 	// itself interrupted/terminated. We wait up to the grace period for the
 	// child to exit after SIGTERM before sending it SIGKILL.
@@ -130,7 +185,7 @@ func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace tim
 	}()
 	lgr.Debug("Job process started", "cmd", strings.Join(cmd.Args, " "),
 		"pid", cmd.Process.Pid)
-	err := cmd.Wait()
+	err = cmd.Wait()
 	if err == nil {
 		// Clean exit.
 		close(done)

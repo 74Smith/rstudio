@@ -1941,6 +1941,7 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
+      pJob->environment.push_back({kLauncherSessionTypeEnvVar, kLauncherJupyterNotebookTag});
    }
    else if (isVSCode)
    {
@@ -1952,6 +1953,7 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
+      pJob->environment.push_back({kLauncherSessionTypeEnvVar, kLauncherVSCodeSessionTag});
    }
    else if (isPositron)
    {
@@ -1963,11 +1965,13 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
+      pJob->environment.push_back({kLauncherSessionTypeEnvVar, kLauncherPositronSessionTag});
    }
    else
    {
       pJob->tags.push_back(kLauncherRSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
+      pJob->environment.push_back({kLauncherSessionTypeEnvVar, kLauncherRSessionTag});
    }
 
    // Set the session storage type
