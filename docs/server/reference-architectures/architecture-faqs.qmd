@@ -1,5 +1,5 @@
 ---
-title: Architecture "Frequently Asked Questions"
+title: Architecture Frequently Asked Questions
 ---
 
 ## Infrastructure and environment
