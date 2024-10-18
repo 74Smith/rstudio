@@ -71,7 +71,12 @@ We have tested this architecture with one head node and the following ratio betw
 
 Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with our findings over time.
 
-### PostgreSQL & MySQL database
+### Database 
+
+This configuration requires two database components:
+
+- PostgreSQL as the Workbench product database 
+- MySQL database for Slurm accounting
 
 This configuration puts minimal stress on the databases. We have tested up to 5,000 concurrent sessions with `db.t3.micro` instances for both the Postgres and MySQL databases, and witnessed no performance degradation.
 
@@ -81,12 +86,17 @@ In this configuration, the EFS file systems store modest amounts of metadata, pe
 
 The appropriate size for the FSx for Lustre volume depends on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GBs per person. Other teams may download large files into their home directories and will need much more. System administrators should consult with their user groups to determine the best size for their usage patterns. 
 
+:::{.callout-note collapse="true"}
+## Alternatives to FSx for Lustre
+
+The choice in file system has a significant impact on the performance of the system. We recommend using FSx for Lustre for this architecture. It is a more cost-effective storage option than FSx for OpenZFS, another performant choice. Use of EFS for user home directories is not recommended for this architecture. For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide. 
+:::
+
 ## Configuration details
 
 ### Networking
 
-AWS ParallelCluster (including all Workbench components) should be deployed inside a single public subnet with ingress using an ELB.
-
+In this reference architecture, AWS ParallelCluster (including all Workbench components) are deployed inside a single public subnet with ingress using an ELB. AWS ParallelCluster deploys all components within the same subnet. This architecture should work well within a private subnet, and we do not anticipate any performance difference between public and private subnets.
 
 ### AWS ParallelCluster
 
@@ -155,26 +165,3 @@ This architecture includes Workbench on dual login nodes configured in a load-ba
 This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will result in an outage of the service. 
 
 The Slurm head node is not load-balanced. If that node goes down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
-
-## FAQs
-
-{{< include _snippets/faq_iac.qmd >}}
-
-{{< include _snippets/faq_external_data_access.qmd >}}
-
-{{< include _snippets/faq_pwb_spot_instances.qmd >}}
-
-**What are the characteristics of a performant file system?**
-
-We recommend using FSx for Lustre for this architecture. The choice in file system has a significant impact on the performance of the system. For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide. Use of EFS for user home directories is not recommended due to performance impacts.
-
-**How can I make this architecture highly available?**
-
-TO DO: ANSWER. AND WOULD THE FILE SYSTEM RECOMMENDATION CHANGE IN THIS SITUATION?  talk to sam or michael if we want to do this. technically possible.
-
-**Can this architecture reside in a private subnet?**
-
-TO DO: ANSWER
-it is this way bc its' pc config to put it all togetehr . could do another alb up front or a vpn.  maybe we dont put this in right now.
-
-

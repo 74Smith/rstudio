@@ -63,6 +63,8 @@ website:
             href: reference-architectures/aws-parallelcluster.qmd
           - text: "AWS EKS"
             href: reference-architectures/aws-eks.qmd
+          - text: "Architecture FAQs"
+            href: reference-architectures/architecture-faqs.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"

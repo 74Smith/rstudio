@@ -36,15 +36,15 @@ Workbench itself consumes only a small amount of system resources, but in estima
 
 User sessions and Workbench Jobs consume memory. The amount of memory needed is dictated by the number of users and how they typically work with their data. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
 
-#### Storage
+### Database
+
+SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholy managed by Workbench. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter. The SQLite database has low latency because it is on disk. 
+
+### Storage
 
 In this configuration, user home directories are stored on the host EC2 node. The storage capacity of the EC2 instance should be large enough to accommodate the expected number of users and the size of their data.
 
 A more detailed discussion on node sizing can be found in the [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section.
-
-### Database
-
-SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholy managed by Workbench. More information about SQLite, and the database generally, can be found in the [Database](../database/database.qmd) chapter. The SQLite database has low latency because it is on disk. 
 
 ## Configuration details
 
@@ -60,19 +60,3 @@ As a best practice, conduct regular backups of the EBS volume associated with th
 
 A more robust architecture can be achieved by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../database/database.qmd) chapter and [Mount shared storage](../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
 
-
-## FAQs
-
-{{< include _snippets/faq_iac.qmd >}}
-
-{{< include _snippets/faq_external_data_access.qmd >}}
-
-{{< include _snippets/faq_pwb_spot_instances.qmd >}}
-
-**Can I deploy in ECS?**
-
-Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container. Architecturally, Workbench, and all user sessions, exist within the container; user sesssions will not launch into separate ECS containers. 
-
-**Do I need to actively maintain the SQLite database or have a DBA?**
-
-No, you do not need a database administrator to manage the SQLite database. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench.

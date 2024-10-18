@@ -49,17 +49,27 @@ EC2 instance types should be chosen so that a number of sessions can fit on them
 
 Another important consideration is that your instance type must be able to support the largest size of session that may be run in the cluster. In most cases the `t3` type instances will be insufficient. Common choices are `C6i`, `C7i`, `M6i`, `M7i`, `R6i`, `R7i` instances. The selection between `C`, `M` and `R` instance types should be made based on the expected memory usage per CPU core.
 
+This architecture uses Karpenter for autoscaling. While autoscaling is not required, it is recommended for cost savings. Autoscaling with Karpenter provides the best experience over other autoscaling methods.
+
 Karpenter allows administrators to choose multiple instance types by supplying a list of acceptable instance types to the `node.kubernetes.io/instance-type` label, which is a well-known label implemented by AWS. For more details, See the [Karpenter documentation for Instance Types in the Node Pools chapter](https://karpenter.sh/docs/concepts/nodepools/#instance-types). More complex instance definitions can be set with combinations of well-known labels and Karpenter-specific labels.
 
-### PostgreSQL database
+### Database
 
-This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
+This configuration requires a PostgreSQL database for the Workbench product database. This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
 
 ### Storage
 
 For this architecture, FSx for OpenZFS is recommended instead of Regional EFS or Single Zone EFS because it provides much better performance while still allowing for deployment in multiple Availability Zones, increasing the resiliency of the system. FSx for Lustre is a performant choice as well, however it is not available in multiple Availability Zones.
 
 FSx for OpenZFS volumes are provisioned in 1.2 TB chunks; however, this amount can be shared across all user home directories, Workbench configuration, and Workbench state storage. Workbench's filesystem usage for configuration and state storage is modest -- likely less than a few GB for a production system -- therefore, the size of your FSx for OpenZFS volume will depend almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups to determine the appropriate size.
+
+::: {.callout-note collapse="true"}
+## Alternatives to FSx for OpenZFS
+
+The choice in file system has a significant impact on the performance of the system. While we recommend using FSx for OpenZFS as the file system for this architecture, it is possible to use other file systems with Posit Workbench. FSx for Lustre is a performant choice for this architecture as well, however it is not available in multiple Availability Zones. 
+
+For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide.
+:::
 
 ## Configuration details
 
@@ -148,26 +158,3 @@ The FSx for OpenZFS volume will host user home directories, server configuration
 This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. RDS is configured with automatic failover. 
 
 This deployment is configured across three different AWS Availability Zones (AZ) to protect as much as possible against the loss of any single Availability Zone.
-
-## FAQs
-
-{{< include _snippets/faq_iac.qmd >}}
-
-{{< include _snippets/faq_external_data_access.qmd >}}
-
-{{< include _snippets/faq_pwb_spot_instances.qmd >}}
-
-**Can I use a different file system for storage?**
-
-While we recommend using FSx for OpenZFS as the file system for this architecture, it is possible to use other file systems with Posit Workbench. FSx for Lustre is a performant choice for this architecture as well, however it is not available in multiple Availability Zones. Workbench has the following requirements for file systems if you choose not to use our recommended approach:
-
-- POSIX compliance
-- Read-write-many support
-
-The choice in file system has a significant impact on the performance of the system. For more information on the performance characteristics of different file systems, see the [Storage chapter](https://docs.posit.co/getting-started/storage.html) of the Getting Started Guide.
-
-**Is autoscaling required?**
-
-No, autoscaling is not required, but it is recommended for cost savings. Autoscaling with Karpenter provides the best experience over other autoscaling methods.
-
-add info re: RDS being auto fail over, 2 zones because that's what it supports. could to 3 zones and have db set as readers with additional configuration.
