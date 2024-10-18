@@ -308,9 +308,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     }
 
-    const defaultImage = this.getDefaultImage();
-    if (defaultImage) { this.spec.container_image = defaultImage; }
-
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
     } else if (this.session?.launch_parameters.cluster || this.spec.cluster) {
@@ -346,19 +343,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // if unknown images are allowed, then use the image directly from the session if it's there
-    if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
-      this.spec.container_image = this.session.launch_parameters.container_image;
-    } else {
-      let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
-
-      if (!defaultImage && cluster) {
-        const availableImages = this.getAvailableImages(cluster);
-
-        if (availableImages.find(image => image.image === cluster.defaultImage)) {
-          defaultImage = cluster.defaultImage;
-        }
+    if (cluster.supportsContainers) {
+      if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
+        this.spec.container_image = this.session.launch_parameters.container_image;
+      } else {
+        const defaultImage = this.getDefaultImage();
+        if (defaultImage) { this.spec.container_image = defaultImage; }
       }
-      if (defaultImage) { this.spec.container_image = defaultImage; }
     }
 
     const profile = this.getProfile();
@@ -436,12 +427,43 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire('set-workbench', workbench);
   }
 
+  setImage(image?: string) {
+    const cluster = this.getCluster();
+    if (!cluster?.supportsContainers) { return; }
+
+    const updates: { container_image?: string } = {};
+
+    if (cluster.supportsContainers) {
+      if (cluster.allowUnknownImages) {
+        updates.container_image = image; 
+      } else {
+        const availableImages = this.getAvailableImages(cluster);
+        if (!availableImages.find(img => img.image === image)) { return; }
+        updates.container_image = image;
+      }
+    }
+
+    this.updateLaunchSpec(updates);
+  }
+
   getDefaultImage() {
+    const cluster = this.getCluster();
+    if (!cluster?.supportsContainers) { return; };
+
     const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image;
     if (workbenchDefaultImage) { return workbenchDefaultImage; }
 
-    const cluster = this.getCluster();
-    if (!cluster?.supportsContainers) { return; };
+    const lastUsedImages = this.getLastUsedImages() || {};
+    const availableImages = this.getAvailableImages(cluster);
+
+    const lastUsedImage = lastUsedImages[cluster.name];
+    if (lastUsedImage && availableImages.find(image => image.image === lastUsedImage)) {
+      return lastUsedImage;
+    }
+
+    const firstAvailableImage = availableImages.at(0);
+    if (firstAvailableImage) { return firstAvailableImage.image; }
+
     return cluster?.defaultImage;
   }
 
@@ -801,8 +823,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     };
 
-    const lastUsedImages = this.getLastUsedImages() || {};
-
     for (const cluster of info.clusters) {
       for (const resourceLimit of cluster.resourceLimits || []) {
         adjustLimit(resourceLimit);
@@ -821,16 +841,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         }
 
         resourceProfile.valid = this.validateProfile(cluster, resourceProfile);
-      }
-
-      // apply local last used image preference to data model
-      const lastUsedImage = lastUsedImages[cluster.name];
-      if (lastUsedImage) {
-        const existingImage = cluster.images.find(image => image.image === lastUsedImage);
-        if (!existingImage) {
-          cluster.images = [ ...cluster.images, { image: lastUsedImage, workbenches: { ...cluster.workbenches } } ];
-        }
-        cluster.defaultImage = lastUsedImage;
       }
     }
     
@@ -916,12 +926,16 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (!cluster) { return [ 'a cluster must be specified' ]; }
     const profile = this.getProfile();
 
+    const allLimits = [ ...cluster.resourceLimits || [], ...profile?.limits || [] ];
+
     const errors: [string, string][] = [];
     for (const limit of spec.resource_limits) {
 
-      const clusterLimit = [ ...cluster.resourceLimits || [], ...profile?.limits || [] ].find(lim => lim.type === limit.type);
-      if (!clusterLimit) {
-        errors.push([ limit.type, 'additional limit has been added which is not in the cluster spec' ]);
+      const clusterLimit = allLimits.find(lim => lim.type === limit.type);
+      if (profile?.name !== 'custom') {
+        if (!clusterLimit) {
+          errors.push([ limit.type, 'additional limit has been added which is not in the cluster spec' ]);
+        }
       }
 
       const units = resourceUnits(limit.type);
@@ -938,6 +952,17 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
           continue;
         }
       }
+    }
+
+    if (this.spec.container_image && cluster.supportsContainers && !cluster.allowUnknownImages) {
+      const availableImages = this.getAvailableImages(cluster);
+      if (!availableImages.find(image => image.image === this.spec.container_image)) {
+        errors.push([ 'container image', `selected container image "${this.spec.container_image}" is not available for this cluster` ]);
+      }
+    }
+
+    if (cluster.supportsContainers && !this.spec.container_image) {
+      errors.push([ 'container image', 'a container image must be specified for cluster "${cluster.name}"' ]);
     }
 
     return errors;
