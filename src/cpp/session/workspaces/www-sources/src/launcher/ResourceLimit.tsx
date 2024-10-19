@@ -38,8 +38,7 @@ export function ResourceLimitField({
 
   const name = useMemo(() => {
     const formatted = fieldName(type);
-    if (typeof units !== 'string') { return formatted; }
-    if (units === type) { return formatted; }
+    if (!units) { return formatted; }
     return `${formatted}${ formatted !== units ? ` (${units})` : '' }`;
   }, [ type, units ]);
 
