@@ -429,7 +429,7 @@ Default: `3  `
 Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
   
 Type: int  
-Default: `25  `
+Default: `5  `
   
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
