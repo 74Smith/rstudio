@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
@@ -88,11 +89,12 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	cmd := exec.Command(cmd_path, os.Args[1:]...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	cmd.Stdin = bytes.NewReader(input)
 	cmd.Env = os.Environ()
 
 	lgr.Debug("Running rserver-launcher", "path", cmd_path)
 
-	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30, input)
+	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30)
 	if err != nil {
 		lgr.Error("Error running job process", "error", err.Error())
 	}
@@ -134,35 +136,17 @@ func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *Launc
 
 	cmd := profile.Command(options.WorkingDir)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
-	err, code := RunChildCmd(ctx, lgr, cmd, time.Second*30, nil)
+	err, code := RunChildCmd(ctx, lgr, cmd, time.Second*30)
 	if err != nil {
 		lgr.Error("Error running job process", "error", err.Error())
 	}
 	return code
 }
 
-func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace time.Duration, stdin []byte) (error, int) {
-	var stdinPipe io.WriteCloser
-	var err error
-	if stdin != nil {
-		stdinPipe, err = cmd.StdinPipe()
-		if err != nil {
-			return fmt.Errorf("failed to open stdin pipe: %w", err), 1
-		}
-	}
-
+func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace time.Duration) (error, int) {
 	if err := cmd.Start(); err != nil {
 		// Some sort of invocation issue.
 		return fmt.Errorf("failed to start process: %w", err), 1
-	}
-
-	if stdinPipe != nil {
-		if _, err := stdinPipe.Write(stdin); err != nil {
-			return fmt.Errorf("failed to write to stdin: %w", err), 1
-		}
-		if err := stdinPipe.Close(); err != nil {
-			return fmt.Errorf("failed to close stdin: %w", err), 1
-		}
 	}
 
 	// Wait for the process to finish, or send it SIGTERM if this process is
@@ -185,7 +169,7 @@ func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace tim
 	}()
 	lgr.Debug("Job process started", "cmd", strings.Join(cmd.Args, " "),
 		"pid", cmd.Process.Pid)
-	err = cmd.Wait()
+	err := cmd.Wait()
 	if err == nil {
 		// Clean exit.
 		close(done)
