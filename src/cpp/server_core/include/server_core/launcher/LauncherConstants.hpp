@@ -38,4 +38,4 @@
 #define kVSCodeExecEnvVar                       "VSCODE_EXEC_COMMAND"
 #define kPositronExecEnvVar                     "POSITRON_EXEC_COMMAND"
 #define kLauncherEditorExecPath                 "exec-path"
-#define kLauncherSessionTypeEnvVar               "PWB_SESSION_TYPE"
+#define kLauncherSessionTypeEnvVar              "PWB_SESSION_TYPE"
