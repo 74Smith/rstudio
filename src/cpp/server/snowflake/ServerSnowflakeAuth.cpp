@@ -144,6 +144,27 @@ Result<std::string> snowflakeApiToken(const std::string& username,
    return token;
 }
 
+/**
+ * This function constructs the expected scope for a role by stripping any
+ * enclosing double quotes from the given role identifier.
+ * 
+ * Snowflake allows role identifiers to be enclosed in double quotes, but the
+ * quotes are not present in the token scope returned by the OAuth token
+ * endpoint. As this becomes the value stored by Workbench, when searching for a
+ * token we construct the expected scope as such (without any enclosing quotes).
+ */
+std::string expectedScopeForSnowflakeRole(const std::string snowflakeRole)
+{
+   std::string role = snowflakeRole;
+   if (boost::algorithm::starts_with(role, "\"") &&
+       boost::algorithm::ends_with(role, "\""))
+   {
+      role = role.substr(1, role.size() - 2);
+   }
+
+   return "refresh_token session:role:" + role;
+}
+
 bool isRoleAuthenticated(const std::string& roleName,
                          const std::string& username,
                          const SnowflakeAccount& account,
@@ -151,25 +172,7 @@ bool isRoleAuthenticated(const std::string& roleName,
 {
    bool authenticated = false;
    bool exists = false;
-
-   // Snowflake Role identifiers can be wrapped in quotes when they contain
-   // special characters or are case sensitive. However, the scope returned
-   // by the OAuth2 token endpoint does not include quotes. We need to
-   // construct the expected scope to match the token scope.
-   std::string roleScope;
-   if (roleName.size() > 2 &&
-       boost::algorithm::starts_with(roleName, "\"") &&
-       boost::algorithm::ends_with(roleName, "\""))
-   {
-      roleScope = roleName.substr(1, roleName.size() - 2);
-   } else {
-      roleScope = roleName;
-   }
-   std::string expectedScope = "refresh_token session:role:" + roleScope;
-   
-   LOG_DEBUG_MESSAGE("Checking if Snowflake role " + roleName +
-      " with scope " + expectedScope + " is authenticated for user " + username);
-   
+   std::string expectedScope = expectedScopeForSnowflakeRole(roleName);
    const boost::posix_time::ptime deadline =
          boost::posix_time::second_clock::universal_time() -
          boost::posix_time::minutes(5);

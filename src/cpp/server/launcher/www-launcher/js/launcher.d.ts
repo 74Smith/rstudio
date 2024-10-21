@@ -255,12 +255,16 @@ declare class DatabricksInstanceControl {
     private select;
     onChange: () => void;
 }
+declare const IDENTIFIER_REGEX: RegExp;
+declare const isQuotedIdentifier: (identifier: string) => boolean;
+declare const toValidIdentifier: (identifier: string) => string;
 declare class SnowflakeAccountControl {
     readonly defaultAccount: string | null;
     constructor(accounts: SnowflakeAccount[], defaultAccount: string | null);
     make(options: LauncherUIOptions): HTMLElement;
     isNone(): boolean;
     account(): SnowflakeAccount | null;
+    extractRoleFromScope(scope: string): string;
     private onTriggerSignIn;
     private restyle;
     private setError;

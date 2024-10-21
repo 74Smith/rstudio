@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/rstudio/rstudio-pro/src/go/supervisor/rpc"
@@ -180,7 +181,7 @@ func (m *CredentialManager) generateSnowflakeFiles(ctx context.Context, client *
 	}
 	issuer := fmt.Sprintf("https://%s.snowflakecomputing.com/oauth",
 		m.snowflakeAccount)
-	scope := fmt.Sprintf("refresh_token session:role:%s", m.snowflakeRole)
+	scope := expectedScopeForSnowflakeRole(m.snowflakeRole)
 	token, err := client.OAuthToken(ctx, issuer, scope)
 	if err != nil {
 		return err
@@ -203,4 +204,22 @@ authenticator = "oauth"
 default_connection_name = "workbench"
 `
 	return os.WriteFile(m.snowflakeHome+"/config.toml", []byte(config), 0o600)
+}
+
+// This function constructs the expected scope for a role by stripping any
+// enclosing double quotes from the given role identifier.
+//
+// Snowflake allows role identifiers to be enclosed in double quotes, but the
+// quotes are not present in the token scope returned by the OAuth token
+// endpoint. As this becomes the value stored by Workbench, when searching for a
+// token we construct the expected scope as such (without any enclosing quotes).
+func expectedScopeForSnowflakeRole(role string) string {
+	if strings.HasPrefix(role, "\"") && strings.HasSuffix(role, "\"") {
+		if len(role) < 2 {
+			role = ""
+		} else {
+			role = role[1 : len(role)-1]
+		}
+	}
+	return fmt.Sprintf("refresh_token session:role:%s", role)
 }
