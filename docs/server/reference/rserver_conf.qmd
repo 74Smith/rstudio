@@ -530,7 +530,7 @@ Type: string
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).  
   
 Type: string  
 Default: `<empty string>  `
