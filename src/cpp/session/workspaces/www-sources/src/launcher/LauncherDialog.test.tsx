@@ -155,8 +155,8 @@ test('launcherUi uses container_image instead of default_image, container_image 
   // the first item in the list should be the same as the container_image
   expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
 
-  // a (current) hint should be appended to the display of this option
-  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
+  // a (session) hint should be appended to the display of this option
+  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (session)');
   expect(imageField.value).toBe('test-image3');
 });
 
@@ -221,6 +221,35 @@ test('launcherUi can handle zero available images for a cluster', async () => {
   // according to this particular model, there are no availableImages to select
   // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
   expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
+});
+
+test('last-used image for a workbench is not in the available images list and allowedCustom is disabled', async () => {
+
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  for(const cluster of info.clusters) {
+    cluster.allowUnknownImages = false;
+  }
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  launcherClient.setLastUsedImage(RStudio, 'some-image');
+
+  const output = await testModal({
+    remote,
+    workbench: RStudio,
+    launcherClient
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+  const imageField = document.querySelector<HTMLDivElement>('#rstudio_label_image');
+
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  // according to this particular model, there are no availableImages to select
+  // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
+  expect(imageField).toHaveTextContent('rstudio-image');
+  expect(imageField).not.toHaveTextContent('some-image');
 });
 
 function checkStartButtonDisabled(document: Document): boolean {

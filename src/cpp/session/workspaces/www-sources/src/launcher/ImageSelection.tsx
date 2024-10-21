@@ -22,12 +22,12 @@ export function ImageSelection({
   const [ showCustom, setShowCustom ] = useState(false);
   const [ images, setImages ] = useState(launcherClient.getAvailableImages(cluster));
   const [ image, setImage ] = useState(launcherClient.spec.container_image || defaultImage);
-  const [ baseImage, setBaseImage ] = useState(launcherClient.session?.launch_parameters?.container_image);
+  const [ sessionImage, setSessionImage ] = useState(launcherClient.session?.launch_parameters?.container_image);
   const [ customImage, setCustomImage ] = useState(image);
 
-  const currentImageOption = useMemo(() => {
-    return (!cluster.allowUnknownImages || !baseImage) ? null : baseImage;
-  }, [ cluster, baseImage ]);
+  const sessionImageOption = useMemo(() => {
+    return (!cluster.allowUnknownImages || !sessionImage) ? null : sessionImage;
+  }, [ cluster, sessionImage ]);
   
   const showImage = useMemo(() => {
     return (cluster.supportsContainers &&
@@ -40,12 +40,12 @@ export function ImageSelection({
     const getPrefix = (str: string) => str.split('/').slice(0, -1).join('/') || 'Other';
 
     // put the custom default in the list if it's not already there
-    if (defaultImage && defaultImage !== baseImage && !images.find(img => img.image === defaultImage)) {
+    if (defaultImage && defaultImage !== sessionImage && !images.find(img => img.image === defaultImage)) {
       groups.set(getPrefix(defaultImage), [ defaultImage ]);
     }
 
     // put the custom image in the list if it's not already there
-    if (customImage && customImage !== baseImage && !images.find(img => img.image === customImage)) {
+    if (customImage && customImage !== sessionImage && !images.find(img => img.image === customImage)) {
       groups.set(getPrefix(customImage), [ customImage ]);
     }
 
@@ -72,11 +72,11 @@ export function ImageSelection({
     if (other) { result.push([ 'Other', other ]); }
 
     return result;
-  }, [ defaultImage, customImage, images, baseImage ]);
+  }, [ defaultImage, customImage, images, sessionImage ]);
 
   useEffect(() => {
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      setBaseImage(launcherClient.session?.launch_parameters?.container_image);
+      setSessionImage(launcherClient.session?.launch_parameters?.container_image);
       if (typeof spec.container_image === 'string') {
         setImage(spec.container_image);
       }
@@ -105,12 +105,12 @@ export function ImageSelection({
   const emptyGroupTitle = imageGroups.length === 1 ? 'Available images' : 'Other';
 
   const onInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
-    launcherClient.updateLaunchSpec({ container_image: evt.currentTarget.value });
+    launcherClient.setImage(evt.currentTarget.value);
   };
 
   const onCustomInput = (evt: React.ChangeEvent<HTMLInputElement>) => {
     setCustomImage(evt.currentTarget.value);
-    launcherClient.updateLaunchSpec({ container_image: evt.currentTarget.value });
+    launcherClient.setImage(evt.currentTarget.value);
   };
 
   return !showImage ? null : (
@@ -145,7 +145,7 @@ export function ImageSelection({
               onInput={ onInput }
               style={ { flex: 1 } }
             >
-              { !!currentImageOption && <option value={ currentImageOption }>{ `${currentImageOption} (current)` }</option> }
+              { !!sessionImageOption && <option value={ sessionImageOption }>{ `${sessionImageOption} (session)` }</option> }
               { imageGroups.map(([ group, images ]) => 
                 <optgroup key={ group || emptyGroupTitle } label={ group || emptyGroupTitle }>
                   {
