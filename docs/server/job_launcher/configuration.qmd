@@ -85,6 +85,7 @@ To configure the Job Launcher, create and modify the `/etc/rstudio/launcher.conf
 | scratch-path            | Scratch directory where the launcher and its plugins write temporary state                                                             | **N**          | /var/lib/rstudio-launcher  |
 | logging-dir             | Specifies the path where debug logs should be written.                                                                                | **N**           | /var/log/rstudio/launcher  |
 | secure-cookie-key-file  | Location of the secure cookie key, which is used to perform authorization/authentication. It is **strongly** recommended you do not change this. | **N** | /etc/rstudio/secure-cookie-key |
+| enable-cgroups  | Enables/disables cgroups for local launcher resource limits. Can be 1 (enabled) or 0 (disabled)| **N** | 0 |
 
 ##### Cluster options
 
