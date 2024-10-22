@@ -6,4 +6,11 @@ title: "Proxying Web Servers in the Workbench Extension"
 
 ## Proxying web servers
 
-TODO
+{{< include ../../_snippets/positron-vscode/proxy-web-servers-intro.qmd >}}
+
+We have ensured the following server types can be proxied when using the extension in Positron sessions (other application types may work as expected):
+
+-   [Dash]
+
+### Dash
+
