@@ -2,30 +2,30 @@
 title: Architecture Frequently Asked Questions
 ---
 
-## Infrastructure and environment
+## General
 
-**Do you have any infrastructure as code (IaC) examples for the reference architectures in this guide?**
+### Do you have any infrastructure as code (IaC) examples for the reference architectures in this guide?
 
 No, Posit does not provide infrastructure as code examples for reference architectures. We have found that each customer's environment and tooling requirements are unique enough that a one-size-fits-all IaC is not practical, and maintaining a multitude of IaC examples is prohibitive.
 
-**Can I use spot instances?**
+### Can I use Spot Instances / Spot Virtual Machines?
 
-No. Workbench is a long-lived, stateful application. Spot instances can be terminated at any time, which would result in sudden termination of user sessions and loss of work.
+Many cloud service providers offer Spot Instances or Spot Virtual Machines (VMs) that allow you to leverage under-utilized virtual machine capacity at a reduced cost. Workbench does not support the use of Spot instances or VMs. Workbench is a long-lived, stateful application. Spot instances or VMs can be terminated at any time, which would result in sudden termination of user sessions and loss of work.
 
-**Can I deploy in AWS ECS?**
+### Can I deploy in AWS ECS?
 
-Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container. Architecturally, Workbench, and all user sessions, exist within the container; user sesssions will not launch into separate ECS containers. This most closely models the reference architecture for [AWS Single Server](aws-single-server.qmd). 
+Yes, Posit Workbench can be deployed as a container on ECS, but this should be a long-running container running on On-Demand or Reserved instances. Architecturally, Workbench, and all user sessions, exist within the container; user sessions will not launch into separate ECS containers. This most closely models the reference architecture for [AWS Single Server](aws-single-server.qmd). 
 
 ## Components
 
-**Do I need to actively maintain the SQLite database or have a DBA?**
+### Do I need to actively maintain the SQLite database or have a Database Administrator (DBA)?
 
 A single server architecture for Workbench uses a SQLite database for product metadata by default. You do not need a database administrator to manage the SQLite database. The SQLite database is internal to Posit Workbench. All database updates and maintenance are handled by Workbench.
 
 ## Integrations
 
-**Can I access data that exists outside of the VPC where Posit Workbench is installed?**
+### Can I access data that exists outside of the VPC where Posit Workbench is installed?
 
-Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources is enabled strictly by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.
+Yes. Users may have need to access data in a database, fileshare, or other data store for their analytical work. Access to these resources can be controlled by networking. It is important to be cognizant potential latency issues if the external data store is not located near Posit Workbench, however. In some cases, it may be useful to consider moving the external data and Posit Workbench closer to one another, employing caching, and/or mirroring of the data.
 
 

@@ -18,7 +18,7 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Architecture diagram
 
-![](images/aws-single-server.jpg){height="500px"}
+![](images/aws-single-server.jpg)
 
 ## Sizing and performance
 
@@ -50,7 +50,7 @@ A more detailed discussion on node sizing can be found in the [Architecture cons
 
 ### Networking
 
-The EC2 instance is placed in a public subnet with network controls such as use of TLS / SSL and accepted IP addresses for inbound connections. These settings are detailed in the [Access and Security](../access_and_security/access_and_security.qmd) chapter. If a private subnet is required, utilize an [Elastic Load Balancer](https://aws.amazon.com/elasticloadbalancing/) or proxy to permit user access into the private subnet.
+The EC2 instance is placed in a public subnet with network controls such as use of TLS / SSL and accepted IP addresses for inbound connections. These settings are detailed in the [Access and Security](../access_and_security/access_and_security.qmd) chapter. A private subnet may also be used with no impact to performance.
 
 ## Resiliency and availability
 

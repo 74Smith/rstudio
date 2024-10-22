@@ -155,6 +155,6 @@ The FSx for OpenZFS volume will host user home directories, server configuration
 
 ## Resiliency and availability
 
-This architecture includes Posit Workbench in at least three separate pods, configured in a load-balanced setup with each pod in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. RDS is configured with automatic failover. 
+This architecture includes Posit Workbench in at least three replicas, configured in a load-balanced setup with each replica in one of the three Availability Zones, making it resilient to failures of one pod or Availability Zone. RDS and FSx in two of those zones allow for backup and redundancy configuration within the service. RDS is configured with automatic failover. 
 
 This deployment is configured across three different AWS Availability Zones (AZ) to protect as much as possible against the loss of any single Availability Zone.
