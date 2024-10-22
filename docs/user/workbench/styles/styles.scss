@@ -1,11 +1,9 @@
 /*-- scss:defaults --*/
 
-.img-fluid {
-  border: solid 2px #f1f1f1;
-  margin-top: 10px;
-  margin-bottom: 25px !important;
-  display: inline-block !important;
-}
+/*-- scss:variables --*/
+$preview-header: #ee6331; /* posit orange, contrast: 8.45 */
+$preview-header-border: darken($preview-header, 5%);
+
 
 /* Docs "buttons"  - quarto styles */
 
@@ -41,6 +39,7 @@
   border-radius: 10px;
   /*color: rgb(80,146,221);*/
 }
+
 .nav-tabs .nav-link:hover {
    border-color: rgb(80,146,221);
    border-width: 1px;
@@ -74,3 +73,11 @@
   margin-top: 0;
 }
 
+.badge-alt {
+  border: 1px solid #ffffff;
+  background-color: #ee6331 !important;
+}
+
+.badge-alt:hover {
+  cursor: help;
+}
