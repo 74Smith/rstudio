@@ -397,6 +397,42 @@ Error migrationsDir(FilePath* pMigrationsDir)
    return Success();
 }
 
+Error initializeDatabase(ConnectionOptions options, size_t poolSize, bool updateSchema) {
+   Error error = createConnectionPool(poolSize, options, &s_connectionPool);
+   if (error)
+      return error;
+   
+   if (getConfiguredDriver(options) == Driver::Postgresql)
+   {
+      validateMinimumPostgreSqlVersion();
+   }
+
+   if (updateSchema)
+   {
+      boost::shared_ptr<IConnection> connection = s_connectionPool->getConnection();
+
+      FilePath migrationsDirectory;
+      error = migrationsDir(&migrationsDirectory);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not determine path to database migration files");
+         return error;
+      }
+
+      SchemaUpdater updater(connection, migrationsDirectory);
+      error = updater.update();
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not update database to latest schema");
+         return error;
+      }
+   }
+
+   s_connectionOptions = options;
+
+   return Success();
+}
+
 } // anonymous namespace
 
 core::database::Driver getConfiguredDriver(ConnectionOptions options) {
@@ -420,6 +456,21 @@ core::database::Driver getConfiguredDriver(const std::string& databaseConfigFile
 boost::optional<core::database::ConnectionOptions> getConnectionOptions()
 {
    return s_connectionOptions;
+}
+
+Error initializeFromOptions(core::database::ConnectionOptions options) {
+   // Attempt to read pool size from configuration file
+   ConnectionPoolSizeVisitor visitor;
+   size_t poolSize = boost::apply_visitor(visitor, options);
+   if (poolSize == 0) {
+      // default to something reasonible if not set
+      poolSize = boost::thread::hardware_concurrency();
+   }
+   Error error = initializeDatabase(options, poolSize, false);
+   if (error)
+      return error;
+
+   return Success();
 }
 
 Error initialize(const std::string& databaseConfigFile,
@@ -462,38 +513,10 @@ Error initialize(const std::string& databaseConfigFile,
 
    LOG_INFO_MESSAGE("Creating database connection pool of size " +
          safe_convert::numberToString(poolSize) + " (source: " + source + ")");
-
-   error = createConnectionPool(poolSize, options, &s_connectionPool);
+ 
+   error = initializeDatabase(options, poolSize, updateSchema);
    if (error)
       return error;
-   
-   if (getConfiguredDriver(options) == Driver::Postgresql)
-   {
-      validateMinimumPostgreSqlVersion();
-   }
-
-   if (updateSchema)
-   {
-      boost::shared_ptr<IConnection> connection = s_connectionPool->getConnection();
-
-      FilePath migrationsDirectory;
-      error = migrationsDir(&migrationsDirectory);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not determine path to database migration files");
-         return error;
-      }
-
-      SchemaUpdater updater(connection, migrationsDirectory);
-      error = updater.update();
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not update database to latest schema");
-         return error;
-      }
-   }
-
-   s_connectionOptions = options;
 
    return Success();
 }

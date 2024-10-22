@@ -147,7 +147,7 @@ struct LicenseState
    // set to true after a lease-request has completed, whether or not successfully
    bool leaseResponse = false;
 
-   // number of allowed concurrent active users
+   // number of allowed concurrent active users - 0 is unlimited
    uint32_t users;
 
    // number of allowed concurrent active sessions
