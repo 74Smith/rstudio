@@ -45,17 +45,6 @@ func main() {
 	// actions for each session in the future.
 	case ProjectRScript:
 		StartAdhocJob(lgr, options, profile)
-	case ProjectVSCode:
-		fallthrough
-	case ProjectJupyterLab:
-		fallthrough
-	case ProjectJupyterNotebook:
-		fallthrough
-	case ProjectPositron:
-		fallthrough
-	// ProjectNone and default are RStudio IDE sessions
-	case ProjectNone:
-		fallthrough
 	default:
 		StartRserverLauncher(lgr, input)
 	}
@@ -146,7 +135,6 @@ func RunChildCmd(ctx context.Context, lgr *slog.Logger, cmd *exec.Cmd, grace tim
 		// Some sort of invocation issue.
 		return fmt.Errorf("failed to start process: %w", err), 1
 	}
-
 	// Wait for the process to finish, or send it SIGTERM if this process is
 	// itself interrupted/terminated. We wait up to the grace period for the
 	// child to exit after SIGTERM before sending it SIGKILL.
