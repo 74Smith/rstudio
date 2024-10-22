@@ -19,13 +19,6 @@ import (
 	"github.com/zcalusic/sysinfo"
 )
 
-const (
-	RSessionTag        = "rstudio-r-session"
-	JupyterSessionTag  = "rstudio-jupyter-session"
-	VSCodeSessionTag   = "rstudio-vscode-session"
-	PositronSessionTag = "rstudio-positron-session"
-)
-
 func main() {
 
 	input, err := io.ReadAll(os.Stdin)
@@ -46,19 +39,24 @@ func main() {
 	lgr := slogger.NewDefault(options.LogLevel)
 	slog.SetDefault(lgr)
 
-	// See LauncherConstansts.hpp and ServerJobLauncher.cpp
-	lgr.Debug("Session: ", "type", os.Getenv("PWB_SESSION_TYPE"))
-	switch os.Getenv("PWB_SESSION_TYPE") {
-	// Empty indicates this is an adhoc job.
-	case "":
+	lgr.Debug("Session: ", "projectId", profile.Context.ProjectID)
+	switch profile.Context.ProjectID {
+	// We could use an if-else here, but we may need to perform additional
+	// actions for each session in the future.
+	case ProjectRScript:
 		StartAdhocJob(lgr, options, profile)
-	case RSessionTag:
+	case ProjectVSCode:
 		fallthrough
-	case JupyterSessionTag:
+	case ProjectJupyterLab:
 		fallthrough
-	case VSCodeSessionTag:
+	case ProjectJupyterNotebook:
 		fallthrough
-	case PositronSessionTag:
+	case ProjectPositron:
+		fallthrough
+	// ProjectNone and default are RStudio IDE sessions
+	case ProjectNone:
+		fallthrough
+	default:
 		StartRserverLauncher(lgr, input)
 	}
 }
