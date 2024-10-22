@@ -33,6 +33,12 @@ assign(".rs.symbolLookupEnv", function()
    new.env(parent = .rs.toolsEnv())
 }, envir = .rs.Env)
 
+# platform detection
+assign(".rs.platform.isUnix",    .Platform$OS.type == "unix",         envir = .rs.Env)
+assign(".rs.platform.isWindows", .Platform$OS.type == "windows",      envir = .rs.Env)
+assign(".rs.platform.isLinux",   Sys.info()[["sysname"]] == "Linux",  envir = .rs.Env)
+assign(".rs.platform.isMacos",   Sys.info()[["sysname"]] == "Darwin", envir = .rs.Env)
+
 #' Add a function to the 'tools:rstudio' environment.
 #' 
 #' This environment is placed on the search path, and so is accessible and
@@ -562,8 +568,67 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
    }
 })
 
+.rs.addFunction("replaceBindingImpl", function(envir, binding, value)
+{
+   if (exists(binding, envir = envir, inherits = FALSE))
+   {
+      if (bindingIsLocked(binding, envir))
+      {
+         unlockBinding(binding, envir)
+         on.exit(lockBinding(binding, envir), add = TRUE)
+      }
+   
+      assign(binding, value, envir = envir)
+   }
+})
+
+.rs.addFunction("replaceBinding", function(binding, package, override)
+{
+   # override in namespace
+   if (!requireNamespace(package, quietly = TRUE))
+      stop(sprintf("Failed to load namespace for package '%s'", package))
+   
+   namespace <- asNamespace(package)
+   
+   # get reference to original binding
+   original <- get(binding, envir = namespace)
+   
+   # replace the binding
+   if (is.function(override))
+      environment(override) <- namespace
+   
+   .rs.replaceBindingImpl(namespace, binding, override)
+   
+   # if package is attached, override there as well
+   searchPathName <- paste("package", package, sep = ":")
+   if (searchPathName %in% search()) {
+      env <- as.environment(searchPathName)
+      if (exists(binding, envir = env))
+         .rs.replaceBindingImpl(env, binding, override)
+   }
+   
+   # return original
+   original
+})
 
 # hook an internal R function
+.rs.addFunction("replacePackageBinding", function(name,
+                                                  package,
+                                                  hook,
+                                                  namespace = FALSE)
+{
+   # replace in environment on search path
+   envir <- as.environment(paste("package", package, sep = ":"))
+   .rs.replaceBindingImpl(envir, name, hook)
+   
+   # remap in function namespace if requested as well
+   if (namespace)
+   {
+      envir <- asNamespace(package)
+      .rs.replaceBindingImpl(envir, name, hook)
+   }
+})
+
 .rs.addFunction("registerHook", function(name,
                                          package,
                                          hookFactory,
@@ -587,22 +652,8 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
    # new function definition
    new <- hookFactory(original)
    
-   # re-map function 
-   packageEnv <- as.environment(packageName)
-   unlockBinding(name, packageEnv)
-   assign(name, new, packageName)
-   lockBinding(name, packageEnv)
-   
-   # remap in function namespace if requested as well
-   if (namespace) {
-      ns <- asNamespace(package)
-      if (exists(name, envir = ns, mode = "function")) {
-         unlockBinding(name, ns)
-         assign(name, new, envir = ns)
-         lockBinding(name, ns)
-      }
-   }
-   
+   # replace the bindings
+   .rs.replacePackageBinding(name, package, new, namespace)
 })
 
 .rs.addFunction("callAs", function(name, f, ...)
@@ -632,11 +683,8 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
 # replacing an internal R function
 .rs.addFunction("registerReplaceHook", function(name, package, hook, namespace = FALSE)
 {
-   hookFactory <- function(original) function(...) .rs.callAs(name,
-                                                             hook, 
-                                                             original,
-                                                             ...);
-   .rs.registerHook(name, package, hookFactory, namespace);
+   hookFactory <- function(original) function(...) .rs.callAs(name, hook,  original, ...)
+   .rs.registerHook(name, package, hookFactory, namespace)
 })
 
 # notification that an internal R function was called
@@ -661,7 +709,7 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
       msg <- "function not supported in RStudio"
       if (nzchar(alternative))
         msg <- paste(msg, "(try", alternative, "instead)")
-      msg <- paste(msg, "\n", sep="")
+      msg <- paste(msg, "\n", sep = "")
       stop(msg)
    }
                                               
@@ -793,10 +841,11 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
 # list all rpc handlers in the tools:rstudio environment
 .rs.addFunction("listJsonRpcHandlers", function()
 {
-   rpcHandlers <- objects("tools:rstudio", 
-                          all.names=TRUE, 
-                          pattern=utils:::glob2rx(".rs.rpc.*"))
-   return (rpcHandlers)
+   objects(
+      name      = "tools:rstudio", 
+      pattern   = utils:::glob2rx(".rs.rpc.*"),
+      all.names = TRUE
+   )
 })
 
 
@@ -812,62 +861,61 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
     system(paste("nautilus", diagPath))
 })
 
-
-.rs.registerReplaceHook("history", "utils", function(original, ...) {
-   invisible(.Call("rs_activatePane", "history"))
+.rs.addFunction("history", function(max.show = 25, reverse = FALSE, pattern, ...)
+{
+   invisible(.Call("rs_activatePane", "history", PACKAGE = "(embedding)"))
 })
 
-.rs.addFunction("registerHistoryFunctions", function() {
-  
-  # loadhistory
-  .rs.registerReplaceHook("loadhistory", "utils", function(original, 
-                                                           file = ".Rhistory")
-  {
-    invisible(.Call("rs_loadHistory", file))
-  })
-  
-  # savehistory
-  .rs.registerReplaceHook("savehistory", "utils", function(original, 
-                                                           file = ".Rhistory")
-  {
-    invisible(.Call("rs_saveHistory", file))
-  })
+.rs.addFunction("savehistory", function(file = ".Rhistory")
+{
+   invisible(.Call("rs_saveHistory", file, PACKAGE = "(embedding)"))
+})
 
-  # timestamp
-  .rs.registerReplaceHook("timestamp", "utils", function(
-    original,
-    stamp = date(),
-    prefix = "##------ ",
-    suffix = " ------##",
-    quiet = FALSE)
-  {
-    stamp <- paste(prefix, stamp, suffix, sep = "")
+.rs.addFunction("loadhistory", function(file = ".Rhistory")
+{
+   invisible(.Call("rs_loadHistory", file, PACKAGE = "(embedding)"))
+})
 
-    lapply(stamp, function(s) {
-      invisible(.Call("rs_timestamp", s))
-    })
+.rs.addFunction("timestamp", function(stamp = date(),
+                                      prefix = "##------ ",
+                                      suffix = " ------##",
+                                      quiet = FALSE)
+{
+   stamps <- paste(prefix, stamp, suffix, sep = "")
+   
+   lapply(stamps, function(stamp) {
+      invisible(.Call("rs_timestamp", stamp, PACKAGE = "(embedding)"))
+   })
+   
+   if (!quiet)
+      cat(stamps, sep = "\n")
+   
+   invisible(stamps)
+})
 
-    if (!quiet)
-        cat(stamp, sep = "\n")
+.rs.replacePackageBinding("history", "utils", .rs.history)
 
-    invisible(stamp)
-  }, namespace = TRUE)
+.rs.addFunction("registerHistoryFunctions", function()
+{
+   .rs.replacePackageBinding("savehistory", "utils", .rs.savehistory, namespace = TRUE)
+   .rs.replacePackageBinding("loadhistory", "utils", .rs.loadhistory, namespace = TRUE)
+   .rs.replacePackageBinding("timestamp", "utils", .rs.timestamp, namespace = TRUE)
 })
 
 
 .rs.addFunction("parseQuitArguments", function(command) {
   
-  # parse the command
-  expr <- parse(text=command)
-  if (length(expr) == 0)
-    stop("Not a fully formed command: ", command)
-  
-  # match args
-  call <- as.call(expr[[1]])
-  call <- match.call(quit, call)
-  
-  # return as list without the function name
-  as.list(call)[-1]
+   # parse the command
+   expr <- parse(text = command)
+   if (length(expr) == 0)
+      stop("Not a fully formed command: ", command)
+   
+   # match args
+   call <- as.call(expr[[1]])
+   call <- match.call(quit, call)
+   
+   # return as list without the function name
+   as.list(call)[-1]
 })
 
 .rs.addFunction("isTraced", function(fun) {
@@ -1120,7 +1168,7 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
       base <- baseList[[name]]
       overlay <- overlayList[[name]]
       if (is.list(base) && is.list(overlay) && recursive)
-        mergedList[[name]] <- merge_lists(base, overlay)
+        mergedList[[name]] <- .rs.mergeLists(base, overlay)
       else {
         mergedList[[name]] <- NULL
         mergedList <- append(mergedList,
@@ -1151,48 +1199,16 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
    as.data.frame(result, stringsAsFactors = FALSE)
 })
 
-.rs.addFunction("replaceBinding", function(binding, package, override)
+# NOTE: Used by 'rstudioapi'; unofficially part of the API.
+.rs.addFunction("isDesktop", function()
 {
-   # override in namespace
-   if (!requireNamespace(package, quietly = TRUE))
-      stop(sprintf("Failed to load namespace for package '%s'", package))
-   
-   namespace <- asNamespace(package)
-   
-   # get reference to original binding
-   original <- get(binding, envir = namespace)
-   
-   # replace the binding
-   if (is.function(override))
-      environment(override) <- namespace
-   
-   do.call("unlockBinding", list(binding, namespace))
-   assign(binding, override, envir = namespace)
-   do.call("lockBinding", list(binding, namespace))
-   
-   # if package is attached, override there as well
-   searchPathName <- paste("package", package, sep = ":")
-   if (searchPathName %in% search()) {
-      env <- as.environment(searchPathName)
-      if (exists(binding, envir = env)) {
-         do.call("unlockBinding", list(binding, env))
-         assign(binding, override, envir = env)
-         do.call("lockBinding", list(binding, env))
-      }
-   }
-   
-   # return original
-   original
-})
-
-.rs.addFunction("isDesktop", function() {
-   identical(.Call("rs_rstudioProgramMode"), "desktop")
+   identical(.Call("rs_rstudioProgramMode", PACKAGE = "(embedding)"), "desktop")
 })
 
 # complete url with path
 .rs.addFunction("completeUrl", function(url, path)
 {
-  .Call("rs_completeUrl", url, path)
+  .Call("rs_completeUrl", url, path, PACKAGE = "(embedding)")
 })
 
 .rs.addFunction("defaultHttpUserAgent", function()
@@ -1523,17 +1539,210 @@ environment(.rs.Env[[".rs.addFunction"]]) <- .rs.Env
    }
 })
 
-.rs.addFunction("initTools", function()
+.rs.addFunction("restoreSearchPath", function(searchPathsFile,
+                                              packagePathsFile,
+                                              environmentDataDir)
 {
-   ostype <- .Platform$OS.type
-   info <- Sys.info()
-   envir <- .rs.toolsEnv()
+   tryCatch(
+      
+      .rs.restoreSearchPathImpl(
+         searchPathsFile,
+         packagePathsFile,
+         environmentDataDir
+      ),
+      
+      error = function(cnd) {
+         header <- "Error restoring search paths:"
+         message <- paste(c(header, conditionMessage(cnd)), collapse = "\n\t")
+         writeLines(message, con = stderr())
+      }
+      
+   )
+})
+
+.rs.addFunction("restoreSearchPathImpl", function(searchPathsFile,
+                                                  packagePathsFile,
+                                                  environmentDataDir)
+{
+   # First, read the package paths file, and try to load those packages.
+   packagePaths <- .rs.readProperties(
+      path = packagePathsFile,
+      delimiter = "=",
+      dequote = TRUE,
+      trim = TRUE
+   )
    
-   assign(".rs.platform.isUnix",    ostype == "unix",              envir = envir)
-   assign(".rs.platform.isWindows", ostype == "windows",           envir = envir)
-   assign(".rs.platform.isLinux",   info[["sysname"]] == "Linux",  envir = envir)
-   assign(".rs.platform.isMacos",   info[["sysname"]] == "Darwin", envir = envir)
+   # Exclude 'base' if it was serialized, since that's always loaded.
+   packagePaths[["base"]] <- NULL
+   
+   # Restore the packages.
+   .rs.restorePackages(packagePaths)
+   
+   # Read the search paths file.
+   searchPaths <- readLines(searchPathsFile, warn = FALSE)
+   
+   # Detach anything that's on the search path right now, but not in the search path list.
+   currentSearchPaths <- setdiff(
+      search(),
+      c(".GlobalEnv", "tools:rstudio", "package:base", "package:tools", "package:utils")
+   )
+   
+   for (entry in currentSearchPaths)
+   {
+      if (!entry %in% searchPaths)
+      {
+         detach(entry, character.only = TRUE)
+      }
+   }
+   
+   # Build our iteration indices.
+   # - Iterate in reverse order, since 'library()' always attaches entries to the front of the search path.
+   # - Iterate by index, since we use those to map certain search path elements to data files.
+   indices <- seq.int(
+      from = length(searchPaths) - 1L,
+      to = 2L,
+      by = -1L
+   )
+   
+   # Using our index from above, iterate and attach packages.
+   for (index in indices)
+   {
+      searchPathEl <- searchPaths[[index]]
+      if (grepl("^package:", searchPathEl))
+      {
+         packageName <- substring(searchPathEl, 9L)
+         library(packageName, character.only = TRUE)
+      }
+      else
+      {
+         # NOTE: Subtract by 1 to accommodate 0-based versus 1-based indexing.
+         dataFilePath <- file.path(environmentDataDir, index - 1L)
+         if (file.exists(dataFilePath))
+            .rs.attachDataFile(dataFilePath, searchPathEl)
+      }
+   }
    
 })
 
-.rs.initTools()
+.rs.addFunction("restorePackages", function(packagePaths)
+{
+   # Use environment to track visited packages.
+   visitedPackages <- new.env(parent = emptyenv())
+   
+   # Treat 'R' as already visited, so that we skip it.
+   # (Some packages include R version requirements in their DESCRIPTION files.)
+   visitedPackages[["R"]] <- TRUE
+   
+   # Start loading.
+   for (package in names(packagePaths))
+      .rs.restorePackagesImpl(package, packagePaths, visitedPackages)
+})
+
+.rs.addFunction("restorePackagesImpl", function(package,
+                                                packagePaths,
+                                                visitedPackages)
+{
+   # Check if we've already visited this package.
+   if (exists(package, envir = visitedPackages))
+      return()
+   
+   # Mark this package as visited.
+   visitedPackages[[package]] <- TRUE
+   
+   # If we don't have a known namespace path for this package, skip it.
+   # This can occur for packages which import a package in their DESCRIPTION file,
+   # but don't explicitly import it in their NAMESPACE.
+   #
+   # In other words, such packages are loaded only on first use, which is somewhat
+   # awkward -- especially since whether or not that package can be loaded does
+   # depend on the library paths set at load time!
+   packagePath <- packagePaths[[package]]
+   if (is.null(packagePath))
+      return()
+   
+   libLoc <- dirname(packagePath)
+   packageDesc <- as.list(utils::packageDescription(package, lib.loc = libLoc))
+   
+   # Load any of its dependencies first.
+   fields <- c("Depends", "Imports", "LinkingTo")
+   for (field in fields)
+   {
+      splitDeps <- tools:::.split_dependencies(packageDesc[[field]])
+      for (packageDep in names(splitDeps))
+      {
+         .rs.restorePackagesImpl(packageDep, packagePaths, visitedPackages)
+      }
+   }
+
+   # Load the package.
+   loadNamespace(package, lib.loc = libLoc)
+})
+
+.rs.addFunction("dequote", function(value)
+{
+   for (i in seq_along(value))
+   {
+      if (grepl("^[\x22\x27]", value[[i]], perl = TRUE))
+      {
+         value[[i]] <- tryCatch(
+            parse(text = value[[i]])[[1L]],
+            error = function(cnd) value[[i]]
+         )
+      }
+   }
+   
+   value
+})
+
+.rs.addFunction("readProperties", function(path = NULL,
+                                           text = NULL,
+                                           delimiter = ":",
+                                           dequote = TRUE,
+                                           trim = TRUE)
+{
+   # disable warnings in this scope
+   op <- options(warn = -1L)
+   on.exit(options(op), add = TRUE)
+   
+   # read file
+   text <- .rs.nullCoalesce(text, readLines(path, warn = FALSE))
+   contents <- paste(text, collapse = "\n")
+   
+   # split on newlines; allow spaces to continue a value
+   parts <- strsplit(contents, "\\n(?=\\S)", perl = TRUE)[[1L]]
+   
+   # remove comments and blank lines
+   parts <- grep("^\\s*(?:#|$)", parts, perl = TRUE, value = TRUE, invert = TRUE)
+   
+   # split into key / value pairs
+   index <- regexpr(delimiter, parts, fixed = TRUE)
+   keys <- substring(parts, 1L, index - 1L)
+   vals <- substring(parts, index + 1L)
+   
+   # trim whitespace when requested
+   if (trim)
+   {
+      keys <- .rs.trimWhitespace(keys)
+      vals <- gsub("\n\\s*", " ", .rs.trimWhitespace(vals), perl = TRUE)
+   }
+   
+   # strip quotes if requested
+   if (dequote)
+   {
+      keys <- .rs.dequote(keys)
+      vals <- .rs.dequote(vals)
+   }
+   
+   # return as named list
+   storage.mode(vals) <- "list"
+   names(vals) <- keys
+   
+   vals
+})
+
+.rs.addFunction("packagePaths", function()
+{
+   packages <- setdiff(loadedNamespaces(), "base")
+   names(packages) <- packages
+   lapply(packages, getNamespaceInfo, "path")
+})

@@ -47,10 +47,9 @@ export class LicenseCommand {
     return stdout;
   }
 
-
   /**
    * Parse JSON without throwing exceptions.
-   * 
+   *
    * @param raw string to parse
    * @returns parsed JSON or undefined if unable to parse the JSON
    */
@@ -77,7 +76,10 @@ export class LicenseCommand {
    * available.
    */
   // eslint-disable-next-line max-len
-  async runLicenseJSONCommand(command: string, args: string[] = []): Promise<{ json: object; message: string; code: LicError }> {
+  async runLicenseJSONCommand(
+    command: string,
+    args: string[] = [],
+  ): Promise<{ json: object; message: string; code: LicError }> {
     // execFile (used internally by runLicenseCommand) throws errors that can include stdout and stderr
     // properties.
     interface ExecFileError extends Error {
@@ -104,7 +106,7 @@ export class LicenseCommand {
       }
       if (message.length === 0 && error.stderr && error.stderr.length > 0) {
         message = error.stderr;
-      } 
+      }
       return { json: {}, message: message, code: result };
     }
 

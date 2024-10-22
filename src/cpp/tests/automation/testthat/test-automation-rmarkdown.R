@@ -95,6 +95,7 @@ test_that("the expected chunk widgets show for multiple chunks", {
 })
 
 test_that("can cancel switching to visual editor", {
+   
    contents <- .rs.heredoc('
       ---
       title: "Visual Mode Denied"
@@ -131,11 +132,13 @@ test_that("can cancel switching to visual editor", {
       expect_equal(sourceModeToggle$ariaPressed, "true")
       expect_equal(visualModeToggle$ariaPressed, "false")
    }
+   
    remote$documentClose()
    remote$keyboardExecute("<Ctrl + L>")
 })
 
 test_that("can switch to visual editor and back to source editor", {
+   
    contents <- .rs.heredoc('
       ---
       title: "Visual Mode"
@@ -156,7 +159,8 @@ test_that("can switch to visual editor and back to source editor", {
    
    # do this twice to check that the "switching to visual mode" dialog doesn't appear
    # the second time
-   for (i in 1:2) {
+   for (i in 1:2)
+   {
       expect_equal(sourceModeToggle$ariaPressed, "true")
       expect_equal(visualModeToggle$ariaPressed, "false")
       
@@ -348,6 +352,7 @@ test_that("displaying chunk options popup and applying without making changes do
       "```{r fig.cap = \"a caption\"}",
       "```{r fig.cap=\"a caption\"}", # https://github.com/rstudio/rstudio/issues/6829
       chunkOptionWidgetIds[[3]])
+   
    remote$documentClose()
    remote$keyboardExecute("<Ctrl + L>")
 })
@@ -434,3 +439,76 @@ test_that("modifying chunk options via UI doesn't mess up other options", {
    remote$documentClose()
    remote$keyboardExecute("<Ctrl + L>")
 })
+
+test_that("setup chunk starting with no options works with chunk options UI", {
+   contents <- .rs.heredoc('
+      ---
+      title: "Chunk widgets"
+      ---
+
+      ```{r setup, include=FALSE}
+      ```
+
+      This is an R Markdown document.
+   ')
+   id <- remote$documentOpen(".Rmd", contents)
+   editor <- remote$editorGetInstance()
+   
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(warning = TRUE, message = TRUE)', editor$session$getLine(5))
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(warning = FALSE, message = FALSE)', editor$session$getLine(5))
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('```', editor$session$getLine(5))
+   
+   remote$documentClose()
+   remote$keyboardExecute("<Ctrl + L>")
+})
+
+test_that("setup chunk with three options displays on multiple lines", {
+   contents <- .rs.heredoc('
+      ---
+      title: "Chunk widgets"
+      ---
+   
+      ```{r setup, include=FALSE}
+      knitr::opts_chunk$set(eval = FALSE, include = FALSE)
+      ```
+
+      This is an R Markdown document.
+   ')
+   id <- remote$documentOpen(".Rmd", contents)
+   editor <- remote$editorGetInstance()
+   
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(', editor$session$getLine(5))
+   expect_equal('\teval = FALSE,', editor$session$getLine(6))
+   expect_equal('\tmessage = TRUE,', editor$session$getLine(7))
+   expect_equal('\twarning = TRUE,', editor$session$getLine(8))
+   expect_equal('\tinclude = FALSE', editor$session$getLine(9))
+   expect_equal(')', editor$session$getLine(10))
+   
+   remote$documentClose()
+   remote$keyboardExecute("<Ctrl + L>")
+})
+

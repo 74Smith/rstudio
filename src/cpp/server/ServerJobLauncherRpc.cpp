@@ -1394,12 +1394,26 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
    }
 }
 
+// pre-declared after refactor for diffing
+void handleLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection, bool jsonRpcResponse);
+
+// Only works with JSON Rpc requests and returns results with info at the top-level as expected by the homepage, not proper json-rpc
+// as used in the workbench-api
 void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
+   handleLauncherInfo(username, pConnection, false);
+}
+
+// This version allows either GET or POST requests for flexibility in the workbench api
+// and supports proper JSON RPC response objects
+void handleLauncherInfo(const std::string& username,
+                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        bool jsonRpcResponse)
+{
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    auto onComplete = [=](const json::Object& info)
@@ -1427,8 +1441,17 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  clusters);
 
       json::JsonRpcResponse response;
-      response.setField("clusters", clusters);
-      response.setField("version", version);
+      json::Object responseObj;
+      if (jsonRpcResponse)
+      {
+         responseObj["clusters"] = clusters;
+         responseObj["version"] = version;
+      }
+      else
+      {
+         response.setField("clusters", clusters);
+         response.setField("version", version);
+      }
 
       json::Object rLang;
       rLang["name"] = "R";
@@ -1517,8 +1540,16 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          workbenches[kWorkbenchPositron] = positronWorkbench;
       }
 
-      response.setField("workbenches", workbenches);
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         responseObj["workbenches"] = workbenches;
+         response.setResult(responseObj);
+      }
+      else
+      {
+         response.setField("workbenches", workbenches);
+         response.setResult(true);
+      }
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
@@ -1535,7 +1566,8 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
 void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
                const json::Object& job,
-               bool applyConfigSettings)
+               bool applyConfigSettings,
+               bool jsonRpcResponse)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1573,11 +1605,20 @@ void submitJob(const std::string& username,
       }
       metrics::workbenchJobLaunch(jobType);
 
-      json::JsonRpcResponse response;
-      response.setField("job", pJob->toJson());
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         json::Object result;
+         result["job"] = pJob->toJson();
+         json::setJsonRpcResult(result, &pConnection->response());
+      }
+      else
+      {
+         json::JsonRpcResponse response;
+         response.setField("job", pJob->toJson());
+         response.setResult(true);
+         json::setJsonRpcResponse(response, &pConnection->response());
+      }
 
-      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -1615,7 +1656,7 @@ void submitJobRpc(const std::string& username,
       return;
    }
 
-   submitJob(username, pConnection, job, true /*applyConfigSettings*/);
+   submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */);
 }
 
 void apiSubmitJobRpc(const std::string& username,
@@ -1638,7 +1679,7 @@ void apiSubmitJobRpc(const std::string& username,
       onError(error);
       return;
    }
-   submitJob(username, pConnection, job, applyConfigSettings);
+   submitJob(username, pConnection, job, applyConfigSettings, false /* jsonRpcResponse */);
 }
 
 void getJobs(const std::string& username,
@@ -2331,6 +2372,13 @@ void stopResourceUtilizationStream(const std::string& username,
    stopStream(s_jobResourceUtilizationListeners, username, pConnection);
 }
 
+// Split this function out of the end of startJobOutputStream - declaring here to keep the diffs sane
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId);
+
 void startJobOutputStream(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
                           StreamType streamType)
@@ -2347,6 +2395,15 @@ void startJobOutputStream(const std::string& username,
       return;
    }
 
+   doStartJobOutputStream(username, pConnection, streamType, sessionId, jobId);
+}
+
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId)
+{
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
@@ -2395,14 +2452,18 @@ void startJobOutputStream(const std::string& username,
                LOG_ERROR(error);
                cancel = true;
             }
+            LOG_DEBUG_MESSAGE("job output: " + jobOutput.writeFormatted());
          }
          else
          {
+            LOG_DEBUG_MESSAGE("empty job output - cancelling");
             cancel = true;
          }
 
          // create and emit a distributed event containing the job status update details
          core::json::Object payload;
+         // It's confusing to have jobId in each payload when it was passed in as an arg and I bet it's only used
+         // in the distributed event case but not making that change here
          payload["jobId"] = jobId;
          payload["outputType"] = outputType;
          payload["output"] = output;
@@ -2416,8 +2477,11 @@ void startJobOutputStream(const std::string& username,
          {
             pContext->writeStreamResponse(payload, http::status::Ok);
 
-            if (pContext->isClosed()) {
+            if (pContext->isClosed() || cancel) {
                removeConnectionContext(pContext, username, streamType, s_jobOutputHttpConns, "job output");
+               // close the client's connection 
+               if (cancel)
+                   pContext->endStream();
             }
          }
 
@@ -2786,6 +2850,45 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 
 } // anonymous namespace
 
+void submitJobFromApi(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                      const json::Object& job,
+                      bool applyConfigSettings)
+{
+   submitJob(username, pConnection, job, applyConfigSettings, true);
+}
+
+void stopJobFromApi(const std::string& username,
+                    const std::string& jobId,
+                    const std::string& operation,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   auto onComplete = [=]()
+   {
+      json::JsonRpcResponse response;
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   Error error = launcherClient()->commandJob(jobId, username, operation, onComplete, onError);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+void startJobOutputStreamFromApi(const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                 std::string jobId)
+{
+   doStartJobOutputStream(username, pConnection, HttpStream, std::string() /* sessionId */, jobId);
+}
+
 void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const r_util::SessionContext& context,
@@ -2898,7 +3001,7 @@ void sendLaunchSession(const std::string& username,
 
 void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   getLauncherInfo(username, pConnection);
+   handleLauncherInfo(username, pConnection, true);
 }
 
 void populateClusterCache(core::json::Array& clusters)

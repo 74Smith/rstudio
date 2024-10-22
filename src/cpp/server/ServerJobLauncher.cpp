@@ -70,6 +70,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include "ServerEnvVars.hpp"
 #include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "load_balancer/LoadBalancerDb.hpp"
@@ -1773,6 +1774,9 @@ Error setProfile(const std::string& sessionUrl,
 
       std::string baseUrl, sessionPrefix, urlWithoutPrefix;
       setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrl, &sessionPrefix, &urlWithoutPrefix, pProfile);
+
+      // Positron only sets this variable inside terminals, so we set it for use by the Workbench VS Code extension
+      pProfile->config.environment.push_back({kPositronEnvVar, "1"});
       
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
@@ -2240,6 +2244,8 @@ void constructJob(const std::string& sessionUrl,
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
+
+   env_vars::forwardHttpProxyVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,

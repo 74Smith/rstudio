@@ -28,10 +28,12 @@
 
 - Posit Workbench Administration Guide & User Guide and Posit Workbench Licenses guide now includes release version in navigation bar reference URLs. (rstudio-pro#6826)
 - Restrict Positron and VS Code sessions for insecure (non-SSL) contexts. These editors do not work properly otherwise. (rstudio-pro#3741)
+- Added support for HTTP Proxy variables in rserver and rsession to enable managed credentials features in Workbench environments behind a proxy server. (rstudio-pro#5893)
 
 ### Fixed
 #### RStudio
 - "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
+- Fixed an issue where the R session could crash on connect while generating console output (#15330)
 - Fixed an issue where the Rename File command did not write unsaved changes before performing the rename (#15242)
 - Fixed an issue where the chunk options popup didn't recognize chunk labels preceded by a comma (#15156)
 - Fixed an issue where the chunk options popup was confused by quoted strings containing spaces (#6829)
@@ -68,12 +70,23 @@
 - Fixed an issue where ghost text could not be inserted in non-chunk parts of an R Markdown / Quarto document (#14507)
 - Fixed Mac Desktop Pro so it starts on an ARM (Mx) Mac that doesn't have Rosetta2 installed (rstudio-pro#3558)
 - Fixed Windows Desktop Pro so it starts up after using the Choose R dialog (rstudio-pro#6062)
+- Fixed an issue where updating the Copilot agent on Windows could fail if Copilot was already in use (#14850)
+- Fixed an issue where RStudio could autosave files on blur even while a Save As... modal was active (#15303)
+- Fixed an issue where some output from `uv` could be rendered blurry in the RStudio Console (#15282)
+- Fixed an issue where the IDE could hang when changing the file type of an R Markdown document (#15313)
+- Fixed the chunk options popup to work in Visual Mode for non-R chunks (#15312)
+
 
 #### Posit Workbench
 - Fixed an issue with Workbench login not respecting "Stay signed in when browser closes" when using Single Sign-On (rstudio-pro#5392)
 
-### Dependencies
+### Upgrade Instructions
 
+#### Posit Workbench
+
+If running Workbench behind a proxy server, you may need to update your `NO_PROXY` configuration. HTTP Proxy variables are now supported in rserver and rsession, so it is important to include local addresses to Job Launcher sessions and other internal services in your `NO_PROXY` list. See the [Outgoing Proxies](https://docs.posit.co/ide/server-pro/access_and_security/outgoing_proxies.html) section of the Workbench Admin Guide for more information. (rstudio-pro#5893)
+
+### Dependencies
 - Updated GWT to version 2.10.1 (#15011)
 - Updated Electron to version 31.5.0 (#14982; Desktop)
 

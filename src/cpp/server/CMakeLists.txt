@@ -150,7 +150,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/GetComputeEnvsApi.cpp
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
+   workbench-api/LaunchJobApi.cpp
    workbench-api/StopSessionApi.cpp
+   workbench-api/StopJobApi.cpp
+   workbench-api/GetJobOutputApi.cpp
    workspaces/Workspaces.cpp
 )
 
@@ -401,6 +404,20 @@ if (UNIX AND NOT APPLE)
    set (RSERVER_VSCODE_EXT_FILE "${RSERVER_CONF_DIR}/vscode.extensions.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
+
+   # install default positron config files
+   set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
+           DESTINATION ${RSERVER_CONF_DIR})
+   
+   set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
+           DESTINATION ${RSERVER_CONF_DIR})
+   
+   set (RSERVER_POSITRON_EXT_FILE "${RSERVER_CONF_DIR}/positron.extensions.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_EXT_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
 
    # rstudio-server man page (not for session-only builds)
    if (NOT RSTUDIO_CONFIG_SESSION_ONLY)

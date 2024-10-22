@@ -13,10 +13,24 @@ if os.path.exists(".devcontainer/config.toml"):
 env = {}
 
 env['EXTERNAL_WORKBENCH_PORT'] = "8787"
+env['EXTERNAL_HOT_RELOAD_PORT'] = "4001"
+
+dev_container = config.get("devcontainer")
+if dev_container:
+    container_prefix = dev_container.get("container-prefix")
+    if container_prefix:
+        env['CONTAINER_PREFIX'] = f"{container_prefix}-"
+    workbench_port = dev_container.get("local-pwb-port")
+    if workbench_port:
+        env['EXTERNAL_WORKBENCH_PORT'] = workbench_port
+    hot_reload_port = dev_container.get("hot-reload-port")
+    if hot_reload_port:
+        env['EXTERNAL_HOT_RELOAD_PORT'] = hot_reload_port
 
 env['AUTH_PROXY_SERVICE'] = "../docker-compose.yml"
 env['GITHUB_AUTH_SERVICE'] = "../docker-compose.yml"
 env['POSTGRES_SERVICE'] = "../docker-compose.yml"
+env["EXTERNAL_PROXY_SERVICE"] = "../docker-compose.yml"
 auth = config.get("auth") 
 if auth:
     proxy = auth.get("proxy")
@@ -58,6 +72,15 @@ if os.path.basename(os.getcwd()) not in ["rstudio", "rstudio-pro"]:
 # Set OS-ARCH
 env['OS_ARCH'] = sys.argv[1]
 env['ARCH'] = env['OS_ARCH'].split('-')[1]
+
+external_proxy = config.get("external-proxy")
+if external_proxy:
+    enabled = external_proxy.get("enabled")
+    if enabled:
+        env['EXTERNAL_PROXY_SERVICE'] = "../external-proxy/docker-compose.yml"
+        env['HTTP_PROXY'] =f"http://{env['CONTAINER_PREFIX']}external_proxy-{env['OS_ARCH']}:3128"
+        env['HTTPS_PROXY'] =f"http://{env['CONTAINER_PREFIX']}external_proxy-{env['OS_ARCH']}:3128"
+        env['NO_PROXY'] = "localhost,172.0.0.0/8"
 
 # Get the branch name from the release file make lowercase and replace spaces with -
 with open('version/RELEASE') as release_file:

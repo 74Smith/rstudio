@@ -166,6 +166,10 @@ installVSCodeExt() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code-ext.sh "$@"
 }
 
+installPositronExt() {
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-positron-ext.sh "$@"
+}
+
 serverUser() {
   configDir=$(getConfigDir)
   userStr=$(sed -n /^server-user=/s/^server-user=//p $configDir/rserver.conf)
@@ -564,6 +568,10 @@ Are you sure you want to delete node '$2' (y or n)? " yn
     install-vs-code-ext)
         installVSCodeExt "$${EMPTY}{@:2}"
         ;;
+    
+    install-positron-ext)
+        installPositronExt "$${EMPTY}{@:2}"
+        ;;
 
     *)
         echo -e "Usage: rstudio-server <command> <args>"
@@ -578,6 +586,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "      force-suspend, kill-session, kill-all"
         echo "   Configure VS Code:"
         echo "      configure-vs-code, install-vs-code-ext"
+        echo "   Configure Positron:"
+        echo "     install-positron-ext"
         echo "   User management:"
         echo "      list-users, add-user, set-admin, lock-user, unlock-user, user-service"
         echo "   Load balancing:"

@@ -54,6 +54,12 @@ if(EXISTS "@RSESSION_ARM64_PATH@")
          "@LICENSEMANAGER_ARM64_PATH@"
          "${RSESSION_BINARY_DIR}/license-manager-arm64"
          COPYONLY)
+
+      # fix up rpath -- normally, this is done by the install step,
+      # but we can't do that here because of how we orchestrate the package build
+      get_filename_component(LICENSEMANAGER_ARM64_DIR "@LICENSEMANAGER_ARM64_PATH@" DIRECTORY)
+      execute_process(COMMAND /usr/bin/install_name_tool -delete_rpath "${LICENSEMANAGER_ARM64_DIR}" "${RSESSION_BINARY_DIR}/license-manager-arm64")
+
    endif()
 
    # copy required Homebrew libraries

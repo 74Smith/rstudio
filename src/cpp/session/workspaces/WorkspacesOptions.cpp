@@ -81,7 +81,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (error)
      LOG_ERROR(error);
 
-   std::string codeServerUserDataDir;
+   std::string vscodeUserDataDir;
+   std::string positronUserDataDir;
    options_description workspaces("workspaces");
    workspaces.add_options()
          ("server-shared-storage-path",
@@ -118,8 +119,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&positronEnabled_)->default_value("0"),
           "whether or not positron sessions are enabled")
          ("code-server-user-data-dir",
-          value<std::string>(&codeServerUserDataDir)->default_value("~/.vscode-server"),
+          value<std::string>(&vscodeUserDataDir)->default_value("~/.vscode-server"),
           "path to code-server user data directory")
+         ("positron-user-data-dir",
+          value<std::string>(&positronUserDataDir)->default_value("~/.positron-server"),
+          "path to Positron user data directory")
          ("clear-vscode-db-on-logout",
           value<std::string>(&clearVSCodeDbOnLogout_)->default_value("1"),
           "whether to clear the user's browser state on logout")
@@ -178,7 +182,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
 
-   codeServerUserDataDir_ = FilePath::resolveAliasedPath(codeServerUserDataDir, userHomePath_);
+   vscodeUserDataDir_ = FilePath::resolveAliasedPath(vscodeUserDataDir, userHomePath_);
+   positronUserDataDir_ = FilePath::resolveAliasedPath(positronUserDataDir, userHomePath_);
 
    // return status
    return ProgramStatus::run();

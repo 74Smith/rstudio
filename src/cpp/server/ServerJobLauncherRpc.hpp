@@ -50,6 +50,20 @@ void sendLaunchSession(const std::string& username,
                        const core::json::JsonRpcRequest& jsonRequest,
                        LaunchSessionResponseHandler responseHandler);
 
+void submitJobFromApi(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                      const core::json::Object& job,
+                      bool applyConfigSettings);
+
+void stopJobFromApi(const std::string& username,
+                    const std::string& jobId,
+                    const std::string& operation,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+void startJobOutputStreamFromApi(const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                 std::string jobId);
+
 } // namespace rpc
 } // namespace launcher
 } // namespace server

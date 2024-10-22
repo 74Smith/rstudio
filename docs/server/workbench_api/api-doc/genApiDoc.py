@@ -33,7 +33,7 @@ for method in api_data.get("methods", []):
     # Concatenate the rendered content
     all_rendered_content += rendered_content + "\n\n"
 
-all_rendered_content += "### Resources\n\n"
+all_rendered_content += "### Data types\n\nThese types are used in the Workbench API.\n\n"
 
 for schema_name, schema in api_data.get("components", {}).get("schemas", {}).items():
     # Render the template with the current schema data
