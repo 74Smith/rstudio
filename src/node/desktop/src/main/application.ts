@@ -310,8 +310,9 @@ export class Application implements AppState {
     // prevent app from terminating when last window closes during startup; this can cause
     // app to exit after Choose R dialog closes but before the license dialog shows
     // https://github.com/rstudio/rstudio-pro/issues/6062
-    const windowAllClosedHandler = (event: Event) => {
-      event.preventDefault();
+
+    const windowAllClosedHandler = () => {
+      // intentionally empty
     };
     if (process.platform === 'win32') {
       app.on('window-all-closed', windowAllClosedHandler);
