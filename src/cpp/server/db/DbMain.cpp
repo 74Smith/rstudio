@@ -192,8 +192,6 @@ Error deleteUser(const std::string& user, bool force)
       }
    }
 
-   LOG_ERROR_MESSAGE("SEAN: exiting DbMain deleteUser");
-
    std::cout << "User deleted" << std::endl;
    return Success();
 }
