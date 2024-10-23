@@ -6,7 +6,6 @@ $preview-header-border: darken($preview-header, 5%);
 
 /* dual nav */
 
-
 /* drop-down icons in nav */
 
 .navbar {
@@ -17,11 +16,46 @@ $preview-header-border: darken($preview-header, 5%);
   margin-top: -50px !important;
 }
 
-@media (max-width: 991.98px) {
+
+/* Adjustment for header nav size */
+@media (max-width: 1000px) {
+  #quarto-header>nav {
+    height: 100px !important;
+    padding-top: 50px !important;
+}
+}
+
+/* Styles for the collapsed left nav */
+
+@media (max-width: 1000px) {
   nav.quarto-secondary-nav {
-      background-color: #fff;
-      border-bottom: 1px solid #dee2e6;
+    padding-top: 50px !important;
   }
+}
+
+/* Hide guide tabs when window is below 800 - need to figure out collapse w/ toggler */
+@media (max-width: 1000px) {
+  ul.navbar-nav.navbar-nav-scroll.me-auto {
+    position: relative !important;
+    visibility: hidden !important;
+  }
+}
+
+
+/* Hide secondary nav menu items - versions, guides, menu */
+
+@media (max-width: 1000px) {
+ul.navbar-nav.navbar-nav-scroll.ms-auto {
+  position: relative !important;
+  display: none !important;
+}
+}
+
+@media (max-width: 1000px) {
+.navbar .quarto-navbar-tools {
+  position: absolute;
+  right: 75px;
+}
 }
 
 /* guides */
@@ -30,7 +64,6 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
   padding-top: 100px !important;
   position: fixed !important;
   left: 20px !important;
-
 }
 
 /* Docs "buttons"  - quarto styles */
