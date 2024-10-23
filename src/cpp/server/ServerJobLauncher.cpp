@@ -2122,6 +2122,11 @@ void constructJob(const std::string& sessionUrl,
 
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+
+      if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
+      {
+         pJob->exe = getServerStringOption(kPwbSupervisorPath);
+      }
    }
 
    if (getServerBoolOption(kLauncherSessionsForwardEnvironment) &&

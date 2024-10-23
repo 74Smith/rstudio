@@ -34,7 +34,8 @@
 #define kJupyterNotebookId         "2cb256d2"
 #define kWorkspacesId              "3c286bd3"
 #define kVSCodeId                  "3c9ab5a7"
-#define kPositronId                "f468a750"
+#define kPositronId                "6ae9dc1b"
+// Project ID f468a750 is reserved for R Scripts launched as jobs.
 
 #define kWorkbenchRStudio          "RStudio"
 #define kWorkbenchJupyterLab       "JupyterLab"
