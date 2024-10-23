@@ -34,7 +34,7 @@ website:
     left:
       - text: "Home"
         href: index.qmd
-      - text: "Posit Workbench"
+      - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
       - text: "RStudio Pro"
         href: rstudio-pro/getting-started/index.qmd
