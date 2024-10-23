@@ -4,21 +4,40 @@
 $preview-header: #ee6331; /* posit orange, contrast: 8.45 */
 $preview-header-border: darken($preview-header, 5%);
 
+/* dual nav */
+
+
+/* drop-down icons in nav */
+
+.navbar {
+}
+
+#quarto-header>nav {
+  height: 150px !important;
+  margin-top: -50px !important;
+}
+
+@media (max-width: 991.98px) {
+  nav.quarto-secondary-nav {
+      background-color: #fff;
+      border-bottom: 1px solid #dee2e6;
+  }
+}
+
+/* guides */
+
+ul.navbar-nav.navbar-nav-scroll.me-auto {
+  padding-top: 100px !important;
+  position: fixed !important;
+  left: 20px !important;
+
+}
 
 /* Docs "buttons"  - quarto styles */
 
 .nav-tabs {
   margin-top: 0.5rem;
   border-bottom: none;
-}
-
-.callout {
-  margin-top: 0;
-}
-
-.navbar .navbar-container>.navbar-nav {
-  order: 20;
-  margin-left: 35px !important;
 }
 
 .nav-tabs .nav-link {
@@ -52,7 +71,6 @@ $preview-header-border: darken($preview-header, 5%);
   border-width: 2px;
 }
 
-
 .nav-tabs .nav-link i {
   display: block;
   font-size: 3rem;
@@ -80,4 +98,8 @@ $preview-header-border: darken($preview-header, 5%);
 
 .badge-alt:hover {
   cursor: help;
+}
+
+.callout {
+  margin-top: 0;
 }
