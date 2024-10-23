@@ -146,7 +146,7 @@ website:
       - section: "Positron Sessions"
         contents:
           - text: "Overview"
-            href: positron_sessions/positron_sessions.qmd
+            href: positron_sessions/index.qmd
           - positron_sessions/configuration.qmd
           - positron_sessions/extension_configuration.qmd
           - positron_sessions/package_installation.qmd
