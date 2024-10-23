@@ -42,126 +42,99 @@ namespace auth {
 namespace {
 
 std::string SQL_LITE_DB_NAME = "auth-overlay.sqlite";
-std::string USER = "fakeuser";
-std::string USER_LOCKED = "lockeduser";
 
-std::string random_string(std::size_t length)
-{
-    const std::string CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
-    std::random_device random_device;
-    std::mt19937 generator(random_device());
-    std::uniform_int_distribution<> distribution(0, CHARACTERS.size() - 1);
+class TestFixture {
+   private:
+      boost::filesystem::path tempPath;
 
-    std::string random_string;
+  public:
 
-    for (std::size_t i = 0; i < length; ++i)
-    {
-        random_string += CHARACTERS[distribution(generator)];
-    }
+   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path()) {
+      boost::filesystem::create_directory(tempPath);
 
-    return random_string;
-}
+      std::string finalPath = FilePath(boost::filesystem::canonical(tempPath).string())
+         .completeChildPath(SQL_LITE_DB_NAME)
+         .getAbsolutePath();
+      core::database::SqliteConnectionOptions connectionOptions = core::database::SqliteConnectionOptions(finalPath);
+      connectionOptions.poolSize = 1;
+      initializeFromOptions(connectionOptions);
 
-Error addUserToDb(boost::shared_ptr<core::database::IConnection> connection, std::string userName, int locked = 0) {
-   int admin = 0;
-   Query insertQuery = connection->query(
-      "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:un, :ui, :lk, '', :ia, '', :pn, :dn, '', '')")
-         .withInput(userName)
-         .withInput(1)
-         .withInput(locked)
-         .withInput(admin)
-         .withInput(userName)
-         .withInput(userName);
-
-   return connection->execute(insertQuery);
-}
-
-void setupDb(boost::filesystem::path tmpFilePath) {
-   // initialize the sqlite database to a local file
-   std::string finalPath = FilePath(boost::filesystem::canonical(tmpFilePath).string())
-      .completeChildPath(SQL_LITE_DB_NAME)
-      .getAbsolutePath();
-   core::database::SqliteConnectionOptions connectionOptions = core::database::SqliteConnectionOptions(finalPath);
-   connectionOptions.poolSize = 1;
-   initializeFromOptions(connectionOptions);
-
-   // add tables to the sqlite database
-   core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
-   core::FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
-   std::string createDbStr;
-   REQUIRE_FALSE(core::readStringFromFile(createDbPath, &createDbStr));
-   boost::shared_ptr<core::database::IConnection> connection = getConnection();
-   REQUIRE_FALSE(connection->executeStr(createDbStr));
-
-   REQUIRE_FALSE(addUserToDb(connection, USER));
-   REQUIRE_FALSE(addUserToDb(connection, USER_LOCKED, 1));
-}
-
-void setupFileSystem(boost::filesystem::path tmpFilePath) {
-   // this is intented to emulate what the internal session information looks like on the file system 
-   FilePath LOCKED_USER_SESSIONS = FilePath(boost::filesystem::canonical(tmpFilePath).string())
-      .completeChildPath("sessions")
-      .completeChildPath(USER_LOCKED);
-
-   boost::filesystem::create_directories(LOCKED_USER_SESSIONS.getAbsolutePath());
-
-   for (int i = 0; i < 3; i++) {
-      std::string fakeSessionPath = LOCKED_USER_SESSIONS.completeChildPath(random_string(8)).getAbsolutePath();
-      std::ofstream output (fakeSessionPath);
-      output << "some content";
-      output.close();
-   }  
-}
-
-boost::filesystem::path setUpTests() {
-   static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path().append(random_string(8));
-   boost::filesystem::create_directory(tempPath);
-   setupFileSystem(tempPath);
-   setupDb(tempPath);
-   return tempPath;
-}
-
-void cleanUpTests(boost::filesystem::path tmpFilePath) {
-    FilePath(tmpFilePath.string()).remove();
-}
-   
-} // anonymous namespace
-
-test_context("Server Auth Handler Overlay Tests")
-{
-   test_that("success - can delete a user that doesn't exist without error")
-   {
-      boost::filesystem::path tmpDir = setUpTests();
-
-      boost::asio::io_service ioService;
-      REQUIRE_FALSE(deleteUser(ioService, "abc", true));
-
-      cleanUpTests(tmpDir);
+      // add tables to the sqlite database
+      core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
+      core::FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
+      std::string createDbStr;
+      REQUIRE_FALSE(core::readStringFromFile(createDbPath, &createDbStr));
+      boost::shared_ptr<core::database::IConnection> connection = getConnection();
+      REQUIRE_FALSE(connection->executeStr(createDbStr));
    }
 
-   test_that("success - can delete a locked user")
-   {
-      boost::filesystem::path tmpDir = setUpTests();
+   ~TestFixture(){
+      FilePath(tempPath.string()).remove();
+   }
 
-      boost::asio::io_service ioService;
-      REQUIRE_FALSE(deleteUser(ioService, USER_LOCKED, true));
+   Error addUser(std::string userName, int locked = 0) {
+      boost::shared_ptr<core::database::IConnection> connection = getConnection();
+      int admin = 0;
+      Query insertQuery = connection->query(
+         "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+         "VALUES (:un, :ui, :lk, '', :ia, '', :pn, :dn, '', '')")
+            .withInput(userName)
+            .withInput(1)
+            .withInput(locked)
+            .withInput(admin)
+            .withInput(userName)
+            .withInput(userName);
 
-      cleanUpTests(tmpDir);
-   }  
+      return connection->execute(insertQuery);
+   }
+   
+   void addSessions(std::string userName) {
+      // this is intented to emulate what the internal session information looks like on the file system 
+      FilePath LOCKED_USER_SESSIONS = FilePath(boost::filesystem::canonical(tempPath).string())
+         .completeChildPath("sessions")
+         .completeChildPath(userName);
 
-   test_that("failure - cannot delete an unlocked user")
-   {
-      boost::filesystem::path tmpDir = setUpTests();
+      boost::filesystem::create_directories(LOCKED_USER_SESSIONS.getAbsolutePath());
 
-      boost::asio::io_service ioService;
-      Error error = deleteUser(ioService, USER, true);
-      REQUIRE(error);
+      std::string hashes[3] = {"adsfc", "ghdfr", "cfsdvdf"};
+      for(auto h : hashes) {
+         std::string fakeSessionPath = LOCKED_USER_SESSIONS.completeChildPath(h).getAbsolutePath();
+         std::ofstream output (fakeSessionPath);
+         output << "some content";
+         output.close();
+      }
+   }
 
-      cleanUpTests(tmpDir);
-   }  
+ };
+
+} // anonymous namespace
+
+
+TEST_CASE_METHOD(TestFixture, "success - can delete a user that doesn't exist without error")
+{
+   boost::asio::io_service ioService;
+   REQUIRE_FALSE(deleteUser(ioService, "abc", true));
 }
+
+TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
+{
+   std::string lockedUser = "lockeduser";
+   addUser(lockedUser, 1);
+   boost::asio::io_service ioService;
+   Error error = deleteUser(ioService, lockedUser, true);
+   REQUIRE_FALSE(error);
+}  
+
+TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
+{
+   std::string unlockedUser = "unlockeduser";
+   addUser(unlockedUser);
+   boost::asio::io_service ioService;
+   Error error = deleteUser(ioService, unlockedUser, true);
+   REQUIRE(error);
+} 
+
 }
 }
 }
