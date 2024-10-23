@@ -2,9 +2,8 @@
 title: "Positron Sessions"
 ---
 
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Preview&nbsp;feature >}}
 
 {{< include /_preview_text.qmd >}}
 
 ## Overview 
-
