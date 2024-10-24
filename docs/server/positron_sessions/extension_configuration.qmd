@@ -81,7 +81,7 @@ Once the configuration file is modified, restart the Posit Workbench service for
 
 **Global extensions directory managed extensions**
 
-If your environment is configured with a global extensions directory, run `rstudio-server install-vs-code-ext` to install the extensions from `positron.extensions.conf`.
+If your environment is configured with a global extensions directory, run `rstudio-server install-positron-ext` to install the extensions from `positron.extensions.conf`.
 
 **User-managed extensions**
 
