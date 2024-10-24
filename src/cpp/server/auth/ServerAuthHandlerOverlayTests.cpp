@@ -22,6 +22,7 @@
 #include <boost/filesystem.hpp>
 #include <shared_core/FilePath.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #include <fstream>
 #include <filesystem>
@@ -47,11 +48,19 @@ std::string SQL_LITE_DB_NAME = "auth-overlay.sqlite";
 class TestFixture {
    private:
       boost::filesystem::path tempPath;
+      AuthHandlerOptions authHandlerOptions;
 
   public:
 
-   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path()) {
+   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path())
+   {
       boost::filesystem::create_directory(tempPath);
+
+      authHandlerOptions = AuthHandlerOptions {
+         .userProvisionEnabled = false,
+         .userProvisioningRegisterOnFirstLogin = false,
+         .sharedStoragePath = tempPath.string()
+      };
 
       std::string finalPath = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath(SQL_LITE_DB_NAME)
@@ -69,7 +78,7 @@ class TestFixture {
       REQUIRE_FALSE(connection->executeStr(createDbStr));
    }
 
-   ~TestFixture(){
+   ~TestFixture() {
       FilePath(tempPath.string()).remove();
    }
 
@@ -106,6 +115,9 @@ class TestFixture {
       }
    }
 
+   AuthHandlerOptions getAuthHandlerOptions () {
+      return authHandlerOptions;
+   }
  };
 
 } // anonymous namespace
@@ -114,7 +126,8 @@ class TestFixture {
 TEST_CASE_METHOD(TestFixture, "success - can delete a user that doesn't exist without error")
 {
    boost::asio::io_service ioService;
-   REQUIRE_FALSE(deleteUser(ioService, "abc", true));
+   
+   REQUIRE_FALSE(deleteUser(ioService, "abc", getAuthHandlerOptions(), true));
 }
 
 TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
@@ -122,7 +135,9 @@ TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
    std::string lockedUser = "lockeduser";
    addUser(lockedUser, 1);
    boost::asio::io_service ioService;
-   Error error = deleteUser(ioService, lockedUser, true);
+
+   Error error = deleteUser(ioService, lockedUser, getAuthHandlerOptions(), true);
+
    REQUIRE_FALSE(error);
 }  
 
@@ -131,7 +146,9 @@ TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
    std::string unlockedUser = "unlockeduser";
    addUser(unlockedUser);
    boost::asio::io_service ioService;
-   Error error = deleteUser(ioService, unlockedUser, true);
+
+   Error error = deleteUser(ioService, unlockedUser, getAuthHandlerOptions(), true);
+
    REQUIRE(error);
 } 
 

@@ -573,7 +573,7 @@ void getAllUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 }
 
 void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                  const boost::function<Error(boost::asio::io_service&, const std::string&, bool)>& func)
+                  const boost::function<Error(boost::asio::io_service&, const std::string&, auth::handler::overlay::AuthHandlerOptions, bool)>& func)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
@@ -599,7 +599,13 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    json::JsonRpcResponse response;
    json::Object result;
 
-   error = func(server()->ioService(), username, force);
+   auth::handler::overlay::AuthHandlerOptions authHandlerOptions = auth::handler::overlay::AuthHandlerOptions {
+      .userProvisionEnabled = getServerBoolOption(kUserProvisioningEnabled),
+      .userProvisioningRegisterOnFirstLogin = getServerBoolOption(kUserProvisioningRegisterOnFirstLogin),
+      .sharedStoragePath = getServerStringOption(kSharedStoragePath)
+   };
+
+   error = func(server()->ioService(), username, authHandlerOptions, force);
    if (error)
    {
       LOG_ERROR(error);

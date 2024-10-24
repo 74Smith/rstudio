@@ -508,14 +508,15 @@ database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
 
 Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
+               AuthHandlerOptions authHandlerOptions,
                bool force)
 {
    // If SCIM provisioning is enabled, we do not allow users to be locked via
    // rserver unless forced
-   if (getServerBoolOption(kUserProvisioningEnabled))
+   if (authHandlerOptions.userProvisionEnabled)
    {
       // If JIT is enabled, force is not required
-      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+      if (!force && !authHandlerOptions.userProvisioningRegisterOnFirstLogin)
          return userProvisioningEnabledError(
              "Cannot lock user", username, ERROR_LOCATION);
       else
@@ -568,14 +569,15 @@ Error lockUser(boost::asio::io_service& ioService,
 
 Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username,
+                 AuthHandlerOptions authHandlerOptions,
                  bool force)
 {
    // If SCIM provisioning is enabled, we do not allow users to be unlocked via
    // rserver unless forced
-   if (getServerBoolOption(kUserProvisioningEnabled))
+   if (authHandlerOptions.userProvisionEnabled)
    {
       // If JIT is enabled, force is not required
-      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+      if (!force && !authHandlerOptions.userProvisioningRegisterOnFirstLogin)
       {
          return userProvisioningEnabledError(
              "Cannot unlock user", username, ERROR_LOCATION);
@@ -687,6 +689,7 @@ bool isUserLocked(bool lockedColumn)
 
 Error deleteUser(boost::asio::io_service& ioService,
                  const std::string& username,
+                 AuthHandlerOptions authHandlerOptions,
                  const bool force)
 {
    // If SCIM provisioning is enabled, we only allow it if JIT is enabled
@@ -740,6 +743,8 @@ Error deleteUser(boost::asio::io_service& ioService,
    error = activeSessionsDir.removeIfExists();
    if (error) {
       return error;
+   } else {
+      LOG_INFO_MESSAGE("Deleted session files located at " + activeSessionsDir.getAbsolutePath());
    }
    
    // delete vscode state
@@ -760,6 +765,8 @@ Error deleteUser(boost::asio::io_service& ioService,
    if (error)
    {
       return error;
+   } else {
+      LOG_INFO_MESSAGE("Deleted user " + username);
    }
 
    transaction.commit();
