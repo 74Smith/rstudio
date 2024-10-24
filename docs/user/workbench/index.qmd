@@ -66,8 +66,6 @@ This guide is intended for Posit Workbench users (e.g., data scientists).
 This guide is intended for Posit Workbench users. If you are a Posit Workbench administrator, please refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/).
 :::
 
-:::
-
 <p align="right">
 <br>
 Proceed to
