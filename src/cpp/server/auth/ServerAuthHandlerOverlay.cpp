@@ -714,6 +714,19 @@ Error deleteUser(boost::asio::io_service& ioService,
       return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
 
+   // check if user exists - if they don't just return a success they have already "been deleted"
+   bool exists = true;
+   Error error = userExists(connection, username, &exists);
+   if (error)
+   {
+      return error;
+   }
+
+   if (!exists) {
+      LOG_INFO_MESSAGE("User already deleted " + username);
+      return Success();
+   }
+
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
@@ -726,7 +739,7 @@ Error deleteUser(boost::asio::io_service& ioService,
          .withOutput(userId)
          .withOutput(isLocked);
 
-   Error error = connection->execute(query);
+   error = connection->execute(query);
    if (error)
    {
       return error;
@@ -738,11 +751,11 @@ Error deleteUser(boost::asio::io_service& ioService,
                      ERROR_LOCATION); 
    }
    
-   std::string rootDir = getServerStringOption(kSharedStoragePath);
+   std::string rootDir = authHandlerOptions.sharedStoragePath;
    FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(username);
-   error = activeSessionsDir.removeIfExists();
-   if (error) {
-      return error;
+   Error fileRemovalError = activeSessionsDir.removeIfExists();
+   if (fileRemovalError) {
+      LOG_WARNING_MESSAGE("Failed to delete user session files located at " + activeSessionsDir.getAbsolutePath());
    } else {
       LOG_INFO_MESSAGE("Deleted session files located at " + activeSessionsDir.getAbsolutePath());
    }

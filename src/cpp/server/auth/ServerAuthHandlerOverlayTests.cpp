@@ -23,6 +23,7 @@
 #include <shared_core/FilePath.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <core/FileLock.hpp>
 
 #include <fstream>
 #include <filesystem>
@@ -100,23 +101,47 @@ class TestFixture {
    
    void addSessions(std::string userName) {
       // this is intented to emulate what the internal session information looks like on the file system 
-      FilePath LOCKED_USER_SESSIONS = FilePath(boost::filesystem::canonical(tempPath).string())
+      FilePath userSessions = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath("sessions")
          .completeChildPath(userName);
 
-      boost::filesystem::create_directories(LOCKED_USER_SESSIONS.getAbsolutePath());
+      boost::filesystem::create_directories(userSessions.getAbsolutePath());
 
       std::string hashes[3] = {"adsfc", "ghdfr", "cfsdvdf"};
       for(auto h : hashes) {
-         std::string fakeSessionPath = LOCKED_USER_SESSIONS.completeChildPath(h).getAbsolutePath();
+         std::string fakeSessionPath = userSessions.completeChildPath(h).getAbsolutePath();
          std::ofstream output (fakeSessionPath);
          output << "some content";
          output.close();
       }
    }
 
+   bool sessionsExist(std::string userName) {
+      // this is intented to emulate what the internal session information looks like on the file system 
+      FilePath userSessions = FilePath(boost::filesystem::canonical(tempPath).string())
+         .completeChildPath("sessions")
+         .completeChildPath(userName);
+
+      return userSessions.exists();
+   }
+
+   bool userExists(std::string userName) {
+      boost::shared_ptr<core::database::IConnection> connection = getConnection();
+      int userCount = -1;
+      Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE posix_name = :user")
+            .withInput(userName)
+            .withOutput(userCount);
+
+      connection->execute(userQuery);
+      return userCount != 0;
+   }
+
    AuthHandlerOptions getAuthHandlerOptions () {
       return authHandlerOptions;
+   }
+
+   boost::filesystem::path getTempPath() {
+      return tempPath;
    }
  };
 
@@ -126,7 +151,7 @@ class TestFixture {
 TEST_CASE_METHOD(TestFixture, "success - can delete a user that doesn't exist without error")
 {
    boost::asio::io_service ioService;
-   
+
    REQUIRE_FALSE(deleteUser(ioService, "abc", getAuthHandlerOptions(), true));
 }
 
@@ -134,22 +159,26 @@ TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
 {
    std::string lockedUser = "lockeduser";
    addUser(lockedUser, 1);
+   addSessions(lockedUser);
    boost::asio::io_service ioService;
 
-   Error error = deleteUser(ioService, lockedUser, getAuthHandlerOptions(), true);
+   REQUIRE_FALSE(deleteUser(ioService, lockedUser, getAuthHandlerOptions(), true));
 
-   REQUIRE_FALSE(error);
+   REQUIRE_FALSE(sessionsExist(lockedUser));
+   REQUIRE_FALSE(userExists(lockedUser));
 }  
 
 TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
 {
    std::string unlockedUser = "unlockeduser";
    addUser(unlockedUser);
+   addSessions(unlockedUser);
    boost::asio::io_service ioService;
 
-   Error error = deleteUser(ioService, unlockedUser, getAuthHandlerOptions(), true);
+   REQUIRE(deleteUser(ioService, unlockedUser, getAuthHandlerOptions(), true));
 
-   REQUIRE(error);
+   REQUIRE(sessionsExist(unlockedUser));
+   REQUIRE(userExists(unlockedUser));
 } 
 
 }
