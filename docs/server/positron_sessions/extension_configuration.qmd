@@ -1,5 +1,8 @@
 ---
 title: "Extension Configuration"
+code-overflow: wrap
+toc: true
+toc-expand: 1
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}
 
@@ -7,28 +10,56 @@ Posit Workbench supports two ways to anage extensions based on your needs:
 
 - [Default configuration:](#default-configuration)
 The default configuration allows users to manage their own extensions. 
-- [Global extensions directory:](#global-extensions-directory)  Alternatively, you can configure your environment to use a global extensions directory containing preinstalled extensions for your users.
+- [Global extensions directory:](#global-extensions-directory)  Alternatively, you can configure your environment to use a global extensions directory containing preinstalled extensions that is shared across your users.
 
-## Preconfiguring Positron extensions
 
-### Default configuration
+## Default configuration
 
 Posit Workbench includes a configuration file `positron.extensions.conf` which contains a list of extensions that administrators can modify. These extensions are installed for each user when they launch their first Positron Session. 
 
 However, extensions are only installed at session launch when a global extensions directory has not been configured. If you are using a global extensions directory, continue reading to learn how to preinstall extensions.
 
-The file contains the following extensions by default:
+By default, the file contains the following extensions:
 
 ```         
-quarto.quarto
 posit.shiny
 posit.publisher
 ```
 
+### Customize the default configuration
+
+Also known as the Admin configuration, Administrators can customize the extensions that are installed for each user by editing the `positron.extensions.conf` file. Administrators can add one, or several, extensions to the file, one extension per line.
+
+If the extension is being installed from from [Open VSX](https://www.open-vsx.org), the full extension ID and publisher needs to be included on the line with the extension.
+
+For example, to install the latest version of the Quarto extension and version 2.6.1 of the R extension from Open VSX, include the following lines in `positron.extensions.conf`:
+
+```conf        
+quarto.quarto
+REditorSupport.r@2.6.1
+```
+
+If an extension version is not specified, Workbench attempts to install the most recent release, which may or may not be compatible with the active code server version. To ensure compatibility between extensions and code server, specify a version for each extension and update the version(s) with each upgrade of code-server.
+
+Alternatively, you can include paths to local extension files (`.vsix`):
+
+```conf
+/opt/code-server/company-extensions/company-extension-1.0.1.vsix
+```
+
+::: callout-note
+These extension files must exist on the node where the session is launched, which may differ from where Workbench is installed in Kubernetes and Slurm environments.
+:::
+
+Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
+
+```bash
+code-server --extensions-dir=/opt/code-server/extensions --install-extension <test-line>
+```
 
 ## Global extensions directory
 
-To configure a global extensions directory, you can:
+To configure a global extensions directory, do one of the following:
  
 - pass the `--extensions-dir` argument to the `rstudio-server configure-positron` command when first configuring Positron sessions *or* 
 - add it as an argument to `positron.conf`. 
@@ -45,3 +76,88 @@ This overwrites the existing configuration with the default configuration. All a
 
 Once the configuration file is modified, restart the Posit Workbench service for it to detect changes.
 
+
+## Installation
+
+**Global extensions directory managed extensions**
+
+If your environment is configured with a global extensions directory, run `rstudio-server install-vs-code-ext` to install the extensions from `positron.extensions.conf`.
+
+
+**User-managed extensions**
+
+If users are managing their own extensions, Posit Workbench installs the extension list when a user launches a Positron session. Depending on the network speed and number of extensions, this could cause a noticeable increase in session load time the first time a user starts a Positron session. 
+
+Extensions installed from Open VSX do not reinstall unless they are passed the `--force` argument in `positron.extensions.conf`. However, extensions installed from a local copy do reinstall each time the installation is attempted. If installing a significant number of extensions this way, we recommend configuring your environment to use a [global extension directory](#global-extensions-directory) to prevent increased session start times.
+
+
+## Manual installation
+
+If you have configured a global extensions directory, you can manually install extensions for your users. You may want to use the manual installation if you have several extensions in your global extensions directory, but only want to install specific ones for users.
+
+When Positron sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace is disabled. Otherwise, users can manage their own extensions, and installs must be performed on a per-user basis by the user. There are three ways in which extensions can be installed:
+
+1. Install the extension from [Open VSX](https://open-vsx.org) using PWB Code Server. This can be done from within a VS Code session via the UI or via the command line with the following command:
+
+    ``` bash
+    code-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
+    ```
+
+    For example, when using a global extensions directory at `/opt/code-server/extensions`, run the following command to install the Python extension:
+
+    ``` python
+    /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ms-python.python
+    ```
+
+2.  Download an extension in VSIX format from an online marketplace and install it using the `--install-extension` argument like the example above, passing the VSIX file path as the extension name. If the latest version of the extension is incompatible with the version of `code-server`, the extension will fail to install. In this case, explicitly set the version if the extension to a compatible version.
+
+    For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, run the following command to install an extension file named `my-extension.vsix`:
+
+    ``` bash
+    /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ./my-extension.vsix
+    ```
+
+::: callout-note
+It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like PWB Code Server. Posit strongly recommends using a free and open-source alternative like Open VSX.
+:::
+
+3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` argument. Building third party extensions from source is outside of the scope of this document.
+
+Posit Workbench does not provide support for external extensions. If you have questions or issues, we encourage you to check Stack Overflow, the extension's repository, or the `vscode` repository.
+
+
+## Recommended extensions
+
+We recommend installing the following extensions:
+
+-   [Python](#python)
+-   [R](#r)
+
+Shiny and Publisher are included in the `positron.extensions.conf` by default.
+
+### [Python](https://open-vsx.org/extension/ms-python/python)
+
+The official Python extension from Microsoft provides rich language support for the [Python Language](https://www.python.org). Features include:
+
+-   The ability to create, edit, and execute Jupyter Notebooks
+-   Code refactoring
+-   Code auto-completion
+-   Code formatting
+-   Debugging tools
+-   Unit testing tools
+
+To pre-install the latest version of the Python extension from Open VSX, include the following line in `vscode.extensions.conf`:
+
+```default
+ms-python.python
+```
+
+### [R](https://open-vsx.org/extension/REditorSupport/r)
+
+The R extension provides support for the R programming language.
+
+To preinstall the latest version of the R extension from Open VSX, include the following line in `positron.extensions.conf`:
+
+```conf
+REditorSupport.r
+```
