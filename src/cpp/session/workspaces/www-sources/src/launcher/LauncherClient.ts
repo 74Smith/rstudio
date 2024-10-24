@@ -876,9 +876,44 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return result;
   }
 
+  async updateSessionLaunchParams() {
+
+    if (!this.canStartSession()) { return; }
+
+    // it only makes sense to do this on resuming sessions
+    if (!this.session?.id) { return; }
+
+    const spec = this.prepareLaunchSpec(this.spec);
+
+    const response = await fetch('update_session_launch_params', {
+      method: 'POST',
+      headers: {
+        'Content-type': 'application/json',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        session_id: this.session?.id,
+        launch_parameters: spec
+      })
+    });
+
+    try {
+      const code = response.status;
+      if (code !== 200) {
+        throw new Error(`Failed to update session launch parameters for session ${this.session?.id}`);
+      }
+
+    } catch (err) {
+      console.error(err);
+      this.fire('error', err as Error);
+    }
+  }
+
   async launchSession() {
 
     if (!this.canStartSession()) { return; }
+
+    await this.updateSessionLaunchParams();
 
     const spec = this.prepareLaunchSpec(this.spec);
 
