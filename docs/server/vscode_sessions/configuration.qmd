@@ -15,7 +15,7 @@ Configuration of VS Code sessions is handled via the config file `/etc/rstudio/v
 | Config Option | Description | Default Value |
 |:----------------:|------------------------------------|------------------|
 | enabled | Enables launching of VS Code sessions. | 0 (disabled) |
-| exe | Path to the PWB Code Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server |
+| exe | Path to the Positron executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/positron-server/bin/code-server |
 | args | Arguments to be passed to the code server launch command. You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no `--host` argument is supplied, a default of `--host=0.0.0.0` will be assumed. | `--host=0.0.0.0` |
 | default-session-container-image | The default container image to use when launching a containerized VS Code session. |  |
 | session-container-images | Comma-delimited list of images that may be used for running VS Code sessions. |  |
