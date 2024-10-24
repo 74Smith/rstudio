@@ -453,18 +453,20 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image;
     if (workbenchDefaultImage) { return workbenchDefaultImage; }
 
-    const lastUsedImages = this.getLastUsedImages() || {};
     const availableImages = this.getAvailableImages(cluster);
 
+    const lastUsedImages = this.getLastUsedImages() || {};
     const lastUsedImage = lastUsedImages[cluster.name];
     if (lastUsedImage && availableImages.find(image => image.image === lastUsedImage)) {
       return lastUsedImage;
     }
 
+    if (cluster.defaultImage) {
+      return cluster.defaultImage;
+    }
+
     const firstAvailableImage = availableImages.at(0);
     if (firstAvailableImage) { return firstAvailableImage.image; }
-
-    return cluster?.defaultImage;
   }
 
   setProfile(profile: string) {
