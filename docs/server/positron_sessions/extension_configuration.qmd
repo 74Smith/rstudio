@@ -72,7 +72,8 @@ For example, to use a global extensions directory at `/opt/code-server/extension
 sudo rstudio-server configure-positron --extensions-dir=/opt/code-server/extensions
 ```
 
-By adding a global extensions directory, you are essentially bypassing the default `positron.extensions.conf` file (and its contents) that is included when you install Workbench. All arguments provided to the command are added to the `args` entry in `positron.conf`.
+This will overwrite the existing configuration with the default configuration. All arguments provided to the command will be added to the `args` entry in `positron.conf`.
+<!-- Need Melissa to help with rewriting this statement since I am not sure what existing configuration and default is specifically referencing -->
 
 Once the configuration file is modified, restart the Posit Workbench service for it to detect changes.
 
