@@ -956,13 +956,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     }
 
-    if (this.spec.container_image && cluster.supportsContainers && !cluster.allowUnknownImages) {
-      const availableImages = this.getAvailableImages(cluster);
-      if (!availableImages.find(image => image.image === this.spec.container_image)) {
-        errors.push([ 'container image', `selected container image "${this.spec.container_image}" is not available for this cluster` ]);
-      }
-    }
-
     if (cluster.supportsContainers && !this.spec.container_image) {
       errors.push([ 'container image', 'a container image must be specified for cluster "${cluster.name}"' ]);
     }
