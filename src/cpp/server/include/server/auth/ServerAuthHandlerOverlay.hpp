@@ -42,15 +42,6 @@ namespace overlay {
 typedef std::tuple<core::Error, bool> OverlayResult;
 typedef std::tuple<size_t, core::Error> ActiveUsersResult;
 
-struct AuthHandlerOptions
-{
-   bool userProvisionEnabled;
-   bool userProvisioningRegisterOnFirstLogin;
-   std::string sharedStoragePath;
-};
-
-AuthHandlerOptions createDefaultAuthHandlerOptions();
-
 core::Error initialize();
 
 bool canStaySignedIn();
@@ -78,12 +69,10 @@ core::json::Array getLicensedUsers();
 
 core::Error lockUser(boost::asio::io_service& ioService,
                      const std::string& username,
-                     AuthHandlerOptions authHandlerOptions,
                      bool force = false);
 
 core::Error unlockUser(boost::asio::io_service& ioService,
                        const std::string& username,
-                       AuthHandlerOptions authHandlerOptions,
                        bool force = false);
 
 core::Error setAdmin(boost::asio::io_service& ioService,
@@ -97,7 +86,6 @@ OverlayResult addUser(boost::asio::io_service& ioService,
 
 core::Error deleteUser(boost::asio::io_service& ioService,
                        const std::string& username,
-                       AuthHandlerOptions authHandlerOptions,
                        bool force = false);
 
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,

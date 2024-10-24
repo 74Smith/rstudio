@@ -508,15 +508,14 @@ database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
 
 Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
-               AuthHandlerOptions authHandlerOptions,
                bool force)
 {
    // If SCIM provisioning is enabled, we do not allow users to be locked via
    // rserver unless forced
-   if (authHandlerOptions.userProvisionEnabled)
+   if (getServerBoolOption(kUserProvisioningEnabled))
    {
       // If JIT is enabled, force is not required
-      if (!force && !authHandlerOptions.userProvisioningRegisterOnFirstLogin)
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
          return userProvisioningEnabledError(
              "Cannot lock user", username, ERROR_LOCATION);
       else
@@ -569,15 +568,14 @@ Error lockUser(boost::asio::io_service& ioService,
 
 Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username,
-                 AuthHandlerOptions authHandlerOptions,
                  bool force)
 {
    // If SCIM provisioning is enabled, we do not allow users to be unlocked via
    // rserver unless forced
-   if (authHandlerOptions.userProvisionEnabled)
+   if (getServerBoolOption(kUserProvisioningEnabled))
    {
       // If JIT is enabled, force is not required
-      if (!force && !authHandlerOptions.userProvisioningRegisterOnFirstLogin)
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
       {
          return userProvisioningEnabledError(
              "Cannot unlock user", username, ERROR_LOCATION);
@@ -689,9 +687,7 @@ bool isUserLocked(bool lockedColumn)
 
 Error deleteUser(boost::asio::io_service& ioService,
                  const std::string& username,
-                 AuthHandlerOptions authHandlerOptions,
-                 const bool force)
-{
+                 const bool force) {
    // If SCIM provisioning is enabled, we only allow it if JIT is enabled
    if (getServerBoolOption(kUserProvisioningEnabled))
    {      
@@ -749,15 +745,6 @@ Error deleteUser(boost::asio::io_service& ioService,
       return systemError(boost::system::errc::operation_not_permitted,
                      "Before deleting the user must be locked.",
                      ERROR_LOCATION); 
-   }
-   
-   std::string rootDir = authHandlerOptions.sharedStoragePath;
-   FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(username);
-   Error fileRemovalError = activeSessionsDir.removeIfExists();
-   if (fileRemovalError) {
-      LOG_WARNING_MESSAGE("Failed to delete user session files located at " + activeSessionsDir.getAbsolutePath());
-   } else {
-      LOG_INFO_MESSAGE("Deleted session files located at " + activeSessionsDir.getAbsolutePath());
    }
    
    // delete vscode state

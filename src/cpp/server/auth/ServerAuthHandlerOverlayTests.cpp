@@ -49,19 +49,10 @@ std::string SQL_LITE_DB_NAME = "auth-overlay.sqlite";
 class TestFixture {
    private:
       boost::filesystem::path tempPath;
-      AuthHandlerOptions authHandlerOptions;
 
   public:
-
-   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path())
-   {
+   TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path()) {
       boost::filesystem::create_directory(tempPath);
-
-      authHandlerOptions = AuthHandlerOptions {
-         .userProvisionEnabled = false,
-         .userProvisioningRegisterOnFirstLogin = false,
-         .sharedStoragePath = tempPath.string()
-      };
 
       std::string finalPath = FilePath(boost::filesystem::canonical(tempPath).string())
          .completeChildPath(SQL_LITE_DB_NAME)
@@ -98,32 +89,6 @@ class TestFixture {
 
       return connection->execute(insertQuery);
    }
-   
-   void addSessions(std::string userName) {
-      // this is intented to emulate what the internal session information looks like on the file system 
-      FilePath userSessions = FilePath(boost::filesystem::canonical(tempPath).string())
-         .completeChildPath("sessions")
-         .completeChildPath(userName);
-
-      boost::filesystem::create_directories(userSessions.getAbsolutePath());
-
-      std::string hashes[3] = {"adsfc", "ghdfr", "cfsdvdf"};
-      for(auto h : hashes) {
-         std::string fakeSessionPath = userSessions.completeChildPath(h).getAbsolutePath();
-         std::ofstream output (fakeSessionPath);
-         output << "some content";
-         output.close();
-      }
-   }
-
-   bool sessionsExist(std::string userName) {
-      // this is intented to emulate what the internal session information looks like on the file system 
-      FilePath userSessions = FilePath(boost::filesystem::canonical(tempPath).string())
-         .completeChildPath("sessions")
-         .completeChildPath(userName);
-
-      return userSessions.exists();
-   }
 
    bool userExists(std::string userName) {
       boost::shared_ptr<core::database::IConnection> connection = getConnection();
@@ -135,14 +100,6 @@ class TestFixture {
       connection->execute(userQuery);
       return userCount != 0;
    }
-
-   AuthHandlerOptions getAuthHandlerOptions () {
-      return authHandlerOptions;
-   }
-
-   boost::filesystem::path getTempPath() {
-      return tempPath;
-   }
  };
 
 } // anonymous namespace
@@ -152,19 +109,17 @@ TEST_CASE_METHOD(TestFixture, "success - can delete a user that doesn't exist wi
 {
    boost::asio::io_service ioService;
 
-   REQUIRE_FALSE(deleteUser(ioService, "abc", getAuthHandlerOptions(), true));
+   REQUIRE_FALSE(deleteUser(ioService, "abc", true));
 }
 
 TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
 {
    std::string lockedUser = "lockeduser";
    addUser(lockedUser, 1);
-   addSessions(lockedUser);
    boost::asio::io_service ioService;
 
-   REQUIRE_FALSE(deleteUser(ioService, lockedUser, getAuthHandlerOptions(), true));
+   REQUIRE_FALSE(deleteUser(ioService, lockedUser, true));
 
-   REQUIRE_FALSE(sessionsExist(lockedUser));
    REQUIRE_FALSE(userExists(lockedUser));
 }  
 
@@ -172,12 +127,10 @@ TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
 {
    std::string unlockedUser = "unlockeduser";
    addUser(unlockedUser);
-   addSessions(unlockedUser);
    boost::asio::io_service ioService;
 
-   REQUIRE(deleteUser(ioService, unlockedUser, getAuthHandlerOptions(), true));
+   REQUIRE(deleteUser(ioService, unlockedUser, true));
 
-   REQUIRE(sessionsExist(unlockedUser));
    REQUIRE(userExists(unlockedUser));
 } 
 
