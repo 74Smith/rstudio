@@ -1,6 +1,47 @@
 ---
 title: "Extension Configuration"
 ---
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Preview >}}
 
-s
+Posit Workbench supports two ways to anage extensions based on your needs:
+
+- [Default configuration:](#default-configuration)
+The default configuration allows users to manage their own extensions. 
+- [Global extensions directory:](#global-extensions-directory)  Alternatively, you can configure your environment to use a global extensions directory containing preinstalled extensions for your users.
+
+## Preconfiguring Positron extensions
+
+### Default configuration
+
+Posit Workbench includes a configuration file `positron.extensions.conf` which contains a list of extensions that administrators can modify. These extensions are installed for each user when they launch their first Positron Session. 
+
+However, extensions are only installed at session launch when a global extensions directory has not been configured. If you are using a global extensions directory, continue reading to learn how to preinstall extensions.
+
+The file contains the following extensions by default:
+
+```         
+quarto.quarto
+posit.shiny
+posit.publisher
+```
+
+
+## Global extensions directory
+
+To configure a global extensions directory, you can:
+ 
+- pass the `--extensions-dir` argument to the `rstudio-server configure-positron` command when first configuring Positron sessions *or* 
+- add it as an argument to `positron.conf`. 
+
+
+For example, to use a global extensions directory at `/opt/code-server/extensions`:
+
+``` bash
+# likely need root privilege to install to /opt
+sudo rstudio-server configure-positron --extensions-dir=/opt/code-server/extensions
+```
+
+This overwrites the existing configuration with the default configuration. All arguments provided to the command are added to the `args` entry in `positron.conf`.
+
+Once the configuration file is modified, restart the Posit Workbench service for it to detect changes.
+
