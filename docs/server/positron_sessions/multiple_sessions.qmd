@@ -1,5 +1,7 @@
 ---
 title: "Multiple Sessions"
+ide-name: Positron
 ---
 {{< tier Workbench >}}
 
+{{< include ../_snippets/multiple-sessions.qmd >}}
