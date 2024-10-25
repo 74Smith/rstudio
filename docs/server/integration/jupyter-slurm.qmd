@@ -30,7 +30,7 @@ This integration is intended to be performed on top of an installation of Workbe
 - Install Jupyter Notebook, JupyterLab, and the notebook extensions for Workbench and Connect:
 
   ``` {.bash filename="Terminal"}
-  $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyter jupyterlab rsp_jupyter rsconnect_jupyter workbench_jupyterlab
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyter jupyterlab rsp_jupyter workbench_jupyterlab
   ```
 
 - Install and enable the Jupyter Notebook extensions:
@@ -38,9 +38,6 @@ This integration is intended to be performed on top of an installation of Workbe
   ``` {.bash filename="Terminal"}
   $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsp_jupyter   
   $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsp_jupyter   
-  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsconnect_jupyter   
-  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsconnect_jupyter   
-  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
   ```
 
 - (Optional) Install supplemental Python packages:
