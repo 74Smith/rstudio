@@ -15,41 +15,40 @@
 /* Docs "buttons"  - quarto styles */
 
 
-.nav-tabs {
+.doc-buttons {
   border-bottom: none!important;
+  list-style-type: none;
+  display: flex;
 }
 
-.nav-tabs .nav-icons {
-  display: block !important;
+.doc-icons {
   text-align: center !important;
   margin: 10px !important;
-  width: 147px !important;
+  width: 160px;
+  height: 150px;
   font-size: 0.8em;
   font-weight: 600 !important;
-  background-color: #000000;
+  background-color: #ffffff;
   border: 1px solid rgb(222, 226, 230) !important;
   border-radius: 10px;
 }
 
-.nav-icons .nav-link {
+.doc-icons .nav-link {
   color: #000000 !important;
 }
 
-.nav-icons .nav-link:hover {
+.doc-icons .nav-link:hover {
   border-color: rgb(80, 146, 221);
-  box-shadow: 0 .2rem .5rem #6c757d, 0 0 .05rem #6c757d;
-  border-radius: 10px;
+  box-shadow: 0 .2rem .5rem #6c757d;
 } 
 
-.nav-icons .nav-link.active, 
-.nav-icons .nav-item.show .nav-link {
+.doc-icons .nav-link.active, 
+.doc-icons .nav-item.show .nav-link {
   border-color: rgb(80, 146, 221);
   border-width: 2px;
-  border-radius: 10px;
-
 }
 
-.nav-icons .nav-link i {
+.doc-icons .nav-link i {
   display: block;
   font-size: 3rem;
   color: rgb(80, 146, 221);
