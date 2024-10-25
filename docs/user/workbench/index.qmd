@@ -5,7 +5,7 @@ date: today
 description: "Revision {{< var revision >}}"
 format:
     html:
-        css: styles/styles.scss
+        css: /styles/styles.scss
 
 ---
 
@@ -19,11 +19,11 @@ Posit Workbench also allows users to:
 
 ## Choose your IDE
 
-Users can choose between four different IDEs: RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
+Once Workbench has been configured, users can choose between four different IDEs: RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
+
+If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/getting-started/index.qmd) before navigating to any of the IDE guides linked below.
 
 The following buttons link to each IDE's Getting Started guide:
-
-
 
 ::: column-page-inset-right
 ```{=html}
@@ -70,5 +70,5 @@ This guide is intended for Posit Workbench users. If you are a Posit Workbench a
 <br>
 Proceed to
 <br>
-<font size="+1"><a href="posit-workbench/getting-started/index.qmd">Getting Started with Posit Workbench</a></font>
+<font size="+1"><a href="posit-workbench/getting-started/index.qmd">Workbench Setup Guide > Getting Started with Posit Workbench</a></font>
 </p>
