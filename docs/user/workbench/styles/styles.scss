@@ -15,7 +15,11 @@
 /* Docs "buttons"  - quarto styles */
 
 
-.nav-tabs .nav-icons {
+.nav-tabs {
+  border-bottom: none!important;
+}
+
+.nav-icons {
   display: block !important;
   text-align: center !important;
   margin: 10px !important;
