@@ -303,7 +303,7 @@ To permanently terminate a user's access to allow re-assignment of their seat pe
 
 ### Deleting locked users
 
-Locked users can also be deleted from the database using the Workbench server management utility:
+Locked users can be deleted from the database using the Workbench server management utility:
 
 ```bash
 $ sudo rstudio-server delete-user <username>
