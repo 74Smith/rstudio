@@ -4,9 +4,8 @@ subtitle:  "Posit Workbench is the premier developer platform for data science p
 date: today
 description: "Revision {{< var revision >}}"
 format:
-    html:
-        css: /styles/styles.scss
-
+  html:
+    css: styles/styles.css
 ---
 
 Posit Workbench also allows users to:
@@ -23,36 +22,35 @@ Once Workbench has been configured, users can choose between four different IDEs
 
 If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/getting-started/index.qmd) before navigating to any of the IDE guides linked below.
 
+
 The following buttons link to each IDE's Getting Started guide:
 
-::: column-page-inset-right
 ```{=html}
 
-<ul id="index-chooser" class="nav nav-tabs" role="group">
-  <li class="nav-item" role="presentation">
+<ul class="doc-buttons">
+  <li class="doc-icons">
     <a class="nav-link" href="/rstudio-pro/getting-started/index.qmd">
       <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
     </a>
   </li>
-  <li class="nav-item" role="presentation">
+  <li class="doc-icons">
     <a class="nav-link" href="/vs-code/getting-started/index.qmd">
       <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo."><br>VS Code
     </a>
   </li>
-  <li class="nav-item" role="presentation">
+  <li class="doc-icons">
     <a class="nav-link" href="/jupyter-notebook/getting-started/index.qmd">
-      <img src="images/jupyter-logo.png" style="width:77px; margin: 5px;"fig-alt="Jupyter Notebook logo" >Jupyter Notebook
+      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Notebook logo" >Jupyter Notebook
     </a>
   </li>
 
-  <li class="nav-item" role="presentation">
+  <li class="doc-icons" role="presentation">
     <a class="nav-link" href="/jupyter-lab/getting-started/index.qmd">
       <img src="images/jupyter-lab.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Lab logo" >JupyterLab
     </a>
   </li>
 </ul>
 ```
-:::
 
 ### About this guide
 
