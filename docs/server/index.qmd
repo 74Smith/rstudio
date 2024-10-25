@@ -17,12 +17,13 @@ Posit Workbench allows users to:
 - Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
 - Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
 
-Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between four different IDEs:
+Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between five different IDEs:
 
 1. [RStudio Pro](https://posit.co/products/open-source/rstudio/)
-2. [VS Code](https://code.visualstudio.com)
-3. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
-4. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
+2. [Positron](https://positron.posit.co/)
+3. [VS Code](https://code.visualstudio.com)
+4. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
+5. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
 ### About this guide
 
