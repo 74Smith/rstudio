@@ -24,8 +24,8 @@ The following buttons link to each IDE's Getting Started guide:
 ::: column-page-inset-right
 ```{=html}
 
-<ul class="nav nav-tabs" role="group">
-  <li class="nav-tabs nav-icons">
+<ul class="nav nav-tabs">
+  <li class="nav-icons">
     <a class="nav-link" href="/rstudio-pro/getting-started/index.qmd">
       <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
     </a>
