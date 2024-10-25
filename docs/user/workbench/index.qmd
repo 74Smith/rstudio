@@ -3,9 +3,6 @@ title: "Posit Workbench User Guide"
 subtitle:  "Posit Workbench is the premier developer platform for data science professionals using R and Python."
 date: today
 description: "Revision {{< var revision >}}"
-format:
-    html:
-        css: styles/styles.scss
 ---
 
 Posit Workbench also allows users to:
