@@ -144,7 +144,7 @@ Users can use this method to register an additional Python environment that is a
 
 ## Publishing Jupyter Notebooks to Connect
 
-You can publish Jupyter Notebooks to Connect using `rsconnect-python`, [the command-line interface. ](https://docs.posit.co/connect/user/publishing-cli-notebook/)
+You can publish Jupyter Notebooks to Connect using `rsconnect-python`, [the command-line interface](https://docs.posit.co/connect/user/publishing-cli-notebook/).
 
 ## Troubleshooting Workbench and Jupyter
 
