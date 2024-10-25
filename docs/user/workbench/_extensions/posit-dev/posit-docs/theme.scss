@@ -395,3 +395,45 @@ ol.groovyAlpha li > p:before {
   line-height: 16px;
   vertical-align: middle;
 }
+
+
+/*adding to theme manually */
+.doc-buttons {
+  border-bottom: none!important;
+  list-style-type: none;
+  display: flex;
+}
+
+.doc-icons {
+  text-align: center !important;
+  margin: 10px !important;
+  width: 160px;
+  height: 150px;
+  font-size: 0.8em;
+  font-weight: 600 !important;
+  background-color: #ffffff;
+  border: 1px solid rgb(238, 61, 194) !important;
+  border-radius: 10px;
+}
+
+.doc-icons .nav-link {
+  color: #000000 !important;
+}
+
+.doc-icons .nav-link:hover {
+  border-color: rgb(80, 146, 221);
+  box-shadow: 0 .2rem .5rem #6c757d;
+} 
+
+.doc-icons .nav-link.active, 
+.doc-icons .nav-item.show .nav-link {
+  border-color: rgb(80, 146, 221);
+  border-width: 2px;
+}
+
+.doc-icons .nav-link i {
+  display: block;
+  font-size: 3rem;
+  color: rgb(80, 146, 221);
+  margin-bottom: 5px;
+}

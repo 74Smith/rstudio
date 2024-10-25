@@ -3,9 +3,6 @@ title: "Posit Workbench User Guide"
 subtitle:  "Posit Workbench is the premier developer platform for data science professionals using R and Python."
 date: today
 description: "Revision {{< var revision >}}"
-format:
-  html:
-    css: styles/styles.scss
 ---
 
 Posit Workbench also allows users to:
@@ -24,7 +21,7 @@ If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/g
 
 The following buttons link to each IDE's Getting Started guide:
 
-::: column-page-inset-right
+
 ```{=html}
 
 <ul class="doc-buttons">
@@ -51,7 +48,6 @@ The following buttons link to each IDE's Getting Started guide:
   </li>
 </ul>
 ```
-:::
 
 ### About this guide
 
