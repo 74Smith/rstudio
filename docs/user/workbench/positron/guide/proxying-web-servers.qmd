@@ -18,11 +18,11 @@ We have ensured the following server types can be proxied from Posit Workbench w
 
 #### Requirements
 
--   Minimum dash version of 1.10.0 (earlier versions require the user to manually set the `port` variable in the `run` call)
+- Minimum dash version of 1.10.0 (earlier versions require the user to manually set the `port` variable in the `run` call)
 
--   The server must be run with the debug argument set to `True` e.g., `app.run(debug=True)`
+- The server must be run with the debug argument set to `True` e.g., `app.run(debug=True)`
 
--   The `python-dotenv` package -- can be installed with `pip install python-dotenv`
+- The `python-dotenv` package -- can be installed with `pip install python-dotenv`
 
 #### Environment variables
 
