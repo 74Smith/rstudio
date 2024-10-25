@@ -194,7 +194,6 @@ website:
         href: "https://posit.co"
 format:
   html:
-    css: styles/styles.scss
     code-overflow: scroll
     format-links: false
 
