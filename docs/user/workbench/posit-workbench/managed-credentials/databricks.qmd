@@ -3,7 +3,7 @@ title: "Workbench-managed Databricks Credentials"
 ---
 {{< tier Enhanced >}} {{< tier Advanced >}}
 
-Posit Workbench  offers a native integration for [Databricks](https://www.databricks.com/) that supports managed Databricks OAuth credentials and includes a [dedicated pane](../../rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
+Posit Workbench offers a native integration for [Databricks](https://www.databricks.com/) that supports managed Databricks OAuth credentials and includes a [dedicated pane](../../rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
 
 With Workbench-managed Databricks credentials, you can sign into a Databricks workspace from the home page and gain immediate access to data and compute resources using your existing Databricks identity.
 
@@ -53,7 +53,7 @@ sc <- spark_connect(
 )
 ```
 
-`odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` if to write your own SQL:
+`odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` to write your own SQL:
 
 ```r
 library(DBI)

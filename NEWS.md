@@ -23,6 +23,7 @@
 - RStudio now respects the chunk 'dpi' option when generating plots in R Markdown / Quarto documents (#11649)
 - RStudio now supports the display of an HTML table of contents for R help files when `options(help.htmltoc = TRUE)` is set (#14523)
 - RStudio now includes `.env` files in the fuzzy finder, and also displays these files in the Files pane
+- Quarto documents now have a gear icon for editing cell (chunk) options (#11745)
 
 #### Posit Workbench
 
@@ -75,6 +76,7 @@
 - Fixed an issue where some output from `uv` could be rendered blurry in the RStudio Console (#15282)
 - Fixed an issue where the IDE could hang when changing the file type of an R Markdown document (#15313)
 - Fixed the chunk options popup to work in Visual Mode for non-R chunks (#15312)
+- Fixed an issue with the splash screen appearing on top of the Desktop Pro Manage License dialog (rstudio-pro#6962)
 
 
 #### Posit Workbench
@@ -88,7 +90,7 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 ### Dependencies
 - Updated GWT to version 2.10.1 (#15011)
-- Updated Electron to version 31.5.0 (#14982; Desktop)
+- Updated Electron to version 31.7.2 (#14982; Desktop)
 
 ### Deprecated / Removed
 - Removed user preference for turning off focus indicator rectangles (#14352)

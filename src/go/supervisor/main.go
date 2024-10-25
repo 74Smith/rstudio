@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
@@ -15,10 +16,20 @@ import (
 
 	"github.com/rstudio/rstudio-pro/src/go/rpc"
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
+	"github.com/zcalusic/sysinfo"
 )
 
 func main() {
-	profile, err := ReadLaunchProfile(os.Stdin, os.Getenv)
+
+	input, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Unable to read input: %v\n", err)
+		os.Exit(1)
+	}
+	inputReader := strings.NewReader(string(input))
+
+	profile, err := ReadLaunchProfile(inputReader, os.Getenv)
+
 	if err != nil {
 		// Emulate rserver-launcher's error message for this scenario.
 		fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
@@ -27,8 +38,54 @@ func main() {
 	options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
 	lgr := slogger.NewDefault(options.LogLevel)
 	slog.SetDefault(lgr)
+
+	lgr.Debug("Session: ", "projectId", profile.Context.ProjectID)
+	switch profile.Context.ProjectID {
+	// We could use an if-else here, but we may need to perform additional
+	// actions for each session in the future.
+	case ProjectRScript:
+		StartAdhocJob(lgr, options, profile)
+	default:
+		StartRserverLauncher(lgr, input)
+	}
+}
+
+func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) {
 	os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
 		os.Stderr, os.Environ()))
+}
+
+func StartRserverLauncher(lgr *slog.Logger, input []byte) {
+	var si sysinfo.SysInfo
+	si.GetSysInfo()
+	lgr.Debug("System info:", "os", si.OS.Name, "vendor", si.OS.Vendor, "version", si.OS.Version, "release", si.OS.Release)
+
+	vendor := si.OS.Vendor
+	version := strings.Split(si.OS.Version, ".")[0]
+	platform := fmt.Sprintf("%s%s", vendor, version)
+
+	// search for the correct rserver-launcher path /usr/lib/rstudio-server/bin/{platform}/rserver-launcher
+	cmd_path := fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/rserver-launcher", platform)
+
+	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
+		lgr.Error("rserver-launcher not found", "path", cmd_path)
+		os.Exit(1)
+	}
+
+	// run cmd with same stdin and environment as this process
+	cmd := exec.Command(cmd_path, os.Args[1:]...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = bytes.NewReader(input)
+	cmd.Env = os.Environ()
+
+	lgr.Debug("Running rserver-launcher", "path", cmd_path)
+
+	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30)
+	if err != nil {
+		lgr.Error("Error running job process", "error", err.Error())
+	}
+	os.Exit(code)
 }
 
 func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {

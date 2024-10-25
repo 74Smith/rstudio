@@ -1,6 +1,7 @@
 import os
 import sys
 import tomllib
+from setup_k8s import setup_k8s
 
 # Create .env file for docker-compose
 
@@ -11,6 +12,12 @@ if os.path.exists(".devcontainer/config.toml"):
         config = tomllib.load(config_file)
 
 env = {}
+os_arch = sys.argv[1]
+
+# Get the branch name from the release file make lowercase and replace spaces with -
+with open('version/RELEASE') as release_file:
+    branch_name = release_file.read().lower().replace(' ', '-')
+    env['BRANCH_NAME'] = branch_name
 
 env['EXTERNAL_WORKBENCH_PORT'] = "8787"
 env['EXTERNAL_HOT_RELOAD_PORT'] = "4001"
@@ -59,6 +66,10 @@ if db:
         env['POSTGRES_PASSWORD'] = db.get("password") or "rstudio"
         env['POSTGRES_DB'] = db.get("database") or "rstudio"
 
+k8s = config.get("kubernetes")
+if k8s and k8s.get("enabled"):
+    setup_k8s(env, os_arch, branch_name)
+
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:
     print("Usage: {} <OS-ARCH>".format(sys.argv[0]))
@@ -70,7 +81,7 @@ if os.path.basename(os.getcwd()) not in ["rstudio", "rstudio-pro"]:
     sys.exit(1)
 
 # Set OS-ARCH
-env['OS_ARCH'] = sys.argv[1]
+env['OS_ARCH'] = os_arch
 env['ARCH'] = env['OS_ARCH'].split('-')[1]
 
 external_proxy = config.get("external-proxy")

@@ -429,6 +429,19 @@
             "type": "bool",
             "defaultValue": true,
             "description": "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session."
+         },
+         {
+            "name": {"constant": "kPwbSupervisorPath", "value": "pwb-supervisor-path"},
+            "type": "string",
+            "defaultValue": "bin/pwb-supervisor",
+            "isHidden": true,
+            "description": "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsEnableMultiPlatformCompatibility", "value": "launcher-sessions-enable-multi-platform-compatibility"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes)."
          }
       ],
       "www": [

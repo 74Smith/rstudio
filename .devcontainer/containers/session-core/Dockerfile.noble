@@ -1,0 +1,49 @@
+FROM ubuntu:noble
+
+ARG WORKBENCH_VERSION
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update -qq \
+ && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+      build-essential \
+      gdebi-core \
+      ca-certificates \
+      curl \
+      krb5-user \
+      libcurl4-gnutls-dev \
+      libuser \
+      libuser1-dev \
+      libpq-dev \
+      rrdtool \
+      git
+
+### Install R version ###
+ENV R_VERSION=4.3.3
+ENV R_INSTALLER=r-rstudio-ubuntu-2404-${R_VERSION}_1_arm64.deb
+
+RUN curl -OL https://github.com/r-hub/R/releases/download/v${R_VERSION}/${R_INSTALLER} \
+ && apt install -y ./${R_INSTALLER} \
+ && rm ${R_INSTALLER}
+
+### Install Python ###
+RUN apt-get install -y python3 python3-pip
+
+### Install Juptyer ###
+RUN pip3 install --break-system-packages \
+    jupyter \
+    jupyterlab \
+    rsconnect_jupyter \
+    rsconnect_python \
+    rsp_jupyter \
+    workbench_jupyterlab
+
+### Install Workbench for session components ###
+# RUN curl -OL https://s3.amazonaws.com/rstudio-ide-build/server/jammy/arm64/rstudio-workbench-${WORKBENCH_VERSION}-arm64.deb \
+#  && apt install -y ./rstudio-workbench-${WORKBENCH_VERSION}-arm64.deb \
+#  && rm rstudio-workbench-${WORKBENCH_VERSION}-arm64.deb
+
+### Delete the ubuntu user ###
+RUN userdel -r ubuntu
+
+EXPOSE 8788/tcp
