@@ -196,6 +196,7 @@ format:
   html:
     code-overflow: scroll
     format-links: false
+    css: styles/styles.scss
 
 quarto-tiers:
   Enhanced:
