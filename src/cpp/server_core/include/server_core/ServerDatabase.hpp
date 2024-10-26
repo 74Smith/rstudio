@@ -47,10 +47,6 @@ core::Error initialize(const std::string& databaseConfigFile = std::string(),
                        bool updateSchema = false,
                        const boost::optional<core::system::User>& databaseFileUser = boost::none);
 
-
-// initialize the server database from supplied options
-core::Error initializeFromOptions(core::database::ConnectionOptions options);
-
 // Execute the database command using the underlying configuration
 core::Error execute(const std::string& databaseConfigFile,
                     const boost::optional<core::system::User>& databaseFileUser,

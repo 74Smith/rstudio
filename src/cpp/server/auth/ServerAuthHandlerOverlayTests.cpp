@@ -43,7 +43,6 @@ namespace server {
 namespace auth {
 namespace {
 
-std::string SQL_LITE_DB_NAME = "auth-overlay.sqlite";
 
 
 class TestFixture {
@@ -52,14 +51,19 @@ class TestFixture {
 
   public:
    TestFixture() : tempPath(boost::filesystem::temp_directory_path() / boost::filesystem::unique_path()) {
+      LOG_DEBUG_MESSAGE("Starting test fixture.");
       boost::filesystem::create_directory(tempPath);
 
-      std::string finalPath = FilePath(boost::filesystem::canonical(tempPath).string())
-         .completeChildPath(SQL_LITE_DB_NAME)
+      std::string sqlLightConfigPath = FilePath(boost::filesystem::canonical(tempPath).string())
+         .completeChildPath("database.conf")
          .getAbsolutePath();
-      core::database::SqliteConnectionOptions connectionOptions = core::database::SqliteConnectionOptions(finalPath);
-      connectionOptions.poolSize = 1;
-      initializeFromOptions(connectionOptions);
+
+      std::ofstream output (sqlLightConfigPath);
+      output << "provider=sqlite\n";
+      output << "directory=" + tempPath.string() + "\n";
+      output.close();
+
+      rstudio::server_core::database::initialize(sqlLightConfigPath);
 
       // add tables to the sqlite database
       core::FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
@@ -68,6 +72,8 @@ class TestFixture {
       REQUIRE_FALSE(core::readStringFromFile(createDbPath, &createDbStr));
       boost::shared_ptr<core::database::IConnection> connection = getConnection();
       REQUIRE_FALSE(connection->executeStr(createDbStr));
+
+      LOG_DEBUG_MESSAGE("Using sqlite db at "+ sqlLightConfigPath);
    }
 
    ~TestFixture() {
