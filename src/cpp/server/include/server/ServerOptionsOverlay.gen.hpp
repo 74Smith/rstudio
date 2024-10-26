@@ -97,6 +97,7 @@
 #define kMaxStreamsPerUser                           "max-streams-per-user"
 #define kStreamingConnectionTimeoutSeconds           "streaming-connection-timeout-seconds"
 #define kLauncherSessionsForwardEnvironment          "launcher-sessions-forward-environment"
+#define kFeatureFlagUserDeletion                     "feature-flag-user-deletion"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

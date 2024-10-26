@@ -232,7 +232,10 @@ void Options::addOverlayOptions(
       "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.")
       (kLauncherSessionsForwardEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
-      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.");
+      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.")
+      (kFeatureFlagUserDeletion,
+      value<std::string>(&overlayOptions_[kFeatureFlagUserDeletion])->default_value("0"),
+      "Hidden feature flag to enable user deletion.");
 
    pWww->add_options()
       (kSslEnabled,

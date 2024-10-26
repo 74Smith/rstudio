@@ -662,7 +662,17 @@ void unlockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void deleteUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   doUserAction(pConnection, auth::handler::overlay::deleteUser);
+   if (getServerBoolOption(kFeatureFlagUserDeletion)) {
+      doUserAction(pConnection, auth::handler::overlay::deleteUser);
+   } else {
+      json::Object result;
+      result["error"] = "Unsupported operation.";
+
+      json::JsonRpcResponse response;
+      response.setResult(result);
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   }
 }
 
 void setAdmin(boost::shared_ptr<core::http::AsyncConnection> pConnection)
