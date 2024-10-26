@@ -591,7 +591,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "   Configure VS Code:"
         echo "      configure-vs-code, install-vs-code-ext"
         echo "   User management:"
-        echo "      list-users, add-user, set-admin, lock-user, unlock-user, user-service, delete-user"
+        echo "      list-users, add-user, set-admin, lock-user, unlock-user, user-service"
         echo "   Load balancing:"
         echo "      list-nodes, node-status, delete-node, reset-cluster"
         echo "   API Tokens:"
