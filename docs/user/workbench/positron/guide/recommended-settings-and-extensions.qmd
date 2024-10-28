@@ -27,9 +27,9 @@ ide: Positron
 
 ## Recommended extensions
 
-The following recommended extensions are bundled in Positron, by default:
-
-- [Quarto](#quarto)
+:::{.callout-note}
+[Quarto](#quarto) is bundled in Positron, by default.
+:::
 
 {{< include ../../_snippets/positron-vscode/rec-settings-extensions.qmd >}}
 
