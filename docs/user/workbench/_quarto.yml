@@ -34,7 +34,7 @@ website:
     left:
       - text: "Home"
         href: index.qmd
-      - text: "Posit Workbench"
+      - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
       - text: "Positron"
         href: positron/getting-started/index.qmd
@@ -230,7 +230,7 @@ format:
     code-overflow: scroll
     format-links: false
     lightbox: true
-    css: styles/styles.scss
+    css: styles/styles.css
 
 quarto-tiers:
   Preview:
