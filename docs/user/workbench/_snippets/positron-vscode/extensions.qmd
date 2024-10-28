@@ -37,11 +37,26 @@ Reference {{< meta ide >}}'s [TODO Install an extension]() documentation for the
 
 ### Installing manually
 
-Extensions can be found and downloaded in VSIX format from online marketplaces such as [Open VSX](https://open-vsx.org). You can install extensions manually by uploading the VSIX file from the menu bar with the **Install from VSIX...** button.
+Extensions can be found and downloaded in VSIX format from online marketplaces such as [Open VSX](https://open-vsx.org).
+
+Once you've downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
+
+UI:
+
+- Upload the VSIX file from the menu bar with the **Install from VSIX...** button.
 
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-manual-install-example.png){fig-alt="Extension manual VSIX file upload button"}
 
 > TODO IMAGE positron
+
+Command line:
+
+- If you are installing the extension from the command line, use the `--install-extension` argument, passing the VSIX file path as the extension name, similar to:
+
+``` bash
+--install-extension <extension publisher>.<extensio
+```
+
 
 If the latest version of the extension is incompatible with the version of {{< meta ide >}} on Workbench, it fails to install. You can try using an older version of the extension in this case.
 
