@@ -27,5 +27,9 @@ ide: Positron
 
 ## Recommended extensions
 
+The following recommended extensions are bundled in Positron, by default:
+
+- [Quarto](#quarto)
+
 {{< include ../../_snippets/positron-vscode/rec-settings-extensions.qmd >}}
 
