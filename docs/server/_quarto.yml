@@ -371,7 +371,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
-    css: styles/styles.scss
+    css: styles/styles.css
 
 version-badge:
   version: 1.4
