@@ -62,11 +62,11 @@ void handleWriteStateRpcImpl(const std::string& username,
                            vscodeDbName + " retry count: " + std::to_string(5 - retryCount));
       }
       boost::shared_ptr<database::IConnection> dbConnection;
-      error = getConnection(&dbConnection, "VS Code write state");
+      error = vscode::getConnection(&dbConnection, "VS Code write state");
       if (!error)
       {
          Transaction transaction(dbConnection);
-         error = insertOrUpdateState(username, vscodeDbName, content, dbConnection);
+         error = vscode::insertOrUpdateState(username, vscodeDbName, content, dbConnection);
          transaction.commit();
          if (!error)
          {

@@ -396,10 +396,10 @@ core::Error setSessionFolder(const std::string& sessionId, const std::string& fo
    }
     
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder update");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder update");
    if (error)
       return error;
-   return insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
+   return vscode::insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
 }
 
 Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
@@ -412,10 +412,10 @@ Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
    }
 
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder retrieval");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder retrieval");
    if (error)
       return error;
-   error = selectSessionFolder(sessionId, pFolderUri, dbConnection);
+   error = vscode::selectSessionFolder(sessionId, pFolderUri, dbConnection);
    if (!error)
    {
       sessionFolderCache_[sessionId] = *pFolderUri;
@@ -428,7 +428,7 @@ Error clearSessionState(const std::string sessionId)
 {
    sessionFolderCache_.erase(sessionId);
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session state clear");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session state clear");
    if (error)
       return error;
    return vscode::deleteSessionState(sessionId, dbConnection);

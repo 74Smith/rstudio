@@ -90,6 +90,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   code_server/CodeServerDb.cpp
    databricks/ServerDatabricksAuth.cpp
    databricks/DatabricksConfig.cpp
    external_apps/AppRoles.cpp
@@ -128,6 +129,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
    positron/Positron.cpp
+   positron/PositronDb.cpp
    positron/PositronOptions.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp

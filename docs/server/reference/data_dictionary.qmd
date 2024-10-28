@@ -131,8 +131,17 @@ The `vscode_state` table is used to track the user state for VS Code sessions.
 
 | Column Name        | Type | Can be Null | Description                                                              |
 |--------------------|------|-------------|--------------------------------------------------------------------------|
-| session_id         | text | No          | The PWB session ID.                                                      |
+| session_id^⁕^      | text | No          | The PWB session ID.                                                      |
 | last_opened_folder | text | Yes         | The substring of the session HTTP request that contains the open folder. |
+| user_last_seen     | text | Yes         | The last time user activity was detected for the session.                |
+
+### positron_session_state
+
+| Column Name        | Type | Can be Null | Description                                                              |
+|--------------------|------|-------------|--------------------------------------------------------------------------|
+| session_id^⁕^      | text | No          | The PWB session ID.                                                      |
+| last_opened_folder | text | Yes         | The substring of the session HTTP request that contains the open folder. |
+| user_last_seen     | text | Yes         | The last time user activity was detected for the session.                |
 
 ## PostgreSQL tables only
 
