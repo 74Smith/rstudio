@@ -1,0 +1,1 @@
+A Server Administrator is responsible for installing and maintaining the Workbench server(s). Typically, this person has SSH access to the server and root privileges. Often, the person in this role works in IT and is not a Workbench user.

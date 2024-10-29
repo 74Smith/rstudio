@@ -1,0 +1,1 @@
+This guide focuses on the first user type, Workbench Users. If you are a Server Administrator, you are likely looking for the [Posit Workbench Administration Guide](https://docs.posit.co/ide/server-pro/).

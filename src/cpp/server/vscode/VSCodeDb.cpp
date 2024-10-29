@@ -14,8 +14,9 @@
  */
 
 #include <core/DateTime.hpp>
-#include <server/vscode/VSCodeDb.hpp>
 #include <server/ServerOptions.hpp>
+#include <server/code_server/CodeServerDb.hpp>
+#include <server/vscode/VSCodeDb.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 using namespace rstudio::core;
@@ -23,48 +24,21 @@ using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
-namespace vscode {   
+namespace vscode {
+
+const code_server::CodeServerProduct vscode("VS Code", "vscode");
 
 Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
                     const std::string& message)
 {
-   if (!server_core::database::getConnection(
-         boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
-   {
-      LOG_DEBUG_MESSAGE("VS Code verify connection failed");
-      return Error(boost::system::errc::timed_out, 
-                   "Timeout occured while trying to connect to database: " + message,
-                   ERROR_LOCATION);
-   }
-   return Success();
+   return code_server::getConnection(pConnection, message, vscode);
 }
 
 core::Error selectState(const std::string& username,
                         IndexedDbMap pDbMap,
                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "SELECT user_id, db_name, db_contents FROM vscode_state "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
-      "ORDER BY last_updated DESC LIMIT 15").withInput(username, "user");
-   Rowset rows;
-   Error error = pConnection->execute(query, rows);
-   if (error)
-   {
-      error.addProperty("description", "Selecting VS Code state");
-      return error;
-   }
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-   {
-      if (it->get_indicator("user_id") != soci::i_ok)
-         continue;
-      if (it->get_indicator("db_name") == soci::i_ok)
-      {
-         pDbMap->insert(std::make_pair(it->get<std::string>("db_name"),
-                                       it->get<std::string>("db_contents")));
-      }
-   }
-   return error;
+   return code_server::selectState(username, pDbMap, pConnection, vscode);
 }
 
 Error insertOrUpdateState(const std::string& username,
@@ -72,118 +46,34 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection)
 {
-   if (dbContents.empty())
-   {
-      Query query = pConnection->query(
-         "DELETE FROM vscode_state "
-         "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
-         "db_name=:dbName").withInput(username, "user")
-                           .withInput(dbName, "dbName");
-      return pConnection->execute(query);
-   }
-   // We've seen an IdP change a user's username, which changes the username provided by the RPC
-   // that we're using here. In case that happens, try matching the licensed_users' posix_name,
-   // but only accept either the user_name, or posix_name -- not both.
-   // If the username provided by the RPC doesn't match either name, then reject the query entirely.
-   Query query = pConnection->query(
-      "INSERT INTO vscode_state (user_id, db_name, db_contents) "
-      "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1), :dbName, :dbContents) "
-      "ON CONFLICT(user_id, db_name) DO UPDATE "
-      "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
-                                                                    .withInput(dbName, "dbName")
-                                                                    .withInput(dbContents, "dbContents");
-   return pConnection->execute(query);
+   return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, vscode);
 }
 
 
 void cleanupStateForUser(const std::string& username,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   // Delete all state databases older than 30 days and limit the total number of records stored in
-   // vscode_state to 15 per user. Delete records based on last_updated timestamp, but never delete
-   // the records for: vscode-web-db, vscode-web-state-db-global, vscode-web-state-db-empty-window
-   // The use of '12' instead of '15' in the following query is intentional due to the exclsuion
-   // of these three databases: 15 - 3 = 12.
-
-   std::string dateString = pConnection->driver() == Driver::Sqlite ?
-                            "date('now', '-30 days')" : "CURRENT_TIMESTAMP - INTERVAL '30 days'";
-
-   Query query = pConnection->query(
-      "WITH ranked_records AS ( "
-         "SELECT *, "
-            "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_updated DESC) AS row_num "
-         "FROM vscode_state "
-         "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
-         "db_name NOT IN ('vscode-web-db', 'vscode-web-state-db-global', 'vscode-web-state-db-empty-window')), "
-      "old_records AS ( "
-         "SELECT id "
-         "FROM ranked_records "
-         "WHERE row_num > 12 OR last_updated < " + dateString + ") "
-      "DELETE FROM vscode_state "
-      "WHERE id IN (SELECT id FROM old_records)").withInput(username, "user");
-
-   Error error = pConnection->execute(query);
-   if (error)
-   {
-      error.addProperty("description", "Deleting VS Code state for user: " + username);
-      LOG_ERROR(error);
-   }
-   else
-   {
-      LOG_DEBUG_MESSAGE("Deleted " + std::to_string(query.getAffectedRows()) +
-                        " VS Code state records for user: " + username);
-   }
+   return code_server::cleanupStateForUser(username, pConnection, vscode);
 }
 
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,
                              boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "SELECT last_opened_folder FROM vscode_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId);
-   Rowset rows;
-   Error error = pConnection->execute(query, rows);
-   if (error)
-   {
-      error.addProperty("description", "Selecting VS Code session folder URI");
-      return error;
-   }
-   RowsetIterator iter = rows.begin();
-   if (iter != rows.end())
-   {
-      // check if type of iter is string
-      *pFolderUri = getRowStringValue(*iter, "last_opened_folder");
-   }
-   return Success();
+   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, vscode);
 }
 
 Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                      const std::string& folderUri,
                                      boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "INSERT INTO vscode_session_state "
-      "VALUES (:session_id, :last_opened_folder) "
-      "ON CONFLICT(session_id) DO UPDATE "
-      "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
-                                                   .withInput(folderUri, "last_opened_folder");
-
-   Error error = pConnection->execute(query);
-   if (error)
-   {
-      error.addProperty("description", "Updating VS Code session folder URI to " + folderUri);
-   }
-   return error;
+   return code_server::insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, vscode);
 }
 
 Error deleteSessionState(const std::string& sessionId,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "DELETE FROM vscode_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId);
-   return pConnection->execute(query);
+   return code_server::deleteSessionState(sessionId, pConnection, vscode);
 }
 
 } // namespace vscode
