@@ -9,7 +9,7 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
+    title: "Posit Workbench User Guide - {{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
       - text: "Versions"
@@ -196,7 +196,7 @@ format:
   html:
     code-overflow: scroll
     format-links: false
-    css: styles/styles.scss
+    css: styles/styles.css
 
 quarto-tiers:
   Enhanced:
