@@ -27,7 +27,6 @@ RUN curl -OL https://cdn.posit.co/r/centos-8/pkgs/${R_INSTALLER} \
 # RUN pip3 install --break-system-packages \
 #     jupyter \
 #     jupyterlab \
-#     rsconnect_jupyter \
 #     rsconnect_python \
 #     rsp_jupyter \
 #     workbench_jupyterlab
