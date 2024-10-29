@@ -28,7 +28,7 @@ def main():
   arch = args.arch
 
   if not flower_name and not version and not arch:
-    print("Branch name, version, and architecture is not set")
+    print("Branch name, version, and architecture are required")
     exit(1)
   
   build_dir = f"./session-omniponents-build-{arch}"
