@@ -442,6 +442,30 @@
             "type": "bool",
             "defaultValue": false,
             "description": "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes)."
+         },
+         {
+            "name": {"constant": "kSessionHooksEnabled", "value": "session-hooks-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Whether or not session hooks are enabled."
+         },
+         {
+            "name": {"constant": "kSessionHooksPath", "value": "session-hooks-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Path to a directory of scripts that can be called by a session hook."
+         },
+         {
+            "name": {"constant": "kSessionHooksStart", "value": "session-hooks-start"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Scripts that should be run when a session starts."
+         },
+         {
+            "name": {"constant": "kSessionHooksStop", "value": "session-hooks-stop"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Scripts that should be run when a session stops."
          }
       ],
       "www": [
