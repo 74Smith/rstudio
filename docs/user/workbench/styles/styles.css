@@ -64,18 +64,17 @@ ul.navbar-nav.navbar-nav-scroll.ms-auto {
 
 ul.navbar-nav.navbar-nav-scroll.me-auto {
   padding-top: 100px !important;
-  position: fixed !important;
-  left: 23px !important;
+  position: absolute !important;
+  left: 0px !important;
+  margin-left: 55px !important;
 }
 
 /* Hide guide tabs when window is below 800 - need to figure out collapse w/ toggler */
 @media (max-width: 1000px) {
   ul.navbar-nav.navbar-nav-scroll.me-auto {
-    position: relative !important;
     visibility: hidden !important;
   }
 }
-
 
 /* dual nav styles end */
 
