@@ -53,9 +53,9 @@ Command line:
 
 - If you are installing the extension from the command line, use the `--install-extension` argument, passing the VSIX file path as the extension name, similar to:
 
-``` bash
---install-extension <extension publisher>.<extensio
-```
+  ```bash
+  --install-extension <extension publisher>.<extensio
+  ```
 
 
 If the latest version of the extension is incompatible with the version of {{< meta ide >}} on Workbench, it fails to install. You can try using an older version of the extension in this case.
