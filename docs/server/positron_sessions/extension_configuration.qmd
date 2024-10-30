@@ -125,16 +125,16 @@ The following options and examples require write access and are executed via com
 - First, download an extension in VSIX format from an online marketplace.
 - Then, install it using the `--install-extension` argument (like the example in [Option 1](#option-1)) passing the VSIX file path as the extension name.
 
-  If the latest version of the extension is incompatible with the version of `code-server`, the extension fails to install. In this case, explicitly set the version of the extension to a compatible version.
+  If the latest version of the extension is incompatible with the version of `positron-server`, the extension fails to install. In this case, explicitly set the version of the extension to a compatible version.
 
-  For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, run the following command to install an extension file named `my-extension.vsix`:
+  For example, when `positron-server` is installed at the default location, and you are using an extensions directory at `/opt/positron-server/extensions`, run the following command to install an extension file named `my-extension.vsix`:
 
   ``` bash
-  /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ./my-extension.vsix
+  /usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron-server/extensions --install-extension ./my-extension.vsix
   ```
 
 ::: callout-note
-It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like PWB Code Server. Posit strongly recommends using a free and open-source alternative like Open VSX.
+It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like Positron. Posit strongly recommends using a free and open-source alternative like Open VSX.
 :::
 
 ---
