@@ -362,6 +362,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
+    lightbox: true
 
 version-badge:
   version: 1.4

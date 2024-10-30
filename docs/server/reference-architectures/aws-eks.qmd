@@ -1,7 +1,6 @@
 ---
 title: AWS EKS
 description: Posit Workbench AWS EKS
-lightbox: true
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
@@ -59,7 +58,7 @@ This configuration requires a PostgreSQL database for the Workbench product data
 
 ### Storage
 
-For this architecture, FSx for OpenZFS is recommended instead of Regional EFS or Single Zone EFS because it provides much better performance while still allowing for deployment in multiple Availability Zones, increasing the resiliency of the system. FSx for Lustre is a performant choice as well, however it is not available in multiple Availability Zones.
+For this architecture, we recommend FSx for OpenZFS instead of Regional EFS or Single Zone EFS because it offers better performance while allowing deployment in multiple Availability Zones, which increases system resiliency. FSx for Lustre is also a performant choice; however, it is not available in multiple Availability Zones.
 
 FSx for OpenZFS volumes are provisioned in 1.2 TB chunks; however, this amount can be shared across all user home directories, Workbench configuration, and Workbench state storage. Workbench's filesystem usage for configuration and state storage is modest -- likely less than a few GB for a production system -- therefore, the size of your FSx for OpenZFS volume will depend almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups to determine the appropriate size.
 
@@ -100,7 +99,7 @@ Posit provides the follow images as examples or starting points for use in conta
 
 ### RDS
 
-A multi-AZ RDS instance should be configured with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance needs to be reachable by all Workbench hosts. In this configuration, two RDS are used, one in each of two AZs. The two RDS instances are configured for auto-failover.
+Configure a multi-AZ RDS instance with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance must be reachable by all Workbench hosts. In this setup, use two RDS instances, one in each of the two AZs, configured for auto-failover.
 
 
 ### Autoscaling
