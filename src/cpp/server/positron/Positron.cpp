@@ -34,6 +34,7 @@
 
 #include <session/SessionConstants.hpp>
 
+#include "PositronKey.hpp"
 #include "../ServerJobLauncher.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -379,6 +380,38 @@ PositronVersion positronVersion()
 {
    static PositronVersion version;
    return version;
+}
+
+Error getLicenseKey(const std::string& connectionToken, std::string* pLicenseKey)
+{
+   // start building license key with the provided connection token
+   *pLicenseKey = "{\"connection_token\":\"" + connectionToken + "\","
+                  "\"issuer\":\"" + kPositronLicenseIssuer + "\","
+                  "\"licensee\":\"" + kPositronLicenseLicensee + "\",";
+
+   // calculate and set the timestamp (miliseconds since epoch)
+   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+   boost::posix_time::ptime epoch(boost::gregorian::date(1970, 1, 1));
+   std::string timestamp = safe_convert::numberToString((now - epoch).total_milliseconds());
+
+   pLicenseKey->append("\"timestamp\":\"" + timestamp + "\",");
+
+   std::string payload(connectionToken + kPositronLicenseIssuer + kPositronLicenseLicensee + timestamp);
+   std::string signature;
+   Error error = system::crypto::rsaSign(payload, licenseKey(), &signature);
+   if (error)
+      return error;
+   
+   std::vector<unsigned char> signatureData;
+   std::copy(signature.begin(), signature.end(), std::back_inserter(signatureData));
+   std::string signatureHeader;
+   error = system::crypto::base64Encode(signatureData, signatureHeader);
+   if (error)
+      return error;
+   
+   pLicenseKey->append("\"signature\": \"" + signatureHeader + "\"}");
+
+   return Success();
 }
 
 core::Error setSessionFolder(const std::string& sessionId, const std::string& folderUri)

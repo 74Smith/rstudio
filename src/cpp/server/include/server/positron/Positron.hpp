@@ -99,6 +99,7 @@ core::Error testExtensionDirWriteability(const core::system::User& user, bool& w
 bool validInstallation();
 
 PositronVersion positronVersion();
+core::Error getLicenseKey(const std::string& connectionToken, std::string* pLicenseKey);
 
 core::Error setSessionFolder(const std::string& sessionId, const std::string& folderUri);
 core::Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri);
