@@ -25,7 +25,7 @@ website:
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/{{< var version >}}'      
     left:
-      - icon: "house"
+      - icon: "house-fill"
         href: index.html
       - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
