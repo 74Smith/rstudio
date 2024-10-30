@@ -32,10 +32,6 @@ export const toValidIdentifier = (identifier: string): string => {
   return identifier;
 };
 
-export interface SnowflakeEvents {
-  'error': (error: string) => void
-}
-
 interface DefaultCredential {
   defaultAccountId: string;
   defaultRole: string;
