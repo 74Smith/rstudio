@@ -64,8 +64,43 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	version := strings.Split(si.OS.Version, ".")[0]
 	platform := fmt.Sprintf("%s%s", vendor, version)
 
-	// search for the correct rserver-launcher path /usr/lib/rstudio-server/bin/{platform}/rserver-launcher
-	cmd_path := fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/rserver-launcher", platform)
+	// Check if the platform directory exists
+	if _, err := os.Stat(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform)); os.IsNotExist(err) {
+		lgr.Error("Platform directory not found", "path", fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+		os.Exit(1)
+	}
+
+	files, err := os.ReadDir(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+	if err != nil {
+		lgr.Error("Error reading platform directory", "error", err.Error(), "path", fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+		os.Exit(1)
+	}
+
+	for _, file := range files {
+		lgr.Debug("Linking from %s platform", "file", file.Name())
+		// First remove the existing file if it exists
+		err := os.Remove(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+		if err != nil {
+			e, ok := err.(*os.PathError)
+			if !ok || e.Err != syscall.ENOENT {
+				lgr.Error("Error removing file", "error", err.Error())
+				os.Exit(1)
+			}
+		}
+		// Try to create a hard link to the file
+		err = os.Link(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/%s", platform, file.Name()), fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+		if err != nil {
+			lgr.Warn("Error linking file. Copying file instead.", "error", err.Error())
+			// If hard link fails, copy the file instead
+			err = CopyFile(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/%s", platform, file.Name()), fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+			if err != nil {
+				lgr.Error("Error copying file", "error", err.Error())
+				os.Exit(1)
+			}
+		}
+	}
+
+	cmd_path := "/usr/lib/rstudio-server/bin/rserver-launcher"
 
 	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
 		lgr.Error("rserver-launcher not found", "path", cmd_path)
@@ -86,6 +121,23 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 		lgr.Error("Error running job process", "error", err.Error())
 	}
 	os.Exit(code)
+}
+
+func CopyFile(s1, s2 string) error {
+	in, err := os.Open(s1)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(s2)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	return err
 }
 
 func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {
