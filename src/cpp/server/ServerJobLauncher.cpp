@@ -2141,6 +2141,17 @@ void constructJob(const std::string& sessionUrl,
              ":" +
              getServerStringOption(kLauncherSessionsInitContainerImageTag);
          initContainer.name = "session-init";
+         std::string sessionType = "";
+         if (isJupyter)
+            sessionType = "jupyter";
+         else if (isVSCode)
+            sessionType = "vscode";
+         else if (isPositron)
+            sessionType = "positron";
+         else
+            sessionType = "rstudio";
+         initContainer.environment.push_back(
+             std::make_pair("PWB_SESSION_TYPE", sessionType));
          rstudio::job_launcher::impls::Mount initContainerMount;
          initContainerMount.mountPath = "/mnt/init";
          initContainerMount.name = "session-init";
