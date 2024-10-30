@@ -5,6 +5,37 @@ import { OAuthClient, SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions }
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
+/**
+ * Valid unquoted identifiers must
+ * - Start with a letter (A-Z, a-z) or an underscore ("_").
+ * - Contain only letters, underscores, decimal digits (0-9), and dollar signs ("$").
+ *
+ * See https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+ */
+const IDENTIFIER_REGEX = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+
+const isValidIdentifier = (identifier: string): boolean => {
+  return identifier === '' || IDENTIFIER_REGEX.test(identifier);
+};
+
+const isQuotedIdentifier = (identifier: string): boolean => {
+  return identifier.startsWith('"') && identifier.endsWith('"');
+};
+
+export const toValidIdentifier = (identifier: string): string => {
+  if (isQuotedIdentifier(identifier)) {
+    return identifier;
+  } else if (identifier !== '' && !IDENTIFIER_REGEX.test(identifier)) {
+    return `"${identifier}"`;
+  };
+
+  return identifier;
+};
+
+export interface SnowflakeEvents {
+  'error': (error: string) => void
+}
+
 interface DefaultCredential {
   defaultAccountId: string;
   defaultRole: string;
@@ -48,6 +79,53 @@ export class Snowflake extends Credential<SnowflakeRole> {
     if (accountName && role.name) { return `${accountName}:${role.name}`; }
 
     return role?.account_display_name || role?.account_id || 'Snowflake';
+  }
+
+  /**
+   * Prepares the scope parameter for a given role name for use in the OAuth
+   * flow.
+   *
+   * Snowflake roles that are wrapped in quotes may contain characters that must
+   * be URL encoded. In this case, the role name must be URL encoded and the
+   * scope parameter must be formatted as session:role-encoded:urlEncodedRoleName.
+   * 
+   * See https://docs.snowflake.com/en/user-guide/oauth-custom#scope
+   *
+   * @param roleName - The name of the role to prepare the scope parameter for.
+   * @returns A string representing the scope for the role, either encoded or not.
+   */
+  prepareScopeParam(roleName: string) {
+    if (isValidIdentifier(roleName)) {
+      return `session:role:${roleName}`;
+    } else {
+      if (isQuotedIdentifier(roleName)) {
+        roleName = roleName.slice(1, -1);
+      }
+      return `session:role-encoded:${encodeURIComponent(roleName)}`;
+    }
+  }
+
+  /**
+   * Extracts the role name from a given session role scope string.
+   * 
+   * Snowflake allows role identifiers to contain spaces and special characters
+   * if wrapped in double-quotes. When extracting the role name from the scope,
+   * we check if it contains spaces or special characters, and wrap it in
+   * double quotes so that it will match the role identifier.
+   * 
+   * @param scope - The scope string from which to extract the role name.
+   * @returns The extracted role name, wrapped in double quotes if it contains
+   * spaces or special characters.
+   */
+  extractRoleFromScope(scope: string) {
+    // If "session:role:" is found in the returned scope, we can assume that
+    // the role name is the next part of the scope
+    let roleName = '';
+    if (scope.indexOf('session:role:') !== -1) {
+      roleName = toValidIdentifier(scope.slice(scope.indexOf('session:role:') + 'session:role:'.length));
+    }
+
+    return roleName;
   }
 
   /**
@@ -241,7 +319,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
     const scopes = [ 'refresh_token' ];
     if (role.name !== '') {
-      scopes.push(`session:role:${role.name}`);
+      scopes.push(this.prepareScopeParam(role.name));
     }
     const account = this.accounts.get(role.account_id);
     if (!account) { return; }
@@ -262,13 +340,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
     }
     if (typeof scope === 'undefined') { return; }
 
-    let roleName = '';
-    for (const s of scope.split(' ')) {
-      if (s.startsWith('session:role:')) {
-        roleName = s.replace('session:role:', '');
-        break;
-      }
-    }
+    const roleName = this.extractRoleFromScope(scope);
 
     // If we signed in to the default role, we either want to select the resolved role
     // or add the new role to the list of credentials.
@@ -531,8 +603,8 @@ export const testRoles = (): SnowflakeRole[] => ([
     registered: false
   },
   {
-    account_id: 'posit-software-pbc',
-    name: '',
+    account_id: 'posit-software-pbc-dev',
+    name: '"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"',
     authenticated: false,
     oauth_client: null,
     uid: 'snowflake-role-2',
@@ -540,10 +612,18 @@ export const testRoles = (): SnowflakeRole[] => ([
   },
   {
     account_id: 'posit-software-pbc',
-    name: 'DEVELOPER',
+    name: '',
     authenticated: false,
     oauth_client: null,
     uid: 'snowflake-role-3',
+    registered: false
+  },
+  {
+    account_id: 'posit-software-pbc',
+    name: 'DEVELOPER',
+    authenticated: false,
+    oauth_client: null,
+    uid: 'snowflake-role-4',
     registered: false
   }
 ]);
