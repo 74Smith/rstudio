@@ -9,7 +9,7 @@ toc-expand: 1
 Posit Workbench supports two ways to anage extensions based on your needs:
 
 - [Default configuration:](#default-configuration)
-The default configuration allows users to manage their own extensions. 
+The default configuration allows users to install their own extensions. 
 - [Global extensions directory:](#global-extensions-directory)  Alternatively, you can configure your environment to use a global extensions directory containing preinstalled extensions that is shared across your users.
 
 
