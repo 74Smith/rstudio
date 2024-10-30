@@ -125,8 +125,6 @@ The following options and examples require write access and are executed via com
 - First, download an extension in VSIX format from an online marketplace.
 - Then, install it using the `--install-extension` argument (like the example in [Option 1](#option-1)) passing the VSIX file path as the extension name.
 
-  If the latest version of the extension is incompatible with the version of `code-server`, the extension fails to install. In this case, explicitly set the version of the extension to a compatible version.
-
   For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, run the following command to install an extension file named `my-extension.vsix`:
 
   ``` bash
