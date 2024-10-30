@@ -51,10 +51,10 @@ Alternatively, you can include paths to local extension files (`.vsix`):
 These extension files must exist on the node where the session is launched, which may differ from where Workbench is installed in Kubernetes and Slurm environments.
 :::
 
-Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
+Each line of the file is passed directly to positron-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
 
 ```bash
-code-server --extensions-dir=/opt/code-server/extensions --install-extension <test-line>
+positron-server --extensions-dir=/opt/positron-server/extensions --install-extension <test-line>
 ```
 
 ## Global extensions directory
