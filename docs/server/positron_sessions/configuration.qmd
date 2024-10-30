@@ -24,7 +24,12 @@ The following table lists the various configuration options that can be specifie
 : {.sm .striped}
 
 
-<!-- There was an example provided but the VS Code example shows a pwb-code-server example and I don't think that it would be applicable or a good example here? -->
+``` ini  
+# /etc/rstudio/positron.conf  
+exe=/usr/lib/rstudio-server/bin/positron-server/bin/positron-server  
+enabled=1  
+default-session-cluster=Kubernetes
+```
 
 #### SSL Configuration
 
