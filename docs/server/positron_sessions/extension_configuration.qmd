@@ -102,18 +102,18 @@ If you are a user that is managing your own extensions, see the [Posit Workbench
 
 The following options and examples require write access and are executed via command line:
 
-**Option 1: Install the extension from [Open VSX](https://open-vsx.org) using PWB Code Server**<a name="option-1"></a>
+**Option 1: Install the extension from [Open VSX](https://open-vsx.org) using Positron Server**<a name="option-1"></a>
 
-- To install the extension from Open VSX using PWB Code Server:
+- To install the extension from Open VSX using Positron Server:
 
   ``` bash
-  code-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
+  positron-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
   ```
 
-- For example, when using a global extensions directory at `/opt/code-server/extensions`, run the following command to install the Python extension:
+- For example, when using a global extensions directory at `/opt/positron-server/extensions`, run the following command to install the Code Spell Checker extension:
 
-  ``` python
-  /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ms-python.python
+  ``` bash
+  /usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron-server/extensions --install-extension streetsidesoftware.code-spell-checker
   ```
 
   This can also be done from within a Positron session via the UI.
