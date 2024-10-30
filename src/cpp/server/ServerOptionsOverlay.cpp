@@ -780,6 +780,18 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       s_loadBalanceWorkspaces = true;
    }
 
+   if (getServerBoolOption(kLauncherSessionsEnableInitContainer) &&
+       !getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
+   {
+      LOG_WARNING_MESSAGE(
+          "The " + std::string(kLauncherSessionsEnableInitContainer) +
+          " option requires the " +
+          std::string(kLauncherSessionsEnableMultiPlatformCompatibility) +
+          " option to be enabled. Disabling " +
+          std::string(kLauncherSessionsEnableInitContainer) + ".");
+      setOverlayOption(kLauncherSessionsEnableInitContainer, false);
+   }
+
    return true;
 }
 
@@ -898,6 +910,26 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 bool loadBalanceWorkspaces()
 {
    return s_loadBalanceWorkspaces;
+}
+
+std::string getDefaultInitContainerImageName()
+{
+   std::string name = "rstudio/workbench-session-init";
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      name += "-preview";
+   }
+   return name;
+}
+
+std::string getDefaultInitContainerImageTag()
+{
+   std::string tag = "jammy-" RSTUDIO_VERSION;
+   boost::replace_all(tag, "+", "-");
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      // prepend "dev"
+      tag = "dev-" + tag;
+   }
+   return tag;
 }
 
 } // namespace server

@@ -442,6 +442,24 @@
             "type": "bool",
             "defaultValue": false,
             "description": "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes)."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsEnableInitContainer", "value": "launcher-sessions-enable-init-container"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsInitContainerImageName", "value": "launcher-sessions-init-container-image-name"},
+            "type": "string",
+            "defaultValue": {"code": "getDefaultInitContainerImageName()", "description": "`rstudio/workbench-session-init`"},
+            "description": "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
+         },
+         {
+            "name": {"constant": "kLauncherSessionsInitContainerImageTag", "value": "launcher-sessions-init-container-image-tag"},
+            "type": "string",
+            "defaultValue": {"code": "getDefaultInitContainerImageTag()", "description": "`jammy-<workbench version>`"},
+            "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
          }
       ],
       "www": [

@@ -2126,14 +2126,20 @@ void constructJob(const std::string& sessionUrl,
       if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
       {
          pJob->exe = getServerStringOption(kPwbSupervisorPath);
+      }
+
+      if (getServerBoolOption(kLauncherSessionsEnableInitContainer))
+      {
          rstudio::job_launcher::impls::Mount emptyDirMount;
          emptyDirMount.mountPath = "/usr/lib/rstudio-server";
          emptyDirMount.name = "session-init";
          emptyDirMount.mountSource.type = "emptyDir";
-         emptyDirMount.readOnly = true;
          pJob->mounts.push_back(emptyDirMount);
          rstudio::job_launcher::impls::InitContainer initContainer;
-         initContainer.image = "workbench-cluster-jammy-x86-64-registry:5000/pwb-session:session-init";
+         initContainer.image =
+             getServerStringOption(kLauncherSessionsInitContainerImageName) +
+             ":" +
+             getServerStringOption(kLauncherSessionsInitContainerImageTag);
          initContainer.name = "session-init";
          rstudio::job_launcher::impls::Mount initContainerMount;
          initContainerMount.mountPath = "/mnt/init";
