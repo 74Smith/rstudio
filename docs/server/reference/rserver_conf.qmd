@@ -12,6 +12,15 @@ aliases:
 The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of Workbench's `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect Posit Workbench.
 
 
+### *automation* Settings
+
+#### **run-automation**   
+Run RStudio's built-in automation tests. Requires a Google Chrome installation.  
+  
+Type: bool  
+Default: `0  `
+  
+
 ### *verify* Settings
 
 #### **verify-installation**   
@@ -562,7 +571,7 @@ Type: string
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).  
   
 Type: string  
 Default: `<empty string>  `
