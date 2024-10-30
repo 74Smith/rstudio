@@ -19,7 +19,7 @@ Posit Workbench also allows users to:
 
 ## Choose your IDE
 
-Users can choose between four different IDEs: RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
+Users can choose between four different IDEs: RStudio, VS Code, JupyterLab, and Jupyter Notebook. 
 
 The following buttons link to each IDE's Getting Started guide:
 
@@ -36,15 +36,14 @@ The following buttons link to each IDE's Getting Started guide:
       <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo."><br>VS Code
     </a>
   </li>
-  <li class="doc-icons">
-    <a class="nav-link" href="/jupyter-notebook/getting-started/index.qmd">
-      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Notebook logo" ><br>Jupyter Notebook
-    </a>
-  </li>
-
   <li class="doc-icons" role="presentation">
     <a class="nav-link" href="/jupyter-lab/getting-started/index.qmd">
       <img src="images/jupyter-lab.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Lab logo" >JupyterLab
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="/jupyter-notebook/getting-started/index.qmd">
+      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Notebook logo" ><br>Jupyter Notebook
     </a>
   </li>
 </ul>
