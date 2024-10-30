@@ -44,7 +44,7 @@ If an extension version is not specified, Workbench attempts to install the most
 Alternatively, you can include paths to local extension files (`.vsix`):
 
 ```conf
-/opt/code-server/company-extensions/company-extension-1.0.1.vsix
+/opt/positron-server/company-extensions/company-extension-1.0.1.vsix
 ```
 
 ::: callout-note
