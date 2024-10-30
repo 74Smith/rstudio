@@ -28,7 +28,7 @@ posit.publisher
 
 ### Customize the default configuration
 
-Also known as the Admin configuration, Administrators can customize the extensions that are installed for each user by editing the `positron.extensions.conf` file. Administrators can add one, or several, extensions to the file, one extension per line.
+Administrators can customize the extensions that are installed for each user by editing the `positron.extensions.conf` file. Administrators can add one, or several, extensions to the file, one extension per line.
 
 If the extension is being installed from from [Open VSX](https://www.open-vsx.org), the full extension ID and publisher needs to be included on the line with the extension.
 
