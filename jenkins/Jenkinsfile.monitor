@@ -156,7 +156,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'focal', 'opensuse15', 'rhel8', 'rhel9'
+              values 'opensuse15', 'rhel9'
             }
             axis {
               name 'ARCH'
