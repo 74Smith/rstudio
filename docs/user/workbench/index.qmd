@@ -16,11 +16,14 @@ Posit Workbench also allows users to:
 - Collaborate on projects.
 - Easily connect to shared resources such as databases or mounted file systems.
 
+
+## Setting up Workbench
+
+If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/getting-started/index.qmd) before navigating to any of the IDE guides linked below.
+
 ## Choose your IDE
 
 Once Workbench has been configured, users can choose between four different IDEs: RStudio, VS Code, JupyterLab, and Jupyter Notebook. 
-
-If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/getting-started/index.qmd) before navigating to any of the IDE guides linked below.
 
 The following buttons link to each IDE's Getting Started guide:
 
@@ -50,11 +53,11 @@ The following buttons link to each IDE's Getting Started guide:
 </ul>
 ```
 
-### About this guide
+## About this guide
 
 This guide describes how to utilize Posit Workbench's functionality once it is configured by your administrator. 
 
-#### Intended audience
+### Intended audience
 
 This guide is intended for Posit Workbench users (e.g., data scientists). 
 
