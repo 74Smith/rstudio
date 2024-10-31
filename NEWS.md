@@ -6,7 +6,6 @@
 - RStudio now supports new features from the R graphics engine (groups, glyphs) when supported by the underlying device (#14613)
 - The .Rproj.user folder location can now be customized globally both by users and administrators (#15098)
 - RStudio now supports code formatting using the 'styler' R package, as well via other external applications (#2563)
-- Use native file and message dialogs by default on Linux desktop (#14683; Linux Desktop)
 - Added www-socket option to rserver.conf to enable server to listen on a Unix domain socket (#14938; Open-Source Server)
 - RStudio now supports syntax highlighting for Fortran source files (#10403)
 - Display label "Publish" next to the publish icon on editor toolbar (#13604)
@@ -23,10 +22,15 @@
 - RStudio now respects the chunk 'dpi' option when generating plots in R Markdown / Quarto documents (#11649)
 - RStudio now supports the display of an HTML table of contents for R help files when `options(help.htmltoc = TRUE)` is set (#14523)
 - RStudio now includes `.env` files in the fuzzy finder, and also displays these files in the Files pane
+- Quarto documents now have a gear icon for editing cell (chunk) options (#11745)
+- Added "Copy RStudio Version" command to command palette for copying RStudio version, commit, and build date to the clipboard
+- RStudio User Guide and RStudio & Posit Workbench Release Notes now include versioned URLs in the Guides drop-down menu in the navigation bar(rstudio-pro#6151)
+- RStudio now provides executed chunk code as a single multi-line entry in the Console history (#3520)
 
 #### Posit Workbench
 
-- Posit Workbench Administration Guide & User Guide and Posit Workbench Licenses guide now includes release version in navigation bar reference URLs. (rstudio-pro#6826)
+- Posit Workbench Administration Guide, Posit Workbench User Guide, and Posit Workbench Licenses guide now include versioned URLs in the Guides drop-down menu in the navigation bar (rstudio-pro#6151)
+- Posit Workbench User Guide underwent a reorganization of how the individual IDE guides are presented. Each guide was migrated from the left-hand navigation to the upper (main) navigation bar. Now, when a guide is selected from the navigation bar, only that guide's contents display in the left-hand navigation. Additionally, the Posit Workbench guide was renamed to "Workbench Setup" in the navigation bar to prevent confusion between the title of the guide and to create more distinction between the home page of the guide and the Posit Workbench Overview. Lastly, the links for the four IDEs were updated to navigate to the corresponding guide within the Posit Workbench User Guide (instead of the IDE's external site) and are displayed as buttons (rstudio-pro#6069)
 - Restrict Positron and VS Code sessions for insecure (non-SSL) contexts. These editors do not work properly otherwise. (rstudio-pro#3741)
 - Added support for HTTP Proxy variables in rserver and rsession to enable managed credentials features in Workbench environments behind a proxy server. (rstudio-pro#5893)
 
@@ -75,10 +79,14 @@
 - Fixed an issue where some output from `uv` could be rendered blurry in the RStudio Console (#15282)
 - Fixed an issue where the IDE could hang when changing the file type of an R Markdown document (#15313)
 - Fixed the chunk options popup to work in Visual Mode for non-R chunks (#15312)
-
+- Fixed an issue with the splash screen appearing on top of the Desktop Pro Manage License dialog (rstudio-pro#6962)
+- Fixed an issue where column names starting with numbers were not properly quoted when inserted as a completion (#13290)
 
 #### Posit Workbench
+
 - Fixed an issue with Workbench login not respecting "Stay signed in when browser closes" when using Single Sign-On (rstudio-pro#5392)
+- Fixed several cross-reference links in the Posit Workbench Administration Guide and Posit Workbench User Guide - VS Code sections (#rstudio-pro#6678)
+- Fixed heading anchor ID issue in Posit Administration Guide - VS Code PWB Code Server section (#rstudio-pro#6961)
 
 ### Upgrade Instructions
 
@@ -88,8 +96,8 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 ### Dependencies
 - Updated GWT to version 2.10.1 (#15011)
-- Updated Electron to version 31.5.0 (#14982; Desktop)
+- Updated Electron to version 31.7.2 (#14982; Desktop)
 
 ### Deprecated / Removed
 - Removed user preference for turning off focus indicator rectangles (#14352)
-
+- Removed support for `rsconnect-jupyter`; publish Jupyter Notebooks to Connect using `rsconnect-python`. See the [Publishing Jupyter Notebooks to Connect](https://docs.posit.co/ide/server-pro/integration/jupyter-multiple-python-versions.html#publishing-jupyter-notebooks-to-connect) section of the Posit Workbench Administration Guide for more information(rstudio-pro#6989)

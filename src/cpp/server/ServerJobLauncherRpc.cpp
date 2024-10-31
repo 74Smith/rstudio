@@ -847,10 +847,13 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
-         if (pJob->hasTag(kLauncherVSCodeSessionTag) ||
-             pJob->hasTag(kLauncherPositronSessionTag))
+         if (pJob->hasTag(kLauncherVSCodeSessionTag))
          {
             vscode::clearSessionState(sessionId);
+         }
+         else if (pJob->hasTag(kLauncherPositronSessionTag))
+         {
+            positron::clearSessionState(sessionId);
          }
       }
     },

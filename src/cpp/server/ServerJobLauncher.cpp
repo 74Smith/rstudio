@@ -1800,6 +1800,21 @@ Error setProfile(const std::string& sessionUrl,
          }
       }
 
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      std::string licenseKey;
+      error = positron::getLicenseKey(password, &licenseKey);
+      if (error)
+         LOG_ERROR(error);
+      else
+      {
+         args.push_back({"--connection-token", password});
+         pProfile->config.environment.push_back({kPositronLicenseKeyEnvVar, licenseKey});
+      }
+
       pProfile->config.args = args;
 
       if (!options().verifyInstallation())
@@ -2122,6 +2137,11 @@ void constructJob(const std::string& sessionUrl,
 
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+
+      if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
+      {
+         pJob->exe = getServerStringOption(kPwbSupervisorPath);
+      }
    }
 
    if (getServerBoolOption(kLauncherSessionsForwardEnvironment) &&

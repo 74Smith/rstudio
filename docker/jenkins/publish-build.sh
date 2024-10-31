@@ -36,6 +36,7 @@ set -e
 # List of arguments
 ARGUMENT_LIST=(
     "build"
+    "arch"
     "url"
     "file"
     "version"
