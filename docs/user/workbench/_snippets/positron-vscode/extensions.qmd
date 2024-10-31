@@ -25,7 +25,7 @@ The **<`SERVER_ADDRESS`> - Installed** panel lists every extension currently ins
 
 ## Installing extensions
 
-There are two methods you can utilize to install extensions in {{< meta ide >}}, from the marketplace or manually.
+There are two methods you can utilize to install extensions in {{< meta ide >}}: from the marketplace or manually.
 
 ### Installing from the marketplace
 
