@@ -36,7 +36,7 @@ The following buttons link to each IDE's Getting Started guide:
       <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo."><br>VS Code
     </a>
   </li>
-  <li class="doc-icons" role="presentation">
+  <li class="doc-icons">
     <a class="nav-link" href="/jupyter-lab/getting-started/index.qmd">
       <img src="images/jupyter-lab.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Lab logo" >JupyterLab
     </a>
