@@ -18,7 +18,7 @@ In this configuration, Workbench is installed on a single Linux server and enabl
 - Multiple concurrent sessions per user
 - Use of multiple versions of Python and R
 
-### Gereric architecture
+### Generic architecture
 
 ```{mermaid}
 
