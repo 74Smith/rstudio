@@ -1,5 +1,5 @@
 import React from 'react';
-import { Snowflake } from './Snowflake';
+import { Snowflake, toValidIdentifier } from './Snowflake';
 import { useState } from 'react';
 
 import './Credentials.css';
@@ -23,19 +23,20 @@ export function SnowflakeAddRole({
 
   const onAddRole = () => {
     if (accountId === '') { return; }
+    const roleName = toValidIdentifier(role);
     setRole('');
 
     // the reason why this logic is here and not in Snowflake.ts is because
     // addRole should only be responsible for preventing duplicate roles
     // and not for handling this specific UX case
-    const uid = snowflake.getSnowflakeCredUid(accountId, role);
+    const uid = snowflake.getSnowflakeCredUid(accountId, roleName);
     if (uid) {
       snowflake.setActiveCredential(uid); 
       snowflake.signIn(uid);
       return;
     }
 
-    snowflake.addRole(accountId, role);
+    snowflake.addRole(accountId, roleName);
   };
 
   return (
