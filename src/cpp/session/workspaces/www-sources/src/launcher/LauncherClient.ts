@@ -876,9 +876,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return result;
   }
 
-  async updateSessionLaunchParams() {
+  async updateSessionLaunchParams(spec: LaunchSpec) {
 
-    const spec = this.prepareLaunchSpec(this.spec);
+    // it only makes sense to do this on resuming sessions
+    if (!this.session?.id) { return; }
 
     const response = await fetch('update_session_launch_params', {
       method: 'POST',
@@ -908,12 +909,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     if (!this.canStartSession()) { return; }
 
-    // it only makes sense to do this on resuming sessions
-    if (this.session?.id) {
-      await this.updateSessionLaunchParams();
-    }
-
     const spec = this.prepareLaunchSpec(this.spec);
+
+    await this.updateSessionLaunchParams(spec);
 
     if (!this.homepageClient) { return; }
     const model = this.homepageClient.getDisplayModel()?.model;
