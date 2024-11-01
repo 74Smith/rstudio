@@ -83,4 +83,4 @@ The user's POSIX ID, POSIX username, and home directory are set by Workbench aut
 
 ## Managing Users
 
-Users provisioned with JIT can be managed through `rstudio-server` commands. See the [Changing the admin status of a user](../server_management/core_adminstrative_tasks.qmd#changing-admin-status) and the [Locking and unlocking users](../server_management/core_adminstrative_tasks.qmd#locking-and-unlocking-users) sections of this guide for more information.
+Users provisioned with JIT can be managed through `rstudio-server` commands. See the [Changing the admin status of a user](../server_management/core_administrative_tasks.qmd#changing-admin-status) and the [Locking and unlocking users](../server_management/core_administrative_tasks.qmd#locking-and-unlocking-users) sections of this guide for more information.

@@ -1,6 +1,8 @@
 ---
 title: AWS ParallelCluster
-description: Posit Workbench AWS ParallelCluster
+description: Posit Workbench with Slurm on AWS ParallelCluster
+aliases: 
+  - ../aws-parallelcluster.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

@@ -107,7 +107,7 @@ protected:
       "The network address that Posit Workbench will listen on for incoming connections.")
       ("www-port",
       value<std::string>(&wwwPort_)->default_value(""),
-      "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).")
+      "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).")
       ("www-socket",
       value<std::string>(&wwwSocket_)->default_value(""),
       "The socket that RStudio Server will bind to while listening for incoming connections. If left empty, a port will be used.")

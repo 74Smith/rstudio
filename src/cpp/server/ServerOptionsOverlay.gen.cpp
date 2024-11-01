@@ -328,6 +328,9 @@ void Options::addOverlayOptions(
       (kAuthStaySignedIn,
       value<std::string>(&overlayOptions_[kAuthStaySignedIn])->default_value("1"),
       "Indicates whether or not to allow users to stay signed in across browser sessions.")
+      (kAuthUserRewriteRule,
+      value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
+      "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthGoogleAccounts,
       value<std::string>(&overlayOptions_[kAuthGoogleAccounts])->default_value("0"),
       "Enables/disables authentication via Google accounts.")

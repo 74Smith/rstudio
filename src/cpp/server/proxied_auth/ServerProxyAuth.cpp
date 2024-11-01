@@ -61,43 +61,6 @@ void redirectToProxy(const http::Request& request,
    }
 }
 
-bool parseHeaderRewriteRule(std::string rule,
-                            boost::regex* pRuleRegex,
-                            std::string* pReplacement,
-                            std::string* pErrMsg)
-{
-   // trim before parsing
-   boost::algorithm::trim(rule);
-
-   // find last space
-   size_t pos = rule.find_last_of(' ');
-   if (pos == std::string::npos)
-   {
-      *pErrMsg = "User header rewrite rule doesn't include replacement string";
-      return false;
-   }
-
-   std::string regex = rule.substr(0, pos);
-   try
-   {
-      *pRuleRegex = boost::regex(regex);
-   }
-   catch (std::exception& e)
-   {
-      *pErrMsg = std::string("Invalid regex in header rewrite rule: ") + e.what();
-      return false;
-   }
-   catch (...)
-   {
-      *pErrMsg = "Invalid regex in header rewrite rule: (unknown exception)";
-      return false;
-   }
-
-   *pReplacement = rule.substr(pos + 1);
-
-   return true;
-}
-
 namespace {
 
 Error validateUsernameHeaders(const std::vector<std::string>& usernameHeaders,
@@ -165,16 +128,8 @@ std::string getUsernameFromHeader(const core::http::Request& request)
    }
 
    // apply re-write rule if we have one
-   std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
-   if (!rewriteRule.empty())
-   {
-      boost::regex re;
-      std::string replacement;
-      std::string errMsg;
-      if (parseHeaderRewriteRule(rewriteRule, &re, &replacement, &errMsg))
-         // use format_all to support conditional replacement
-         usernameHeader = boost::regex_replace(usernameHeader, re, replacement, boost::match_flag_type::format_all);
-   }
+   // we call this function even if the rule is empty, in case the default rule is set
+   auth::common::rewriteUsernameWithRule(&usernameHeader, server::options().getOverlayOption(kAuthProxyUserHeaderRewrite));
 
    // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
@@ -357,20 +312,8 @@ Error initialize()
       }
 
       // validate header rewrite rule if we have one
-      std::string rewriteRule = options().getOverlayOption(kAuthProxyUserHeaderRewrite);
-      if (!rewriteRule.empty())
-      {
-         boost::regex re;
-         std::string replacement;
-         std::string errMsg;
-         if (!parseHeaderRewriteRule(rewriteRule, &re, &replacement, &errMsg))
-         {
-            boost::format fmt("Invalid user rewrite rule \"%1%\". %2%. "
-                              "Rewrite rule will not be applied.");
-            std::string msg = boost::str(fmt % rewriteRule % errMsg);
-            LOG_ERROR_MESSAGE(msg);
-         }
-      }
+      std::string authProxy = options().getOverlayOption(kAuthProxyUserHeaderRewrite);
+      auth::common::validateRewriteRule(authProxy);
 
       // add proxy request filter to strip authentication header from
       // requests to rsession and add an identity header

@@ -126,6 +126,7 @@
 #define kRSessionDiagnosticsStraceEnabled            "rsession-diagnostics-strace-enabled"
 #define kRSessionDiagnosticsLibSegFault              "rsession-diagnostics-libsegfault"
 #define kAuthStaySignedIn                            "auth-stay-signed-in"
+#define kAuthUserRewriteRule                         "auth-user-rewrite-rule"
 #define kAuthGoogleAccounts                          "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin                "auth-google-accounts-force-login"
 #define kAuthGoogleAccountsRedirectBaseUri           "auth-google-accounts-redirect-base-uri"
