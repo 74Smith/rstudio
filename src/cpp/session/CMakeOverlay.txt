@@ -41,6 +41,10 @@ if (RSTUDIO_SERVER)
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS)
 
+   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/positron-server
+           DESTINATION ${RSTUDIO_INSTALL_BIN}
+           USE_SOURCE_PERMISSIONS)
+
    # -------
    # For the old code-server only to patch in the login check files to the UI
    #
