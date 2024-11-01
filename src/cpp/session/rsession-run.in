@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source $(dirname $0)/shared-run
+
 emitDiagnostic()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
@@ -88,25 +90,7 @@ findLibSegFault()
    fi
 }
 
-if [[ -n "$${EMPTY}{SESSION_HOOKS_ENABLED}" ]]; then
-   if [[ -n "$${EMPTY}{SESSION_HOOKS_PATH}"  && -n "$${EMPTY}{SESSION_HOOKS_START}" ]]; then
-      scriptDirectory="$SESSION_HOOKS_PATH"
-      startScripts="$SESSION_HOOKS_START"
-
-      origIFS=$${EMPTY}IFS
-      IFS=','; read -ra startScriptList <<< "$startScripts"
-      for startScript in "$${EMPTY}{startScriptList[@]}"
-      do
-         if test -e "$scriptDirectory/$startScript"
-         then
-            . "$scriptDirectory/$startScript"
-            emitDiagnostic "---- sourced $scriptDirectory/$startScript"
-            break
-         fi
-      done
-      IFS=$${EMPTY}origIFS
-   fi
-fi
+runHooks "start"
 
 USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
 
@@ -289,25 +273,7 @@ done
 emitDiagnostic "---- exit code ----"
 emitDiagnostic "$${EMPTY}{RSESSION_EXIT_CODE}"
 
-if [[ -n "$${EMPTY}{SESSION_HOOKS_ENABLED}" ]]; then
-   if [[ -n "$${EMPTY}{SESSION_HOOKS_PATH}" && -n "$${EMPTY}{SESSION_HOOKS_STOP}"]]; then
-      scriptDirectory="$SESSION_HOOKS_PATH"
-      stopScripts="$SESSION_HOOKS_STOP"
-
-      origIFS=$${EMPTY}IFS
-      IFS=','; read -ra stopScriptList <<< "$stopScripts"
-      for stopScript in "$${EMPTY}{stopScriptList[@]}"
-      do
-         if test -e "$scriptDirectory/$stopScript"
-         then
-            . "$scriptDirectory/$stopScript"
-            emitDiagnostic "---- sourced $scriptDirectory/$stopScript"
-            break
-         fi
-      done
-      IFS=$${EMPTY}origIFS
-   fi
-fi
+runHooks "stop"
 
 if [[ -n "$${EMPTY}{CERT_DIR}" ]]; then
    rm -f "$${EMPTY}{CERT_FILE}"

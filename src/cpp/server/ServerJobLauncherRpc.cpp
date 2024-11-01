@@ -24,6 +24,7 @@
 #include "ServerJobLauncherRpc.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <boost/filesystem.hpp>
 #include <unordered_map>
 
 #include <core/DistributedEvents.hpp>
@@ -107,6 +108,135 @@ HttpConnMap s_jobResourceUtilizationHttpConns;
 
 std::unordered_map<std::string, std::string> s_clusterCache;
 boost::mutex s_clusterCacheMutex;
+
+Error extractHooks(const json::Array hooks, 
+                   std::string stringHooks) {
+   for (const json::Value& elementJson : hooks)
+   {
+      if (!json::isType<json::Object>(elementJson))
+         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+
+      std::string exeJson;
+      std::string args;
+
+      Error error = json::readObject(elementJson.getObject(),
+                                    "exe", exeJson,
+                                    "args", args);
+      
+      // TODO: base64 encode/validate args? validate/restrict characters exe?
+
+      boost::filesystem::path exe = exeJson;
+      if (!exe.is_absolute()) {
+         return core::Error(boost::system::errc::invalid_argument,
+                           "Executables must not use relative paths. '" + exe.string() + "' is invalid.", 
+                           ERROR_LOCATION);
+      }
+
+      if (error)
+         return error;
+
+      std::string finalCommand;
+      if (args.empty()) {
+         finalCommand = exe.string();
+      } else {
+         finalCommand = exe.string() + "" + args;
+      }
+
+      if (stringHooks.empty()) {
+         stringHooks = finalCommand;
+      } else {
+         stringHooks = stringHooks + "," + finalCommand;
+      }
+   }
+
+   return Success();
+}
+
+Error extractEnvironment(const r_util::SessionContext sessionContext, 
+                         const json::Array startHooks, 
+                         const json::Array stopHooks, 
+                         const json::Array extraEnvironment,
+                         const std::string name, 
+                         core::system::Options& environment) {
+   const std::set<std::string> blockedlist = {
+      "SESSION_HOOKS_PATH", 
+      "SESSION_HOOKS_START", 
+      "SESSION_HOOKS_STOP",
+      "SESSION_ID",
+      "PROJECT_NAME",
+      "SESSION_EDITOR",
+      "USER",
+      "HOME"
+   };
+
+   for (const json::Value& elementJson : extraEnvironment)
+   {
+      LOG_DEBUG_MESSAGE("Adding environment variables.");
+      if (!json::isType<json::Object>(elementJson))
+         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      std::string name;
+      std::string value;
+
+      boost::regex environmentVariableName("[a-zA-Z_][a-zA-Z0-9_]*");
+
+      Error error = json::readObject(elementJson.getObject(),
+                                     "name",name,
+                                     "value", value);
+      if (error)
+         return error;
+
+      if (!boost::regex_match(name, environmentVariableName))
+      {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Environment variable names must match '[a-zA-Z_][a-zA-Z0-9_]*'. '" + name + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
+      if (blockedlist.find(value) != blockedlist.end()) {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Environment variable names must not match a reservered environment variable name.", 
+                            ERROR_LOCATION);
+      }
+
+      environment.push_back(std::make_pair(name, value));
+   }
+
+
+   if (getServerBoolOption(kSessionHooksEnabled)) {
+      environment.push_back({"SESSION_HOOKS_PATH", getServerStringOption(kSessionHooksPath)});
+
+      environment.push_back({"SESSION_ID", sessionContext.scope.sessionId()});
+      environment.push_back({"PROJECT_NAME", name});
+      environment.push_back({"PROJECT_ID", sessionContext.scope.projectId().asString()});
+      environment.push_back({"SESSION_EDITOR", boost::to_lower_copy(sessionContext.scope.workbench())});
+
+      std::string sessionStartHooks = getServerStringOption(kSessionHooksStart);
+      Error error = extractHooks(startHooks, sessionStartHooks);
+
+      if (error) 
+         return error;
+
+      if (!sessionStartHooks.empty()) {
+         LOG_DEBUG_MESSAGE("Adding session start hooks.");
+         environment.push_back(std::make_pair("SESSION_HOOKS_START", sessionStartHooks));
+      }
+
+      std::string sessionStopHooks = getServerStringOption(kSessionHooksStop);
+      error = extractHooks(startHooks, sessionStopHooks);
+
+      if (error) 
+         return error;
+
+      if (!sessionStopHooks.empty()) {
+         LOG_DEBUG_MESSAGE("Adding session stop hooks.");
+         environment.push_back(std::make_pair("SESSION_HOOKS_STOP", sessionStopHooks));
+      }
+   }
+
+   return Success();
+}
 
 Error getTypeForClusterName(std::string name, std::string& outType)
 {
@@ -758,8 +888,8 @@ void launchSession(const std::string& username,
          return;
       }
    }
-
-   sendLaunchSession(username, pConnection, context, jsonRequest, launchSessionResponseHandler);
+   json::Array startHooks, stopHooks, extraEnvironment;
+   sendLaunchSession(username, pConnection, context, jsonRequest, startHooks, stopHooks, extraEnvironment, launchSessionResponseHandler);
 }
 
 void stopSession(bool killSession,
@@ -2893,6 +3023,9 @@ void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const r_util::SessionContext& context,
                        const json::JsonRpcRequest& jsonRequest,
+                       const json::Array startHooks,
+                       const json::Array endHooks,
+                       const json::Array environment,
                        LaunchSessionResponseHandler responseHandler)
 {
    auto onLaunch = [=](const http::Response& response)
@@ -2930,10 +3063,33 @@ void sendLaunchSession(const std::string& username,
 
    LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
 
+   LaunchParameters launchParams;
+   json::Value jsonParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+         (*paramIter).getValue().isObject())
+   {
+      Error error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (error)
+         LOG_ERROR(error);
+   }
+   std::string projectName = launchParams.name();
+   core::system::Options extractedEnvironment;
+   Error error = extractEnvironment(context, startHooks, endHooks, environment, projectName, extractedEnvironment);
+   if (error) {
+      LOG_ERROR(error);
+
+      // propagate error to client
+      if (!handleLicenseError(pConnection, error)) {
+         json::setJsonRpcError(error, &pConnection->response(), true);
+      }
+      pConnection->writeResponse();
+   }
+
    // launch the session!
    bool launched;
    Error launchError = sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), launched, onLaunch, onError);
+         context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError);
 
    if (launchError)
    {
@@ -2973,7 +3129,7 @@ void sendLaunchSession(const std::string& username,
 
             // Retry the launch now that we know it's not pending
             Error launchError = sessionManager().launchSession(pConnection->ioService(),
-                                                               context, pConnection->request(), launched, onLaunch, onError);
+                                                               context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError);
 
             if (launchError)
             {

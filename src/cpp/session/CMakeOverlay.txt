@@ -37,6 +37,11 @@ if (RSTUDIO_SERVER)
            DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/shared-run.in
+                  ${CMAKE_CURRENT_BINARY_DIR}/shared-run)
+   install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/shared-run
+           DESTINATION ${RSTUDIO_INSTALL_BIN})
+
    install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS)

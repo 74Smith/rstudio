@@ -2243,18 +2243,6 @@ void constructJob(const std::string& sessionUrl,
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
 
-   // Add session hook related env variables
-   pJob->environment.push_back({"SESSION_HOOKS_ENABLED", getServerStringOption(kSessionHooksEnabled)});
-   pJob->environment.push_back({"SESSION_HOOKS_PATH", getServerStringOption(kSessionHooksPath)});
-   pJob->environment.push_back({"SESSION_HOOKS_START", getServerStringOption(kSessionHooksStart)});
-   pJob->environment.push_back({"SESSION_HOOKS_STOP", getServerStringOption(kSessionHooksStop)});
-
-   pJob->environment.push_back({"SESSION_ID", sessionIdentifier});
-   pJob->environment.push_back({"PROJECT_PATH", getServerStringOption(kSessionHooksPath)});
-   pJob->environment.push_back({"PROJECT_NAME",  launchParams.name()});
-   pJob->environment.push_back({"PROJECT_ID", project});
-   pJob->environment.push_back({"SESSION_EDITOR", boost::to_lower_copy(profile.context.scope.workbench())});
-
    // forward the encryption version environment variables
    core::system::crypto::encryption::forwardEncryptionEnvVars(&pJob->environment);
 

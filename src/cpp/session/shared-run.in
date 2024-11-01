@@ -1,0 +1,30 @@
+#!/bin/bash
+
+runHooks()
+{
+    if [[ -n "$${EMPTY}{SESSION_HOOKS_PATH}" ]]; then
+        scriptDirectory="$SESSION_HOOKS_PATH"
+        if [[ $1 = "start" ]]; then
+            hooks="$SESSION_HOOKS_START"
+        elif [[ $1 = "stop" ]]; then
+            hooks="$SESSION_HOOKS_STOP"
+        fi
+
+        if [[ -n "$hooks" ]]; then
+            emitDiagnostic "---- running $1 hooks"
+            origIFS=$${EMPTY}IFS
+            IFS=','; read -ra hooksList <<< "$hooks"
+            for hook in "$${EMPTY}{hooksList[@]}"
+            do
+                if test -e "$scriptDirectory/$hook"
+                then
+                    emitDiagnostic "---- sourcing $scriptDirectory/$hook"
+                    . "$scriptDirectory/$hook"
+                    emitDiagnostic "---- sourced $scriptDirectory/$hook"
+                    break
+                fi
+            done
+            IFS=$${EMPTY}origIFS
+        fi
+    fi
+}

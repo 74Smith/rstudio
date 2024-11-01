@@ -780,6 +780,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       s_loadBalanceWorkspaces = true;
    }
 
+   std::string sessionHookPath = getServerStringOption(kSessionHooksPath);
+   if (sessionHookPath.empty()) {
+      *pErrMsg = "Session hook path must not be empty.";
+   }
+   if (sessionHookPath == "/") {
+      *pErrMsg = "Session hook path must not be '/'.";
+   }
+
    return true;
 }
 

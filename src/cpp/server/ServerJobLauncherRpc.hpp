@@ -47,7 +47,10 @@ typedef boost::function<void(const std::string& username,
 void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const core::r_util::SessionContext& context,
-                       const core::json::JsonRpcRequest& jsonRequest,
+                       const core::json::JsonRpcRequest& jsonRequest,                  
+                       const core::json::Array startHooks,
+                       const core::json::Array endHooks,
+                       const core::json::Array environment,
                        LaunchSessionResponseHandler responseHandler);
 
 void submitJobFromApi(const std::string& username,

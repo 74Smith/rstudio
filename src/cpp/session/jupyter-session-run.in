@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source $(dirname $0)/shared-run
+
 getDiagnosticSessionRedirection()
 {
    if [[ -n "$JUPYTER_DIAGNOSTICS_ENABLED" ]]; then
@@ -51,6 +53,8 @@ getDiagnosticSessionStrace()
       echo ""
    fi
 }
+
+runHooks "start"
 
 # determine the config directory
 if [ "$RSTUDIO_CONFIG_DIR" != "" ] ; then
@@ -183,6 +187,8 @@ echo "Running session: $${EMPTY}{JUPYTER_EXEC_COMMAND} $${EMPTY}{JUPYTER_ARGS}"
 
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
+
+runHooks "stop"
 
 # store exit code of command
 EXIT_CODE=$?
