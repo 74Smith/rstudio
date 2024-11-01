@@ -36,9 +36,7 @@ For example, to install the latest version of the Databricks extension from Open
 
 ```default
 databricks.databricks
-```
 
-If an extension version is not specified, Workbench attempts to install the most recent release, which may or may not be compatible with the active code server version. To ensure compatibility between extensions and code server, specify a version for each extension and update the version(s) with each upgrade of code-server.
 
 Alternatively, you can include paths to local extension files (`.vsix`):
 
