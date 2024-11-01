@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -63,6 +64,8 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	vendor := si.OS.Vendor
 	version := strings.Split(si.OS.Version, ".")[0]
 	platform := fmt.Sprintf("%s%s", vendor, version)
+	lgr.Debug("Platform detected", "platform", platform)
+	platform = FindCompatiblePlatform(platform, vendor, version)
 
 	// Check if the platform directory exists
 	if _, err := os.Stat(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform)); os.IsNotExist(err) {
@@ -79,7 +82,7 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	for _, file := range files {
 		lgr.Debug("Linking from %s platform", "file", file.Name())
 		// First remove the existing file if it exists
-		err := os.Remove(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+		err := os.Remove(filepath.Clean(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name())))
 		if err != nil {
 			e, ok := err.(*os.PathError)
 			if !ok || e.Err != syscall.ENOENT {
@@ -123,8 +126,32 @@ func StartRserverLauncher(lgr *slog.Logger, input []byte) {
 	os.Exit(code)
 }
 
+func FindCompatiblePlatform(platform string, vendor string, version string) string {
+
+	if platform == "ubuntu20" || platform == "debian11" {
+		return "focal"
+	} else if platform == "ubuntu22" || platform == "debian12" {
+		return "jammy"
+	} else if platform == "ubuntu24" || platform == "debian13" {
+		return "noble"
+	} else if vendor == "sles" {
+		return fmt.Sprintf("sles%s", version)
+		// opensuse could be leap or tumbleweed
+	} else if strings.Contains(vendor, "opensuse") {
+		return fmt.Sprintf("opensuse%s", version)
+	} else if vendor == "centos" {
+		return fmt.Sprintf("rhel%s", version)
+	} else if vendor == "almalinux" {
+		return fmt.Sprintf("rhel%s", version)
+	} else if vendor == "rocky" {
+		return fmt.Sprintf("rhel%s", version)
+	}
+
+	return platform
+}
+
 func CopyFile(s1, s2 string) error {
-	in, err := os.Open(s1)
+	in, err := os.Open(filepath.Clean(s1))
 	if err != nil {
 		return err
 	}
