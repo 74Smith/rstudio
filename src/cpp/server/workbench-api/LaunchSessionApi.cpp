@@ -196,21 +196,21 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 
       if (params.hasMember("start_hooks")) {
          json::Value vStartHooks = params["start_hooks"];
-          if (!vStartHooks.isObject())
+          if (!vStartHooks.isArray())
             error = core::Error(boost::system::errc::invalid_argument, "Expected array for start_hooks", ERROR_LOCATION);
          startHooks = vStartHooks.getArray();
       }
 
       if (params.hasMember("end_hooks")) {
          json::Value vEndHooks = params["end_hooks"];
-          if (!vEndHooks.isObject())
+          if (!vEndHooks.isArray())
             error = core::Error(boost::system::errc::invalid_argument, "Expected array for end_hooks", ERROR_LOCATION);
          endHooks = vEndHooks.getArray();
       }
 
       if (params.hasMember("environment")) {
          json::Value vEnvironemnt = params["environment"];
-          if (!vEnvironemnt.isObject())
+          if (!vEnvironemnt.isArray())
             error = core::Error(boost::system::errc::invalid_argument, "Expected array for environment", ERROR_LOCATION);
          endHooks = vEnvironemnt.getArray();
       }
