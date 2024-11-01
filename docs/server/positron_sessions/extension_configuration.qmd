@@ -56,24 +56,10 @@ positron-server --extensions-dir=/opt/positron-server/extensions --install-exten
 
 ## Global extensions directory
 
-To configure a global extensions directory, do one of the following:
- 
-- pass the `--extensions-dir` argument to the `rstudio-server configure-positron` command when first configuring Positron sessions *or* 
-- add it as an argument to `positron.conf`. 
-
-
-For example, to use a global extensions directory at `/opt/positron-server/extensions`:
-
-``` bash
-# likely need root privilege to install to /opt
-sudo rstudio-server configure-positron --extensions-dir=/opt/positron-server/extensions
+To configure a global extensions directory, add the following line to `positron.conf`:
+``` ini
+args=--extensions-dir=/opt/positron/extensions
 ```
-
-Once you run the command above, the `positron.conf` file's default values overwrite your previous customizations. Refer to the [Positron Configuration](configuration.qmd) section for the list of default values. 
-
-Adding arguments to the command writes to the `args` entry in the `positron.conf` file.
-
-Once you modify the configuration file, restart the Posit Workbench service to detect changes.
 
 ## Installation
 
