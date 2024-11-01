@@ -32,11 +32,10 @@ Administrators can customize the extensions that are installed for each user by 
 
 If the extension is being installed from from [Open VSX](https://www.open-vsx.org), the full extension ID and publisher needs to be included on the line with the extension.
 
-For example, to install the latest version of the Quarto extension and version 2.6.1 of the R extension from Open VSX, include the following lines in `positron.extensions.conf`:
+For example, to install the latest version of the Databricks extension from Open VSX, include the following line in `positron.extensions.conf`:  
 
-``` default        
-quarto.quarto
-REditorSupport.r@2.6.1
+```default
+databricks.databricks
 ```
 
 If an extension version is not specified, Workbench attempts to install the most recent release, which may or may not be compatible with the active code server version. To ensure compatibility between extensions and code server, specify a version for each extension and update the version(s) with each upgrade of code-server.
