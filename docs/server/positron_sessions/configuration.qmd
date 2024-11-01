@@ -55,7 +55,7 @@ A simple template is automatically created for you. It instructs Positron to use
 
 ``` json
 {
-      "terminal.integrated.shell.linux": "bash",
+      "terminal.integrated.defaultProfile.linux": "bash",
       "extensions.autoUpdate": false,
       "extensions.autoCheckUpdates": false
 }
