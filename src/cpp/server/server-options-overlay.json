@@ -438,12 +438,6 @@
             "description": "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located."
          },
          {
-            "name": {"constant": "kLauncherSessionsEnableMultiPlatformCompatibility", "value": "launcher-sessions-enable-multi-platform-compatibility"},
-            "type": "bool",
-            "defaultValue": false,
-            "description": "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes)."
-         },
-         {
             "name": {"constant": "kLauncherSessionsEnableInitContainer", "value": "launcher-sessions-enable-init-container"},
             "type": "bool",
             "defaultValue": false,
@@ -453,12 +447,14 @@
             "name": {"constant": "kLauncherSessionsInitContainerImageName", "value": "launcher-sessions-init-container-image-name"},
             "type": "string",
             "defaultValue": {"code": "getDefaultInitContainerImageName()", "description": "`rstudio/workbench-session-init`"},
+            "isHidden": true,
             "description": "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
          },
          {
             "name": {"constant": "kLauncherSessionsInitContainerImageTag", "value": "launcher-sessions-init-container-image-tag"},
             "type": "string",
             "defaultValue": {"code": "getDefaultInitContainerImageTag()", "description": "`jammy-<workbench version>`"},
+            "isHidden": true,
             "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
          }
       ],

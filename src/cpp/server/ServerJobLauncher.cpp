@@ -2138,13 +2138,9 @@ void constructJob(const std::string& sessionUrl,
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
 
-      if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
-      {
-         pJob->exe = getServerStringOption(kPwbSupervisorPath);
-      }
-
       if (getServerBoolOption(kLauncherSessionsEnableInitContainer))
       {
+         pJob->exe = getServerStringOption(kPwbSupervisorPath);
          rstudio::job_launcher::impls::Mount emptyDirMount;
          emptyDirMount.mountPath = "/usr/lib/rstudio-server";
          emptyDirMount.name = "session-init";

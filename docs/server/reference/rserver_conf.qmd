@@ -529,14 +529,6 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-enable-multi-platform-compatibility** 
-{{< tier Workbench >}}
-  
-Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).  
-  
-Type: bool  
-Default: `0  `
-  
 #### **launcher-sessions-enable-init-container** 
 {{< tier Workbench >}}
   
@@ -544,22 +536,6 @@ Indicates whether or not to enable use of an init container to copy session comp
   
 Type: bool  
 Default: `0  `
-  
-#### **launcher-sessions-init-container-image-name** 
-{{< tier Workbench >}}
-  
-Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.  
-  
-Type: string  
-Default: ``rstudio/workbench-session-init`  `
-  
-#### **launcher-sessions-init-container-image-tag** 
-{{< tier Workbench >}}
-  
-Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.  
-  
-Type: string  
-Default: ``jammy-<workbench version>`  `
   
 
 ### *www* Settings

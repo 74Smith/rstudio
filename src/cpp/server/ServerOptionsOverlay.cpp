@@ -780,18 +780,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       s_loadBalanceWorkspaces = true;
    }
 
-   if (getServerBoolOption(kLauncherSessionsEnableInitContainer) &&
-       !getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
-   {
-      LOG_WARNING_MESSAGE(
-          "The " + std::string(kLauncherSessionsEnableInitContainer) +
-          " option requires the " +
-          std::string(kLauncherSessionsEnableMultiPlatformCompatibility) +
-          " option to be enabled. Disabling " +
-          std::string(kLauncherSessionsEnableInitContainer) + ".");
-      setOverlayOption(kLauncherSessionsEnableInitContainer, false);
-   }
-
    return true;
 }
 
