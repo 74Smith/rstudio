@@ -1,3 +1,0 @@
-Multiple {{< meta ide-name >}} windows with distinct processes and projects can be opened within the same {{< meta ide-name >}} session in separate browser windows. Closing a {{< meta ide-name >}} session window causes the processes associated with that window to exit, while other processes associated with the same session remain running.
-
-After a user closes all windows associated with a session, restarting the session from the Posit Workbench homepage opens the last project that the user opened in this session. The order in which the windows are closed does not impact this. Reopening the {{< meta ide-name >}} Workspace or folder the user was previously working in returns the window to the state that it was left in.

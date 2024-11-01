@@ -151,7 +151,6 @@ website:
             href: positron_sessions/configuration.qmd
           - positron_sessions/extension_configuration.qmd
           - positron_sessions/package_installation.qmd
-          - positron_sessions/multiple_sessions.qmd
           - positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
