@@ -8,13 +8,6 @@ import requests
 from itertools import combinations
 import filecmp
 
-def parse_arguments():
-  parser = argparse.ArgumentParser(description='Create session omniponents.')
-  parser.add_argument('--flower', '-f', type=str, help='Flower name')
-  parser.add_argument('--version', '-v', type=str, help='Version')
-  parser.add_argument('--arch', '-a', type=str, help='Architecture')
-  return parser.parse_args()
-
 def download_file(url, dest):
   response = requests.get(url, stream=True)
   with open(dest, 'wb') as f:
@@ -22,14 +15,20 @@ def download_file(url, dest):
       f.write(chunk)
 
 def main():
-  args = parse_arguments()
+  parser = argparse.ArgumentParser(description='Create session omniponents.')
+  parser.add_argument('--flower', '-f', type=str, help='Flower name')
+  parser.add_argument('--version', '-v', type=str, help='Version')
+  parser.add_argument('--arch', '-a', type=str, help='Architecture')
+  args = parser.parse_args()
   flower_name = args.flower
-  version = args.version.replace('+', '-')
+  version = args.version
   arch = args.arch
 
   if not flower_name and not version and not arch:
-    print("Branch name, version, and architecture are required")
+    parser.print_help()
     exit(1)
+  
+  version = version.replace('+', '-')
   
   build_dir = f"./session-omniponents-build-{arch}"
 
