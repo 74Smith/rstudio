@@ -110,26 +110,31 @@ std::unordered_map<std::string, std::string> s_clusterCache;
 boost::mutex s_clusterCacheMutex;
 
 Error extractHooks(const json::Array hooks, 
-                   std::string stringHooks) {
+                   const std::string baseScriptPath,
+                   std::string* stringHooks) {
    for (const json::Value& elementJson : hooks)
    {
       if (!json::isType<json::Object>(elementJson))
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
 
-      std::string exeJson;
+      std::string exeRaw;
       std::string args;
 
       Error error = json::readObject(elementJson.getObject(),
-                                    "exe", exeJson,
+                                    "exe", exeRaw,
                                     "args", args);
       
-      // TODO: base64 encode/validate args? validate/restrict characters exe?
-
-      boost::filesystem::path exe = exeJson;
+      boost::filesystem::path exe = baseScriptPath + "/" + exeRaw;
       if (!exe.is_absolute()) {
          return core::Error(boost::system::errc::invalid_argument,
                            "Executables must not use relative paths. '" + exe.string() + "' is invalid.", 
+                           ERROR_LOCATION);
+      }
+
+      if (!boost::filesystem::exists(exe)) {
+         return core::Error(boost::system::errc::invalid_argument,
+                           "Executable does not exist. '" + exe.string() + "' is invalid.", 
                            ERROR_LOCATION);
       }
 
@@ -138,18 +143,17 @@ Error extractHooks(const json::Array hooks,
 
       std::string finalCommand;
       if (args.empty()) {
-         finalCommand = exe.string();
+         finalCommand = exeRaw;
       } else {
-         finalCommand = exe.string() + "" + args;
+         finalCommand = exeRaw + " " + args;
       }
 
-      if (stringHooks.empty()) {
-         stringHooks = finalCommand;
+      if (stringHooks->empty()) {
+         *stringHooks = finalCommand;
       } else {
-         stringHooks = stringHooks + "," + finalCommand;
+         *stringHooks = *stringHooks + ":" + finalCommand;
       }
    }
-
    return Success();
 }
 
@@ -205,7 +209,8 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
 
 
    if (getServerBoolOption(kSessionHooksEnabled)) {
-      environment.push_back({"SESSION_HOOKS_PATH", getServerStringOption(kSessionHooksPath)});
+      std::string sessionHooksPath = getServerStringOption(kSessionHooksPath);
+      environment.push_back({"SESSION_HOOKS_PATH", sessionHooksPath});
 
       environment.push_back({"SESSION_ID", sessionContext.scope.sessionId()});
       environment.push_back({"PROJECT_NAME", name});
@@ -213,24 +218,23 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       environment.push_back({"SESSION_EDITOR", boost::to_lower_copy(sessionContext.scope.workbench())});
 
       std::string sessionStartHooks = getServerStringOption(kSessionHooksStart);
-      Error error = extractHooks(startHooks, sessionStartHooks);
-
+      Error error = extractHooks(startHooks, sessionHooksPath, &sessionStartHooks);
       if (error) 
          return error;
 
       if (!sessionStartHooks.empty()) {
-         LOG_DEBUG_MESSAGE("Adding session start hooks.");
+         LOG_DEBUG_MESSAGE("Adding session start hooks: " + sessionStartHooks);
          environment.push_back(std::make_pair("SESSION_HOOKS_START", sessionStartHooks));
       }
 
       std::string sessionStopHooks = getServerStringOption(kSessionHooksStop);
-      error = extractHooks(startHooks, sessionStopHooks);
+      error = extractHooks(startHooks, sessionHooksPath, &sessionStopHooks);
 
       if (error) 
          return error;
 
       if (!sessionStopHooks.empty()) {
-         LOG_DEBUG_MESSAGE("Adding session stop hooks.");
+         LOG_DEBUG_MESSAGE("Adding session stop hooks: " + sessionStopHooks);
          environment.push_back(std::make_pair("SESSION_HOOKS_STOP", sessionStopHooks));
       }
    }

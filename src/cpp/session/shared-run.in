@@ -13,7 +13,7 @@ runHooks()
         if [[ -n "$hooks" ]]; then
             emitDiagnostic "---- running $1 hooks"
             origIFS=$${EMPTY}IFS
-            IFS=','; read -ra hooksList <<< "$hooks"
+            IFS=':'; read -ra hooksList <<< "$hooks"
             for hook in "$${EMPTY}{hooksList[@]}"
             do
                 if test -e "$scriptDirectory/$hook"
@@ -21,8 +21,6 @@ runHooks()
                     emitDiagnostic "---- sourcing $scriptDirectory/$hook"
                     . "$scriptDirectory/$hook"
                     emitDiagnostic "---- sourced $scriptDirectory/$hook"
-                    break
-                fi
             done
             IFS=$${EMPTY}origIFS
         fi
