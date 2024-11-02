@@ -109,19 +109,20 @@ HttpConnMap s_jobResourceUtilizationHttpConns;
 std::unordered_map<std::string, std::string> s_clusterCache;
 boost::mutex s_clusterCacheMutex;
 
-Error extractHooks(const json::Array hooks, 
+Error extractHooks(const std::string hookPhase,
+                   const json::Array hooks, 
                    const std::vector<std::string> globalHooks,
                    const std::string baseScriptPath,
                    std::string* stringHooks) {
    
    const std::string seperator =  ":";
+   const boost::regex shellSpecialCharacters("&|;$><`\\!'\"()");
 
    for(std::string globalHook: globalHooks) {
       if (stringHooks->empty()) {
-         *stringHooks = globalHook;
+         *stringHooks = globalHook + hookPhase;
       } else {
-         // TODO: prohibit :? or base64 encode? also escape commands?
-         *stringHooks = *stringHooks + seperator + globalHook;
+         *stringHooks = *stringHooks + hookPhase + seperator + globalHook;
       }
    }
    
@@ -132,7 +133,7 @@ Error extractHooks(const json::Array hooks,
 
 
       std::string exeRaw;
-      std::string args;
+      std::vector<std::string> args;
 
       Error error = json::readObject(elementJson.getObject(),
                                     "exe", exeRaw,
@@ -151,14 +152,30 @@ Error extractHooks(const json::Array hooks,
                            ERROR_LOCATION);
       }
 
+      if (!boost::regex_match(exeRaw, shellSpecialCharacters))
+      {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "A hook exe cannot include special characters used by shell '&|;$><`\\!'\"()'. '" + exeRaw + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
+      for (auto arg : args) {
+         if (!boost::regex_match(arg, shellSpecialCharacters))
+         {
+            return core::Error(boost::system::errc::invalid_argument,
+                              "A hook arg cannot include special characters used by shell '&|;$><`\\!'\"()'. '" + arg + "' is not valid.", 
+                              ERROR_LOCATION);
+         }
+      }
+
       if (error)
          return error;
 
       std::string finalCommand;
       if (args.empty()) {
-         finalCommand = exeRaw;
+         finalCommand = exeRaw + " " + hookPhase;
       } else {
-         finalCommand = exeRaw + " " + args;
+         finalCommand = exeRaw + " " + hookPhase + boost::algorithm::join(args, " ");
       }
 
       if (stringHooks->empty()) {
@@ -233,7 +250,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       std::string sessionStartHooks;
       std::vector<std::string> globalStartHooks;
       boost::split(globalStartHooks, getServerStringOption(kSessionHooksStart), boost::is_any_of(","));
-      Error error = extractHooks(startHooks, globalStartHooks, sessionHooksPath, &sessionStartHooks);
+      Error error = extractHooks("start", startHooks, globalStartHooks, sessionHooksPath, &sessionStartHooks);
       if (error) 
          return error;
 
@@ -245,7 +262,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       std::string sessionStopHooks;
       std::vector<std::string> globalStopHooks;
       boost::split(globalStopHooks, getServerStringOption(kSessionHooksStop), boost::is_any_of(","));
-      error = extractHooks(stopHooks, globalStopHooks, sessionHooksPath, &sessionStopHooks);
+      error = extractHooks("stop", stopHooks, globalStopHooks, sessionHooksPath, &sessionStopHooks);
 
       if (error) 
          return error;
