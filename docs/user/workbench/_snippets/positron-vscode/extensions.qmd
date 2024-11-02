@@ -37,7 +37,7 @@ Reference {{< meta ide >}}'s [TODO Install an extension]() documentation for the
 
 ### Installing manually
 
-Extensions can be found and downloaded in VSIX format from online marketplaces such as [Open VSX](https://open-vsx.org).
+Extensions can be found and downloaded in VSIX format from online marketplaces.
 
 Once you've downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
 
