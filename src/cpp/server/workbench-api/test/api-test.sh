@@ -396,9 +396,7 @@ pwbJobsStartOutput()
 {
    CURRENT_TEST=workbenchJobsTest
 
-   #testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
-
-   # Like the above but with minimum args
+   # This is the launch_job api with minimal args. The one in StartStop has the set of args that are used by the homepage.
    testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"

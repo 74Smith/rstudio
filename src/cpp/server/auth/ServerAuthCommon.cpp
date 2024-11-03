@@ -191,7 +191,7 @@ ErrorType checkUser(const std::string& username, bool authenticated)
                               "",
                               username));
 
-      error.addProperty("detail", "Error checking if user is not licensed - return error for request");
+      error.addProperty("detail", "Error checking user license - license system unavailable");
       error.addProperty("username", username);
       LOG_ERROR(error);
       return kErrorUserLicenseSystemUnavailable;
