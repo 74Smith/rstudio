@@ -21,6 +21,7 @@ runHooks()
                     emitDiagnostic "---- sourcing $scriptDirectory/$hook"
                     . "$scriptDirectory/$hook"
                     emitDiagnostic "---- sourced $scriptDirectory/$hook"
+                fi
             done
             IFS=$${EMPTY}origIFS
         fi
