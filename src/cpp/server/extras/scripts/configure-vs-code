@@ -104,7 +104,7 @@ fi
 
 INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
 CODE_SERVER_DIR=pwb-code-server
-VSCODE_VERSION=${new_version:-2024.09-b5609}
+VSCODE_VERSION=${new_version:-2024.10-b5617}
 
 
 # Check for existing version; if found and version matches, we're done; otherwise
@@ -222,9 +222,10 @@ fi
 
 if [ "$GENERATE_VSCODE_USER_SETTINGS" = true ]; then
    userSettingsContents="{
-      \"terminal.integrated.shell.linux\": \"$SHELL\",
+      \"terminal.integrated.defaultProfile.linux\": \"$SHELL\",
       \"extensions.autoUpdate\": false,
       \"extensions.autoCheckUpdates\": false
+      \"quarto.path\": \"/usr/lib/rstudio-server/bin/quarto/bin/quarto\"
 }"
    
    echo "$userSettingsContents" > /etc/rstudio/vscode-user-settings.json

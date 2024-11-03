@@ -847,10 +847,13 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
-         if (pJob->hasTag(kLauncherVSCodeSessionTag) ||
-             pJob->hasTag(kLauncherPositronSessionTag))
+         if (pJob->hasTag(kLauncherVSCodeSessionTag))
          {
             vscode::clearSessionState(sessionId);
+         }
+         else if (pJob->hasTag(kLauncherPositronSessionTag))
+         {
+            positron::clearSessionState(sessionId);
          }
       }
     },
@@ -1317,6 +1320,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& jupyterSessionImages,
                                 const std::set<std::string>& jupyterAdhocImages,
                                 const std::set<std::string>& vscodeSessionImages,
+                                const std::set<std::string>& positronSessionImages,
                                 json::Array& clusters)
 {
    for (const json::Value& val : clusters)
@@ -1352,6 +1356,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
          bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
          bool supportsVsCodeSessions = (vscodeSessionImages.empty() || vscodeSessionImages.count(image) > 0);
+         bool supportsPositronSessions = (positronSessionImages.empty() || positronSessionImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
@@ -1384,6 +1389,14 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
             vscodeWorkbench["supports_interactive_sessions"] = supportsVsCodeSessions;
             vscodeWorkbench["supports_adhoc_jobs"] = false;
             workbenches[kWorkbenchVSCode] = vscodeWorkbench;
+         }
+
+         if (positron::options().enabled())
+         {
+            json::Object positronWorkbench;
+            positronWorkbench["supports_interactive_sessions"] = supportsPositronSessions;
+            positronWorkbench["supports_adhoc_jobs"] = false;
+            workbenches[kWorkbenchPositron] = positronWorkbench;
          }
 
          imageObj["workbenches"] = workbenches;
@@ -1438,6 +1451,7 @@ void handleLauncherInfo(const std::string& username,
                                  jupyter::sessionContainerImages(),
                                  jupyter::adhocJobContainerImages(),
                                  vscode::sessionContainerImages(),
+                                 positron::sessionContainerImages(),
                                  clusters);
 
       json::JsonRpcResponse response;

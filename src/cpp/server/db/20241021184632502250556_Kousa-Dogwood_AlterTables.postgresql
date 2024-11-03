@@ -1,0 +1,11 @@
+ALTER TABLE vscode_session_state
+    ADD COLUMN IF NOT EXISTS user_last_seen TEXT;
+
+CREATE TABLE IF NOT EXISTS positron_session_state(
+    session_id TEXT NOT NULL,
+    last_opened_folder TEXT,
+    user_last_seen TEXT,
+    PRIMARY KEY(session_id)
+);
+
+UPDATE schema_version SET current_version = '20241021184632502250556', release_name = 'Kousa Dogwood';

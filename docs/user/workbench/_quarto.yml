@@ -9,7 +9,7 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    title: "Posit Workbench User Guide<br>{{< var buildType >}} {{< var version >}}"
+    title: "Posit Workbench User Guide - {{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
       - text: "Versions"
@@ -24,17 +24,10 @@ website:
             url: 'https://docs.posit.co/ide/licenses/{{< var version >}}'
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/{{< var version >}}'      
-      - icon: "list"
-        aria-label: 'Drop-down menu for additional Posit resources'
-        menu:
-          - text: "docs.posit.co"
-            href: "https://docs.posit.co"
-          - text: "Posit Support"
-            href: "https://support.posit.co/hc/en-us/"
     left:
-      - text: "Home"
-        href: index.qmd
-      - text: "Posit Workbench"
+      - icon: "house-fill"
+        href: index.html
+      - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
       - text: "RStudio Pro"
         href: rstudio-pro/getting-started/index.qmd
@@ -51,7 +44,7 @@ website:
       title: "Posit Workbench"
       collapse-level: 1
       contents:
-        - text: "Posit Workbench"
+        - text: "Workbench Setup"
         - text: "Getting Started"
           href: "posit-workbench/getting-started/index.qmd"
         - posit-workbench/guide/session-management.qmd
@@ -196,6 +189,7 @@ format:
   html:
     code-overflow: scroll
     format-links: false
+    css: styles/styles.css
 
 quarto-tiers:
   Enhanced:

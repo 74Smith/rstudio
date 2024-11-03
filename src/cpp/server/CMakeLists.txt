@@ -90,6 +90,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   code_server/CodeServerDb.cpp
    databricks/ServerDatabricksAuth.cpp
    databricks/DatabricksConfig.cpp
    external_apps/AppRoles.cpp
@@ -128,6 +129,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
    positron/Positron.cpp
+   positron/PositronDb.cpp
    positron/PositronOptions.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp
@@ -406,6 +408,20 @@ if (UNIX AND NOT APPLE)
    set (RSERVER_VSCODE_EXT_FILE "${RSERVER_CONF_DIR}/vscode.extensions.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
+
+   # install default positron config files
+   set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
+           DESTINATION ${RSERVER_CONF_DIR})
+   
+   set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
+           DESTINATION ${RSERVER_CONF_DIR})
+   
+   set (RSERVER_POSITRON_EXT_FILE "${RSERVER_CONF_DIR}/positron.extensions.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_EXT_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
 
    # rstudio-server man page (not for session-only builds)
    if (NOT RSTUDIO_CONFIG_SESSION_ONLY)

@@ -232,7 +232,19 @@ void Options::addOverlayOptions(
       "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.")
       (kLauncherSessionsForwardEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
-      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.");
+      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.")
+      (kPwbSupervisorPath,
+      value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
+      "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
+      (kLauncherSessionsEnableInitContainer,
+      value<std::string>(&overlayOptions_[kLauncherSessionsEnableInitContainer])->default_value("0"),
+      "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.")
+      (kLauncherSessionsInitContainerImageName,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
+      "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      (kLauncherSessionsInitContainerImageTag,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -316,6 +328,9 @@ void Options::addOverlayOptions(
       (kAuthStaySignedIn,
       value<std::string>(&overlayOptions_[kAuthStaySignedIn])->default_value("1"),
       "Indicates whether or not to allow users to stay signed in across browser sessions.")
+      (kAuthUserRewriteRule,
+      value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
+      "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthGoogleAccounts,
       value<std::string>(&overlayOptions_[kAuthGoogleAccounts])->default_value("0"),
       "Enables/disables authentication via Google accounts.")

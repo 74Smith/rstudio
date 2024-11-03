@@ -132,7 +132,7 @@ def sentryUpload(String symbolType) {
   * Publish a build to the dailies site.
   * Does not work on windows.
   */
-def publishToDailiesSite(String packageFile, String destinationPath, String urlPath = '') {
+def publishToDailiesSite(String packageFile, String destinationPath, String urlPath = '', String arch = '') {
   def channel = ''
   if (!params.DAILY) {
     channel = ' --channel Hourly'
@@ -140,6 +140,10 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
   if (urlPath == '')
   {
     urlPath = destinationPath
+  }
+  archArg = ''
+  if (arch != '') {
+    archArg = ' --arch ' + arch
   }
 
   sh '${WORKSPACE}/docker/jenkins/publish-build.sh --pat ${GITHUB_LOGIN_PSW} ' +
@@ -153,7 +157,8 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     '/' +
     packageFile +
     ' --file ' +
-    packageFile 
+    packageFile + 
+    archArg
 }
 
 /**

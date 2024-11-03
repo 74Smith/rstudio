@@ -168,6 +168,7 @@ void handleGoogleUserEmailResponse(
    Error error = core::json::readObject(jsonObject, "email", email);
    if (!error)
    {
+      auth::common::rewriteUsernameWithRule(&email);
       // convert to local username and verify the user is valid
       std::string localUsername = userIdentifierToLocalUsername(email);
 
@@ -352,6 +353,10 @@ Error initialize()
             " standard authentication.");
          return Success();
       }
+
+      // validate user rewrite rule
+      auth::common::validateRewriteRule();
+
       // initialize the client secret (need do do this while
       // we are root since the secret may have tight permissions)
       clientSecret();

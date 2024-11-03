@@ -74,6 +74,10 @@ then
       mkdir $ext_dir
    fi
 
+   if [ -z "$ext_dir" ]; then
+      echo "Warning: A global extensions directory is not configured. The extensions will only be installed for the user running this command. Set extensions-dir in positron.conf to install extensions globally."
+   fi
+
    if [ -z "$evaluated_positron_args" ]; then
       evaled_positron_args=$(grep "^[ \t]*args" $configFile | sed 's/.*\(args=\)\(.*\).*/\2/')
    fi

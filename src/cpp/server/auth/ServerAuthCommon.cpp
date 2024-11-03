@@ -16,6 +16,8 @@
 #ifndef SERVER_AUTH_COMMON_CPP
 #define SERVER_AUTH_COMMON_CPP
 
+#include <boost/format.hpp>
+
 #include <server/auth/ServerAuthCommon.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthHandlerOverlay.hpp>
@@ -28,6 +30,7 @@
 
 #include <server_core/http/SecureCookie.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 
@@ -134,6 +137,91 @@ bool validateSignIn(const core::http::Request& request,
    if (!core::http::validateCSRFForm(request, pResponse))
    {
       LOG_ERROR_MESSAGE("Failed to validate sign-in with invalid CSRF form");
+      return false;
+   }
+   return true;
+}
+
+bool parseRewriteRule(std::string rule,
+                      boost::regex* pRuleRegex,
+                      std::string* pReplacement,
+                      std::string* pErrMsg)
+{
+   boost::algorithm::trim(rule);
+
+   // find last space
+   size_t pos = rule.find_last_of(' ');
+   if (pos == std::string::npos || pos == (rule.size() - 1))
+   {
+      *pErrMsg = "User rewrite rule " + rule + " doesn't include replacement string";
+      return false;
+   }
+
+   std::string regex = rule.substr(0, pos);
+   try
+   {
+      *pRuleRegex = boost::regex(regex);
+   }
+   catch (std::exception& e)
+   {
+      *pErrMsg = std::string("Invalid regex in rewrite rule: ") + e.what();
+      return false;
+   }
+   catch (...)
+   {
+      *pErrMsg = "Invalid regex in rewrite rule: (unknown exception)";
+      return false;
+   }
+
+   *pReplacement = rule.substr(pos + 1);
+   return true;
+}
+
+bool validateRewriteRule(std::string rule)
+{
+   if (rule.empty())
+   {
+      rule = server::getServerStringOption(kAuthUserRewriteRule);
+   }
+   if (!rule.empty())
+   {
+      boost::regex re;
+      std::string replacement;
+      std::string errMsg;
+      if (!parseRewriteRule(rule, &re, &replacement, &errMsg))
+      {
+         boost::format fmt("Invalid user rewrite rule \"%1%\". %2%. "
+                           "Rewrite rule will not be applied.");
+         LOG_ERROR_MESSAGE(boost::str(fmt % rule % errMsg));
+         return false;
+      }
+   }
+   return true;
+}
+
+bool rewriteUsernameWithRule(std::string* pUsername, std::string rule)
+{
+   if (rule.empty())
+   {
+      rule = server::getServerStringOption(kAuthUserRewriteRule);
+      if (rule.empty())
+      {
+         return true;
+      }
+   }
+   boost::regex re;
+   std::string replacement;
+   std::string errMsg;
+   if (parseRewriteRule(rule, &re, &replacement, &errMsg))
+   {
+      *pUsername = boost::regex_replace(*pUsername, re, replacement);
+      LOG_DEBUG_MESSAGE("Rewrote username to " + *pUsername + " using rule " + rule);
+   }
+   else
+   {
+      boost::format fmt("Invalid user rewrite rule \"%1%\". %2%. "
+                        "Rewrite rule will not be applied.");
+      LOG_ERROR_MESSAGE(boost::str(fmt % rule % errMsg));
       return false;
    }
    return true;

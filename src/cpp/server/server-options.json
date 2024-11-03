@@ -32,6 +32,8 @@
             "memberName": "runAutomation_",
             "type": "bool",
             "defaultValue": false,
+            "implicitValue": true,
+            "isHidden": true,
             "description": "Run RStudio's built-in automation tests. Requires a Google Chrome installation."
          }
       ],
@@ -127,7 +129,7 @@
             "type": "string",
             "defaultValue": "",
             "skipAccessorGeneration": true,
-            "description": "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL)."
+            "description": "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL)."
          },
          {
             "name": "www-socket",

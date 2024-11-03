@@ -52,7 +52,7 @@ class ResourceProfileControl extends LauncherControl {
 
    isCustom(): boolean {
       return this.select?.
-         options[this.select.selectedIndex].value === 'custom' ?? false;
+         options[this.select.selectedIndex].value === 'custom';
    }
 
    profile(): string {

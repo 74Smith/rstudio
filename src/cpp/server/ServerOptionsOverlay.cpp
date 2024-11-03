@@ -829,6 +829,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerAclsHelperPath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerSessionReaperPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kPwbSupervisorPath]);
 }
 
 std::string Options::gwtPrefix() const
@@ -896,6 +898,26 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 bool loadBalanceWorkspaces()
 {
    return s_loadBalanceWorkspaces;
+}
+
+std::string getDefaultInitContainerImageName()
+{
+   std::string name = "rstudio/workbench-session-init";
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      name += "-preview";
+   }
+   return name;
+}
+
+std::string getDefaultInitContainerImageTag()
+{
+   std::string tag = "jammy-" RSTUDIO_VERSION;
+   boost::replace_all(tag, "+", "-");
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      // prepend "dev"
+      tag = "dev-" + tag;
+   }
+   return tag;
 }
 
 } // namespace server

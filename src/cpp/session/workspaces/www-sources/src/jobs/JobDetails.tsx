@@ -17,7 +17,6 @@ import { IJob } from '../client/Interface';
 import React from 'react';
 import { jobStatus } from '../client/Status';
 import { openJobDetails } from '../client/Navigation';
-import { PlacementConstraint, ResourceLimit } from 'launcher/LauncherModel';
 
 interface IJobDetailsProps {
    job: IJob;
@@ -32,24 +31,24 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
 
   public render() {
     const job = this.props.job;
-    const tags = job.tags.map((s: string): JSX.Element => {
+    const tags = job.tags.map((s, i): JSX.Element => {
       return (
-        <span className="tag" key={ s }>
+        <span className="tag" key={ `${i}-${s}` }>
           <span className="glyphicon bi-tag-fill" />
           { s }
         </span>
       );
     });
-    const limits = job.resourceLimits.map((r: ResourceLimit): JSX.Element => {
+    const limits = job.resourceLimits.map((r, i): JSX.Element => {
       return (
-        <span className="limit" key={ r.type }>
+        <span className="limit" key={ `${i}-${r.type}` }>
           { r.type }: { r.value }
         </span>
       );
     });
-    const constraints = job.placementConstraints.map((p: PlacementConstraint): JSX.Element => {
+    const constraints = job.placementConstraints.map((p, i): JSX.Element => {
       return (
-        <span className="constraint" key={ p.name }>
+        <span className="constraint" key={ `${i}-${p.name}` }>
           { p.name }: { p.value }
         </span>
       );

@@ -24,6 +24,6 @@ There are a variety of VS Code extensions that can improve the user's developmen
 
 Normally extensions are managed by a user who installs them through an extension marketplace onto their desktop. For Posit Workbench, you need to decide if users will be able to install extensions themselves, or if you will provide a global installation of extensions. User installation of extensions provides the most flexibility and is consistent with a user's VS Code desktop experience. However, if Posit Workbench will be in a restricted or airgapped network, admins may need to install extensions globally for users.
 
-The default configuration will allow users to manage their own extensions. If a global installation directory is desired it can be configured using the VS Code install script or through the VS Code configuration file. See [General installation](./installation.qmd#General%20Installation) for details.
+The default configuration will allow users to manage their own extensions. If a global installation directory is desired it can be configured using the VS Code install script or through the VS Code configuration file. See [Global extensions directory](./extension_configuration.qmd#global-extensionsions-directory) for details.
 
-Regardless of the extension installation directory, administrators can configure a list of extensions that should be installed for all users. See [Pre-Installing VS Code extensions](./installation.qmd#pre-installing-vs-code-extensions).
+Regardless of the extension installation directory, administrators can configure a list of extensions that should be installed for all users. See [Pre-Installing VS Code extensions](./extension_configuration.qmd#pre-installing-vs-code-extensions).

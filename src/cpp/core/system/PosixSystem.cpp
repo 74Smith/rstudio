@@ -631,6 +631,7 @@ Error getOpenFds(std::vector<uint32_t>* pFds)
 }
 
 #ifndef __APPLE__
+
 Error getOpenFds(pid_t pid, std::vector<uint32_t>* pFds)
 {
    std::string pidStr = safe_convert::numberToString(pid);
@@ -664,11 +665,12 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t>* pFds)
 }
 
 #else
+
 Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
 {
    // get size of the buffer needed to hold the list of fds
-   int bufferSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, 0, 0);
-   if (bufferSize == -1)
+   int bufferSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nullptr, 0);
+   if (bufferSize <= 0)
       return systemError(errno, ERROR_LOCATION);
 
    // get the list of open fds
@@ -677,8 +679,10 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
    int filledSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, procFdInfo, bufferSize);
+   if (filledSize <= 0)
+      return systemError(errno, ERROR_LOCATION);
+   
    int numFds = filledSize / PROC_PIDLISTFD_SIZE;
-
    for (int i = 0; i < numFds; ++i)
    {
       pFds->push_back(procFdInfo[i].proc_fd);
@@ -687,6 +691,7 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
    free(procFdInfo);
    return Success();
 }
+
 #endif
 
 Error closeAllFileDescriptors()
@@ -1280,7 +1285,7 @@ FilePath currentWorkingDirMac(PidType pid)
 {
    struct proc_vnodepathinfo info;
 
-   int size = ::proc_pidinfo(
+   int size = proc_pidinfo(
             pid, PROC_PIDVNODEPATHINFO, 0,
             &info, PROC_PIDVNODEPATHINFO_SIZE);
 
@@ -2470,13 +2475,12 @@ Error getChildProcesses(
       return systemError(errno, ERROR_LOCATION);
    
    // build process info
-   std::vector<ProcessInfo> processes;
    for (auto i = 0; i < count; i++)
    {
       // Get process info for each child
       struct proc_bsdshortinfo procInfo;
-      int result = proc_pidinfo(pids[i], PROC_PIDT_SHORTBSDINFO, 0, &procInfo, sizeof(procInfo));
-      if (result == -1)
+      int result = proc_pidinfo(pids[i], PROC_PIDT_SHORTBSDINFO, 0, &procInfo, PROC_PIDT_SHORTBSDINFO_SIZE);
+      if (result != PROC_PIDT_SHORTBSDINFO_SIZE)
          continue;
       
       ProcessInfo info;
@@ -2496,11 +2500,22 @@ Error getChildProcesses(
          
          info.username = user.getUsername();
       }
+    
+      // now add this process itself
+      pOutProcesses->push_back(info);
       
-      processes.push_back(info);
+      // get children of this process recursively as well
+      Error error = getChildProcesses(
+               procInfo.pbsi_pid,
+               pOutProcesses,
+               populateUsername);
+      
+      // TODO: should errors be fatal here?
+      if (error)
+         LOG_ERROR(error);
+      
    }
 
-   *pOutProcesses = processes;
    return Success();
 }
 

@@ -39,6 +39,7 @@
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
+#include <core/http/ProxyUtils.hpp>
 
 #include <core/gwt/GwtLogHandler.hpp>
 #include <core/gwt/GwtFileHandler.hpp>
@@ -475,22 +476,6 @@ Error waitForSignals()
             if (interruptProcs.count(procInfo.exe))
                pids.push_back(procInfo.pid);
          
-         auto waitForChild = [=](int pid)
-         {
-            while (true)
-            {
-               int status = 0;
-               ::waitpid(pid, &status, 0);
-               if (WIFEXITED(status))
-                  break;
-            }
-         };
-         
-         // create threads that will wait for these processes
-         std::vector<boost::thread> waitThreads;
-         for (auto&& pid : pids)
-            waitThreads.emplace_back(waitForChild, pid);
-         
          // signal those processes
          error = core::system::sendSignalToSpecifiedChildProcesses(pids, SIGTERM);
          if (error)
@@ -507,21 +492,24 @@ Error waitForSignals()
             LOG_INFO_MESSAGE(message);
          }
 
-         // wait for threads
-         const int maxWaitSecs = 60;
-         std::time_t deadline = ::time(NULL) + maxWaitSecs;
-         for (auto&& thread : waitThreads)
+         // allow the child processes to try and shut down
+         boost::thread waitThread([=]()
          {
-            std::time_t duration = deadline - ::time(NULL);
-            if (duration < 0)
+            while (true)
             {
-               LOG_WARNING_MESSAGE("Terminating rserver despite remaining child processes");
-               break;
+               int status = 0;
+               if (::waitpid(-1, &status, 0) == -1)
+                  break;
             }
-            
-            thread.timed_join(boost::chrono::seconds(deadline));
-         }
-
+         });
+         
+         waitThread.timed_join(boost::chrono::seconds(60));
+         
+         // notify user if there seem to still be some processes around
+         int status = 0;
+         if (::waitpid(-1, &status, WNOHANG) == 0)
+            LOG_WARNING_MESSAGE("Continuing with shutdown despite remaining child processes");
+         
          // call overlay shutdown
          overlay::shutdown();
 
@@ -827,6 +815,23 @@ int main(int argc, char * const argv[])
       core::system::setenv(kServerDataDirEnvVar, serverDataDir.getAbsolutePath());
       core::system::setenv(kSessionTmpDirEnvVar, sessionTmpDir().getAbsolutePath());
       core::system::setenv(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath());
+
+      // Log HTTP Proxy variables
+      const auto httpProxyVar = http::proxyUtils().httpProxyUrl();
+      if (httpProxyVar)
+         LOG_INFO_MESSAGE("Using HTTP Proxy: " + httpProxyVar.value().absoluteURL());
+      const auto httpsProxyVar = http::proxyUtils().httpsProxyUrl();
+      if (httpsProxyVar)
+         LOG_INFO_MESSAGE("Using HTTPS Proxy: " + httpsProxyVar.value().absoluteURL());
+      const auto& noProxyRules = http::proxyUtils().noProxyRules();
+      if (!noProxyRules.empty()) 
+      {
+         std::string noProxyStr;
+         for (const auto& rule : noProxyRules)
+            noProxyStr += rule->toString() + ",";
+         noProxyStr.pop_back();
+         LOG_INFO_MESSAGE("No Proxy Rules: " + noProxyStr);
+      }
 
       // initialize File Lock
       FileLock::initialize();
