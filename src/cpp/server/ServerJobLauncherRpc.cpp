@@ -122,9 +122,9 @@ Error extractHooks(const std::string hookPhase,
 
    for(std::string globalHook: globalHooks) {
       if (stringHooks->empty()) {
-         *stringHooks = globalHook + hookPhase;
+         *stringHooks =  boost::algorithm::trim(globalHook) + hookPhase;
       } else {
-         *stringHooks = *stringHooks + hookPhase + seperator + globalHook;
+         *stringHooks = *stringHooks + hookPhase + seperator +  boost::algorithm::trim(globalHook);
       }
    }
    
@@ -138,7 +138,7 @@ Error extractHooks(const std::string hookPhase,
       std::vector<std::string> args;
 
       Error error = json::readObject(elementJson.getObject(),
-                                    "exe", exeRaw,
+                                    "exe", boost::algorithm::trim(exeRaw),
                                     "args", args);
       
       boost::filesystem::path exe = baseScriptPath + "/" + exeRaw;
@@ -177,7 +177,7 @@ Error extractHooks(const std::string hookPhase,
       if (args.empty()) {
          finalCommand = exeRaw + " " + hookPhase;
       } else {
-         finalCommand = exeRaw + " " + hookPhase + boost::algorithm::join(args, " ");
+         finalCommand = exeRaw + " " + hookPhase + " " + boost::algorithm::join(args, " ");
       }
 
       if (stringHooks->empty()) {

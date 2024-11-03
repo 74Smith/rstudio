@@ -16,12 +16,9 @@ runHooks()
             IFS=':'; read -ra hooksList <<< "$hooks"
             for hook in "$${EMPTY}{hooksList[@]}"
             do
-                if test -e "$scriptDirectory/$hook"
-                then
-                    emitDiagnostic "---- sourcing $scriptDirectory/$hook"
-                    . "$scriptDirectory/$hook"
-                    emitDiagnostic "---- sourced $scriptDirectory/$hook"
-                fi
+                emitDiagnostic "---- sourcing $scriptDirectory/$hook"
+                . "$scriptDirectory/$hook"
+                emitDiagnostic "---- sourced $scriptDirectory/$hook"
             done
             IFS=$${EMPTY}origIFS
         fi
