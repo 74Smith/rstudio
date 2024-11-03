@@ -114,9 +114,11 @@ Error extractHooks(const std::string hookPhase,
                    const std::vector<std::string> globalHooks,
                    const std::string baseScriptPath,
                    std::string* stringHooks) {
-   
+   // Used to seperate hook command if there are multiple.
    const std::string seperator =  ":";
-   const boost::regex shellSpecialCharacters("&|;$><`\\!'\"()");
+   // This based on a list of shell characters that can be used for code injection - as well as : which is 
+   // used for passing the variables into the hook script.
+   const boost::regex shellSpecialCharacters("[&|;$><`\\!'\"():]");
 
    for(std::string globalHook: globalHooks) {
       if (stringHooks->empty()) {
@@ -155,7 +157,7 @@ Error extractHooks(const std::string hookPhase,
       if (!boost::regex_match(exeRaw, shellSpecialCharacters))
       {
          return core::Error(boost::system::errc::invalid_argument,
-                            "A hook exe cannot include special characters used by shell '&|;$><`\\!'\"()'. '" + exeRaw + "' is not valid.", 
+                            "A hook exe cannot include special characters used by shell [&|;$><`\\!'\"():]. '" + exeRaw + "' is not valid.", 
                             ERROR_LOCATION);
       }
 
@@ -163,7 +165,7 @@ Error extractHooks(const std::string hookPhase,
          if (!boost::regex_match(arg, shellSpecialCharacters))
          {
             return core::Error(boost::system::errc::invalid_argument,
-                              "A hook arg cannot include special characters used by shell '&|;$><`\\!'\"()'. '" + arg + "' is not valid.", 
+                              "A hook arg cannot include special characters used by shell [&|;$><`\\!'\"():]. '" + arg + "' is not valid.", 
                               ERROR_LOCATION);
          }
       }
