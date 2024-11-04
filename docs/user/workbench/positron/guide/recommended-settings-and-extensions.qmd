@@ -21,9 +21,6 @@ ide: Positron
 
 {{< include ../../_snippets/positron-vscode/rec-settings-r-files.qmd >}}
 
-### `jupyter.sendSelectionToInteractiveWindow`
-
-{{< include ../../_snippets/positron-vscode/rec-settings-jupyter.qmd >}}
 
 ## Recommended extensions
 
