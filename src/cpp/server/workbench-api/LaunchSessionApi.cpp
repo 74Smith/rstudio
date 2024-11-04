@@ -57,9 +57,9 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const json::Value& launchParams,
                                  bool hasLaunchParams,
                                  const std::string& username,
-                                 const json::Array startHooks,
-                                 const json::Array endHooks,
-                                 const json::Array environment,
+                                 const json::Array& startHooks,
+                                 const json::Array& endHooks,
+                                 const json::Array& environment,
                                  const http::Response& response)
 {
    json::Value proxyVal;
