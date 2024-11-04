@@ -11,16 +11,7 @@ ide: Positron
 
 ## Recommended settings
 
-{{< include ../../_snippets/positron-vscode/rec-settings-json.qmd >}}
-
-### `[python]`
-
-{{< include ../../_snippets/positron-vscode/rec-settings-py.qmd >}}
-
-### `[r]`
-
-{{< include ../../_snippets/positron-vscode/rec-settings-r-files.qmd >}}
-
+If you want edit your user settings file, activate the Command Palette using **CMD** + **Shift** + **P** and then type "Preferences: Open Settings (JSON)".
 
 ## Recommended extensions
 
