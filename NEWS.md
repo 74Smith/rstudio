@@ -26,6 +26,8 @@
 - Added "Copy RStudio Version" command to command palette for copying RStudio version, commit, and build date to the clipboard
 - RStudio User Guide and RStudio & Posit Workbench Release Notes now include versioned URLs in the Guides drop-down menu in the navigation bar(rstudio-pro#6151)
 - RStudio now provides executed chunk code as a single multi-line entry in the Console history (#3520)
+- RStudio now provides snippet completions within function calls and subset calls (#13441)
+- RStudio now supports zooming the IDE via Meta + NumpadAdd and Meta + NumpadSubtract (#12242)
 
 #### Posit Workbench
 
@@ -37,6 +39,7 @@
 ### Fixed
 #### RStudio
 - "Run All" now only executes R chunks when "Chunk Output in Console" is set (#11995)
+- Fixed an issue where attempts to publish to a collaborators application could fail to update that application (#15065)
 - Fixed an issue where the R session could crash on connect while generating console output (#15330)
 - Fixed an issue where the Rename File command did not write unsaved changes before performing the rename (#15242)
 - Fixed an issue where the chunk options popup didn't recognize chunk labels preceded by a comma (#15156)
@@ -81,6 +84,7 @@
 - Fixed the chunk options popup to work in Visual Mode for non-R chunks (#15312)
 - Fixed an issue with the splash screen appearing on top of the Desktop Pro Manage License dialog (rstudio-pro#6962)
 - Fixed an issue where column names starting with numbers were not properly quoted when inserted as a completion (#13290)
+- Fixed an issue where right-clicking on the console history did not present Paste as an option (#14538)
 
 #### Posit Workbench
 
