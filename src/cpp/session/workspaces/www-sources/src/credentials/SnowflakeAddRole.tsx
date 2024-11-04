@@ -6,11 +6,13 @@ import './Credentials.css';
 
 export interface SnowflakeAddRoleProps {
   accountId: string
-  snowflake: Snowflake;
+  displayName?: string
+  snowflake: Snowflake
 }
 
 export function SnowflakeAddRole({ 
   accountId,
+  displayName=accountId,
   snowflake
 }: SnowflakeAddRoleProps) {
 
@@ -55,6 +57,8 @@ export function SnowflakeAddRole({
         data-action="submit-add-role"
         className="btn auth-action btn-default"
         onClick={ onAddRole }
+        title={ `Add Role to ${displayName}` }
+        aria-label={ `Add Role to ${displayName}` }
       >
         <i className="bi bi-plus"/>
         <span>
