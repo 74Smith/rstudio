@@ -173,7 +173,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
                          const json::Array extraEnvironment,
                          const std::string name, 
                          core::system::Options& environment) {
-   const std::set<std::string> blockedlist = {
+   static const std::set<std::string> blockedlist = {
       "SESSION_HOOKS_PATH", 
       "SESSION_HOOKS_START", 
       "SESSION_HOOKS_STOP",
