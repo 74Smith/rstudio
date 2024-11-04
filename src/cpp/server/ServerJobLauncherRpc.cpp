@@ -116,7 +116,7 @@ Error extractHooks(const std::string hookPhase,
                    std::string* stringHooks) {
    // Used to seperate hook command if there are multiple.
    const std::string seperator =  ":";
-   // This based on a list of shell characters that can be used for code injection - as well as : which is 
+   // This is based on a list of shell characters that can be used for code injection - as well as : which is 
    // used for passing the variables into the hook script.
    const boost::regex shellSpecialCharacters("[&|;$><`\\!'\"():]");
 
