@@ -43,6 +43,12 @@
       ],
       "server": [
          {
+            "name": {"constant": "kServerDbMigratePathOption", "value": "server-db-migrate-path"},
+            "type": "string",
+            "defaultValue": "bin/workbench-database-migrate",
+            "description": "The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located."
+         },
+         {
             "name": {"constant": "kServerNginxPathOption", "value": "server-nginx-path"},
             "type": "string",
             "defaultValue": "bin/rserver-http",

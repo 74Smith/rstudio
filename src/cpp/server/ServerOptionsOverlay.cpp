@@ -786,6 +786,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 void Options::resolveOverlayOptions()
 {
    resolvePath(installPath_,
+               &overlayOptions_[kServerDbMigratePathOption]);
+   resolvePath(installPath_,
                &overlayOptions_[kServerNginxPathOption]);
    resolvePath(installPath_,
                &overlayOptions_[kServerNginxConfTemplatePathOption]);

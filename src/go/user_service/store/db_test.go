@@ -25,6 +25,7 @@ import (
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"gopkg.in/check.v1"
+        "github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 var (
@@ -572,7 +573,7 @@ func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
 }
 
 func TestUserStore(t *testing.T) {
-	db, err := NewUserDB(&DBOptions{Provider: "memory"})
+	db, err := NewUserDB(&common.DBOptions{Provider: "memory"})
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
 	}
@@ -597,8 +598,8 @@ func TestUserStore(t *testing.T) {
 	check.TestingT(t)
 }
 
-func testPostgresConfig() *DBOptions {
-	out := &DBOptions{
+func testPostgresConfig() *common.DBOptions {
+	out := &common.DBOptions{
 		Provider: "postgresql",
 		Host:     os.Getenv("RSTUDIO_TEST_DB_HOST"),
 		Database: os.Getenv("RSTUDIO_TEST_DB_NAME"),

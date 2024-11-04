@@ -87,6 +87,14 @@ Adds a header to all responses from Posit Workbench. This option can be specifie
 Type: string  
 Default: `<empty string>  `
   
+#### **server-db-migrate-path** 
+{{< tier Workbench >}}
+  
+The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.  
+  
+Type: string  
+Default: `bin/workbench-database-migrate  `
+  
 #### **server-nginx-path** 
 {{< tier Workbench >}}
   

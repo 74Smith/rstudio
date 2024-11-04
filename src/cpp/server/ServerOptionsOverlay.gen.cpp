@@ -44,6 +44,9 @@ void Options::addOverlayOptions(
       "Specifies the verify-installation test to run. Leave empty to run all tests.");
 
    pServer->add_options()
+      (kServerDbMigratePathOption,
+      value<std::string>(&overlayOptions_[kServerDbMigratePathOption])->default_value("bin/workbench-database-migrate"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.")
       (kServerNginxPathOption,
       value<std::string>(&overlayOptions_[kServerNginxPathOption])->default_value("bin/rserver-http"),
       "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.")

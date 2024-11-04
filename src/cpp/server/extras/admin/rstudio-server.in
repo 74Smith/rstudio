@@ -57,6 +57,10 @@ verifyInstallation() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver --verify-installation=1 --server-daemonize=0 $1 $2 $3 $4 $5 $6 $7 $8
 }
 
+migrateDb() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command migrate
+}
+
 listUsers() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-users
 }
@@ -152,10 +156,6 @@ encryptPass() {
   # in this context before calling rserver-encrypt
   applyOverrides
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-encrypt "$secureCookieKey"
-}
-
-migrateDb() {
-  ${CMAKE_INSTALL_PREFIX}/bin/migrate.sh
 }
 
 configureVSCode() {

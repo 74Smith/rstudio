@@ -34,6 +34,7 @@
 
 #define kVerifyInstallationUserOption                "verify-user"
 #define kVerifyInstallationTestOption                "verify-test"
+#define kServerDbMigratePathOption                   "server-db-migrate-path"
 #define kServerNginxPathOption                       "server-nginx-path"
 #define kServerNginxConfTemplatePathOption           "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption                   "server-nginx-conf-path"

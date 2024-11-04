@@ -14,6 +14,7 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	store "github.com/rstudio/rstudio-pro/src/go/user_service/store"
+	"github.com/rstudio/rstudio-pro/src/go/common"
 	"gopkg.in/check.v1"
 )
 
@@ -23,7 +24,7 @@ type FiltersSuite struct {
 }
 
 func (s *FiltersSuite) SetUpSuite(c *check.C) {
-	options := &store.DBOptions{Provider: "memory"}
+	options := &common.DBOptions{Provider: "memory"}
 	var err error
 	s.store, err = store.NewUserDB(options)
 	c.Assert(err, check.IsNil)
