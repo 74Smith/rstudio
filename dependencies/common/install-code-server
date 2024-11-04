@@ -67,7 +67,7 @@ install-code-server
 
 # if arm architecture, exit early
 if [[ $ARCH == "arm64" ]]; then
-  "Positron is not available for arm64 architecture, skipping installation"
+  echo "Positron is not available for arm64 architecture, skipping installation"
   exit 0
 fi
 
