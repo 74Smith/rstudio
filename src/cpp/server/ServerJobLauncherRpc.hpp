@@ -48,10 +48,10 @@ void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const core::r_util::SessionContext& context,
                        const core::json::JsonRpcRequest& jsonRequest,                  
-                       const core::json::Array startHooks,
-                       const core::json::Array endHooks,
-                       const core::json::Array environment,
-                       LaunchSessionResponseHandler responseHandler);
+                       LaunchSessionResponseHandler responseHandler,
+                       const core::json::Array& startHooks = core::json::Array(),
+                       const core::json::Array& endHooks = core::json::Array(),
+                       const core::json::Array& environment = core::json::Array());
 
 void submitJobFromApi(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
