@@ -15,9 +15,22 @@ If you want edit your user settings file, activate the Command Palette using **C
 
 ## Recommended extensions
 
-:::{.callout-note}
-[Quarto](#quarto) is bundled in Positron, by default.
-:::
+We recommend installing the following extensions. To read more about installing extensions, please refer to the [{{< meta ide  >}} Extensions](./extensions.qmd) section.
 
-{{< include ../../_snippets/positron-vscode/rec-settings-extensions.qmd >}}
+
+By default:
+
+- Quarto is bundled with Positron.
+- Workbench installs Shiny and Publisher.
+
+### [Quarto](https://open-vsx.org/extension/quarto/quarto)
+
+The Quarto extension provides language support for `.qmd` files. Learn more about Quarto at <https://quarto.org>.
+
+### [Shiny](https://open-vsx.org/extension/posit/shiny-python)
+
+This is an extension to help launch [Shiny applications](https://shiny.posit.co/). Shiny is a package for [Python](https://shiny.posit.co/py/) and [R](https://shiny.posit.co/r/getstarted/shiny-basics/lesson1/index.html) that is designed to make it easy to build interactive web applications with the powerful data and scientific features of Python and R.
+
+### [Publisher] - TODO
+
 
