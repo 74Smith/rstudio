@@ -121,10 +121,11 @@ Error extractHooks(const std::string hookPhase,
    const boost::regex shellSpecialCharacters("[&|;$><`\\!'\"():]");
 
    for(std::string globalHook: globalHooks) {
+      boost::algorithm::trim(globalHook);
       if (stringHooks->empty()) {
-         *stringHooks =  boost::algorithm::trim(globalHook) + hookPhase;
+         *stringHooks = globalHook + hookPhase;
       } else {
-         *stringHooks = *stringHooks + hookPhase + seperator +  boost::algorithm::trim(globalHook);
+         *stringHooks = *stringHooks + hookPhase + seperator + globalHook;
       }
    }
    
@@ -135,12 +136,15 @@ Error extractHooks(const std::string hookPhase,
 
 
       std::string exeRaw;
+
       std::vector<std::string> args;
 
       Error error = json::readObject(elementJson.getObject(),
-                                    "exe", boost::algorithm::trim(exeRaw),
+                                    "exe", exeRaw,
                                     "args", args);
       
+      boost::algorithm::trim(exeRaw);
+
       boost::filesystem::path exe = baseScriptPath + "/" + exeRaw;
       if (!exe.is_absolute()) {
          return core::Error(boost::system::errc::invalid_argument,
