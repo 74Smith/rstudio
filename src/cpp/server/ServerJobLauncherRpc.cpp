@@ -123,9 +123,9 @@ Error extractHooks(const std::string hookPhase,
    for(std::string globalHook: globalHooks) {
       boost::algorithm::trim(globalHook);
       if (stringHooks->empty()) {
-         *stringHooks = globalHook + hookPhase;
+         *stringHooks = globalHook;
       } else {
-         *stringHooks = *stringHooks + hookPhase + seperator + globalHook;
+         *stringHooks = *stringHooks + seperator + globalHook;
       }
    }
    
@@ -135,59 +135,33 @@ Error extractHooks(const std::string hookPhase,
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
 
-      std::string exeRaw;
-
-      std::vector<std::string> args;
+      std::string exe;
 
       Error error = json::readObject(elementJson.getObject(),
-                                    "exe", exeRaw,
-                                    "args", args);
+                                     "exe", exe);
       
-      boost::algorithm::trim(exeRaw);
+      boost::algorithm::trim(exe);
 
-      boost::filesystem::path exe = baseScriptPath + "/" + exeRaw;
-      if (!exe.is_absolute()) {
+      boost::filesystem::path exePath = baseScriptPath + "/" + exe;
+      if (!exePath.is_absolute()) {
          return core::Error(boost::system::errc::invalid_argument,
-                           "Executables must not use relative paths. '" + exe.string() + "' is invalid.", 
+                           "Executables must not use relative paths. '" + exePath.string() + "' is invalid.", 
                            ERROR_LOCATION);
       }
 
-      if (!boost::filesystem::exists(exe)) {
+      if (!boost::filesystem::exists(exePath)) {
          return core::Error(boost::system::errc::invalid_argument,
-                           "Executable does not exist. '" + exe.string() + "' is invalid.", 
+                           "Executable does not exist. '" + exePath.string() + "' is invalid.", 
                            ERROR_LOCATION);
-      }
-
-      if (!boost::regex_match(exeRaw, shellSpecialCharacters))
-      {
-         return core::Error(boost::system::errc::invalid_argument,
-                            "A hook exe cannot include special characters used by shell [&|;$><`\\!'\"():]. '" + exeRaw + "' is not valid.", 
-                            ERROR_LOCATION);
-      }
-
-      for (auto arg : args) {
-         if (!boost::regex_match(arg, shellSpecialCharacters))
-         {
-            return core::Error(boost::system::errc::invalid_argument,
-                              "A hook arg cannot include special characters used by shell [&|;$><`\\!'\"():]. '" + arg + "' is not valid.", 
-                              ERROR_LOCATION);
-         }
       }
 
       if (error)
          return error;
 
-      std::string finalCommand;
-      if (args.empty()) {
-         finalCommand = exeRaw + " " + hookPhase;
-      } else {
-         finalCommand = exeRaw + " " + hookPhase + " " + boost::algorithm::join(args, " ");
-      }
-
       if (stringHooks->empty()) {
-         *stringHooks = finalCommand;
+         *stringHooks = exe;
       } else {
-         *stringHooks = *stringHooks + seperator + finalCommand;
+         *stringHooks = *stringHooks + seperator + exe;
       }
    }
    return Success();
