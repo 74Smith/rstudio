@@ -196,7 +196,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       boost::regex environmentVariableName("[a-zA-Z_][a-zA-Z0-9_]*");
 
       Error error = json::readObject(elementJson.getObject(),
-                                     "name",name,
+                                     "name", name,
                                      "value", value);
       if (error)
          return error;

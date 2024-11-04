@@ -212,7 +212,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
          json::Value vEnvironemnt = params["environment"];
           if (!vEnvironemnt.isArray())
             error = core::Error(boost::system::errc::invalid_argument, "Expected array for environment", ERROR_LOCATION);
-         endHooks = vEnvironemnt.getArray();
+         environment = vEnvironemnt.getArray();
       }
    }
 
