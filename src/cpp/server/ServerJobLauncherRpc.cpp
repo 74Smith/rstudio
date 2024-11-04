@@ -3041,10 +3041,10 @@ void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const r_util::SessionContext& context,
                        const json::JsonRpcRequest& jsonRequest,
-                       const json::Array startHooks,
-                       const json::Array endHooks,
-                       const json::Array environment,
-                       LaunchSessionResponseHandler responseHandler)
+                       LaunchSessionResponseHandler responseHandler,
+                       const json::Array& startHooks = json::Array(),
+                       const json::Array endHooks = json::Array(),
+                       const json::Array environment = json::Array())
 {
    auto onLaunch = [=](const http::Response& response)
    {
