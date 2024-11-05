@@ -133,7 +133,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
       LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, startHooks, endHooks, environment, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4));
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment);
    }
 }
 

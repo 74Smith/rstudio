@@ -59,6 +59,30 @@
           "schema": {
             "ref": "#/components/schemas/LaunchParameters"
           }
+        },
+        {
+          "name": "start_hooks",
+          "required": false, 
+          "summary": "Provides hooks that should be run when the session is started.",
+          "schema": {
+            "ref": "#/components/schemas/SessionHook"
+          }
+        },
+        {
+          "name": "stop_hooks",
+          "required": false, 
+          "summary": "Provides hooks that should be run when the session is stopped.",
+          "schema": {
+            "ref": "#/components/schemas/SessionHook"
+          }
+        },
+        {
+          "name": "environment",
+          "required": false, 
+          "summary": "Provides environment variables that should be added to the session.",
+          "schema": {
+            "ref": "#/components/schemas/Environment"
+          }
         }
       ],
       "result": {
@@ -706,6 +730,29 @@
                }
             }
          }
+      },
+      "EnvironmentVariable": {
+        "type": "object",
+        "summary": "Stores an environment variable.",
+        "required": ["name", "value"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionHook": {
+        "type": "object", 
+        "summary": "Stores information about a session hook.",
+        "required": ["exe"],
+        "properties": {
+          "exe": {
+            "type": "string"
+          }
+        }
       },
       "WorkbenchIDEInfo": {
         "type": "object",

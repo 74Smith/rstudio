@@ -88,6 +88,23 @@ boost::mutex s_httpMutex; // for http streams and s_job*HttpConns
 
 unsigned int s_maxStreamsPerUser = 3; // set via kMaxStreamsPerUser option
 
+// session hook env variables
+static constexpr const char* kSessionHooksPathEnvVar = "SESSION_HOOKS_PATH";
+static constexpr const char* kSessionHooksStartEnvVar = "SESSION_HOOKS_START";
+static constexpr const char* kSessionHooksStopEnvVar = "SESSION_HOOKS_STOP";
+static constexpr const char* kSessionIdEnvVar = "SESSION_ID";
+static constexpr const char* kProjectNameEnvVar = "PROJECT_NAME";
+static constexpr const char* kProjectIdEnvVar = "PROJECT_ID";
+static constexpr const char* kSessionEditorEnvVar = "SESSION_EDITOR";
+static constexpr const char* kUserEnvVar = "USER";
+static constexpr const char* kHomeEnvVar = "HOME";
+
+// regex
+static constexpr const char* kEnvironmentVariableRegex = "[a-zA-Z_][a-zA-Z0-9_]*";
+
+static constexpr const char* kShellSeperatorCharacter = ":";
+
+
 // Tracks DistEvtStream requests
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
 typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr& job)> ValidateJobSuccessCallback;
@@ -114,18 +131,12 @@ Error extractHooks(const std::string hookPhase,
                    const std::vector<std::string> globalHooks,
                    const std::string baseScriptPath,
                    std::string* stringHooks) {
-   // Used to seperate hook command if there are multiple.
-   const std::string seperator =  ":";
-   // This is based on a list of shell characters that can be used for code injection - as well as : which is 
-   // used for passing the variables into the hook script.
-   const boost::regex shellSpecialCharacters("[&|;$><`\\!'\"():]");
-
    for(std::string globalHook: globalHooks) {
       boost::algorithm::trim(globalHook);
       if (stringHooks->empty()) {
          *stringHooks = globalHook;
       } else {
-         *stringHooks = *stringHooks + seperator + globalHook;
+         *stringHooks = *stringHooks + kShellSeperatorCharacter + globalHook;
       }
    }
    
@@ -161,7 +172,7 @@ Error extractHooks(const std::string hookPhase,
       if (stringHooks->empty()) {
          *stringHooks = exe;
       } else {
-         *stringHooks = *stringHooks + seperator + exe;
+         *stringHooks = *stringHooks + kShellSeperatorCharacter + exe;
       }
    }
    return Success();
@@ -174,14 +185,14 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
                          const std::string name, 
                          core::system::Options& environment) {
    static const std::set<std::string> blockedlist = {
-      "SESSION_HOOKS_PATH", 
-      "SESSION_HOOKS_START", 
-      "SESSION_HOOKS_STOP",
-      "SESSION_ID",
-      "PROJECT_NAME",
-      "SESSION_EDITOR",
-      "USER",
-      "HOME"
+      kSessionHooksPathEnvVar,
+      kSessionHooksStartEnvVar,
+      kSessionHooksStopEnvVar,
+      kSessionIdEnvVar,
+      kProjectNameEnvVar,
+      kSessionEditorEnvVar,
+      kUserEnvVar,
+      kHomeEnvVar
    };
 
    for (const json::Value& elementJson : extraEnvironment)
@@ -193,7 +204,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       std::string name;
       std::string value;
 
-      boost::regex environmentVariableName("[a-zA-Z_][a-zA-Z0-9_]*");
+      boost::regex environmentVariableName(kEnvironmentVariableRegex);
 
       Error error = json::readObject(elementJson.getObject(),
                                      "name", name,
@@ -204,7 +215,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
       if (!boost::regex_match(name, environmentVariableName))
       {
          return core::Error(boost::system::errc::invalid_argument,
-                            "Environment variable names must match '[a-zA-Z_][a-zA-Z0-9_]*'. '" + name + "' is not valid.", 
+                            "Environment variable names must match '" + std::string(kEnvironmentVariableRegex) + "'. '" + name + "' is not valid.", 
                             ERROR_LOCATION);
       }
 
@@ -220,12 +231,12 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
 
    if (getServerBoolOption(kSessionHooksEnabled)) {
       std::string sessionHooksPath = getServerStringOption(kSessionHooksPath);
-      environment.push_back({"SESSION_HOOKS_PATH", sessionHooksPath});
+      environment.push_back({kSessionHooksPath, sessionHooksPath});
 
-      environment.push_back({"SESSION_ID", sessionContext.scope.sessionId()});
-      environment.push_back({"PROJECT_NAME", name});
-      environment.push_back({"PROJECT_ID", sessionContext.scope.projectId().asString()});
-      environment.push_back({"SESSION_EDITOR", boost::to_lower_copy(sessionContext.scope.workbench())});
+      environment.push_back({kSessionIdEnvVar, sessionContext.scope.sessionId()});
+      environment.push_back({kProjectNameEnvVar, name});
+      environment.push_back({kProjectIdEnvVar, sessionContext.scope.projectId().asString()});
+      environment.push_back({kSessionEditorEnvVar, boost::to_lower_copy(sessionContext.scope.workbench())});
 
       std::string sessionStartHooks;
       std::vector<std::string> globalStartHooks;
@@ -236,7 +247,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
 
       if (!sessionStartHooks.empty()) {
          LOG_DEBUG_MESSAGE("Adding session start hooks: " + sessionStartHooks);
-         environment.push_back(std::make_pair("SESSION_HOOKS_START", sessionStartHooks));
+         environment.push_back(std::make_pair(kSessionHooksStartEnvVar, sessionStartHooks));
       }
 
       std::string sessionStopHooks;
@@ -249,7 +260,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
 
       if (!sessionStopHooks.empty()) {
          LOG_DEBUG_MESSAGE("Adding session stop hooks: " + sessionStopHooks);
-         environment.push_back(std::make_pair("SESSION_HOOKS_STOP", sessionStopHooks));
+         environment.push_back(std::make_pair(kSessionHooksStopEnvVar, sessionStopHooks));
       }
    }
 
@@ -906,8 +917,7 @@ void launchSession(const std::string& username,
          return;
       }
    }
-   json::Array startHooks, stopHooks, extraEnvironment;
-   sendLaunchSession(username, pConnection, context, jsonRequest, startHooks, stopHooks, extraEnvironment, launchSessionResponseHandler);
+   sendLaunchSession(username, pConnection, context, jsonRequest, launchSessionResponseHandler);
 }
 
 void stopSession(bool killSession,
@@ -3042,9 +3052,9 @@ void sendLaunchSession(const std::string& username,
                        const r_util::SessionContext& context,
                        const json::JsonRpcRequest& jsonRequest,
                        LaunchSessionResponseHandler responseHandler,
-                       const json::Array& startHooks = json::Array(),
-                       const json::Array endHooks = json::Array(),
-                       const json::Array environment = json::Array())
+                       const json::Array& startHooks,
+                       const json::Array& endHooks,
+                       const json::Array& environment)
 {
    auto onLaunch = [=](const http::Response& response)
    {
