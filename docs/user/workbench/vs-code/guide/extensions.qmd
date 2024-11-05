@@ -3,6 +3,7 @@ title: "VS Code Extensions"
 ide: VS Code
 ide-file: vscode
 ide-filename: vs-code
+ide-install-ext-link: https://code.visualstudio.com/docs/editor/extension-marketplace#_install-an-extension
 ---
 
 {{< include ../../_snippets/positron-vscode/extensions.qmd >}}

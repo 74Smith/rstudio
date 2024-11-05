@@ -33,7 +33,7 @@ There are two methods you can utilize to install extensions in {{< meta ide >}}:
 In {{< meta ide >}} running on Posit Workbench, extensions listed and installed from the marketplace are from the [Open VSX Registry](https://open-vsx.org/) (unless otherwise configured by your administrator). It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools.
 :::
 
-Reference {{< meta ide >}}'s [TODO Install an extension]() documentation for the steps to install extensions from the marketplace.
+Reference {{< meta ide >}}'s [Install an extension]({{< meta ide-install-ext-link >}}) documentation for the steps to install extensions from the marketplace.
 
 ### Installing manually
 
