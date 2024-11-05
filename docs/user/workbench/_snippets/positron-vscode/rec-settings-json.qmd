@@ -13,7 +13,6 @@ We recommend configuring the following settings at the user level. To edit your 
       80
     ],
     "editor.tabSize": 2
-  },
-  "jupyter.sendSelectionToInteractiveWindow": true
+  }
 }
 ```
