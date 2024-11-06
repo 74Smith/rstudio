@@ -103,6 +103,7 @@ static constexpr const char* kHomeEnvVar = "HOME";
 static constexpr const char* kEnvironmentVariableRegex = "[a-zA-Z_][a-zA-Z0-9_]*";
 
 static constexpr const char* kShellSeperatorCharacter = ":";
+static constexpr const char* kShellSeperatorCharacterRegex = "[:]";
 
 
 // Tracks DistEvtStream requests
@@ -131,8 +132,18 @@ Error extractHooks(const std::string hookPhase,
                    const std::vector<std::string> globalHooks,
                    const std::string baseScriptPath,
                    std::string* stringHooks) {
+
+   boost::regex shellName(kShellSeperatorCharacterRegex);
+
    for(std::string globalHook: globalHooks) {
       boost::algorithm::trim(globalHook);
+      if (boost::regex_match(globalHook, shellName))
+      {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Session hooks must not match '" + std::string(kShellSeperatorCharacterRegex) + "'. '" + globalHook + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
       if (stringHooks->empty()) {
          *stringHooks = globalHook;
       } else {
@@ -164,6 +175,12 @@ Error extractHooks(const std::string hookPhase,
          return core::Error(boost::system::errc::invalid_argument,
                            "Executable does not exist. '" + exePath.string() + "' is invalid.", 
                            ERROR_LOCATION);
+      }
+
+      if (boost::regex_match(exe, shellName)) {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Session hooks must not match  '" + std::string(kShellSeperatorCharacterRegex) + "'. '" + exe + "' is not valid.", 
+                            ERROR_LOCATION);
       }
 
       if (error)
@@ -231,7 +248,7 @@ Error extractEnvironment(const r_util::SessionContext sessionContext,
 
    if (getServerBoolOption(kSessionHooksEnabled)) {
       std::string sessionHooksPath = getServerStringOption(kSessionHooksPath);
-      environment.push_back({kSessionHooksPath, sessionHooksPath});
+      environment.push_back({kSessionHooksPathEnvVar, sessionHooksPath});
 
       environment.push_back({kSessionIdEnvVar, sessionContext.scope.sessionId()});
       environment.push_back({kProjectNameEnvVar, name});
