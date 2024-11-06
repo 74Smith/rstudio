@@ -1,5 +1,5 @@
 
-Each Workspace setting is specified in `vscode/settings.json` within the workspace folder. 
+Each Workspace setting is specified in `.vscode/settings.json` within the workspace folder. 
 
 Workspace settings mirror User settings but take precedence when you open a Workspace. You can change the settings by:
 
