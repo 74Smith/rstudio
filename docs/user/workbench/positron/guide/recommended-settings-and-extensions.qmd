@@ -11,7 +11,12 @@ ide: Positron
 
 ## Recommended settings
 
-Currently, Posit does not have firm recommendations for user settings. However, Positron is highly customizable, and you can find details on how to modify your configuration in the [Settings](./settings.qmd) section.
+Positron is highly customizable, and you can find details on how to modify your configuration in the [Settings](./settings.qmd) section.
+
+### RStudio keybindings
+
+If you prefer to RStudio keybindings, use Positron's [RStudio keymap](https://positron.posit.co/keyboard-shortcuts.html#rstudio-keymap)
+
 
 ## Recommended extensions
 
