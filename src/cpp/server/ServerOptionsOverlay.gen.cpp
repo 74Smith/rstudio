@@ -241,7 +241,7 @@ void Options::addOverlayOptions(
       "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
       (kLauncherSessionsEnableInitContainer,
       value<std::string>(&overlayOptions_[kLauncherSessionsEnableInitContainer])->default_value("0"),
-      "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).")
+      "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.")
       (kLauncherSessionsInitContainerImageName,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
       "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
