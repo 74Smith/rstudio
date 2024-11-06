@@ -20,14 +20,14 @@ For complete details on using the Positron IDE, including installation, use the 
 
 To start a new session:
 
-- From the Posit Workbench home page,  click **+ New Session**.
-- Click the **Positron** button.
-- Click the **Start Session** button.
+- From the Posit Workbench home page, click **+ New Session**.
+- Select **Positron**.
+- Click **Start Session**.
 
 ![](../../images/positron/positron-start-new-positron-session.png){fig-alt="Screenshot of starting a new Positron session from the Posit Workbench home page."}
 
 Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
 
 ::: callout-note
-If you do not see Positron as an option in the Editor drop-down, then please reach out to your System Administrator for Workbench.
+If you do not see Positron as an option in the Editor drop-down, then please reach out to your Workbench system administrator.
 :::
