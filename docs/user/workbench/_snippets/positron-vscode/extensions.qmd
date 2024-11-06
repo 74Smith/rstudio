@@ -57,11 +57,6 @@ Command line:
   --install-extension <extension publisher>.<extensio
   ```
 
-
-If the latest version of the extension is incompatible with the version of {{< meta ide >}} on Workbench, it fails to install. You can try using an older version of the extension in this case.
-
-TODO - ADD LINK TO POSITRON DOCS?
-
 Reference VS Code's [List installed extensions](https://code.visualstudio.com/docs/editor/extension-marketplace#_list-installed-extensions) documentation for the steps to view to a list of installed extensions.
 
 ## Installed extension details
