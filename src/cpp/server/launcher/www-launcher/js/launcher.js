@@ -635,8 +635,8 @@ class ResourceProfileControl extends LauncherControl {
         group.appendChild(select);
     }
     isCustom() {
-        var _a, _b;
-        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value) === 'custom') !== null && _b !== void 0 ? _b : false;
+        var _a;
+        return ((_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value) === 'custom';
     }
     profile() {
         var _a;
@@ -810,6 +810,20 @@ class DatabricksInstanceControl {
         this.error.textContent = err ? err.message : '';
     }
 }
+const IDENTIFIER_REGEX = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+const isQuotedIdentifier = (identifier) => {
+    return identifier.startsWith('"') && identifier.endsWith('"');
+};
+const toValidIdentifier = (identifier) => {
+    if (isQuotedIdentifier(identifier)) {
+        return identifier;
+    }
+    else if (identifier !== '' && !IDENTIFIER_REGEX.test(identifier)) {
+        return `"${identifier}"`;
+    }
+    ;
+    return identifier;
+};
 class SnowflakeAccountControl {
     constructor(accounts, defaultAccount) {
         this.defaultAccount = defaultAccount;
@@ -898,6 +912,13 @@ class SnowflakeAccountControl {
         let account = this.accounts.find(x => { var _a; return x.accountId === ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value); });
         return account === undefined ? null : account;
     }
+    extractRoleFromScope(scope) {
+        let roleName = '';
+        if (scope.indexOf('session:role:') !== -1) {
+            roleName = toValidIdentifier(scope.slice(scope.indexOf('session:role:') + 'session:role:'.length));
+        }
+        return roleName;
+    }
     onTriggerSignIn() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
@@ -906,13 +927,7 @@ class SnowflakeAccountControl {
                 return;
             }
             const scope = yield account.oauth_client.startAuthCodeFlow();
-            let role = '';
-            for (const s of scope.split(' ')) {
-                if (s.startsWith('session:role:')) {
-                    role = s.replace('session:role:', '');
-                    break;
-                }
-            }
+            let role = this.extractRoleFromScope(scope);
             account.authenticated = true;
             account.role = role;
             this.restyle(account);

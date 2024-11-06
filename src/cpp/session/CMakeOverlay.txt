@@ -46,6 +46,15 @@ if (RSTUDIO_SERVER)
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS)
 
+   set(POSITRON_DIR ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/positron-server)
+   if(EXISTS ${POSITRON_DIR})
+      install(DIRECTORY ${POSITRON_DIR}
+              DESTINATION ${RSTUDIO_INSTALL_BIN}
+              USE_SOURCE_PERMISSIONS)
+   else()
+      message(WARNING "${POSITRON_DIR} does not exist. Positron will not be installed.")
+   endif()
+
    # -------
    # For the old code-server only to patch in the login check files to the UI
    #

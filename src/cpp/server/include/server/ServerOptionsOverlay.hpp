@@ -53,6 +53,10 @@ std::string getSessionSslVerifyAddress();
 
 bool loadBalanceWorkspaces();
 
+std::string getDefaultInitContainerImageName();
+
+std::string getDefaultInitContainerImageTag();
+
 } // namespace server
 } // namespace rstuido
 

@@ -26,6 +26,9 @@
 namespace rstudio {
 namespace server_core {
 namespace database {
+    
+constexpr const char* kDatabaseProviderSqlite = "sqlite";
+constexpr const char* kDatabaseProviderPostgresql = "postgresql";
 
 // get the configured driver
 core::database::Driver getConfiguredDriver(core::database::ConnectionOptions options);
@@ -46,6 +49,11 @@ boost::optional<core::database::ConnectionOptions> getConnectionOptions();
 core::Error initialize(const std::string& databaseConfigFile = std::string(),
                        bool updateSchema = false,
                        const boost::optional<core::system::User>& databaseFileUser = boost::none);
+
+core::Error readOptions(const std::string& databaseConfigFile,
+                        const boost::optional<core::system::User>& databaseFileUser,
+                        core::database::ConnectionOptions* pOptions,
+                        const std::string forceDatabaseProvider = "");
 
 // Execute the database command using the underlying configuration
 core::Error execute(const std::string& databaseConfigFile,

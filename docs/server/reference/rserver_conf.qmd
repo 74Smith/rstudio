@@ -87,6 +87,14 @@ Adds a header to all responses from Posit Workbench. This option can be specifie
 Type: string  
 Default: `<empty string>  `
   
+#### **server-db-migrate-path** 
+{{< tier Workbench >}}
+  
+The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.  
+  
+Type: string  
+Default: `bin/workbench-database-migrate  `
+  
 #### **server-nginx-path** 
 {{< tier Workbench >}}
   
@@ -520,10 +528,10 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-enable-multi-platform-compatibility** 
+#### **launcher-sessions-enable-init-container** 
 {{< tier Workbench >}}
   
-Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).  
+Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.  
   
 Type: bool  
 Default: `0  `
@@ -936,6 +944,14 @@ Indicates whether or not to allow users to stay signed in across browser session
   
 Type: bool  
 Default: `1  `
+  
+#### **auth-user-rewrite-rule** 
+{{< tier Workbench >}}
+  
+Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.  
+  
+Type: string  
+Default: `<empty string>  `
   
 #### **auth-google-accounts** 
 {{< tier Workbench >}}

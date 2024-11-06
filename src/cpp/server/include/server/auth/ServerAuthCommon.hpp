@@ -55,6 +55,10 @@ void signIn(const core::http::Request& request,
 bool validateSignIn(const core::http::Request& request,
                     core::http::Response* pResponse);
 
+bool validateRewriteRule(std::string rule = ""); 
+
+bool rewriteUsernameWithRule(std::string* pUsername, std::string rule = "");
+
 bool doSignIn(const core::http::Request& request,
               core::http::Response* pResponse,
               const std::string& username,

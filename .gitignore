@@ -53,5 +53,6 @@ src/node/desktop/src/types/user-state-schema.d.ts
 build/src/cpp/cpAll
 
 /.luarc.json
-dependencies/common/code-server/
 rstudio-automation-results.xml
+dependencies/common/positron-server/
+dependencies/common/pwb-code-server/

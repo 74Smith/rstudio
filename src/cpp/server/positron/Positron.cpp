@@ -25,6 +25,7 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/positron/PositronDb.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
@@ -33,6 +34,7 @@
 
 #include <session/SessionConstants.hpp>
 
+#include "PositronKey.hpp"
 #include "../ServerJobLauncher.hpp"
 
 #include <boost/algorithm/string.hpp>
@@ -67,6 +69,8 @@ namespace {
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
+
+std::map<std::string, std::string> sessionFolderCache_;
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
@@ -376,6 +380,92 @@ PositronVersion positronVersion()
 {
    static PositronVersion version;
    return version;
+}
+
+Error getLicenseKey(const std::string& connectionToken, std::string* pLicenseKey)
+{
+   // start building license key with the provided connection token
+   *pLicenseKey = "{\"connection_token\":\"" + connectionToken + "\","
+                  "\"issuer\":\"" + kPositronLicenseIssuer + "\","
+                  "\"licensee\":\"" + kPositronLicenseLicensee + "\",";
+
+   // calculate and set the timestamp (miliseconds since epoch)
+   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+   boost::posix_time::ptime epoch(boost::gregorian::date(1970, 1, 1));
+   std::string timestamp = safe_convert::numberToString((now - epoch).total_milliseconds());
+
+   pLicenseKey->append("\"timestamp\":\"" + timestamp + "\",");
+
+   std::string payload(connectionToken + kPositronLicenseIssuer + kPositronLicenseLicensee + timestamp);
+   std::string signature;
+   Error error = system::crypto::rsaSign(payload, licenseKey(), &signature);
+   if (error)
+      return error;
+   
+   std::vector<unsigned char> signatureData;
+   std::copy(signature.begin(), signature.end(), std::back_inserter(signatureData));
+   std::string signatureHeader;
+   error = system::crypto::base64Encode(signatureData, signatureHeader);
+   if (error)
+      return error;
+   
+   pLicenseKey->append("\"signature\": \"" + signatureHeader + "\"}");
+
+   return Success();
+}
+
+core::Error setSessionFolder(const std::string& sessionId, const std::string& folderUri)
+{
+   auto it = sessionFolderCache_.find(sessionId);
+   if (it != sessionFolderCache_.end())
+   {
+      if (it->second == folderUri)
+         return Success();
+      else
+         it->second = folderUri;
+   }
+   else
+   {
+      sessionFolderCache_[sessionId] = folderUri;
+   }
+
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = positron::getConnection(&dbConnection, "Positron session folder update");
+   if (error)
+      return error;
+   return positron::insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
+}
+
+Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
+{
+   auto it = sessionFolderCache_.find(sessionId);
+   if (it != sessionFolderCache_.end())
+   {
+      *pFolderUri = it->second;
+      return Success();
+   }
+
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = positron::getConnection(&dbConnection, "Positron session folder retrieval");
+   if (error)
+      return error;
+   error = positron::selectSessionFolder(sessionId, pFolderUri, dbConnection);
+   if (!error)
+   {
+      sessionFolderCache_[sessionId] = *pFolderUri;
+      return Success();
+   }
+   return error;
+}
+
+Error clearSessionState(const std::string& sessionId)
+{
+   sessionFolderCache_.erase(sessionId);
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = positron::getConnection(&dbConnection, "Positron session state clear");
+   if (error)
+      return error;
+   return positron::deleteSessionState(sessionId, dbConnection);
 }
 
 Error initialize()

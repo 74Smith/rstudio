@@ -88,6 +88,7 @@
 // Pro includes
 #include "ServerActivation.hpp"
 #include "ServerMultiSession.hpp"
+#include "migrate/DbMigrate.hpp"
 
 #if defined(__linux__)
 # define kOpenProgram "/usr/bin/xdg-open"
@@ -850,7 +851,15 @@ int main(int argc, char * const argv[])
       // execute any database commands if passed
       if (!options.dbCommand().empty())
       {
-         Error error = server_core::database::execute(options.databaseConfigFile(), serverUser, options.dbCommand());
+         Error error;
+         if (boost::starts_with(options.dbCommand(), "migrate"))
+         {
+            error = server::db::runDatabaseMigration(options.databaseConfigFile(), serverUser);
+         }
+         else
+         {
+            error = server_core::database::execute(options.databaseConfigFile(), serverUser, options.dbCommand());
+         }
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
 

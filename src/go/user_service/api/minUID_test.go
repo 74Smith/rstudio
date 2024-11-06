@@ -12,6 +12,7 @@ import (
 	"gopkg.in/check.v1"
 
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+	"github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 type minUidSuite struct {
@@ -19,7 +20,7 @@ type minUidSuite struct {
 }
 
 func (s *minUidSuite) SetUpSuite(c *check.C) {
-	options := &store.DBOptions{Provider: "memory"}
+	options := &common.DBOptions{Provider: "memory"}
 	sql, err := store.NewUserDB(options)
 	c.Assert(err, check.IsNil)
 	err = sql.Bootstrap()

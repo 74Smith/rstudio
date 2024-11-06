@@ -47,6 +47,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/positron/Positron.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
@@ -1794,7 +1795,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    return false;
 }
 
-bool redirectToLastOpened(const boost::shared_ptr<http::Request> pRequest,
+bool redirectVSCodeToLastOpened(const boost::shared_ptr<http::Request> pRequest,
                           const r_util::SessionContext& context,
                           const boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
@@ -1806,6 +1807,29 @@ bool redirectToLastOpened(const boost::shared_ptr<http::Request> pRequest,
       {
          LOG_WARNING_MESSAGE("Failed to get last opened folder for session " + context.scope.id() +
          + "for user " + context.username + ": " + error.getMessage());
+      }
+      else if (!lastOpenedFolder.empty())
+      {
+         ptrConnection->response().setMovedTemporarily(*pRequest, lastOpenedFolder);
+         ptrConnection->writeResponse();
+         return true;
+      }
+   }
+   return false;
+}
+
+bool redirectPositronToLastOpened(const boost::shared_ptr<http::Request> pRequest,
+                          const r_util::SessionContext& context,
+                          const boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   if (pRequest->uri() == "/")
+   {
+      std::string lastOpenedFolder;
+      Error error = positron::getSessionFolder(context.scope.id(), &lastOpenedFolder);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Failed to get last opened folder for session " + context.scope.id() +
+                             + "for user " + context.username + ": " + error.getMessage());
       }
       else if (!lastOpenedFolder.empty())
       {
@@ -1982,7 +2006,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                              "for user " + context.username + ": " + error.getMessage());
       }
    }
-   else if (redirectToLastOpened(pRequest, context, ptrConnection))
+   else if (redirectVSCodeToLastOpened(pRequest, context, ptrConnection))
       return;
 
    // create connection context associated with the request
@@ -2005,16 +2029,29 @@ void proxyPositronRequest(const r_util::SessionContext& context,
    pRequest->assign(ptrConnection->request());
 
    // apply optional proxy filter - this may load balance this request to another server
-   // unlike jupyter, do this before removing the /vscode prefix because it's required
+   // unlike jupyter, do this before removing the /positron prefix because it's required
    // by the session context filter to properly route the request on the other node.
    if (session_proxy::applyProxyFilter(ptrConnection, pRequest, context))
       return;
 
-   // rewrite the URL to not include the vscode prefix, added in the session context filter
+   // rewrite the URL to not include the positron prefix, added in the session context filter
    // to facilitate with routing the request to the correct module
    removePrefixFromRequestUri("/positron", pRequest);
 
    if (rejectExposedPortRequest(pRequest, ptrConnection))
+      return;
+
+   if (pRequest->uri().find("?folder=") != std::string::npos)
+   {
+      std::string folderUri(pRequest->uri().substr(pRequest->uri().find("?folder=")));
+      Error error = positron::setSessionFolder(context.scope.id(), folderUri);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Could not set last opened folder for session " + context.scope.id() +
+                             "for user " + context.username + ": " + error.getMessage());
+      }
+   }
+   else if (redirectPositronToLastOpened(pRequest, context, ptrConnection))
       return;
 
    // create connection context associated with the request
