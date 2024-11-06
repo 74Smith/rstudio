@@ -165,6 +165,8 @@ website:
               href: vs-code/reference/faq.qmd
             - text: "Other Resources"
               href: vs-code/reference/other-resources.qmd
+            - text: "Appendix"
+              href: vs-code/reference/appendix.qmd
 
     # JupyterLab ------------------------------------------------------------
     - id: jupyterlab
