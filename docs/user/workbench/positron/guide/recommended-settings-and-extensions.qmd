@@ -30,6 +30,5 @@ The Quarto extension provides language support for `.qmd` files. Learn more abou
 
 This is an extension to help launch [Shiny applications](https://shiny.posit.co/). Shiny is a package for [Python](https://shiny.posit.co/py/) and [R](https://shiny.posit.co/r/getstarted/shiny-basics/lesson1/index.html) that is designed to make it easy to build interactive web applications with the powerful data and scientific features of Python and R.
 
-### [Publisher] - TODO
 
 
