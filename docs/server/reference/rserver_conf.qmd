@@ -531,7 +531,7 @@ Default: `1  `
 #### **launcher-sessions-enable-init-container** 
 {{< tier Workbench >}}
   
-Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.  
+Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).  
   
 Type: bool  
 Default: `0  `
@@ -578,7 +578,7 @@ Type: string
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).  
   
 Type: string  
 Default: `<empty string>  `
