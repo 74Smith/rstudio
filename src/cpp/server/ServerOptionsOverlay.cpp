@@ -780,6 +780,32 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       s_loadBalanceWorkspaces = true;
    }
 
+
+   // validate session hook options.
+   boost::regex shellName("[:]");
+   std::string sessionHookPath = getServerStringOption(kSessionHooksPath);
+   if (sessionHookPath.empty()) {
+      *pErrMsg = "Session hook path must not be empty.";
+   }
+   if (sessionHookPath == "/") {
+      *pErrMsg = "Session hook path must not be '/'.";
+   }
+   if (!boost::regex_match(sessionHookPath, shellName))
+   {
+      *pErrMsg = "Session hook path must not include ':'.";
+   }
+
+   std::string sessionHooksStart = getServerStringOption(kSessionHooksStart);
+   if (!boost::regex_match(sessionHooksStart, shellName))
+   {
+      *pErrMsg = "Session start hook must not include ':'.";
+   }
+   std::string sessionHooksStop = getServerStringOption(kSessionHooksStop);
+   if (!boost::regex_match(sessionHooksStop, shellName))
+   {
+      *pErrMsg = "Session stop hook must not include ':'.";
+   }
+
    return true;
 }
 

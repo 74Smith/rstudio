@@ -247,7 +247,19 @@ void Options::addOverlayOptions(
       "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
       (kLauncherSessionsInitContainerImageTag,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
-      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.");
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      (kSessionHooksEnabled,
+      value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
+      "Whether or not session hooks are enabled.")
+      (kSessionHooksPath,
+      value<std::string>(&overlayOptions_[kSessionHooksPath])->default_value(""),
+      "Path to a directory of scripts that can be called by a session hook.")
+      (kSessionHooksStart,
+      value<std::string>(&overlayOptions_[kSessionHooksStart])->default_value(""),
+      "Scripts that should be run when a session starts.")
+      (kSessionHooksStop,
+      value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
+      "Scripts that should be run when a session stops.");
 
    pWww->add_options()
       (kSslEnabled,

@@ -462,6 +462,30 @@
             "defaultValue": {"code": "getDefaultInitContainerImageTag()", "description": "`jammy-<workbench version>`"},
             "isHidden": true,
             "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
+         },       
+         {
+            "name": {"constant": "kSessionHooksEnabled", "value": "session-hooks-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Whether or not session hooks are enabled."
+         },
+         {
+            "name": {"constant": "kSessionHooksPath", "value": "session-hooks-path"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Path to a directory of scripts that can be called by a session hook."
+         },
+         {
+            "name": {"constant": "kSessionHooksStart", "value": "session-hooks-start"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Scripts that should be run when a session starts."
+         },
+         {
+            "name": {"constant": "kSessionHooksStop", "value": "session-hooks-stop"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Scripts that should be run when a session stops."
          }
       ],
       "www": [

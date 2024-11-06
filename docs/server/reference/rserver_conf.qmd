@@ -536,6 +536,38 @@ Indicates whether or not to enable use of an init container to copy session comp
 Type: bool  
 Default: `0  `
   
+#### **session-hooks-enabled** 
+{{< tier Workbench >}}
+  
+Whether or not session hooks are enabled.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-hooks-path** 
+{{< tier Workbench >}}
+  
+Path to a directory of scripts that can be called by a session hook.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-start** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session starts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-stop** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session stops.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 
