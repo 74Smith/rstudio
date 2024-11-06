@@ -11,12 +11,11 @@ ide: Positron
 
 ## Recommended settings
 
-If you want edit your user settings file, activate the Command Palette using **CMD** + **Shift** + **P** and then type "Preferences: Open Settings (JSON)".
+Currently, Posit does not have firm recommendations for user settings. However, Positron is highly customizable, and you can find details on how to modify your configuration in the [Settings](./settings.qmd) section.
 
 ## Recommended extensions
 
 We recommend installing the following extensions. To read more about installing extensions, please refer to the [{{< meta ide  >}} Extensions](./extensions.qmd) section.
-
 
 By default:
 
