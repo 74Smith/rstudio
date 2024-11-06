@@ -11,7 +11,7 @@ title: "Proxying Web Servers in the Workbench Extension"
 We have ensured the following server types can be proxied from Posit Workbench when using the extension in Positron sessions (other application types may work as expected):
 
 - [Dash]
-- TODO - [FastAPI] (will likely link to Positron docs)
+- [FastAPI]
 - [Flask]
 
 ### Dash
@@ -37,7 +37,8 @@ To force Workbench to use a specific port, set the desired port in the `run` cal
 ```
 
 ### FastAPI
-TODO
+
+No additional steps required.
 
 ### Flask
 
