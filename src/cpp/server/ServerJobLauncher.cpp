@@ -1800,6 +1800,21 @@ Error setProfile(const std::string& sessionUrl,
          }
       }
 
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      std::string licenseKey;
+      error = positron::getLicenseKey(password, &licenseKey);
+      if (error)
+         LOG_ERROR(error);
+      else
+      {
+         args.push_back({"--connection-token", password});
+         pProfile->config.environment.push_back({kPositronLicenseKeyEnvVar, licenseKey});
+      }
+
       pProfile->config.args = args;
 
       if (!options().verifyInstallation())
@@ -2123,9 +2138,37 @@ void constructJob(const std::string& sessionUrl,
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
 
-      if (getServerBoolOption(kLauncherSessionsEnableMultiPlatformCompatibility))
+      if (getServerBoolOption(kLauncherSessionsEnableInitContainer))
       {
          pJob->exe = getServerStringOption(kPwbSupervisorPath);
+         rstudio::job_launcher::impls::Mount emptyDirMount;
+         emptyDirMount.mountPath = "/usr/lib/rstudio-server";
+         emptyDirMount.name = "session-init";
+         emptyDirMount.mountSource.type = "emptyDir";
+         pJob->mounts.push_back(emptyDirMount);
+         rstudio::job_launcher::impls::InitContainer initContainer;
+         initContainer.image =
+             getServerStringOption(kLauncherSessionsInitContainerImageName) +
+             ":" +
+             getServerStringOption(kLauncherSessionsInitContainerImageTag);
+         initContainer.name = "session-init";
+         std::string sessionType = "";
+         if (isJupyter)
+            sessionType = "jupyter";
+         else if (isVSCode)
+            sessionType = "vscode";
+         else if (isPositron)
+            sessionType = "positron";
+         else
+            sessionType = "rstudio";
+         initContainer.environment.push_back(
+             std::make_pair("PWB_SESSION_TYPE", sessionType));
+         rstudio::job_launcher::impls::Mount initContainerMount;
+         initContainerMount.mountPath = "/mnt/init";
+         initContainerMount.name = "session-init";
+         initContainerMount.mountSource.type = "emptyDir";
+         initContainer.mounts.push_back(initContainerMount);
+         pJob->initContainers.push_back(initContainer);
       }
    }
 

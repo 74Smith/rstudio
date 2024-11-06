@@ -44,6 +44,9 @@ void Options::addOverlayOptions(
       "Specifies the verify-installation test to run. Leave empty to run all tests.");
 
    pServer->add_options()
+      (kServerDbMigratePathOption,
+      value<std::string>(&overlayOptions_[kServerDbMigratePathOption])->default_value("bin/workbench-database-migrate"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.")
       (kServerNginxPathOption,
       value<std::string>(&overlayOptions_[kServerNginxPathOption])->default_value("bin/rserver-http"),
       "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.")
@@ -236,9 +239,27 @@ void Options::addOverlayOptions(
       (kPwbSupervisorPath,
       value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
       "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
-      (kLauncherSessionsEnableMultiPlatformCompatibility,
-      value<std::string>(&overlayOptions_[kLauncherSessionsEnableMultiPlatformCompatibility])->default_value("0"),
-      "Enables multi-platform compatibility for Launcher sessions. For use with session container images that use multi-platform session components. Only applicable for container-based job systems (e.g. Kubernetes).");
+      (kLauncherSessionsEnableInitContainer,
+      value<std::string>(&overlayOptions_[kLauncherSessionsEnableInitContainer])->default_value("0"),
+      "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.")
+      (kLauncherSessionsInitContainerImageName,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
+      "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      (kLauncherSessionsInitContainerImageTag,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      (kSessionHooksEnabled,
+      value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
+      "Whether or not session hooks are enabled.")
+      (kSessionHooksPath,
+      value<std::string>(&overlayOptions_[kSessionHooksPath])->default_value(""),
+      "Path to a directory of scripts that can be called by a session hook.")
+      (kSessionHooksStart,
+      value<std::string>(&overlayOptions_[kSessionHooksStart])->default_value(""),
+      "Scripts that should be run when a session starts.")
+      (kSessionHooksStop,
+      value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
+      "Scripts that should be run when a session stops.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -322,6 +343,9 @@ void Options::addOverlayOptions(
       (kAuthStaySignedIn,
       value<std::string>(&overlayOptions_[kAuthStaySignedIn])->default_value("1"),
       "Indicates whether or not to allow users to stay signed in across browser sessions.")
+      (kAuthUserRewriteRule,
+      value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
+      "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthGoogleAccounts,
       value<std::string>(&overlayOptions_[kAuthGoogleAccounts])->default_value("0"),
       "Enables/disables authentication via Google accounts.")

@@ -35,6 +35,7 @@ import (
 	"github.com/julienschmidt/httprouter"
 	"gopkg.in/check.v1"
 
+	"github.com/rstudio/rstudio-pro/src/go/common"
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
 
@@ -599,7 +600,7 @@ func Test(t *testing.T) {
 		t.Fatalf("failed to set up test suite: %v", err)
 	}
 	_ = check.Suite(suite)
-	options := &store.DBOptions{Provider: "memory"}
+	options := &common.DBOptions{Provider: "memory"}
 	sql, err := store.NewUserDB(options)
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)

@@ -780,11 +780,39 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       s_loadBalanceWorkspaces = true;
    }
 
+
+   // validate session hook options.
+   boost::regex shellName("[:]");
+   std::string sessionHookPath = getServerStringOption(kSessionHooksPath);
+   if (sessionHookPath.empty()) {
+      *pErrMsg = "Session hook path must not be empty.";
+   }
+   if (sessionHookPath == "/") {
+      *pErrMsg = "Session hook path must not be '/'.";
+   }
+   if (!boost::regex_match(sessionHookPath, shellName))
+   {
+      *pErrMsg = "Session hook path must not include ':'.";
+   }
+
+   std::string sessionHooksStart = getServerStringOption(kSessionHooksStart);
+   if (!boost::regex_match(sessionHooksStart, shellName))
+   {
+      *pErrMsg = "Session start hook must not include ':'.";
+   }
+   std::string sessionHooksStop = getServerStringOption(kSessionHooksStop);
+   if (!boost::regex_match(sessionHooksStop, shellName))
+   {
+      *pErrMsg = "Session stop hook must not include ':'.";
+   }
+
    return true;
 }
 
 void Options::resolveOverlayOptions()
 {
+   resolvePath(installPath_,
+               &overlayOptions_[kServerDbMigratePathOption]);
    resolvePath(installPath_,
                &overlayOptions_[kServerNginxPathOption]);
    resolvePath(installPath_,
@@ -898,6 +926,26 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 bool loadBalanceWorkspaces()
 {
    return s_loadBalanceWorkspaces;
+}
+
+std::string getDefaultInitContainerImageName()
+{
+   std::string name = "rstudio/workbench-session-init";
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      name += "-preview";
+   }
+   return name;
+}
+
+std::string getDefaultInitContainerImageTag()
+{
+   std::string tag = "jammy-" RSTUDIO_VERSION;
+   boost::replace_all(tag, "+", "-");
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      // prepend "dev"
+      tag = "dev-" + tag;
+   }
+   return tag;
 }
 
 } // namespace server

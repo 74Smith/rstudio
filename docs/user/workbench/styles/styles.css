@@ -1,17 +1,85 @@
-.img-fluid {
-  border: solid 2px #f1f1f1;
-  margin-top: 10px;
-  margin-bottom: 25px !important;
-  display: inline-block !important;
+/* dual nav */
+
+/* drop-down icons in nav */
+
+#quarto-header>nav {
+  height: 150px !important;
+  margin-top: -50px !important;
 }
 
-.callout {
-  margin-top: 0;
+
+/* Adjustment for header nav size for smaller windows */
+@media (max-width: 1000px) {
+  #quarto-header>nav {
+    height: 100px !important;
+    padding-top: 50px !important;
+}
 }
 
+.navbar-title {
+  font-weight: 700 !important;
+}
+/* Styles for the collapsed left nav */
+
+@media (max-width: 1000px) {
+  nav.quarto-secondary-nav {
+    padding-top: 50px !important;
+  }
+}
+
+/* Hide secondary nav menu items - versions, guides, menu */
+
+@media (max-width: 1100px) {
+ul.navbar-nav.navbar-nav-scroll.ms-auto {
+  position: relative !important;
+  display: none !important;
+}
+}
+
+@media (max-width: 1000px) {
+.navbar .quarto-navbar-tools {
+  position: absolute;
+  right: 75px;
+}
+}
+
+/* Navbar secondary items, search, and theme toggle */
+
+ul.navbar-nav.navbar-nav-scroll.ms-auto {
+  position: absolute !important;
+  right: 20px;
+  padding-top: 100px !important;
+}
+
+.quarto-navbar-tools {
+  position: absolute!important;
+  right: 70px !important;
+}
+
+.navbar #quarto-search {
+  position: fixed !important;
+  right: 20px !important;
+}
+
+/* Guide tabs */
+
+ul.navbar-nav.navbar-nav-scroll.me-auto {
+  padding-top: 100px !important;
+  position: absolute !important;
+  left: 0px !important;
+  margin-left: 55px !important;
+}
+
+/* Hide guide tabs when window is below 800 - need to figure out collapse w/ toggler */
+@media (max-width: 1000px) {
+  ul.navbar-nav.navbar-nav-scroll.me-auto {
+    visibility: hidden !important;
+  }
+}
+
+/* dual nav styles end */
 
 /* Docs "buttons"  - quarto styles */
-
 
 .doc-buttons {
   border-bottom: none!important;
@@ -33,7 +101,8 @@
 .doc-icons .nav-link {
   color: #000000 !important;
   border: 1px solid rgb(222, 226, 230);
-  height: inherit;
+  width: inherit !important;
+  height: inherit !important;
   border-radius: inherit;
 }
 
@@ -50,16 +119,11 @@
   border-width: 2px;
 }
 
-/* preview badge */
 
-.badge-alt {
-  border: 1px solid #ffffff;
-  background-color: #ee6331 !important;
-}
+@media (max-width: 800px) {
+  .doc-buttons {
+      display: list-item !important;
 
-.badge-alt:hover {
-  cursor: help;
-}
 
 /* Listings */
 
@@ -74,4 +138,16 @@
 
 .quarto-listing .listing-actions-group h3 {
   margin-top: 0;
+}
+
+
+/* Preview feature badge */
+
+.badge-alt {
+  border: 1px solid #ffffff;
+  background-color: #ee6331 !important;
+}
+
+.badge-alt:hover {
+  cursor: help;
 }

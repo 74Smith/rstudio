@@ -214,10 +214,22 @@ pipeline {
                   }
                 } 
               }
-
             }
           }
         }
+      }
+    }
+    
+    stage('Trigger Session Omniponents Build') {
+      steps {
+        build wait: false,
+        job: "IDE/Pro-Builds/Platforms/session-omniponents/${env.BRANCH_NAME.replace('/', '%2F')}",
+        parameters: [
+                booleanParam(name: "DAILY", value: params.DAILY),
+                booleanParam(name: "PUBLISH", value: params.PUBLISH),
+                string(name: "ARCH_FILTER", value: params.ARCH_FILTER),
+                string(name: "SLACK_CHANNEL", value: params.SLACK_CHANNEL)
+              ]
       }
     }
   }

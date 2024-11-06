@@ -53,16 +53,18 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
-          - text: "Overview"
+          - text: "Selecting an Architecture"
             href: reference-architectures/index.qmd
           - text: "Generic Architectures"
             href: reference-architectures/generic-architectures.qmd
-          - text: "AWS Single Server"
-            href: reference-architectures/aws-single-server.qmd
-          - text: "AWS ParallelCluster"
-            href: reference-architectures/aws-parallelcluster.qmd
-          - text: "AWS EKS"
-            href: reference-architectures/aws-eks.qmd
+          - section: "AWS"
+            contents:
+              - text: "Single Server"
+                href: reference-architectures/aws/aws-single-server.qmd
+              - text: "Slurm"
+                href: reference-architectures/aws/aws-parallelcluster.qmd
+              - text: "Kubernetes"
+                href: reference-architectures/aws/aws-eks.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"

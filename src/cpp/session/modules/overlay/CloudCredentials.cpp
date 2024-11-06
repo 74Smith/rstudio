@@ -229,6 +229,27 @@ constexpr const char* snowflakeConfig = R"(# This file was automatically generat
 default_connection_name = "workbench"
 )";
 
+/**
+ * This function constructs the expected scope for a role by stripping any
+ * enclosing double quotes from the given role identifier.
+ * 
+ * Snowflake allows role identifiers to be enclosed in double quotes, but the
+ * quotes are not present in the token scope returned by the OAuth token
+ * endpoint. As this becomes the value stored by Workbench, when searching for a
+ * token we construct the expected scope as such (without any enclosing quotes).
+ */
+std::string expectedScopeForSnowflakeRole(const std::string snowflakeRole)
+{
+   std::string role = snowflakeRole;
+   if (boost::algorithm::starts_with(role, "\"") &&
+       boost::algorithm::ends_with(role, "\""))
+   {
+      role = role.substr(1, role.size() - 2);
+   }
+
+   return "refresh_token session:role:" + role;
+}
+
 } // anonymous namespace
 
 void refreshAwsCredentialsAsync()
@@ -275,7 +296,7 @@ void refreshSnowflakeCredentialsAsync()
    json::Array params;
    params.push_back(
       "https://" + s_snowflakeAccount + ".snowflakecomputing.com/oauth");
-   params.push_back("refresh_token session:role:" + s_snowflakeRole);
+   params.push_back(expectedScopeForSnowflakeRole(s_snowflakeRole));
    json::JsonRpcRequest request;
    request.method = method;
    request.params = params;
