@@ -85,6 +85,7 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
   border-bottom: none!important;
   list-style-type: none;
   display: flex;
+  margin-left: -50px;
 }
 
 .doc-icons {
