@@ -47,6 +47,7 @@ import vsCodeLogo from '../images/vsCode.svg';
 import positronLogo from '../images/positron.svg';
 import { Evt } from './evt';
 import { LaunchSpec } from 'launcher/LauncherModel';
+import { SessionExpiration } from './SessionExpiration';
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
   [RStudio]?: number
@@ -227,6 +228,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     console.warn(error);
   };
 
+  sessionExpiration: SessionExpiration;
+
   constructor(urlPrefix?: string, csrfToken?: string, rpcUrlPrefix?: string) {
     super();
     this.timestamp = 0;
@@ -279,6 +282,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       if (token) { this.csrfToken = token; }
     }
 
+    this.sessionExpiration = new SessionExpiration(this.csrfToken || '', this.urlPrefix);
+
     this.disconnectRetry = this.disconnectRetry.bind(this);
 
   }
@@ -300,7 +305,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     });
   }
 
-  protected insertDataIntoStore(db: IDBDatabase, storeName: string, storeContents: any): Promise<void> {
+  protected insertDataIntoStore(db: IDBDatabase, storeName: string, storeContents: string): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
         const tx: IDBTransaction = db.transaction(storeName, 'readwrite');
@@ -332,6 +337,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           const stores = JSON.parse(dbResult[db.name]);
           try {
             const storePromises = Object.entries(stores).map(([ storeName, storeContents ]) => {
+              if (typeof storeContents !== 'string') { return Promise.resolve(); }
               return this.insertDataIntoStore(db, storeName, storeContents);
             });
             await Promise.all(storePromises);
@@ -1523,6 +1529,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         // Load the new model into the UI only if something changes
         if (!result.sessions?.length || foundDifference || forceRefresh) {
           this.loadModel(new DisplayModel(result, this));
+          this.sessionExpiration.applyDiff(this.sessionExpiration.diffExpirations(result.sessions.map(s => s.id)));
         }
 
         // on the first "no change" model response after a status change event, need to poll

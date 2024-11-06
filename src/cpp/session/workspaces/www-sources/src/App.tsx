@@ -107,6 +107,8 @@ class App extends React.Component <IAppProps, IAppState> {
         return { display };
       });
     });
+
+    this.client.sessionExpiration.init();
   }
 }
 

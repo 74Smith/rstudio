@@ -14,13 +14,17 @@
  */
 
 import { IJob, INewSession, ISession } from '../client/Interface';
-import React, { useEffect, useState, useRef, RefObject } from 'react';
+import React, { useEffect, useState, useRef, RefObject, useMemo } from 'react';
 
 import HomepageClient from 'client/HomepageClient';
 import { UserAction } from '../client/Events';
 import { getTruncatedString } from '../utils';
 import { sessionStatus, jobStatus, IJobState } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
+import { RealtimeCountdown } from 'comps/RealtimeCountdown';
+import { Show } from '../comps/Show';
+import { SessionExpirationData } from '../client/SessionExpiration';
+
 import { 
   JupyterLabLogo,
   JupyterNotebookLogo,
@@ -112,6 +116,7 @@ export default function Session({
   const [ summaryExpanded, setSummaryExpanded ] = useState(false);
   const [ showAutoJoinOverlay, setShowAutoJoinOverlay ] = useState(false);
   const [ showAutoJoinIndicator, setShowAutoJoinIndicator ] = useState(false);
+  const [ expirationData, setExpirationData ] = useState<SessionExpirationData | undefined>(remote.sessionExpiration.get(propSession.id));
 
   useEffect(() => {
     const session = { ...propSession };
@@ -145,21 +150,38 @@ export default function Session({
       setShowAutoJoinIndicator(newSession?.id === propSession.id);
     };
 
+    const onUpdateExpirationData = (data: Map<string, SessionExpirationData>) => {
+      const expiration = data.get(propSession.id);
+      if (!expiration) { return; }
+      setExpirationData({ ...expiration });
+    };
+
+    const onRemoveExpirationData = (sessionIds: Set<string>) => {
+      if (!sessionIds.has(propSession.id)) { return; }
+      setExpirationData(undefined);
+    };
+
     remote.on('set-user-actions', onSetLastUserActions);
     remote.on('set-new-sessions', onSetNewSessions);
     remote.on('set-pending-auto-join', onSetPendingAutoJoin);
+
+    remote.sessionExpiration.on('updated-expirations', onUpdateExpirationData);
+    remote.sessionExpiration.on('removed-expirations', onRemoveExpirationData);
     
     // this disables the transition effect. This is temporarily commented-out
     // until we add a user pref that allows this to be enabled/disabled by the user
     // remote.addEventListener('auto-join-session', onAutoJoinSession);
 
     setShowAutoJoinIndicator(remote.isSessionPendingAutoJoin(propSession.id));
+    setExpirationData(remote.sessionExpiration.get(propSession.id));
 
     return (() => {
       remote.off('set-user-actions', onSetLastUserActions);
       remote.off('set-new-sessions', onSetNewSessions);
       remote.off('set-pending-auto-join', onSetPendingAutoJoin);
       // remote.removeEventListener('auto-join-session', onAutoJoinSession);
+      remote.sessionExpiration.off('updated-expirations', onUpdateExpirationData);
+      remote.sessionExpiration.off('removed-expirations', onRemoveExpirationData);
     });
   }, [ remote, propSession ]);
 
@@ -352,6 +374,7 @@ export default function Session({
             { session.jobs?.length ? 
               <JobSummary 
                 session={ session } 
+                expiration={ expirationData }
                 expanded={ summaryExpanded }
                 onSelect={ job => { onInfo(session, job); } }
               />
@@ -400,12 +423,6 @@ export default function Session({
   );
 }
 
-interface JobSummaryProps {
-  session: ISession
-  expanded: boolean
-  onSelect: (job: IJob) => void
-}
-
 function categorizeJobs(session: ISession): Map<string, IJob[]> {
   const jobsCategorized = new Map<string, IJob[]>();  
 
@@ -452,9 +469,17 @@ function decodeJobId(jobId: string): string {
   }
 }
 
-function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
+interface JobSummaryProps {
+  session: ISession
+  expiration?: SessionExpirationData
+  expanded: boolean
+  onSelect: (job: IJob) => void
+}
+
+function JobSummary({ session, expiration, expanded, onSelect }: JobSummaryProps): JSX.Element {
 
   const jobsCategorized = categorizeJobs(session);
+  const expirationTime = useMemo(() => expiration?.expirationTime, [ expiration ]);
 
   const lastRunning = jobsCategorized.get('running')?.at(-1);
 
@@ -507,6 +532,10 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               role="button"
               aria-label="More Info"
             >
+              <Show when={ typeof expirationTime === 'number' }>
+                <div className="job-summary-label">Expires&nbsp;in:</div>
+                <div className="job-summary-value">{ <RealtimeCountdown expirationTime={ expirationTime! }/> }</div>
+              </Show>
               <div className="job-summary-label">Cluster:</div>
               <div className="job-summary-value">{ lastRunning.cluster }</div>
               { /* Show platform-native job IDs for Slurm & Kubernetes. */ }
