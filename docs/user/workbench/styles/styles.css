@@ -142,13 +142,4 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
 }
 
 
-/* Preview feature badge */
-
-.badge-alt {
-  border: 1px solid #ffffff;
-  background-color: #ee6331 !important;
-}
-
-.badge-alt:hover {
-  cursor: help;
-}
+/* Preview feature badge - override in extension file for now */
