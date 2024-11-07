@@ -131,6 +131,7 @@ cp ./install/bin/rsession-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/jupyter-session-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/vscode-session-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/positron-session-run ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/shared-run ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rsession ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
