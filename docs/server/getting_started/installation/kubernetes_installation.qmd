@@ -308,7 +308,9 @@ If you have made changes to your values file and wish to _update_ an existing in
 Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider:
 
 - `rstudio-workbench`: which is used for the actual Workbench pods.
-- `r-session-complete`: which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
+- `workbench-session`: which is used for the IDE sessions and jobs. 
+
+Both images can be extended and used in the Helm chart.
 
 #### rstudio-workbench images
 
@@ -317,12 +319,12 @@ By default, the Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-wo
 Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench)
 
-#### r-session-complete images
+#### workbench-session images
 
-By default, the Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` repository for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
+By default, the Helm chart uses `ubuntu2204` images from the `rstudio/workbench-session` repository for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
 
-Docker Hub: [https://hub.docker.com/r/rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)  
-GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete](https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete)
+Docker Hub: [https://hub.docker.com/r/rstudio/workbench-session](https://hub.docker.com/r/rstudio/workbench-session)  
+GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench-session](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench-session)
 
 #### Using custom images
 
@@ -339,8 +341,8 @@ To change the image used to create Workbench session pods, set the following val
 ```yaml
 session:
   image:
-      repository: "yourprivateregistry.com/r-session-complete"
-      tag: "ubuntu2204-2023.03.1-custom"
+      repository: "yourprivateregistry.com/workbench-session"
+      tag: "ubuntu2204-custom"
 ```
 
 As shown above, Setting the session image in the `values.yaml` sets the default image for all users when they go to launch a session. The selection of images presented to each user and group can be customized further by setting `default-container-image` and `container-images` in `launcher.kubernetes.profiles.conf`.
@@ -352,11 +354,11 @@ config:
   profiles:
     launcher.kubernetes.profiles.conf:
       "*":
-        default-container-image: "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1"
+        default-container-image: "yourprivateregistry.com/workbench-session:ubuntu2204"
         container-images:
-          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1"
-          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1-old-versions"
-          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1-ml-dep"
+          - "yourprivateregistry.com/workbench-session:ubuntu2204"
+          - "yourprivateregistry.com/workbench-session:ubuntu2204-old-versions"
+          - "yourprivateregistry.com/workbench-session:ubuntu2204-ml-dep"
 ```
 
 ### Implement load balancing

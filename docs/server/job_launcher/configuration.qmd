@@ -30,6 +30,7 @@ launcher-verify-ssl-certs                       | Whether or not to verify SSL c
 launcher-sessions-clusters                      | List of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N**          |               |
 launcher-adhoc-clusters                         | List of clusters to allow for submitting ad hoc jobs from the Launcher pane. The default allows all job launcher clusters to run ad hoc jobs.     | **N**          |               |
 launcher-sessions-container-image               | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N**           |               |
+launcher-sessions-init-container-enabled        | Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes. | **N**          | 0             |
 launcher-sessions-container-images              | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N**          |               |
 launcher-adhoc-container-images                 | Comma-separated list of images which may be used for launching ad hoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an ad hoc job. Leave blank to allow all images to be used. | **N**          |               |
 launcher-sessions-container-run-as-root         | Whether or not to run as root within the session container. We recommend you do not use this in most cases.                                     | **N**          | 0             |
@@ -194,18 +195,23 @@ See the [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) sec
 
 #### Containerized sessions
 
-In order to run your Workbench Sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. Posit provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
+In order to run your Workbench Sessions in containers, you will need a Docker image that contains the necessary system dependencies, R versions, R packages, Python, and any other desired components. Posit provides an official base image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/workbench-session).
+
+At runtime, the session container also requires the presence of Workbench session components, such as the `rsession` binary. On Kubernetes, this is accomplished by using an init container to copy these components to the session container at runtime. See the [Session init container](#session-init-container) section for more details.
+
+::: {.callout-important}
+For container-based job systems that are not Kubernetes, such as Singularity and Apptainer, the `rstudio/r-session-complete` image is recommended. `rstudio/r-session-complete` contains the necessary session components such as the `rsession` binary that are copied by the [init container](#session-init-container) in Kubernetes. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information on the `rstudio/r-session-complete` image.
+:::
 
 For example, to get the Ubuntu 22 image, you would run:
 
 ```bash
-docker pull rstudio/r-session-complete:jammy
+docker pull rstudio/workbench-session:jammy
 ```
 
-After pulling the desired image, create your own Dockerfile that extends from the r-session-complete image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they require. We recommend that you follow our approved procedures for [Installing R](https://docs.posit.co/resources/install-r/). For example, your Dockerfile could look similar to the following:
-
+After pulling the base image, create your own Dockerfile that extends from the `workbench-session` image and customize it by adding any additional R versions, R packages, system dependencies, Python versions, or other components that your users require. We recommend that you follow our approved procedures for [Installing R](https://docs.posit.co/resources/install-r/). For example, your Dockerfile could look similar to the following:
 ```bash
-FROM rstudio/r-session-complete:jammy
+FROM rstudio/workbench-session:jammy
 ARG R_VERSION
 
 # install system dependencies
@@ -213,14 +219,24 @@ RUN apt-get update
     && apt-get install -y gdebi-core 
 
 # install desired version of R
-RUN curl -O https://cdn.rstudio.com/r/ubuntu-2204/pkgs/r-${R_VERSION}_1_amd64.deb
+RUN curl -O https://cdn.rstudio.com/r/ubuntu-2204/pkgs/r-${R_VERSION}_1_amd64.deb \
     && gdebi r-${R_VERSION}_1_amd64.deb
 
 # install R packages
 ...
 ```
 
-See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
+##### Session init container {#session-init-container}
+
+To make the maintenance of session images as seamless as possible, Posit Workbench utilizes an [init container](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/) when deploying sessions to Kubernetes clusters.
+
+The session init container is not enabled by default, but is the recommended configuration for Kubernetes clusters. To use this feature, enable it in `/etc/rstudio/rserver.conf`:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-init-container-enabled=1
+```
+
+Posit maintains an official [init container image](https://hub.docker.com/r/rstudio/workbench-session-init) which is 1:1 with the Workbench version. When a session Pod is created in Kubernetes, Workbench also creates an `EmptyDir` volume. This empty directory is used as a staging area for the Workbench session components. The init container is then responsible for copying the session components to the staging area so that they are available to the session container.
 
 #### Launcher mounts
 

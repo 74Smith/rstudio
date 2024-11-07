@@ -109,8 +109,8 @@ default-cpus=1
 default-mem-mb=512
 max-cpus=2
 max-mem-mb=1024
-container-images=rstudio/r-session-complete:jammy-<workbench version>
-default-container-image=rstudio/r-session-complete:jammy-<workbench version>
+container-images=rstudio/workbench-session:jammy-<workbench version>
+default-container-image=rstudio/workbench-session:jammy-<workbench version>
 allow-unknown-images=1
 ```
 
