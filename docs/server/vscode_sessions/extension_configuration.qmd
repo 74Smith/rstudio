@@ -40,10 +40,6 @@ quarto.quarto
 REditorSupport.r@2.6.1
 ```
 
-::: callout-note
-When no version is specified, Posit Workbench attempts to install the most recent release, which may or may not be compatible with the active code server version. To ensure compatibility between extensions and code server, we recommend specifying a version for each extension and updating the version(s) with each upgrade of code-server.
-:::
-
 Alternatively, you can include paths to local extension files (`.vsix`):
 
     /opt/code-server/company-extensions/company-extension-1.0.1.vsix
