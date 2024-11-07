@@ -31,7 +31,7 @@ POST /api/launch_session {
 | workbench (required)   | string                                | The IDE name to use: one of: `RStudio`, `JupyterLab`, `Jupyter Notebook`, `VS Code`. |
 | username               | string                                | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
 | name                   | string                                | The new session's name, as it appears in the homepage. |
-| open_file              | string                                | For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
+| open_file              | string                                | A file to open by default. This is supported for the IDE and Jupyter Notebook sessions. |
 | working_directory      | string                                | The current directory for the new session. |
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
 | start_hooks            | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is started. |
