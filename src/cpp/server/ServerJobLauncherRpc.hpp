@@ -51,7 +51,8 @@ void sendLaunchSession(const std::string& username,
                        LaunchSessionResponseHandler responseHandler,
                        const core::json::Array& startHooks = core::json::Array(),
                        const core::json::Array& endHooks = core::json::Array(),
-                       const core::json::Array& environment = core::json::Array());
+                       const core::json::Array& environment = core::json::Array(),
+                       const std::string& openFile = "");
 
 void submitJobFromApi(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
