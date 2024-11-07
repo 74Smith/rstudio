@@ -116,12 +116,12 @@ website:
           href: positron/guide/recommended-settings-and-extensions.qmd
         - text: Using Managed Credentials
           href: positron/guide/using-managed-credentials.qmd
-        - section: "Reference"
-          contents:
-            - text: "FAQ"
-              href: positron/reference/faq.qmd
-            - text: "Other Resources"
-              href: positron/reference/other-resources.qmd
+       # - section: "Reference"
+        #  contents:
+         #   - text: "FAQ"
+          #    href: positron/reference/faq.qmd
+           # - text: "Other Resources"
+            #  href: positron/reference/other-resources.qmd
 
     # VS code ----------------------------------------------------------------
     - id: vs-code
