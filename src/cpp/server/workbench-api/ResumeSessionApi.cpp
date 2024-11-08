@@ -58,6 +58,9 @@ void handleUpdateSessionLaunchParamsResponse(boost::shared_ptr<core::http::Async
                                              const json::Value& launchParams,
                                              bool hasLaunchParams,
                                              const std::string& username,
+                                             const json::Array& startHooks,
+                                             const json::Array& endHooks,
+                                             const json::Array& environment,
                                              const http::Response& response)
 {
    if (response.statusCode() != http::status::Ok)
@@ -135,7 +138,9 @@ void handleUpdateSessionLaunchParamsResponse(boost::shared_ptr<core::http::Async
 
       LOG_DEBUG_MESSAGE("Sending resume session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4));
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest,
+                                           boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4),
+                                           startHooks, endHooks, environment);
    }
 }
 
@@ -165,6 +170,9 @@ void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    bool hasLaunchParams;
    json::Value launchParams;
    std::string sessionId;
+   json::Array startHooks;
+   json::Array endHooks;
+   json::Array environment;
 
    // If not set, will use the api token's user
    error = getJsonString(params, "username", true /* optional */, &requestUser);
@@ -179,6 +187,30 @@ void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
          launchParams = params["launch_parameters"];
          if (!launchParams.isObject() && !launchParams.isNull())
             error = core::Error(boost::system::errc::invalid_argument, "Expected object or null for launch_parameters", ERROR_LOCATION);
+      }
+
+      if (params.hasMember("start_hooks"))
+      {
+         json::Value vStartHooks = params["start_hooks"];
+          if (!vStartHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for start_hooks", ERROR_LOCATION);
+         startHooks = vStartHooks.getArray();
+      }
+
+      if (params.hasMember("end_hooks"))
+      {
+         json::Value vEndHooks = params["end_hooks"];
+          if (!vEndHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for end_hooks", ERROR_LOCATION);
+         endHooks = vEndHooks.getArray();
+      }
+
+      if (params.hasMember("environment"))
+      {
+         json::Value vEnvironemnt = params["environment"];
+          if (!vEnvironemnt.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for environment", ERROR_LOCATION);
+         environment = vEnvironemnt.getArray();
       }
    }
 
@@ -209,7 +241,7 @@ void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 
    sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeUpdateLaunchParams, authUser, forwardParams,
                                    boost::bind(handleUpdateSessionLaunchParamsResponse, ptrConnection, sessionId,
-                                               launchParams, hasLaunchParams, authUser, _1),
+                                               launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, _1),
                                    boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 
