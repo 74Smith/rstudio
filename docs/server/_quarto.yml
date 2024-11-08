@@ -145,6 +145,15 @@ website:
           - jupyter_sessions/configuration.qmd
           - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
+      - section: "Positron Sessions"
+        contents:
+          - text: "Overview"
+            href: positron_sessions/index.qmd
+          - text: "Configuration"
+            href: positron_sessions/configuration.qmd
+          - positron_sessions/extension_configuration.qmd
+          - positron_sessions/package_installation.qmd
+          - positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
           - text: "Overview"
@@ -363,6 +372,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
+    css: styles/styles.css
 
 version-badge:
   version: 1.4
@@ -379,4 +389,7 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
+  Preview:
+    title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
+    url: 
 

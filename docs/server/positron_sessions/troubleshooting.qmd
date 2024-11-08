@@ -1,0 +1,10 @@
+---
+title: "Positron Troubleshooting"
+ide-name: Positron
+ide-diagnostics: positron-diagnostics
+ide-session-log-strace: positron.log.strace
+ide-session-log: positron.log
+---
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+{{< include ../_snippets/positron-vscode-troubleshooting.qmd >}}
