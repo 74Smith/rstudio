@@ -79,7 +79,7 @@ If you have configured a global extensions directory, you can manually install e
 
 When Positron sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace is disabled. Otherwise, users can manage their own extensions, and installs are performed on a per-user basis. 
 
-If you are a user that is managing your own extensions, see the [Posit Workbench User Guide - Positron > Guide > Extensions](https://docs.posit.co/ide/server-pro/user/positron/guide/extensions.html#installing-extensions) section for the installation methods that are available to you (including installaing extensions from the marketplace using the Positron UI).
+If you are a user that is managing your own extensions, see the [Posit Workbench User Guide - Positron > Guide > Extensions](https://docs.posit.co/ide/server-pro/user/positron/guide/extensions.html#installing-extensions) section for the installation methods that are available to you (including installing extensions from the marketplace using the Positron UI).
 
 
 The following options and examples require write access and are executed via command line:
