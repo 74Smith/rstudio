@@ -11,8 +11,6 @@ Open the Extensions view by clicking on the icon in the sidebar.
 
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-button.png){fig-alt="Extensions menu bar button"}
 
->TODO Save positron image using the same path as vscode
-
 The Extensions view displays three views:
 
 1. <`SERVER_ADDRESS`> - Installed
@@ -45,9 +43,7 @@ UI:
 
 - Upload the VSIX file from the menu bar with the **Install from VSIX...** button.
 
-![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-manual-install-example.png){fig-alt="Extension manual VSIX file upload button"}
-
-> TODO IMAGE positron
+![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-manual-install-example.png){fig-alt="Extension manual VSIX file upload button"}
 
 Command line:
 
@@ -61,8 +57,6 @@ Reference VS Code's [List installed extensions](https://code.visualstudio.com/do
 
 ## Installed extension details
 
-In the Extension View, click an extension icon for more information, including a description, usage details, and version number. The method of extension installation (globally or locally) is denoted just below the **Disable** and **Uninstall** buttons, as highlighted in the images below.
+In the Extension View, click an extension icon for more information, including a description, usage details, and version number.
 
-![Globally installed extension example](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-global-example.png){fig-alt="Extension - globally installed example"}
-
-![Locally installed extension example](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-local-example.png){fig-alt="Extension - locally installed example"}
+![Extension details](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extension-details.png){fig-alt="Python Extension Details example"}
