@@ -199,6 +199,7 @@ Error launchSessionRecovery(
       LOG_DEBUG_MESSAGE("Launching session for user: " + context.username + (context.scope.isWorkspaces() ? " - workspaces" : " id:" + context.scope.id()) + " for: " + request.debugInfo());
 
       bool launched;
+
       core::system::Options environment;
       return sessionManager().launchSession(ptrConnection->ioService(), 
             context, request, launched, environment);

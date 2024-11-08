@@ -136,16 +136,14 @@ core::system::ProcessConfig sessionProcessConfig(
    if (!timeout.empty())
       args.push_back(std::make_pair("--" kTimeoutSessionOption, timeout));
 
-
    if (!openFile.empty() && context.scope.workbench() == kWorkbenchRStudio) {
       // currently only support for rstudio.
       args.push_back(std::make_pair("--open-files", openFile));
    }
 
+   // pass our uid to instruct rsession to limit rpc clients to us and itself
    core::system::Options environment;
    environment.insert(environment.end(), extraEnvironment.begin(), extraEnvironment.end());
-   
-   // pass our uid to instruct rsession to limit rpc clients to us and itself
    uid_t uid = core::system::user::currentUserIdentity().userId;
    environment.push_back(std::make_pair(
                            kRStudioLimitRpcClientUid,
