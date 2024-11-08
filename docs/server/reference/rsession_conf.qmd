@@ -243,6 +243,12 @@ Whether or not users can override the default project (.Rproj.user) data directo
 Type: bool  
 Default: `1  `
   
+#### **open-files**   
+Files to open on session load.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *allow* Settings
 

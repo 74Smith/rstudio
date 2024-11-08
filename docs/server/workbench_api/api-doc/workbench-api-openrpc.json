@@ -39,7 +39,7 @@
         {
           "name": "open_file",
           "required": false,
-          "summary": "For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE).",
+          "summary": "A file to open by default in the launched IDE session. This is supported for RStudio and Jupyter Notebook sessions.",
           "schema": {
              "type": "string"
           }

@@ -3085,7 +3085,8 @@ void sendLaunchSession(const std::string& username,
                        LaunchSessionResponseHandler responseHandler,
                        const json::Array& startHooks,
                        const json::Array& endHooks,
-                       const json::Array& environment)
+                       const json::Array& environment,
+                       const std::string& openFile)
 {
    auto onLaunch = [=](const http::Response& response)
    {
@@ -3148,7 +3149,7 @@ void sendLaunchSession(const std::string& username,
    // launch the session!
    bool launched;
    Error launchError = sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError);
+         context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
 
    if (launchError)
    {

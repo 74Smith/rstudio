@@ -60,6 +60,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const json::Array& startHooks,
                                  const json::Array& endHooks,
                                  const json::Array& environment,
+                                 const std::string openFile,
                                  const http::Response& response)
 {
    json::Value proxyVal;
@@ -132,7 +133,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
       LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment);
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment, openFile);
    }
 }
 
@@ -241,7 +242,9 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    forwardParams["project_id"] = projectId;
    forwardParams["working_directory"] = workingDir;
    forwardParams["workbench"] = editorName;
-   if (!openFile.empty()) // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
+
+   if (!openFile.empty() && boost::algorithm::to_lower_copy(editorName) == "jupyter") 
+      // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
       forwardParams["path"] = openFile;
 
    // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
@@ -252,7 +255,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
    sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
-                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, _1),
+                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, openFile, _1),
                                    boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 
