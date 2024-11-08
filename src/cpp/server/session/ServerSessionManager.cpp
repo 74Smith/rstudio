@@ -136,7 +136,8 @@ core::system::ProcessConfig sessionProcessConfig(
    if (!timeout.empty())
       args.push_back(std::make_pair("--" kTimeoutSessionOption, timeout));
 
-   if (context.scope.workbench() == kWorkbenchRStudio) {
+
+   if (!openFile.empty() && context.scope.workbench() == kWorkbenchRStudio) {
       // currently only support for rstudio.
       args.push_back(std::make_pair("--open-files", openFile));
    }

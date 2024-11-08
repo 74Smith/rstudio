@@ -1648,17 +1648,18 @@ Error insertDocument(std::string path, int insertIndex) {
 
 Error clientInitDocuments(core::json::Array* pJsonDocs)
 {
-   // insert documents to open on session load
-   std::vector<std::string> filesToOpen;
-
-   boost::split(filesToOpen, session::options().openFiles(), boost::is_any_of(","));
-   int insertIndex = numSourceDocuments();
-   for(std::string fileToOpen : filesToOpen)
-   {
-      insertIndex = insertIndex + 1;
-      Error error = insertDocument(fileToOpen, insertIndex);
-      if (error) {
-         return error;
+   if (!session::options().openFiles().empty()) {
+      // insert documents to open on session load
+      std::vector<std::string> filesToOpen;
+      boost::split(filesToOpen, session::options().openFiles(), boost::is_any_of(","));
+      int insertIndex = numSourceDocuments();
+      for(std::string fileToOpen : filesToOpen)
+      {
+         insertIndex = insertIndex + 1;
+         Error error = insertDocument(fileToOpen, insertIndex);
+         if (error) {
+            return error;
+         }
       }
    }
 
