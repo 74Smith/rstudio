@@ -1637,7 +1637,7 @@ Error insertDocument(std::string path, int insertIndex) {
    // set relative order (client will receive docs in relative order on init)
    pDoc->setRelativeOrder(insertIndex);
 
-   error = source_database::put(pDoc);
+   error = sourceDatabasePutWithUpdatedContents(pDoc);
    if (error) 
       return error;
 
