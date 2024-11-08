@@ -39,7 +39,7 @@
         {
           "name": "open_file",
           "required": false,
-          "summary": "A file to open by default. This is supported for the IDE and Jupyter Notebook sessions.",
+          "summary": "A file to open by default in the launched IDE session. This is supported for RStudio and Jupyter Notebook sessions.",
           "schema": {
              "type": "string"
           }
