@@ -36,14 +36,13 @@ For example, to install the latest version of the Databricks extension from Open
 
 ```default
 databricks.databricks
-
+```
 
 Alternatively, you can include paths to local extension files (`.vsix`):
 
 ```conf
 /opt/positron-server/company-extensions/company-extension-1.0.1.vsix
 ```
-
 ::: callout-note
 These extension files must exist on the node where the session is launched, which may differ from where Workbench is installed in Kubernetes and Slurm environments.
 :::
