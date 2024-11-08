@@ -569,13 +569,16 @@ json::Array getAllUsers()
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
-      LOG_ERROR_MESSAGE("Could not get licensed users - "
+      LOG_ERROR_MESSAGE("Could not get list of users - "
                         "timed out while attempting to get database connection");
       return json::Array();
    }
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
-   Query query = connection->query("SELECT " + usernameColName + ", locked, last_sign_in, is_admin FROM licensed_users");
+   Query query = connection->query("SELECT " + usernameColName +
+                                   ", locked, last_sign_in, is_admin, user_id" +
+                                   overlay::getOverlayUserColumns() +
+                                   " FROM licensed_users");
 
    Rowset rows;
    Error error = connection->execute(query, rows);
@@ -594,6 +597,9 @@ json::Array getAllUsers()
       bool locked = static_cast<bool>(row.get<int>(1));
       std::string lastSignin = row.get<std::string>(2);
       bool isAdmin = static_cast<bool>(row.get<int>(3));
+      // Using int here to handle -1 in the db. Just return that in the JSON rather than
+      // throwing an exception.
+      int uidInt = row.get<int>(4);
 
       std::string status;
       if (locked)
@@ -606,7 +612,13 @@ json::Array getAllUsers()
       json::Object user;
       user["username"] = username;
       user["status"] = status;
-      user["isAdmin"] = isAdmin;
+      // Current db value is super-admin but will likely be updated soon so fix this then.
+      user["isSuperAdmin"] = isAdmin;
+      user["isAdmin"] = false;
+      user["uid"] = uidInt;
+      user["lastSignIn"] = lastSignin;
+
+      overlay::addOverlayUserValues(row, user);
 
       licensedUsers.push_back(user);
    }
@@ -759,6 +771,8 @@ Error isUserLicensed(const system::User& user,
             error = updateLastSignin(connection, user);
             if (error)
             {
+               LOG_DEBUG_MESSAGE("Failed to update last sign for activating new user - aborting request ");
+
                // since we're trying to reactivate an old user, consider this a hard failure
                // as we could not be able to enforce the user limit if we allowed this sign
                // in to proceed

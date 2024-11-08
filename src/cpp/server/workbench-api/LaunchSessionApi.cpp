@@ -1,5 +1,5 @@
 /*
- * GetComputeEnvsApi.cpp
+ * LaunchSessionApi.cpp
  *
  * Copyright (C) 2024 by Posit, PBC
  *
@@ -111,16 +111,15 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
       // username
       json::JsonRpcRequest jsonRequest;
       jsonRequest.method = "launch_session";
-      jsonRequest.kwparams["url"] = sessionUrl;
+      jsonRequest.kwparams["session_url"] = sessionUrl;
       jsonRequest.kwparams["id"] = sessionId;
       jsonRequest.kwparams["project_id"] = projectId;
       jsonRequest.kwparams["username"] = username;
       if (hasLaunchParams)
          jsonRequest.kwparams["launch_parameters"] = launchParams;
 
-      // This api uses the 'effective user', and user-scratch-path project-settings to generate a unique, persistent
-      // project so need to actually parse that info out of the url to start the job.
-      //core::r_util::SessionContext context(username, core::r_util::SessionScope::fromProjectId(projectId, sessionId));
+      // Note: The SessionScope apis like fromProjectId don't work in rserver. They use the system's current user to create the ProjectId.
+      // That's why we parse this info from the sessionUrl instead of using SessionScope::fromProjectId.
       core::r_util::SessionScope scope;
       core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
       if (scope.empty())
@@ -226,7 +225,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    // When the request user does not match the token.user, this request requires super-admin privs
    // (i.e. impersonate = true)
    // Note however that stopping a session only requires admin (write, impersonate = false)
-   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
+   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              true /* impersonate */, false /* allow cookie */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);

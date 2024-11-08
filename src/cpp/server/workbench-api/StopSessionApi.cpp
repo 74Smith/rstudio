@@ -1,5 +1,5 @@
 /*
- * GetComputeEnvsApi.cpp
+ * StopSessionApi.cpp
  *
  * Copyright (C) 2024 by Posit, PBC
  *
@@ -93,8 +93,8 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
    }
 
    std::string authUser;
-   // requires matching user or admin privs - so admins can stop run-away sessions
-   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE,
+   // requires a user api token for the request user or admin privs to stop any session
+   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              false /* impersonate */, false /* allow cookie */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);

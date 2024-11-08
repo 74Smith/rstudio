@@ -1,5 +1,5 @@
 /*
- * GetComputeEnvsApi.cpp
+ * LaunchJobApi.cpp
  *
  * Copyright (C) 2024 by Posit, PBC
  *
@@ -73,7 +73,7 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
    std::string authUser;
    // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
    // whereas stopping a session only requires admin
-   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
+   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              true /* impersonate */, false /* allow cookie */, &authUser) || authUser.empty())
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
