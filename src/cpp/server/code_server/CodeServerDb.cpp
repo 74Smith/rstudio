@@ -50,10 +50,9 @@ core::Error selectState(const std::string& username,
                         const CodeServerProduct& product)
 {
    Query query = pConnection->query(
-      "SELECT user_id, db_name, db_contents FROM :productPrefix_state "
+      "SELECT user_id, db_name, db_contents FROM " + product.prefix + "_state "
       "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
-      "ORDER BY last_updated DESC LIMIT 15").withInput(username, "user")
-                                            .withInput(product.prefix, "productPrefix");
+      "ORDER BY last_updated DESC LIMIT 15").withInput(username, "user");
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
@@ -85,11 +84,10 @@ Error insertOrUpdateState(const std::string& username,
    if (dbContents.empty())
    {
       Query query = pConnection->query(
-         "DELETE FROM :productPrefix_state "
+         "DELETE FROM " + product.prefix + "_state "
          "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
          "db_name=:dbName").withInput(username, "user")
-                           .withInput(dbName, "dbName")
-                           .withInput(product.prefix, "productPrefix");
+                           .withInput(dbName, "dbName");
       return pConnection->execute(query);
    }
    // We've seen an IdP change a user's username, which changes the username provided by the RPC
@@ -97,13 +95,12 @@ Error insertOrUpdateState(const std::string& username,
    // but only accept either the user_name, or posix_name -- not both.
    // If the username provided by the RPC doesn't match either name, then reject the query entirely.
    Query query = pConnection->query(
-      "INSERT INTO :productPrefix_state (user_id, db_name, db_contents) "
+      "INSERT INTO " + product.prefix + "_state (user_id, db_name, db_contents) "
       "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1), :dbName, :dbContents) "
       "ON CONFLICT(user_id, db_name) DO UPDATE "
       "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
                                                                     .withInput(dbName, "dbName")
-                                                                    .withInput(dbContents, "dbContents")
-                                                                    .withInput(product.prefix, "productPrefix");
+                                                                    .withInput(dbContents, "dbContents");
    return pConnection->execute(query);
 }
 
@@ -126,16 +123,15 @@ void cleanupStateForUser(const std::string& username,
       "WITH ranked_records AS ( "
          "SELECT *, "
             "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_updated DESC) AS row_num "
-         "FROM :productPrefix_state "
+         "FROM " + product.prefix + "_state "
          "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
-         "db_name NOT IN (':productPrefix-web-db', ':productPrefix-web-state-db-global', ':productPrefix-web-state-db-empty-window')), "
+         "db_name NOT IN ('" + product.prefix + "-web-db', '" + product.prefix + "-web-state-db-global', '" + product.prefix + "-web-state-db-empty-window')), "
       "old_records AS ( "
          "SELECT id "
          "FROM ranked_records "
          "WHERE row_num > 12 OR last_updated < " + dateString + ") "
-      "DELETE FROM :productPrefix_state "
-      "WHERE id IN (SELECT id FROM old_records)").withInput(username, "user")
-                                                 .withInput(product.prefix, "productPrefix");
+      "DELETE FROM " + product.prefix + "_state "
+      "WHERE id IN (SELECT id FROM old_records)").withInput(username, "user");
 
    Error error = pConnection->execute(query);
    if (error)
@@ -158,9 +154,8 @@ Error selectSessionFolder(const std::string& sessionId,
                              const CodeServerProduct& product)
 {
    Query query = pConnection->query(
-      "SELECT last_opened_folder FROM :productPrefix_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId)
-                                     .withInput(product.prefix, "productPrefix");
+      "SELECT last_opened_folder FROM " + product.prefix + "_session_state "
+      "WHERE session_id=:session_id").withInput(sessionId);
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
@@ -185,12 +180,11 @@ Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                   const CodeServerProduct& product)
 {
    Query query = pConnection->query(
-      "INSERT INTO :productPrefix_session_state "
+      "INSERT INTO " + product.prefix + "_session_state "
       "VALUES (:session_id, :last_opened_folder) "
       "ON CONFLICT(session_id) DO UPDATE "
       "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
-                                                   .withInput(folderUri, "last_opened_folder")
-                                                   .withInput(product.prefix, "productPrefix");
+                                                   .withInput(folderUri, "last_opened_folder");
 
    Error error = pConnection->execute(query);
    if (error)
@@ -207,9 +201,8 @@ Error deleteSessionState(const std::string& sessionId,
                          const CodeServerProduct& product)
 {
    Query query = pConnection->query(
-      "DELETE FROM :productPrefix_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId)
-                                     .withInput(product.prefix, "productPrefix");
+      "DELETE FROM " + product.prefix + "_session_state "
+      "WHERE session_id=:session_id").withInput(sessionId);
    return pConnection->execute(query);
 }
 

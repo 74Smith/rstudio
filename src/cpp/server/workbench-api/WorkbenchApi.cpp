@@ -182,7 +182,7 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
    return false;
 }
 
-core::Error getJsonString(const json::Object& params, const std::string& key,
+core::Error getJsonString(const core::json::Object& params, const std::string& key,
                           bool optional, std::string* pRes)
 {
    auto it = params.find(key);

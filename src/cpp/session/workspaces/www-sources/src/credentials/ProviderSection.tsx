@@ -46,6 +46,8 @@ export function ProviderSection({
         expanded={ expanded } 
         controls={ id }
         onClick={ onClick }
+        title={ `${ expanded ? 'Collapse' : 'Expand' } ${ title } controls` }
+        aria-label={ `${ expanded ? 'Collapse' : 'Expand' } ${ title } controls` }
       />
     </div>
     <DetailReveal expanded={ expanded }>

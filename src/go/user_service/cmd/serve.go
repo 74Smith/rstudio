@@ -25,9 +25,10 @@ import (
 
 	"github.com/rstudio/rstudio-pro/src/go/user_service/api"
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+	"github.com/rstudio/rstudio-pro/src/go/common"
 )
 
-func NewServeCommand(o *store.DBOptions) *cobra.Command {
+func NewServeCommand(o *common.DBOptions) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
 		Short: "Start the SCIM v2 API server",
@@ -35,7 +36,7 @@ func NewServeCommand(o *store.DBOptions) *cobra.Command {
 	}
 }
 
-func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
+func runServe(o *common.DBOptions) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		db, err := store.NewUserDB(o)
 		if err != nil {

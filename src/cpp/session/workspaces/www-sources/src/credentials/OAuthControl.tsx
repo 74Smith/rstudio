@@ -80,6 +80,8 @@ export function OAuthControl<T>({
   };
 
   const id = `${provider.providerName?.toLowerCase() || 'credential'}-${credentialId}`;
+  const buttonText = authenticated ? 'Sign Out' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In'));
+  const buttonActionPrefix = authenticated ? 'Sign out from' : (error ? 'Retry sign in for' : (pending ? 'Signing in to' : 'Sign in to'));
 
   return (
     <div className="oauth-control" id={ id }>
@@ -96,10 +98,12 @@ export function OAuthControl<T>({
           disabled={ pending }
           style={ { pointerEvents: undefined } }
           onClick={ onClick }
+          title={ `${buttonActionPrefix} ${title}` }
+          aria-label={ `${buttonActionPrefix} ${title}` }
         >
           <i className={ `bi ${authenticated ? 'bi-box-arrow-left' : 'bi-box-arrow-in-right'}` }/>
           <span>
-            { authenticated ? 'Sign Out' : (error ? 'Retry' : (pending ? 'Signing In...' : 'Sign In')) }
+            { buttonText }
           </span>
         </button>
         <Show when={ pending }>

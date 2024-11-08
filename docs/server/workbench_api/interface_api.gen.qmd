@@ -34,6 +34,9 @@ POST /api/launch_session {
 | open_file              | string                                | For Jupyter Notebook sessions, the path to the notebook file. (FUTURE: a file to open by default in any IDE). |
 | working_directory      | string                                | The current directory for the new session. |
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
+| start_hooks            | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is started. |
+| stop_hooks             | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is stopped. |
+| environment            | [Environment](#environment)           | Provides environment variables that should be added to the session. |
 
 
 #### Result
@@ -791,6 +794,41 @@ An environment for running sessions.
 | queues           | array of string      |  |
 | config           | array of [JobConfig](#jobconfig) |  |
 | resourceLimits   | array of [ResourceLimit](#resourcelimit) |  |
+
+
+
+
+#### EnvironmentVariable
+
+Stores an environment variable.
+
+
+**Required Properties:** name, value
+
+
+##### Properties
+
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| name             | string               |  |
+| value            | string               |  |
+
+
+
+
+#### SessionHook
+
+Stores information about a session hook.
+
+
+**Required Properties:** exe
+
+
+##### Properties
+
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| exe              | string               |  |
 
 
 

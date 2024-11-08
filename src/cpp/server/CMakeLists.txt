@@ -140,6 +140,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    user_service/scim/ScimClientErrors.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
+   migrate/DbMigrate.cpp
+   migrate/DbMigrateProcessOptions.cpp
    auth/api/TokenService.cpp
    auth/api/TokenFile.cpp
    saml_auth/ServerSAMLAuth.cpp

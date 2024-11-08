@@ -144,45 +144,6 @@ If you want to configure these items manually, then refer to the documentation d
 The default configuration created by `realm` uses LDAP ID mapping. For more details on using POSIX attributes such as UIDs and GIDs, refer to the [sssd.conf(5) man page](https://linux.die.net/man/5/sssd.conf) or [external SSSD documentation](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/sssd-integration-intro#sssd-posix).
 :::
 
-## Configure home directory creation
-
-By default, users from the AD domain will not have a home directory on the Linux server. Because sessions in Workbench require that the user's home directories are present, we will configure PAM sessions to automatically create the home directories.
-
-- In the PAM session configuration file located at `/etc/pam.d/common-session`, locate the line that contains `session required pam_unix.so`, and add the following line immediately below it:
-
-  ``` {.ini filename="/etc/pam.d/common-session"}
-  session required pam_unix.so
-  session required pam_mkhomedir.so skel=/etc/skel/ umask=0022
-  ```
-
-- You can test the automatic creation of home directories by switching to an AD user using the `su` or `ssh` commands:
-
-  ``` {.bash filename="Terminal"}
-  $ su administrator@demo.rstudioservices.com 
-  Password: 
-  Creating directory '/home/administrator@demo.rstudioservices.com'.
-
-  $ ssh -l testuser@demo.rstudioservices.com linux-client
-  ```
-
-  ::: {.callout-note collapse="true"}
-  ## Customizing the location of home directories for AD users
-
-  By default, home directories will be created in `/home`.
-
-  To customize the directory location or template, edit the `/etc/sssd/sssd.conf` file by adding the `override_homedir` option in the target domain. This is useful when configuring user data in Workbench in a different location (e.g., when working with an NFS server).
-
-  For example, the following configuration can be used in `/etc/sssd/sssd.conf` to specify a home directory location of `/usr/home/{ domain_name }/{ user_name }`:
-
-  ``` {.ini filename="/etc/sssd/sssd.conf"}
-  [domain/demo.rstudioservices.com]  
-  [... file truncated ...]  
-  override_homedir = /usr/home/%d/%u
-  ```
-
-  For additional details on SSSD configuration options, refer to the [sssd.conf(5) man page](https://linux.die.net/man/5/sssd.conf).
-  :::
-
 ## Configure PAM profile
 
 - Now that the system with Workbench is configured for authentication via AD users, you can copy the `login` PAM profile for use with Workbench:
@@ -224,6 +185,45 @@ By default, users from the AD domain will not have a home directory on the Linux
   :::
 
 For more information on the `pamtester` utility, refer to [Testing and Troubleshooting](../access_and_security/pam_sessions.qmd#testing-and-troubleshooting).
+
+## Configure home directory creation
+
+By default, users from the AD domain do not have a home directory on the Linux server. Because sessions in Workbench require that the user's home directories are present, we will configure PAM sessions to automatically create the home directories.
+
+- In the PAM session configuration file located at `/etc/pam.d/common-session`, locate the line that contains `session required pam_unix.so`, and add the following line immediately below it:
+
+  ``` {.ini filename="/etc/pam.d/common-session"}
+  session required pam_unix.so
+  session required pam_mkhomedir.so skel=/etc/skel/ umask=0022
+  ```
+
+- You can test the automatic creation of home directories by switching to an AD user using the `su` or `ssh` commands:
+
+  ``` {.bash filename="Terminal"}
+  $ su administrator@demo.rstudioservices.com
+  Password:
+  Creating directory '/home/administrator@demo.rstudioservices.com'.
+
+  $ ssh -l testuser@demo.rstudioservices.com linux-client
+  ```
+
+  ::: {.callout-note collapse="true"}
+  ## Customizing the location of home directories for AD users
+
+  By default, home directories are created in `/home`.
+
+  To customize the directory location or template, edit the `/etc/sssd/sssd.conf` file by adding the `override_homedir` option in the target domain. This is useful when configuring user data in Workbench in a different location (e.g., when working with an NFS server).
+
+  For example, the following configuration can be used in `/etc/sssd/sssd.conf` to specify a home directory location of `/usr/home/{ domain_name }/{ user_name }`:
+
+  ``` {.ini filename="/etc/sssd/sssd.conf"}
+  [domain/demo.rstudioservices.com]
+  [... file truncated ...]
+  override_homedir = /usr/home/%d/%u
+  ```
+
+  For additional details on SSSD configuration options, refer to the [sssd.conf(5) man page](https://linux.die.net/man/5/sssd.conf).
+  :::
 
 ## Log in to Workbench
 

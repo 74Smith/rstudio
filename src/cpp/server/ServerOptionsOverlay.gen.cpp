@@ -44,6 +44,9 @@ void Options::addOverlayOptions(
       "Specifies the verify-installation test to run. Leave empty to run all tests.");
 
    pServer->add_options()
+      (kServerDbMigratePathOption,
+      value<std::string>(&overlayOptions_[kServerDbMigratePathOption])->default_value("bin/workbench-database-migrate"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.")
       (kServerNginxPathOption,
       value<std::string>(&overlayOptions_[kServerNginxPathOption])->default_value("bin/rserver-http"),
       "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.")
@@ -244,7 +247,19 @@ void Options::addOverlayOptions(
       "Specifies the image name to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
       (kLauncherSessionsInitContainerImageTag,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
-      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.");
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      (kSessionHooksEnabled,
+      value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
+      "Whether or not session hooks are enabled.")
+      (kSessionHooksPath,
+      value<std::string>(&overlayOptions_[kSessionHooksPath])->default_value(""),
+      "Path to a directory of scripts that can be called by a session hook.")
+      (kSessionHooksStart,
+      value<std::string>(&overlayOptions_[kSessionHooksStart])->default_value(""),
+      "Scripts that should be run when a session starts.")
+      (kSessionHooksStop,
+      value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
+      "Scripts that should be run when a session stops.");
 
    pWww->add_options()
       (kSslEnabled,

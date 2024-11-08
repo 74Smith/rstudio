@@ -34,6 +34,7 @@
 
 #define kVerifyInstallationUserOption                "verify-user"
 #define kVerifyInstallationTestOption                "verify-test"
+#define kServerDbMigratePathOption                   "server-db-migrate-path"
 #define kServerNginxPathOption                       "server-nginx-path"
 #define kServerNginxConfTemplatePathOption           "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption                   "server-nginx-conf-path"
@@ -101,6 +102,10 @@
 #define kLauncherSessionsEnableInitContainer         "launcher-sessions-enable-init-container"
 #define kLauncherSessionsInitContainerImageName      "launcher-sessions-init-container-image-name"
 #define kLauncherSessionsInitContainerImageTag       "launcher-sessions-init-container-image-tag"
+#define kSessionHooksEnabled                         "session-hooks-enabled"
+#define kSessionHooksPath                            "session-hooks-path"
+#define kSessionHooksStart                           "session-hooks-start"
+#define kSessionHooksStop                            "session-hooks-stop"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

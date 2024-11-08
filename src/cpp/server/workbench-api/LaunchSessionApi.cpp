@@ -57,6 +57,9 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const json::Value& launchParams,
                                  bool hasLaunchParams,
                                  const std::string& username,
+                                 const json::Array& startHooks,
+                                 const json::Array& endHooks,
+                                 const json::Array& environment,
                                  const http::Response& response)
 {
    json::Value proxyVal;
@@ -129,7 +132,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
       LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4));
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment);
    }
 }
 
@@ -163,6 +166,9 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    std::string projectId;
    std::string workingDir;
    std::string openFile;
+   json::Array startHooks;
+   json::Array endHooks;
+   json::Array environment;
 
    // If not set, will use the api token's user
    error = getJsonString(params, "username", true /* optional */, &requestUser);
@@ -185,6 +191,27 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
          launchParams = params["launch_parameters"];
          if (!launchParams.isObject() && !launchParams.isNull())
             error = core::Error(boost::system::errc::invalid_argument, "Expected object or null for launch_parameters", ERROR_LOCATION);
+      }
+
+      if (params.hasMember("start_hooks")) {
+         json::Value vStartHooks = params["start_hooks"];
+          if (!vStartHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for start_hooks", ERROR_LOCATION);
+         startHooks = vStartHooks.getArray();
+      }
+
+      if (params.hasMember("end_hooks")) {
+         json::Value vEndHooks = params["end_hooks"];
+          if (!vEndHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for end_hooks", ERROR_LOCATION);
+         endHooks = vEndHooks.getArray();
+      }
+
+      if (params.hasMember("environment")) {
+         json::Value vEnvironemnt = params["environment"];
+          if (!vEnvironemnt.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for environment", ERROR_LOCATION);
+         environment = vEnvironemnt.getArray();
       }
    }
 
@@ -216,8 +243,6 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    forwardParams["workbench"] = editorName;
    if (!openFile.empty()) // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
       forwardParams["path"] = openFile;
-   if (!sessionName.empty())
-      forwardParams["name"] = sessionName;
 
    // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
    // since the api's value of referer likely won't match a typical /s/<session-id> pattern. We'll have it
@@ -227,7 +252,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
    sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
-                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, _1),
+                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, _1),
                                    boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 
