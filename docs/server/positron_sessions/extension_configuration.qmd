@@ -6,7 +6,7 @@ toc-expand: 1
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}
 
-Posit Workbench supports two ways to anage extensions based on your needs:
+Posit Workbench supports two ways to manage extensions based on your needs:
 
 - [Default configuration:](#default-configuration)
 The default configuration allows users to install their own extensions. 
