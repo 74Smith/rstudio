@@ -14,6 +14,11 @@
  */
 
 #include "SessionCRANOverlay.hpp"
+#include "SessionPackageRepo.hpp"
+
+#include <core/system/Environment.hpp>
+
+#include <session/SessionConstants.hpp>
 
 namespace rstudio {
 namespace session {
@@ -23,12 +28,31 @@ static constexpr const char* kDefaultCRANMirror = "https://cran.rstudio.com/";
 
 std::string getDefaultCRANMirror()
 {
-   return kDefaultCRANMirror;
+   // If we're in desktop mode, default to CRAN
+   if (core::system::getenv(kRStudioProgramMode) == kSessionProgramModeDesktop)
+   {
+      return kDefaultCRANMirror;
+   }
+
+   return getP3MBinaryPackageRepo();
 }
 
 std::string mapCRANMirrorUrl(const std::string& cranMirror)
 {
-   // No mapping required
+   // If we're in desktop mode, we don't need to do any further processing
+   if (core::system::getenv(kRStudioProgramMode) == kSessionProgramModeDesktop)
+   {
+      return cranMirror;
+   }
+
+   // The current User Prefs default is set to CRAN in order to accommodate OS
+   // Server and RStudio Desktop. Detect this default case, and instead map it
+   // to P3M for Workbench sessions
+   if (cranMirror == kDefaultCRANMirror)
+   {
+      return getP3MBinaryPackageRepo();
+   }
+
    return cranMirror;
 }
 

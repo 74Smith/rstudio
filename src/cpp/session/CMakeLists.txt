@@ -140,6 +140,7 @@ set(SESSION_SOURCE_FILES
    SessionMainProcess.cpp
    SessionModuleContext.cpp
    SessionOptions.cpp
+   SessionPackageRepo.cpp
    SessionPandoc.cpp
    SessionPasswordManager.cpp
    SessionPerFilePathStorage.cpp

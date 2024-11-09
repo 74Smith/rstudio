@@ -28,8 +28,8 @@ namespace overlay {
 std::string getDefaultCRANMirror();
 
 /**
- * @brief Determines if the provided cranMirror URL requires further processing, and if so,
- * returns the processed URL.
+ * @brief Determines if the provided cranMirror URL, which should be a value found in the
+ * user prefs default layer, requires further processing. If so, returns the processed URL.
  */
 std::string mapCRANMirrorUrl(const std::string& cranMirror);
 
