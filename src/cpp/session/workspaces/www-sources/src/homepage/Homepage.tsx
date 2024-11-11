@@ -233,7 +233,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
       errorMessage = model.jobs_error.error.error.message;
     }
 
-    // if the the launcher is configured to be off but we can't connect, that's ok
+    // if the launcher is configured to be off but we can't connect, that's ok
     // this is a special case for the limited information in our model
     const enabled =
          model.jobs_error === null ||

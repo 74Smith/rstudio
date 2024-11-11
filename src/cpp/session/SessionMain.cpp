@@ -2229,7 +2229,7 @@ int main(int argc, char * const argv[])
                                    ERROR_LOCATION);
          boost::format fmt("User '%1%' has id %2%, which is lower than the "
                            "minimum user id of %3% (this is controlled by "
-                           "the the auth-minimum-user-id rserver option)");
+                           "the auth-minimum-user-id rserver option)");
          std::string msg = boost::str(fmt % core::system::username()
                                           % core::system::effectiveUserId()
                                           % options.authMinimumUserId());

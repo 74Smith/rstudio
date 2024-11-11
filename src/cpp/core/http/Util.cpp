@@ -561,7 +561,7 @@ bool isNetworkAddress(const std::string& str)
 namespace {
 
 // look for the Upgrade token in the Connection request header; in most cases it will be the
-// exact value of the the header, but some browsers (Firefox) include other tokens. (RFC 6455)
+// exact value of the header, but some browsers (Firefox) include other tokens. (RFC 6455)
 boost::regex s_webSocketUpgradePattern("\\<Upgrade\\>", boost::regex::icase);
 
 }
