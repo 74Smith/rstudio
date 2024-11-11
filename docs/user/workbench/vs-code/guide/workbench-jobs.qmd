@@ -1,36 +1,9 @@
 ---
 title: "Utilizing the Workbench Job Launcher"
 ide: VS Code
+ide-file: vscode
+ide-filename: vs-code
 ---
 {{< tier Advanced >}}
 
-## The Workbench Jobs view
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-view.qmd >}}
-
-![](../../images/vscode/vscode-wb-jobs-pane.png){fig-alt="VS Code Workbench extension highlighting the Workbench Jobs pane"}
-
-## Start a Workbench Job
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-start.qmd >}}
-
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-config.qmd >}}
-
-### Version and Arguments
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-vers-args.qmd >}}
-
-![](../../images/vscode/vscode-wb-version-select-other.png){fig-alt="Select custom version path, and showing reminder about version on cluster"}
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-mod-args.qmd >}}
-
-![](../../images/vscode/vscode-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-arg-flags.qmd >}}
-
-## Viewing and Managing Jobs
-
-{{< include ../../_snippets/positron-vscode/workbench-jobs-view-manage.qmd >}}
-
-![](../../images/vscode/vscode-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output to VS Code"}
+{{< include ../../_snippets/positron-vscode/workbench-jobs.qmd >}}
