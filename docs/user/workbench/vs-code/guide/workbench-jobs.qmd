@@ -12,7 +12,8 @@ ide: VS Code
 
 ## Start a Workbench Job
 
-![](../../images/vscode/vscode-wb-launch-job-base.png){fig-alt="Workbench extension launcher dialog in its default configuration"}
+{{< include ../../_snippets/positron-vscode/workbench-jobs-start.qmd >}}
+
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-config.qmd >}}
 
