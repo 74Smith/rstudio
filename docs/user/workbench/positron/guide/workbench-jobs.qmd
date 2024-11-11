@@ -14,7 +14,7 @@ ide: Positron
 
 {{< include ../../_snippets/positron-vscode/workbench-jobs-start.qmd >}}
 
-![Start a new job](../../images/positron/positron-workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
+![Start a new job](../../images/positron/positron-wb-jobs-pane.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
 
 ![Launcher options](../../images/positron/positron-workbench-jobs-base.png){fig-alt="Workbench Jobs - Start new button" width="85%" fig-align="center"}
 
