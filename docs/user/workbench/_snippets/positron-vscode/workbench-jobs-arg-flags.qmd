@@ -1,1 +1,0 @@
-You can change argument flags or values by typing directly into the fields. To remove an individual argument, click the **X** button next to the argument. To add new arguments, click **+ Add argument**. To reset all fields to their default values, click **Reset**. You can see any changes, deletions, or additions in the preview line above.

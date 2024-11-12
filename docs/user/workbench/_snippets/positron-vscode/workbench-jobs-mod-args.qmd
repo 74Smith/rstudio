@@ -1,1 +1,0 @@
-If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they will be passed. To make changes, click Modify next to the argument preview.
