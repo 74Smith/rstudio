@@ -1,4 +1,4 @@
-We recommend configuring the following settings at the user level. To edit your user settings file, activate the Command Palette using **CMD** + **Shift** + **P** and then type "Preferences: Open Settings (JSON)".
+We recommend configuring the following settings at the user level. To edit your user settings file, activate the Command Palette using **Cmd** + **Shift** + **P** on macOS or **Ctrl** + **Shift** + **P** on Windows and Linux, and then type "Preferences: Open Settings (JSON)".
 
 ``` json
 {
