@@ -11,9 +11,9 @@ ide: VS Code
 
 ### User settings
 
-Users can modify settings from the UI editor or directly edit settings.json files.
+Users can modify settings from the Settings editor or directly edit settings.json files.
 
-#### UI editor
+#### Settings editor
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
