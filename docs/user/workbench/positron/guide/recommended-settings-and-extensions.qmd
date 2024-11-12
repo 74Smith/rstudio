@@ -20,12 +20,12 @@ Positron provides an [RStudio keymap](https://positron.posit.co/keyboard-shortcu
 
 ## Recommended extensions
 
-We recommend installing the following extensions. To read more about installing extensions, please refer to the [{{< meta ide  >}} Extensions](./extensions.qmd) section.
+To read more about installing extensions, please refer to the [{{< meta ide  >}} Extensions](./extensions.qmd) section.
 
 By default:
 
-- Quarto is bundled with Positron.
-- Workbench installs Shiny and Publisher.
+- Quarto (the extension and CLI) is bundled with Positron.
+- On session launch, Workbench installs Shiny and Publisher.
 
 ### [Quarto](https://open-vsx.org/extension/quarto/quarto)
 
