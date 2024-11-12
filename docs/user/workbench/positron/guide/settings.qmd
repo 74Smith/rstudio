@@ -12,7 +12,7 @@ ide: Positron
 
 ### User settings
 
-Users can modify settings from the UI editor or directly edit settings.json files.
+Users can modify settings from the Settings editor or directly edit settings.json files.
 
 #### UI editor
 
@@ -22,7 +22,7 @@ Users can modify settings from the UI editor or directly edit settings.json file
 
 {{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
 
-![Positron UI Editor tabs](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings UI tabs"}
+![Positron Setting editor tabs](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings UI tabs"}
 
 #### Editing the JSON file
 

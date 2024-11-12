@@ -1,4 +1,4 @@
-When utilizing the settings UI editor, either of the first two tabs can change User settings:
+When utilizing the Settings editor, either of the first two tabs can change User settings:
 
 - **User**
 - **Remote [<`SERVER_ADDRESS:PORT`>]**
