@@ -18,4 +18,4 @@ if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:
 
 Trigger this snippet by typing `from flask import` within a python file.
 
-The line `if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:` tests if the `RS_SERVER_URL` environment variable is set before implementing the middleware fix and ensures that this middleware is only run when running the application from within Workbench.
+The line `if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:` tests if the `RS_SERVER_URL` environment variable is set before implementing the middleware fix and ensures that this middleware only runs when running the application from within Workbench.
