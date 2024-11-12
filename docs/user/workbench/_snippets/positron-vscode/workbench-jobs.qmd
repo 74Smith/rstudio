@@ -1,31 +1,26 @@
 ## The Workbench Jobs view
 
-Navigate to the Posit Workbench Extension tab in the Activity Bar to view the Workbench Jobs view. This view provides controls for starting new jobs as well as a list for viewing the status of existing jobs.
+- Select the Posit Workbench Extension tab in the Activity Bar to view the Workbench Jobs view.
 
-![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-jobs-pane.png){fig-alt="Workbench extension highlighting the Workbench Jobs pane"}
+  ![This view provides controls for starting new jobs as well as a list for viewing the status of existing jobs.](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-jobs-pane.png){fig-alt="Workbench extension highlighting the Workbench Jobs pane"}
+
 
 ## Start a Workbench Job
 
-In the top right corner of the Workbench Jobs view, click **+**.
+- In the top right corner of the Workbench Jobs view, click **+**.
 
-!Should be the jobs start image here for vscode]()
+  ![](../../images/positron/positron-workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
 
-![Start a new job](../../images/positron/positron-workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
-
- The Launcher options for a new job appear. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
+  The Launcher options for a new job appear. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
 
 
+- To enable the launch button, specify the job name and script extension.
 
-To enable the launch button, specify the job name and script extension.
-
-![Start a new job](../../images/vscode/vscode-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
-
-![NEED positron?]()
+  ![](../../images/vscode/vscode-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
 
 If you worked on an R or Python script, the launcher opens that script as the Script parameter. Opening a directory in the {{< meta ide >}} sets the Working Directory parameter; otherwise, it defaults to your home directory. Click the Script and Working Directory fields to browse the file system and change their default values.
 
 If you don’t have an active script or haven’t taken recent actions in the {{< meta ide >}}, the launcher dialog displays without default settings for Script and Working Directory. In this case, use the browse feature to specify the desired paths. Once you select a script with a supported extension, the dialog shows additional script options.
-
 
 ### Version and Arguments
 
@@ -33,33 +28,27 @@ The Version and Arguments parameters are preconfigured based on the type of scri
 
 (System Default) calls R or Python3 directly, and assumes that they are specified on the `PATH` variable. Local Version information is read from the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](https://docs.posit.co/ide/server-pro/rstudio_server_configuration/rserver_conf.html#r-versions-path).
 
-The user can also specify a custom path by selecting the **Other...** option and browsing for it, or by typing a custom path directly into the text field.
+- The user can also specify a custom path by selecting the **Other...** option and browsing for it, or by typing a custom path directly into the text field.
 
+  ![](../../images/vscode/vscode-wb-version-select-other.png){fig-alt="Select custom version path, and showing reminder about version on cluster"}
 
-![](../../images/vscode/vscode-wb-version-select-other.png){fig-alt="Select custom version path, and showing reminder about version on cluster"}
+- If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they will be passed. To make changes, click **Modify** next to the argument preview.
 
-!!! Need positron ![alt](link)
+  ![](../../images/vscode/vscode-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
 
-If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they will be passed. To make changes, click Modify next to the argument preview.
+You can change argument flags or values by typing directly into the fields. 
 
-![](../../images/vscode/vscode-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
-
-!!! Need positron ![alt](link)
-
-You can change argument flags or values by typing directly into the fields. To remove an individual argument, click the **X** button next to the argument. To add new arguments, click **+ Add argument**. To reset all fields to their default values, click **Reset**. You can see any changes, deletions, or additions in the preview line above.
-
+- To remove an individual argument, click the **X** button next to the argument. 
+- To add new arguments, click **+ Add argument**. 
+- To reset all fields to their default values, click **Reset**. You can see any changes, deletions, or additions in the preview line above.
 
 ## Viewing and Managing Jobs
 
-Once a job has been submitted, it displays in the **Workbench Jobs** view and updates automatically. This list mirrors the list displayed on the homepage.
+Once a job has been submitted, it displays in the **Workbench Jobs** view and updates automatically. This list mirrors the list displayed on the homepage:
 
-The drop-down arrow next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
+  1. The drop-down arrow next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
+  1. The notepad button on the right, adjacent to the X button, opens that job's output stream and views it in the **Output** viwer. The Output viewer automatically opens. If it does not, then view it with **View** > **Output**. 
+  1. The X button stops a running job. Additional confirmation is required for this operation.
 
-The notepad button on the right, adjacent to the X button, opens that job's output stream and views it in the **Output** viwer. The Output viewer automatically opens. If it does not, then view it with **View** > **Output**. 
+![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output"}
 
-The X button stops a running job. Additional confirmation is required for this operation.
-
-
-![](../../images/vscode/vscode-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output to VS Code"}
-
-!!! Need positron ![alt](link)
