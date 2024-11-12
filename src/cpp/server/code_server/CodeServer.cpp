@@ -165,6 +165,7 @@ bool checkSessionTimeouts(const boost::posix_time::minutes& timeout, const code_
 core::Error initialize()
 {
    session_rpc::addHttpProxyHandler(kHeartbeat, boost::bind(&code_server::handleHeartbeatRpc, _1, _2));
+   session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&code_server::handleWriteStateRpc, _1, _2));
 
    return core::Success();
 }

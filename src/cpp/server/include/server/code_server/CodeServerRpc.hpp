@@ -23,10 +23,14 @@ namespace rstudio {
 namespace server {
 namespace code_server {
 
+constexpr const char * kWriteSessionState = "/storage/session_state";
 constexpr const char * kHeartbeat = "/heartbeat";
 
 void handleHeartbeatRpc(const std::string& username,
                         boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+void handleWriteStateRpc(const std::string& username,
+                         boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 } // namespace code_server
 } // namespace server

@@ -74,7 +74,9 @@
 #include <server/code_server/CodeServer.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/vscode/VSCodeDb.hpp>
+#include <server/code_server/CodeServerDb.hpp>
 #include <server/positron/Positron.hpp>
+#include <server/positron/PositronDb.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "proxied_auth/ServerProxyAuth.hpp"
@@ -198,34 +200,65 @@ void loadStateHandler(const http::Request& request,
       // getUserIdentifier returns empty string if somethings goes wrong
       // ie missing fields, invalid HMAC, expired cookie, etc.
       Error error(boost::system::errc::permission_denied,
-                  "Invalid request for VS Code load state handler",
+                  "Invalid request for load state handler",
                   ERROR_LOCATION);
       json::setJsonRpcError(error, pResponse);
       LOG_ERROR(error);
       return;
    }
-   LOG_DEBUG_MESSAGE("VS Code state request for " + username);
 
+
+   boost::scoped_ptr<code_server::Product> pProduct;
+   if (request.handlerPrefix() == "/workspaces/load_vscode_state")
+   {
+      pProduct.reset(new code_server::Product(code_server::Product::VSCode));
+   }
+   else if (request.handlerPrefix() == "/workspaces/load_positron_state")
+   {
+      pProduct.reset(new code_server::Product(code_server::Product::Positron));
+   }
    boost::shared_ptr<rstudio::core::database::IConnection> dbConnection;
-   Error error = vscode::getConnection(&dbConnection, "VS Code state request");
-   if (error)
+   code_server::IndexedDbMap dbMap(new std::map<std::string, std::string>());
+   if (request.handlerPrefix() == "/workspaces/load_vscode_state")
    {
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
+      LOG_DEBUG_MESSAGE("VS Code state request for " + username);
+      Error error = vscode::getConnection(&dbConnection, "VS Code state request");
+      if (error)
+      {
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+      error = vscode::selectState(username, dbMap, dbConnection);
+      if (error)
+      {
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+      // kick off thread to clean up state for user
+      thread::safeLaunchThread(boost::bind(vscode::cleanupStateForUser, username, dbConnection));
    }
-
-   vscode::IndexedDbMap dbMap(new std::map<std::string, std::string>());
-   error = vscode::selectState(username, dbMap, dbConnection);
-   if (error)
+   else if (request.handlerPrefix() == "/workspaces/load_positron_state")
    {
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
+      LOG_DEBUG_MESSAGE("Positron state request for " + username);
+      Error error = positron::getConnection(&dbConnection, "Positron state request");
+      if (error)
+      {
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+      error = positron::selectState(username, dbMap, dbConnection);
+      if (error)
+      {
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+      // kick off thread to clean up state for user
+      thread::safeLaunchThread(boost::bind(positron::cleanupStateForUser, username, dbConnection));
    }
-
-   // kick off thread to clean up state for user
-   thread::safeLaunchThread(boost::bind(vscode::cleanupStateForUser, username, dbConnection));
 
    json::Object indexedDbs;
    for (const auto& entry : *dbMap)

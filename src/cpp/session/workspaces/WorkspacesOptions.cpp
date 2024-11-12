@@ -127,6 +127,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("clear-vscode-db-on-logout",
           value<std::string>(&clearVSCodeDbOnLogout_)->default_value("1"),
           "whether to clear the user's browser state on logout")
+         ("clear-positron-db-on-logout",
+          value<std::string>(&clearPositronDbOnLogout_)->default_value("1"),
+          "whether to clear the user's browser state on logout")
          ("session-use-file-storage",
           value<std::string>(&sessionUseFileStorage_)->default_value("1"),
           "whether to use file system storage for sessions, or database storage")

@@ -162,7 +162,8 @@ const exampleModel: IModel = {
   completed_jobs: [],
   short_commit: '',
   workbenches: [],
-  clear_vscode_db_on_logout: true
+  clear_vscode_db_on_logout: true,
+  clear_positron_db_on_logout: true
 };
 
 test('transform models correctly', () => {

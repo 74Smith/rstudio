@@ -1662,7 +1662,7 @@ Error setProfile(const std::string& sessionUrl,
       {
          if (disableFileDownloadUploadSupported)
          {
-            LOG_INFO_MESSAGE("Disabling file downloads for vscode session");
+            LOG_INFO_MESSAGE("Disabling file uploads for vscode session");
             args.push_back({"--disable-file-uploads", std::string()});
          }
          else
@@ -1787,6 +1787,18 @@ Error setProfile(const std::string& sessionUrl,
       // disable telemetry
       args.push_back({"--telemetry-level", std::string()}); 
       args.push_back({"off", std::string()}); 
+
+       // disable file upload/download if supported and configured
+      if (!positron::options().allowFileDownloads())
+      {
+         LOG_INFO_MESSAGE("Disabling file downloads for Positron session");
+         args.push_back({"--disable-file-downloads", std::string()});
+      }
+      if (!vscode::options().allowFileUploads())
+      {
+         LOG_INFO_MESSAGE("Disabling file uploads for Positron session");
+         args.push_back({"--disable-file-uploads", std::string()});
+      }
 
       pProfile->config.environment.push_back(
          std::make_pair(kPositronIdleTimeoutEnvVar, std::to_string(positron::options().idleTimeoutHours())));

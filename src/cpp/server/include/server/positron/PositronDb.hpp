@@ -18,6 +18,7 @@
 
 #include <core/Database.hpp>
 #include <shared_core/Error.hpp>
+#include <server/code_server/CodeServerDb.hpp>
 
 namespace rstudio {
 namespace server {
@@ -25,26 +26,24 @@ namespace positron {
 
 typedef boost::shared_ptr<std::map<std::string, std::string>> IndexedDbMap;
 
+
 core::Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection, const std::string& message);
 
-// @todo Uncomment when/if Positron state is saved in the database
-// core::Error selectState(const std::string& username,
-//                         IndexedDbMap pDbMap,
-//                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+core::Error selectState(const std::string& username,
+                        IndexedDbMap pDbMap,
+                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
-// @todo Uncomment when/if Positron state is saved in the database
-// core::Error insertOrUpdateState(const std::string& username,
-//                                 const std::string& dbName,
-//                                 const std::string& dbContents,
-//                                 boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+core::Error insertOrUpdateState(const std::string& username,
+                                const std::string& dbName,
+                                const std::string& dbContents,
+                                boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
 core::Error selectSessionFolder(const std::string& sessionId,
                                 std::string* pFolderUri,
                                 boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
-// @todo Uncomment when/if Positron state is saved in the database
-// void cleanupStateForUser(const std::string& username,
-//                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+void cleanupStateForUser(const std::string& username,
+                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
 core::Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                         const std::string& folderUri,

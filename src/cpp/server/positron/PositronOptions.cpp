@@ -73,6 +73,15 @@ ProgramStatus Options::read()
      ("user-data-dir",
       value<std::string>(&userDataDir_)->default_value("~/.positron-server"),
       "user data directory for Positron sessions")
+     ("allow-file-downloads",
+      value<bool>(&allowFileDownloads_)->default_value(true),
+      "whether downloading files or saving files from a vscode session to a local machine is enabled")
+     ("allow-file-uploads",
+      value<bool>(&allowFileUploads_)->default_value(true),
+      "whether uploading files from a local machine into a vscode session is enabled")
+     ("clear-browser-state",
+      value<bool>(&clearBrowserState_)->default_value(true),
+      "whether to clear the user's browser state on logout")
      ("idle-timeout-hours",
       value<double>(&idleTimeoutHours_)->default_value(0),
       "amount of time, in hours (decimal values are allowed), to allow a session to be idle before termination");

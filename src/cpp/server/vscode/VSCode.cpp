@@ -28,7 +28,7 @@
 #include <server/code_server/CodeServer.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
-#include <server/vscode/VSCodeRpc.hpp>
+#include <server/code_server/CodeServerDb.hpp>
 #include <server/vscode/VSCodeDb.hpp>
 
 #include <server_core/ServerDatabase.hpp>
@@ -580,8 +580,6 @@ Error initialize()
                                                                             true,
                                                                             true));
    
-      session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&handleWriteStateRpc, _1, _2));
-
       auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().idleTimeoutHours() * 60.0));
       int idleCheckMinutes = 5;
       boost::posix_time::minutes schedulerInterval(idleCheckMinutes);

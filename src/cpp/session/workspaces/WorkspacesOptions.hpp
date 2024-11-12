@@ -96,6 +96,11 @@ public:
       return clearVSCodeDbOnLogout_ == "1";
    }
 
+   bool clearPositronDbOnLogout() const
+   {
+      return clearPositronDbOnLogout_ == "1";
+   }
+
    core::FilePath sharedStoragePath()
    {
       return core::FilePath(sharedStoragePath_.c_str());
@@ -181,6 +186,7 @@ private:
    core::FilePath vscodeUserDataDir_;
    core::FilePath positronUserDataDir_;
    std::string clearVSCodeDbOnLogout_;
+   std::string clearPositronDbOnLogout_;
    std::string sharedStoragePath_;
    int sessionLimit_;
    std::string wwwPath_;

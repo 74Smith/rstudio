@@ -304,6 +304,7 @@ export interface IModel {
   short_commit: string;
   workbenches: string[];
   clear_vscode_db_on_logout: boolean;
+  clear_positron_db_on_logout: boolean;
   error?: string;
 }
 

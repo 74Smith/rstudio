@@ -15,7 +15,6 @@
 
 #include <core/DateTime.hpp>
 #include <server/ServerOptions.hpp>
-#include <server/code_server/CodeServerDb.hpp>
 #include <server/positron/PositronDb.hpp>
 #include <server_core/ServerDatabase.hpp>
 
@@ -32,30 +31,26 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
    return code_server::getConnection(pConnection, message, code_server::Product::Positron);
 }
 
-// @todo Uncomment when/if Positron state is saved in the database
-// core::Error selectState(const std::string& username,
-//                         IndexedDbMap pDbMap,
-//                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
-// {
-//    return code_server::selectState(username, pDbMap, pConnection, code_server::Product::Positron);
-// }
+core::Error selectState(const std::string& username,
+                        IndexedDbMap pDbMap,
+                        boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
+{
+   return code_server::selectState(username, pDbMap, pConnection, code_server::Product::Positron);
+}
 
-// @todo Uncomment when/if Positron state is saved in the database
-// Error insertOrUpdateState(const std::string& username,
-//                           const std::string& dbName,
-//                           const std::string& dbContents,
-//                           boost::shared_ptr<IConnection> pConnection)
-// {
-//    return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, code_server::Product::Positron);
-// }
+Error insertOrUpdateState(const std::string& username,
+                          const std::string& dbName,
+                          const std::string& dbContents,
+                          boost::shared_ptr<IConnection> pConnection)
+{
+   return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, code_server::Product::Positron);
+}
 
-// @todo Uncomment when/if Positron state is saved in the database
-// void cleanupStateForUser(const std::string& username,
-//                          boost::shared_ptr<IConnection> pConnection)
-// {
-   // // @todo update cleanupStateForUser to use the positron struct before uncommenting
-   // return code_server::cleanupStateForUser(username, pConnection, code_server::Product::Positron);
-// }
+void cleanupStateForUser(const std::string& username,
+                         boost::shared_ptr<IConnection> pConnection)
+{
+   return code_server::cleanupStateForUser(username, pConnection, code_server::Product::Positron);
+}
 
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,

@@ -1036,7 +1036,11 @@ private:
       }
 
       if (options().positronEnabled())
+      {
          workbenches.push_back(json::Value(kWorkbenchPositron));
+         if (!options().clearPositronDbOnLogout())
+            modelJson["clear_positron_db_on_logout"] = false;
+      }
 
       modelJson["workbenches"] = workbenches;
 

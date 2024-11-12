@@ -151,7 +151,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCode.cpp
    vscode/VSCodeDb.cpp
    vscode/VSCodeOptions.cpp
-   vscode/VSCodeRpc.cpp
    workbench-api/WorkbenchApi.cpp
    workbench-api/VersionEndpoint.cpp
    workbench-api/GetComputeEnvsApi.cpp

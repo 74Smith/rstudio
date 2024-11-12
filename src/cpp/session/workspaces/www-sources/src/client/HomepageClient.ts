@@ -58,6 +58,7 @@ export interface FavoriteWorkbenches {
 
 const NEW_SESSIONS = 'new-sessions';
 const CLEAR_VSCODE_DB_ON_LOGOUT = 'clear-vscode-db-on-logout';
+const CLEAR_POSITRON_DB_ON_LOGOUT = 'clear-positron-db-on-logout';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
@@ -210,8 +211,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
-  // VS Code browser options set by server
+  // browser options set by server
   protected clearVSCodeDbOnLogout = true;
+  protected clearPositronDbOnLogout = true;
 
   protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
@@ -1487,13 +1489,21 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
         this.fire('set-new-sessions', this.newSessions);
 
-        // save the clear-vscode-db-on-logout option so it can be accessed by PWB Code Server
+        // save the clear-vscode-db-on-logout option so it can be accessed by code server products
         if (result.clear_vscode_db_on_logout !== undefined && !result.clear_vscode_db_on_logout) {
           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
           this.clearVSCodeDbOnLogout = false;
         } else {
           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, 'true');
           this.clearVSCodeDbOnLogout = true;
+        }
+
+        if (result.clear_positron_db_on_logout !== undefined && !result.clear_positron_db_on_logout) {
+          window.localStorage.setItem(CLEAR_POSITRON_DB_ON_LOGOUT, result.clear_positron_db_on_logout.toString());
+          this.clearPositronDbOnLogout = false;
+        } else {
+          window.localStorage.setItem(CLEAR_POSITRON_DB_ON_LOGOUT, 'true');
+          this.clearPositronDbOnLogout = true;
         }
 
         // check for a difference between last load and current load

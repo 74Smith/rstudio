@@ -85,6 +85,71 @@ void handleHearbeatRpcImpl(const std::string& username,
    response.setResult(result);
    json::setJsonRpcResponse(response, &pConnection->response());
 }
+
+void handleWriteStateRpcImpl(const std::string& username,
+                             boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", pConnection->request().body());
+      error.addOrUpdateProperty("description", "Failed to parse Session State RPC request: " + pConnection->request().body());
+      json::setJsonRpcError(error, &pConnection->response(), true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string productId = rpcRequest.params[0].getString();
+   std::string dbName = rpcRequest.params[1].getString();
+   std::string content = rpcRequest.params[2].getString();
+
+   Product product = productFromString(productId);
+   if (product == Product::UNKNOWN)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", pConnection->request().body());
+      error.addOrUpdateProperty("description", "Unknown product: " + productId);
+      json::setJsonRpcError(error, &pConnection->response(), true);
+      LOG_ERROR(error);
+      return;
+   }
+   LOG_DEBUG_MESSAGE("Handling " + productName(product) + "write state RPC for user: " + username +
+                     " and db " + dbName + " with content length " +
+                     std::to_string(content.length()) + " characters.");
+
+   int retryCount = 5;
+   bool wroteState = false;   
+   do {
+      if (retryCount < 5)
+      {
+         LOG_DEBUG_MESSAGE("Retrying " + productName(product) + " write state for user: " + username + " and db " +
+                           dbName + " retry count: " + std::to_string(5 - retryCount));
+      }
+      boost::shared_ptr<database::IConnection> dbConnection;
+      error = getConnection(&dbConnection, productName(product) + " write_session_state", product);
+      if (!error)
+      {
+         Transaction transaction(dbConnection);
+         error = insertOrUpdateState(username, dbName, content, dbConnection, product);
+         transaction.commit();
+         if (!error)
+         {
+            LOG_DEBUG_MESSAGE("Successfully saved " + productName(product) + " state for user: " + username + " and db "
+                              + dbName);
+            wroteState = true;
+            break;
+         }
+      }
+   } while (--retryCount > 0);
+   if (!wroteState)
+   {
+      pConnection->response().setError(http::status::InternalServerError, error.getMessage());
+      LOG_ERROR(error);
+   }
+}
+
 } // anonymous namespace
 
 void handleHeartbeatRpc(const std::string& username,
@@ -92,6 +157,14 @@ void handleHeartbeatRpc(const std::string& username,
 {
    handleHearbeatRpcImpl(username, pConnection);
    pConnection->writeResponse();
+}
+
+void handleWriteStateRpc(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   handleWriteStateRpcImpl(username, pConnection);
+   pConnection->writeResponse();
+   LOG_DEBUG_MESSAGE("Finished handling write state RPC for user: " + username);
 }
 
 } // namespace code_server
