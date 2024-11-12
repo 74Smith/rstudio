@@ -454,14 +454,14 @@
             "type": "string",
             "defaultValue": {"code": "getDefaultInitContainerImageName()", "description": "`rstudio/workbench-session-init`"},
             "isHidden": true,
-            "description": "Specifies the image name to use for the session init container. Requires `launcher-sessions-init-container-enable = 1`. Only applicable for Kubernetes."
+            "description": "Specifies the image name to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes."
          },
          {
             "name": {"constant": "kLauncherSessionsInitContainerImageTag", "value": "launcher-sessions-init-container-image-tag"},
             "type": "string",
             "defaultValue": {"code": "getDefaultInitContainerImageTag()", "description": "`jammy-<workbench version>`"},
             "isHidden": true,
-            "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes."
+            "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes."
          },       
          {
             "name": {"constant": "kSessionHooksEnabled", "value": "session-hooks-enabled"},

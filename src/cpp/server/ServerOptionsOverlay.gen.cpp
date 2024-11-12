@@ -244,10 +244,10 @@ void Options::addOverlayOptions(
       "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes.")
       (kLauncherSessionsInitContainerImageName,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
-      "Specifies the image name to use for the session init container. Requires `launcher-sessions-init-container-enable = 1`. Only applicable for Kubernetes.")
+      "Specifies the image name to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes.")
       (kLauncherSessionsInitContainerImageTag,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
-      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-enable-init-container = 1`. Only applicable for Kubernetes.")
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes.")
       (kSessionHooksEnabled,
       value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
       "Whether or not session hooks are enabled.")
