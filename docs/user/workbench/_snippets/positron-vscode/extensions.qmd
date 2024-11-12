@@ -50,7 +50,7 @@ Command line:
 - If you are installing the extension from the command line, use the `--install-extension` argument, passing the VSIX file path as the extension name, similar to:
 
   ```bash
-  --install-extension <extension publisher>.<extensio
+  --install-extension <extension publisher>.<extension>
   ```
 
 Reference VS Code's [List installed extensions](https://code.visualstudio.com/docs/editor/extension-marketplace#_list-installed-extensions) documentation for the steps to view to a list of installed extensions.

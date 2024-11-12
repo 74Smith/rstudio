@@ -15,7 +15,7 @@ Positron is highly customizable, and you can find details on how to modify your 
 
 ### RStudio keybindings
 
-If you prefer to RStudio keybindings, use Positron's [RStudio keymap](https://positron.posit.co/keyboard-shortcuts.html#rstudio-keymap)
+Positron provides an [RStudio keymap](https://positron.posit.co/keyboard-shortcuts.html#rstudio-keymap) for users who would like to continue using commonly-used keyboard shortcuts from the RStudio IDE.
 
 
 ## Recommended extensions
