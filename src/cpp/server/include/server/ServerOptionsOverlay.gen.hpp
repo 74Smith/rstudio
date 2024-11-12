@@ -99,7 +99,7 @@
 #define kStreamingConnectionTimeoutSeconds           "streaming-connection-timeout-seconds"
 #define kLauncherSessionsForwardEnvironment          "launcher-sessions-forward-environment"
 #define kPwbSupervisorPath                           "pwb-supervisor-path"
-#define kLauncherSessionsEnableInitContainer         "launcher-sessions-enable-init-container"
+#define kLauncherSessionsInitContainerEnabled        "launcher-sessions-init-container-enabled"
 #define kLauncherSessionsInitContainerImageName      "launcher-sessions-init-container-image-name"
 #define kLauncherSessionsInitContainerImageTag       "launcher-sessions-init-container-image-tag"
 #define kSessionHooksEnabled                         "session-hooks-enabled"

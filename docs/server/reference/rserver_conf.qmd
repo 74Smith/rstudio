@@ -528,10 +528,10 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-enable-init-container** 
+#### **launcher-sessions-init-container-enabled** 
 {{< tier Workbench >}}
   
-Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Requires `launcher-sessions-enable-multi-platform-compatibility = 1`. Only applicable for Kubenernetes.  
+Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes.  
   
 Type: bool  
 Default: `0  `
