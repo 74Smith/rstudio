@@ -11,15 +11,15 @@
 #     docker-compile-monitor.sh DISTRO-NAME PRODUCT-NAME [VERSION] [VARIANT]
 #
 # where the distro name represents the platform and architecture, the product 
-# name is connect, shiny-server, or rstudio-pm, and the version is the number to 
-# assign to the resulting build.
+# name is connect, shiny-server, rstudio-pm, workbench-azureml, or workbench-gcpw
+# and the version is the number to assign to the resulting build.
 #
 # For example:
 # 
-#     docker-compile-monitor.sh centos6 connect 1.3.345
+#     docker-compile-monitor.sh rhel9 jammy 2024.11.0-dev+1
 #
-# will produce an archive of RStudio Monitor from the centos6 container, 
-# with build version 1.3.345, in your package/linux/ directory.
+# will produce an archive of RStudio Monitor from the jammy container, 
+# with build version 2024.11.0-dev+1, in your package/linux/ directory.
 #
 # For convenience, this script will build the required image if it doesn't
 # exist, but for efficiency, this script does not attempt rebuild the image if
@@ -49,7 +49,7 @@ PKG_DIR=$(pwd)/package
 mkdir -p "$PKG_DIR"
 
 # move to the repo root (script's grandparent directory)
-cd "$(dirname ${BASH_SOURCE[0]})/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 REPO=monitor
 
 # configure product-specific values
@@ -78,6 +78,22 @@ case "$PRODUCT" in
       LICENSE_MANAGER_USER_VERIFY_CONFIG="rstudio-pm"
       LICENSE_MANAGER_INSTALL_BIN="rstudio-pm/bin"
       ;;
+   workbench-azureml)
+      LIMELM_VERSION_GUID="6kjigr6bzedlrewo7rhettpzuvwcg6y"
+      LIMELM_STAGING_VERSION_GUID="ngy735s5zczacmhwlfirkj66ops36gy"
+      LICENSE_MANAGER_DEFAULT_PORT="8959"
+      LICENSE_MANAGER_VERIFY_CONFIG="/var/lib/rstudio-workbench/verify"
+      LICENSE_MANAGER_USER_VERIFY_CONFIG="rstudio-workbench"
+      LICENSE_MANAGER_INSTALL_BIN="rstudio-workbench/bin"
+      ;;
+   workbench-gcpw)
+      LIMELM_VERSION_GUID="vdfcnzvnyyqu4cp3vrd4rvqihyitnty"
+      LIMELM_STAGING_VERSION_GUID="edqekmr72znz4fjmoq7za5m7xdobati"
+      LICENSE_MANAGER_DEFAULT_PORT="8949"
+      LICENSE_MANAGER_VERIFY_CONFIG="/var/lib/rstudio-workbench/verify"
+      LICENSE_MANAGER_USER_VERIFY_CONFIG="rstudio-workbench"
+      LICENSE_MANAGER_INSTALL_BIN="rstudio-workbench/bin"
+      ;;
    *) PRODUCT=""
       ;;
 esac
@@ -101,9 +117,6 @@ case "$IMAGE_SHORT" in
       ;;
    jammy)
       CONTAINER_OS="jammy"
-      ;;
-   centos7)
-      CONTAINER_OS="centos7"
       ;;
    rhel8)
       CONTAINER_OS="rhel8"
@@ -131,7 +144,6 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "focal"
     echo -e "jammy"
     echo -e "fedora36"
-    echo -e "centos7"
     echo -e "rhel8"
     echo -e "rhel9"
     echo -e "opensuse15"
@@ -139,13 +151,15 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "connect"
     echo -e "shiny-server"
     echo -e "rstudio-pm"
+    echo -e "workbench-azureml"
+    echo -e "workbench-gcpw"
     echo -e "\nUse the CONTAINER_ARCH environment variable to override processor architecture (amd64 or arm64)."
     echo -e "Use the REBUILD=t environment variable to avoid rebuilding from clean after an initial build."
     exit 1
 fi
 
 # check to see if there's already a built image
-IMAGEID=`docker images $REPO:$IMAGE --format "{{.ID}}"`
+IMAGEID=$(docker images $REPO:"$IMAGE" --format "{{.ID}}")
 if [ -z "$IMAGEID" ]; then
     echo "No image found for $REPO:$IMAGE."
 else
@@ -161,23 +175,23 @@ if [ ! -z "${DOCKER_GITHUB_LOGIN}" ]; then
 fi
 
 # rebuild the image if necessary
-docker build --tag "$REPO:$IMAGE" --file "monitor/docker/Dockerfile.$CONTAINER_OS" ${BUILD_ARGS} .
+docker build --tag "$REPO:$IMAGE" --file "docker/jenkins/Dockerfile.$CONTAINER_OS" ${BUILD_ARGS} .
 
-if [ -n "$VERSION" ]; then 
-    SPLIT=(${VERSION//\./ })
-    PATCH="${SPLIT[2]}"
+if [ -n "$VERSION" ]; then
+    SPLIT=(${VERSION//[-+]/ })
+    FIRST_HALF=(${SPLIT[0]//\./ })
+
     # determine major and minor versions
-    ENV="RSTUDIO_VERSION_MAJOR=${SPLIT[0]} RSTUDIO_VERSION_MINOR=${SPLIT[1]}"
+    ENV="RSTUDIO_VERSION_MAJOR=${FIRST_HALF[0]} RSTUDIO_VERSION_MINOR=${FIRST_HALF[1]} RSTUDIO_VERSION_PATCH=${FIRST_HALF[2]}"
 
-    # supply suffix if embedded in patch
-    if [[ $PATCH == *"-"* ]]; then
-        PATCH=(${PATCH//-/ })
-        ENV="$ENV RSTUDIO_VERSION_PATCH=${PATCH[0]} RSTUDIO_VERSION_SUFFIX=${PATCH[1]}"
+    # supply suffix
+    if [[ ${#SPLIT[@]} -gt 2 ]]; then
+        ENV="$ENV RSTUDIO_VERSION_SUFFIX=-${SPLIT[1]}+${SPLIT[2]}"
     else
-        ENV="$ENV RSTUDIO_VERSION_PATCH=$PATCH"
+        ENV="$ENV RSTUDIO_VERSION_SUFFIX=+${SPLIT[1]}"
     fi
 else
-    ENV="RSTUDIO_VERSION_MAJOR=9 RSTUDIO_VERSION_MINOR=99 RSTUDIO_VERSION_PATCH=9"
+    ENV="RSTUDIO_VERSION_MAJOR=2024 RSTUDIO_VERSION_MINOR=11 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+1"
 fi
 
 # add product flags
@@ -196,7 +210,7 @@ ENV="$ENV BUILD_ID=local"
 # infer make parallelism
 if [ "$(uname)" = "Darwin" ]; then
     # macos; Docker for Mac defaults to half of host's cores
-    JVALUE=$(( `sysctl -n hw.ncpu` / 2 ))
+    JVALUE=$(( $(sysctl -n hw.ncpu) / 2 ))
     ENV="$ENV MAKEFLAGS=-j${JVALUE}"
 elif hash nproc 2>/dev/null; then
     # linux
