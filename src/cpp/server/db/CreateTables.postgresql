@@ -439,6 +439,9 @@ CREATE TABLE vscode_session_state(
 
    /* The last time user activity was detected for the session */
    user_last_seen TEXT,
+
+   /* The username of session owner */
+   username TEXT,
    
    PRIMARY KEY(session_id)
 );
@@ -453,6 +456,9 @@ CREATE TABLE positron_session_state(
 
    /* The last time user activity was detected for the session */
    user_last_seen TEXT,
+
+   /* The username of session owner */
+   username TEXT,
    
    PRIMARY KEY(session_id)
 );

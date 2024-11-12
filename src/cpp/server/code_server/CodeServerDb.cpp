@@ -29,12 +29,12 @@ namespace code_server {
 // Consider both products' usage before editing
 Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
                     const std::string& message,
-                    const CodeServerProduct& product)
+                    const code_server::Product product)
 {
    if (!server_core::database::getConnection(
          boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
    {
-      LOG_DEBUG_MESSAGE(product.name + " verify connection failed");
+      LOG_DEBUG_MESSAGE(productName(product) + " verify connection failed");
       return Error(boost::system::errc::timed_out, 
                    "Timeout occured while trying to connect to database: " + message,
                    ERROR_LOCATION);
@@ -47,17 +47,17 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
 core::Error selectState(const std::string& username,
                         IndexedDbMap pDbMap,
                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection,
-                        const CodeServerProduct& product)
+                        const code_server::Product product)
 {
    Query query = pConnection->query(
-      "SELECT user_id, db_name, db_contents FROM " + product.prefix + "_state "
+      "SELECT user_id, db_name, db_contents FROM " + productPrefix(product) + "_state "
       "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1)"
       "ORDER BY last_updated DESC LIMIT 15").withInput(username, "user");
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
    {
-      error.addProperty("description", "Selecting " + product.name + " state");
+      error.addProperty("description", "Selecting " + productName(product) + " state");
       return error;
    }
    for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
@@ -79,12 +79,12 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbName,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection,
-                          const CodeServerProduct& product)
+                          const code_server::Product product)
 {
    if (dbContents.empty())
    {
       Query query = pConnection->query(
-         "DELETE FROM " + product.prefix + "_state "
+         "DELETE FROM " + productPrefix(product) + "_state "
          "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
          "db_name=:dbName").withInput(username, "user")
                            .withInput(dbName, "dbName");
@@ -95,7 +95,7 @@ Error insertOrUpdateState(const std::string& username,
    // but only accept either the user_name, or posix_name -- not both.
    // If the username provided by the RPC doesn't match either name, then reject the query entirely.
    Query query = pConnection->query(
-      "INSERT INTO " + product.prefix + "_state (user_id, db_name, db_contents) "
+      "INSERT INTO " + productPrefix(product) + "_state (user_id, db_name, db_contents) "
       "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1), :dbName, :dbContents) "
       "ON CONFLICT(user_id, db_name) DO UPDATE "
       "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
@@ -107,7 +107,7 @@ Error insertOrUpdateState(const std::string& username,
 
 void cleanupStateForUser(const std::string& username,
                          boost::shared_ptr<IConnection> pConnection,
-                         const CodeServerProduct& product)
+                         const code_server::Product product)
 {
    // For vscode-* databases. Also applies to positron-* databases:
    // Delete all state databases older than 30 days and limit the total number of records stored in
@@ -123,26 +123,26 @@ void cleanupStateForUser(const std::string& username,
       "WITH ranked_records AS ( "
          "SELECT *, "
             "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_updated DESC) AS row_num "
-         "FROM " + product.prefix + "_state "
+         "FROM " + productPrefix(product) + "_state "
          "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user OR posix_name=:user LIMIT 1) AND "
-         "db_name NOT IN ('" + product.prefix + "-web-db', '" + product.prefix + "-web-state-db-global', '" + product.prefix + "-web-state-db-empty-window')), "
+         "db_name NOT IN ('" + productPrefix(product) + "-web-db', '" + productPrefix(product) + "-web-state-db-global', '" + productPrefix(product) + "-web-state-db-empty-window')), "
       "old_records AS ( "
          "SELECT id "
          "FROM ranked_records "
          "WHERE row_num > 12 OR last_updated < " + dateString + ") "
-      "DELETE FROM " + product.prefix + "_state "
+      "DELETE FROM " + productPrefix(product) + "_state "
       "WHERE id IN (SELECT id FROM old_records)").withInput(username, "user");
 
    Error error = pConnection->execute(query);
    if (error)
    {
-      error.addProperty("description", "Deleting " + product.name + " state for user: " + username);
+      error.addProperty("description", "Deleting " + productName(product) + " state for user: " + username);
       LOG_ERROR(error);
    }
    else
    {
       LOG_DEBUG_MESSAGE("Deleted " + std::to_string(query.getAffectedRows()) +
-                        product.name + " state records for user: " + username);
+                        " " + productName(product) + " state records for user: " + username);
    }
 }
 
@@ -151,16 +151,16 @@ void cleanupStateForUser(const std::string& username,
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,
                              boost::shared_ptr<IConnection> pConnection,
-                             const CodeServerProduct& product)
+                             const code_server::Product product)
 {
    Query query = pConnection->query(
-      "SELECT last_opened_folder FROM " + product.prefix + "_session_state "
+      "SELECT last_opened_folder FROM " + productPrefix(product) + "_session_state "
       "WHERE session_id=:session_id").withInput(sessionId);
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
    {
-      error.addProperty("description", "Selecting " + product.name + " session folder URI");
+      error.addProperty("description", "Selecting " + productName(product) + " session folder URI");
       return error;
    }
    RowsetIterator iter = rows.begin();
@@ -177,10 +177,10 @@ Error selectSessionFolder(const std::string& sessionId,
 Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                   const std::string& folderUri,
                                   boost::shared_ptr<IConnection> pConnection,
-                                  const CodeServerProduct& product)
+                                  const code_server::Product product)
 {
    Query query = pConnection->query(
-      "INSERT INTO " + product.prefix + "_session_state "
+      "INSERT INTO " + productPrefix(product) + "_session_state "
       "VALUES (:session_id, :last_opened_folder) "
       "ON CONFLICT(session_id) DO UPDATE "
       "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
@@ -189,7 +189,7 @@ Error insertOrUpdateSessionFolder(const std::string& sessionId,
    Error error = pConnection->execute(query);
    if (error)
    {
-      error.addProperty("description", "Updating " + product.name + " session folder URI to " + folderUri);
+      error.addProperty("description", "Updating " + productName(product) + " session folder URI to " + folderUri);
    }
    return error;
 }
@@ -198,12 +198,85 @@ Error insertOrUpdateSessionFolder(const std::string& sessionId,
 // Consider both products' usage before editing
 Error deleteSessionState(const std::string& sessionId,
                          boost::shared_ptr<IConnection> pConnection,
-                         const CodeServerProduct& product)
+                         const code_server::Product product)
 {
    Query query = pConnection->query(
-      "DELETE FROM " + product.prefix + "_session_state "
+      "DELETE FROM " + productPrefix(product) + "_session_state "
       "WHERE session_id=:session_id").withInput(sessionId);
    return pConnection->execute(query);
+}
+
+// SessionIds should be a comma-separated list of single-quoted session IDs:
+// "'id1', 'id2', 'id3' ..." (with or without spaces between each session ID)
+core::Error deleteMultipleSessionStates(const std::string& sessionIds,
+                               boost::shared_ptr<rstudio::core::database::IConnection> pConnection, 
+                               const code_server::Product product)
+{
+   Query query = pConnection->query(
+      "DELETE FROM " + productPrefix(product) + "_session_state "
+      "WHERE session_id IN( " + sessionIds + " )");
+   return pConnection->execute(query);
+}
+
+Error insertOrUpdateLastTimeSeen(const std::string& username,
+                                 const std::string& sessionId,
+                                 const boost::posix_time::ptime& lastTimeSeen,
+                                 boost::shared_ptr<IConnection> pConnection,
+                                 const code_server::Product product)
+{
+   std::string lastSeen = date_time::format(lastTimeSeen, date_time::kIso8601Format);
+   Query query = pConnection->query(
+      "INSERT INTO " + productPrefix(product) + "_session_state (session_id, user_last_seen, username)"
+      "VALUES (:session_id, :user_last_seen, :username) "
+      "ON CONFLICT(session_id) DO UPDATE "
+      "SET user_last_seen=:user_last_seen, username=:username").withInput(sessionId, "session_id")
+                                           .withInput(lastSeen, "user_last_seen")
+                                           .withInput(username, "username");
+   
+   Error error = pConnection->execute(query);
+   if (error)
+   {
+      error.addProperty("description", "Updating " + productName(product) + " session last time seen");
+   }
+   return error;
+}
+
+Error getLastTimesSeen(std::vector<HeartbeatEntry>& entries, boost::shared_ptr<IConnection> pConnection,
+const code_server::Product product)
+{
+   Query query = pConnection->query(
+      "SELECT session_id, user_last_seen, username FROM " + productPrefix(product) + "_session_state ");
+   Rowset rows;
+   Error error = pConnection->execute(query, rows);
+   if (error)
+   {
+      error.addProperty("description", "Selecting " + productName(product) + " user last seen");
+      return error;
+   }
+
+   for (RowsetIterator iter = rows.begin(); iter != rows.end(); ++iter)
+   {
+      std::string sessionId = getRowStringValue(*iter, "session_id");
+      std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
+      std::string username = getRowStringValue(*iter, "username");
+      if (lastSeenStr.empty())
+         continue;
+      
+      boost::posix_time::ptime lastSeen;
+      if (!date_time::parseUtcTimeFromIso8601String(lastSeenStr, &lastSeen))
+      {
+         LOG_WARNING_MESSAGE("Failed to parse last seen time for session: " + sessionId);
+         continue;
+      }
+
+      HeartbeatEntry entry;
+      entry.sessionId = sessionId;
+      entry.lastSeen = lastSeen;
+      entry.username = username;
+      entry.product = product;
+      entries.push_back(entry);
+   }
+   return Success();
 }
 
 } // namespace code_server

@@ -25,8 +25,10 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/positron/PositronDb.hpp>
 #include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 
@@ -509,11 +511,24 @@ Error initialize()
                                                                             authFunc,
                                                                             true,
                                                                             true));
+
+      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().idleTimeoutHours() * 60.0));
+      int idleCheckMinutes = 5;
+      boost::posix_time::minutes schedulerInterval(idleCheckMinutes);
+      if (timeout_minutes.total_seconds() == 0)
+         LOG_INFO_MESSAGE("Positron session idle timeout not set. Sessions will not timeout due to inactivity.");
+      else {
+         LOG_INFO_MESSAGE("Positron idle timeout set to " + std::to_string(options().idleTimeoutHours()) + " hours.");
+      session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
+         new PeriodicCommand(schedulerInterval,
+                              boost::bind(code_server::checkSessionTimeouts, timeout_minutes, code_server::Product::Positron),
+                              true)));
+      }
    }
 
    return Success();
 }
 
-} // namespace vscode
+} // namespace positron
 } // namespace server
 } // namespace rstudio

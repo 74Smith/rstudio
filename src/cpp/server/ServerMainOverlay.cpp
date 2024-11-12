@@ -71,6 +71,7 @@
 #include <server/auth/ServerAuthCommon.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/vscode/VSCodeDb.hpp>
 #include <server/positron/Positron.hpp>
@@ -334,6 +335,7 @@ Error initialize()
       (server::collab::initialize)
       (server::jupyter::initialize)
       (server::api::initialize)
+      (server::code_server::initialize)
       (server::vscode::initialize)
       (server::positron::initialize)
       (metrics::initialize)

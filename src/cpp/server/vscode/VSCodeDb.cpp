@@ -26,19 +26,17 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const code_server::CodeServerProduct vscode("VS Code", "vscode");
-
 Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
                     const std::string& message)
 {
-   return code_server::getConnection(pConnection, message, vscode);
+   return code_server::getConnection(pConnection, message, code_server::Product::VSCode);
 }
 
 core::Error selectState(const std::string& username,
                         IndexedDbMap pDbMap,
                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
 {
-   return code_server::selectState(username, pDbMap, pConnection, vscode);
+   return code_server::selectState(username, pDbMap, pConnection, code_server::Product::VSCode);
 }
 
 Error insertOrUpdateState(const std::string& username,
@@ -46,34 +44,34 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, vscode);
+   return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, code_server::Product::VSCode);
 }
 
 
 void cleanupStateForUser(const std::string& username,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::cleanupStateForUser(username, pConnection, vscode);
+   return code_server::cleanupStateForUser(username, pConnection, code_server::Product::VSCode);
 }
 
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,
                              boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, vscode);
+   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, code_server::Product::VSCode);
 }
 
 Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                      const std::string& folderUri,
                                      boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, vscode);
+   return code_server::insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, code_server::Product::VSCode);
 }
 
 Error deleteSessionState(const std::string& sessionId,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::deleteSessionState(sessionId, pConnection, vscode);
+   return code_server::deleteSessionState(sessionId, pConnection, code_server::Product::VSCode);
 }
 
 } // namespace vscode

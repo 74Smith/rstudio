@@ -90,7 +90,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   code_server/CodeServer.cpp
    code_server/CodeServerDb.cpp
+   code_server/CodeServerProduct.cpp
+   code_server/CodeServerRpc.cpp
    databricks/ServerDatabricksAuth.cpp
    databricks/DatabricksConfig.cpp
    external_apps/AppRoles.cpp

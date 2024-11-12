@@ -50,6 +50,8 @@
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
 #define kServerAddressEnvVar              "RS_SERVER_ADDRESS"
 #define kPositronEnvVar                   "POSITRON"
+#define kVSCodeIdleTimeoutEnvVar          "VSCODE_IDLE_TIMEOUT"
+#define kPositronIdleTimeoutEnvVar        "POSITRON_IDLE_TIMEOUT"
 
 #define kSessionSslCertEnvVar             "RS_SESSION_SSL_CERT"
 #define kSessionSslCertKeyEnvVar          "RS_SESSION_SSL_CERT_KEY"

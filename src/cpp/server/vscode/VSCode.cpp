@@ -25,6 +25,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/vscode/VSCodeRpc.hpp>
@@ -580,6 +581,20 @@ Error initialize()
                                                                             true));
    
       session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&handleWriteStateRpc, _1, _2));
+
+      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().idleTimeoutHours() * 60.0));
+      int idleCheckMinutes = 5;
+      boost::posix_time::minutes schedulerInterval(idleCheckMinutes);
+      if (timeout_minutes.total_seconds() == 0)
+         LOG_INFO_MESSAGE("VS Code session idle timeout not set. Sessions will not timeout due to inactivity.");
+      else {
+         LOG_INFO_MESSAGE("VS Code session idle timeout set to " + std::to_string(options().idleTimeoutHours()) + " hours.");
+         session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
+             new PeriodicCommand(schedulerInterval,
+                                 boost::bind(code_server::checkSessionTimeouts, timeout_minutes, code_server::Product::VSCode),
+                                 true)));
+      }
+
    }
 
    return Success();

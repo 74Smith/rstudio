@@ -26,12 +26,10 @@ namespace rstudio {
 namespace server {
 namespace positron {
 
-const code_server::CodeServerProduct positron("Positron", "positron");
-
 Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
                     const std::string& message)
 {
-   return code_server::getConnection(pConnection, message, positron);
+   return code_server::getConnection(pConnection, message, code_server::Product::Positron);
 }
 
 // @todo Uncomment when/if Positron state is saved in the database
@@ -39,7 +37,7 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
 //                         IndexedDbMap pDbMap,
 //                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
 // {
-//    return code_server::selectState(username, pDbMap, pConnection, positron);
+//    return code_server::selectState(username, pDbMap, pConnection, code_server::Product::Positron);
 // }
 
 // @todo Uncomment when/if Positron state is saved in the database
@@ -48,7 +46,7 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
 //                           const std::string& dbContents,
 //                           boost::shared_ptr<IConnection> pConnection)
 // {
-//    return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, positron);
+//    return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, code_server::Product::Positron);
 // }
 
 // @todo Uncomment when/if Positron state is saved in the database
@@ -56,27 +54,27 @@ Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pCo
 //                          boost::shared_ptr<IConnection> pConnection)
 // {
    // // @todo update cleanupStateForUser to use the positron struct before uncommenting
-   // return code_server::cleanupStateForUser(username, pConnection, positron);
+   // return code_server::cleanupStateForUser(username, pConnection, code_server::Product::Positron);
 // }
 
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,
                              boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, positron);
+   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, code_server::Product::Positron);
 }
 
 Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                      const std::string& folderUri,
                                      boost::shared_ptr<IConnection> pConnection)
 {
-   return insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, positron);
+   return insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, code_server::Product::Positron);
 }
 
 Error deleteSessionState(const std::string& sessionId,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   return code_server::deleteSessionState(sessionId, pConnection, positron);
+   return code_server::deleteSessionState(sessionId, pConnection, code_server::Product::Positron);
 }
 
 } // namespace positron

@@ -1672,6 +1672,8 @@ Error setProfile(const std::string& sessionUrl,
                                 "option in vscode.conf to remove this warning.");
       }
 
+      pProfile->config.environment.push_back(
+         std::make_pair(kVSCodeIdleTimeoutEnvVar, std::to_string(vscode::options().idleTimeoutHours())));
 
       if (!vscode::globalExtensionsDir().isEmpty())
       {
@@ -1785,6 +1787,9 @@ Error setProfile(const std::string& sessionUrl,
       // disable telemetry
       args.push_back({"--telemetry-level", std::string()}); 
       args.push_back({"off", std::string()}); 
+
+      pProfile->config.environment.push_back(
+         std::make_pair(kPositronIdleTimeoutEnvVar, std::to_string(positron::options().idleTimeoutHours())));
 
       // disable the extensions marketplace if the user doesn't have write access to the directory
       if (!positron::globalExtensionsDir().isEmpty())

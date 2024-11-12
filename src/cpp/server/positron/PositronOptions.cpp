@@ -72,7 +72,10 @@ ProgramStatus Options::read()
       "whether to disable running of bash profile scripts when starting Positron sessions")
      ("user-data-dir",
       value<std::string>(&userDataDir_)->default_value("~/.positron-server"),
-      "user data directory for Positron sessions");
+      "user data directory for Positron sessions")
+     ("idle-timeout-hours",
+      value<double>(&idleTimeoutHours_)->default_value(0),
+      "amount of time, in hours (decimal values are allowed), to allow a session to be idle before termination");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(

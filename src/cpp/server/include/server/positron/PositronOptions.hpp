@@ -61,6 +61,8 @@ public:
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
 
+   double idleTimeoutHours() const { return idleTimeoutHours_; }
+
 private:
    bool enabled_;
 
@@ -77,6 +79,8 @@ private:
 
    std::string positronSessionPath_;
    bool sessionNoProfile_;
+
+   double idleTimeoutHours_;
 };
 
 } // namespace positron

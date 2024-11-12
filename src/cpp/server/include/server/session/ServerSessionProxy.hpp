@@ -130,6 +130,10 @@ bool applyProxyFilter(
 core::http::ConnectionRetryProfile sessionRetryProfile(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const core::r_util::SessionContext& context);
+      
+core::http::ConnectionRetryProfile sessionRetryProfile(
+      boost::asio::io_service& io_service,
+      const core::r_util::SessionContext& context);
 
 } // namespace session_proxy
 } // namespace server
