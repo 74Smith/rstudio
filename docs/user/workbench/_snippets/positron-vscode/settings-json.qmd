@@ -1,5 +1,5 @@
 
-All user settings are specified in a settings.json file. You can customize these settings by editing the settings.json file directly or using the settings UI editor. 
+All user settings are specified in a `settings.json` file. You can customize these settings by editing the settings.json file directly or using the settings UI editor. 
 
 To edit settings.json, utilize the Command Palette:
 
