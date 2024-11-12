@@ -1,2 +1,2 @@
-To modify the settings using the Manage gear icon, click the **Manage** gear icon and select **Settings**.
+To modify the settings using the Settings editor, click the **Manage** gear icon and select **Settings**.
 

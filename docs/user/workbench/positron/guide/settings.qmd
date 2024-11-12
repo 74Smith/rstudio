@@ -14,11 +14,11 @@ ide: Positron
 
 Users can modify settings from the Settings editor or directly edit settings.json files.
 
-#### UI editor
+#### Settings editor
 
 {{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
 
-![Access settings UI editor from the **Manage** icon](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
+![Access Settings editor from the **Manage** icon](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
 
 {{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
 
