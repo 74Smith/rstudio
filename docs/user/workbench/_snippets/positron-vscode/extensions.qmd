@@ -11,7 +11,7 @@ Open the Extensions view by clicking on the icon in the sidebar.
 
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-button.png){fig-alt="Extensions menu bar button"}
 
-The Extensions view displays three views:
+The Extensions view has three sections:
 
 1. <`SERVER_ADDRESS`> - Installed
 2. BROWSER - INSTALLED
