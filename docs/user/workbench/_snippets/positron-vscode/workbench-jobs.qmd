@@ -16,7 +16,7 @@
 
 - To enable the launch button, specify the job name and script extension.
 
-  ![](../../images/vscode/vscode-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
+  ![](../../images/vscode/vs-code-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
 
 If you worked on an R or Python script, the launcher opens that script as the Script parameter. Opening a directory in {{< meta ide >}} sets the Working Directory parameter; otherwise, it defaults to your home directory. Click the Script and Working Directory fields to browse the file system and change their default values.
 
@@ -41,13 +41,13 @@ Other:
 
 - The user can also specify a custom path by selecting **Other...** and browsing for it, or by typing a custom path directly into the text field.
 
-  ![](../../images/vscode/vscode-wb-version-select-other.png){fig-alt="Select custom version path, and showing reminder about version on cluster"}
+  ![](../../images/vscode/vs-code-wb-version-select-other.png){fig-alt="Select custom version path, and showing reminder about version on cluster"}
 
 #### Arguments
 
 If you want more control over the arguments, you can modify them. When you first select a script, the arguments display as they will be passed. To make changes, click **Modify** next to the argument preview.
 
-![](../../images/vscode/vscode-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
+![](../../images/vscode/vs-code-wb-modify-arguments.png){fig-alt="Modify arguments of the script before launch"}
 
 - You can change argument flags or values by typing directly into the fields. 
 - To remove an individual argument, click the **X** button next to the argument. 
