@@ -138,13 +138,13 @@ private:
    bool showStatusColumn_;
 };
 
-Error getLicensedUsers(json::Array* pUsers)
+Error getAllUsers(json::Array* pUsers)
 {
-   // get their current license statuses
+   // get all of the users in the database for display in the admin
    json::Value result;
    FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
    Error error = socket_rpc::invokeRpc(socketPath,
-                                       "/licensed-users",
+                                       "/all-users",
                                        json::Object(),
                                        &result);
    if (error)
@@ -167,20 +167,20 @@ Error getLicensedUsers(json::Array* pUsers)
 void usersDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // get the users
+   // get users with reporting data
    std::vector<users::UserInfo> users;
    users::getServerUsers(&users);
 
-   // get their current license statuses
-   json::Array licensedUsers;
-   Error error = getLicensedUsers(&licensedUsers);
+   // get users from the database
+   json::Array allUsers;
+   Error error = getAllUsers(&allUsers);
    if (error)
    {
       pConnection->writeError(error);
       return;
    }
 
-   for (const json::Value& val : licensedUsers)
+   for (const json::Value& val : allUsers)
    {
       if (val.isObject())
       {
@@ -221,7 +221,7 @@ void usersDataSourceHandler(
    }
 
    // render table
-   UsersDataTable(!licensedUsers.isEmpty()).handleRequest(pConnection->request(),
+   UsersDataTable(!allUsers.isEmpty()).handleRequest(pConnection->request(),
                                                           users,
                                                           &pConnection->response());
    pConnection->writeResponse();
@@ -232,13 +232,13 @@ void usersDataSourceHandler(
 
 Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 {
-   json::Array licensedUsers;
-   Error error = getLicensedUsers(&licensedUsers);
+   json::Array allUsers;
+   Error error = getAllUsers(&allUsers);
    if (error)
       return error;
 
    std::map<std::string,std::string> vars;
-   vars["datatable"] = UsersDataTable(!licensedUsers.isEmpty()).tableHTML();
+   vars["datatable"] = UsersDataTable(!allUsers.isEmpty()).tableHTML();
    FilePath usersTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/users.html");
    return core::text::renderTemplate(usersTemplate, vars, ostr);
 }

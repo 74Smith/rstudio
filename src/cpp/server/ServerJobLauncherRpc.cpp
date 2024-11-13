@@ -24,6 +24,7 @@
 #include "ServerJobLauncherRpc.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <boost/filesystem.hpp>
 #include <unordered_map>
 
 #include <core/DistributedEvents.hpp>
@@ -87,6 +88,24 @@ boost::mutex s_httpMutex; // for http streams and s_job*HttpConns
 
 unsigned int s_maxStreamsPerUser = 3; // set via kMaxStreamsPerUser option
 
+// session hook env variables
+static constexpr const char* kSessionHooksPathEnvVar = "SESSION_HOOKS_PATH";
+static constexpr const char* kSessionHooksStartEnvVar = "SESSION_HOOKS_START";
+static constexpr const char* kSessionHooksStopEnvVar = "SESSION_HOOKS_STOP";
+static constexpr const char* kSessionIdEnvVar = "SESSION_ID";
+static constexpr const char* kProjectNameEnvVar = "PROJECT_NAME";
+static constexpr const char* kProjectIdEnvVar = "PROJECT_ID";
+static constexpr const char* kSessionEditorEnvVar = "SESSION_EDITOR";
+static constexpr const char* kUserEnvVar = "USER";
+static constexpr const char* kHomeEnvVar = "HOME";
+
+// regex
+static constexpr const char* kEnvironmentVariableRegex = "[a-zA-Z_][a-zA-Z0-9_]*";
+
+static constexpr const char* kShellSeperatorCharacter = ":";
+static constexpr const char* kShellSeperatorCharacterRegex = "[:]";
+
+
 // Tracks DistEvtStream requests
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
 typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr& job)> ValidateJobSuccessCallback;
@@ -107,6 +126,163 @@ HttpConnMap s_jobResourceUtilizationHttpConns;
 
 std::unordered_map<std::string, std::string> s_clusterCache;
 boost::mutex s_clusterCacheMutex;
+
+Error extractHooks(const std::string hookPhase,
+                   const json::Array hooks, 
+                   const std::vector<std::string> globalHooks,
+                   const std::string baseScriptPath,
+                   std::string* stringHooks) {
+
+   boost::regex shellName(kShellSeperatorCharacterRegex);
+
+   for(std::string globalHook: globalHooks) {
+      boost::algorithm::trim(globalHook);
+      if (boost::regex_match(globalHook, shellName))
+      {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Session hooks must not match '" + std::string(kShellSeperatorCharacterRegex) + "'. '" + globalHook + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
+      if (stringHooks->empty()) {
+         *stringHooks = globalHook;
+      } else {
+         *stringHooks = *stringHooks + kShellSeperatorCharacter + globalHook;
+      }
+   }
+   
+   for (const json::Value& elementJson : hooks)
+   {
+      if (!json::isType<json::Object>(elementJson))
+         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+
+      std::string exe;
+
+      Error error = json::readObject(elementJson.getObject(),
+                                     "exe", exe);
+      
+      boost::algorithm::trim(exe);
+
+      boost::filesystem::path exePath = baseScriptPath + "/" + exe;
+      if (!exePath.is_absolute()) {
+         return core::Error(boost::system::errc::invalid_argument,
+                           "Executables must not use relative paths. '" + exePath.string() + "' is invalid.", 
+                           ERROR_LOCATION);
+      }
+
+      if (!boost::filesystem::exists(exePath)) {
+         return core::Error(boost::system::errc::invalid_argument,
+                           "Executable does not exist. '" + exePath.string() + "' is invalid.", 
+                           ERROR_LOCATION);
+      }
+
+      if (boost::regex_match(exe, shellName)) {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Session hooks must not match  '" + std::string(kShellSeperatorCharacterRegex) + "'. '" + exe + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
+      if (error)
+         return error;
+
+      if (stringHooks->empty()) {
+         *stringHooks = exe;
+      } else {
+         *stringHooks = *stringHooks + kShellSeperatorCharacter + exe;
+      }
+   }
+   return Success();
+}
+
+Error extractEnvironment(const r_util::SessionContext sessionContext, 
+                         const json::Array startHooks, 
+                         const json::Array stopHooks, 
+                         const json::Array extraEnvironment,
+                         const std::string name, 
+                         core::system::Options& environment) {
+   static const std::set<std::string> blockedlist = {
+      kSessionHooksPathEnvVar,
+      kSessionHooksStartEnvVar,
+      kSessionHooksStopEnvVar,
+      kSessionIdEnvVar,
+      kProjectNameEnvVar,
+      kSessionEditorEnvVar,
+      kUserEnvVar,
+      kHomeEnvVar
+   };
+
+   for (const json::Value& elementJson : extraEnvironment)
+   {
+      LOG_DEBUG_MESSAGE("Adding environment variables.");
+      if (!json::isType<json::Object>(elementJson))
+         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      std::string name;
+      std::string value;
+
+      boost::regex environmentVariableName(kEnvironmentVariableRegex);
+
+      Error error = json::readObject(elementJson.getObject(),
+                                     "name", name,
+                                     "value", value);
+      if (error)
+         return error;
+
+      if (!boost::regex_match(name, environmentVariableName))
+      {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Environment variable names must match '" + std::string(kEnvironmentVariableRegex) + "'. '" + name + "' is not valid.", 
+                            ERROR_LOCATION);
+      }
+
+      if (blockedlist.find(value) != blockedlist.end()) {
+         return core::Error(boost::system::errc::invalid_argument,
+                            "Environment variable names must not match a reservered environment variable name.", 
+                            ERROR_LOCATION);
+      }
+
+      environment.push_back(std::make_pair(name, value));
+   }
+
+
+   if (getServerBoolOption(kSessionHooksEnabled)) {
+      std::string sessionHooksPath = getServerStringOption(kSessionHooksPath);
+      environment.push_back({kSessionHooksPathEnvVar, sessionHooksPath});
+
+      environment.push_back({kSessionIdEnvVar, sessionContext.scope.sessionId()});
+      environment.push_back({kProjectNameEnvVar, name});
+      environment.push_back({kProjectIdEnvVar, sessionContext.scope.projectId().asString()});
+      environment.push_back({kSessionEditorEnvVar, boost::to_lower_copy(sessionContext.scope.workbench())});
+
+      std::string sessionStartHooks;
+      std::vector<std::string> globalStartHooks;
+      boost::split(globalStartHooks, getServerStringOption(kSessionHooksStart), boost::is_any_of(","));
+      Error error = extractHooks("start", startHooks, globalStartHooks, sessionHooksPath, &sessionStartHooks);
+      if (error) 
+         return error;
+
+      if (!sessionStartHooks.empty()) {
+         LOG_DEBUG_MESSAGE("Adding session start hooks: " + sessionStartHooks);
+         environment.push_back(std::make_pair(kSessionHooksStartEnvVar, sessionStartHooks));
+      }
+
+      std::string sessionStopHooks;
+      std::vector<std::string> globalStopHooks;
+      boost::split(globalStopHooks, getServerStringOption(kSessionHooksStop), boost::is_any_of(","));
+      error = extractHooks("stop", stopHooks, globalStopHooks, sessionHooksPath, &sessionStopHooks);
+
+      if (error) 
+         return error;
+
+      if (!sessionStopHooks.empty()) {
+         LOG_DEBUG_MESSAGE("Adding session stop hooks: " + sessionStopHooks);
+         environment.push_back(std::make_pair(kSessionHooksStopEnvVar, sessionStopHooks));
+      }
+   }
+
+   return Success();
+}
 
 Error getTypeForClusterName(std::string name, std::string& outType)
 {
@@ -758,7 +934,6 @@ void launchSession(const std::string& username,
          return;
       }
    }
-
    sendLaunchSession(username, pConnection, context, jsonRequest, launchSessionResponseHandler);
 }
 
@@ -847,10 +1022,13 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
-         if (pJob->hasTag(kLauncherVSCodeSessionTag) ||
-             pJob->hasTag(kLauncherPositronSessionTag))
+         if (pJob->hasTag(kLauncherVSCodeSessionTag))
          {
             vscode::clearSessionState(sessionId);
+         }
+         else if (pJob->hasTag(kLauncherPositronSessionTag))
+         {
+            positron::clearSessionState(sessionId);
          }
       }
     },
@@ -1317,6 +1495,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
                                 const std::set<std::string>& jupyterSessionImages,
                                 const std::set<std::string>& jupyterAdhocImages,
                                 const std::set<std::string>& vscodeSessionImages,
+                                const std::set<std::string>& positronSessionImages,
                                 json::Array& clusters)
 {
    for (const json::Value& val : clusters)
@@ -1352,6 +1531,7 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
          bool supportsJupyterSessions = (jupyterSessionImages.empty() || jupyterSessionImages.count(image) > 0);
          bool supportsJupyterAdhoc = (jupyterAdhocImages.empty() || jupyterAdhocImages.count(image) > 0);
          bool supportsVsCodeSessions = (vscodeSessionImages.empty() || vscodeSessionImages.count(image) > 0);
+         bool supportsPositronSessions = (positronSessionImages.empty() || positronSessionImages.count(image) > 0);
 
          // construct a new image object for each image entry that contains
          // information about the supported job types for that image
@@ -1386,6 +1566,14 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
             workbenches[kWorkbenchVSCode] = vscodeWorkbench;
          }
 
+         if (positron::options().enabled())
+         {
+            json::Object positronWorkbench;
+            positronWorkbench["supports_interactive_sessions"] = supportsPositronSessions;
+            positronWorkbench["supports_adhoc_jobs"] = false;
+            workbenches[kWorkbenchPositron] = positronWorkbench;
+         }
+
          imageObj["workbenches"] = workbenches;
          newImages.push_back(imageObj);
       }
@@ -1394,12 +1582,26 @@ void markAllowedContainerImages(const std::set<std::string>& sessionImages,
    }
 }
 
+// pre-declared after refactor for diffing
+void handleLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection, bool jsonRpcResponse);
+
+// Only works with JSON Rpc requests and returns results with info at the top-level as expected by the homepage, not proper json-rpc
+// as used in the workbench-api
 void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest jsonRequest;
    if (!validateRpcRequest(pConnection, &jsonRequest))
       return;
 
+   handleLauncherInfo(username, pConnection, false);
+}
+
+// This version allows either GET or POST requests for flexibility in the workbench api
+// and supports proper JSON RPC response objects
+void handleLauncherInfo(const std::string& username,
+                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                        bool jsonRpcResponse)
+{
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
    auto onComplete = [=](const json::Object& info)
@@ -1424,11 +1626,21 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
                                  jupyter::sessionContainerImages(),
                                  jupyter::adhocJobContainerImages(),
                                  vscode::sessionContainerImages(),
+                                 positron::sessionContainerImages(),
                                  clusters);
 
       json::JsonRpcResponse response;
-      response.setField("clusters", clusters);
-      response.setField("version", version);
+      json::Object responseObj;
+      if (jsonRpcResponse)
+      {
+         responseObj["clusters"] = clusters;
+         responseObj["version"] = version;
+      }
+      else
+      {
+         response.setField("clusters", clusters);
+         response.setField("version", version);
+      }
 
       json::Object rLang;
       rLang["name"] = "R";
@@ -1517,8 +1729,16 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          workbenches[kWorkbenchPositron] = positronWorkbench;
       }
 
-      response.setField("workbenches", workbenches);
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         responseObj["workbenches"] = workbenches;
+         response.setResult(responseObj);
+      }
+      else
+      {
+         response.setField("workbenches", workbenches);
+         response.setResult(true);
+      }
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
@@ -1535,7 +1755,8 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
 void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
                const json::Object& job,
-               bool applyConfigSettings)
+               bool applyConfigSettings,
+               bool jsonRpcResponse)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1573,11 +1794,20 @@ void submitJob(const std::string& username,
       }
       metrics::workbenchJobLaunch(jobType);
 
-      json::JsonRpcResponse response;
-      response.setField("job", pJob->toJson());
-      response.setResult(true);
+      if (jsonRpcResponse)
+      {
+         json::Object result;
+         result["job"] = pJob->toJson();
+         json::setJsonRpcResult(result, &pConnection->response());
+      }
+      else
+      {
+         json::JsonRpcResponse response;
+         response.setField("job", pJob->toJson());
+         response.setResult(true);
+         json::setJsonRpcResponse(response, &pConnection->response());
+      }
 
-      json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
 
@@ -1615,7 +1845,7 @@ void submitJobRpc(const std::string& username,
       return;
    }
 
-   submitJob(username, pConnection, job, true /*applyConfigSettings*/);
+   submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */);
 }
 
 void apiSubmitJobRpc(const std::string& username,
@@ -1638,7 +1868,7 @@ void apiSubmitJobRpc(const std::string& username,
       onError(error);
       return;
    }
-   submitJob(username, pConnection, job, applyConfigSettings);
+   submitJob(username, pConnection, job, applyConfigSettings, false /* jsonRpcResponse */);
 }
 
 void getJobs(const std::string& username,
@@ -2331,6 +2561,13 @@ void stopResourceUtilizationStream(const std::string& username,
    stopStream(s_jobResourceUtilizationListeners, username, pConnection);
 }
 
+// Split this function out of the end of startJobOutputStream - declaring here to keep the diffs sane
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId);
+
 void startJobOutputStream(const std::string& username,
                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
                           StreamType streamType)
@@ -2347,6 +2584,15 @@ void startJobOutputStream(const std::string& username,
       return;
    }
 
+   doStartJobOutputStream(username, pConnection, streamType, sessionId, jobId);
+}
+
+void doStartJobOutputStream(const std::string& username,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            StreamType streamType,
+                            const std::string& sessionId,
+                            const std::string& jobId)
+{
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
@@ -2395,14 +2641,18 @@ void startJobOutputStream(const std::string& username,
                LOG_ERROR(error);
                cancel = true;
             }
+            LOG_DEBUG_MESSAGE("job output: " + jobOutput.writeFormatted());
          }
          else
          {
+            LOG_DEBUG_MESSAGE("empty job output - cancelling");
             cancel = true;
          }
 
          // create and emit a distributed event containing the job status update details
          core::json::Object payload;
+         // It's confusing to have jobId in each payload when it was passed in as an arg and I bet it's only used
+         // in the distributed event case but not making that change here
          payload["jobId"] = jobId;
          payload["outputType"] = outputType;
          payload["output"] = output;
@@ -2416,8 +2666,11 @@ void startJobOutputStream(const std::string& username,
          {
             pContext->writeStreamResponse(payload, http::status::Ok);
 
-            if (pContext->isClosed()) {
+            if (pContext->isClosed() || cancel) {
                removeConnectionContext(pContext, username, streamType, s_jobOutputHttpConns, "job output");
+               // close the client's connection 
+               if (cancel)
+                   pContext->endStream();
             }
          }
 
@@ -2786,11 +3039,54 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 
 } // anonymous namespace
 
+void submitJobFromApi(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                      const json::Object& job,
+                      bool applyConfigSettings)
+{
+   submitJob(username, pConnection, job, applyConfigSettings, true);
+}
+
+void stopJobFromApi(const std::string& username,
+                    const std::string& jobId,
+                    const std::string& operation,
+                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   auto onComplete = [=]()
+   {
+      json::JsonRpcResponse response;
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   };
+
+   Error error = launcherClient()->commandJob(jobId, username, operation, onComplete, onError);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
+void startJobOutputStreamFromApi(const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                 std::string jobId)
+{
+   doStartJobOutputStream(username, pConnection, HttpStream, std::string() /* sessionId */, jobId);
+}
+
 void sendLaunchSession(const std::string& username,
                        boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const r_util::SessionContext& context,
                        const json::JsonRpcRequest& jsonRequest,
-                       LaunchSessionResponseHandler responseHandler)
+                       LaunchSessionResponseHandler responseHandler,
+                       const json::Array& startHooks,
+                       const json::Array& endHooks,
+                       const json::Array& environment,
+                       const std::string& openFile)
 {
    auto onLaunch = [=](const http::Response& response)
    {
@@ -2827,10 +3123,33 @@ void sendLaunchSession(const std::string& username,
 
    LOG_DEBUG_MESSAGE("- Launching session from rpc request for: " + context.username + " id: " + context.scope.id());
 
+   LaunchParameters launchParams;
+   json::Value jsonParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+         (*paramIter).getValue().isObject())
+   {
+      Error error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (error)
+         LOG_ERROR(error);
+   }
+   std::string projectName = launchParams.name();
+   core::system::Options extractedEnvironment;
+   Error error = extractEnvironment(context, startHooks, endHooks, environment, projectName, extractedEnvironment);
+   if (error) {
+      LOG_ERROR(error);
+
+      // propagate error to client
+      if (!handleLicenseError(pConnection, error)) {
+         json::setJsonRpcError(error, &pConnection->response(), true);
+      }
+      pConnection->writeResponse();
+   }
+
    // launch the session!
    bool launched;
    Error launchError = sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), launched, onLaunch, onError);
+         context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
 
    if (launchError)
    {
@@ -2870,7 +3189,7 @@ void sendLaunchSession(const std::string& username,
 
             // Retry the launch now that we know it's not pending
             Error launchError = sessionManager().launchSession(pConnection->ioService(),
-                                                               context, pConnection->request(), launched, onLaunch, onError);
+                                                               context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError);
 
             if (launchError)
             {
@@ -2898,7 +3217,7 @@ void sendLaunchSession(const std::string& username,
 
 void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   getLauncherInfo(username, pConnection);
+   handleLauncherInfo(username, pConnection, true);
 }
 
 void populateClusterCache(core::json::Array& clusters)

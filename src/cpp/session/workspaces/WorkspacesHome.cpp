@@ -740,6 +740,8 @@ private:
    void queueRequest(boost::shared_ptr<http::AsyncConnection> pConnection,
       const boost::posix_time::ptime& after = boost::posix_time::min_date_time)
    {
+      if (server().stopping())
+         return;
       std::lock_guard<std::mutex> guard(mutex_);
       pendingRequests_.push_back(pConnection);
       // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
@@ -748,6 +750,9 @@ private:
 
    void flushRequestsInProcess(json::Object modelJson)
    {
+      if (server().stopping())
+         return;
+
       logModelJsonDebug(modelJson);
 
       // Stamp the model with a timestamp right before we write it out. This
@@ -1031,7 +1036,11 @@ private:
       }
 
       if (options().positronEnabled())
+      {
          workbenches.push_back(json::Value(kWorkbenchPositron));
+         if (!options().clearPositronDbOnLogout())
+            modelJson["clear_positron_db_on_logout"] = false;
+      }
 
       modelJson["workbenches"] = workbenches;
 
@@ -1239,6 +1248,8 @@ void newSessionUrlRequestHandler(
       showErrorPage(error, request, *pResponse);
       return;
    }
+
+   LOG_DEBUG_MESSAGE("New session url: " + newSessionURL + " from: " + request.debugInfo() + " in process: " + std::to_string(::getpid()));
 
    // append any query parameters to the URL
    if (request.queryParams().size() > 0)
@@ -1513,7 +1524,8 @@ void updateSessionLaunchParamsHandler(
       return;
    }
 
-   error = api::updateSessionLaunchParams(sessionId, launchParams);
+   std::string sessionUrl, projectId;
+   error = api::updateSessionLaunchParams(sessionId, launchParams, &sessionUrl, &projectId);
    if (error)
    {
       LOG_ERROR(error);
@@ -1521,6 +1533,19 @@ void updateSessionLaunchParamsHandler(
       return;
    }
 
+   // For api clients, responding with the url and project_id. The homepage stores these and doesn't look
+   // at the response but since you need at least the url to join, might as well return it here in case it
+   // has changed, and to keep users from having to keep it.
+   json::Object result;
+   result["url"] = sessionUrl;
+   result["project_id"] = projectId;
+
+   // return the new URL and ID
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+   std::stringstream str;
+   result.write(str);
+   pResponse->setBody(str);
    pResponse->setStatusCode(http::status::Ok);
 }
 

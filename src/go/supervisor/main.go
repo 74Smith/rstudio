@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"flag"
 	"fmt"
@@ -9,16 +10,27 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/rstudio/rstudio-pro/src/go/rpc"
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
+	"github.com/zcalusic/sysinfo"
 )
 
 func main() {
-	profile, err := ReadLaunchProfile(os.Stdin, os.Getenv)
+
+	input, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Unable to read input: %v\n", err)
+		os.Exit(1)
+	}
+	inputReader := strings.NewReader(string(input))
+
+	profile, err := ReadLaunchProfile(inputReader, os.Getenv)
+
 	if err != nil {
 		// Emulate rserver-launcher's error message for this scenario.
 		fmt.Fprintf(os.Stderr, "Unable to parse input: %v\n", err)
@@ -27,8 +39,132 @@ func main() {
 	options, _ := ParseOptions(os.Args, flag.ExitOnError, &profile.Context)
 	lgr := slogger.NewDefault(options.LogLevel)
 	slog.SetDefault(lgr)
+
+	lgr.Debug("Session: ", "projectId", profile.Context.ProjectID)
+	switch profile.Context.ProjectID {
+	// We could use an if-else here, but we may need to perform additional
+	// actions for each session in the future.
+	case ProjectRScript:
+		StartAdhocJob(lgr, options, profile)
+	default:
+		StartRserverLauncher(lgr, input)
+	}
+}
+
+func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) {
 	os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
 		os.Stderr, os.Environ()))
+}
+
+func StartRserverLauncher(lgr *slog.Logger, input []byte) {
+	var si sysinfo.SysInfo
+	si.GetSysInfo()
+	lgr.Debug("System info:", "os", si.OS.Name, "vendor", si.OS.Vendor, "version", si.OS.Version, "release", si.OS.Release)
+
+	vendor := si.OS.Vendor
+	version := strings.Split(si.OS.Version, ".")[0]
+	platform := fmt.Sprintf("%s%s", vendor, version)
+	lgr.Debug("Platform detected", "platform", platform)
+	platform = FindCompatiblePlatform(platform, vendor, version)
+
+	// Check if the platform directory exists
+	if _, err := os.Stat(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform)); os.IsNotExist(err) {
+		lgr.Error("Platform directory not found", "path", fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+		os.Exit(1)
+	}
+
+	files, err := os.ReadDir(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+	if err != nil {
+		lgr.Error("Error reading platform directory", "error", err.Error(), "path", fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", platform))
+		os.Exit(1)
+	}
+
+	for _, file := range files {
+		lgr.Debug("Linking from %s platform", "file", file.Name())
+		// First remove the existing file if it exists
+		err := os.Remove(filepath.Clean(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name())))
+		if err != nil {
+			e, ok := err.(*os.PathError)
+			if !ok || e.Err != syscall.ENOENT {
+				lgr.Error("Error removing file", "error", err.Error())
+				os.Exit(1)
+			}
+		}
+		// Try to create a hard link to the file
+		err = os.Link(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/%s", platform, file.Name()), fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+		if err != nil {
+			lgr.Warn("Error linking file. Copying file instead.", "error", err.Error())
+			// If hard link fails, copy the file instead
+			err = CopyFile(fmt.Sprintf("/usr/lib/rstudio-server/bin/%s/%s", platform, file.Name()), fmt.Sprintf("/usr/lib/rstudio-server/bin/%s", file.Name()))
+			if err != nil {
+				lgr.Error("Error copying file", "error", err.Error())
+				os.Exit(1)
+			}
+		}
+	}
+
+	cmd_path := "/usr/lib/rstudio-server/bin/rserver-launcher"
+
+	if _, err := os.Stat(cmd_path); os.IsNotExist(err) {
+		lgr.Error("rserver-launcher not found", "path", cmd_path)
+		os.Exit(1)
+	}
+
+	// run cmd with same stdin and environment as this process
+	cmd := exec.Command(cmd_path, os.Args[1:]...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.Stdin = bytes.NewReader(input)
+	cmd.Env = os.Environ()
+
+	lgr.Debug("Running rserver-launcher", "path", cmd_path)
+
+	err, code := RunChildCmd(context.Background(), lgr, cmd, time.Second*30)
+	if err != nil {
+		lgr.Error("Error running job process", "error", err.Error())
+	}
+	os.Exit(code)
+}
+
+func FindCompatiblePlatform(platform string, vendor string, version string) string {
+
+	if platform == "ubuntu20" || platform == "debian11" {
+		return "focal"
+	} else if platform == "ubuntu22" || platform == "debian12" {
+		return "jammy"
+	} else if platform == "ubuntu24" || platform == "debian13" {
+		return "noble"
+	} else if vendor == "sles" {
+		return fmt.Sprintf("sles%s", version)
+		// opensuse could be leap or tumbleweed
+	} else if strings.Contains(vendor, "opensuse") {
+		return fmt.Sprintf("opensuse%s", version)
+	} else if vendor == "centos" {
+		return fmt.Sprintf("rhel%s", version)
+	} else if vendor == "almalinux" {
+		return fmt.Sprintf("rhel%s", version)
+	} else if vendor == "rocky" {
+		return fmt.Sprintf("rhel%s", version)
+	}
+
+	return platform
+}
+
+func CopyFile(s1, s2 string) error {
+	in, err := os.Open(filepath.Clean(s1))
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(s2)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	return err
 }
 
 func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {

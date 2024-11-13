@@ -15,6 +15,29 @@
 
 /// <reference path="model.ts" />
 
+/**
+ * Valid unquoted identifiers must
+ * - Start with a letter (A-Z, a-z) or an underscore ("_").
+ * - Contain only letters, underscores, decimal digits (0-9), and dollar signs ("$").
+ *
+ * See https://docs.snowflake.com/en/sql-reference/identifiers-syntax
+ */
+const IDENTIFIER_REGEX = /^[a-zA-Z_][a-zA-Z0-9_$]*$/;
+
+const isQuotedIdentifier = (identifier: string): boolean => {
+  return identifier.startsWith('"') && identifier.endsWith('"');
+};
+
+const toValidIdentifier = (identifier: string): string => {
+  if (isQuotedIdentifier(identifier)) {
+    return identifier;
+  } else if (identifier !== '' && !IDENTIFIER_REGEX.test(identifier)) {
+    return `"${identifier}"`;
+  };
+
+  return identifier;
+};
+
 class SnowflakeAccountControl {
 
    constructor(accounts: SnowflakeAccount[],
@@ -112,6 +135,29 @@ class SnowflakeAccountControl {
       return account === undefined ? null : account;
    }
 
+  /**
+   * Extracts the role name from a given session role scope string.
+   * 
+   * Snowflake allows role identifiers to contain spaces and special characters
+   * if wrapped in double-quotes. When extracting the role name from the scope,
+   * we check if it contains spaces or special characters, and wrap it in
+   * double quotes so that it will match the role identifier.
+   * 
+   * @param scope - The scope string from which to extract the role name.
+   * @returns The extracted role name, wrapped in double quotes if it contains
+   * spaces or special characters.
+   */
+  extractRoleFromScope(scope: string) {
+    // If "session:role:" is found in the returned scope, we can assume that
+    // the role name is the next part of the scope
+    let roleName = '';
+    if (scope.indexOf('session:role:') !== -1) {
+      roleName = toValidIdentifier(scope.slice(scope.indexOf('session:role:') + 'session:role:'.length));
+    }
+
+    return roleName;
+  }
+
    private async onTriggerSignIn() {
       let account = this.account();
       if (!account) {
@@ -123,13 +169,7 @@ class SnowflakeAccountControl {
 
       // The scope that comes in will be something like 'refresh_token
       // session:role:PUBLIC', from which we need to extract the role.
-      let role = '';
-      for (const s of scope.split(' ')) {
-         if (s.startsWith('session:role:')) {
-            role = s.replace('session:role:', '');
-            break;
-         }
-      }
+      let role = this.extractRoleFromScope(scope);
 
       // If sign-in is successful, mark the corresponding account as
       // authenticated now.

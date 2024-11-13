@@ -175,6 +175,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    }
 
    std::string username = claims[usernameClaim].getString();
+   auth::common::rewriteUsernameWithRule(&username);
 
    if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
    {
@@ -328,6 +329,9 @@ Error initialize()
            " standard authentication.");
          return Success();
       }
+
+      // validate user rewrite rule
+      auth::common::validateRewriteRule();
 
       // register auth handlers
       server::auth::handler::Handler handler;

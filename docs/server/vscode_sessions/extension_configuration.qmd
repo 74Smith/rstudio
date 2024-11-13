@@ -3,7 +3,7 @@ title: "Extension Configuration"
 ---
 {{< tier Workbench >}}
 
-## Global extensionsions directory
+## Global extensions directory
 
 The default configuration allows users to manage their own extensions. Alternatively, you can configure your environment to use a global extensions directory containing pre-installed extensions for your users. To configure a global extensions directory, pass the `--extensions-dir` argument to the `rstudio-server configure-vs-code` command when first configuring VS Code sessions or add it as an argument to `vscode.conf`. For example, to use a global extensions directory at `/opt/code-server/extensions`:
 
@@ -11,22 +11,34 @@ The default configuration allows users to manage their own extensions. Alternati
 # likely need root privilege to install to /opt
 sudo rstudio-server configure-vs-code --extensions-dir=/opt/code-server/extensions
 ```
-This will overwrite the existing configuration with the default configuration. All arguments provided to the command will be added to the `args` entry in `vscode.conf`. 
+This will overwrite the existing configuration with the default configuration. All arguments provided to the command will be added to the `args` entry in `vscode.conf`.
 
 Once the configuration file is modified, you'll need to restart the Posit Workbench service for it to detect changes.
 
-## Pre-Installing VS Code extensions
+## Pre-Configuring VS Code extensions
+
+### Default configuration
+
+Posit Workbench includes a configuration file `vscode.extensions.conf` which contains a list of extensions that administrators can modify. These extensions will be installed for each user when they launch their first VS Code Session. The file contains the following extensions by default:
+
+```         
+quarto.quarto
+posit.shiny
+posit.publisher
+```
+
+::: callout-note
+Extensions are only installed at session launch when a global extensions directory has not been configured. If you are using a global extensions directory, continue reading to learn how to pre-install extensions.
+:::
 
 ### Admin configuration
 
 Administrators can configure a list of extensions that will be installed for all users by creating a `vscode.extensions.conf` file. The file should contain a list of extensions with each extension on its own line. If the extension is to be installed from [Open VSX](https://www.open-vsx.org), the line should include the full extension ID, including the publisher. For example, to install the latest version of the Quarto extension and version 2.6.1 of the R extension from Open VSX, include the following lines in `vscode.extensions.conf`:
 
-    quarto.quarto
-    REditorSupport.r@2.6.1
-
-::: callout-note
-When no version is specified, Posit Workbench attempts to install the most recent release, which may or may not be compatible with the active code server version. To ensure compatibility between extensions and code server, we recommend specifying a version for each extension and updating the version(s) with each upgrade of code-server.
-:::
+```         
+quarto.quarto
+REditorSupport.r@2.6.1
+```
 
 Alternatively, you can include paths to local extension files (`.vsix`):
 

@@ -307,6 +307,17 @@ export class Application implements AppState {
     // provide logging capabiity to renderer and preload
     this.loggerCallback = new LoggerCallback();
 
+    // Prevent app from terminating when last window closes during startup; this can cause
+    // app to exit after Choose R dialog closes but before the license dialog shows. Also
+    // happens after the Manage License dialog (w/o Choose R being involved) if there is no
+    // splash screen to keep the app alive.
+    // https://github.com/rstudio/rstudio-pro/issues/6062
+
+    const windowAllClosedHandler = () => {
+      // intentionally empty
+    };
+    app.on('window-all-closed', windowAllClosedHandler);
+
     // on Windows, ask the user what version of R they'd like to use
     let rPath;
     if (process.platform === 'win32') {
@@ -369,7 +380,13 @@ export class Application implements AppState {
     }
 
     // launch a local session
-    this.sessionLauncher = new SessionLauncher(this.sessionPath, confPath, new FilePath(), this.appLaunch);
+    this.sessionLauncher = new SessionLauncher(
+      this.sessionPath,
+      confPath,
+      new FilePath(),
+      this.appLaunch,
+      windowAllClosedHandler,
+    );
     this.sessionLauncher.launchFirstSession(installPath, !app.isPackaged);
 
     this.gwtCallback?.once(GwtCallback.WORKBENCH_INITIALIZED, () => {

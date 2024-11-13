@@ -25,9 +25,10 @@
 #include <server/ServerOptions.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
-#include <server/vscode/VSCodeRpc.hpp>
+#include <server/code_server/CodeServerDb.hpp>
 #include <server/vscode/VSCodeDb.hpp>
 
 #include <server_core/ServerDatabase.hpp>
@@ -396,10 +397,10 @@ core::Error setSessionFolder(const std::string& sessionId, const std::string& fo
    }
     
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder update");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder update");
    if (error)
       return error;
-   return insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
+   return vscode::insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
 }
 
 Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
@@ -412,10 +413,10 @@ Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
    }
 
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder retrieval");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder retrieval");
    if (error)
       return error;
-   error = selectSessionFolder(sessionId, pFolderUri, dbConnection);
+   error = vscode::selectSessionFolder(sessionId, pFolderUri, dbConnection);
    if (!error)
    {
       sessionFolderCache_[sessionId] = *pFolderUri;
@@ -428,7 +429,7 @@ Error clearSessionState(const std::string sessionId)
 {
    sessionFolderCache_.erase(sessionId);
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session state clear");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session state clear");
    if (error)
       return error;
    return vscode::deleteSessionState(sessionId, dbConnection);
@@ -579,7 +580,19 @@ Error initialize()
                                                                             true,
                                                                             true));
    
-      session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&handleWriteStateRpc, _1, _2));
+      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().idleTimeoutHours() * 60.0));
+      int idleCheckMinutes = 5;
+      boost::posix_time::minutes schedulerInterval(idleCheckMinutes);
+      if (timeout_minutes.total_seconds() == 0)
+         LOG_INFO_MESSAGE("VS Code session idle timeout not set. Sessions will not timeout due to inactivity.");
+      else {
+         LOG_INFO_MESSAGE("VS Code session idle timeout set to " + std::to_string(options().idleTimeoutHours()) + " hours.");
+         session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
+             new PeriodicCommand(schedulerInterval,
+                                 boost::bind(code_server::checkSessionTimeouts, timeout_minutes, code_server::Product::VSCode),
+                                 true)));
+      }
+
    }
 
    return Success();

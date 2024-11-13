@@ -62,7 +62,7 @@ core::Error createNewSession(const std::string& hostPageUrl,
                              std::string* pNewProjectId);
 
 core::Error updateSessionLaunchParams(const std::string& sessionId,
-                          const core::json::Value& launchParams);
+                                      const core::json::Value& launchParams, std::string* pSessionUrl, std::string* pProjectId);
 
 enum SessionOperationType
 {

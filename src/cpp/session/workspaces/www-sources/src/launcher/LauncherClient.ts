@@ -309,9 +309,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     }
 
-    const defaultImage = this.getDefaultImage();
-    if (defaultImage) { this.spec.container_image = defaultImage; }
-
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
     } else if (this.session?.launch_parameters.cluster || this.spec.cluster) {
@@ -322,7 +319,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     this.fire('spec-updated', this.spec);
-    this.fire('can-start', this.canStartSession());
     this.fire('info-updated', this.info);
   }
 
@@ -348,19 +344,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // if unknown images are allowed, then use the image directly from the session if it's there
-    if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
-      this.spec.container_image = this.session.launch_parameters.container_image;
-    } else {
-      let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
-
-      if (!defaultImage && cluster) {
-        const availableImages = this.getAvailableImages(cluster);
-
-        if (availableImages.find(image => image.image === cluster.defaultImage)) {
-          defaultImage = cluster.defaultImage;
-        }
+    if (cluster.supportsContainers) {
+      if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
+        this.spec.container_image = this.session.launch_parameters.container_image;
+      } else {
+        const defaultImage = this.getDefaultImage();
+        if (defaultImage) { this.spec.container_image = defaultImage; }
       }
-      if (defaultImage) { this.spec.container_image = defaultImage; }
     }
 
     const profile = this.getProfile();
@@ -376,6 +366,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.spec.queues = [ cluster.defaultQueue ];
     }
 
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
   }
 
@@ -441,13 +432,46 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire('set-workbench', workbench);
   }
 
+  setImage(image?: string) {
+    const cluster = this.getCluster();
+    if (!cluster?.supportsContainers) { return; }
+
+    const updates: { container_image?: string } = {};
+
+    if (cluster.supportsContainers) {
+      if (cluster.allowUnknownImages) {
+        updates.container_image = image; 
+      } else {
+        const availableImages = this.getAvailableImages(cluster);
+        if (!availableImages.find(img => img.image === image)) { return; }
+        updates.container_image = image;
+      }
+    }
+
+    this.updateLaunchSpec(updates);
+  }
+
   getDefaultImage() {
+    const cluster = this.getCluster();
+    if (!cluster?.supportsContainers) { return; };
+
     const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image;
     if (workbenchDefaultImage) { return workbenchDefaultImage; }
 
-    const cluster = this.getCluster();
-    if (!cluster?.supportsContainers) { return; };
-    return cluster?.defaultImage;
+    const availableImages = this.getAvailableImages(cluster);
+
+    const lastUsedImages = this.getLastUsedImages() || {};
+    const lastUsedImage = lastUsedImages[cluster.name];
+    if (lastUsedImage && availableImages.find(image => image.image === lastUsedImage)) {
+      return lastUsedImage;
+    }
+
+    if (cluster.defaultImage) {
+      return cluster.defaultImage;
+    }
+
+    const firstAvailableImage = availableImages.at(0);
+    if (firstAvailableImage) { return firstAvailableImage.image; }
   }
 
   setProfile(profile: string) {
@@ -626,36 +650,58 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       value
     };
 
+    const cluster = this.getCluster();
+    const profile = this.getProfile();
+    const allLimits = [ ...cluster?.resourceLimits || [], ...profile?.limits || [] ];
+    if (!allLimits.find(limit => limit.type === type)) {
+      return;
+    }
+
     let error: string | undefined;
     const existingLimitIndex = this.spec.resource_limits.findIndex(limit => limit.type === type);
     if (existingLimitIndex === -1) {
       this.spec.resource_limits.push(updates);
-      this.fire('spec-updated', this.spec);
       const clusterLimit = { ...this.getResourceLimit(type), ...updates };
+      const units = resourceUnits(clusterLimit.type);
+      error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
+    } else {
+      const updatedLimit = { ...this.spec.resource_limits[existingLimitIndex], ...updates };
+      const clusterLimit = { ...this.getResourceLimit(type), ...updatedLimit };
+      this.spec.resource_limits[existingLimitIndex] = updatedLimit;
+      this.spec.resource_limits = [ ...this.spec.resource_limits ];
       const units = resourceUnits(clusterLimit.type);
       error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
     }
 
-    const updatedLimit = { ...this.spec.resource_limits[existingLimitIndex], ...updates };
-    const clusterLimit = { ...this.getResourceLimit(type), ...updatedLimit };
-    const units = resourceUnits(clusterLimit.type);
-    error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
-
     // set the value anyway since the user is expecting to see an updated value in the input
     // the spec won't pass final validation before launching either way
-    this.spec.resource_limits.splice(existingLimitIndex, 1, updatedLimit);
-    this.spec.resource_limits = [ ...this.spec.resource_limits ];
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
 
-    this.fire('can-start', this.canStartSession());
     return error;
   }
 
   getResourceLimit(type: string) {
     const existingLimit = this.spec.resource_limits.find(limit => limit.type === type);
-    const clusterLimit = this.getCluster()?.resourceLimits?.find(limit => limit.type === type);
     if (!existingLimit) { return; }
-    return { ...clusterLimit, ...existingLimit };
+
+    const cluster = this.getCluster();
+    const profile = this.getProfile();
+    const allLimits = [ ...cluster?.resourceLimits || [], ...profile?.limits || [] ];
+    const foundLimits = allLimits.filter(limit => limit.type === type);
+
+    const result = { ...existingLimit };
+    for (const clusterLimit of foundLimits) {
+      // profile limits always come after cluster limits
+      // so they take precedence if they include max and default values
+      if (typeof clusterLimit.maxValue === 'string') {
+        result.maxValue = clusterLimit.maxValue;
+      }
+      if (typeof clusterLimit.defaultValue === 'string') {
+        result.defaultValue = clusterLimit.defaultValue;
+      }
+    }
+    return result;
   }
 
   setPlacementConstraint(name: string, value?: string) {
@@ -666,16 +712,25 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       value
     };
 
-    const existingConstraintIndex = this.spec.placement_constraints.findIndex(limit => limit.name === name);
+    const cluster = this.getCluster();
+    if (cluster) {
+      if (cluster.placementConstraints && !cluster.placementConstraints.find(pc => pc.name === name)) {
+        return;
+      }
+    }
+
+    const existingConstraintIndex = this.spec.placement_constraints.findIndex(pc => pc.name === name);
     if (existingConstraintIndex === -1) {
       this.spec.placement_constraints.push(updates);
+      this.fire('can-start', this.canStartSession());
       this.fire('spec-updated', this.spec);
       return;
     }
 
     const updatedConstraint = { ...this.spec.placement_constraints[existingConstraintIndex], ...updates };
-    this.spec.placement_constraints.splice(existingConstraintIndex, 1, updatedConstraint);
+    this.spec.placement_constraints[existingConstraintIndex] = updatedConstraint;
     this.spec.placement_constraints = [ ...this.spec.placement_constraints ];
+    this.fire('can-start', this.canStartSession());
     this.fire('spec-updated', this.spec);
   }
 
@@ -775,8 +830,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     };
 
-    const lastUsedImages = this.getLastUsedImages() || {};
-
     for (const cluster of info.clusters) {
       for (const resourceLimit of cluster.resourceLimits || []) {
         adjustLimit(resourceLimit);
@@ -795,16 +848,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         }
 
         resourceProfile.valid = this.validateProfile(cluster, resourceProfile);
-      }
-
-      // apply local last used image preference to data model
-      const lastUsedImage = lastUsedImages[cluster.name];
-      if (lastUsedImage) {
-        const existingImage = cluster.images.find(image => image.image === lastUsedImage);
-        if (!existingImage) {
-          cluster.images = [ ...cluster.images, { image: lastUsedImage, workbenches: { ...cluster.workbenches } } ];
-        }
-        cluster.defaultImage = lastUsedImage;
       }
     }
     
@@ -833,11 +876,42 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return result;
   }
 
+  async updateSessionLaunchParams(spec: LaunchSpec) {
+
+    // it only makes sense to do this on resuming sessions
+    if (!this.session?.id) { return; }
+
+    const response = await fetch('update_session_launch_params', {
+      method: 'POST',
+      headers: {
+        'Content-type': 'application/json',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        session_id: this.session?.id,
+        launch_parameters: spec
+      })
+    });
+
+    try {
+      const code = response.status;
+      if (code !== 200) {
+        throw new Error(`Failed to update session launch parameters for session ${this.session?.id}`);
+      }
+
+    } catch (err) {
+      console.error(err);
+      this.fire('error', err as Error);
+    }
+  }
+
   async launchSession() {
 
     if (!this.canStartSession()) { return; }
 
     const spec = this.prepareLaunchSpec(this.spec);
+
+    await this.updateSessionLaunchParams(spec);
 
     if (!this.homepageClient) { return; }
     const model = this.homepageClient.getDisplayModel()?.model;
@@ -888,16 +962,38 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   validateLaunchSpec(spec = this.spec) {
     const cluster = this.getCluster();
     if (!cluster) { return [ 'a cluster must be specified' ]; }
+    const profile = this.getProfile();
+
+    const allLimits = [ ...cluster.resourceLimits || [], ...profile?.limits || [] ];
 
     const errors: [string, string][] = [];
     for (const limit of spec.resource_limits) {
 
-      const clusterLimit = cluster.resourceLimits?.find(lim => lim.type === limit.type);
+      const clusterLimit = allLimits.find(lim => lim.type === limit.type);
+      if (profile?.name !== 'custom') {
+        if (!clusterLimit) {
+          errors.push([ limit.type, 'additional limit has been added which is not in the cluster spec' ]);
+        }
+      }
 
       const units = resourceUnits(limit.type);
       const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);
       if (!error) { continue; }
       errors.push([ limit.type, error ]);
+    }
+
+    if (this.spec.placement_constraints.length) {
+      const allPlacementConstraints = this.getPlacementConstraints(cluster, spec.resource_profile);
+      for (const constraint of spec.placement_constraints) {
+        if (!allPlacementConstraints.has(constraint.name)) {
+          errors.push([ constraint.name, 'additional placement constraint has been added which is not in the cluster spec' ]);
+          continue;
+        }
+      }
+    }
+
+    if (cluster.supportsContainers && !this.spec.container_image) {
+      errors.push([ 'container image', 'a container image must be specified for cluster "${cluster.name}"' ]);
     }
 
     return errors;

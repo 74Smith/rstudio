@@ -116,6 +116,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          pProfile->config.args.push_back(
             std::make_pair("--clear-vscode-db-on-logout", vscode::options().clearBrowserState() ? "1" : "0"));
       }
+      if (positron::options().enabled())
+      {
+         pProfile->config.args.push_back(
+            std::make_pair("--clear-positron-db-on-logout", positron::options().clearBrowserState() ? "1" : "0"));
+      }
 
       // which type of session storage to use
       pProfile->config.args.push_back(

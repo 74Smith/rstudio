@@ -231,6 +231,24 @@ Duration in millis before requests that can be handled offline are processed by 
 Type: int  
 Default: `200  `
   
+#### **session-project-user-data-dir**   
+The folder in which RStudio should store user-specific project (.Rproj.user) data.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-allow-project-user-data-dir-override**   
+Whether or not users can override the default project (.Rproj.user) data directory via their own user preferences.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **open-files**   
+Files to open on session load.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *allow* Settings
 
@@ -446,12 +464,6 @@ Specifies the path to gnugrep utilities (Windows-only).
   
 Type: string  
 Default: `bin/gnugrep/3.0  `
-  
-#### **external-msysssh-path**   
-Specifies the path to msys_ssh utilities (Windows-only).  
-  
-Type: string  
-Default: `bin/msys-ssh-1000-18  `
   
 #### **external-sumatra-path**   
 Specifies the path to SumatraPDF (Windows-only).  

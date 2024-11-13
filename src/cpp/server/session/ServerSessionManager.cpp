@@ -20,19 +20,21 @@
 #include <boost/format.hpp>
 
 #include <shared_core/SafeConvert.hpp>
+
 #include <core/SocketRpc.hpp>
+#include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Environment.hpp>
 #include <core/json/JsonRpc.hpp>
 
-#include <monitor/MonitorClient.hpp>
 #include <session/SessionConstants.hpp>
+
+#include <monitor/MonitorClient.hpp>
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerErrorCategory.hpp>
-
 #include <server/auth/ServerValidateUser.hpp>
 
 #include "../ServerREnvironment.hpp"
@@ -78,7 +80,9 @@ void readRequestArgs(const core::http::Request& request, core::system::Options *
 core::system::ProcessConfig sessionProcessConfig(
          r_util::SessionContext context,
          const core::system::Options& extraArgs = core::system::Options(),
-         bool requestIsSecure = false)
+         const core::system::Options& extraEnvironment = core::system::Options(),
+         bool requestIsSecure = false,
+         std::string openFile = "")
 {
    // prepare command line arguments
    server::Options& options = server::options();
@@ -126,14 +130,20 @@ core::system::ProcessConfig sessionProcessConfig(
    if (s_launcherToken.empty())
       s_launcherToken = core::system::generateShortenedUuid();
    args.push_back(std::make_pair("--launcher-token", s_launcherToken));
-
+   
    // allow session timeout to be overridden via environment variable
    std::string timeout = core::system::getenv("RSTUDIO_SESSION_TIMEOUT");
    if (!timeout.empty())
       args.push_back(std::make_pair("--" kTimeoutSessionOption, timeout));
 
+   if (!openFile.empty() && context.scope.workbench() == kWorkbenchRStudio) {
+      // currently only support for rstudio.
+      args.push_back(std::make_pair("--open-files", openFile));
+   }
+
    // pass our uid to instruct rsession to limit rpc clients to us and itself
    core::system::Options environment;
+   environment.insert(environment.end(), extraEnvironment.begin(), extraEnvironment.end());
    uid_t uid = core::system::user::currentUserIdentity().userId;
    environment.push_back(std::make_pair(
                            kRStudioLimitRpcClientUid,
@@ -160,6 +170,7 @@ core::system::ProcessConfig sessionProcessConfig(
    // pass extra params
    std::copy(extraArgs.begin(), extraArgs.end(), std::back_inserter(args));
 
+   // TODO: thread to here then add them here.
    // append R environment variables
    r_util::RVersion rVersion = r_environment::rVersion();
    core::system::Options rEnvVars = rVersion.environment();
@@ -206,6 +217,31 @@ core::system::ProcessConfig sessionProcessConfig(
    // Set RPC socket path and secret
    environment.push_back({kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()});
    environment.push_back({kServerRpcSecretEnvVar, core::socket_rpc::secret()});
+   
+   // if we're running automation, forward the flag
+   if (server::options().runAutomation())
+   {
+      // only trigger the automation run with the first rsession that's launched
+      static bool s_runAutomation = true;
+      args.push_back(std::make_pair("--run-automation", s_runAutomation ? "1" : "0"));
+      s_runAutomation = false;
+      
+      // make sure automation tests run with unique blank slate for prefs
+      std::string uniqueId = core::system::generateUuid();
+      FilePath rootPath = FilePath("/tmp/rstudio-automation").completePath(uniqueId);
+      Error error = rootPath.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
+      
+      environment.push_back({ "RSTUDIO_CONFIG_HOME", rootPath.completeChildPath("config-home").getAbsolutePath() });
+      environment.push_back({ "RSTUDIO_CONFIG_DIR",  rootPath.completeChildPath("config-dir").getAbsolutePath()  });
+      environment.push_back({ "RSTUDIO_DATA_HOME",   rootPath.completeChildPath("data-home").getAbsolutePath()   });
+      
+      // forward project root, so development automation tests can be discovered
+      std::string projectRoot = core::system::getenv("RSTUDIO_PROJECT_ROOT");
+      if (!projectRoot.empty())
+         environment.push_back({ "RSTUDIO_AUTOMATION_ROOT", projectRoot });
+   }
 
    // build the config object and return it
    core::system::ProcessConfig config;
@@ -238,8 +274,10 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
                                     const r_util::SessionContext& context,
                                     const http::Request& request,
                                     bool &launched,
+                                    const core::system::Options environment,
                                     const http::ResponseHandler& onLaunch,
-                                    const http::ErrorHandler& onError)
+                                    const http::ErrorHandler& onError,
+                                    const std::string& openFile)
 {
    int numRemoved = 0;
    using namespace boost::posix_time;
@@ -290,7 +328,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    r_util::SessionLaunchProfile profile;
    profile.context = context;
    profile.executablePath = server::options().rsessionPath();
-   profile.config = sessionProcessConfig(context, args, request.isSecure());
+   profile.config = sessionProcessConfig(context, args, environment, request.isSecure(), openFile);
 
    // pass the profile to any filters we have
    for (SessionLaunchProfileFilter f : sessionLaunchProfileFilters_)

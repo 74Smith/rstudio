@@ -496,6 +496,28 @@ std::string getUsernameDbColumnName()
    return "posix_name";
 }
 
+// The return value is added to the list of select columns and so must start with a "," if
+// adding any additional columns.
+std::string getOverlayUserColumns()
+{
+   return ", created";
+}
+
+void addOverlayUserValues(core::database::Row& row, json::Object& user)
+{
+   boost::posix_time::ptime createdTime;
+   std::string createdStr = row.get<std::string>(5);
+   if (!date_time::parseUtcTimeFromIso8601String(createdStr, &createdTime))
+   {
+      LOG_WARNING_MESSAGE("Failed to parsed database created value: " + createdStr);
+      user["created"] = "<invalid-licensed-users-created-column>";
+   }
+   else
+   {
+      user["created"] = date_time::format(createdTime, date_time::kIso8601Format);
+   }
+}
+
 database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
                                         const std::string& statement,
                                         const std::string& username)

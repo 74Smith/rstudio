@@ -81,14 +81,24 @@ public:
       return userScratchPath_;
    }
 
-   core::FilePath codeServerUserDataDir() const
+   core::FilePath vscodeUserDataDir() const
    {
-      return codeServerUserDataDir_;
+      return vscodeUserDataDir_;
+   }
+
+   core::FilePath positronUserDataDir() const
+   {
+      return positronUserDataDir_;
    }
 
    bool clearVSCodeDbOnLogout() const
    {
       return clearVSCodeDbOnLogout_ == "1";
+   }
+
+   bool clearPositronDbOnLogout() const
+   {
+      return clearPositronDbOnLogout_ == "1";
    }
 
    core::FilePath sharedStoragePath()
@@ -173,8 +183,10 @@ private:
    int limitRpcClientUid_;
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
-   core::FilePath codeServerUserDataDir_;
+   core::FilePath vscodeUserDataDir_;
+   core::FilePath positronUserDataDir_;
    std::string clearVSCodeDbOnLogout_;
+   std::string clearPositronDbOnLogout_;
    std::string sharedStoragePath_;
    int sessionLimit_;
    std::string wwwPath_;

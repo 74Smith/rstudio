@@ -72,7 +72,8 @@ class AuthTokenStore : public IAuthTokenStore
    virtual bool validateApiRequest(const core::http::Request& request,
                                    const std::string& username,
                                    const Permission readWrite,
-                                   bool impersonate,
+                                   const AccessLevel accessLevel, /* user, admin */
+                                   bool impersonate, /* for user requests to act as others */
                                    std::string* pTokenName,
                                    std::string* pRequestName = nullptr) override;
 

@@ -1,10 +1,10 @@
 /*
- * GetComputeEnvsApi.cpp
+ * LaunchSessionApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -57,6 +57,10 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const json::Value& launchParams,
                                  bool hasLaunchParams,
                                  const std::string& username,
+                                 const json::Array& startHooks,
+                                 const json::Array& endHooks,
+                                 const json::Array& environment,
+                                 const std::string openFile,
                                  const http::Response& response)
 {
    json::Value proxyVal;
@@ -108,16 +112,15 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
       // username
       json::JsonRpcRequest jsonRequest;
       jsonRequest.method = "launch_session";
-      jsonRequest.kwparams["url"] = sessionUrl;
+      jsonRequest.kwparams["session_url"] = sessionUrl;
       jsonRequest.kwparams["id"] = sessionId;
       jsonRequest.kwparams["project_id"] = projectId;
       jsonRequest.kwparams["username"] = username;
       if (hasLaunchParams)
          jsonRequest.kwparams["launch_parameters"] = launchParams;
 
-      // This api uses the 'effective user', and user-scratch-path project-settings to generate a unique, persistent
-      // project so need to actually parse that info out of the url to start the job.
-      //core::r_util::SessionContext context(username, core::r_util::SessionScope::fromProjectId(projectId, sessionId));
+      // Note: The SessionScope apis like fromProjectId don't work in rserver. They use the system's current user to create the ProjectId.
+      // That's why we parse this info from the sessionUrl instead of using SessionScope::fromProjectId.
       core::r_util::SessionScope scope;
       core::r_util::parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
       if (scope.empty())
@@ -130,7 +133,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
       LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4));
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment, openFile);
    }
 }
 
@@ -141,8 +144,16 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(ptrConnection->request().body(), &request);
-   if (error || ptrConnection->request().method() != "POST" || request.method != kMethodLaunchSession)
+   if (error)
    {
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+   if (ptrConnection->request().method() != "POST" || request.method != kMethodLaunchSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + ptrConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(ptrConnection, error);
       return;
    }
@@ -156,19 +167,22 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    std::string projectId;
    std::string workingDir;
    std::string openFile;
+   json::Array startHooks;
+   json::Array endHooks;
+   json::Array environment;
 
    // If not set, will use the api token's user
    error = getJsonString(params, "username", true /* optional */, &requestUser);
    if (!error)
       error = getJsonString(params, "name", true /* optional */, &sessionName);
    if (!error)
-      error = getJsonString(params, "working_directory", true /* required */, &workingDir);
+      error = getJsonString(params, "working_directory", true /* optional */, &workingDir);
    if (!error)
-      error = getJsonString(params, "workbench", false /* required */, &editorName);
+      error = getJsonString(params, "workbench", false /* optional */, &editorName);
    if (!error)
-      error = getJsonString(params, "project_id", false /* required */, &projectId);
+      error = getJsonString(params, "project_id", true /* optional */, &projectId);
    if (!error)
-      error = getJsonString(params, "open_file", false /* required */, &openFile);
+      error = getJsonString(params, "open_file", true /* optional */, &openFile);
 
    if (!error)
    {
@@ -178,6 +192,27 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
          launchParams = params["launch_parameters"];
          if (!launchParams.isObject() && !launchParams.isNull())
             error = core::Error(boost::system::errc::invalid_argument, "Expected object or null for launch_parameters", ERROR_LOCATION);
+      }
+
+      if (params.hasMember("start_hooks")) {
+         json::Value vStartHooks = params["start_hooks"];
+          if (!vStartHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for start_hooks", ERROR_LOCATION);
+         startHooks = vStartHooks.getArray();
+      }
+
+      if (params.hasMember("end_hooks")) {
+         json::Value vEndHooks = params["end_hooks"];
+          if (!vEndHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for end_hooks", ERROR_LOCATION);
+         endHooks = vEndHooks.getArray();
+      }
+
+      if (params.hasMember("environment")) {
+         json::Value vEnvironemnt = params["environment"];
+          if (!vEnvironemnt.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for environment", ERROR_LOCATION);
+         environment = vEnvironemnt.getArray();
       }
    }
 
@@ -191,7 +226,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    // When the request user does not match the token.user, this request requires super-admin privs
    // (i.e. impersonate = true)
    // Note however that stopping a session only requires admin (write, impersonate = false)
-   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE,
+   if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              true /* impersonate */, false /* allow cookie */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
@@ -207,10 +242,10 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    forwardParams["project_id"] = projectId;
    forwardParams["working_directory"] = workingDir;
    forwardParams["workbench"] = editorName;
-   if (!openFile.empty()) // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
+
+   if (!openFile.empty() && boost::algorithm::to_lower_copy(editorName) == "jupyter") 
+      // Today, used for jupyter notebooks only (renaming openFile -> path for rworkspaces)
       forwardParams["path"] = openFile;
-   if (!sessionName.empty())
-      forwardParams["name"] = sessionName;
 
    // Tells rworkspaces to return a relative path instead or trying to parse the 'referer'(sic) header
    // since the api's value of referer likely won't match a typical /s/<session-id> pattern. We'll have it
@@ -220,7 +255,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
    sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
-                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, _1),
+                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, openFile, _1),
                                    boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 

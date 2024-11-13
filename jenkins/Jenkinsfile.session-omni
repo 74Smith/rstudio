@@ -1,0 +1,166 @@
+def utils
+
+pipeline {
+  agent { label 'linux' }
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(
+      logRotator(
+        artifactDaysToKeepStr: '',
+        artifactNumToKeepStr: '',
+        daysToKeepStr: '',
+        numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+    string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
+    booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
+    string(name: 'COMMIT_HASH' , defaultValue: '')
+  }
+
+  environment {
+    RSTUDIO_VERSION = ""
+    RSTUDIO_VERSION_MAJOR = ""
+    RSTUDIO_VERSION_MINOR = ""
+    RSTUDIO_VERSION_PATCH = ""
+    RSTUDIO_VERSION_SUFFIX = ""
+    RSTUDIO_VERSION_FLOWER = ""
+    ENV = ""
+    IS_PRO = false
+    AWS_ACCOUNT_ID = '749683154838'
+  }
+
+  stages {
+    stage('Initialize') {
+
+      stages {
+        stage('Load Utils') {
+          steps {
+            script {
+              utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
+            }
+          }
+        }
+
+        stage("Checkout") {
+          when { expression { params.COMMIT_HASH != '' } }
+
+          steps {
+            echo "Commit_hash value: ${params.COMMIT_HASH}"
+            checkout([$class: 'GitSCM',
+                      branches: [[name: "${params.COMMIT_HASH}"]],
+                      extensions: [],
+                      userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
+          }
+        }
+
+        stage('Versioning') {
+          steps {
+            script {
+              (RSTUDIO_VERSION,
+                RSTUDIO_VERSION_MAJOR,
+                RSTUDIO_VERSION_MINOR,
+                RSTUDIO_VERSION_PATCH,
+                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(!params.DAILY)
+              RSTUDIO_VERSION_FLOWER = utils.getFlower()
+              IS_PRO = RSTUDIO_VERSION_SUFFIX.contains('pro')
+              
+              // Set up environment for builds. Set it once here to avoid duplicate SCCACHE_ENABLED settings.
+              ENV = utils.getBuildEnv(!params.DAILY)
+            }
+
+            buildName "${RSTUDIO_VERSION}"
+          }
+        }
+      }
+    }
+    stage('Matrix') {
+      matrix {
+        axes {
+          axis {
+            name 'ARCH'
+            values 'x86_64', 'arm64'
+          }
+        }
+
+        when {
+          anyOf {
+            equals expected: params.ARCH_FILTER, actual: 'all'
+            equals expected: params.ARCH_FILTER, actual: env.ARCH
+          }
+        }
+
+        stages {
+          stage('Build multi-platform package') {
+            agent {
+              docker { 
+                image 'python:3.13'
+                reuseNode true
+              }
+            }
+
+            steps {
+              dir('scripts') {
+                  sh "./create-session-omniponents.sh --flower ${RSTUDIO_VERSION_FLOWER} --version ${RSTUDIO_VERSION} --arch ${ARCH}"
+              }
+            }
+          }
+
+          stage('Upload and Publish') {
+            when { expression { params.PUBLISH } }
+            environment {
+              PACKAGE_DIR = "scripts/session-omniponents-build-${ARCH}/out"
+              PACKAGE_FILE = """${sh(
+                        script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
+                        returnStdout: true).trim()
+                      }"""
+              AWS_PATH = "session/multi/${ARCH}"
+            }
+
+            stages {
+              stage('Upload') {
+                steps {
+                  withAWS(role: 'ide-build', region: 'us-east-1') {
+                    retry(5) {
+                      script {
+                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage('Publish') {
+                when { expression { params.PUBLISH } }
+                environment {
+                  GITHUB_LOGIN = credentials('posit-jenkins')
+                  DAILIES_PATH = "session/multi-${ARCH}"
+                }
+
+                steps {
+                  dir("${PACKAGE_DIR}") {
+                    script {
+                      utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH, ARCH
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      node('linux') {
+        deleteDir()
+        sendNotifications slack_channel: SLACK_CHANNEL
+      }
+    }
+  }
+}

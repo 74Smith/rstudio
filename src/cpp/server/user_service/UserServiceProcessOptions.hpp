@@ -26,9 +26,9 @@ namespace user_service {
 static constexpr const char* kUserServiceSocketPathEnvVar =
     "WORKBENCH_USER_SERVICE_SOCKET_PATH";
 static constexpr const char* kUserServiceDbPasswordEnvVar =
-    "WORKBENCH_USER_SERVICE_DB_PASS";
+    "WORKBENCH_DB_PASSWORD";
 static constexpr const char* kUserServiceDbUriEnvVar =
-    "WORKBENCH_USER_SERVICE_DB_URI";
+    "WORKBENCH_DB_URI";
 static constexpr const char* kUserServiceHomeDirRootEnvVar =
     "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";

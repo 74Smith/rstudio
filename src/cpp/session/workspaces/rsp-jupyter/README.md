@@ -27,7 +27,7 @@ pip install rsp_jupyter
 Enable the `rsp-jupyter` extension with the following commands:
 
 ```bash
-# Install `rsconnect-jupyter` as a jupyter extension
+# Install `rsp-jupyter` as a jupyter extension
 jupyter-nbextension install --sys-prefix --py rsp_jupyter
 
 # Enable JavaScript extension

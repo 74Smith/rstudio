@@ -59,7 +59,13 @@ public:
    const std::string& defaultSessionContainerImage() const { return defaultSessionContainerImage_; }
    const std::string& sessionContainerImages() const { return sessionContainerImages_; }
 
+   bool allowFileDownloads() const { return allowFileDownloads_; }
+   bool allowFileUploads() const { return allowFileUploads_; }
+   bool clearBrowserState() const { return clearBrowserState_; }
+
    bool sessionNoProfile() const { return sessionNoProfile_; }
+
+   double idleTimeoutHours() const { return idleTimeoutHours_; }
 
 private:
    bool enabled_;
@@ -77,6 +83,12 @@ private:
 
    std::string positronSessionPath_;
    bool sessionNoProfile_;
+   bool allowFileDownloads_;
+   bool allowFileUploads_;
+
+   bool clearBrowserState_;
+
+   double idleTimeoutHours_;
 };
 
 } // namespace positron

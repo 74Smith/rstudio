@@ -157,8 +157,8 @@ test('launcherUi uses container_image instead of default_image, container_image 
   // the first item in the list should be the same as the container_image
   expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
 
-  // a (current) hint should be appended to the display of this option
-  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
+  // a (session) hint should be appended to the display of this option
+  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (session)');
   expect(imageField.value).toBe('test-image3');
 });
 
@@ -223,6 +223,35 @@ test('launcherUi can handle zero available images for a cluster', async () => {
   // according to this particular model, there are no availableImages to select
   // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
   expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
+});
+
+test('last-used image for a workbench is not in the available images list and allowedCustom is disabled', async () => {
+
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  for(const cluster of info.clusters) {
+    cluster.allowUnknownImages = false;
+  }
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  launcherClient.setLastUsedImage(RStudio, 'some-image');
+
+  const output = await testModal({
+    remote,
+    workbench: RStudio,
+    launcherClient
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+  const imageField = document.querySelector<HTMLDivElement>('#rstudio_label_image');
+
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  // according to this particular model, there are no availableImages to select
+  // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
+  expect(imageField).toHaveTextContent('rstudio-image');
+  expect(imageField).not.toHaveTextContent('some-image');
 });
 
 function checkStartButtonDisabled(document: Document): boolean {
@@ -736,4 +765,46 @@ test('Credentials section is hidden when providers have no credentials', async (
 
   const credentialsSection = document.querySelector('#rstudio_label_session_credentials');
   expect(credentialsSection).toBeNull();
+});
+
+test('changing cluster to Local should clear out resource limits and placement constraints', async () => {
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  info.clusters.find(cluster => cluster.name === 'Kubernetes')!.placementConstraints = [
+    {
+      name: 'pc'
+    }
+  ];
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  const output = await testModal({
+    // we must set an active workbench here in order to display options
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  const clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  userEvent.selectOptions(clusterSelect, 'Kubernetes');
+
+  // pretend there are some placement constraints, even though
+  // there are no profiles on this model
+  launcherClient.spec.placement_constraints = [
+    {
+      name: 'pc'
+    }
+  ];
+
+  expect(document.querySelector('#rstudio_label_cluster_options')).not.toBeNull();
+  expect(launcherClient.spec.cluster).toBe('Kubernetes');
+  expect(launcherClient.spec.resource_limits.length > 0).toBe(true);
+  expect(launcherClient.spec.placement_constraints.length > 0).toBe(true);
+  expect(launcherClient.canStartSession()).toBe(true);
+
+  userEvent.selectOptions(clusterSelect, 'Local');
+  expect(document.querySelector('#rstudio_label_cluster_options')).toBeNull();
+  expect(launcherClient.spec.resource_limits.length === 0).toBe(true);
+  expect(launcherClient.spec.placement_constraints.length === 0).toBe(true);
+  expect(launcherClient.canStartSession()).toBe(true);
+
 });

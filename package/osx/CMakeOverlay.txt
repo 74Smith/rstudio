@@ -3,16 +3,9 @@
 # set professional suffix
 set(RSTUDIO_PACKAGE_SUFFIX "${RSTUDIO_PACKAGE_SUFFIX}pro-")
 
-# developer-id code signing
-if (RSTUDIO_PACKAGE_BUILD)
-   INSTALL(CODE "
-     # these special libraries are already signed so require a forceful
-     # re-signature with our own certificate
-     set(FRAMEWORKS_DIR \"\${CMAKE_INSTALL_PREFIX}/RStudio.app/Contents/Frameworks\")
-     set(CODESIGN_OVERRIDES \"\${FRAMEWORKS_DIR}/libTurboActivate.dylib\" \"\${FRAMEWORKS_DIR}/libTurboFloat.dylib\")
-     foreach(CODESIGN_TARGET \${CODESIGN_OVERRIDES})
-         message(\"Signing \${CODESIGN_TARGET}...\")
-         execute_process(COMMAND codesign \"--force\" ${CODESIGN_FLAGS} \"\${CODESIGN_TARGET}\")
-     endforeach()
-     ")
-endif()
+# help install script find arm64 components
+set(
+   LICENSEMANAGER_ARM64_PATH
+   "${CMAKE_CURRENT_SOURCE_DIR}/build-arm64/src/cpp/activation/license-manager"
+   CACHE INTERNAL "")
+

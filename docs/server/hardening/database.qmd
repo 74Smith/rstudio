@@ -18,7 +18,7 @@ The database configuration may contain sensitive data. Set the permissions such 
 
 #### Encrypt Database Communication
 
-Because the database contains sensitive information, it is strongly recommended that you configure PostgreSQL to accept SSL (TLS) encrypted connections. See the the [PostgreSQL Secure TCP/IP Connections documentation](https://www.postgresql.org/docs/current/ssl-tcp.html).
+Because the database contains sensitive information, it is strongly recommended that you configure PostgreSQL to accept SSL (TLS) encrypted connections. See the [PostgreSQL Secure TCP/IP Connections documentation](https://www.postgresql.org/docs/current/ssl-tcp.html).
 
 #### SSL Certificate Authentication
 

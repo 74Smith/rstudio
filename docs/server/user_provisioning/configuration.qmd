@@ -92,7 +92,7 @@ On most Linux distributions, the NSS module is installed and configured by defau
 1. Enable the new profile. To enable the new profile, run the following command:
 
     ```{.bash filename="terminal"}
-    $ sudo authselect select pwb --with-mkhomedir
+    $ sudo authselect select custom/pwb with-mkhomedir
     ```
 
     To make sure the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active:

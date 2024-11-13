@@ -16,15 +16,15 @@ website:
       - text: "Versions"
         url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"
+        url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
       - text: "Guides"
         menu:
           - text: "Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/'
+            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
           - text: Workbench Licenses
             url: 'https://docs.posit.co/ide/licenses/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/'
+            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
@@ -53,16 +53,18 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
-          - text: "Overview"
+          - text: "Selecting an Architecture"
             href: reference-architectures/index.qmd
           - text: "Generic Architectures"
             href: reference-architectures/generic-architectures.qmd
-          - text: "AWS Single Server"
-            href: reference-architectures/aws-single-server.qmd
-          - text: "AWS ParallelCluster"
-            href: reference-architectures/aws-parallelcluster.qmd
-          - text: "AWS EKS"
-            href: reference-architectures/aws-eks.qmd
+          - section: "AWS"
+            contents:
+              - text: "Single Server"
+                href: reference-architectures/aws/aws-single-server.qmd
+              - text: "Slurm"
+                href: reference-architectures/aws/aws-parallelcluster.qmd
+              - text: "Kubernetes"
+                href: reference-architectures/aws/aws-eks.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
@@ -132,6 +134,7 @@ website:
           - access_and_security/cookies.qmd
           - access_and_security/server_permissions.qmd
           - access_and_security/running_with_a_proxy.qmd
+          - access_and_security/outgoing_proxies.qmd
           - text: "PAM Sessions & Kerberos"
             href: access_and_security/pam_sessions.qmd
       - text: "---"
@@ -142,6 +145,15 @@ website:
           - jupyter_sessions/configuration.qmd
           - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
+      - section: "Positron Sessions"
+        contents:
+          - text: "Overview"
+            href: positron_sessions/index.qmd
+          - text: "Configuration"
+            href: positron_sessions/configuration.qmd
+          - positron_sessions/extension_configuration.qmd
+          - positron_sessions/package_installation.qmd
+          - positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
           - text: "Overview"
@@ -360,6 +372,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
+    css: styles/styles.css
 
 version-badge:
   version: 1.4
@@ -376,4 +389,7 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
+  Preview:
+    title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
+    url: 
 
