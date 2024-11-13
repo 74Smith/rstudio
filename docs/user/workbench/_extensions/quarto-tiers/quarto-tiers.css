@@ -25,7 +25,7 @@
 .badge-advanced {
   background-color: #213D4F;
 }
-/*
+/* - Commenting out so we can apply our own styling to the badge in the docs for Preview -
 .badge-alt {
   background-color: #404041;
 }
