@@ -24,7 +24,7 @@ If you don’t have an active script or haven’t taken recent actions in the {{
 
 ### Version and arguments
 
-The version and argument settings are preconfigured based on the selected script type."
+The version and argument settings are preconfigured based on the selected script type.
 
 #### Version
 
