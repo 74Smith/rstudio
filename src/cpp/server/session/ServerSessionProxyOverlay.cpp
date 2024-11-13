@@ -1302,7 +1302,7 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
 
    // params
    // clientInitId - unique ID of the client_init request the client wants connection info for
-   // msgId - unique ID of message that we send to the client, and the the client will send this
+   // msgId - unique ID of message that we send to the client, and the client will send this
    // on subsequent requests so that we know whether or not to resend the current status message
    std::string clientInitId, msgId;
    if (jsonRpcRequest.params.getSize() >= 2)

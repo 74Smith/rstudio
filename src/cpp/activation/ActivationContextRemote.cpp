@@ -246,7 +246,7 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
 
       case TF_E_INSUFFICIENT_BUFFER:
          return core::activation::LicenseError(core::activation::LicError::INSUFFICIENT_BUFFER,
-                "The the buffer size was too small. Create a larger buffer and try again.");
+                "The buffer size was too small. Create a larger buffer and try again.");
 
       case TF_E_PERMISSION:
          return core::activation::LicenseError(core::activation::LicError::PERMISSION,
