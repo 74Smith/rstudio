@@ -2,32 +2,10 @@
 title: Positron Settings
 settings-file: .positron-server/settings.json
 ide: Positron
+ide-file: positron
+ide-filename: positron
 ---
 
 {{< tier Preview >}}
 
-{{< include ../../_snippets/positron-vscode/settings-intro.qmd >}}
-
-## Types of settings
-
-### User settings
-
-Users can modify settings from the Settings editor or directly edit settings.json files.
-
-#### Settings editor
-
-{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
-
-![Access Settings editor from the **Manage** icon](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings Manage icon"}
-
-{{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
-
-![Positron Setting editor tabs](../../images/positron/positron-settings-manage-icon.png){fig-alt="Positron settings UI tabs"}
-
-#### Editing the JSON file
-
-{{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
-
-### Workplace settings
-
-{{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
+{{< include ../../_snippets/positron-vscode/settings.qmd >}}

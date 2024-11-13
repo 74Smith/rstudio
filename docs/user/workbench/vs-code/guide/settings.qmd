@@ -2,37 +2,8 @@
 title: "VS Code Settings"
 settings-file: .vscode-server/settings.json
 ide: VS Code
+ide-file: vscode
+ide-filename: vs-code
 ---
 
-{{< include ../../_snippets/positron-vscode/settings-intro.qmd >}}
-
-
-## Types of settings
-
-### User settings
-
-Users can modify settings from the Settings editor or directly edit settings.json files.
-
-#### Settings editor
-
-{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
-
-![Access settings UI editor from the **Manage** icon](../../images/vscode/vs-code-settings-ui-menu.png){fig-alt="VS Code settings menu bar button"}
-
-{{< include ../../_snippets/positron-vscode/settings-manage-icon.qmd >}}
-
-![Access settings UI editor from the **File** menu](../../images/vscode/vs-code-settings-file-menu.png){fig-alt="VS Code settings file menu"}
-
-#### Editing the JSON file
-
-{{< include ../../_snippets/positron-vscode/settings-json.qmd >}}
-
-![Example of `settings.json` contents](../../images/vscode/vs-code-settings-json-example.png){fig-alt="Example of settings.json contents in the file pane of VS Code" fig-align="left"}
-
-{{< include ../../_snippets/positron-vscode/settings-ui-tabs.qmd >}}
-
-![](../../images/vscode/vs-code-settings-menu-tabs.png){fig-alt="VS Code User settings UI editor tabs"}
-
-### Workspace Settings
-
-{{< include ../../_snippets/positron-vscode/settings-workspace.qmd >}}
+{{< include ../../_snippets/positron-vscode/settings.qmd >}}

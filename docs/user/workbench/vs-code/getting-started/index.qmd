@@ -6,7 +6,7 @@ Posit Workbench supports launching Visual Studio Code sessions from the Posit Wo
 
 This section of the Workbench User Guide contains information specific to using VS Code within Posit Workbench. For complete details on using VS Code please refer to the [VS Code Documentation](https://code.visualstudio.com/docs).
 
-![](../../images/vscode/vscode-start-page.png){fig-alt="Screenshot of VS Code in Posit Workbench."}
+![](../../images/vscode/vs-code-start-page.png){fig-alt="Screenshot of VS Code in Posit Workbench."}
 
 ## Start a VS Code session
 
