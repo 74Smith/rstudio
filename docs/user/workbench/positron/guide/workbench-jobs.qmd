@@ -1,5 +1,5 @@
 ---
-title: "Utilizing the Workbench Job Launcher"
+title: "Launching Workbench Jobs"
 ide: Positron
 ide-file: positron
 ide-filename: positron
