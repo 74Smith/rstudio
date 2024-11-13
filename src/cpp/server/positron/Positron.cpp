@@ -49,7 +49,7 @@ namespace rstudio {
 namespace server {
 namespace positron {
 
-const std::string PositronVersion::DEFAULT_VERSION = "2024.09.0-85";
+const std::string PositronVersion::DEFAULT_VERSION = "2024.11.1-4";
 namespace errc {
 
 enum errc_t
@@ -250,7 +250,7 @@ void PositronVersion::parseVersion(const std::string& versionStr,
                                      const std::string& defaultVersion)
 {
    boost::smatch match;
-   boost::regex versionRegex("^([\\d]{4})\\.([\\d]{2})\\.([\\d]{1})-([\\d]+)");
+   boost::regex versionRegex("([\\d]{4})\\.([\\d]{2})\\.([\\d]{1}) build ([\\d]+)");
    if (regex_utils::search(versionStr.begin(), versionStr.end(), match, versionRegex))
    {
       versionYear_ = safe_convert::stringTo(match[1], 0);

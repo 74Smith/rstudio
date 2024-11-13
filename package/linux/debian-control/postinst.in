@@ -56,7 +56,7 @@ if ! test -f /etc/rstudio/positron.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron.conf /etc/rstudio/
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron.extensions.conf /etc/rstudio/
-   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron-user-settings.conf /etc/rstudio/
+   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron-user-settings.json /etc/rstudio/
 fi
 
 if ! test -f /etc/rstudio/database.conf

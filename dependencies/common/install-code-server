@@ -65,15 +65,25 @@ fi
 
 install-code-server
 
-# if arm architecture, exit early
+
+# first, check if we're on a platform that supports positron
+# positron is only supported on X86 ubuntu 22 and rhel9
 if [[ $ARCH == "arm64" ]]; then
   echo "Positron is not available for arm64 architecture, skipping installation"
   exit 0
 fi
+FLAVOR="$1"
+PLATFORMS="jammy rhel9"
+grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1
+if [ ! $? ]; then
+   echo "Positron is not available for this platform: ${FLAVOR}"
+   echo -e "Supported flavors:\n$(tr ' ' '\n' <<< $PLATFORMS)"
+   exit 0
+fi
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
-POSITRON_VERSION=2024.11.0-140
+POSITRON_VERSION=2024.11.1-4
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
