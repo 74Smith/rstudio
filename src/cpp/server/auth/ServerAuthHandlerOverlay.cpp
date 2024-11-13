@@ -742,7 +742,7 @@ Error deleteUser(boost::asio::io_service& ioService,
 
    if (!exists) {
       return systemError(boost::system::errc::operation_canceled,
-                         "Could not delete user- user does not exist",
+                         "Could not delete user - " + username + " does not exist",
                          ERROR_LOCATION);
    }
 
