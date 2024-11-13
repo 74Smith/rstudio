@@ -23,7 +23,7 @@ INSTALL_DIR=$(pwd)
 install-code-server () {
   section "Installing $VSCODE_PRODUCT: $VSCODE_VERSION for $PLATFORM $MAJOR_VERSION"
 
-  S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+  CDN=https://cdn.posit.co/pwb-components
   VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
   VSCODE_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
@@ -41,7 +41,7 @@ install-code-server () {
   fi
 
   # Download and extract
-  curl -L "${S3_BUCKET}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
+  curl -L "${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
   mkdir -p "${VSCODE_DIR}"
   tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${VSCODE_DIR}"
   rm "/tmp/${VSCODE_ARCHIVE}"
