@@ -729,7 +729,7 @@ Error deleteUser(boost::asio::io_service& ioService,
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
-      return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
+      return dbUnavailableError("Cannot delete user", username, ERROR_LOCATION);
    }
 
    // check if user exists - if they don't just return a success they have already "been deleted"
