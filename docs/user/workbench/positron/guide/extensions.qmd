@@ -1,0 +1,11 @@
+---
+title: "Positron Extensions"
+ide: Positron
+ide-file: positron
+ide-filename: positron
+ide-install-ext-link: https://positron.posit.co/extensions.html
+---
+
+{{< tier Preview >}}
+
+{{< include ../../_snippets/positron-vscode/extensions.qmd >}}

@@ -1,0 +1,3 @@
+The Posit Workbench Extension includes a Proxied Servers view when selecting the extension from the Activity Bar. This view contains a list of currently running web servers. Each item in this list includes the web server's name and the port the process is running on. Selecting an item opens the server in a new browser tab.
+
+The extension determines which servers to display by searching through your currently running processes for those with open and listening sockets. The extension excludes processes it expects and non-development servers such as R and Jupyter sessions. For R and Python processes, the extension represents the server's name as the directory name.

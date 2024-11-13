@@ -29,6 +29,8 @@ website:
         href: index.html
       - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
+      - text: "Positron"
+        href: positron/getting-started/index.qmd
       - text: "RStudio Pro"
         href: rstudio-pro/getting-started/index.qmd
       - text: "VS Code"
@@ -93,6 +95,34 @@ website:
               href: rstudio-pro/reference/faq.qmd
             - text: Other Resources
               href: rstudio-pro/reference/other-resources.qmd
+    # Positron ----------------------------------------------------------------
+    - id: positron
+      title: "Positron"
+      collapse-level: 1
+      contents:
+        - text: "Positron"
+        - text: "Getting Started"
+          href: positron/getting-started/index.qmd
+        - text: Settings
+          href: positron/guide/settings.qmd
+        - text: Extensions
+          href: positron/guide/extensions.qmd
+        - text: Workbench Extension
+          href: positron/guide/posit-workbench-extension.qmd
+        #- text: Proxying Web Servers
+        - text: Workbench Jobs
+          href: positron/guide/workbench-jobs.qmd
+        - text: Recommended Settings & Extensions
+          href: positron/guide/recommended-settings-and-extensions.qmd
+        - text: Using Managed Credentials
+          href: positron/guide/using-managed-credentials.qmd
+       # - section: "Reference"
+        #  contents:
+         #   - text: "FAQ"
+          #    href: positron/reference/faq.qmd
+           # - text: "Other Resources"
+            #  href: positron/reference/other-resources.qmd
+
     # VS code ----------------------------------------------------------------
     - id: vs-code
       title: "VS Code"
@@ -125,6 +155,8 @@ website:
               href: vs-code/reference/faq.qmd
             - text: "Other Resources"
               href: vs-code/reference/other-resources.qmd
+            - text: "Appendix"
+              href: vs-code/reference/appendix.qmd
 
     # JupyterLab ------------------------------------------------------------
     - id: jupyterlab
@@ -189,9 +221,13 @@ format:
   html:
     code-overflow: scroll
     format-links: false
+    lightbox: true
     css: styles/styles.css
 
 quarto-tiers:
+  Preview:
+    title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
+    url: 
   Enhanced:
     title: This feature is only available with the purchase of the Enhanced or Advanced product tier. Click the badge for additional info.
     url: https://docs.posit.co/ide/server-pro/license_management/license_management.html#product-tiers

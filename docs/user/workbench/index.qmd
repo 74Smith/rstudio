@@ -31,6 +31,11 @@ The following buttons link to each IDE's Getting Started guide:
 
 <ul class="doc-buttons">
   <li class="doc-icons">
+    <a class="nav-link" href="/positron/getting-started/index.qmd">
+      <img src="images/positron-logo.png" style="width:55px; margin: 26px;"fig-alt="Positron logo" >Positron
+    </a>
+  </li>
+  <li class="doc-icons">
     <a class="nav-link" href="/rstudio-pro/getting-started/index.qmd">
       <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
     </a>

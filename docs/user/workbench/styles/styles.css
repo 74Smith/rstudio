@@ -85,6 +85,7 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
   border-bottom: none!important;
   list-style-type: none;
   display: flex;
+  margin-left: -50px;
 }
 
 .doc-icons {
@@ -119,11 +120,11 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
   border-width: 2px;
 }
 
+
 @media (max-width: 800px) {
   .doc-buttons {
       display: list-item !important;
-  }
-}
+
 
 /* Listings */
 
@@ -141,13 +142,4 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
 }
 
 
-/* Preview feature badge */
-
-.badge-alt {
-  border: 1px solid #ffffff;
-  background-color: #ee6331 !important;
-}
-
-.badge-alt:hover {
-  cursor: help;
-}
+/* Preview feature badge - override in extension file for now */

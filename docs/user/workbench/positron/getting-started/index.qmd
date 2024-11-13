@@ -1,0 +1,34 @@
+---
+title: "Getting Started with Positron"
+---
+
+{{< include ../../_preview_text.qmd >}}
+
+Posit Workbench supports launching Positron sessions from the Posit Workbench home page. 
+
+[Positron](https://positron.posit.co/) is:
+
+- A next-generation data science IDE built by [Posit PBC](https://posit.co/)
+- An extensible, polyglot tool for writing code and exploring data
+- A familiar environment for reproducible authoring and publishing
+
+This sub-guide of the Posit Workbench User Guide contains information specific to Workbench Positron sessions. 
+
+For complete details on using the Positron IDE, including installation, use the [Positron - Get Started](https://positron.posit.co/start.html) documentation.
+
+## Start a Positron session
+
+To start a new session:
+
+- From the Posit Workbench home page, click **+ New Session**.
+- Select **Positron**.
+  - If resource limits are configured, select at least 4 GB of memory. 
+- Click **Start Session**.
+
+![](../../images/positron/positron-start-new-positron-session.png){fig-alt="Screenshot of starting a new Positron session from the Posit Workbench home page."}
+
+Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
+
+::: callout-note
+If you do not see Positron as an option in the Editor drop-down, then please reach out to your Workbench system administrator.
+:::
