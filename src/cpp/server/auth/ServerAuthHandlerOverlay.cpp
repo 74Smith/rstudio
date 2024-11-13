@@ -741,8 +741,9 @@ Error deleteUser(boost::asio::io_service& ioService,
    }
 
    if (!exists) {
-      LOG_INFO_MESSAGE("User already deleted " + username);
-      return Success();
+      return systemError(boost::system::errc::operation_canceled,
+                         "Could not delete user- user does not exist",
+                         ERROR_LOCATION);
    }
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
