@@ -109,7 +109,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       <legend className="options">Cluster Options</legend>
       <Show when={ workbench === Positron && cluster.type !== 'Local' }>
         <div style={ { marginTop: '2rem', marginBottom: '0.2rem', color: 'color-mix(in srgb, var(--black) 30%, var(--gold))' } }>
-          When selecting a memory amount, use at least 3.5GB
+          When selecting a memory amount, use at least 4 GB
         </div>
       </Show>
       <div className="fields">
