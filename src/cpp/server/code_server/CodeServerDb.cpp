@@ -279,6 +279,80 @@ const code_server::Product product)
    return Success();
 }
 
+// SessionIds should be a comma-separated list of single-quoted session IDs:
+// "'id1', 'id2', 'id3' ..." (with or without spaces between each session ID)
+Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids, boost::shared_ptr<IConnection> pConnection)
+{
+   // Grab all session IDs across both tables in one query
+   Query query = pConnection->query(
+       "SELECT session_id, user_last_seen, username "
+       "FROM vscode_session_state "
+       "WHERE session_id IN (" + ids + ") "
+       "UNION "
+       "SELECT session_id, user_last_seen, username "
+       "FROM positron_session_state "
+       "WHERE session_id IN (" + ids + ");");
+   Rowset rows;
+   Error error = pConnection->execute(query, rows);
+   if (error)
+   {
+      error.addProperty("description", "Selecting user last seen for Session IDs: " + ids);
+      return error;
+   }
+
+   for (RowsetIterator iter = rows.begin(); iter != rows.end(); ++iter)
+   {
+      std::string sessionId = getRowStringValue(*iter, "session_id");
+      std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
+      std::string username = getRowStringValue(*iter, "username");
+
+      json::Object entry;
+      entry["sessionId"] = sessionId;
+      entry["lastSeen"] = lastSeenStr;
+      entry["username"] = username;
+
+      entries.push_back(entry);
+   }
+
+   return Success();
+}
+
+Error getLastTimesSeenForUsername(json::Array& entries, const std::string& username, boost::shared_ptr<IConnection> pConnection)
+{
+   // Grab all session IDs for the supplied username across both tables in one query
+   Query query = pConnection->query(
+       "SELECT session_id, user_last_seen, username "
+       "FROM vscode_session_state "
+       "WHERE username=:username "
+       "UNION "
+       "SELECT session_id, user_last_seen, username "
+       "FROM positron_session_state "
+       "WHERE username=:username;").withInput(username, "username");
+   Rowset rows;
+   Error error = pConnection->execute(query, rows);
+   if (error)
+   {
+      error.addProperty("description", "Selecting user last seen for username: " + username);
+      return error;
+   }
+
+   for (RowsetIterator iter = rows.begin(); iter != rows.end(); ++iter)
+   {
+      std::string sessionId = getRowStringValue(*iter, "session_id");
+      std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
+      std::string username = getRowStringValue(*iter, "username");
+
+      json::Object entry;
+      entry["sessionId"] = sessionId;
+      entry["lastSeen"] = lastSeenStr;
+      entry["username"] = username;
+
+      entries.push_back(entry);
+   }
+
+   return Success();
+}
+
 } // namespace code_server
 } // namespace server
 } // namespace rstudio

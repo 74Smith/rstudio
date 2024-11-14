@@ -115,6 +115,14 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       {
          pProfile->config.args.push_back(
             std::make_pair("--clear-vscode-db-on-logout", vscode::options().clearBrowserState() ? "1" : "0"));
+         pProfile->config.args.push_back(
+            std::make_pair("--vscode-idle-timeout-hours", std::to_string(vscode::options().idleTimeoutHours())));
+      }
+
+      if (positron::options().enabled())
+      {
+         pProfile->config.args.push_back(
+             std::make_pair("--positron-idle-timeout-hours", std::to_string(positron::options().idleTimeoutHours())));
       }
       if (positron::options().enabled())
       {

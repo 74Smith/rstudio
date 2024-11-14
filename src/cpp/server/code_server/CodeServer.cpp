@@ -166,6 +166,7 @@ core::Error initialize()
 {
    session_rpc::addHttpProxyHandler(kHeartbeat, boost::bind(&code_server::handleHeartbeatRpc, _1, _2));
    session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&code_server::handleWriteStateRpc, _1, _2));
+   session_rpc::addHttpProxyHandler(kGetLastSeen, boost::bind(&code_server::handleGetHeartbeatRpc, _1, _2));
 
    return core::Success();
 }

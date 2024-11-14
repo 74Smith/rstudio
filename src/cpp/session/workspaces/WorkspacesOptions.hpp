@@ -96,9 +96,19 @@ public:
       return clearVSCodeDbOnLogout_ == "1";
    }
 
+   double vscodeIdleTimeoutHours() const
+   {
+      return vscodeIdleTimeoutHours_;
+   }
+
    bool clearPositronDbOnLogout() const
    {
       return clearPositronDbOnLogout_ == "1";
+   }
+
+   double positronIdleTimeoutHours() const
+   {
+      return positronIdleTimeoutHours_;
    }
 
    core::FilePath sharedStoragePath()
@@ -204,8 +214,10 @@ private:
    std::string rstudioProEnabled_;
 
    std::string vscodeEnabled_;
+   double vscodeIdleTimeoutHours_;
 
    std::string positronEnabled_;
+   double positronIdleTimeoutHours_;
 
    std::string sessionUseFileStorage_;
 };

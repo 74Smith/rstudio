@@ -18,6 +18,7 @@
 
 #include <core/Database.hpp>
 #include <shared_core/Error.hpp>
+#include <shared_core/json/Json.hpp>
 
 #include <server/code_server/CodeServerProduct.hpp>
 
@@ -91,6 +92,14 @@ core::Error insertOrUpdateLastTimeSeen(const std::string& username,
 core::Error getLastTimesSeen(std::vector<HeartbeatEntry>& entries,
                              boost::shared_ptr<rstudio::core::database::IConnection> pConnection,
                              const code_server::Product product);
+
+core::Error getLastTimesSeenForSessionIds(core::json::Array& entries,
+                                          const std::string& ids,
+                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+
+core::Error getLastTimesSeenForUsername(core::json::Array& entries,
+                                          const std::string& username,
+                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
                                
 } // namespace code_server
 } // namespace server

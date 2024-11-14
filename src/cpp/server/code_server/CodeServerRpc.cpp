@@ -31,7 +31,31 @@ namespace server {
 namespace code_server {
 namespace {
 
-void handleHearbeatRpcImpl(const std::string& username,
+bool validateRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                             const std::string& username,
+                             const std::string& requestUsername)
+{
+   // ensure that the request username is the same as the actual username
+   // otherwise, ensure that the real user is trusted to be able to send RPC messages
+   // to the target session (via presence of rpc secret key)
+   if (username != requestUsername)
+   {
+      if (!pConnection->request().containsHeader(kServerRpcSecretHeader))
+      {
+         LOG_WARNING_MESSAGE("Code Server RPC " + pConnection->request().uri() +
+                             " received on behalf of a different user, "
+                             "but lacked permission. Actual user: " + username +
+                             ", request user: " + requestUsername);
+
+         pConnection->response().setError(http::status::Unauthorized, "User mismatch");
+         return false;
+      }
+   }
+
+   return true;
+}
+
+void handleHeartbeatRpcImpl(const std::string& username,
                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcRequest rpcRequest;
@@ -52,6 +76,10 @@ void handleHearbeatRpcImpl(const std::string& username,
                     "sessionId", sessionId,
                     "username", rpcUsername,
                     "product", productString);
+
+   // Error for pConnection set inside function on error, so just return on fail
+   if (!validateRpcAuth(pConnection, username, rpcUsername))
+      return;
 
    Product product = productFromString(productString);
 
@@ -150,12 +178,90 @@ void handleWriteStateRpcImpl(const std::string& username,
    }
 }
 
+void handleGetHeartbeatRpcImpl(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", pConnection->request().body());
+      error.addOrUpdateProperty("description", "Failed to parse get_heartbeat RPC request: " + pConnection->request().body());
+      json::setJsonRpcError(error, &pConnection->response(), true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Handling get heartbeat for " + username);
+   json::JsonRpcResponse response;
+   json::Object args = rpcRequest.kwparams;
+   json::Array sessionIds;
+   std::string rpcUsername;
+   json::readObject(args,
+                    "sessionIds", sessionIds,
+                    "username", rpcUsername);
+
+   // Error for pConnection set inside function on error, so just return on fail
+   if (!validateRpcAuth(pConnection, username, rpcUsername))
+      return;
+
+   boost::shared_ptr<database::IConnection> dbConnection;
+   error = code_server::getConnection(&dbConnection, "get_heartbeat for session IDs", code_server::VSCode);
+   if (error) {
+      pConnection->response().setError(http::status::InternalServerError, error.getMessage());
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Empty session IDs means we're requesting all sessions for the given username
+   json::Array timeouts;
+   if (sessionIds.isEmpty())
+   {
+      error = code_server::getLastTimesSeenForUsername(timeouts, rpcUsername, dbConnection);
+      if (error) {
+         pConnection->response().setError(http::status::InternalServerError, error.getMessage());
+         LOG_ERROR(error);
+         return;
+      }
+   }
+   // Otherwise, only return the ones requested
+   else {
+      std::string idsStr = "";
+      for (const auto& id : sessionIds)
+      {
+         if (json::isType<std::string>(id))
+            idsStr.append("'" + id.getString() + "',");
+      }
+      idsStr.pop_back(); // remove the trailing comma
+
+
+      error = code_server::getLastTimesSeenForSessionIds(timeouts, idsStr, dbConnection);
+      if (error) {
+         pConnection->response().setError(http::status::InternalServerError, error.getMessage());
+         LOG_ERROR(error);
+         return;
+      }
+   }
+
+   response.setField("success", true);
+   response.setField("timeouts", timeouts);
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+}
 } // anonymous namespace
 
 void handleHeartbeatRpc(const std::string& username,
                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   handleHearbeatRpcImpl(username, pConnection);
+   handleHeartbeatRpcImpl(username, pConnection);
+   pConnection->writeResponse();
+}
+
+void handleGetHeartbeatRpc(const std::string& username,
+                        boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   handleGetHeartbeatRpcImpl(username, pConnection);
    pConnection->writeResponse();
 }
 
