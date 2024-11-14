@@ -1,5 +1,6 @@
 ---
 title: "Getting Started with Positron"
+ide: Positron
 ---
 
 {{< include ../../_preview_text.qmd >}}
@@ -29,6 +30,4 @@ To start a new session:
 
 Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
 
-::: callout-note
-If you do not see Positron as an option in the Editor drop-down, then please reach out to your Workbench system administrator.
-:::
+{{< include ../../_snippets/session-option.qmd >}}

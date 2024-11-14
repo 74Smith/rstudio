@@ -1,5 +1,6 @@
 ---
 title: "Getting Started with Jupyter Notebook"
+ide: Jupyter Notebook
 ---
 
 Posit Workbench supports launching Jupyter Notebook sessions from the Posit Workbench home page. [Jupyter Notebook](https://jupyter.org) is a browser-based tool for interactive authoring of documents that combines explanatory text, mathematics, computations, and their rich media output.
@@ -20,9 +21,7 @@ To start a new session:
 
 Once the session is ready Posit Workbench automatically opens Jupyter Notebook in your current browser window.
 
-::: callout-tip
-If you do not see **Jupyter Notebook** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
-:::
+{{< include ../../_snippets/session-option.qmd >}}
 
 ## Return to the Posit Workbench home page
 
