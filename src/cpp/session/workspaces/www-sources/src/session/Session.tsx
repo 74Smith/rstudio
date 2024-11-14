@@ -21,7 +21,7 @@ import { UserAction } from '../client/Events';
 import { getTruncatedString } from '../utils';
 import { sessionStatus, jobStatus, IJobState } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
-import { RealtimeCountdown } from 'comps/RealtimeCountdown';
+import { RealtimeCountdown } from '../comps/RealtimeCountdown';
 import { Show } from '../comps/Show';
 import { SessionExpirationData } from '../client/SessionExpiration';
 

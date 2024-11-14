@@ -119,15 +119,6 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
     if (!this.model.workbench_idle_timeout_hours) { return; }
     if (!Object.keys(this.model.workbench_idle_timeout_hours).length) { return; }
 
-    // need to convert sessionIds into the ID values from their urls
-    const ids = new Map<string, string>();
-    for (const session of this.model.sessions) {
-      const url = new URL(session.url);
-      const fullId = url.pathname.split('/').at(-2);
-      if (!fullId) { continue; }
-      ids.set(session.id, fullId);
-    }
-
     const result = await fetch(`${this.urlPrefix}../../../get_last_seen`, {
       method: 'POST',
       headers: {
@@ -138,7 +129,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
         method: 'get_last_seen',
         kwparams: {
           username: this.model.username,
-          sessionIds: sessionIds.map(id => ids.get(id)).filter(id => id)
+          sessionIds
         }
       })
     });
@@ -155,6 +146,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
       const timeoutUpdates = new Map<string, GetLastSeenResponseTimeout>();
       for (const timeout of timeoutData.timeouts) {
         const sessionId = timeout.sessionId.slice(-8);
+        timeout.sessionId = sessionId;
         timeoutUpdates.set(sessionId, timeout);
       }
 
