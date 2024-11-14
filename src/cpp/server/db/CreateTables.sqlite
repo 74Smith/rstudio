@@ -397,7 +397,7 @@ CREATE TABLE positron_session_state(
    PRIMARY KEY(session_id)
 );
 
-/* Stores user state for VS Code sessions */
+/* Stores information about Positron state */
 CREATE TABLE positron_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id integer PRIMARY KEY,
