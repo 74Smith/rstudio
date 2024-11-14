@@ -8,6 +8,7 @@ import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
 import { idName } from './LauncherClient';
 import { Select } from '../comps/Select';
+import { Positron } from '../client/Workbenches';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -18,6 +19,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   const launcherClient = useContext(LauncherContext);
 
   const [ cluster, setCluster ] = useState<Cluster | undefined>((launcherClient.info?.clusters || []).find(cluster => cluster.name === clusterName));
+  const [ workbench, setWorkbench ] = useState<string | undefined>(launcherClient.workbench);
   const [ isCustom, setIsCustom ] = useState(false);
   const [ profileName, setProfileName ] = useState('');
 
@@ -71,26 +73,45 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       setCluster(info.clusters.find(cluster => cluster.name === clusterName));
     };
 
+    launcherClient.on('info-updated', onInfoUpdated);
+
+    if (launcherClient.info) { onInfoUpdated(launcherClient.info); }
+
+    return () => {
+      launcherClient.off('info-updated', onInfoUpdated);
+    };
+  }, [ launcherClient, clusterName ]);
+
+  useEffect(() => {
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
       if (typeof spec.resource_profile === 'string') {
         setProfileName(spec.resource_profile);
       }
     };
 
-    launcherClient.on('info-updated', onInfoUpdated);
-    launcherClient.on('spec-updated', onSpecUpdated);
-
-    if (launcherClient.info) { onInfoUpdated(launcherClient.info); }
-    if (launcherClient.spec) { onSpecUpdated(launcherClient.spec); }
-    return () => {
-      launcherClient.off('info-updated', onInfoUpdated);
-      launcherClient.off('spec-updated', onSpecUpdated);
+    const onSetWorkbench = (workbench: string) => {
+      setWorkbench(workbench);
     };
-  }, [ launcherClient, clusterName ]);
+
+    launcherClient.on('spec-updated', onSpecUpdated);
+    launcherClient.on('set-workbench', onSetWorkbench);
+
+    if (launcherClient.spec) { onSpecUpdated(launcherClient.spec); }
+
+    return () => {
+      launcherClient.off('spec-updated', onSpecUpdated);
+      launcherClient.off('set-workbench', onSetWorkbench);
+    };
+  }, [ launcherClient ]);
 
   return (!cluster || !hasOptions) ? null : (
     <fieldset id="rstudio_label_cluster_options">
       <legend className="options">Cluster Options</legend>
+      <Show when={ workbench === Positron && cluster.resourceLimits?.length }>
+        <div style={ { marginTop: '2rem', marginBottom: '0.2rem', color: 'color-mix(in srgb, var(--black) 30%, var(--gold))' } }>
+          When selecting a memory amount, use at least 4 GB
+        </div>
+      </Show>
       <div className="fields">
         <Show when={ profileSelectionVisible }>
           <div className="resource-limit full-width">
