@@ -4,7 +4,8 @@ import { Evt } from './evt';
 
 export interface SessionExpirationData {
   sessionId: string
-
+  workbench?: string
+  timeout?: number
   // no value means no expiration / do not calculate / skip monitoring
   expirationTime?: number
 }
@@ -14,6 +15,16 @@ export interface SessionExpirationEvents {
   'removed-expirations': (data: Set<string>) => void
 }
 
+export type GetLastSeenResponseTimeout = {
+  sessionId: string
+  lastSeen: string
+  username: string
+}
+
+export interface GetLastSeenResponse {
+  success: boolean
+  timeouts: GetLastSeenResponseTimeout[]
+}
 
 /*
  * this class is out here instead because its fetch logic is independent of the homepageClient,
@@ -30,6 +41,7 @@ export interface SessionExpirationEvents {
 export class SessionExpiration extends Evt<SessionExpirationEvents> {
 
   expirationData = new Map<string, SessionExpirationData>();
+  model?: IModel;
   timerId = -1;
 
   constructor(readonly csrfToken: string, readonly urlPrefix: string) {
@@ -48,16 +60,43 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
     this.monitorExpirations();
   }
 
+  workbenchTimeoutHours() {
+    const workbenchTimeoutHours = new Map<string, number>();
+    if (!this.model) { return workbenchTimeoutHours; }
+
+    for (const workbench in this.model.workbench_idle_timeout_hours) {
+      const value = this.model.workbench_idle_timeout_hours[workbench] * 1000 * 60 * 60; // to ms
+      workbenchTimeoutHours.set(workbench, value);
+    }
+
+    return workbenchTimeoutHours;
+  }
+
   monitorExpirations() {
     this.stopMonitoringExpirations();
 
     const now = Date.now();
     const needsUpdate = new Set<string>();
-    for (const { sessionId, expirationTime } of this.expirationData.values()) {
-      if (!expirationTime) { continue; }
-      const diff = expirationTime - now;
-      if (0 < diff && diff < 1000 * 60 * 5) {
-        needsUpdate.add(sessionId);
+    const workbenchTimeoutHours = this.workbenchTimeoutHours();
+    for (const session of this.model?.sessions || []) {
+      const expiration = this.expirationData.get(session.id);
+      if (!expiration) {
+        // check whether the workbench is configured for expiration
+        // and whether the creation time is recent enough to be monitored
+        const workbenchTimeout = workbenchTimeoutHours.get(session.workbench);
+        if (!workbenchTimeout) { continue; }
+
+        // if session is older than 75 percent of the timeout, then it should be monitored
+        if (now - session.created < workbenchTimeout * 0.75) { continue; }
+        needsUpdate.add(session.id);
+        continue;
+      }
+
+      if (!expiration.expirationTime) { continue; }
+
+      const diff = expiration.expirationTime - now;
+      if (diff < 1000 * 60 * 5) {
+        needsUpdate.add(expiration.sessionId);
       }
     }
 
@@ -76,37 +115,88 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
   }
 
   async updateExpirations(sessionIds: string[]) {
-    /*
-     * TODO: fetch expiration data for session ids, or all ids if array is empty
-     */
+    if (!this.model) { return; }
+    if (!this.model.workbench_idle_timeout_hours) { return; }
+    if (!Object.keys(this.model.workbench_idle_timeout_hours).length) { return; }
 
-    if (!sessionIds.length) {
-      // pretend we have an API call for this by loading the model and
-      // using the session ids from there
-      const model = await fetch(`${this.urlPrefix}model?timestamp=0`);
-      const modelData = await model.json() as IModel;
-
-      const sessions = new Set(modelData.sessions);
-      for (const { id: sessionId } of sessions) {
-        const data = this.expirationData.get(sessionId) || { sessionId };
-        data.expirationTime = Date.now() + Math.random() * 1000 * 60 * 15;
-        this.expirationData.set(sessionId, { ...data });
-      }
-    }
-    else {
-      // invent some data
-      for (const sessionId of sessionIds) {
-        const data = this.expirationData.get(sessionId) || { sessionId };
-        data.expirationTime = Date.now() + Math.random() * 1000 * 60 * 15;
-        this.expirationData.set(sessionId, { ...data });
-      }
+    // need to convert sessionIds into the ID values from their urls
+    const ids = new Map<string, string>();
+    for (const session of this.model.sessions) {
+      const url = new URL(session.url);
+      const fullId = url.pathname.split('/').at(-2);
+      if (!fullId) { continue; }
+      ids.set(session.id, fullId);
     }
 
-    this.fire('updated-expirations', new Map(this.expirationData));
+    const result = await fetch(`${this.urlPrefix}../../../get_last_seen`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'get_last_seen',
+        kwparams: {
+          username: this.model.username,
+          sessionIds: sessionIds.map(id => ids.get(id)).filter(id => id)
+        }
+      })
+    });
+    try {
+      // quick-access map for workbench timeouts
+      const workbenchTimeoutHours = new Map<string, number>();
+      for (const workbench in this.model.workbench_idle_timeout_hours) {
+        const value = this.model.workbench_idle_timeout_hours[workbench];
+        workbenchTimeoutHours.set(workbench, value);
+      }
+
+      // set up response - ids are full ids and need to be pared back down to short ids
+      const timeoutData = await result.json() as GetLastSeenResponse;
+      const timeoutUpdates = new Map<string, GetLastSeenResponseTimeout>();
+      for (const timeout of timeoutData.timeouts) {
+        const sessionId = timeout.sessionId.slice(-8);
+        timeoutUpdates.set(sessionId, timeout);
+      }
+
+      // check model sessions against the timeout data
+      for (const session of this.model.sessions) {
+        const update = timeoutUpdates.get(session.id);
+
+        // sessions that have no information should not be monitored
+        if (!update?.lastSeen) {
+          this.expirationData.delete(session.id);
+          continue;
+        }
+
+        const timeoutHours = workbenchTimeoutHours.get(session.workbench);
+        // ignore workbenches that are not in the model or not configured for expiration
+        if (!timeoutHours) {
+          this.expirationData.delete(session.id);
+          continue;
+        }
+
+        const lastSeen = Date.parse(update.lastSeen).valueOf();
+
+        const timeout = timeoutHours * 1000 * 60 * 60; // to ms
+        const expiration = lastSeen + timeout;
+
+        this.expirationData.set(session.id, {
+          sessionId: session.id,
+          workbench: session.workbench,
+          timeout: timeout,
+          expirationTime: expiration
+        });
+      }
+
+      this.fire('updated-expirations', new Map(this.expirationData));
+    } catch (e) {
+      console.error(e);
+    }
     return this.expirationData;
   }
 
   diffExpirations(sessionIds: string[]) {
+    // figure out what the difference is between the current list and sessionIds
     const ids = new Set(sessionIds);
     const removed = new Set<string>();
     const added = new Set<string>();
@@ -126,6 +216,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
 
   async applyDiff({ added, removed }: { added: string[], removed: string[] }) {
     this.removeExpirations(removed);
+    if (!added.length) { return; }
     await this.updateExpirations(added);
   }
 

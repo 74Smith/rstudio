@@ -282,6 +282,8 @@ export default function Session({
 
 
   const showLauncherSummaryLabel=`${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}`;
+  const expirationTime = useMemo(() => expirationData?.expirationTime, [ expirationData ]);
+  const timeout = useMemo(() => expirationData?.timeout, [ expirationData ]);
 
   return (
     <div 
@@ -332,6 +334,33 @@ export default function Session({
           <div className={ `itemMeta ${transitionClass}` }>
             <div className="itemInfo">
               <StatusIndicator status={ status }/>
+              <Show when={ typeof expirationTime === 'number' }>
+                <span className="chunk">
+                  <RealtimeCountdown 
+                    expirationTime={ expirationTime! } 
+                    timeout={ timeout } 
+                    thresholds={ [
+                      {
+                        t: 0.75,
+                        show: true,
+                        props: {
+                          style: {
+                            color: 'color-mix(in srgb, var(--black) 30%, var(--gold))'
+                          }
+                        }
+                      },
+                      {
+                        t: 0.25,
+                        show: true,
+                        props: {
+                          style: {
+                            color: 'var(--red)'
+                          }
+                        }
+                      }
+                    ] }/>
+                </span>
+              </Show>
               { session.r_version &&
                 session.workbench === RStudio ?
                 <span className="chunk">
@@ -374,7 +403,6 @@ export default function Session({
             { session.jobs?.length ? 
               <JobSummary 
                 session={ session } 
-                expiration={ expirationData }
                 expanded={ summaryExpanded }
                 onSelect={ job => { onInfo(session, job); } }
               />
@@ -471,15 +499,13 @@ function decodeJobId(jobId: string): string {
 
 interface JobSummaryProps {
   session: ISession
-  expiration?: SessionExpirationData
   expanded: boolean
   onSelect: (job: IJob) => void
 }
 
-function JobSummary({ session, expiration, expanded, onSelect }: JobSummaryProps): JSX.Element {
+function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
 
   const jobsCategorized = categorizeJobs(session);
-  const expirationTime = useMemo(() => expiration?.expirationTime, [ expiration ]);
 
   const lastRunning = jobsCategorized.get('running')?.at(-1);
 
@@ -532,10 +558,6 @@ function JobSummary({ session, expiration, expanded, onSelect }: JobSummaryProps
               role="button"
               aria-label="More Info"
             >
-              <Show when={ typeof expirationTime === 'number' }>
-                <div className="job-summary-label">Expires&nbsp;in:</div>
-                <div className="job-summary-value">{ <RealtimeCountdown expirationTime={ expirationTime! }/> }</div>
-              </Show>
               <div className="job-summary-label">Cluster:</div>
               <div className="job-summary-value">{ lastRunning.cluster }</div>
               { /* Show platform-native job IDs for Slurm & Kubernetes. */ }

@@ -1450,6 +1450,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           return;
         }
 
+        this.sessionExpiration.model = result;
+
         let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions?.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
         const sessionIds: string[] = [];

@@ -13,7 +13,9 @@
  *
  */
 
+import exp from 'constants';
 import { IJob, ISession } from './Interface';
+import { SessionExpirationData } from './SessionExpiration';
 
 export type SessionType = 'all' | 'other' | 'r'
 

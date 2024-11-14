@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useEffect, useState } from 'react';
+import { Show } from './Show';
 
 export interface RealtimeCountdownProps {
   expirationTime: number
+  timeout?: number
+  thresholds?: { t: number, props: React.HTMLAttributes<HTMLElement>, show: boolean }[]
   onExpire?: () => void
 }
 
@@ -20,21 +23,53 @@ const formatTime = (remaining: number) => {
     pad(seconds % 60)
   ];
 
-  return `${time[0]}:${time[1]}:${time[2]}`;
+  if (!hours) {
+    time.shift();
+  }
+
+  return time.join(':');
 };
 
 export function RealtimeCountdown({
   expirationTime,
-  onExpire
-}: RealtimeCountdownProps): JSX.Element {
+  timeout,
+  thresholds,
+  onExpire,
+  children 
+}: React.PropsWithChildren<RealtimeCountdownProps>): JSX.Element {
 
   const [ timeLeft, setTimeLeft ] = useState(expirationTime - Date.now());
+  const [ show, setShow ] = useState(false);
+  const [ displayProps, setDisplayProps ] = useState<React.HTMLAttributes<HTMLElement>>();
+
+  const sortedThresholds = useMemo(() => {
+    if (!Array.isArray(thresholds)) return [];
+    return thresholds?.sort((a, b) => a.t - b.t);
+  }, [ thresholds ]);
 
   useEffect(() => {
     let timerId = -1;
     const update = () => {
       window.clearTimeout(timerId);
       let timeLeft = expirationTime - Date.now();
+
+      if (typeof timeout === 'number' && 
+          sortedThresholds.length) {
+        let reset = true;
+        for (const { t, props, show } of sortedThresholds) {
+          if (timeLeft <= t * timeout) {
+            setDisplayProps(props);
+            setShow(show);
+            reset = false;
+            break;
+          }
+        }
+        if (reset) {
+          setShow(false);
+          setDisplayProps({});
+        }
+      }
+
       if (timeLeft <= 0) {
         timeLeft = 0;
         onExpire?.();
@@ -47,12 +82,15 @@ export function RealtimeCountdown({
     update();
 
     return () => clearTimeout(timerId);
-  }, [ expirationTime, onExpire ]);
+  }, [ expirationTime, onExpire, timeout, sortedThresholds ]);
 
   return (
-    <span>
-      { timeLeft <= 0 ? 'Expired' : formatTime(timeLeft) }
-    </span>
+    <Show when={ show }>
+      { children }
+      <span { ...displayProps }>
+        { timeLeft <= 0 ? 'EXPIRING...' : `EXPIRES: ${formatTime(timeLeft)}` }
+      </span>
+    </Show>
   );
 
 }
