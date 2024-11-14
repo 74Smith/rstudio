@@ -95,11 +95,14 @@ core::Error getLastTimesSeen(std::vector<HeartbeatEntry>& entries,
 
 core::Error getLastTimesSeenForSessionIds(core::json::Array& entries,
                                           const std::string& ids,
-                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+                                          const std::string& username,
+                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection,
+                                          bool useShortIds = false);
 
 core::Error getLastTimesSeenForUsername(core::json::Array& entries,
                                           const std::string& username,
-                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+                                          boost::shared_ptr<rstudio::core::database::IConnection> pConnection,
+                                          bool useShortIds = false);
                                
 } // namespace code_server
 } // namespace server

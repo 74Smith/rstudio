@@ -281,17 +281,24 @@ const code_server::Product product)
 
 // SessionIds should be a comma-separated list of single-quoted session IDs:
 // "'id1', 'id2', 'id3' ..." (with or without spaces between each session ID)
-Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids, boost::shared_ptr<IConnection> pConnection)
+Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids, const std::string& username, boost::shared_ptr<IConnection> pConnection, bool useShortIds)
 {
+   std::string whereSessionId = "session_id";
+   if (useShortIds)
+   {
+      whereSessionId = "SUBSTR(session_id, -8)";
+   }
    // Grab all session IDs across both tables in one query
    Query query = pConnection->query(
        "SELECT session_id, user_last_seen, username "
        "FROM vscode_session_state "
-       "WHERE session_id IN (" + ids + ") "
+       "WHERE " + whereSessionId + " (" + ids + ") "
+       "AND username=:username "
        "UNION "
        "SELECT session_id, user_last_seen, username "
        "FROM positron_session_state "
-       "WHERE session_id IN (" + ids + ");");
+       "WHERE " + whereSessionId + " IN (" + ids + ") "
+       "AND username=:username;").withInput(username, "username");
    Rowset rows;
    Error error = pConnection->execute(query, rows);
    if (error)
@@ -317,7 +324,7 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
    return Success();
 }
 
-Error getLastTimesSeenForUsername(json::Array& entries, const std::string& username, boost::shared_ptr<IConnection> pConnection)
+Error getLastTimesSeenForUsername(json::Array& entries, const std::string& username, boost::shared_ptr<IConnection> pConnection, bool useShortIds)
 {
    // Grab all session IDs for the supplied username across both tables in one query
    Query query = pConnection->query(
@@ -343,7 +350,7 @@ Error getLastTimesSeenForUsername(json::Array& entries, const std::string& usern
       std::string username = getRowStringValue(*iter, "username");
 
       json::Object entry;
-      entry["sessionId"] = sessionId;
+      entry["sessionId"] = useShortIds ? sessionId.substr(sessionId.length() - 8) : sessionId;
       entry["lastSeen"] = lastSeenStr;
       entry["username"] = username;
 

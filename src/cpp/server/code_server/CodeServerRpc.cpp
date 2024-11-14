@@ -218,7 +218,7 @@ void handleGetHeartbeatRpcImpl(const std::string& username,
    json::Array timeouts;
    if (sessionIds.isEmpty())
    {
-      error = code_server::getLastTimesSeenForUsername(timeouts, rpcUsername, dbConnection);
+      error = code_server::getLastTimesSeenForUsername(timeouts, rpcUsername, dbConnection, true);
       if (error) {
          pConnection->response().setError(http::status::InternalServerError, error.getMessage());
          LOG_ERROR(error);
@@ -236,7 +236,7 @@ void handleGetHeartbeatRpcImpl(const std::string& username,
       idsStr.pop_back(); // remove the trailing comma
 
 
-      error = code_server::getLastTimesSeenForSessionIds(timeouts, idsStr, dbConnection);
+      error = code_server::getLastTimesSeenForSessionIds(timeouts, idsStr, username, dbConnection, true);
       if (error) {
          pConnection->response().setError(http::status::InternalServerError, error.getMessage());
          LOG_ERROR(error);
