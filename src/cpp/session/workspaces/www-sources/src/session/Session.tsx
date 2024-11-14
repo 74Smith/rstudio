@@ -341,20 +341,22 @@ export default function Session({
                     timeout={ timeout } 
                     thresholds={ [
                       {
-                        t: 0.75,
+                        percent: 1.0,
+                        abs: 5 * 60 * 1000,
                         show: true,
                         props: {
                           style: {
-                            color: 'color-mix(in srgb, var(--black) 30%, var(--gold))'
+                            color: 'color-mix(in srgb, var(--red) 80%, var(--black))'
                           }
                         }
                       },
                       {
-                        t: 0.25,
+                        percent: 1.0,
+                        abs: 15 * 60 * 1000,
                         show: true,
                         props: {
                           style: {
-                            color: 'var(--red)'
+                            color: 'var(--black)'
                           }
                         }
                       }

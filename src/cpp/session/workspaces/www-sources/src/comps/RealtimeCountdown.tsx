@@ -5,7 +5,7 @@ import { Show } from './Show';
 export interface RealtimeCountdownProps {
   expirationTime: number
   timeout?: number
-  thresholds?: { t: number, props: React.HTMLAttributes<HTMLElement>, show: boolean }[]
+  thresholds?: { percent: number, abs?: number, props: React.HTMLAttributes<HTMLElement>, show: boolean }[]
   onExpire?: () => void
 }
 
@@ -33,7 +33,7 @@ const formatTime = (remaining: number) => {
 export function RealtimeCountdown({
   expirationTime,
   timeout,
-  thresholds,
+  thresholds: propThresholds,
   onExpire,
   children 
 }: React.PropsWithChildren<RealtimeCountdownProps>): JSX.Element {
@@ -42,10 +42,10 @@ export function RealtimeCountdown({
   const [ show, setShow ] = useState(false);
   const [ displayProps, setDisplayProps ] = useState<React.HTMLAttributes<HTMLElement>>();
 
-  const sortedThresholds = useMemo(() => {
-    if (!Array.isArray(thresholds)) return [];
-    return thresholds?.sort((a, b) => a.t - b.t);
-  }, [ thresholds ]);
+  const thresholds = useMemo(() => {
+    if (!Array.isArray(propThresholds)) return [];
+    return propThresholds;
+  }, [ propThresholds ]);
 
   useEffect(() => {
     let timerId = -1;
@@ -54,10 +54,11 @@ export function RealtimeCountdown({
       let timeLeft = expirationTime - Date.now();
 
       if (typeof timeout === 'number' && 
-          sortedThresholds.length) {
+          thresholds.length) {
         let reset = true;
-        for (const { t, props, show } of sortedThresholds) {
-          if (timeLeft <= t * timeout) {
+        for (const { percent, abs, props, show } of thresholds) {
+          const minval = Math.min(percent * timeout, abs ? abs : timeout);
+          if (timeLeft <= minval) {
             setDisplayProps(props);
             setShow(show);
             reset = false;
@@ -82,7 +83,7 @@ export function RealtimeCountdown({
     update();
 
     return () => clearTimeout(timerId);
-  }, [ expirationTime, onExpire, timeout, sortedThresholds ]);
+  }, [ expirationTime, onExpire, timeout, thresholds ]);
 
   return (
     <Show when={ show }>
