@@ -1,4 +1,4 @@
-import { JupyterLab, JupyterNotebook, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from '../client/HomepageClient';
@@ -51,6 +51,8 @@ export function resourceUnits(limitType: string) {
 }
 
 export function formatNumber(num: string, units: string) {
+  if (!num) return num;
+
   let parsed = Number(num);
   if (Number.isNaN(parsed)) {
     return num;
@@ -360,10 +362,20 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (profile?.limits?.length) {
       this.spec.resource_limits.push(...profile.limits.map(limit => ({ ...limit })));
     }
+
+    let queue = '';
     if (profile?.queue) {
-      this.spec.queues = [ profile.queue ];
-    } else if (cluster?.defaultQueue) {
-      this.spec.queues = [ cluster.defaultQueue ];
+      // this ignores empty queues
+      queue = profile.queue;
+    } else if (cluster.defaultQueue) {
+      queue = cluster.defaultQueue;
+    }
+    if (queue && cluster.queues?.find(q => q === queue)) {
+      this.spec.queues = [ queue ];
+    } else {
+      // use first available if none is found in existing queues
+      const firstAvailableQueue = cluster.queues?.at(0);
+      this.spec.queues = firstAvailableQueue ? [ firstAvailableQueue ] : [];
     }
 
     this.fire('can-start', this.canStartSession());
@@ -483,11 +495,17 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (resourceProfile.limits?.length) {
         updates.resource_limits = resourceProfile.limits.map(limit => ({ ...limit }));
       }
+
       if (resourceProfile.placementConstraints?.length) {
         updates.placement_constraints = resourceProfile.placementConstraints.map(con => ({ ...con }));
       }
+
       if (resourceProfile.queue) {
-        updates.queues = [ resourceProfile.queue ];
+        // this ignores empty queues
+        const cluster = this.getCluster();
+        if (cluster?.queues?.find(queue => queue === resourceProfile.queue)) {
+          updates.queues = [ resourceProfile.queue ];
+        }
       }
     }
 
@@ -533,6 +551,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
       if (typeof profileLimit.value === 'string' && 
           Number(profileLimit.value) > Number(baseLimit.maxValue)) { return false; }
+    }
+    
+    if (profile.queue && !cluster.queues?.find(queue => queue === profile.queue)) {
+      return false;
     }
 
     return true;
@@ -819,13 +841,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const adjustLimit = (resourceLimit: ResourceLimit) => {
       const units = resourceUnits(resourceLimit.type);
       if (!units) { return; }
-      if (typeof resourceLimit.maxValue === 'string') {
+      if (typeof resourceLimit.maxValue === 'string' && resourceLimit.maxValue) {
         resourceLimit.maxValue = formatNumber(resourceLimit.maxValue, units);
       }
-      if (typeof resourceLimit.value === 'string') {
+      if (typeof resourceLimit.value === 'string' && resourceLimit.value) {
         resourceLimit.value = formatNumber(resourceLimit.value, units);
       }
-      if (typeof resourceLimit.defaultValue === 'string') {
+      if (typeof resourceLimit.defaultValue === 'string' && resourceLimit.defaultValue) {
         resourceLimit.defaultValue = formatNumber(resourceLimit.defaultValue, units);
       }
     };
@@ -977,7 +999,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
 
       const units = resourceUnits(limit.type);
-      const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);
+      const error = validateInput(limit.type, limit.value, limit.maxValue || clusterLimit?.maxValue, units);
       if (!error) { continue; }
       errors.push([ limit.type, error ]);
     }
