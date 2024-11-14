@@ -64,7 +64,7 @@ public:
 
    bool clearBrowserState() const { return clearBrowserState_; }
 
-   double idleTimeoutHours() const { return idleTimeoutHours_; }
+   double sessionTimeoutKillHours() const { return sessionTimeoutKillHours_; }
 
    void setUserDataDir(const std::string& userDataDir) { userDataDir_ = userDataDir; }
 
@@ -90,7 +90,7 @@ private:
 
    bool clearBrowserState_;
 
-   double idleTimeoutHours_;
+   double sessionTimeoutKillHours_;
 };
 
 } // namespace vscode

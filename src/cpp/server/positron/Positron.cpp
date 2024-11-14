@@ -512,13 +512,13 @@ Error initialize()
                                                                             true,
                                                                             true));
 
-      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().idleTimeoutHours() * 60.0));
+      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().sessionTimeoutKillHours() * 60.0));
       int idleCheckMinutes = 5;
       boost::posix_time::minutes schedulerInterval(idleCheckMinutes);
       if (timeout_minutes.total_seconds() == 0)
          LOG_INFO_MESSAGE("Positron session idle timeout not set. Sessions will not timeout due to inactivity.");
       else {
-         LOG_INFO_MESSAGE("Positron idle timeout set to " + std::to_string(options().idleTimeoutHours()) + " hours.");
+         LOG_INFO_MESSAGE("Positron idle timeout set to " + std::to_string(options().sessionTimeoutKillHours()) + " hours.");
       session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
          new PeriodicCommand(schedulerInterval,
                               boost::bind(code_server::checkSessionTimeouts, timeout_minutes, code_server::Product::Positron),

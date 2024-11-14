@@ -136,11 +136,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("rstudio-pro-enabled",
           value<std::string>(&rstudioProEnabled_)->default_value("1"),
           "whether or not rstudio pro sessions are enabled")
-         ("vscode-idle-timeout-hours",
-          value<double>(&vscodeIdleTimeoutHours_)->default_value(0),
+         ("vscode-session-timeout-kill-hours",
+          value<double>(&vscodesessionTimeoutKillHours_)->default_value(0),
           "time, in hours, to allow a vscode session to be idle before terminating it")
-         ("positron-idle-timeout-hours",
-          value<double>(&positronIdleTimeoutHours_)->default_value(0),
+         ("positron-session-timeout-kill-hours",
+          value<double>(&positronsessionTimeoutKillHours_)->default_value(0),
           "time, in hours, to allow a positron session to be idle before terminating it");
 
    // read any session options that need to be available in workspaces

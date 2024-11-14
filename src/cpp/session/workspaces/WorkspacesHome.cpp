@@ -1034,7 +1034,7 @@ private:
          workbenches.push_back(json::Value(kWorkbenchVSCode));
          if (!options().clearVSCodeDbOnLogout())
             modelJson["clear_vscode_db_on_logout"] = false;
-         workbenchTimeouts[kWorkbenchVSCode] = options().vscodeIdleTimeoutHours();
+         workbenchTimeouts[kWorkbenchVSCode] = options().vscodesessionTimeoutKillHours();
       }
 
       if (options().positronEnabled())
@@ -1042,7 +1042,7 @@ private:
          workbenches.push_back(json::Value(kWorkbenchPositron));
          if (!options().clearPositronDbOnLogout())
             modelJson["clear_positron_db_on_logout"] = false;
-         workbenchTimeouts[kWorkbenchPositron] = options().positronIdleTimeoutHours();
+         workbenchTimeouts[kWorkbenchPositron] = options().positronsessionTimeoutKillHours();
       }
 
       modelJson["workbenches"] = workbenches;

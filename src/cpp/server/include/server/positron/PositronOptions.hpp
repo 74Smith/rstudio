@@ -65,7 +65,7 @@ public:
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
 
-   double idleTimeoutHours() const { return idleTimeoutHours_; }
+   double sessionTimeoutKillHours() const { return sessionTimeoutKillHours_; }
 
 private:
    bool enabled_;
@@ -88,7 +88,7 @@ private:
 
    bool clearBrowserState_;
 
-   double idleTimeoutHours_;
+   double sessionTimeoutKillHours_;
 };
 
 } // namespace positron

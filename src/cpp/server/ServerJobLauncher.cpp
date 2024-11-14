@@ -1673,7 +1673,7 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.environment.push_back(
-         std::make_pair(kVSCodeIdleTimeoutEnvVar, std::to_string(vscode::options().idleTimeoutHours())));
+         std::make_pair(kVSCodeIdleTimeoutEnvVar, std::to_string(vscode::options().sessionTimeoutKillHours())));
 
       if (!vscode::globalExtensionsDir().isEmpty())
       {
@@ -1801,7 +1801,7 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.environment.push_back(
-         std::make_pair(kPositronIdleTimeoutEnvVar, std::to_string(positron::options().idleTimeoutHours())));
+         std::make_pair(kPositronIdleTimeoutEnvVar, std::to_string(positron::options().sessionTimeoutKillHours())));
 
       // disable the extensions marketplace if the user doesn't have write access to the directory
       if (!positron::globalExtensionsDir().isEmpty())

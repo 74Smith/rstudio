@@ -96,9 +96,9 @@ public:
       return clearVSCodeDbOnLogout_ == "1";
    }
 
-   double vscodeIdleTimeoutHours() const
+   double vscodesessionTimeoutKillHours() const
    {
-      return vscodeIdleTimeoutHours_;
+      return vscodesessionTimeoutKillHours_;
    }
 
    bool clearPositronDbOnLogout() const
@@ -106,9 +106,9 @@ public:
       return clearPositronDbOnLogout_ == "1";
    }
 
-   double positronIdleTimeoutHours() const
+   double positronsessionTimeoutKillHours() const
    {
-      return positronIdleTimeoutHours_;
+      return positronsessionTimeoutKillHours_;
    }
 
    core::FilePath sharedStoragePath()
@@ -214,10 +214,10 @@ private:
    std::string rstudioProEnabled_;
 
    std::string vscodeEnabled_;
-   double vscodeIdleTimeoutHours_;
+   double vscodesessionTimeoutKillHours_;
 
    std::string positronEnabled_;
-   double positronIdleTimeoutHours_;
+   double positronsessionTimeoutKillHours_;
 
    std::string sessionUseFileStorage_;
 };

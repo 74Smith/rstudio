@@ -106,7 +106,7 @@ bool checkSessionTimeouts(const boost::posix_time::minutes& timeout, const code_
 {
    if (timeout.total_seconds() == 0)
    {
-      LOG_INFO_MESSAGE("Disabling session timeout check because " + productName(product) + " idle-timeout-hours is 0");
+      LOG_INFO_MESSAGE("Disabling session timeout check because " + productName(product) + " session-timeout-kill-hours is 0");
       return false; // Should periodic command continue
    }
 
