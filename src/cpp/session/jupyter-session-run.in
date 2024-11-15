@@ -185,10 +185,11 @@ emitDiagnostic "Running session: $${EMPTY}{JUPYTER_EXEC_COMMAND} $${EMPTY}{JUPYT
 
 echo "Running session: $${EMPTY}{JUPYTER_EXEC_COMMAND} $${EMPTY}{JUPYTER_ARGS}"
 
+# SIGTERM is used to stop the vscode session - so the hooks need to be run as a trap
+trap 'runHooks "stop"' SIGTERM
+
 # run the session
 /bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
-
-runHooks "stop"
 
 # store exit code of command
 EXIT_CODE=$?
