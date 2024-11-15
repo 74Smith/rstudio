@@ -163,7 +163,7 @@ emitDiagnostic "Running session: $${EMPTY}{POSITRON_EXEC_COMMAND} $${EMPTY}{POSI
 
 echo "Running session: $${EMPTY}{POSITRON_EXEC_COMMAND} $${EMPTY}{POSITRON_ARGS}"
 
-# SIGTERM is used to stop the vscode session - so the hooks need to be run as a trap
+# SIGTERM is used to stop the session - so the hooks need to be run as a trap
 trap 'runHooks "stop"' SIGTERM
 
 # run the session
