@@ -64,8 +64,8 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
     const workbenchTimeoutHours = new Map<string, number>();
     if (!this.model) { return workbenchTimeoutHours; }
 
-    for (const workbench in this.model.workbench_idle_timeout_hours) {
-      const value = this.model.workbench_idle_timeout_hours[workbench] * 1000 * 60 * 60; // to ms
+    for (const workbench in this.model.workbench_session_timeout_kill_hours) {
+      const value = this.model.workbench_session_timeout_kill_hours[workbench] * 1000 * 60 * 60; // to ms
       workbenchTimeoutHours.set(workbench, value);
     }
 
@@ -116,8 +116,8 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
 
   async updateExpirations(sessionIds: string[]) {
     if (!this.model) { return; }
-    if (!this.model.workbench_idle_timeout_hours) { return; }
-    if (!Object.keys(this.model.workbench_idle_timeout_hours).length) { return; }
+    if (!this.model.workbench_session_timeout_kill_hours) { return; }
+    if (!Object.keys(this.model.workbench_session_timeout_kill_hours).length) { return; }
 
     const result = await fetch(`${this.urlPrefix}../../../get_last_seen`, {
       method: 'POST',
@@ -136,8 +136,8 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
     try {
       // quick-access map for workbench timeouts
       const workbenchTimeoutHours = new Map<string, number>();
-      for (const workbench in this.model.workbench_idle_timeout_hours) {
-        const value = this.model.workbench_idle_timeout_hours[workbench];
+      for (const workbench in this.model.workbench_session_timeout_kill_hours) {
+        const value = this.model.workbench_session_timeout_kill_hours[workbench];
         workbenchTimeoutHours.set(workbench, value);
       }
 
