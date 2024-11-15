@@ -62,7 +62,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
 
   workbenchTimeoutHours() {
     const workbenchTimeoutHours = new Map<string, number>();
-    if (!this.model) { return workbenchTimeoutHours; }
+    if (!this.model?.workbench_session_timeout_kill_hours) { return workbenchTimeoutHours; }
 
     for (const workbench in this.model.workbench_session_timeout_kill_hours) {
       const value = this.model.workbench_session_timeout_kill_hours[workbench] * 1000 * 60 * 60; // to ms
@@ -86,8 +86,11 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
         const workbenchTimeout = workbenchTimeoutHours.get(session.workbench);
         if (!workbenchTimeout) { continue; }
 
+        const t15 = 1000 * 60 * 15;
+
+        // if the session is 15 minutes away from the timeout, then it should be monitored
         // if session is older than 75 percent of the timeout, then it should be monitored
-        if (now - session.created < workbenchTimeout * 0.75) { continue; }
+        if (now - session.created < Math.min(workbenchTimeout - t15, workbenchTimeout * 0.75)) { continue; }
         needsUpdate.add(session.id);
         continue;
       }
