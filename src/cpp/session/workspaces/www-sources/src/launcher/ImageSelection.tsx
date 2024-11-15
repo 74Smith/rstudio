@@ -114,8 +114,9 @@ export function ImageSelection({
   };
 
   const onShowInput = useCallback((ref: HTMLInputElement | null) => {
+    if (!showCustom) { return; }
     ref?.focus();
-  }, []);
+  }, [ showCustom ]);
 
   return !showImage ? null : (
     <>

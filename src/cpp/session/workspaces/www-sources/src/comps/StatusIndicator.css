@@ -21,16 +21,15 @@
    --status-col: var(--grey50);
    position: relative;
    margin-right: 1em;
-   padding: 0.2em 0.4em;
+   padding: 0.25em 0.5em;
    border-radius: 5px;
    pointer-events: all;
    cursor: default;
    overflow: hidden;
+   background-color: color-mix(in srgb, var(--status-col) 20%, transparent);
+   transition: background-color 150ms;
 }
 
-.status-tag > * {
-  z-index: 100;
-}
 
 .status-tag::before {
    content: "";
@@ -40,15 +39,6 @@
    margin-right: 5px;
    border-radius: 5px;
   background-color: var(--status-col);
-}
-
-.status-tag::after {
-  content: "";
-  background-color: var(--status-col);
-  inset: 0;
-  position: absolute;
-  opacity: 20%;
-  transition: all 150ms;
 }
 
 .status-indicator {
@@ -63,7 +53,8 @@
 .status-tag .decoration {
   font-size: calc(var(--font-regular) + 4px);
   color: var(--status-col);
-  margin-left: 0.5ch;
+  margin-left: 0.5rem;
+  padding: 0;
 }
 
 .status-tag .decoration::before {
@@ -79,7 +70,7 @@
   }
   100% {
     opacity: 1;
-    margin-left: 0.5ch;
+    margin-left: 0.5rem;
     width: 1em;
   }
 }
