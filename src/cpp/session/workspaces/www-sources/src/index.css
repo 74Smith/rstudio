@@ -428,6 +428,7 @@ input[type="checkbox"].task-checkbox
     display: inline-block;
     background-color: #f0f0f0;
     font-size: 12px;
+    user-select: all;
 }
 
 .tag .glyphicon {

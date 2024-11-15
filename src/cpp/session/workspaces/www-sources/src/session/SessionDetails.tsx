@@ -13,11 +13,13 @@
  *
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Modal from '../comps/Modal';
+import HomepageClient from '../client/HomepageClient';
 import { ISession } from '../client/Interface';
 import { sessionStatus } from '../client/Status';
-import HomepageClient from 'client/HomepageClient';
+import { SessionExpirationData } from '../client/SessionExpiration';
+import { Show } from '../comps/Show';
 
 interface ISessionDetailsProps {
    session: ISession;
@@ -27,9 +29,36 @@ interface ISessionDetailsProps {
 export default function SessionDetails ({ session, remote }: ISessionDetailsProps) {
 
   const [ modalVisible, setModalVisible ] = useState(false);
+  const [ expirationData, setExpirationData ] = useState<SessionExpirationData | undefined>(remote?.sessionExpiration.expirationData.get(session.id));
+
+  useEffect(() => {
+    if (!remote) { return; }
+
+    const onUpdateExpirations = (data: Map<string, SessionExpirationData>) => {
+      const expiration = data.get(session.id);
+      if (!expiration) { return; }
+      setExpirationData({ ...expiration });
+    };
+
+    const onRemoveExpirationData = (sessionIds: Set<string>) => {
+      if (!sessionIds.has(session.id)) { return; }
+      setExpirationData(undefined);
+    };
+
+    remote.sessionExpiration.on('updated-expirations', onUpdateExpirations);
+    remote.sessionExpiration.on('removed-expirations', onRemoveExpirationData);
+
+    return () => {
+      remote.sessionExpiration.off('updated-expirations', onUpdateExpirations);
+      remote.sessionExpiration.off('removed-expirations', onRemoveExpirationData);
+    };
+
+  }, [ session, remote ]);
 
   const suspended = !session.running && !session.executing && session.formatted.get('suspended_size');
   const status = sessionStatus(session);
+
+  const expirationTime = useMemo(() => expirationData?.expirationTime, [ expirationData ]);
 
   return (
     <>
@@ -91,6 +120,12 @@ export default function SessionDetails ({ session, remote }: ISessionDetailsProp
             :
             null
           }
+          <Show when={ expirationTime }>
+            <tr>
+              <th>Expires</th>
+              <td>{ new Date(expirationTime!).toLocaleString() }</td>
+            </tr>
+          </Show>
         </tbody>
       </table>
       { !!remote && 
