@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
 import { Cluster, LaunchSpec } from './LauncherModel';
 import { Show } from '../comps/Show';
@@ -113,6 +113,11 @@ export function ImageSelection({
     launcherClient.setImage(evt.currentTarget.value);
   };
 
+  const onShowInput = useCallback((ref: HTMLInputElement | null) => {
+    if (!showCustom) { return; }
+    ref?.focus();
+  }, [ showCustom ]);
+
   return !showImage ? null : (
     <>
       <label htmlFor={ id }>Image</label> 
@@ -132,9 +137,10 @@ export function ImageSelection({
                 <label htmlFor={ id } className="edit-field flex center bi bi-pencil-fill" />
                 <input 
                   id={ id }
+                  ref={ onShowInput }
                   className="custom-image" 
-                  value={ customImage }
-                  onChange={ onCustomInput }
+                  defaultValue={ customImage }
+                  onBlur={ onCustomInput }
                 />
               </>
             }
