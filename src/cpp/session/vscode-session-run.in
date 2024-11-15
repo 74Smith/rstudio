@@ -164,10 +164,11 @@ emitDiagnostic "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE
 
 echo "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE_ARGS}"
 
+# SIGTERM is used to stop the session - so the hooks need to be run as a trap
+trap 'runHooks "stop"' SIGTERM
+
 # run the session
 /bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $VSCODE_EXEC_COMMAND $VSCODE_ARGS"
-
-runHooks "stop"
 
 # store exit code of command
 EXIT_CODE=$?

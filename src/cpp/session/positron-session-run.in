@@ -163,10 +163,11 @@ emitDiagnostic "Running session: $${EMPTY}{POSITRON_EXEC_COMMAND} $${EMPTY}{POSI
 
 echo "Running session: $${EMPTY}{POSITRON_EXEC_COMMAND} $${EMPTY}{POSITRON_ARGS}"
 
+# SIGTERM is used to stop the session - so the hooks need to be run as a trap
+trap 'runHooks "stop"' SIGTERM
+
 # run the session
 /bin/bash --login $POSITRON_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $POSITRON_EXEC_COMMAND $POSITRON_ARGS"
-
-runHooks "stop"
 
 # store exit code of command
 EXIT_CODE=$?
