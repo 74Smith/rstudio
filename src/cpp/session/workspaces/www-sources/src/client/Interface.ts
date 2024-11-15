@@ -305,6 +305,7 @@ export interface IModel {
   workbenches: string[];
   clear_vscode_db_on_logout: boolean;
   clear_positron_db_on_logout: boolean;
+  workbench_session_timeout_kill_hours?: Record<string, number>;
   error?: string;
 }
 

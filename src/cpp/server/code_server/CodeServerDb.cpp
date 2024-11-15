@@ -292,7 +292,7 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
    Query query = pConnection->query(
        "SELECT session_id, user_last_seen, username "
        "FROM vscode_session_state "
-       "WHERE " + whereSessionId + " (" + ids + ") "
+       "WHERE " + whereSessionId + " IN (" + ids + ") "
        "AND username=:username "
        "UNION "
        "SELECT session_id, user_last_seen, username "
