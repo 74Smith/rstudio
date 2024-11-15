@@ -14,13 +14,17 @@
  */
 
 import { IJob, INewSession, ISession } from '../client/Interface';
-import React, { useEffect, useState, useRef, RefObject } from 'react';
+import React, { useEffect, useState, useRef, RefObject, useMemo } from 'react';
 
 import HomepageClient from 'client/HomepageClient';
 import { UserAction } from '../client/Events';
 import { getTruncatedString } from '../utils';
 import { sessionStatus, jobStatus, IJobState } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
+import { RealtimeCountdown } from '../comps/RealtimeCountdown';
+import { Show } from '../comps/Show';
+import { SessionExpirationData } from '../client/SessionExpiration';
+
 import { 
   JupyterLabLogo,
   JupyterNotebookLogo,
@@ -112,6 +116,7 @@ export default function Session({
   const [ summaryExpanded, setSummaryExpanded ] = useState(false);
   const [ showAutoJoinOverlay, setShowAutoJoinOverlay ] = useState(false);
   const [ showAutoJoinIndicator, setShowAutoJoinIndicator ] = useState(false);
+  const [ expirationData, setExpirationData ] = useState<SessionExpirationData | undefined>(remote.sessionExpiration.get(propSession.id));
 
   useEffect(() => {
     const session = { ...propSession };
@@ -145,21 +150,38 @@ export default function Session({
       setShowAutoJoinIndicator(newSession?.id === propSession.id);
     };
 
+    const onUpdateExpirationData = (data: Map<string, SessionExpirationData>) => {
+      const expiration = data.get(propSession.id);
+      if (!expiration) { return; }
+      setExpirationData({ ...expiration });
+    };
+
+    const onRemoveExpirationData = (sessionIds: Set<string>) => {
+      if (!sessionIds.has(propSession.id)) { return; }
+      setExpirationData(undefined);
+    };
+
     remote.on('set-user-actions', onSetLastUserActions);
     remote.on('set-new-sessions', onSetNewSessions);
     remote.on('set-pending-auto-join', onSetPendingAutoJoin);
+
+    remote.sessionExpiration.on('updated-expirations', onUpdateExpirationData);
+    remote.sessionExpiration.on('removed-expirations', onRemoveExpirationData);
     
     // this disables the transition effect. This is temporarily commented-out
     // until we add a user pref that allows this to be enabled/disabled by the user
     // remote.addEventListener('auto-join-session', onAutoJoinSession);
 
     setShowAutoJoinIndicator(remote.isSessionPendingAutoJoin(propSession.id));
+    setExpirationData(remote.sessionExpiration.get(propSession.id));
 
     return (() => {
       remote.off('set-user-actions', onSetLastUserActions);
       remote.off('set-new-sessions', onSetNewSessions);
       remote.off('set-pending-auto-join', onSetPendingAutoJoin);
       // remote.removeEventListener('auto-join-session', onAutoJoinSession);
+      remote.sessionExpiration.off('updated-expirations', onUpdateExpirationData);
+      remote.sessionExpiration.off('removed-expirations', onRemoveExpirationData);
     });
   }, [ remote, propSession ]);
 
@@ -260,6 +282,8 @@ export default function Session({
 
 
   const showLauncherSummaryLabel=`${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}`;
+  const expirationTime = useMemo(() => expirationData?.expirationTime, [ expirationData ]);
+  const timeout = useMemo(() => expirationData?.timeout, [ expirationData ]);
 
   return (
     <div 
@@ -310,6 +334,35 @@ export default function Session({
           <div className={ `itemMeta ${transitionClass}` }>
             <div className="itemInfo">
               <StatusIndicator status={ status }/>
+              <Show when={ typeof expirationTime === 'number' }>
+                <span className="chunk">
+                  <RealtimeCountdown 
+                    expirationTime={ expirationTime! } 
+                    timeout={ timeout } 
+                    thresholds={ [
+                      {
+                        percent: 1.0,
+                        abs: 5 * 60 * 1000,
+                        show: true,
+                        props: {
+                          style: {
+                            color: 'color-mix(in srgb, var(--red) 80%, var(--black))'
+                          }
+                        }
+                      },
+                      {
+                        percent: 1.0,
+                        abs: 15 * 60 * 1000,
+                        show: true,
+                        props: {
+                          style: {
+                            color: 'var(--black)'
+                          }
+                        }
+                      }
+                    ] }/>
+                </span>
+              </Show>
               { session.r_version &&
                 session.workbench === RStudio ?
                 <span className="chunk">
@@ -400,12 +453,6 @@ export default function Session({
   );
 }
 
-interface JobSummaryProps {
-  session: ISession
-  expanded: boolean
-  onSelect: (job: IJob) => void
-}
-
 function categorizeJobs(session: ISession): Map<string, IJob[]> {
   const jobsCategorized = new Map<string, IJob[]>();  
 
@@ -450,6 +497,12 @@ function decodeJobId(jobId: string): string {
   } catch {
     return jobId; // use the encoded job ID as a fallback
   }
+}
+
+interface JobSummaryProps {
+  session: ISession
+  expanded: boolean
+  onSelect: (job: IJob) => void
 }
 
 function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
