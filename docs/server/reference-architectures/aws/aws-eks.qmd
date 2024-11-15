@@ -1,6 +1,8 @@
 ---
 title: AWS EKS
 description: Posit Workbench AWS EKS
+aliases: 
+  - ../aws-eks.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
@@ -90,7 +92,7 @@ If you wish to customize further, Posit provides examples of how to modify the P
 
 ### Container images
 
-To use this architecture, a minimum of two images will be needed: one for the Workbench nodes and one for starting sessions. Administrators may choose to create additional images for sessions that have different combinations of R, Python, or other dependencies. For more information about configuring multiple session images, see the `launcher-sessions-container-image` and `launcher-session-container-images` options in the [Launcher Configuration chapter](../job_launcher/configuration.qmd).
+To use this architecture, a minimum of two images will be needed: one for the Workbench nodes and one for starting sessions. Administrators may choose to create additional images for sessions that have different combinations of R, Python, or other dependencies. For more information about configuring multiple session images, see the `launcher-sessions-container-image` and `launcher-session-container-images` options in the [Launcher Configuration chapter](../../job_launcher/configuration.qmd).
 
 Posit provides the follow images as examples or starting points for use in containerized environments such as this architecture:
 
@@ -145,7 +147,7 @@ launcher:
 
 ### User authentication
 
-It is possible to configure Posit Workbench with OpenID or SAML-based SSO for authentication, and to use an IdP for user provisioning. See the [Authenticating Users](../authenticating_users/authenticating_users.qmd) and [User Provisioning](../user_provisioning/user_provisioning.qmd) chapters respectively for more information.
+It is possible to configure Posit Workbench with OpenID or SAML-based SSO for authentication, and to use an IdP for user provisioning. See the [Authenticating Users](../../authenticating_users/authenticating_users.qmd) and [User Provisioning](../../user_provisioning/user_provisioning.qmd) chapters respectively for more information.
 
 ### FSx for OpenZFS
 

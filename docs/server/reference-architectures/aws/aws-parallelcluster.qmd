@@ -1,7 +1,8 @@
 ---
 title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
-lightbox: true
+aliases: 
+  - ../aws-parallelcluster.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
@@ -48,7 +49,7 @@ Each of these components has different sizing requirements based on the work the
 
 #### Compute nodes
 
-For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Architecture considerations](../reference-architectures/index.qmd#architecture-considerations) section offers information on general sizing recommendations for your reference.
+For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Architecture considerations](../../reference-architectures/index.qmd#architecture-considerations) section offers information on general sizing recommendations for your reference.
 
 #### Login and head nodes
 
@@ -120,11 +121,11 @@ The AMI must include:
 
 - A currently supported version of Workbench.
 - All necessary versions of R and Python.
-- A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alternate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
+- A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alternate configuration file location](../../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
 - A Workbench configuration that includes:
-    - [Load Balancing](https://docs.posit.co/ide/server-pro/load_balancing/load_balancing.html): Enabled
-    - The [Slurm plugin](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html): Enabled
-    - The Local Plugin: Disabled
+    - [Load Balancing](../../load_balancing/load_balancing.qmd): Enabled
+    - The [Slurm plugin](../../job_launcher/slurm_plugin.qmd): Enabled
+    - The [Local Plugin](../../job_launcher/local_plugin.qmd): Disabled
 
 Additionally, you need to provision a MySQL database as storage for Slurm Accounting, and add the database URI and credentials to the AWS ParallelCluster YAML file, as discussed in the [RDS](#rds) section below.
 
