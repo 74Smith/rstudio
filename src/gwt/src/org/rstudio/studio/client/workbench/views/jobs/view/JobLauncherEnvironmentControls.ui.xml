@@ -3,6 +3,9 @@
    xmlns:g="urn:import:com.google.gwt.user.client.ui"
    xmlns:rw="urn:import:org.rstudio.core.client.widget"
    xmlns:ra="urn:import:org.rstudio.studio.client.application.ui">
+
+   <ui:with field="ElementIds" type="org.rstudio.core.client.ElementIds"/>
+
    <ui:style>
       .spaced, .header {
          margin-bottom: 5px;
@@ -36,10 +39,11 @@
                ui:field="credentialsHeader_">
         <ui:attribute name="text" key="credentialsHeaderText"/>
       </g:Label>
-      <g:CheckBox styleName="gwt-CheckBox {style.check} {style.spaced}"
+      <rw:FormCheckBox styleName="gwt-CheckBox {style.check} {style.spaced}"
+                  elementId="{ElementIds.getShareManagedCredentials}"
                   text="Share Workbench-managed credentials with this job"
                   ui:field="shareCredentials_">
         <ui:attribute name="text" key="shareCredentialsText"/>
-      </g:CheckBox>
+      </rw:FormCheckBox>
    </g:VerticalPanel>
 </ui:UiBinder>

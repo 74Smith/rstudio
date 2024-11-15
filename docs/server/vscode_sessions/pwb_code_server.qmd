@@ -31,7 +31,7 @@ Follow _one_ of the following options: manually updating, or using the `configur
 
 In `vscode.conf` modify the `exe` option to `exe=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server`.
 
-##### Option 1b: Regenerate `vscode.conf` with `configure-vs-code` (#step-update-exe-with-script)
+##### Option 1b: Regenerate `vscode.conf` with `configure-vs-code` {#step-update-exe-with-script}
 
 ::: callout-note
 ## Backup your configuration files

@@ -145,6 +145,7 @@ export function SnowflakeControl({
           >
             <SnowflakeAddRole
               accountId={ account.id }
+              displayName={ account.display_name || prettifyName(account.id) }
               snowflake={ snowflake }
             />
           </SnowflakeAccountControl>
@@ -183,6 +184,8 @@ function SnowflakeAccountControl({
           controls={ id }
           expanded={ expanded } 
           onClick={ onClick }
+          title={ `${ expanded ? 'Collapse' : 'Expand' } ${ title } controls` }
+          aria-label={ `${ expanded ? 'Collapse' : 'Expand' } ${ title } controls` }
         />
         { title }
       </div>

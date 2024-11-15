@@ -1,8 +1,11 @@
 ---
 title: Python Environments in VS Code
+ide: VS Code
 ---
 
-When using VS Code for Python development, we recommend installing the [Python extension](https://open-vsx.org/extension/ms-python/python). The Python extension enables many features that will be useful for Python developers, including support for managing and using virtual environments. This page focuses on VS Code-specific features for working with Python virtual environments.
+When using VS Code for Python development, we recommend installing the [Python extension](https://open-vsx.org/extension/ms-python/python). The Python extension enables many features that will be useful for Python developers, including support for managing and using virtual environments. 
+
+This page focuses on VS Code-specific features for working with Python virtual environments.
 
 ## Selecting an interpreter
 

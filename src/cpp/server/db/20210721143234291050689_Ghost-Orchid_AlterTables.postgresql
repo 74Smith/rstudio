@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS node(
   /* IP address if resolved from host */
   ipv4 text,
 
-  /* The date time the the node was last seen */
+  /* The date time the node was last seen */
   last_seen text,
   
   /* Status of node: "starting", "online", "offline", etc. */

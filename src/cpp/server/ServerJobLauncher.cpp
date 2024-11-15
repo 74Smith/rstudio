@@ -70,6 +70,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include "ServerEnvVars.hpp"
 #include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "load_balancer/LoadBalancerDb.hpp"
@@ -1661,7 +1662,7 @@ Error setProfile(const std::string& sessionUrl,
       {
          if (disableFileDownloadUploadSupported)
          {
-            LOG_INFO_MESSAGE("Disabling file downloads for vscode session");
+            LOG_INFO_MESSAGE("Disabling file uploads for vscode session");
             args.push_back({"--disable-file-uploads", std::string()});
          }
          else
@@ -1671,6 +1672,8 @@ Error setProfile(const std::string& sessionUrl,
                                 "option in vscode.conf to remove this warning.");
       }
 
+      pProfile->config.environment.push_back(
+         std::make_pair(kVSCodeIdleTimeoutEnvVar, std::to_string(vscode::options().sessionTimeoutKillHours())));
 
       if (!vscode::globalExtensionsDir().isEmpty())
       {
@@ -1773,6 +1776,9 @@ Error setProfile(const std::string& sessionUrl,
 
       std::string baseUrl, sessionPrefix, urlWithoutPrefix;
       setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrl, &sessionPrefix, &urlWithoutPrefix, pProfile);
+
+      // Positron only sets this variable inside terminals, so we set it for use by the Workbench VS Code extension
+      pProfile->config.environment.push_back({kPositronEnvVar, "1"});
       
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
@@ -1781,6 +1787,21 @@ Error setProfile(const std::string& sessionUrl,
       // disable telemetry
       args.push_back({"--telemetry-level", std::string()}); 
       args.push_back({"off", std::string()}); 
+
+       // disable file upload/download if supported and configured
+      if (!positron::options().allowFileDownloads())
+      {
+         LOG_INFO_MESSAGE("Disabling file downloads for Positron session");
+         args.push_back({"--disable-file-downloads", std::string()});
+      }
+      if (!vscode::options().allowFileUploads())
+      {
+         LOG_INFO_MESSAGE("Disabling file uploads for Positron session");
+         args.push_back({"--disable-file-uploads", std::string()});
+      }
+
+      pProfile->config.environment.push_back(
+         std::make_pair(kPositronIdleTimeoutEnvVar, std::to_string(positron::options().sessionTimeoutKillHours())));
 
       // disable the extensions marketplace if the user doesn't have write access to the directory
       if (!positron::globalExtensionsDir().isEmpty())
@@ -1794,6 +1815,21 @@ Error setProfile(const std::string& sessionUrl,
             pProfile->config.environment.push_back(
                {kCodeServerExtensionsGallaryEnvVar, "{\"serviceUrl\": \"\"}"});
          }
+      }
+
+      std::string password;
+      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
+      if (error)
+         LOG_ERROR(error);
+
+      std::string licenseKey;
+      error = positron::getLicenseKey(password, &licenseKey);
+      if (error)
+         LOG_ERROR(error);
+      else
+      {
+         args.push_back({"--connection-token", password});
+         pProfile->config.environment.push_back({kPositronLicenseKeyEnvVar, licenseKey});
       }
 
       pProfile->config.args = args;
@@ -2118,6 +2154,39 @@ void constructJob(const std::string& sessionUrl,
 
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+
+      if (getServerBoolOption(kLauncherSessionsInitContainerEnabled))
+      {
+         pJob->exe = getServerStringOption(kPwbSupervisorPath);
+         rstudio::job_launcher::impls::Mount emptyDirMount;
+         emptyDirMount.mountPath = "/usr/lib/rstudio-server";
+         emptyDirMount.name = "session-init";
+         emptyDirMount.mountSource.type = "emptyDir";
+         pJob->mounts.push_back(emptyDirMount);
+         rstudio::job_launcher::impls::InitContainer initContainer;
+         initContainer.image =
+             getServerStringOption(kLauncherSessionsInitContainerImageName) +
+             ":" +
+             getServerStringOption(kLauncherSessionsInitContainerImageTag);
+         initContainer.name = "session-init";
+         std::string sessionType = "";
+         if (isJupyter)
+            sessionType = "jupyter";
+         else if (isVSCode)
+            sessionType = "vscode";
+         else if (isPositron)
+            sessionType = "positron";
+         else
+            sessionType = "rstudio";
+         initContainer.environment.push_back(
+             std::make_pair("PWB_SESSION_TYPE", sessionType));
+         rstudio::job_launcher::impls::Mount initContainerMount;
+         initContainerMount.mountPath = "/mnt/init";
+         initContainerMount.name = "session-init";
+         initContainerMount.mountSource.type = "emptyDir";
+         initContainer.mounts.push_back(initContainerMount);
+         pJob->initContainers.push_back(initContainer);
+      }
    }
 
    if (getServerBoolOption(kLauncherSessionsForwardEnvironment) &&
@@ -2240,6 +2309,8 @@ void constructJob(const std::string& sessionUrl,
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
+
+   env_vars::forwardHttpProxyVars(&pJob->environment);
 }
 
 Error launchSession(r_util::SessionLaunchProfile profile,

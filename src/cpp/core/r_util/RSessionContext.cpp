@@ -499,7 +499,6 @@ std::string generateScopeId()
    reserved.push_back(kPositronId);
 
    // a few more for future expansion
-   reserved.push_back("6ae9dc1b");
    reserved.push_back("1d717df9");
    reserved.push_back("6d3c4c0e");
    reserved.push_back("a142989c");

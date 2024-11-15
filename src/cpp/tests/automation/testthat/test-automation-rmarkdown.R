@@ -4,7 +4,7 @@ library(testthat)
 self <- remote <- .rs.automation.newRemote()
 withr::defer(.rs.automation.deleteRemote())
 
-test_that("the warn option is preserved when running chunks", {
+.rs.test("the warn option is preserved when running chunks", {
    
    contents <- .rs.heredoc('
       ---
@@ -32,12 +32,10 @@ test_that("the warn option is preserved when running chunks", {
    output <- remote$consoleOutput()
    expect_equal(tail(output, n = 1L), "[1] 2")
    
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
    
 })
 
-test_that("the expected chunk widgets show for multiple chunks", {
+.rs.test("the expected chunk widgets show for multiple chunks", {
 
    contents <- .rs.heredoc('
       ---
@@ -90,11 +88,10 @@ test_that("the expected chunk widgets show for multiple chunks", {
    lapply(jsChunkOptionWidgets, checkWidgetVisible)
    lapply(jsChunkRunWidgets, checkWidgetVisible)
    
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
 })
 
-test_that("can cancel switching to visual editor", {
+.rs.test("can cancel switching to visual editor", {
+   
    contents <- .rs.heredoc('
       ---
       title: "Visual Mode Denied"
@@ -131,11 +128,11 @@ test_that("can cancel switching to visual editor", {
       expect_equal(sourceModeToggle$ariaPressed, "true")
       expect_equal(visualModeToggle$ariaPressed, "false")
    }
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
+   
 })
 
-test_that("can switch to visual editor and back to source editor", {
+.rs.test("can switch to visual editor and back to source editor", {
+   
    contents <- .rs.heredoc('
       ---
       title: "Visual Mode"
@@ -156,7 +153,8 @@ test_that("can switch to visual editor and back to source editor", {
    
    # do this twice to check that the "switching to visual mode" dialog doesn't appear
    # the second time
-   for (i in 1:2) {
+   for (i in 1:2)
+   {
       expect_equal(sourceModeToggle$ariaPressed, "true")
       expect_equal(visualModeToggle$ariaPressed, "false")
       
@@ -187,11 +185,9 @@ test_that("can switch to visual editor and back to source editor", {
       remote$domClickElement(".rstudio_visual_md_off")
    }
    
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
 })
 
-test_that("visual editor welcome dialog displays again if don't show again is unchecked", {
+.rs.test("visual editor welcome dialog displays again if don't show again is unchecked", {
    contents <- .rs.heredoc('
       ---
       title: "Visual Mode"
@@ -241,12 +237,10 @@ test_that("visual editor welcome dialog displays again if don't show again is un
       # back to source mode
       remote$domClickElement(".rstudio_visual_md_off")
    }
-   
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
+
 })
 
-test_that("displaying and closing chunk options popup doesn't modify settings", {
+.rs.test("displaying and closing chunk options popup doesn't modify settings", {
    
    contents <- .rs.heredoc('
       ---
@@ -273,6 +267,7 @@ test_that("displaying and closing chunk options popup doesn't modify settings", 
       original <- editor$session$getLine(line)
       expect_equal(original, expected)
       remote$domClickElementByNodeId(widget)
+      Sys.sleep(1)
       remote$keyboardExecute("<Escape>")
       updated <- editor$session$getLine(line)
       expect_equal(original, updated)
@@ -290,11 +285,9 @@ test_that("displaying and closing chunk options popup doesn't modify settings", 
       "```{r one, fig.height=4, fig.width=3, message=FALSE, warning=TRUE, paged.print=TRUE}",
       chunkOptionWidgetIds[[1]])
    
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
 })
 
-test_that("displaying chunk options popup and applying without making changes doesn't modify settings", {
+.rs.test("displaying chunk options popup and applying without making changes doesn't modify settings", {
    
    contents <- .rs.heredoc('
       ---
@@ -319,41 +312,34 @@ test_that("displaying chunk options popup and applying without making changes do
    editor <- remote$editorGetInstance()
    chunkOptionWidgetIds <- remote$domGetNodeIds(".rstudio_modify_chunk")
    
-   checkChunkOption <- function(line, expectedBefore, expectedAfter, widget)
+   checkChunkOption <- function(line, expectedAfter, widget)
    {
       original <- editor$session$getLine(line)
-      expect_equal(original, expectedBefore)
       remote$domClickElementByNodeId(widget)
+      Sys.sleep(1)
       remote$domClickElement("#rstudio_chunk_opt_apply")
       updated <- editor$session$getLine(line)
       expect_equal(expectedAfter, updated)
    }
-   
-   checkChunkOption(
-      8,
-      "```{r}",
-      "```{r}",
-      chunkOptionWidgetIds[[2]])
+
+   checkChunkOption(8, "```{r}", chunkOptionWidgetIds[[2]])
 
    chunkOptionWidgetIds <- remote$domGetNodeIds(".rstudio_modify_chunk")
 
    checkChunkOption(
       4,
       "```{r one, fig.height=4, fig.width=3, message=FALSE, warning=TRUE, paged.print=TRUE}",
-      "```{r one, fig.height=4, fig.width=3, message=FALSE, warning=TRUE, paged.print=TRUE}",
-      chunkOptionWidgetIds[[1]])
+      chunkOptionWidgetIds[[1]]
+   )
+
+   # https://github.com/rstudio/rstudio/issues/6829
    chunkOptionWidgetIds <- remote$domGetNodeIds(".rstudio_modify_chunk")
-   checkChunkOption(
-      12,
-      "```{r fig.cap = \"a caption\"}",
-      "```{r fig.cap=\"a caption\"}", # https://github.com/rstudio/rstudio/issues/6829
-      chunkOptionWidgetIds[[3]])
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
+   checkChunkOption(12, "```{r fig.cap=\"a caption\"}", chunkOptionWidgetIds[[3]])
+   
 })
 
 
-test_that("reverting chunk option changes restores original options ", {
+.rs.test("reverting chunk option changes restores original options ", {
    
    contents <- .rs.heredoc('
       ---
@@ -375,11 +361,11 @@ test_that("reverting chunk option changes restores original options ", {
    editor <- remote$editorGetInstance()
    chunkOptionWidgetIds <- remote$domGetNodeIds(".rstudio_modify_chunk")
    
-   checkChunkOption <- function(line, expected, nodeId)
+   checkChunkOption <- function(line, nodeId)
    {
       original <- editor$session$getLine(line)
-      expect_equal(original, expected)
       remote$domClickElementByNodeId(nodeId)
+      Sys.sleep(1)
       remote$domClickElement("#rstudio_chunk_opt_warnings")
       remote$domClickElement("#rstudio_chunk_opt_messages")
       remote$domClickElement("#rstudio_chunk_opt_warnings")
@@ -393,23 +379,14 @@ test_that("reverting chunk option changes restores original options ", {
       expect_equal(original, updated)
    }
    
-   checkChunkOption(
-      8,
-      "```{r}",
-      chunkOptionWidgetIds[[2]])
+   checkChunkOption(8, chunkOptionWidgetIds[[2]])
    chunkOptionWidgetIds <- remote$domGetNodeIds(".rstudio_modify_chunk")
-   checkChunkOption(
-      4,
-      "```{r one, fig.height=4, fig.width=3, message=FALSE, warning=TRUE, paged.print=TRUE}",
-      chunkOptionWidgetIds[[1]])
-   
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
+   checkChunkOption(4, chunkOptionWidgetIds[[1]])
 
 })
 
 # https://github.com/rstudio/rstudio/issues/6829
-test_that("modifying chunk options via UI doesn't mess up other options", {
+.rs.test("modifying chunk options via UI doesn't mess up other options", {
    
    contents <- .rs.heredoc('
       ---
@@ -427,10 +404,79 @@ test_that("modifying chunk options via UI doesn't mess up other options", {
    editor <- remote$editorGetInstance()
    
    remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
    remote$domClickElement("#rstudio_chunk_opt_warnings")
    remote$domClickElement("#rstudio_chunk_opt_messages")
    remote$keyboardExecute("<Escape>")
    expect_equal('```{r fig.cap="a caption", message=TRUE, warning=TRUE}', editor$session$getLine(4))
-   remote$documentClose()
-   remote$keyboardExecute("<Ctrl + L>")
+
 })
+
+.rs.test("setup chunk starting with no options works with chunk options UI", {
+   contents <- .rs.heredoc('
+      ---
+      title: "Chunk widgets"
+      ---
+
+      ```{r setup, include=FALSE}
+      ```
+
+      This is an R Markdown document.
+   ')
+   id <- remote$documentOpen(".Rmd", contents)
+   editor <- remote$editorGetInstance()
+   
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(warning = TRUE, message = TRUE)', editor$session$getLine(5))
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(warning = FALSE, message = FALSE)', editor$session$getLine(5))
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('```', editor$session$getLine(5))
+
+})
+
+.rs.test("setup chunk with three options displays on multiple lines", {
+   contents <- .rs.heredoc('
+      ---
+      title: "Chunk widgets"
+      ---
+   
+      ```{r setup, include=FALSE}
+      knitr::opts_chunk$set(eval = FALSE, include = FALSE)
+      ```
+
+      This is an R Markdown document.
+   ')
+   id <- remote$documentOpen(".Rmd", contents)
+   editor <- remote$editorGetInstance()
+   
+   remote$domClickElement(".rstudio_modify_chunk")
+   Sys.sleep(1)
+   remote$domClickElement("#rstudio_chunk_opt_warnings")
+   remote$domClickElement("#rstudio_chunk_opt_messages")
+   remote$keyboardExecute("<Escape>")
+   expect_equal('```{r setup, include=FALSE}', editor$session$getLine(4))
+   expect_equal('knitr::opts_chunk$set(', editor$session$getLine(5))
+   expect_equal('\teval = FALSE,', editor$session$getLine(6))
+   expect_equal('\tmessage = TRUE,', editor$session$getLine(7))
+   expect_equal('\twarning = TRUE,', editor$session$getLine(8))
+   expect_equal('\tinclude = FALSE', editor$session$getLine(9))
+   expect_equal(')', editor$session$getLine(10))
+
+})
+

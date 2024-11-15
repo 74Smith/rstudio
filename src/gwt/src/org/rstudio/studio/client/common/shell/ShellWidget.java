@@ -53,6 +53,7 @@ import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.Scheduler.RepeatingCommand;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.BlurEvent;
@@ -272,8 +273,10 @@ public class ShellWidget extends Composite implements ShellDisplay,
       };
 
       initWidget(scrollPanel_);
-
+      addDomHandler(secondaryInputHandler, ClickEvent.getType());
+      
       addCopyHook(getElement());
+      addPasteHook(getElement());
    }
 
    private native void addCopyHook(Element element) /*-{
@@ -287,6 +290,54 @@ public class ShellWidget extends Composite implements ShellDisplay,
          element.addEventListener("cut", clean, true);
       }
    }-*/;
+   
+   private native final void addPasteHook(Element el) /*-{
+   
+      var self = this;
+      var eventTarget = null;
+      
+      $doc.body.addEventListener("paste", function(event) {
+         
+         // check whether we lost focus, and the paste event is now just targeting the body element
+         // this seems to happen on Windows for whatever reason
+         // https://github.com/rstudio/rstudio/issues/14538#issuecomment-2452526631
+         if (eventTarget != null && event.target === $doc.body) {
+            var text = event.clipboardData.getData("text/plain");
+            self.@org.rstudio.studio.client.common.shell.ShellWidget::onPaste(*)(event, text);
+         }
+         
+         // reset event target, so that this handler only ever tries to fire once
+         eventTarget = null;
+         
+      }, true);
+      
+      $doc.body.addEventListener("contextmenu", function(event) {
+         
+         if (el.contains(event.target)) {
+            
+            // save the 'contextmenu' event target, in case 'paste' is fired with
+            // focus lost and sent to the 'body' element
+            eventTarget = event.target;
+         
+            // make this element briefly editable, so the generated
+            // context menu will include 'Paste' as an option
+            el.setAttribute("contenteditable", "true");
+            setTimeout(function() { el.setAttribute("contenteditable", "false"); }, 0);
+            
+         }
+         
+      }, true);
+   
+   }-*/;
+   
+   private void onPaste(NativeEvent event, String text)
+   {
+      event.stopPropagation();
+      event.preventDefault();
+      
+      input_.focus();
+      input_.insertCode(text);
+   }
 
 
    public void scrollToBottom()
@@ -320,6 +371,20 @@ public class ShellWidget extends Composite implements ShellDisplay,
       // textarea is in the upper left corner of the screen and when focus
       // moves to it scrolling ensues.
       input_.forceCursorChange();
+   }
+   
+   @Override
+   public void setBusy(boolean busy)
+   {
+      Element el = input_.getWidget().getElement();
+      if (busy)
+      {
+         el.addClassName(RSTUDIO_CONSOLE_BUSY);
+      }
+      else
+      {
+         el.removeClassName(RSTUDIO_CONSOLE_BUSY);
+      }
    }
 
    @Override
@@ -1053,4 +1118,5 @@ public class ShellWidget extends Composite implements ShellDisplay,
    private boolean clearErrors_ = false;
 
    private static final String KEYWORD_CLASS_NAME = ConsoleResources.KEYWORD_CLASS_NAME;
+   private static final String RSTUDIO_CONSOLE_BUSY = "rstudio-console-busy";
 }

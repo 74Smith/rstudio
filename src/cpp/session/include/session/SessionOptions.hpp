@@ -270,6 +270,7 @@ private:
    std::string defaultRVersion_;
    std::string defaultRVersionHome_;
    std::string authRequiredUserGroup_;
+   std::vector<std::string> openFiles_;
 
    // root directory for locating resources
    core::FilePath resourcePath_;

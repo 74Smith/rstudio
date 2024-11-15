@@ -81,7 +81,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (error)
      LOG_ERROR(error);
 
-   std::string codeServerUserDataDir;
+   std::string vscodeUserDataDir;
+   std::string positronUserDataDir;
    options_description workspaces("workspaces");
    workspaces.add_options()
          ("server-shared-storage-path",
@@ -118,17 +119,29 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&positronEnabled_)->default_value("0"),
           "whether or not positron sessions are enabled")
          ("code-server-user-data-dir",
-          value<std::string>(&codeServerUserDataDir)->default_value("~/.vscode-server"),
+          value<std::string>(&vscodeUserDataDir)->default_value("~/.vscode-server"),
           "path to code-server user data directory")
+         ("positron-user-data-dir",
+          value<std::string>(&positronUserDataDir)->default_value("~/.positron-server"),
+          "path to Positron user data directory")
          ("clear-vscode-db-on-logout",
           value<std::string>(&clearVSCodeDbOnLogout_)->default_value("1"),
+          "whether to clear the user's browser state on logout")
+         ("clear-positron-db-on-logout",
+          value<std::string>(&clearPositronDbOnLogout_)->default_value("1"),
           "whether to clear the user's browser state on logout")
          ("session-use-file-storage",
           value<std::string>(&sessionUseFileStorage_)->default_value("1"),
           "whether to use file system storage for sessions, or database storage")
          ("rstudio-pro-enabled",
           value<std::string>(&rstudioProEnabled_)->default_value("1"),
-          "whether or not rstudio pro sessions are enabled");
+          "whether or not rstudio pro sessions are enabled")
+         ("vscode-session-timeout-kill-hours",
+          value<double>(&vscodesessionTimeoutKillHours_)->default_value(0),
+          "time, in hours, to allow a vscode session to be idle before terminating it")
+         ("positron-session-timeout-kill-hours",
+          value<double>(&positronsessionTimeoutKillHours_)->default_value(0),
+          "time, in hours, to allow a positron session to be idle before terminating it");
 
    // read any session options that need to be available in workspaces
    options_description session("session");
@@ -178,7 +191,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
 
-   codeServerUserDataDir_ = FilePath::resolveAliasedPath(codeServerUserDataDir, userHomePath_);
+   vscodeUserDataDir_ = FilePath::resolveAliasedPath(vscodeUserDataDir, userHomePath_);
+   positronUserDataDir_ = FilePath::resolveAliasedPath(positronUserDataDir, userHomePath_);
 
    // return status
    return ProgramStatus::run();

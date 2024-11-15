@@ -81,14 +81,34 @@ public:
       return userScratchPath_;
    }
 
-   core::FilePath codeServerUserDataDir() const
+   core::FilePath vscodeUserDataDir() const
    {
-      return codeServerUserDataDir_;
+      return vscodeUserDataDir_;
+   }
+
+   core::FilePath positronUserDataDir() const
+   {
+      return positronUserDataDir_;
    }
 
    bool clearVSCodeDbOnLogout() const
    {
       return clearVSCodeDbOnLogout_ == "1";
+   }
+
+   double vscodesessionTimeoutKillHours() const
+   {
+      return vscodesessionTimeoutKillHours_;
+   }
+
+   bool clearPositronDbOnLogout() const
+   {
+      return clearPositronDbOnLogout_ == "1";
+   }
+
+   double positronsessionTimeoutKillHours() const
+   {
+      return positronsessionTimeoutKillHours_;
    }
 
    core::FilePath sharedStoragePath()
@@ -173,8 +193,10 @@ private:
    int limitRpcClientUid_;
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
-   core::FilePath codeServerUserDataDir_;
+   core::FilePath vscodeUserDataDir_;
+   core::FilePath positronUserDataDir_;
    std::string clearVSCodeDbOnLogout_;
+   std::string clearPositronDbOnLogout_;
    std::string sharedStoragePath_;
    int sessionLimit_;
    std::string wwwPath_;
@@ -192,8 +214,10 @@ private:
    std::string rstudioProEnabled_;
 
    std::string vscodeEnabled_;
+   double vscodesessionTimeoutKillHours_;
 
    std::string positronEnabled_;
+   double positronsessionTimeoutKillHours_;
 
    std::string sessionUseFileStorage_;
 };

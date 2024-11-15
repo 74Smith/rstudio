@@ -53,11 +53,8 @@ describe('Launcher client does not switch images when workbench is changed, same
       }
     });
 
-    // Workbenches that do not specify a default image or a default cluster will
-    // have their cluster updated to the first available cluster
-    // this will select the first available image on that cluster
     client.setWorkbench(VSCode);
-    expect(client.spec.container_image).toBe('rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2');
+    expect(client.spec.container_image).toBe('custom-image');
 
     client.setWorkbench(RStudio);
     expect(client.spec.container_image).toBe('custom-image');
@@ -178,4 +175,143 @@ test('Workbenches with no default clusters should fallback to the first availabl
 
   client.setWorkbench(VSCode);
   expect(client.spec.cluster).toBe('Kubernetes');
+});
+
+test('Launcher invalidates spec if cluster requires an image and none is supplied', async () => {
+  const client = newClient();
+
+  client.info = await getInfo();
+
+  client.spec.container_image = '';
+
+  expect(client.validateLaunchSpec().length).toBe(1);
+  expect(client.canStartSession()).toBe(false);
+});
+
+test('Launcher should determine a default image if there are no defaults specified anywhere', async () => {
+  const client = newClient();
+
+  client.info = await getInfo();
+  for (const [ , workbench ] of Object.entries(client.info.workbenches)) {
+    workbench.default_image = '';
+  }
+  for (const cluster of client.info.clusters) {
+    cluster.defaultImage = '';
+  }
+
+  client.spec = createLaunchSpec();
+  client.spec.cluster = 'Kubernetes';
+
+  await client.init({ 
+    workbench: RStudio
+  });
+
+  expect(client.spec.container_image).not.toBe('');
+  expect(client.validateLaunchSpec().length).toBe(0);
+  expect(client.canStartSession()).toBe(true);
+});
+
+describe('Slurm queue selection behavior', () => {
+  test('Slurm profile with no queue (partition) should be valid, fallback to cluster default / first available', async () => {
+    const client = newClient();
+
+    const info = await getInfo('resource_profiles_with_queues');
+    delete info.clusters[0].resourceProfiles![0].queue;
+    client.info = client.postProcessInfo(info);
+
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Slurm';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    expect(client.getCluster()!.resourceProfiles![0].valid).toBe(true);
+    expect(client.spec.resource_profile).toBe('default');
+
+    // first available queue is "normal" in this info
+    expect(client.spec.queues).toEqual([ 'normal' ]);
+  });
+
+  test('Slurm profile with (somehow) empty queue (partition) should also be valid, fallback to cluster default / first available', async () => {
+    const client = newClient();
+
+    const info = await getInfo('resource_profiles_with_queues');
+    info.clusters[0].resourceProfiles![0].queue = '';
+    client.info = client.postProcessInfo(info);
+
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Slurm';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    expect(client.getCluster()!.resourceProfiles![0].valid).toBe(true);
+    expect(client.spec.resource_profile).toBe('default');
+    expect(client.spec.queues).toEqual([ 'normal' ]);
+  });
+
+  test('Slurm valid profile with a valid queue (partition) should set spec queues', async () => {
+    const client = newClient();
+
+    const info = await getInfo('resource_profiles_with_queues');
+    client.info = client.postProcessInfo(info);
+
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Slurm';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    expect(client.getCluster()!.resourceProfiles![0].valid).toBe(true);
+    expect(client.spec.resource_profile).toBe('default');
+    expect(client.spec.queues).toEqual([ 'interactive' ]);
+  });
+
+  test('Slurm profile with an invalid queue (partition) should be invalid, first valid profile selected', async () => {
+
+    const client = newClient();
+
+    const info = await getInfo('resource_profiles_with_queues');
+    info.clusters[0].resourceProfiles![0].queue = 'invalid';
+    client.info = client.postProcessInfo(info);
+
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Slurm';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    expect(client.getCluster()!.resourceProfiles![0].valid).toBe(false);
+    
+    // default is no longer valid in this example
+    expect(client.spec.resource_profile).toBe('small');
+    expect(client.spec.queues).toEqual([ 'batch' ]);
+    
+  });
+
+  test('Slurm cluster with an invalid queue (partition) should select first available', async () => {
+    const client = newClient();
+
+    const info = await getInfo('resource_profiles_with_queues');
+    info.clusters[0].defaultQueue = 'invalid';
+
+    // delete all of the default queues from the profiles
+    for (const profile of info.clusters[0].resourceProfiles!) {
+      delete profile.queue;
+    }
+    client.info = client.postProcessInfo(info);
+
+    client.spec = createLaunchSpec();
+    client.spec.cluster = 'Slurm';
+
+    await client.init({ 
+      workbench: RStudio
+    });
+
+    expect(client.spec.queues).toEqual([ 'normal' ]);
+  });
 });

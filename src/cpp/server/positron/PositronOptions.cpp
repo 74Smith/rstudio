@@ -72,7 +72,19 @@ ProgramStatus Options::read()
       "whether to disable running of bash profile scripts when starting Positron sessions")
      ("user-data-dir",
       value<std::string>(&userDataDir_)->default_value("~/.positron-server"),
-      "user data directory for Positron sessions");
+      "user data directory for Positron sessions")
+     ("allow-file-downloads",
+      value<bool>(&allowFileDownloads_)->default_value(true),
+      "whether downloading files or saving files from a vscode session to a local machine is enabled")
+     ("allow-file-uploads",
+      value<bool>(&allowFileUploads_)->default_value(true),
+      "whether uploading files from a local machine into a vscode session is enabled")
+     ("clear-browser-state",
+      value<bool>(&clearBrowserState_)->default_value(true),
+      "whether to clear the user's browser state on logout")
+     ("session-timeout-kill-hours",
+      value<double>(&sessionTimeoutKillHours_)->default_value(0),
+      "amount of time, in hours (decimal values are allowed), to allow a session to be idle before termination");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(

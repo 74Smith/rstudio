@@ -40,10 +40,10 @@
          },
          {
             "name": "automation-report-file",
-            "isHidden": true,
             "memberName": "automationReportFile_",
             "type": "core::FilePath",
-            "description": "The file where automation test results should be written."
+            "description": "The file where automation test results should be written.",
+            "isHidden": true
          }
       ],
       "tests": [
@@ -449,7 +449,14 @@
             "memberName": "sessionAllowProjectUserDataDirOverride_",
             "defaultValue": true,
             "description": "Whether or not users can override the default project (.Rproj.user) data directory via their own user preferences."
-         }
+         },
+         {
+          "name": "open-files",
+          "type": "string",
+          "memberName": "openFiles_",
+          "defaultValue": "",
+          "description": "Files to open on session load."
+        }
       ],
       "allow": [
          {
@@ -733,9 +740,11 @@
          {
             "name": "external-msysssh-path",
             "type": "core::FilePath",
-            "memberName": "msysSshPath_",
+            "memberName": "deprecatedMsysSshPath_",
             "defaultValue": "bin/msys-ssh-1000-18",
-            "description": "Specifies the path to msys_ssh utilities (Windows-only)."
+            "description": "Specifies the path to msys_ssh utilities (Windows-only).",
+            "isDeprecated": true,
+            "isHidden": true
          },
          {
             "name": "external-sumatra-path",

@@ -26,6 +26,31 @@
 .rs.defineVar("automation.remote", new.env(parent = emptyenv()))
 .rs.defineVar("automation.remoteInstance", NULL)
 
+.rs.addFunction("test", function(desc, code)
+{
+   # Check test markers.
+   currentMarkers <- .rs.getVar("automation.currentMarkers")
+   requestedMarkers <- .rs.getVar("automation.requestedMarkers")
+   .rs.setVar("automation.currentMarkers", NULL)
+   
+   if (length(requestedMarkers))
+   {
+      matches <- intersect(currentMarkers, requestedMarkers)
+      if (length(matches) == 0L)
+      {
+         if (interactive())
+            message("[i] Skipping test (does not have any matching markers).")
+         return(invisible(NULL))
+      }
+   }
+   
+   # Reset the session before running this test.
+   .rs.automation.remoteInstance$sessionReset()
+   
+   # Now, run the test.
+   testthat::test_that(desc, code)
+})
+
 .rs.addFunction("automation.newRemote", function(mode = NULL)
 {
    # Generate the remote instance.
@@ -35,15 +60,6 @@
    assign("self", .rs.automation.remote, envir = .rs.automation.remotePrivateEnv)
    .rs.setVar("automation.remoteInstance", .rs.automation.remote)
    remote <- .rs.automation.remoteInstance
-   
-   # Load testthat, and provide a 'test_that' override which automatically cleans
-   # up various state when a test is run.
-   library(testthat)
-   .rs.addGlobalFunction("test_that", function(desc, code)
-   {
-      on.exit(.rs.automation.remoteInstance$sessionReset(), add = TRUE)
-      testthat::test_that(desc, code)
-   })
    
    # Return the remote instance.
    remote
@@ -116,13 +132,13 @@
    self$keyboardExecute("<Ctrl + 2>", "<Escape>", "<Ctrl + A>", "<Backspace>", "<Ctrl + L>")
 })
 
-.rs.automation.addRemoteFunction("consoleExecuteExpr", function(expr)
+.rs.automation.addRemoteFunction("consoleExecuteExpr", function(expr, wait = TRUE)
 {
    code <- paste(deparse(rlang::enexpr(expr)), collapse = "\n")
-   self$consoleExecute(code)
+   self$consoleExecute(code, wait)
 })
 
-.rs.automation.addRemoteFunction("consoleExecute", function(code)
+.rs.automation.addRemoteFunction("consoleExecute", function(code, wait = TRUE)
 {
    # Make sure the Console pane is focused.
    document <- self$client$DOM.getDocument()
@@ -137,6 +153,20 @@
    
    # Send an Enter key to force execution.
    self$client$Input.dispatchKeyEvent(type = "rawKeyDown", windowsVirtualKeyCode = 13L)
+   
+   # If requested, wait until the code has finished execution.
+   if (wait)
+   {
+      Sys.sleep(0.1)
+      editorEl <- self$jsObjectViaSelector("#rstudio_console_input")
+      .rs.waitUntil("console is no longer busy", function()
+      {
+         !grepl("rstudio-console-busy", editorEl$className)
+      })
+   }
+   
+   invisible(TRUE)
+   
 })
 
 .rs.automation.addRemoteFunction("consoleOutput", function()
@@ -413,8 +443,53 @@
    })
 })
 
+.rs.automation.addRemoteFunction("projectCreate", function(type = "")
+{
+   # Create a package project.
+   if (type == "package")
+   {
+      self$consoleExecuteExpr({
+         projectPath <- tempfile("rstudio", tmpdir = normalizePath(dirname(tempdir())))
+         usethis::create_package(path = projectPath, open = FALSE)
+         .rs.api.openProject(projectPath)
+      }, wait = FALSE)
+   }
+   else
+   {
+      stop("unimplemented or unknown project type '", type, "'")
+   }
+   
+   # Wait until the new project is open.
+   Sys.sleep(1)
+   .rs.waitUntil("The new project is opened", function()
+   {
+      tryCatch({
+         jsProjectMenuButton <- self$jsObjectViaSelector("#rstudio_project_menubutton_toolbar")
+         grepl("rstudio", jsProjectMenuButton$innerText)
+      }, error = function(e) FALSE)
+   })
+   
+   
+})
+.rs.automation.addRemoteFunction("projectClose", function()
+{
+   self$domClickElement("#rstudio_project_menubutton_toolbar")
+   self$domClickElement("#rstudio_label_close_project_command")
+   
+   .rs.waitUntil("The project has closed", function()
+   {
+      toolbarButton <- self$jsObjectViaSelector("#rstudio_project_menubutton_toolbar")
+      .rs.trimWhitespace(toolbarButton$innerText) == "Project: (None)"
+   })
+})
+
 .rs.automation.addRemoteFunction("quit", function()
 {
+   # Try to gracefully shut down the browser. We use a timeout
+   # so we can close the socket cleanly while the browser window
+   # is still alive.
+   self$jsExec('setTimeout(function() { window.close(); }, 1000)')
+   
    # Close the websocket connection.
    self$client$socket$close()
    
@@ -442,12 +517,17 @@
    # Clear any popups that might be visible.
    self$keyboardExecute("<Escape>")
    
-   # Clear any text that might be set.
+   # Clear any text that might be set in the console.
+   self$commandExecute("activateConsole")
    self$keyboardExecute("<Command + A>", "<Backspace>")
    
-   # Remove any existing R objects.
-   self$commandExecute("closeAllSourceDocs")
-   self$consoleExecuteExpr(rm(list = ls()))
+   # Close any open documents.
+   self$consoleExecuteExpr({
+      .rs.api.closeAllSourceBuffersWithoutSaving()
+      rm(list = ls())
+   }, wait = FALSE)
+   
+   # Clear the console.
    self$keyboardExecute("<Ctrl + L>")
 })
 

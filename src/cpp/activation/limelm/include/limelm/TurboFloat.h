@@ -610,7 +610,7 @@ TURBOFLOAT_API HRESULT TF_CC TF_GetVersion(uint32_t * MajorVersion, uint32_t * M
 
  MessageText:
 
- The the buffer size was too small. Create a larger buffer and try again.
+ The buffer size was too small. Create a larger buffer and try again.
 */
 #define TF_E_INSUFFICIENT_BUFFER ((HRESULT)0x0000000CL)
 

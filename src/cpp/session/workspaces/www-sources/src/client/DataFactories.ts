@@ -246,6 +246,7 @@ export function createModel(): IModel {
     completed_jobs: [],
     short_commit: '99999999',
     workbenches: [ RStudio ],
-    clear_vscode_db_on_logout: true
+    clear_vscode_db_on_logout: true,
+    clear_positron_db_on_logout: true
   };
 }

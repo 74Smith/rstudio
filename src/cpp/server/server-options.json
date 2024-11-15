@@ -26,6 +26,31 @@
       ]
    },
    "options": {
+      "automation": [
+         {
+            "name": "run-automation",
+            "memberName": "runAutomation_",
+            "type": "bool",
+            "defaultValue": false,
+            "implicitValue": true,
+            "isHidden": true,
+            "description": "Run RStudio's built-in automation tests. Requires a Google Chrome installation."
+         },
+         {
+            "name": "automation-filter",
+            "memberName": "automationFilter_",
+            "type": "string",
+            "description": "A regular expression (ERE), indicating which automation test file(s) should be run.",
+            "isHidden": true
+         },
+         {
+            "name": "automation-markers",
+            "memberName": "automationMarkers_",
+            "type": "string",
+            "description": "One or more test markers, indicating which tests should be run. Markers can be separated by spaces.",
+            "isHidden": true
+         }
+      ],
       "verify": [
          {
             "name": "verify-installation",
@@ -118,7 +143,7 @@
             "type": "string",
             "defaultValue": "",
             "skipAccessorGeneration": true,
-            "description": "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL)."
+            "description": "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL)."
          },
          {
             "name": "www-socket",

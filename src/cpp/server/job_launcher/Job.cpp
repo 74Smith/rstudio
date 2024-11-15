@@ -213,6 +213,8 @@ Error Mount::fromJson(const json::Object& json, Mount* pOut)
    if (error)
       return parseError("mount", json, error);
 
+   error = json::getOptionalParam(json, "name", std::string(), &pOut->name);
+
    error = MountSource::fromJson(mountSourceObj, &pOut->mountSource);
    if (error)
       return parseError("mount", json, error);
@@ -230,6 +232,8 @@ json::Object Mount::toJson() const
    object["mountPath"] = mountPath;
    object["readOnly"] = readOnly;
    object["mountSource"] = mountSource.toJson();
+   if (!name.empty())
+      object["name"] = name;
    return object;
 }
 
@@ -420,6 +424,105 @@ json::Object Container::toJson() const
    return container;
 }
 
+Error InitContainer::fromJson(const json::Object& json, InitContainer* pOut)
+{
+   Error error = json::readObject(json, "image", pOut->image);
+   if (error)
+      return parseError("initContainer", json, error);
+
+   error = json::readObject(json, "name", pOut->name);
+   if (error)
+      return parseError("initContainer", json, error);
+
+   error = json::getOptionalParam(json, "command", std::string(), &pOut->command);
+   if (error)
+      return parseError("initContainer", json, error);
+
+   error = json::getOptionalParam(json, "exe", std::string(), &pOut->exe);
+   if (error)
+      return parseError("initContainer", json, error);
+
+  json::Array argsJson;
+    error = json::getOptionalParam(json, "args", json::Array(), &argsJson);
+    if (error)
+        return error;
+
+    if (!argsJson.toVectorString(pOut->args))
+        return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+   json::Array environmentJson;
+   error = json::getOptionalParam(json, "environment", json::Array(), &environmentJson);
+   if (error)
+      return error;
+
+   for (const json::Value& val : environmentJson)
+   {
+      const json::Object& obj = val.getObject();
+
+      std::string name;
+      std::string value;
+
+      error = json::readObject(obj, "name", name, "value", value);
+      if (error)
+         return error;
+
+      pOut->environment.emplace_back(name, value);
+   }
+
+   json::Array mountsJson;
+   error = json::getOptionalParam(json, "mounts", json::Array(), &mountsJson);
+   if (error)
+      return parseError("initContainer", json, error);
+
+   for (const json::Value& value : mountsJson)
+   {
+      if (!value.isObject())
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      Mount mount;
+      error = Mount::fromJson(value.getObject(), &mount);
+      if (error)
+         return error;
+
+      pOut->mounts.push_back(mount);
+   }
+
+   return Success();
+}
+
+json::Object InitContainer::toJson() const
+{
+    json::Object object;
+    object["image"] = image;
+    object["name"] = name;
+    if (!command.empty())
+        object["command"] = command;
+    if (!exe.empty())
+        object["exe"] = exe;
+
+    if (!environment.empty())
+    {
+        json::Array environmentArray;
+        for (const std::pair<std::string, std::string>& env : environment)
+        {
+            json::Object envObj;
+            envObj["name"] = env.first;
+            envObj["value"] = env.second;
+            environmentArray.push_back(envObj);
+        }
+        object["environment"] = environmentArray;
+    }
+
+    if (!args.empty())
+        object["args"] = json::toJsonArray(args);
+
+    json::Array mountsArray;
+    std::for_each(mounts.begin(), mounts.end(), [&](const Mount& mount) { mountsArray.push_back(mount.toJson()); });
+    object["mounts"] = mountsArray;
+
+    return object;
+}
+
 Error PlacementConstraint::fromJson(const json::Object& json, PlacementConstraint* pConstraint)
 {
    Error error = json::readObject(json, "name", pConstraint->name);
@@ -560,6 +663,24 @@ Error Job::fromJson(const json::Object& jobJson, JobPtr* pOut, bool validate)
          return error;
 
       job->container = c;
+   }
+
+   json::Array initContainers;
+   error = json::getOptionalParam(jobJson, "initContainers", json::Array(), &initContainers);
+   if (error)
+      return error;
+
+   for (const json::Value& value : initContainers)
+   {
+      if (!value.isObject())
+         return Error(core::json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      InitContainer initContainer;
+      error = InitContainer::fromJson(value.getObject(), &initContainer);
+      if (error)
+         return error;
+
+      job->initContainers.push_back(initContainer);
    }
 
    if (job->command.empty() && job->exe.empty() && (!job->container || job->container.get().image.empty()) && validate)
@@ -772,6 +893,10 @@ Error Job::fromJson(const json::Object& jobJson, JobPtr* pOut, bool validate)
    if (error)
       return error;
 
+   error = json::getOptionalParam(jobJson, "instanceId", std::string(), &job->instanceId);
+   if (error)
+      return error;
+
    return Success();
 }
 
@@ -790,6 +915,16 @@ json::Object Job::toJson() const
 
    if (container != boost::none)
       object["container"] = container.get().toJson();
+
+   if (!initContainers.empty())
+   {
+      json::Array initContainersArray;
+      for (const InitContainer& initContainer : initContainers)
+      {
+         initContainersArray.push_back(initContainer.toJson());
+      }
+      object["initContainers"] = initContainersArray;
+   }
 
    object["host"] = host;
    object["status"] = status;
@@ -863,6 +998,8 @@ json::Object Job::toJson() const
    object["metadata"] = metadata;
 
    object["resourceProfile"] = resourceProfile;
+
+   object["instanceId"] = instanceId;
 
    return object;
 }

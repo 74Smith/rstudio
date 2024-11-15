@@ -1,10 +1,10 @@
 /*
  * VersionEndpoint.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -55,7 +55,7 @@ json::Object getVersionJson()
 
 namespace {
 
-void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    json::Object responseJson;
    std::string buildNumber = RSTUDIO_VERSION_SUFFIX;
@@ -99,34 +99,51 @@ void writeVersionResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection
 
    responseJson["features"] = features;
 
-   ptrConnection->response().setNoCacheHeaders();
-   ptrConnection->response().setContentType("application/json");
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType("application/json");
    std::stringstream str;
    responseJson.writeFormatted(str);
-   ptrConnection->response().setBody(str);
+   pConnection->response().setBody(str);
    
-   ptrConnection->writeResponse();
+   pConnection->writeResponse();
 }
 
 }
 
-void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {   
    std::string authUser;
-   if (!api::validateRequest(ptrConnection,
+   std::string requestMethod = pConnection->request().method();
+   // Allow either post/json rpc or simple get for this request since there are no params
+   if (requestMethod != "POST" && requestMethod != "GET")
+   {
+      Error error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + requestMethod, ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (requestMethod == "POST")
+   {
+      json::JsonRpcRequest request;
+
+      Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+      json::Object params = request.kwparams;
+      if (error || request.method != kMethodVersion)
+         writeErrorResponse(pConnection, error);
+   }
+   if (!api::validateRequest(pConnection,
                              std::string() /* no specific user info */,
                              Permission::READ,
-                             false /* impersonate/super-admin */,
+                             AccessLevel::USER,
+                             false /* impersonate */,
                              true /* allow cookie */,
                              &authUser))
    {
-      LOG_DEBUG_MESSAGE("Unauthorized request: " + ptrConnection->request().debugInfo());
-
-      ptrConnection->response().setStatusCode(http::status::Unauthorized);
-      ptrConnection->writeResponse();
+      pConnection->response().setStatusCode(http::status::Unauthorized);
+      pConnection->writeResponse();
       return;
    }
-   writeVersionResponse(ptrConnection);
+   writeVersionResponse(pConnection);
 }
 
 } // namespace api

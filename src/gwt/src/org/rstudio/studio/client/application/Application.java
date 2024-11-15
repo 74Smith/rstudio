@@ -92,7 +92,6 @@ import org.rstudio.studio.client.workbench.prefs.model.WebDialogCookie;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.RunAsyncCallback;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.FormElement;
@@ -242,7 +241,7 @@ public class Application implements ApplicationEventHandlers
                ApplicationAutomationHooks appHooks = pApplicationHooks_.get();
                appHooks.initialize();
             }
-
+            
             // load MathJax
             MathJaxLoader.ensureMathJaxLoaded();
 
@@ -427,6 +426,31 @@ public class Application implements ApplicationEventHandlers
    }
 
    @Handler
+   void onShowSplashScreen()
+   {
+      Desktop.getFrame().showSplashScreen();
+   }
+
+   @Handler
+   void onCopyRStudioVersion()
+   {
+      server_.getProductInfo(new ServerRequestCallback<ProductInfo>()
+      {
+         @Override
+         public void onResponseReceived(ProductInfo info)
+         {
+            String truncatedCommit = info.commit.length() > 8 ? info.commit.substring(0, 8) : info.commit;
+            Clipboard.setText(info.version + " (" + truncatedCommit + ", " + info.date + ")");
+         }
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
+   }
+
+   @Handler
    void onShowLicenseDialog()
    {
       if (pEdition_.get() != null)
@@ -571,27 +595,16 @@ public class Application implements ApplicationEventHandlers
    @Handler
    public void onShowRequestLog()
    {
-      GWT.runAsync(new RunAsyncCallback()
+      final RequestLogVisualization viz = new RequestLogVisualization();
+      final RootLayoutPanel root = RootLayoutPanel.get();
+      root.add(viz);
+      root.setWidgetTopBottom(viz, 10, Unit.PX, 10, Unit.PX);
+      root.setWidgetLeftRight(viz, 10, Unit.PX, 10, Unit.PX);
+      viz.addCloseHandler(new CloseHandler<RequestLogVisualization>()
       {
-         public void onFailure(Throwable reason)
+         public void onClose(CloseEvent<RequestLogVisualization> event)
          {
-            Window.alert(reason.toString());
-         }
-
-         public void onSuccess()
-         {
-            final RequestLogVisualization viz = new RequestLogVisualization();
-            final RootLayoutPanel root = RootLayoutPanel.get();
-            root.add(viz);
-            root.setWidgetTopBottom(viz, 10, Unit.PX, 10, Unit.PX);
-            root.setWidgetLeftRight(viz, 10, Unit.PX, 10, Unit.PX);
-            viz.addCloseHandler(new CloseHandler<RequestLogVisualization>()
-            {
-               public void onClose(CloseEvent<RequestLogVisualization> event)
-               {
-                  root.remove(viz);
-               }
-            });
+            root.remove(viz);
          }
       });
    }
@@ -1163,6 +1176,7 @@ public class Application implements ApplicationEventHandlers
          commands_.zoomActualSize().remove();
          commands_.zoomIn().remove();
          commands_.zoomOut().remove();
+         commands_.showSplashScreen().remove();
       }
 
       // remove main menu commands in desktop mode

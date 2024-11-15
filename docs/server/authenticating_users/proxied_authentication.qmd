@@ -91,7 +91,7 @@ It may be that the proxy system you are using sends the username in a format tha
 auth-proxy-user-header-rewrite=^UID-([a-z]+)$ $1
 ```
 
-The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using `$1`, `$2`, etc. Consult the [Boost Perl Regular Expression Syntax](https://www.boost.org/doc/libs/1_64_0/libs/regex/doc/html/boost_regex/syntax/perl_syntax.html) reference for more syntax documentation.
+The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using `$1`, `$2`, etc. Consult the [Boost Extended Regular Expression Syntax](https://www.boost.org/doc/libs/1_83_0/libs/regex/doc/html/boost_regex/syntax/basic_extended.html) reference for more syntax documentation.
 
 ### Proxy security considerations
 

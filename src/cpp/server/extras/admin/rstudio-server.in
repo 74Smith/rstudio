@@ -57,6 +57,10 @@ verifyInstallation() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver --verify-installation=1 --server-daemonize=0 $1 $2 $3 $4 $5 $6 $7 $8
 }
 
+migrateDb() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command migrate
+}
+
 listUsers() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-users
 }
@@ -154,16 +158,16 @@ encryptPass() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-encrypt "$secureCookieKey"
 }
 
-migrateDb() {
-  ${CMAKE_INSTALL_PREFIX}/bin/migrate.sh
-}
-
 configureVSCode() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/configure-vs-code "$@"
 }
 
 installVSCodeExt() {
   ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code-ext.sh "$@"
+}
+
+installPositronExt() {
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-positron-ext.sh "$@"
 }
 
 serverUser() {
@@ -564,6 +568,10 @@ Are you sure you want to delete node '$2' (y or n)? " yn
     install-vs-code-ext)
         installVSCodeExt "$${EMPTY}{@:2}"
         ;;
+    
+    install-positron-ext)
+        installPositronExt "$${EMPTY}{@:2}"
+        ;;
 
     *)
         echo -e "Usage: rstudio-server <command> <args>"
@@ -578,6 +586,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "      force-suspend, kill-session, kill-all"
         echo "   Configure VS Code:"
         echo "      configure-vs-code, install-vs-code-ext"
+        echo "   Configure Positron:"
+        echo "     install-positron-ext"
         echo "   User management:"
         echo "      list-users, add-user, set-admin, lock-user, unlock-user, user-service"
         echo "   Load balancing:"

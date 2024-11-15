@@ -2,11 +2,6 @@
 title: Frequently Asked Questions in Posit Workbench
 ---
 
-### What is the difference between Posit Workbench and RStudio Workbench?
-
-The only difference to the Workbench professional product is that we have renamed RStudio Workbench to Posit Workbench to reflect our new company name. 
-You can read about our decision to change our company's name from RStudio to Posit [here](https://posit.co/blog/rstudio-is-becoming-posit/). 
-
 ### What is the difference between Posit Workbench and RStudio Server?
 
 Posit Workbench has several features that differentiate it from the open-source [RStudio Server](https://posit.co/products/open-source/rstudio-server). The main advantages of using Posit Workbench are:

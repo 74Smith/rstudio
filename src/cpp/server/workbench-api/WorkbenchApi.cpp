@@ -1,10 +1,10 @@
 /*
  * WorkbenchApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -47,7 +47,12 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodStopJob, boost::bind(handleStopJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
    }
    return Success();
 }
@@ -101,9 +106,6 @@ void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnecti
    // there's no handler for individual chunks so close the connection once we're done
    sessionRequest.setHeader("Connection", "close");
 
-   //if (!rpcSecret.empty())
-   //   sessionRequest.setHeader(kServerRpcSecretHeader, rpcSecret);
-
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(forwardParams.write());
 
@@ -143,15 +145,15 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
  * the other user apply.
  */
 bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                     const std::string& username, Permission permission, bool impersonate,
-                      bool allowAuthCookie, std::string* pAuthUser)
+                     const std::string& username, Permission permission, AccessLevel accessLevel,
+                     bool impersonate, bool allowAuthCookie, std::string* pAuthUser)
 {
    const core::http::Request& request = ptrConnection->request();
    std::string tokenUser;
    std::string requestUser;
 
    // when these get used in the UI check cookie first for performance
-   if (!tokenStore().validateApiRequest(request, username, permission, impersonate, &tokenUser, &requestUser))
+   if (!tokenStore().validateApiRequest(request, username, permission, accessLevel, impersonate, &tokenUser, &requestUser))
    {
       if (allowAuthCookie)
       {
@@ -180,7 +182,7 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
    return false;
 }
 
-core::Error getJsonString(const json::Object& params, const std::string& key,
+core::Error getJsonString(const core::json::Object& params, const std::string& key,
                           bool optional, std::string* pRes)
 {
    auto it = params.find(key);
@@ -192,6 +194,8 @@ core::Error getJsonString(const json::Object& params, const std::string& key,
       else
          return core::Error(boost::system::errc::invalid_argument, "Expected string for: " + key, ERROR_LOCATION);
    }
+   else if (!optional)
+      return core::Error(boost::system::errc::invalid_argument, "Missing required string value for: " + key, ERROR_LOCATION);
 
    return Success();
 }

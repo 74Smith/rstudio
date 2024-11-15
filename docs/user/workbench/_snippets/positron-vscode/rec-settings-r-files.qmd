@@ -1,0 +1,1 @@
+All values in this section apply only to `.r` files. Choose values that align with your style guide of choice. For example, enable a vertical ruler at 80 spaces and set tab size to 2 spaces to align with best practice per the [tidyverse style guide](https://style.tidyverse.org/syntax.html#long-lines).

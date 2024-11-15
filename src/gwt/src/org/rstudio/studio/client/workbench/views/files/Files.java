@@ -76,7 +76,6 @@ import org.rstudio.studio.client.workbench.views.files.model.PendingFileUpload;
 import org.rstudio.studio.client.workbench.views.source.SourceColumnManager;
 import org.rstudio.studio.client.workbench.views.source.events.SourcePathChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocumentResult;
-import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
 import org.rstudio.studio.client.workbench.views.terminal.events.CreateNewTerminalEvent;
 
 import com.google.gwt.core.client.GWT;
@@ -165,7 +164,6 @@ public class Files
    public Files(Display view,
                 EventBus eventBus,
                 FilesServerOperations server,
-                SourceServerOperations sourceServer,
                 RemoteFileSystemContext fileSystemContext,
                 GlobalDisplay globalDisplay,
                 Session session,
@@ -189,7 +187,6 @@ public class Files
 
       eventBus_ = eventBus;
       server_ = server;
-      sourceServer_ = sourceServer;
       fileSystemContext_ = fileSystemContext;
       globalDisplay_ = globalDisplay;
       session_ = session;
@@ -861,7 +858,7 @@ public class Files
 
             // only open available:
             // get the current number of remaining columns available
-            // all of the remaining files that cannot fit will be dumped into the the last-opened column
+            // all of the remaining files that cannot fit will be dumped into the last-opened column
             // there is a +1 here because the columnList includes the "non-additional" source pane
             final int columnsRemaining = PaneManager.MAX_COLUMN_COUNT - mgr.getColumnList().size() + 1; 
 
@@ -1128,7 +1125,7 @@ public class Files
             String contents = "";
             final FilePosition pos = FilePosition.create(0, 0);
             
-            if (fileType == FileTypeRegistry.QUARTO || fileType == FileTypeRegistry.RMARKDOWN)
+            if (fileType == FileTypeRegistry.RMARKDOWN)
             {
                List<String> preamble = new ArrayList<String>();
                preamble.add("---");
@@ -1139,32 +1136,44 @@ public class Files
                preamble.add("");
                
                contents = StringUtil.join(preamble, "\n");
-               pos.setLine(6);
+               pos.setLine(StringUtil.countMatches(contents, '\n') + 1);
+            }
+            else if (fileType == FileTypeRegistry.QUARTO)
+            {
+               List<String> preamble = new ArrayList<String>();
+               preamble.add("---");
+               preamble.add("title: \"" + newFile.getStem() + "\"");
+               preamble.add("format: html");
+               if (pPrefs_.get().visualMarkdownEditingIsDefault().getValue())
+                  preamble.add("editor: visual");
+               preamble.add("---");
+               preamble.add("");
+               preamble.add("");
+               
+               contents = StringUtil.join(preamble, "\n");
+               pos.setLine(StringUtil.countMatches(contents, '\n') + 1);
             }
             
-               // execute on the server
-               server_.createFile(newFile, contents, new VoidServerRequestCallback(progress)
+            // execute on the server
+            server_.createFile(newFile, contents, new VoidServerRequestCallback(progress)
+            {
+               @Override
+               protected void onSuccess()
                {
-                  @Override
-                  protected void onSuccess()
-                  {
-                     // if we were successful, refresh list and open in source editor
-                     onRefreshFiles();
-                     fileTypeRegistry_.editFile(newFile, pos);
-                  }
+                  // if we were successful, refresh list and open in source editor
+                  onRefreshFiles();
+                  fileTypeRegistry_.editFile(newFile, pos);
+               }
 
-                  @Override
-                  public void onError(ServerError error)
-                  {
-                     String errCaption = constants_.blankFileFailedCaption();
-                     String errMsg = constants_.blankFileFailedMessage(fileType.getDefaultExtension(), input, error.getUserMessage());
-                     globalDisplay_.showErrorMessage(errCaption, errMsg);
-                     progress.onCompleted();
-                  }
-               });
-            
-            
-            
+               @Override
+               public void onError(ServerError error)
+               {
+                  String errCaption = constants_.blankFileFailedCaption();
+                  String errMsg = constants_.blankFileFailedMessage(fileType.getDefaultExtension(), input, error.getUserMessage());
+                  globalDisplay_.showErrorMessage(errCaption, errMsg);
+                  progress.onCompleted();
+               }
+            });
          }
       },
       () ->
@@ -1266,7 +1275,6 @@ public class Files
    private final ConsoleDispatcher consoleDispatcher_;
    private final WorkbenchContext workbenchContext_;
    private final FilesServerOperations server_;
-   private final SourceServerOperations sourceServer_;
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
    private final RemoteFileSystemContext fileSystemContext_;

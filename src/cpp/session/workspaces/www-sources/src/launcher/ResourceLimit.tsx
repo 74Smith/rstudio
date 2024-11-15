@@ -38,25 +38,14 @@ export function ResourceLimitField({
 
   const name = useMemo(() => {
     const formatted = fieldName(type);
-    if (typeof units !== 'string') { return formatted; }
-    if (units === type) { return formatted; }
+    if (!units) { return formatted; }
     return `${formatted}${ formatted !== units ? ` (${units})` : '' }`;
   }, [ type, units ]);
 
   useEffect(() => {
     setValue(propValue ?? defaultValue ?? '');
-    const error = launcherClient.setResourceLimit(type, propValue ?? defaultValue ?? '');
-
-    setError(error || '');
-
-    if (error) {
-      // clear hint on error
-      setHint('');
-      return; 
-    }   
-    
     setHint(resetHint(maxValue, units));
-  }, [ defaultValue, launcherClient, maxValue, propValue, type, units ]);
+  }, [ propValue, defaultValue, maxValue, units ]);
   
   const onInput = (evt: React.FormEvent<HTMLInputElement>) => {
     setValue(evt.currentTarget.value);

@@ -64,7 +64,7 @@ Type: string
 Default: `/var/run/rstudio-server.pid  `
   
 #### **server-set-umask**   
-If enabled, sets the rserver process umask to 022 on startup, which causes new files to have rw-r-r permissions.  
+If enabled, sets the rserver process umask to 022 on startup, which causes new files to have `rw-r--r--` permissions.  
   
 Type: bool  
 Default: `1  `
@@ -86,6 +86,14 @@ Adds a header to all responses from Posit Workbench. This option can be specifie
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **server-db-migrate-path** 
+{{< tier Workbench >}}
+  
+The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.  
+  
+Type: string  
+Default: `bin/workbench-database-migrate  `
   
 #### **server-nginx-path** 
 {{< tier Workbench >}}
@@ -429,7 +437,7 @@ Default: `3  `
 Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
   
 Type: int  
-Default: `25  `
+Default: `5  `
   
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
@@ -520,6 +528,46 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
+#### **launcher-sessions-init-container-enabled** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-hooks-enabled** 
+{{< tier Workbench >}}
+  
+Whether or not session hooks are enabled.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-hooks-path** 
+{{< tier Workbench >}}
+  
+Path to a directory of scripts that can be called by a session hook.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-start** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session starts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-stop** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session stops.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 
@@ -530,7 +578,7 @@ Type: string
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).  
   
 Type: string  
 Default: `<empty string>  `
@@ -896,6 +944,14 @@ Indicates whether or not to allow users to stay signed in across browser session
   
 Type: bool  
 Default: `1  `
+  
+#### **auth-user-rewrite-rule** 
+{{< tier Workbench >}}
+  
+Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.  
+  
+Type: string  
+Default: `<empty string>  `
   
 #### **auth-google-accounts** 
 {{< tier Workbench >}}

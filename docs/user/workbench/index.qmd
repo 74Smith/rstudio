@@ -1,12 +1,11 @@
 --- 
 title: "Posit Workbench User Guide"
-subtitle:  "Posit Workbench is the premier developer platform for data science professionals using R and Python."
+subtitle: "Posit Workbench is a cloud development environment for data scientists."
 date: today
 description: "Revision {{< var revision >}}"
 format:
-    html:
-        css: styles/styles.scss
-
+  html:
+    css: styles/styles.css
 ---
 
 Posit Workbench also allows users to:
@@ -17,48 +16,53 @@ Posit Workbench also allows users to:
 - Collaborate on projects.
 - Easily connect to shared resources such as databases or mounted file systems.
 
+
+## Setting up Workbench
+
+If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/getting-started/index.qmd) before navigating to any of the IDE guides linked below.
+
 ## Choose your IDE
 
-Users can choose between four different IDEs: RStudio, VS Code, Jupyter Notebook, and JupyterLab. 
+Once Workbench has been configured, users can choose between four different IDEs: RStudio, VS Code, JupyterLab, and Jupyter Notebook. 
 
 The following buttons link to each IDE's Getting Started guide:
 
-
-
-::: column-page-inset-right
 ```{=html}
 
-<ul id="index-chooser" class="nav nav-tabs" role="group">
-  <li class="nav-item" role="presentation">
+<ul class="doc-buttons">
+  <li class="doc-icons">
+    <a class="nav-link" href="/positron/getting-started/index.qmd">
+      <img src="images/positron-logo.png" style="width:55px; margin: 26px;"fig-alt="Positron logo" >Positron
+    </a>
+  </li>
+  <li class="doc-icons">
     <a class="nav-link" href="/rstudio-pro/getting-started/index.qmd">
       <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
     </a>
   </li>
-  <li class="nav-item" role="presentation">
+  <li class="doc-icons">
     <a class="nav-link" href="/vs-code/getting-started/index.qmd">
       <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo."><br>VS Code
     </a>
   </li>
-  <li class="nav-item" role="presentation">
-    <a class="nav-link" href="/jupyter-notebook/getting-started/index.qmd">
-      <img src="images/jupyter-logo.png" style="width:77px; margin: 5px;"fig-alt="Jupyter Notebook logo" >Jupyter Notebook
-    </a>
-  </li>
-
-  <li class="nav-item" role="presentation">
+  <li class="doc-icons">
     <a class="nav-link" href="/jupyter-lab/getting-started/index.qmd">
       <img src="images/jupyter-lab.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Lab logo" >JupyterLab
     </a>
   </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="/jupyter-notebook/getting-started/index.qmd">
+      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Notebook logo" ><br>Jupyter Notebook
+    </a>
+  </li>
 </ul>
 ```
-:::
 
-### About this guide
+## About this guide
 
 This guide describes how to utilize Posit Workbench's functionality once it is configured by your administrator. 
 
-#### Intended audience
+### Intended audience
 
 This guide is intended for Posit Workbench users (e.g., data scientists). 
 
@@ -66,11 +70,9 @@ This guide is intended for Posit Workbench users (e.g., data scientists).
 This guide is intended for Posit Workbench users. If you are a Posit Workbench administrator, please refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/).
 :::
 
-:::
-
 <p align="right">
 <br>
 Proceed to
 <br>
-<font size="+1"><a href="posit-workbench/getting-started/index.qmd">Getting Started with Posit Workbench</a></font>
+<font size="+1"><a href="posit-workbench/getting-started/index.qmd">Workbench Setup Guide > Getting Started with Posit Workbench</a></font>
 </p>

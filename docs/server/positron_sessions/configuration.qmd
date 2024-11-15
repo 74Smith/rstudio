@@ -1,0 +1,80 @@
+---
+title: "Positron Configuration"
+---
+
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+Configuration of Positron sessions is handled via the `/etc/rstudio/positron.conf` configuration file. 
+
+The following table lists the various configuration options that can be specified:
+
+| Config Option | Description | Default Value |
+|:----------------|------------------------------------|-------------------|
+| enabled | Enables launching of Positron sessions. | 0 (disabled) |
+| exe | Path to the Positron Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/positron-server/bin/positron-server |
+| args | Arguments to be passed to the positron server launch command. You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no `--host` argument is supplied, a default of `--host=0.0.0.0` will be assumed. | `--host=0.0.0.0` |
+| default-session-container-image | The default container image to use when launching a containerized Positron session. |  |
+| session-container-images | Comma-delimited list of images that may be used for running Positron sessions. |  |
+| positron-session-path | Path to the Positron session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/positron-session-run |
+| session-no-profile | Enables/disables running of bash profile scripts when starting Positron sessions. | 0 (run profile scripts) |
+| user-data-dir | Path for the user data directory for Positron sessions. | \~/.positron-server |
+| allow-file-downloads | Enables/disables downloading files or saving files from a Positron session to a local machine | 1 (downloads allowed) |
+| allow-file-uploads | Enables/disables uploading files from a local machine into a Positron session | 1 (uploads allowed) |
+
+: {.sm .striped}
+
+
+``` ini  
+# /etc/rstudio/positron.conf  
+exe=/usr/lib/rstudio-server/bin/positron-server/bin/positron-server  
+enabled=1  
+default-session-cluster=Kubernetes
+```
+
+#### SSL Configuration
+
+Many Positron features, including displaying web views, require enabling HTTPS using a trusted certificate. When HTTPS is not enabled or the user's browser does not trust the certificate used, sessions display a warning dialog informing users that they are using an insecure context, and some functionality does not work as expected. See [SSL configuration](../access_and_security/secure_sockets.html#ssl-configuration) for instructions on enabling SSL.
+
+### Positron user settings
+
+Positron sessions write user settings to `~/.positron-server/`. To modify this, add the `user-data-dir` path argument to the Positron options, like so:
+
+``` ini
+# /etc/rstudio/positron.conf
+exe=/usr/lib/rstudio-server/bin/positron-server/bin/positron-server
+args=--host=0.0.0.0
+user-data-dir=<desired/user/path>
+```
+
+A `~` can be used to represent the user's home directory for the desired `user-data-dir` path.
+
+Whenever a Positron session is launched, Workbench automatically merges the user settings template file at `/etc/rstudio/positron-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired Positron user settings. Any matching settings that already exist in the user settings file are not overridden, allowing users the freedom to customize their environment. You should use the `positron-user-settings.json` file to provide them with a simple baseline configuration.
+
+A simple template is automatically created for you. It instructs Positron to use the bash shell by default and to disable automatic extension updates. The generated `/etc/rstudio/positron-user-settings.json` file looks like the following:
+
+
+``` json
+{
+      "terminal.integrated.defaultProfile.linux": "bash",
+      "extensions.autoUpdate": false,
+      "extensions.autoCheckUpdates": false
+}
+```
+
+### Launcher configuration
+
+When creating containerized Positron sessions via the Job Launcher, you need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
+
+To configure mount entries that should only be mounted for Positron sessions, enter `positron` as the workbench mount type in the `Workbench` field.
+
+For more information, see [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts).
+
+::: callout-note
+Only a user's home folder is visible within Positron sessions. To access other folders, create symbolic links to them within the home folder.
+:::
+
+### Container configuration
+
+When running Positron sessions in containers, such as by using the Kubernetes Job Launcher plugin, ensure that the image(s) used to launch Positron sessions contain, at minimum, the Posit Workbench session binaries.
+
+It is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any Positron session images you intend to create.

@@ -124,7 +124,9 @@ if [ "$PLATFORM" == "Linux" ]; then
    # launcher - requires linux flavor
    ../install-launcher $1
 
-   ../install-code-server
+   # positron requires linux flavor
+   ../install-code-server $1
+
    ../install-rust
    ../install-go
 fi

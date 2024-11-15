@@ -45,7 +45,8 @@ public:
 
 protected:
    rstudio::core::program_options::OptionsDescription
-   buildOptions(boost::program_options::options_description* pVerify,
+   buildOptions(boost::program_options::options_description* pAutomation,
+                boost::program_options::options_description* pVerify,
                 boost::program_options::options_description* pServer,
                 boost::program_options::options_description* pWww,
                 boost::program_options::options_description* pRsession,
@@ -60,6 +61,17 @@ protected:
 {
    using namespace rstudio::core;
    using namespace boost::program_options;
+
+   pAutomation->add_options()
+      ("run-automation",
+      value<bool>(&runAutomation_)->default_value(false)->implicit_value(true),
+      "Run RStudio's built-in automation tests. Requires a Google Chrome installation.")
+      ("automation-filter",
+      value<std::string>(&automationFilter_)->default_value(std::string()),
+      "A regular expression (ERE), indicating which automation test file(s) should be run.")
+      ("automation-markers",
+      value<std::string>(&automationMarkers_)->default_value(std::string()),
+      "One or more test markers, indicating which tests should be run. Markers can be separated by spaces.");
 
    pVerify->add_options()
       ("verify-installation",
@@ -101,7 +113,7 @@ protected:
       "The network address that Posit Workbench will listen on for incoming connections.")
       ("www-port",
       value<std::string>(&wwwPort_)->default_value(""),
-      "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).")
+      "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).")
       ("www-socket",
       value<std::string>(&wwwSocket_)->default_value(""),
       "The socket that RStudio Server will bind to while listening for incoming connections. If left empty, a port will be used.")
@@ -244,6 +256,9 @@ protected:
 }
 
 public:
+   bool runAutomation() const { return runAutomation_; }
+   std::string automationFilter() const { return automationFilter_; }
+   std::string automationMarkers() const { return automationMarkers_; }
    bool verifyInstallation() const { return verifyInstallation_; }
    std::string serverWorkingDir() const { return serverWorkingDir_; }
    std::string serverUser() const { return serverUser_; }
@@ -294,6 +309,9 @@ public:
 
 
 protected:
+   bool runAutomation_;
+   std::string automationFilter_;
+   std::string automationMarkers_;
    bool verifyInstallation_;
    std::string serverWorkingDir_;
    std::string serverUser_;

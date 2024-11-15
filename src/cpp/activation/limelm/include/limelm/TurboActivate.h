@@ -1007,7 +1007,7 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv * env);
 
  MessageText:
 
- The the buffer size was too small. Create a larger buffer and try again.
+ The buffer size was too small. Create a larger buffer and try again.
 */
 #define TA_E_INSUFFICIENT_BUFFER ((HRESULT)0x0000000EL)
 

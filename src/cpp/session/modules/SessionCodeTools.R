@@ -746,6 +746,7 @@
       ls(object, all.names = TRUE)
    else if (inherits(object, "tbl") && "dplyr" %in% loadedNamespaces())
       dplyr::tbl_vars(object)
+   
    # For some reason, `jobjRef` objects (from rJava) return names containing
    # parentheses after the associated function call, which confuses our completion
    # system.
@@ -773,9 +774,9 @@
       }
       else
       {
-         vapply(names, function(name)
+         vapply(object, function(value)
          {
-            label <- attr(object[[name]], "label", exact = TRUE)
+            label <- attr(value, "label", exact = TRUE)
             .rs.nullCoalesce(label, "")
          }, FUN.VALUE = character(1))
       }
@@ -2761,16 +2762,6 @@
    result <- force(expr)
    .rs.setVar(name, result)
    result
-})
-
-.rs.addFunction("nullCoalesce", function(...)
-{
-   for (i in seq_len(...length()))
-   {
-      value <- ...elt(i)
-      if (!is.null(value))
-         return(value)
-   }
 })
 
 .rs.addFunction("truncate", function(string, n = 200, marker = "<...>")

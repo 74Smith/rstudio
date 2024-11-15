@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source $(dirname $0)/shared-run
+
 getDiagnosticSessionRedirection()
 {
    if [[ -n "$${EMPTY}{POSITRON_DIAGNOSTICS_ENABLED}" ]]; then
@@ -51,6 +53,8 @@ getDiagnosticSessionStrace()
       echo ""
    fi
 }
+
+runHooks "start"
 
 # determine the config directory
 if [ "$RSTUDIO_CONFIG_DIR" != "" ] ; then
@@ -161,6 +165,8 @@ echo "Running session: $${EMPTY}{POSITRON_EXEC_COMMAND} $${EMPTY}{POSITRON_ARGS}
 
 # run the session
 /bin/bash --login $POSITRON_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $POSITRON_EXEC_COMMAND $POSITRON_ARGS"
+
+runHooks "stop"
 
 # store exit code of command
 EXIT_CODE=$?

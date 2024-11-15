@@ -34,6 +34,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mattn/go-sqlite3"
 	_ "github.com/mattn/go-sqlite3"
+	
+	"github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 type RetryError struct {
@@ -194,7 +196,7 @@ type UserStore struct {
 	dbUpdateListener   *DbUpdateListener
 }
 
-func NewUserDB(o *DBOptions) (*UserStore, error) {
+func NewUserDB(o *common.DBOptions) (*UserStore, error) {
 	var err error
 	var conn *sql.DB
 	var listener *DbUpdateListener

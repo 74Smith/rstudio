@@ -136,7 +136,7 @@ JupyterLab is enabled by default for new installs via the `labs-enabled=1` setti
 We have deprecated JupyterLab 3 now that maintenance support for that version has ended.
 :::
 
-Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebook-enabled=1` in `jupyter.conf`.
+Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebooks-enabled=1` in `jupyter.conf`.
 
 For additional Jupyter configuration options, follow the process most appropriate for your installation type:
 

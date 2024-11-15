@@ -249,10 +249,13 @@ protected:
       "Controls whether the session should store its metadata on the file system or send it to the server to be stored in the internal database.")
       ("session-project-user-data-dir",
       value<std::string>(&sessionProjectUserDataDir_)->default_value(""),
-      "The folder in which RStudio should store project (.Rproj.user) data.")
+      "The folder in which RStudio should store user-specific project (.Rproj.user) data.")
       ("session-allow-project-user-data-dir-override",
       value<bool>(&sessionAllowProjectUserDataDirOverride_)->default_value(true),
-      "Whether or not users can override the default project (.Rproj.user) data directory via their own user preferences.");
+      "Whether or not users can override the default project (.Rproj.user) data directory via their own user preferences.")
+      ("open-files",
+      value<std::string>(&openFiles_)->default_value(""),
+      "Files to open on session load.");
 
    pAllow->add_options()
       ("allow-vcs-executable-edit",
@@ -376,7 +379,7 @@ protected:
       value<std::string>(&gnugrepPath_)->default_value("bin/gnugrep/3.0"),
       "Specifies the path to gnugrep utilities (Windows-only).")
       ("external-msysssh-path",
-      value<std::string>(&msysSshPath_)->default_value("bin/msys-ssh-1000-18"),
+      value<std::string>(&deprecatedMsysSshPath_)->default_value("bin/msys-ssh-1000-18"),
       "Specifies the path to msys_ssh utilities (Windows-only).")
       ("external-sumatra-path",
       value<std::string>(&sumatraPath_)->default_value("bin/sumatra"),
@@ -519,6 +522,7 @@ public:
    bool sessionUseFileStorage() const { return sessionUseFileStorage_; }
    std::string sessionProjectUserDataDir() const { return sessionProjectUserDataDir_; }
    bool sessionAllowProjectUserDataDirOverride() const { return sessionAllowProjectUserDataDirOverride_; }
+   std::string openFiles() const { return openFiles_; }
    bool allowVcsExecutableEdit() const { return allowVcsExecutableEdit_ || allowOverlay(); }
    bool allowCRANReposEdit() const { return allowCRANReposEdit_ || allowOverlay(); }
    bool allowVcs() const { return allowVcs_ || allowOverlay(); }
@@ -557,7 +561,7 @@ public:
    core::FilePath consoleIoPath() const { return core::FilePath(consoleIoPath_); }
    core::FilePath gnudiffPath() const { return core::FilePath(gnudiffPath_); }
    core::FilePath gnugrepPath() const { return core::FilePath(gnugrepPath_); }
-   core::FilePath msysSshPath() const { return core::FilePath(msysSshPath_); }
+   core::FilePath deprecatedMsysSshPath() const { return core::FilePath(deprecatedMsysSshPath_); }
    core::FilePath sumatraPath() const { return core::FilePath(sumatraPath_); }
    core::FilePath winutilsPath() const { return core::FilePath(winutilsPath_); }
    core::FilePath hunspellDictionariesPath() const { return core::FilePath(hunspellDictionariesPath_); }
@@ -638,6 +642,7 @@ protected:
    bool sessionUseFileStorage_;
    std::string sessionProjectUserDataDir_;
    bool sessionAllowProjectUserDataDirOverride_;
+   std::string openFiles_;
    bool allowVcsExecutableEdit_;
    bool allowCRANReposEdit_;
    bool allowVcs_;
@@ -676,7 +681,7 @@ protected:
    std::string consoleIoPath_;
    std::string gnudiffPath_;
    std::string gnugrepPath_;
-   std::string msysSshPath_;
+   std::string deprecatedMsysSshPath_;
    std::string sumatraPath_;
    std::string winutilsPath_;
    std::string hunspellDictionariesPath_;

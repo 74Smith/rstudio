@@ -84,7 +84,10 @@ ProgramStatus Options::read()
       "whether uploading files from a local machine into a vscode session is enabled")
      ("clear-browser-state",
       value<bool>(&clearBrowserState_)->default_value(true),
-      "whether to clear the user's browser state on logout");
+      "whether to clear the user's browser state on logout")
+     ("session-timeout-kill-hours",
+      value<double>(&sessionTimeoutKillHours_)->default_value(0),
+      "amount of time, in hours (decimal values are allowed), to allow a session to be idle before termination");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(
