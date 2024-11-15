@@ -166,24 +166,25 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
                                WorkbenchScope defaultType,
                                WorkbenchScope* pScope)
 {
-   std::string workbenchTypeLower = string_utils::toLower(workbenchType);
-   if (workbenchTypeLower.empty())
+   if (workbenchType.empty())
       *pScope = defaultType;
-   else if (workbenchTypeLower == "any")
+   else if (workbenchType == "any")
       *pScope = WorkbenchScope::ANY;
-   else if (workbenchTypeLower == "rstudio")
+   else if (boost::iequals(workbenchType, "rstudio"))
       *pScope = WorkbenchScope::RSTUDIO;
-   else if (workbenchTypeLower == "jupyterlab")
+   else if (jupyter::isJupyterLab(workbenchType))
       *pScope = WorkbenchScope::JUPYTER_LAB;
-   else if (workbenchTypeLower == "jupyter notebook")
+   else if (jupyter::isJupyterNotebook(workbenchType))
       *pScope = WorkbenchScope::JUPYTER_NOTEBOOK;
-   else if (workbenchTypeLower == "vs code")
+   else if (vscode::isVsCode(workbenchType))
       *pScope = WorkbenchScope::VS_CODE;
+   else if (positron::isPositron(workbenchType))
+      *pScope = WorkbenchScope::POSITRON;
    else
    {
       Error error = systemError(boost::system::errc::protocol_error,
                                 "Workbench must be one of 'any', 'rstudio', 'vs code', "
-                                   "'jupyterlab', or 'jupyter notebook'",
+                                   "'positron', 'jupyterlab', or 'jupyter notebook'",
                                 ERROR_LOCATION);
       error.addProperty(kInvalidPropertyError, 1);
       return error;

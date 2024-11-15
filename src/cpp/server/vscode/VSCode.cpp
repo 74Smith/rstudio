@@ -535,6 +535,11 @@ Error sessionPassword(const std::string& sessionId,
    return Success();
 }
 
+bool isVsCode(const std::string& type)
+{
+   return boost::iequals(type, "vscode") || boost::iequals(type, "vs code");
+}
+
 Error initialize()
 {
    ProgramStatus status = vscode::options().read();

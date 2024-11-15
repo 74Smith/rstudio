@@ -107,6 +107,8 @@ core::Error sessionPassword(const std::string& sessionId,
                             const std::string& username,
                             std::string* pPassword);
 
+bool isVsCode(const std::string& type);
+
 bool validInstallation();
 
 CodeServerVersion codeServerVersion();

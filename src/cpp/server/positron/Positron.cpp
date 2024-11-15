@@ -470,6 +470,11 @@ Error clearSessionState(const std::string& sessionId)
    return positron::deleteSessionState(sessionId, dbConnection);
 }
 
+bool isPositron(const std::string& type) 
+{
+   return boost::iequals(type, "positron");
+}
+
 Error initialize()
 {
    ProgramStatus status = positron::options().read();

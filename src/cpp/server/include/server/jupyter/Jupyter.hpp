@@ -102,6 +102,9 @@ std::set<std::string> adhocJobContainerImages();
 JupyterVersion labVersion();
 JupyterVersion notebookVersion();
 
+bool isJupyterLab(const std::string& type);
+bool isJupyterNotebook(const std::string& type);
+
 bool validInstallation();
 
 core::Error initialize();

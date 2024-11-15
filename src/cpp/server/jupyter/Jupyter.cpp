@@ -351,6 +351,16 @@ JupyterVersion notebookVersion()
    return version;
 }
 
+bool isJupyterLab(const std::string& type)
+{
+   return boost::iequals(type, "jupyterlab") || boost::iequals(type, "jupyter lab");
+}
+
+bool isJupyterNotebook(const std::string& type)
+{
+   return boost::iequals(type, "jupyter notebook");
+}
+
 Error initialize()
 {
    ProgramStatus status = jupyter::options().read();

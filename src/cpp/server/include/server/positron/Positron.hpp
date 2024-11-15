@@ -96,6 +96,8 @@ std::set<std::string> sessionContainerImages();
 core::FilePath globalExtensionsDir();
 core::Error testExtensionDirWriteability(const core::system::User& user, bool& writeable);
 
+bool isPositron(const std::string& type);
+
 bool validInstallation();
 
 PositronVersion positronVersion();
