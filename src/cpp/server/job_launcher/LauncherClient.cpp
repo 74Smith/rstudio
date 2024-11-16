@@ -992,8 +992,12 @@ std::string LauncherClient::createLauncherAuthCookie(const std::string& username
                                                      const http::Request& request)
 {
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie(kUserIdCookie, username, request,
-                                                 boost::posix_time::time_duration(1, 0, 0, 0));
+      http::secure_cookie::createSecureCookie(
+         kUserIdCookie,
+         username,
+         request,
+         boost::posix_time::time_duration(1, 0, 0, 0),
+         boost::none);
    return authCookie.cookieHeaderValue();
 }
 

@@ -2785,7 +2785,7 @@ void addRpcEnvVars(const std::string& username,
                    system::Options& env)
 {
    const http::Cookie cookie = http::secure_cookie::createSecureCookie(
-      kUserIdCookie, username, http::Request(), validDuration);
+      kUserIdCookie, username, http::Request(), validDuration, boost::none);
    env.push_back({kRstudioRpcCookieEnvVar, cookie.cookieHeaderValue()});
 
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);

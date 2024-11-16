@@ -31,7 +31,7 @@ import {
 
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
-import { navigate } from './Navigation';
+import { handle401, navigate } from './Navigation';
 import { 
   AUTO_JOIN_SHOW,
   AUTO_JOIN_TRAN_DELAY,
@@ -115,7 +115,10 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
     }
   }
   return false;
+}
 
+function returnToSignIn() {
+  navigate('../../../auth-sign-in');
 }
 
 interface HomepageClientEvents {
@@ -371,7 +374,12 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         'Content-Type': 'application/json; charset=utf-8'
       }
     }).then(response => {
+      handle401(response);
+
       return response.json();
+    }).catch(error => {
+      console.error('Error loading VS Code state: ', error);
+      throw error;
     }).then(jsonResult => {
       if (jsonResult.result === undefined || jsonResult.result === '{}') { return; }
       return this.populateDatabases(jsonResult.result);
@@ -399,6 +407,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       xhr.open('POST', `${this.urlPrefix}new_session_url`);
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = () => {
+        handle401(xhr);
+
         let result: INewSession | null = null;
         try {
           result = JSON.parse(xhr.responseText);
@@ -426,6 +436,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         }
       };
       xhr.onerror = () => {
+        handle401(xhr);
+
         if (xhr.statusText !== 'abort') {
           const message = 'Error creating new session: ' + xhr.statusText;
           onFailure?.(message);
@@ -450,12 +462,16 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.urlPrefix}set_session_label?sessionId=` + sessionId);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       onSuccess();
 
       this.fire('rename-session', sessionId, label);
       this.reloadModelNow();
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         let err = 'Error setting session name.';
         err += '\n' + xhr.responseText;
@@ -498,6 +514,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
+      handle401(xhr);
+
       this.inProgressOp = false;
       this.pollIfNecessary();
       onSuccess();
@@ -506,6 +524,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     };
 
     xhr.onerror = () => {
+      handle401(xhr);
+
       this.inProgressOp = false;
       this.pollIfNecessary();
       if (xhr.statusText !== 'abort') {
@@ -542,6 +562,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: ISessionJobResult | null = null;
 
       try {
@@ -560,6 +582,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
@@ -589,6 +613,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const xhr = new XMLHttpRequest();
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_job`);
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: IJobResult | null = null;
       try {
         result = JSON.parse(xhr.responseText);
@@ -603,6 +629,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
@@ -630,6 +658,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: ISessionJobResult | null = null;
 
       try {
@@ -646,6 +676,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message =
           'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
@@ -1119,6 +1151,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       body: requestBody
     });
 
+    handle401(response);
+
     let responseJson: JSONPrimitive = {};
     try {
       responseJson = await response.json();
@@ -1126,7 +1160,12 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       console.error(err);
       throw Error('There was an error parsing the response from the server');
     }
-    if (response.status !== 200) {
+
+    if (response.status === 401) {
+      returnToSignIn();
+      return;
+    }
+    else if (response.status !== 200) {
       // display some error string from the response here
       throw Error(`Could not start the session.\n${response.statusText}\n`);
     }
@@ -1332,6 +1371,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
             ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
           }
         });
+
+        handle401(response);
+
         // parsing should succeed, otherwise the response isn't valid
         await response.json() as IModel;
         this.poll(0, true);
@@ -1397,6 +1439,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const delaySuffix = delay != -1 ? '&delay=' + delay : '';
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}` + delaySuffix);
     xhr.onload = () => {
+      handle401(xhr);
       // cancel all load logic if we definitely don't have a valid response
       // some 400 errors are technically still valid within workbench
       if (xhr.status >= 500) { return; }
@@ -1420,7 +1463,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
         this.fire('error', new Error(message));
-        navigate('../../../auth-sign-in');
+        returnToSignIn();
         return;
       }
 
@@ -1556,6 +1599,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     };
 
     xhr.onerror = () => {
+      handle401(xhr);
+
       // Report only errors with accompanying status text
       if (xhr.statusText.length > 0 && xhr.statusText !== 'abort') {
         const message =
@@ -1637,7 +1682,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
    */
   private async deleteSessionDir(sessionId: string) {
     // clean up session directory
-    await fetch('delete_session_dir', {
+    const response = await fetch('delete_session_dir', {
       method: 'POST',
       headers: {
         ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
@@ -1646,6 +1691,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         session_id: sessionId
       })
     });
+
+    handle401(response);
+
     this.fire('delete-session-directory', sessionId);
   }
 

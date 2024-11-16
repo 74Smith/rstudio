@@ -46,6 +46,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerPasswordManager.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
@@ -477,6 +479,14 @@ bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pCon
    }
 
    LOG_DEBUG_MESSAGE("Start job launcher rpc request: " + pConnection->request().debugInfo());
+
+   if (!auth::handler::refreshAuthCookies(username, pConnection->request(), &pConnection->response()))
+   {
+      LOG_DEBUG_MESSAGE("Returning 401 for job launcher rpc request: " + pConnection->request().uri());
+      pConnection->response().setError(http::status::Unauthorized, "Unauthorized - Maximum active session time exceeded");
+      pConnection->writeResponse();
+      return false;
+   }
 
    return true;
 }
