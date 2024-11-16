@@ -115,10 +115,7 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
     }
   }
   return false;
-}
 
-function returnToSignIn() {
-  navigate('../../../auth-sign-in');
 }
 
 interface HomepageClientEvents {
@@ -377,9 +374,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       handle401(response);
 
       return response.json();
-    }).catch(error => {
-      console.error('Error loading VS Code state: ', error);
-      throw error;
     }).then(jsonResult => {
       if (jsonResult.result === undefined || jsonResult.result === '{}') { return; }
       return this.populateDatabases(jsonResult.result);
@@ -1161,11 +1155,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       throw Error('There was an error parsing the response from the server');
     }
 
-    if (response.status === 401) {
-      returnToSignIn();
-      return;
-    }
-    else if (response.status !== 200) {
+    if (response.status !== 200) {
       // display some error string from the response here
       throw Error(`Could not start the session.\n${response.statusText}\n`);
     }
@@ -1463,7 +1453,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
         this.fire('error', new Error(message));
-        returnToSignIn();
+        navigate('../../../auth-sign-in');
         return;
       }
 
