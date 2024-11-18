@@ -33,11 +33,13 @@ body:
       description: If no due date, type "NA". If this documentation change is tied to a release or completion of a task/project is dependent on this change, please list the due date/goal here.
     validations:
       required: true
-  - type: dropdown
-    id: check-list
+  - type: textarea
+    id: request-completion-criteria
     attributes:
-      label: Before you submit checklist
-      description: 
+      label: Completion criteria
+      description: Requirements or conditions that must be met for this request to be considered fully complete and ready for delivery.
+    validations:
+      required: true
   - type: textarea
     id: add-to-issue
     attributes:
@@ -45,6 +47,13 @@ body:
       description: Add the following items (if applicable)to the issue before you submit<br>
         - Milestone
         - Applicable labels
+  - type: dropdown
+    id: follow-on
+    attributes:
+      label: Follow-on task
+      description: Submit release notes
+      options:
+      - label: Update Release Notes
   - type: textarea
     id: tasks
     attributes:
