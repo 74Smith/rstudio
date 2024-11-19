@@ -74,19 +74,15 @@ if [[ $ARCH == "arm64" ]]; then
   echo "Positron is not available for arm64 architecture, skipping installation"
   exit 0
 fi
-echo "Confirmed supported architecture"
 
 FLAVOR="$1"
 PLATFORMS="jammy rhel9"
-echo "Searching for $FLAVOR in supported platforms: $PLATFORMS"
 
-grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1
-if [ ! $? ]; then
+if ! grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1; then
    echo "Positron is not available for this platform: ${FLAVOR}"
    echo -e "Supported flavors:\n$(tr ' ' '\n' <<< $PLATFORMS)"
    exit 0
 fi
-echo "Confirmed supported platform"
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
@@ -95,8 +91,6 @@ POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/prereleases/pwb/${ARCH}/positron-workbench-linux-x64-${POSITRON_VERSION}.tar.gz"
-
-section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
 
 curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
 mkdir -p "${POSITRON_DIR}"
