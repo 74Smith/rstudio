@@ -6,7 +6,7 @@ aliases:
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-You can configure Posit Workbench to use AWS ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
+You can configure Posit Workbench to use the AWS ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
 
 A ParallelCluster-based architecture can support dozens to thousands of users, and is suitable for teams that want to autoscale their computational load based on demand. However, the complexity of this architecture is unnecessary for relatively small teams with stable workloads.
 
@@ -155,7 +155,7 @@ Provision a separate EFS file system for Posit Workbench that will be used to pr
 
 ### FSx for Lustre
 
-The FSx for Lustre volume hosts user home directories and must be mounted to all login and compute nodes (Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the `SharedStorage` section of the YAML file. You need to mount this volume at `/home`.
+The FSx for Lustre volume hosts user home directories and must be mounted to all login and compute nodes (Workbench and session nodes). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the `SharedStorage` section of the YAML file. You need to mount this volume at `/home`.
 
 Configure the same FSx file system to host the shared data of Workbench by setting `server-shared-storage` to `/home/rstudio/shared-storage` in `rserver.conf`.  This is especially important for Workbench (and R) features that need to use POSIX ACLs. 
 
