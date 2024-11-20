@@ -57,3 +57,6 @@ build/src/cpp/cpAll
 rstudio-automation-results.xml
 dependencies/common/positron-server/
 dependencies/common/pwb-code-server/
+
+venv/
+.venv/
