@@ -51,7 +51,7 @@ install-code-server () {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2024.12-b5641
+VSCODE_VERSION=2024.12-b5643
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
@@ -66,16 +66,19 @@ fi
 install-code-server
 
 
+section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
+
 # first, check if we're on a platform that supports positron
 # positron is only supported on X86 ubuntu 22 and rhel9
 if [[ $ARCH == "arm64" ]]; then
   echo "Positron is not available for arm64 architecture, skipping installation"
   exit 0
 fi
+
 FLAVOR="$1"
 PLATFORMS="jammy rhel9"
-grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1
-if [ ! $? ]; then
+
+if ! grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1; then
    echo "Positron is not available for this platform: ${FLAVOR}"
    echo -e "Supported flavors:\n$(tr ' ' '\n' <<< $PLATFORMS)"
    exit 0
@@ -83,13 +86,11 @@ fi
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
-POSITRON_VERSION=2024.11.1-4
+POSITRON_VERSION=2024.11.1-13
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/prereleases/pwb/${ARCH}/positron-workbench-linux-x64-${POSITRON_VERSION}.tar.gz"
-
-section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
 
 curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
 mkdir -p "${POSITRON_DIR}"

@@ -15,6 +15,7 @@
 
 import { ServerError } from 'launcher/LauncherModel';
 import { Deferred } from './Deferred';
+import { handle401 } from './Navigation';
 
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for
@@ -62,6 +63,9 @@ export class WorkbenchOAuthClient {
 
     const getCode = async () => {
       const response = await fetch(codeEndpoint);
+
+      handle401(response);
+
       if (retryCodes.includes(response.status)) { return null; }
       if (response.status !== 200) {
         throw Error(`Failed to retrieve authorization code: ${response.statusText}`);
@@ -124,6 +128,9 @@ export class WorkbenchOAuthClient {
         }
       })
     });
+
+    handle401(response);
+
     if (response.status !== 200) {
       throw Error(`Failed to exchange authorization code: ${response.statusText}`);
     }
@@ -157,6 +164,9 @@ export class WorkbenchOAuthClient {
         params: [ this.issuer ]
       })
     });
+
+    handle401(response);
+
     if (response.status !== 200) {
       throw Error(`Failed to delete tokens: ${response.statusText}`);
     }
@@ -169,7 +179,7 @@ export class WorkbenchOAuthClient {
     if (!result.error) {
       return;
     }
-    let description = result.error.properties?.description;
+    const description = result.error.properties?.description;
     throw Error(`Error ${result.error?.code}: ${result.error?.message}${description ? `\n${description}` : ''}`);
   }
 }

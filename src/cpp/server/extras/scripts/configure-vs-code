@@ -104,7 +104,7 @@ fi
 
 INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
 CODE_SERVER_DIR=pwb-code-server
-VSCODE_VERSION=${new_version:-2024.12-b5641}
+VSCODE_VERSION=${new_version:-2024.12-b5643}
 
 
 # Check for existing version; if found and version matches, we're done; otherwise
@@ -119,10 +119,10 @@ if [ -d ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR} ]; then
 fi
 
 if [ ! -d ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR} ]; then
-   # download from S3 bucket 
+   # download from CDN
    echo "Downloading Posit Workbench Code Server..."
    
-   S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+   CDN=https://cdn.posit.co/pwb-components
    if [[ $(uname -m) == "aarch64" ]]; then
       ARCH=arm64
    else
@@ -131,7 +131,7 @@ if [ ! -d ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR} ]; then
    VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
    
    mkdir -p "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
-   curl -L "${S3_BUCKET}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
+   curl -L "${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
    tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
    rm "/tmp/${VSCODE_ARCHIVE}"
    echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"

@@ -1,0 +1,10 @@
+---
+title: Interpreter Selection
+---
+
+{{< tier Preview >}}
+
+When Positron starts for the first time in a new workspace, it will start Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
+
+For more information about detection, selection, starting, stopping, and/or switching the interpreter, review Positron's [Interpreter Selection
+](https://positron.posit.co/interpreters.html) guide.

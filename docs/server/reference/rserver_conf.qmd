@@ -945,6 +945,14 @@ Indicates whether or not to allow users to stay signed in across browser session
 Type: bool  
 Default: `1  `
   
+#### **auth-active-timeout-minutes** 
+{{< tier Workbench >}}
+  
+Specifies a maximum number of minutes for the duration of a user session. After this time expires, the user is logged out regardless of whether they have been active or inactive. A value of 0 indicates that no active timeout is enforced.  
+  
+Type: int  
+Default: `0  `
+  
 #### **auth-user-rewrite-rule** 
 {{< tier Workbench >}}
   

@@ -500,4 +500,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20241106160207151072839', 'Kousa Dogwood');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');

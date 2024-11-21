@@ -65,6 +65,8 @@ website:
                 href: reference-architectures/aws/aws-parallelcluster.qmd
               - text: "Kubernetes"
                 href: reference-architectures/aws/aws-eks.qmd
+          - text: "Architecture FAQs"
+            href: reference-architectures/architecture-faqs.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
@@ -372,6 +374,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
+    lightbox: true
     css: styles/styles.css
 
 version-badge:

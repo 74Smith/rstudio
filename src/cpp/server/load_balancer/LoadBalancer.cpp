@@ -555,7 +555,8 @@ std::string createServerRpcProxyAuthCookie(const std::string& username,
 {
    http::Cookie authCookie =
        http::secure_cookie::createSecureCookie(kRStudioRpcCookieHeader, username, request,
-                                               boost::posix_time::time_duration(1, 0, 0, 0));
+                                               boost::posix_time::time_duration(1, 0, 0, 0),
+                                               boost::none);
    return authCookie.cookieHeaderValue();
 }
 

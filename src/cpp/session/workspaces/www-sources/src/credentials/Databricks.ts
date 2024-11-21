@@ -2,6 +2,7 @@ import { IDatabricksInstancesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
 import { DatabricksInstance } from '../launcher/LauncherModel';
+import { handle401 } from '../client/Navigation';
 
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 
@@ -35,6 +36,8 @@ export class Databricks extends Credential<DatabricksInstance> {
         method: 'databricks_instances'
       })
     });
+
+    handle401(response);
 
     if (response.status !== 200) {
       throw Error(`Could not fetch Databricks instances. Request failed with status ${response.statusText}`);

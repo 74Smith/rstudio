@@ -2,6 +2,7 @@ import { ISnowflakeAccountsResult, ISnowflakeRolesResult, ISnowflakeRefreshRoles
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
 import { OAuthClient, SnowflakeRole, SnowflakeAccount, SnowflakeAccountOptions } from '../launcher/LauncherModel';
+import { handle401 } from '../client/Navigation';
 
 const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
@@ -144,6 +145,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
       })
     });
 
+    handle401(accountsResponse);
+
     if (accountsResponse.status !== 200) {
       throw Error(`Could not fetch Snowflake accounts. Request failed with status ${accountsResponse.statusText}`);
     }
@@ -178,6 +181,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
         method: 'snowflake_roles'
       })
     });
+
+    handle401(response);
 
     let rolesResult: ISnowflakeRolesResult;
     try {
@@ -445,6 +450,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
       })
     });
 
+    handle401(response);
+
     let rolesResult: ISnowflakeRefreshRolesResult;
     try {
       rolesResult = await response.json();
@@ -521,6 +528,8 @@ export class Snowflake extends Credential<SnowflakeRole> {
         ]
       })
     });
+
+    handle401(response);
 
     if (response.status !== 200) {
       throw Error(`Could not add Snowflake role. Request failed with status ${response.statusText}`);

@@ -34,6 +34,10 @@ function returnHome(): void {
   location.assign(homeUrl);
 }
 
+function returnHomeNewTab(): void {
+  window.open(homeUrl, '_blank');
+}
+
 function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void {
   var regex = /(s\/[\w]{5}[\w]{8}[\w]{8}\/)/g;
   const settings = ServerConnection.makeSettings();
@@ -77,7 +81,7 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   registerCommands(app, palette);
   addPositIcon(app);
   addSideBar(app);
-  heartbeat(returnHome);
+  heartbeat(returnHomeNewTab);
   setupDisconnectNotification();
 }
 

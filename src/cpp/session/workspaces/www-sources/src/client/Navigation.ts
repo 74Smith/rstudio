@@ -25,6 +25,11 @@ export function navigate(url: string, newTab = false): Window | undefined  {
   }
 }
 
+export function handle401(response: Response | XMLHttpRequest) {
+  if (response.status === 401) {
+    navigate('../../../auth-sign-in');
+  }
+}
 
 export function openJobDetails(job: IJob) {
   const href = window.location.pathname + '?job=' + encodeURIComponent(job.id);

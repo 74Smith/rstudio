@@ -418,4 +418,4 @@ CREATE TABLE positron_state(
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20241106160207151072839', 'Kousa Dogwood');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');

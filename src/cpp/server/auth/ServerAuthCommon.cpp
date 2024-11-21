@@ -33,6 +33,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #include <monitor/MonitorClient.hpp>
 

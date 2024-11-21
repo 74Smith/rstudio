@@ -1,0 +1,38 @@
+/* Undo a messy schema state brought on by editing 20241021184632502250556 after */
+/* we already had builds with that schema version */
+/* Solution is to copy and delete the table, re-create the correct table schema */
+/* And then only copy over any pre-kousa-dogwood column data */
+
+CREATE TABLE vscode_session_state_copy AS SELECT * FROM vscode_session_state;
+DROP TABLE IF EXISTS vscode_session_state;
+CREATE TABLE vscode_session_state(
+   session_id TEXT NOT NULL,
+   last_opened_folder TEXT,
+   user_last_seen TEXT,
+   username TEXT,
+   PRIMARY KEY(session_id)
+);
+
+INSERT INTO vscode_session_state (session_id, last_opened_folder)
+SELECT session_id, last_opened_folder
+FROM vscode_session_state_copy;
+
+DROP TABLE vscode_session_state_copy;
+
+CREATE TABLE positron_session_state_copy AS SELECT * FROM positron_session_state;
+DROP TABLE IF EXISTS positron_session_state;
+CREATE TABLE positron_session_state(
+   session_id TEXT NOT NULL,
+   last_opened_folder TEXT,
+   user_last_seen TEXT,
+   username TEXT,
+   PRIMARY KEY(session_id)
+);
+
+INSERT INTO positron_session_state (session_id, last_opened_folder)
+SELECT session_id, last_opened_folder
+FROM positron_session_state_copy;
+
+DROP TABLE positron_session_state_copy;
+
+UPDATE schema_version SET current_version = '20241120222658115595872', release_name = 'Kousa Dogwood';

@@ -654,6 +654,12 @@
             "description": "Indicates whether or not to allow users to stay signed in across browser sessions."
          },
          {
+            "name": {"constant": "kAuthTimeoutMinutesActive", "value": "auth-active-timeout-minutes"},
+            "type": "int",
+            "defaultValue": 0,
+            "description": "Specifies a maximum number of minutes for the duration of a user session. After this time expires, the user is logged out regardless of whether they have been active or inactive. A value of 0 indicates that no active timeout is enforced."
+         },
+         {
             "name": {"constant": "kAuthUserRewriteRule", "value": "auth-user-rewrite-rule"},
             "type": "string",
             "defaultValue": "",

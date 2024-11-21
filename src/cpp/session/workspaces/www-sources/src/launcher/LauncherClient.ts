@@ -7,6 +7,7 @@ import { prettifyName } from '../client/Formatter';
 import { Databricks } from '../credentials/Databricks';
 import { Snowflake } from '../credentials/Snowflake';
 import { AWS } from '../credentials/AWS';
+import { handle401 } from '../client/Navigation';
 
 export function fieldName(type: string){
   let name = '';
@@ -825,6 +826,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       body: JSON.stringify({ method: 'get_info' })
     });
 
+    handle401(response);
+
     try {
       const result = await response.json() as InfoResult;
 
@@ -914,6 +917,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         launch_parameters: spec
       })
     });
+
+    handle401(response);
 
     try {
       const code = response.status;
