@@ -114,6 +114,8 @@ website:
           href: positron/guide/workbench-jobs.qmd
         - text: Recommended Settings & Extensions
           href: positron/guide/recommended-settings-and-extensions.qmd
+        - text: Interpreter Selection
+          href: positron/guide/interpreter.qmd
         - text: Using Managed Credentials
           href: positron/guide/using-managed-credentials.qmd
        # - section: "Reference"
