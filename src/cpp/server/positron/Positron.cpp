@@ -49,7 +49,7 @@ namespace rstudio {
 namespace server {
 namespace positron {
 
-const std::string PositronVersion::DEFAULT_VERSION = "2024.11.1-13";
+const std::string PositronVersion::DEFAULT_VERSION = "2024.11.1-14";
 namespace errc {
 
 enum errc_t
