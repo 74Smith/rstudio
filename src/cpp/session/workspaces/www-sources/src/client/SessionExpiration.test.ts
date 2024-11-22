@@ -14,7 +14,7 @@
  */
 
 import { createModel as modelFactory, createSession } from './DataFactories';
-import { GetLastSeenResponse, SessionExpiration } from './SessionExpiration';
+import { GetLastSeenResponse, SessionExpiration, SessionExpirationData } from './SessionExpiration';
 import { Positron, VSCode } from './Workbenches';
 
 function createModel() {
@@ -238,148 +238,217 @@ describe('monitoring behavior', () => {
 
   });
 
-  describe('expiration update behavior', () => {
+});
 
-    test('no model returns early', async () => {
+describe('expiration update behavior', () => {
+
+  test('no model returns early', async () => {
+    const sessionExpiration = new SessionExpiration('a', '');
+
+    const result = await sessionExpiration.updateExpirations([]); 
+    expect(result).toBeUndefined();
+  });
+
+  test('no timeout kill data in model returns early', async () => {
+    const sessionExpiration = new SessionExpiration('a', '');
+
+    sessionExpiration.model = modelFactory();
+
+    const result = await sessionExpiration.updateExpirations([]); 
+    expect(result).toBeUndefined();
+  });
+
+  test('no keys in timeout kill data in model returns early', async () => {
+    const sessionExpiration = new SessionExpiration('a', '');
+
+    sessionExpiration.model = createModel();
+    sessionExpiration.model.workbench_session_timeout_kill_hours = {};
+
+    const result = await sessionExpiration.updateExpirations([]); 
+    expect(result).toBeUndefined();
+  });
+
+  describe('start with no expirations', () => {
+
+    test('no sessions in model returns empty map', async () => {
       const sessionExpiration = new SessionExpiration('a', '');
 
+      const model = createModel();
+      const session = createSession(model);
+      mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: '' }));
+
+      session.workbench = VSCode;
+
+      sessionExpiration.model = model;
+
       const result = await sessionExpiration.updateExpirations([]); 
-      expect(result).toBeUndefined();
+      expect(result).not.toBeUndefined();
+      if (result) {
+        expect(result.size).toBe(0);
+      }
     });
 
-    test('no timeout kill data in model returns early', async () => {
+    test('sessions in model returns empty map', async () => {
+      // this is effectively the same as above, since no timeouts means
+      // all sessions will be ignored from monitoring
       const sessionExpiration = new SessionExpiration('a', '');
 
-      sessionExpiration.model = modelFactory();
+      const model = createModel();
+      const session = createSession(model);
+      model.sessions = [ session ];
+      mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: '' }));
+
+      session.workbench = VSCode;
+
+      sessionExpiration.model = model;
 
       const result = await sessionExpiration.updateExpirations([]); 
-      expect(result).toBeUndefined();
+      expect(result).not.toBeUndefined();
+      if (result) {
+        expect(result.size).toBe(0);
+      }
     });
 
-    test('no keys in timeout kill data in model returns early', async () => {
+  });
+
+  describe('start with expirations', () => {
+
+    test('no sessions in model is a no-op', async () => {
+      // this should delete the expiration data from the expiration data handler
       const sessionExpiration = new SessionExpiration('a', '');
 
-      sessionExpiration.model = createModel();
-      sessionExpiration.model.workbench_session_timeout_kill_hours = {};
+      const model = createModel();
+      const session = createSession(model);
+      mockFetch(sessionExpiration, createLastSeen(model.username, {}));
+      sessionExpiration.expirationData.set(session.id, { 
+        workbench: session.workbench,
+        sessionId: session.id
+      });
 
-      const result = await sessionExpiration.updateExpirations([]); 
-      expect(result).toBeUndefined();
+      session.workbench = VSCode;
+
+      sessionExpiration.model = model;
+
+      const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
+      expect(result).not.toBeUndefined();
+      expect(sessionExpiration.expirationData.size).toBe(1);
     });
 
-    describe('start with no expirations', () => {
+    test('session in model clears existing expiration if there is no lastSeen data', async () => {
+      const sessionExpiration = new SessionExpiration('a', '');
 
-      test('no sessions in model returns empty map', async () => {
-        const sessionExpiration = new SessionExpiration('a', '');
-
-        const model = createModel();
-        const session = createSession(model);
-        mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: '' }));
-
-        session.workbench = VSCode;
-
-        sessionExpiration.model = model;
-
-        const result = await sessionExpiration.updateExpirations([]); 
-        expect(result).not.toBeUndefined();
-        if (result) {
-          expect(result.size).toBe(0);
-        }
+      const model = createModel();
+      const session = createSession(model);
+      model.sessions = [ session ];
+      mockFetch(sessionExpiration, createLastSeen(model.username, {}));
+      sessionExpiration.expirationData.set(session.id, { 
+        workbench: session.workbench,
+        sessionId: session.id
       });
 
-      test('sessions in model returns empty map', async () => {
-        // this is effectively the same as above, since no timeouts means
-        // all sessions will be ignored from monitoring
-        const sessionExpiration = new SessionExpiration('a', '');
+      session.workbench = VSCode;
 
-        const model = createModel();
-        const session = createSession(model);
-        model.sessions = [ session ];
-        mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: '' }));
+      sessionExpiration.model = model;
 
-        session.workbench = VSCode;
-
-        sessionExpiration.model = model;
-
-        const result = await sessionExpiration.updateExpirations([]); 
-        expect(result).not.toBeUndefined();
-        if (result) {
-          expect(result.size).toBe(0);
-        }
-      });
-
+      const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
+      expect(result).not.toBeUndefined();
+      expect(sessionExpiration.expirationData.size).toBe(0);
     });
 
-    describe('start with expirations', () => {
+    test('session in model updates existing expiration if there is lastSeen data', async () => {
+      const sessionExpiration = new SessionExpiration('a', '');
 
-      test('no sessions in model is a no-op', async () => {
-        // this should delete the expiration data from the expiration data handler
-        const sessionExpiration = new SessionExpiration('a', '');
-
-        const model = createModel();
-        const session = createSession(model);
-        mockFetch(sessionExpiration, createLastSeen(model.username, {}));
-        sessionExpiration.expirationData.set(session.id, { 
-          workbench: session.workbench,
-          sessionId: session.id
-        });
-
-        session.workbench = VSCode;
-
-        sessionExpiration.model = model;
-
-        const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
-        expect(result).not.toBeUndefined();
-        expect(sessionExpiration.expirationData.size).toBe(1);
+      const model = createModel();
+      const session = createSession(model);
+      model.sessions = [ session ];
+      mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: new Date().toISOString() }));
+      sessionExpiration.expirationData.set(session.id, { 
+        workbench: session.workbench,
+        sessionId: session.id
       });
 
-      test('session in model clears existing expiration if there is no lastSeen data', async () => {
-        const sessionExpiration = new SessionExpiration('a', '');
+      session.workbench = VSCode;
 
-        const model = createModel();
-        const session = createSession(model);
-        model.sessions = [ session ];
-        mockFetch(sessionExpiration, createLastSeen(model.username, {}));
-        sessionExpiration.expirationData.set(session.id, { 
-          workbench: session.workbench,
-          sessionId: session.id
-        });
+      sessionExpiration.model = model;
 
-        session.workbench = VSCode;
-
-        sessionExpiration.model = model;
-
-        const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
-        expect(result).not.toBeUndefined();
-        expect(sessionExpiration.expirationData.size).toBe(0);
-      });
-
-      test('session in model updates existing expiration if there is lastSeen data', async () => {
-        const sessionExpiration = new SessionExpiration('a', '');
-
-        const model = createModel();
-        const session = createSession(model);
-        model.sessions = [ session ];
-        mockFetch(sessionExpiration, createLastSeen(model.username, { [session.id]: new Date().toISOString() }));
-        sessionExpiration.expirationData.set(session.id, { 
-          workbench: session.workbench,
-          sessionId: session.id
-        });
-
-        session.workbench = VSCode;
-
-        sessionExpiration.model = model;
-
-        const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
-        expect(result).not.toBeUndefined();
-        expect(sessionExpiration.expirationData.size).toBe(1);
-        const expiration = sessionExpiration.expirationData.get(session.id);
-        expect(expiration).toBeDefined();
-        expect(expiration?.timeout).toBe(0.5 * HOURS_TO_MS);
-        expect(expiration?.expirationTime).toBeGreaterThanOrEqual(0);
-      });
-
+      const result = await sessionExpiration.updateExpirations(model.sessions.map(s => s.id)); 
+      expect(result).not.toBeUndefined();
+      expect(sessionExpiration.expirationData.size).toBe(1);
+      const expiration = sessionExpiration.expirationData.get(session.id);
+      expect(expiration).toBeDefined();
+      expect(expiration?.timeout).toBe(0.5 * HOURS_TO_MS);
+      expect(expiration?.expirationTime).toBeGreaterThanOrEqual(0);
     });
 
+  });
+
+});
+
+describe('diff expirations', () => {
+   
+  const expirations: SessionExpirationData[] = [ 
+    { sessionId: 'a', workbench: VSCode },
+    { sessionId: 'b', workbench: Positron } 
+  ];
+  
+  test.each<{
+    name: string
+    expirations: SessionExpirationData[]
+    sessionIds: string[]
+    added: string[]
+    removed: string[]
+  }>([
+    { 
+      name: 'no expirations, no sessionIds',
+      expirations: [],
+      sessionIds: [],
+      added: [],
+      removed: []
+    },
+    { 
+      name: 'no expirations, add sessionIds',
+      expirations: [],
+      sessionIds: [ 'a', 'b' ],
+      added: [ 'a', 'b' ],
+      removed: []
+    },
+    { 
+      name: 'expirations, no sessionIds',
+      expirations,
+      sessionIds: [],
+      added: [],
+      removed: [ 'a', 'b' ]
+    },
+    { 
+      name: 'expirations, same sessionIds',
+      expirations,
+      sessionIds: [ 'a', 'b' ],
+      added: [],
+      removed: []
+    },
+    { 
+      name: 'expirations, all new sessionIds',
+      expirations,
+      sessionIds: [ 'c', 'd' ],
+      added: [ 'c', 'd' ],
+      removed: [ 'a', 'b' ]
+    },
+    { 
+      name: 'expirations, add one, remove one',
+      expirations,
+      sessionIds: [ 'a', 'c' ],
+      added: [ 'c' ],
+      removed: [ 'b' ]
+    }
+  ])('$name', ({ expirations, sessionIds, added, removed }) => {
+
+    const sessionExpiration = new SessionExpiration('a', '');
+    for (const expiration of expirations) {
+      sessionExpiration.expirationData.set(expiration.sessionId, expiration);
+    }
+
+    const result = sessionExpiration.diffExpirations(sessionIds);
+    expect(result).toEqual({ added, removed });
   });
 
 });
