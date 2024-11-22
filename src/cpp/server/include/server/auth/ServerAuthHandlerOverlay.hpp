@@ -73,7 +73,7 @@ core::Error lockUser(boost::asio::io_service& ioService,
 
 core::Error unlockUser(boost::asio::io_service& ioService,
                        const std::string& username,
-                     bool force = false);
+                       bool force = false);
 
 core::Error setAdmin(boost::asio::io_service& ioService,
                      const std::string& username,
@@ -82,6 +82,11 @@ core::Error setAdmin(boost::asio::io_service& ioService,
 OverlayResult addUser(boost::asio::io_service& ioService,
                       const std::string& username,
                       bool isAdmin = false);
+
+
+core::Error deleteUser(boost::asio::io_service& ioService,
+                       const std::string& username,
+                       bool force = false);
 
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,
                              const core::system::User& user);

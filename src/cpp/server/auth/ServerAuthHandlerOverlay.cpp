@@ -47,7 +47,9 @@ namespace server {
 namespace auth {
 namespace handler {
 
+// should be taken whenever user data is modified. 
 boost::mutex s_mutex;
+// tracks the last id of the last user modified so we can determine if cached user data might be stale
 std::string s_userListUid;
 
 
@@ -547,9 +549,6 @@ Error lockUser(boost::asio::io_service& ioService,
       }
    }
 
-   if (activation::users() == 0)
-      return Success();
-
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
@@ -612,9 +611,6 @@ Error unlockUser(boost::asio::io_service& ioService,
       }
    }
 
-   if (activation::users() == 0)
-      return Success();
-
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
@@ -644,7 +640,8 @@ Error unlockUser(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   if (numActiveUsers >= getNamedUserLimit())
+   unsigned int userLimit = getNamedUserLimit();
+   if (userLimit != 0 && numActiveUsers >= userLimit)
    {
       return systemError(boost::system::errc::operation_not_permitted,
                          "The maximum amount of users for the license has been reached. "
@@ -709,6 +706,103 @@ bool isUserLocked(bool lockedColumn)
 {
    return lockedColumn;
 }
+
+Error deleteUser(boost::asio::io_service& ioService,
+                 const std::string& username,
+                 const bool force) {
+   // If SCIM provisioning is enabled, we only allow it if JIT is enabled
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {      
+      // If JIT is enabled, force is not required
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+      {
+         return userProvisioningEnabledError("Cannot delete user", username, ERROR_LOCATION);
+      }
+      else
+      {
+         return systemError(boost::system::errc::operation_not_permitted,
+                        "Deletion through SCIM is not presently supported.",
+                        ERROR_LOCATION); 
+      }
+   }
+
+   boost::shared_ptr<IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      return dbUnavailableError("Cannot delete user", username, ERROR_LOCATION);
+   }
+
+   // check if user exists - if they don't just return a success they have already "been deleted"
+   bool exists = true;
+   Error error = userExists(connection, username, &exists);
+   if (error)
+   {
+      return error;
+   }
+
+   if (!exists) {
+      return systemError(boost::system::errc::operation_canceled,
+                         "Could not delete user - " + username + " does not exist",
+                         ERROR_LOCATION);
+   }
+
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+
+   Transaction transaction(connection);
+   
+   // prevent deleting a user if the user is not locked
+   int isLocked;
+   std::string userId;
+   Query query = connection->query("SELECT id, locked FROM licensed_users WHERE posix_name = :user")
+         .withInput(username)
+         .withOutput(userId)
+         .withOutput(isLocked);
+
+   error = connection->execute(query);
+   if (error)
+   {
+      return error;
+   }
+
+   if (!isLocked) {
+      return systemError(boost::system::errc::operation_not_permitted,
+                     "Before deleting the user must be locked.",
+                     ERROR_LOCATION); 
+   }
+   
+   // delete vscode state
+   query = connection->query("DELETE FROM vscode_state WHERE user_id = :userId")
+      .withInput(userId);
+   
+   error = connection->execute(query);
+   if (error)
+   {
+      return error;
+   }
+
+   // delete user record
+   query = connection->query("DELETE FROM licensed_users WHERE id = :userId")
+      .withInput(userId);
+
+   error = connection->execute(query);
+   if (error)
+   {
+      return error;
+   } else {
+      LOG_INFO_MESSAGE("Deleted user " + username);
+   }
+
+   transaction.commit();
+
+   // post to the io service to sync user state on next loop
+   // this has to be posted or for some reason, this distributed event
+   // connection will block the thread (some weird interaction between
+   // the handler this is running on and the blocking http sender)
+   ioService.post(syncNamedUsersState);
+
+   return Success();
+}
+
 
 Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,

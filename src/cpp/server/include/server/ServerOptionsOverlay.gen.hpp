@@ -98,6 +98,7 @@
 #define kMaxStreamsPerUser                           "max-streams-per-user"
 #define kStreamingConnectionTimeoutSeconds           "streaming-connection-timeout-seconds"
 #define kLauncherSessionsForwardEnvironment          "launcher-sessions-forward-environment"
+#define kFeatureFlagUserDeletion                     "feature-flag-user-deletion"
 #define kPwbSupervisorPath                           "pwb-supervisor-path"
 #define kLauncherSessionsInitContainerEnabled        "launcher-sessions-init-container-enabled"
 #define kLauncherSessionsInitContainerImageName      "launcher-sessions-init-container-image-name"

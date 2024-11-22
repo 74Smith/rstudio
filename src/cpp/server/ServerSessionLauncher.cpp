@@ -660,6 +660,21 @@ void unlockUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    doUserAction(pConnection, auth::handler::overlay::unlockUser);
 }
 
+void deleteUser(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   if (getServerBoolOption(kFeatureFlagUserDeletion)) {
+      doUserAction(pConnection, auth::handler::overlay::deleteUser);
+   } else {
+      json::Object result;
+      result["error"] = "Unsupported operation.";
+
+      json::JsonRpcResponse response;
+      response.setResult(result);
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+   }
+}
+
 void setAdmin(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    doAdminAction(pConnection, auth::handler::overlay::setAdmin);
@@ -980,6 +995,11 @@ Error initialize()
    session_rpc::addHandler("/add-user",
                            boost::bind(addUser, _2),
                            false);
+
+   // uri handler for deleting a user
+   session_rpc::addHandler("/delete-user",
+                        boost::bind(deleteUser, _2),
+                        false);
 
    // uri handler for setting admin status of existing user - this lets other admins
    // ensure that the user does not have to be part of the admin group in order

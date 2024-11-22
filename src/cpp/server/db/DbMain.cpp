@@ -168,6 +168,35 @@ Error lockUser(const std::string& user, bool force)
    return Success();
 }
 
+Error deleteUser(const std::string& user, bool force)
+{
+   json::Array params;
+   params.push_back(user);
+   params.push_back(force);
+   
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(s_executablePath, "/delete-user", &response, params);
+   if (error)
+      return error;
+
+   json::Value result = response.result();
+   if (result.isObject())
+   {
+      json::Object obj = result.getObject();
+      if (obj.hasMember("error"))
+      {
+         std::string errMsg = obj["error"].getString();
+         return systemError(boost::system::errc::operation_canceled,
+                            "Error deleting user: " + errMsg,
+                            ERROR_LOCATION);
+      }
+   }
+
+   std::cout << "User deleted" << std::endl;
+   return Success();
+}
+
+
 Error unlockUser(const std::string& user, bool force)
 {
    Error error = userExists(user);
@@ -1082,6 +1111,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "unlock-user")
       {
          Error error = unlockUser(options.user(), options.force());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "delete-user")
+      {
+         Error error = deleteUser(options.user(), options.force());
          if (error)
          {
             LOG_ERROR(error);

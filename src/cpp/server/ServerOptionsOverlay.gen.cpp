@@ -236,6 +236,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsForwardEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
       "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.")
+      (kFeatureFlagUserDeletion,
+      value<std::string>(&overlayOptions_[kFeatureFlagUserDeletion])->default_value("0"),
+      "Hidden feature flag to enable user deletion.")
       (kPwbSupervisorPath,
       value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
       "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")

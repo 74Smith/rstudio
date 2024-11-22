@@ -508,6 +508,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
      vscode/VSCodeTests.cpp
+     auth/ServerAuthHandlerOverlayTests.cpp
   )
 
   list(APPEND SERVER_SOURCE_FILES ${SERVER_TEST_FILES})

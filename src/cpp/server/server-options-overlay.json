@@ -437,6 +437,13 @@
             "description": "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session."
          },
          {
+            "name": {"constant": "kFeatureFlagUserDeletion", "value": "feature-flag-user-deletion"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Hidden feature flag to enable user deletion."
+        },
+        {
             "name": {"constant": "kPwbSupervisorPath", "value": "pwb-supervisor-path"},
             "type": "string",
             "defaultValue": "bin/pwb-supervisor",
