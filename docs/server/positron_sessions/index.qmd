@@ -12,4 +12,14 @@ Posit Workbench allows you to launch Positron sessions from the home page via th
 
 ### Requirements
 
-The Job Launcher must be configured correctly before Positron sessions can be launched. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
+The following must be configured correctly before Positron sessions can be launched:
+
+- Job Launcher: See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
+- SSL: See the [SSL Configuration](configuration.html#ssl-configuration)
+
+#### Limitations
+
+Supported x86-64 Linux distributions:
+
+- RHEL 9
+- Ubuntu Linux 22 and 24
