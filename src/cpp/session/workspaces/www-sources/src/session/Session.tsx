@@ -338,7 +338,7 @@ export default function Session({
                 <span className="chunk">
                   <RealtimeCountdown 
                     expirationTime={ expirationTime! } 
-                    timeout={ timeout } 
+                    timeoutLength={ timeout } 
                     thresholds={ [
                       {
                         percent: 1.0,

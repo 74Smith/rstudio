@@ -1,11 +1,26 @@
+/*
+ * RealtimeCountdown.tsx
+ *
+ * Copyright (C) 2024 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import React, { useMemo } from 'react';
 import { useEffect, useState } from 'react';
 import { Show } from './Show';
 
 export interface RealtimeCountdownProps {
   expirationTime: number
-  timeout?: number
-  thresholds?: { percent: number, abs?: number, props: React.HTMLAttributes<HTMLElement>, show: boolean }[]
+  timeoutLength?: number
+  thresholds?: { percent: number, abs?: number, props?: React.HTMLAttributes<HTMLElement>, show?: boolean }[]
   onExpire?: () => void
 }
 
@@ -32,14 +47,14 @@ const formatTime = (remaining: number) => {
 
 export function RealtimeCountdown({
   expirationTime,
-  timeout,
+  timeoutLength,
   thresholds: propThresholds,
   onExpire,
   children 
 }: React.PropsWithChildren<RealtimeCountdownProps>): JSX.Element {
 
   const [ timeLeft, setTimeLeft ] = useState(expirationTime - Date.now());
-  const [ show, setShow ] = useState(false);
+  const [ show, setShow ] = useState(!propThresholds?.length);
   const [ displayProps, setDisplayProps ] = useState<React.HTMLAttributes<HTMLElement>>();
 
   const thresholds = useMemo(() => {
@@ -53,14 +68,14 @@ export function RealtimeCountdown({
       window.clearTimeout(timerId);
       let timeLeft = expirationTime - Date.now();
 
-      if (typeof timeout === 'number' && 
-          thresholds.length) {
+      if (thresholds.length) {
         let reset = true;
+        const tl = timeoutLength ?? Number.MAX_SAFE_INTEGER;
         for (const { percent, abs, props, show } of thresholds) {
-          const minval = Math.min(percent * timeout, abs ? abs : timeout);
+          const minval = Math.min(percent * tl, abs ? abs : tl);
           if (timeLeft <= minval) {
             setDisplayProps(props);
-            setShow(show);
+            setShow(show ?? true);
             reset = false;
             break;
           }
@@ -83,7 +98,7 @@ export function RealtimeCountdown({
     update();
 
     return () => clearTimeout(timerId);
-  }, [ expirationTime, onExpire, timeout, thresholds ]);
+  }, [ expirationTime, onExpire, timeoutLength, thresholds ]);
 
   return (
     <Show when={ show }>
