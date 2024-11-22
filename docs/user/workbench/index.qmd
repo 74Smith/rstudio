@@ -23,7 +23,7 @@ If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/g
 
 ## Choose your IDE
 
-Once Workbench has been configured, users can choose between four different IDEs: RStudio, VS Code, JupyterLab, and Jupyter Notebook. 
+Once Workbench has been configured, users can choose between five different IDEs: Positron, RStudio, VS Code, JupyterLab, and Jupyter Notebook. 
 
 The following buttons link to each IDE's Getting Started guide:
 
