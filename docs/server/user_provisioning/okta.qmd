@@ -11,8 +11,20 @@ Below is an example of how to configure Okta to use Workbench's user provisionin
 Once your authentication application is configured in Okta, you can configure Okta to use Workbench's SCIM API to provision users.
 
 1. From the main page of your application in Okta, do the following:
-    a. Click **Provisioning**
-    a. Click **Integration**
+    a. Click **Provisioning**.
+    a. Click **To App**.
+    <br>![](images/user-prov/okta-provisioning-tab-to-app-section.png){width="75%"}
+
+   This displays the **Provisioning to App** section.
+1. In the **Provisioning to App** section, click **Edit**.
+    ![](images/user-prov/okta-provisioning-tab-to-app-section-edit.png){ width=75%}
+1. Do the following:
+    a. For the **Create Users** field, select **Enable**.
+    a. For the **Update User Attributes** field, select **Enable**.
+    a. For the **Deactivate Users** field, select **Enable**.
+
+    ![](images/user-prov/okta-provisioning-tab-to-app-section-enable-chekboxes.png){ width=85%}
+1. From the left-hand sidebar, click **Integration**.
     <br>![](images/user-prov/okta-provisioning-tab.png){width="75%"}
 
    This displays the **SCIM Connection** section.
