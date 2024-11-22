@@ -27,7 +27,7 @@ The administrative dashboard is accessed at the following URL:
 http://<server-address>/admin
 ````
 
-The administrative dashboard is disabled by default. To enable it you set the `admin-enabled` option. You can also specify that only users of certain group have access to the dashboard using the `admin-group` option. For example:
+The administrative dashboard is disabled by default. To enable it you set both the `admin-enabled` and `admin-group` options. The `admin-group` is a requirement for giving users administrative access. For example:
 
 
 
