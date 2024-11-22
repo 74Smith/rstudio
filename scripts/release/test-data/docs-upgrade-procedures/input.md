@@ -60,10 +60,10 @@ There are no additional requirements to upgrade to version 2023.03.0+. Continue 
 
 
 1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](https://docs.posit.co/ide/server-pro/rstudio_pro_sessions/notifications.html).
-2. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
+1. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
     1. If there are active sessions, then [suspend all](https://docs.posit.co/ide/server-pro/server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
-3. Put the old version of the server into [offline mode](https://docs.posit.co/ide/server-pro/server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): `sudo rstudio-server offline`.
-4. Download and upgrade Workbench:
+1. Put the old version of the server into [offline mode](https://docs.posit.co/ide/server-pro/server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): `sudo rstudio-server offline`.
+1. Download and upgrade Workbench:
 
 
 === "RHEL 8"
