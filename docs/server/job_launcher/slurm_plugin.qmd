@@ -187,7 +187,7 @@ In order for the Slurm plugin to run correctly, the following assumptions about 
     -   properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the Slurm cluster)
     -   properly configured users and groups (i.e. all users with the same name have the same UID, group, group ID on all machines connected to the cluster)
 
-For more information about configuring and running a Slurm cluster, please see the [Slurm documenation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentation about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
+For more information about configuring and running a Slurm cluster, please see the [Slurm documentation](https://slurm.schedmd.com/quickstart.html). Information about available Slurm plugins can also be found in the Slurm documentation in the relevant section. For example, here is the documentation about [Slurm Accounting](https://slurm.schedmd.com/accounting.html) which also includes information about the available plugins and how to use them.
 
 Below is an example of a launcher configuration which might be used in this scenario:
 

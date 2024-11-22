@@ -19,8 +19,9 @@ ide: VS Code
 
 {{< include ../../_snippets/positron-vscode/rec-settings-r-files.qmd >}}
 
+### `jupyter.interactiveWindow.textEditor.executeSelection`
 
-### `jupyter.sendSelectionToInteractiveWindow`
+This setting is now configured by default.
 
 {{< include ../../_snippets/positron-vscode/rec-settings-jupyter.qmd >}}
 

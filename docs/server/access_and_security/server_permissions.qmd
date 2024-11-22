@@ -66,6 +66,9 @@ server-project-sharing=0
 # Disable PAM sessions, since privilege is required to open and close PAM sessions
 auth-pam-sessions-enabled=0
 ```
+::: {.callout-note}
+Single user mode and Launcher are incompatible, as the Launcher process requires the `root` user for Authentication. See the [Launcher Configuration](../job_launcher/configuration.qmd#authentication) section of this guide for more information.
+:::
 
 Finally, if you are using a service manager to invoke Workbench, you will need to configure your service manager to start Workbench under the desired account. For example, if you are using the `systemd` init system, run `sudo systemctl edit rstudio-server` and add the following directive:
 

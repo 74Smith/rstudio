@@ -1,20 +1,11 @@
 ---
 title: "Proxying web servers in the Workbench Extension"
+ide: VS Code
 ---
 
 ## Proxying web servers
 
 {{< include ../../_snippets/positron-vscode/proxy-web-servers-intro.qmd >}}
-
-We have ensured the following server types can be proxied when using the extension in VS Code sessions (other application types may work as expected):
-
--   [Dash]
--   [FastAPI]
--   [Flask]
--   Quarto
--   Shiny for Python
--   Shiny for R
--   Streamlit
 
 ### Dash
 

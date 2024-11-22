@@ -109,7 +109,8 @@ website:
           href: positron/guide/extensions.qmd
         - text: Workbench Extension
           href: positron/guide/posit-workbench-extension.qmd
-        #- text: Proxying Web Servers
+        - text: Proxying Web Servers
+          href: positron/guide/proxying-web-servers.qmd
         - text: Workbench Jobs
           href: positron/guide/workbench-jobs.qmd
         - text: Recommended Settings & Extensions
