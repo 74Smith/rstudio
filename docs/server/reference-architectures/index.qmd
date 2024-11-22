@@ -30,11 +30,11 @@ If users use large data sets, you will need to allocate more RAM accordingly. It
 
 If you have an existing Workbench installation that you want to scale, you can get more concrete information from the following resources:
 
--   [Admin Dashboard](../server-management.qmd#administrative-dashboard)
--   [Aggregated Workbench metrics](../auditing-and-monitoring.qmd#monitoring-configuration)
+-   [Admin Dashboard](../server_management/administrative_dashboard.qmd)
+-   [Aggregated Workbench metrics](../auditing_and_monitoring/monitoring_configuration.qmd)
 -   [Memory usage in the RStudio IDE](https://support.rstudio.com/hc/en-us/articles/1500005616261-Understanding-Memory-Usage-in-the-RStudio-IDE)
 
-You may also have different groups of users to consider, who each behave differently on the system. Specifically, novice users may need more governance to be sure they do not accidentally consume too many resources. On the other hand, some power users need governance so they do not intentionally consume too many resources. This can be managed proactively with [User and Group Profiles](../r-sessions.qmd#user-and-group-profiles) when in a single server or load-balanced cluster architecture, or by specifying either [Kubernetes user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) or [Slurm user and group profiles](../job_launcher/slurm_plugin.qmd#slurm-profiles).
+You may also have different groups of users to consider, who each behave differently on the system. Specifically, novice users may need more governance to be sure they do not accidentally consume too many resources. On the other hand, some power users need governance so they do not intentionally consume too many resources. This can be managed proactively with [User and Group Profiles](../rstudio_pro_sessions/user_and_group_profiles.qmd) when in a single server or load-balanced cluster architecture, or by specifying either [Kubernetes user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) or [Slurm user and group profiles](../job_launcher/slurm_plugin.qmd#slurm-profiles).
 
 Disk requirements are driven by three factors:
 
