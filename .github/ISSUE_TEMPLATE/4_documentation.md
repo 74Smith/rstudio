@@ -1,9 +1,10 @@
-name: "Documentation request, project tracking, or error reporting"
+---
+name: Documentation request, project tracking, or error reporting
 description: File an issue to suggest documentation additions, changes, deletions, and errors (such as links or inaccurate content)
 title: '[DOC] '
 labels: ["documentation"]
-#assignees: ''
-#projects: [rstudio/92]
+assignees: ''
+projects: [rstudio/92]
 body:
   - type: textarea
     id: request-details
@@ -53,10 +54,5 @@ body:
       description: Submit release notes
       options:
       - label: Update Release Notes
-  - type: textarea
-    id: tasks
-    attributes:
-      label: 🖱️Tasks
-      value: |
-          - [ ] 
-          ```
+---
+    
