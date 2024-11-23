@@ -37,6 +37,18 @@ The Quarto extension provides language support for `.qmd` files. Learn more abou
 
 This is an extension to help launch [Shiny applications](https://shiny.posit.co/). Shiny is a package for [Python](https://shiny.posit.co/py/) and [R](https://shiny.posit.co/r/getstarted/shiny-basics/lesson1/index.html) that is designed to make it easy to build interactive web applications with the powerful data and scientific features of Python and R.
 
+### [Publisher](https://github.com/posit-dev/publisher/blob/main/docs/index.md)
+
+Posit Publisher lets you deploy projects to Connect from VSCode.
+
+Key concepts:
+
+- Publisher is an extension that presents a UI within the VS Code sidebar.
+- Deployment options are set via configuration files in `.posit/publish/`.
+- Records of where you have deployed are kept in .`posit/publish/deployments`.
+
+See the Publisher [Installation](https://github.com/posit-dev/publisher/blob/main/docs/installation.md) for more information.
+
 ### [Python](https://open-vsx.org/extension/ms-python/python)
 
 The official Python extension from Microsoft provides rich language support for the [Python Language](https://www.python.org). Features include:
