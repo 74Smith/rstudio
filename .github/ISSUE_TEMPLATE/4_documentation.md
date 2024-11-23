@@ -1,6 +1,6 @@
 ---
 name: Documentation request, project tracking, or error reporting
-description: File an issue to suggest documentation additions, changes, deletions, and errors (such as links or inaccurate content)
+about: File an issue to suggest documentation additions, changes, deletions, and errors (such as links or inaccurate content)
 title: '[DOC] '
 labels: ["documentation"]
 assignees: ''
