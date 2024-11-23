@@ -1,10 +1,9 @@
----
-name: Documentation request, project tracking, or error reporting
-about: File an issue to suggest documentation additions,changes, deletions, and errors (such as links or inaccurate content)
+name: "Documentation request, project tracking, or error reporting"
+description: File an issue to suggest documentation additions, changes, deletions, and errors (such as links or inaccurate content)
 title: '[DOC] '
 labels: ["documentation"]
-assignees: ''
-projects: [rstudio/92]
+#assignees: ''
+#projects: [rstudio/92]
 body:
   - type: textarea
     id: request-details
@@ -37,7 +36,7 @@ body:
     id: request-completion-criteria
     attributes:
       label: Completion criteria
-      description: Requirements or conditions that must be met for this request to be considered fully complete and ready for delivery.
+      description: Requirements or conditions must be met for this request to be considered fully complete and ready for delivery.
     validations:
       required: true
   - type: textarea
@@ -61,4 +60,3 @@ body:
       value: |
           - [ ] 
           ```
----
