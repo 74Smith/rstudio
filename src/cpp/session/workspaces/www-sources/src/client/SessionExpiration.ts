@@ -1,6 +1,20 @@
+/*
+ * SessionExpiration.ts
+ *
+ * Copyright (C) 2024 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { IModel } from './Interface';
 import { Evt } from './evt';
-
 
 export interface SessionExpirationData {
   sessionId: string
@@ -56,7 +70,6 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
   }
 
   async init() {
-    // do nothing
     this.monitorExpirations();
   }
 
@@ -117,11 +130,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
     window.clearTimeout(this.timerId);
   }
 
-  async updateExpirations(sessionIds: string[]) {
-    if (!this.model) { return; }
-    if (!this.model.workbench_session_timeout_kill_hours) { return; }
-    if (!Object.keys(this.model.workbench_session_timeout_kill_hours).length) { return; }
-
+  async fetchExpirations(username: string, sessionIds: string[]) {
     const result = await fetch(`${this.urlPrefix}../../../get_last_seen`, {
       method: 'POST',
       headers: {
@@ -131,11 +140,21 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
       body: JSON.stringify({
         method: 'get_last_seen',
         kwparams: {
-          username: this.model.username,
+          username,
           sessionIds
         }
       })
     });
+
+    const json = await result.json();
+    return json as GetLastSeenResponse;
+  }
+
+  async updateExpirations(sessionIds: string[]) {
+    if (!this.model) { return; }
+    if (!this.model.workbench_session_timeout_kill_hours) { return; }
+    if (!Object.keys(this.model.workbench_session_timeout_kill_hours).length) { return; }
+
     try {
       // quick-access map for workbench timeouts
       const workbenchTimeoutHours = new Map<string, number>();
@@ -145,7 +164,7 @@ export class SessionExpiration extends Evt<SessionExpirationEvents> {
       }
 
       // set up response - ids are full ids and need to be pared back down to short ids
-      const timeoutData = await result.json() as GetLastSeenResponse;
+      const timeoutData = await this.fetchExpirations(this.model.username, sessionIds); 
       const timeoutUpdates = new Map<string, GetLastSeenResponseTimeout>();
       for (const timeout of timeoutData.timeouts) {
         const sessionId = timeout.sessionId.slice(-8);
