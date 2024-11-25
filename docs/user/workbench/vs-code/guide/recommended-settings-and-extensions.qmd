@@ -45,7 +45,7 @@ Key concepts:
 
 - Publisher is an extension that presents a UI within the VS Code sidebar.
 - Deployment options are set via configuration files in `.posit/publish/`.
-- Records of where you have deployed are kept in .`posit/publish/deployments`.
+- Records of where you have deployed are kept in `.posit/publish/deployments`.
 
 See the Publisher [Installation](https://github.com/posit-dev/publisher/blob/main/docs/installation.md) for more information.
 
