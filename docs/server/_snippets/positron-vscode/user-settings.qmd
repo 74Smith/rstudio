@@ -1,0 +1,24 @@
+{{< meta ide-name >}} sessions write user settings to `~/.{{< meta ide-pathname >}}-server/`. To modify this, add the `user-data-dir` path argument to the {{< meta ide-name >}} options, like so:
+
+``` ini
+# /etc/rstudio/{{< meta ide-pathname >}}.conf
+exe=/usr/lib/rstudio-server/bin/{{< meta ide-server-path >}}
+args=--host=0.0.0.0
+user-data-dir=<desired/user/path>
+```
+
+A `~` can be used to represent the user's home directory for the desired `user-data-dir` path.
+
+Whenever a {{< meta ide-name >}} session is launched, Workbench automatically merges the user settings template file at `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired {{< meta ide-name >}} user settings. Any matching settings that already exist in the user settings file are not overridden, allowing users the freedom to customize their environment. You should use the `{{< meta ide-pathname >}}-user-settings.json` file to provide them with a simple baseline configuration.
+
+A simple template is automatically created for you. It instructs {{< meta ide-name >}} to use the bash shell by default and to disable automatic extension updates. The generated `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` file looks like the following:
+
+*/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json*
+
+``` json
+{
+      "terminal.integrated.defaultProfile.linux": "bash",
+      "extensions.autoUpdate": false,
+      "extensions.autoCheckUpdates": false
+}
+```
