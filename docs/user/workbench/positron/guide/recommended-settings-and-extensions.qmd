@@ -37,7 +37,7 @@ This is an extension to help launch [Shiny applications](https://shiny.posit.co/
 
 ### [Publisher](https://github.com/posit-dev/publisher/blob/main/docs/index.md)
 
-Posit Publisher lets you deploy projects to Connect from VSCode.
+Posit Publisher lets you deploy projects to Connect from Positron.
 
 Key concepts:
 
