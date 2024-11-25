@@ -13,7 +13,7 @@ These instructions describe how to install Workbench on a Linux server.
 ## Prerequisites
 
 - Review and meet the [requirements](../requirements.qmd)
-  
+
   :::{.callout-important}
   We have several requirements, such as [Database Connectivity](../requirements.qmd#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements](../requirements.qmd) page in its entirety before proceeding with the installation.
   :::
@@ -36,7 +36,7 @@ These instructions describe how to install Workbench on a Linux server.
 
 ### Install Python
 
-*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.* 
+*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.*
 
 - Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
 
@@ -45,6 +45,8 @@ These instructions describe how to install Workbench on a Linux server.
   :::
 
 ## Step 2. Download and install {#download-and-install}
+
+- If you wish to use Workbench with SELinux in enforcing mode, follow the steps to [install the SELinux policy module](../access_and_security/selinux_configuration.html).
 
 - Download and install Workbench version {{< var version >}}:
 
@@ -92,7 +94,7 @@ For additional information, please see the [Workbench Administration Guide Appen
 
 - Run the following command to determine the status of your license and verify
 that your evaluation license is active:
-    
+
   ```bash
   sudo rstudio-server license-manager status
   ```
@@ -100,11 +102,11 @@ that your evaluation license is active:
   :::{.callout-note collapse="true"}
   ## Using online activation
   If you already have a license key and your server is in an online environment, you can activate the license using the following command:
-      
+
     ```bash
     sudo rstudio-server license-manager activate <LICENSE-KEY>
     ```
-      
+
   where `<LICENSE-KEY>` is the license key that was provided to you.
   :::
 
@@ -116,7 +118,7 @@ that your evaluation license is active:
   :::{.callout-note collapse="true"}
   ## Using a floating license server
   If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
-  
+
   For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
   :::
 

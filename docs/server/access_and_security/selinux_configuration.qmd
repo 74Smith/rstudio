@@ -1,0 +1,152 @@
+---
+title: "SELinux Configuration"
+aliases:
+  - /access-and-security.html#selinux-configuration
+---
+
+{{< tier Workbench >}}
+
+In order to support the use of SELinux enforcing mode with Posit Workbench, you will need to install an SELinux policy module. This policy module defines the set of permissions that the software requires in order to function.
+
+The following instructions assume that you already have SELinux configured and working on your server.
+
+The SELinux policy module should be installed before installing Workbench if possible. If Workbench is installed before the policy module and SELinux is in enforcing mode, you may encounter errors when starting `rstudio-server` or when trying to start a session.
+
+## Step 1. Install the SELinux policy module {#install}
+
+If you are using the default SELinux base policy on Red Hat, Debian, or Ubuntu, you can install the `rstudio-workbench-selinux` package provided here.
+
+If you are using a customized base policy, you may need to instead compile the policy module from source; see [Building from source](#source) below for instructions.
+
+::: {.panel-tabset}
+## RHEL
+###### RHEL 9
+This policy module is compatible with the base policy provided by the `selinux-policy-targeted` package.
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel9/noarch/rstudio-workbench-selinux-rhel9-{{< var version >}}-noarch.rpm
+$ sudo yum install rstudio-workbench-selinux-rhel9-{{< var version >}}-noarch.rpm
+```
+
+###### RHEL 8
+This policy module is compatible with the base policy provided by the `selinux-policy-targeted` package.
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel8/noarch/rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rpm
+$ sudo yum install rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rpm
+```
+
+## Ubuntu
+###### Ubuntu 24 / 22 | Debian 12
+This policy module is compatible with the base policy provided by the `selinux-policy-default` package.
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/jammy/all/rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
+$ sudo gdebi rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
+```
+
+###### Ubuntu 20
+This policy module is compatible with the base policy provided by the `selinux-policy-default` package.
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/focal/all/rstudio-workbench-selinux-focal-{{< var version >}}-all.deb
+$ sudo gdebi rstudio-workbench-selinux-focal-{{< var version >}}-all.deb
+```
+
+## SUSE 15 SP5 / openSUSE 15.5
+While SUSE Enterprise Linux and openSUSE support SELinux, SUSE does not provide a base SELinux policy. According to the documentation:
+
+> A policy is not included, and you must build your own. Third-party policies are not supported.
+
+(Documentation: [SUSE Enterprise Linux](https://documentation.suse.com/sles/15-SP6/html/SLES-all/cha-selinux.html#sec-selinux-support), [OpenSUSE](https://doc.opensuse.org/documentation/leap/security/html/book-security/cha-selinux.html#sec-selinux-support))
+
+You will need to build a policy module from source to use Posit Workbench in enforcing mode.
+:::
+
+
+### Building from source {#source}
+
+If you are using Posit Workbench with an SELinux base policy other than the default policy shipped by one of the supported Linux distributions, you will need to build a policy module from source.
+
+Consult the documentation for your Linux distribution for more details. These instructions assume that you have SELinux already configured.
+
+1. Install the SELinux development tools for your distribution.
+
+  - On Red Hat or SUSE, install `selinux-policy-devel`.
+  - On Debian or Ubuntu, install `selinux-policy-dev`.
+
+2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
+
+::: callout-note
+This policy is intended to be compatible with the SELinux Reference Policy. Customized base policies may require the policy source code to be modified.
+:::
+
+3. Build the policy module using the Makefile provided by your base policy. On most Linux distributions, this is typically done with:
+
+  ```bash
+  make -f /usr/share/selinux/devel/Makefile
+  ```
+
+4. Install the policy module using the `semodule` command.
+
+  ```bash
+  semodule -i ./workbench.pp
+  ```
+
+5. Optionally, generate man pages for the policy module.
+
+  ```bash
+  sepolicy manpage -p /usr/share/man/man8 -d workbench_t workbench_server_t
+  ```
+
+If any errors occur when building or installing the module, you will need to make changes to `workbench.te`. The necessary changes will depend on your base policy. For more information, consult these guides:
+
+  - Your Linux distribution's SELinux documentation
+  - Your SELinux base policy's documentation
+  - [SELinux Reference Policy documentation](https://github.com/SELinuxProject/refpolicy/wiki)
+  - [Quick start to write a custom SELinux policy](https://access.redhat.com/articles/6999267)
+  - [Writing a custom SELinux policy](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux)
+
+## Step 2. Set SELinux booleans {#booleans}
+
+SELinux policies can be configured with boolean flags. The defaults are configured to provide minimum access, but you will most likely want to enable additional permissions.
+
+The available boolean flags depend on your SELinux base policy. The man pages installed with the policy module will document all of the booleans that affect the permissions granted to Workbench. See `man 8 workbench_t` and `man 8 workbench_server_t` to see which booleans are available for your installation. Note that these booleans are system-wide and not specific to Workbench, so changing the value of a boolean could impact other services.
+
+To see the current value of a boolean:
+
+```bash
+getsebool <boolean>
+```
+
+To enable a boolean:
+
+```bash
+setsebool -P <boolean> 1
+```
+
+To disable a boolean:
+
+```bash
+setsebool -P <boolean> 0
+```
+
+#### `allow_kerberos`
+
+To enable the use of Kerberos for authentication, set the `allow_kerberos` boolean to 1.
+
+This boolean is not included when using the Red Hat base policy.
+
+#### `authlogin_nsswitch_use_ldap`
+
+To allow users to resolve passwd entries directly from LDAP instead of using an SSSD server, set the `authlogin_nsswitch_use_ldap` boolean to 1.
+
+This boolean is not included when using the Red Hat base policy.
+
+#### `nscd_use_shm`
+
+If you are using nscd for DNS caching and want the cache to be shared across users, set the `nscd_use_shm` boolean to 1.
+
+This boolean is not included when using the Red Hat base policy.
+
+## Step 3. Install Workbench {#install-workbench}
+
+Continue with the [Install Workbench](../getting_started/installation/installation#download-and-install) instructions.

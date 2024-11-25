@@ -1,0 +1,30 @@
+#!/bin/bash
+set +x
+
+DIRS="${CMAKE_INSTALL_PREFIX}
+  /var/lib/rstudio-launcher
+  /var/lib/rstudio-server
+  /var/log/rstudio
+  /var/lib/.config
+  /var/lib/.local
+  /var/lib/.prof
+  /var/lock/rstudio*
+  /var/lock/rserver*
+  /var/run/rstudio*
+  /run/rstudio*
+  /usr/sbin/rstudio-server
+  /usr/bin/rstudio-launcher
+  /etc/rstudio*
+  /tmp/Rtmp*
+  /tmp/pwb-*"
+
+if /usr/sbin/selinuxenabled; then
+  for DIR in $DIRS; do
+    if [ -e $DIR ]; then
+      echo restorecon -RF $DIR
+      restorecon -RF $DIR
+    else
+      echo $DIR not found, skipping
+    fi
+  done
+fi

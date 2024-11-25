@@ -10,7 +10,7 @@ ARG AWS_REGION=us-east-1
 RUN set -x \
     && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list \
     && export DEBIAN_FRONTEND=noninteractive \
-    && apt-get update 
+    && apt-get update
 
 RUN apt-get update && \
     export DEBIAN_FRONTEND=noninteractive && \
@@ -51,8 +51,12 @@ RUN apt-get update && \
     openjdk-11-jdk \
     p7zip-full \
     pkg-config \
+    policycoreutils \
     python \
     r-base \
+    selinux-policy-default \
+    selinux-policy-dev \
+    selinux-policy-src \
     sudo \
     unzip \
     uuid-dev \
@@ -60,7 +64,8 @@ RUN apt-get update && \
     wget \
     whois \
     xvfb \
-    zlib1g-dev
+    zlib1g-dev \
+    zstd
 
 
 # If ARCH=amd64, install gcc-multilib

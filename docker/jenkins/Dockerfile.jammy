@@ -40,7 +40,7 @@ RUN apt-get update && \
     libfuse2 \
     libgl1-mesa-dev \
     libgtk-3-0 \
-    libjpeg-dev \ 
+    libjpeg-dev \
     libpam-dev \
     libpango1.0-dev \
     libpng-dev\
@@ -57,9 +57,13 @@ RUN apt-get update && \
     p7zip-full \
     patchelf \
     pkg-config \
+    policycoreutils \
     python3-dev \
     python-is-python3 \
     r-base \
+    selinux-policy-default \
+    selinux-policy-dev \
+    selinux-policy-src \
     sudo \
     unzip \
     uuid-dev \
@@ -68,7 +72,8 @@ RUN apt-get update && \
     whois \
     x11-apps \
     xvfb \
-    zlib1g-dev
+    zlib1g-dev \
+    zstd
 
 # If ARCH=amd64, install gcc-multilib
 RUN if [ "$ARCH" = "amd64" ]; then \
