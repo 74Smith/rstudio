@@ -111,11 +111,11 @@ class TestFixture {
 } // anonymous namespace
 
 
-TEST_CASE_METHOD(TestFixture, "success - can delete a user that doesn't exist without error")
+TEST_CASE_METHOD(TestFixture, "falure - cannot delete a user that doesn't exist")
 {
    boost::asio::io_service ioService;
 
-   REQUIRE_FALSE(deleteUser(ioService, "abc", true));
+   REQUIRE(deleteUser(ioService, "abc", true));
 }
 
 TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
