@@ -1,5 +1,6 @@
 ---
 title: "Posit Workbench Code Server"
+toc-depth: 4
 ---
 
 {{< tier Workbench >}}
@@ -68,9 +69,9 @@ If users can install their own extensions, and you do not migrate user extension
 
 #### Step 4: Installing extensions {#step-install-extension}
 
-If you have configured a new global extensions directory or are using user extension directories and did not migrate extensions, after configuring PWB Code Server in `vscode.conf`, follow the Posit Workbench Extension [installation instructions](installation.qmd#installation-1).
+If you have configured a new global extensions directory or are using user extension directories and did not migrate extensions, after configuring PWB Code Server in `vscode.conf`, follow the Posit Workbench Extension [installation instructions](extension_configuration.qmd).
 
-The instructions for [Pre-installing extensions](installation.qmd#pre-installing-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
+The instructions for [Pre-installing extensions](extension_configuration.qmd#pre-configuring-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
 
 ``` {.bash filename="Terminal"}
 $ export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server

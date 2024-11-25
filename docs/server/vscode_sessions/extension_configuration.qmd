@@ -106,7 +106,7 @@ To pre-install the latest version of the R extension from Open VSX, include the 
 
 ### [Databricks](https://open-vsx.org/extension/databricks/databricks)
 
-If your team makes use of Databricks, the Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks auth-passthrough](../../user/workbench/posit-workbench/guide/databricks.qmd) if it is available and enabled for your Workbench instance.
+If your team makes use of Databricks, the Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks auth-passthrough](https://docs.posit.co/ide/server-pro/user/posit-workbench/managed-credentials/databricks.html) if it is available and enabled for your Workbench instance.
 
 ## Manual installation
 

@@ -1,0 +1,13 @@
+---
+title: "Multiple Sessions"
+aliases:
+  - /positron-sessions.html#multiple-sessions
+ide-name: Positron
+---
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+{{< include ../_snippets/multiple-sessions.qmd >}}
+
+## Known issues {#known-issues}
+
+There are some open issues around persisting the state of a session when a user refreshes the browser window or reopens an existing session. For more information, please refer to [this issue](https://github.com/posit-dev/positron/issues/5462) in the Positron GitHub Repo.

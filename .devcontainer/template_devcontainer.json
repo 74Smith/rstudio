@@ -25,7 +25,8 @@
         },
         "cmake.parallelJobs": {PARALLEL_JOBS},
         "cmake.buildDirectory": "/build",
-        "extensions.verifySignature": false
+        "extensions.verifySignature": false,
+        "cmake.installPrefix": "/usr/lib/rstudio-server/"
       },
       "extensions": [
         "editorconfig.editorconfig",
