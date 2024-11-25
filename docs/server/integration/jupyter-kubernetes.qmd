@@ -24,7 +24,7 @@ This integration is intended to be performed on top of an installation of Workbe
     notebooks-enabled=1
     labs-enabled=1
     default-session-cluster=Kubernetes
-    default-session-container-image=rstudio/workbench-session:jammy-{{< var version >}}
+    default-session-container-image=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
     ```
 
 :::{.callout-note}
@@ -32,6 +32,14 @@ The `jupyter-exe` path must be available to the Workbench host, but also be moun
 :::
 
 The specification of `default-session-container-image` is optional as it allows for a particular image to be used by Jupyter sessions, otherwise the `default-container-image` setting in `/etc/rstudio/launcher.kubernetes.profiles.conf` will be used.
+
+## Step 2. Configure Workbench to use the session init container {#configure-workbench-to-use-the-session-init-container}
+
+- Add the following lines to the Workbench configuration file:
+
+    ```{.ini filename="/etc/rstudio/rserver.conf"}
+    launcher-sessions-init-container-enabled=1
+    ```
 
 ## Step 2. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
 

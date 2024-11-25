@@ -193,25 +193,27 @@ It is recommended that you configure the Shared Storage path (see [Shared storag
 
 See the [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) section for more details about how to configure this correctly with [Containerized sessions](configuration.qmd#containerized-sessions).
 
-#### Containerized sessions
+#### Containerized sessions {#containerized-sessions}
 
-In order to run your Workbench Sessions in containers, you will need a Docker image that contains the necessary system dependencies, R versions, R packages, Python, and any other desired components. Posit provides an official base image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/workbench-session).
+In order to run your Workbench Sessions in containers, you will need a Docker image that contains the necessary system dependencies, R versions, R packages, Python, and any other desired components. Posit provides an official base image for this purpose, `rstudio/workbench-session`, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/workbench-session).
 
 At runtime, the session container also requires the presence of Workbench session components, such as the `rsession` binary. On Kubernetes, this is accomplished by using an init container to copy these components to the session container at runtime. See the [Session init container](#session-init-container) section for more details.
 
 ::: {.callout-important}
-For container-based job systems that are not Kubernetes, such as Singularity and Apptainer, the `rstudio/r-session-complete` image is recommended. `rstudio/r-session-complete` contains the necessary session components such as the `rsession` binary that are copied by the [init container](#session-init-container) in Kubernetes. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information on the `rstudio/r-session-complete` image.
+For container-based job systems that are not Kubernetes, such as Singularity and Apptainer, the `rstudio/r-session-complete` image is recommended. `rstudio/r-session-complete` contains the necessary session components such as the `rsession` binary that are copied by the [init container](#session-init-container) in Kubernetes. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information on the `rstudio/r-session-complete` image. When using the `rstudio/r-session-complete` image, it is not necessary to set the `launcher-sessions-init-container-enabled` option in the `rserver.conf` file.
 :::
 
-For example, to get the Ubuntu 22 image, you would run:
+##### Customizing the base image
+
+The `rstudio/workbench-session` image is tagged with the Ubuntu version that it is based on, as well as the versions of R and Python that come pre-installed. These images can be used as a base image to create your own custom image that includes additional R versions, R packages, system dependencies, Python versions, or other components that your users require. To get the base image, pull one of the provided images from Docker Hub.
 
 ```bash
-docker pull rstudio/workbench-session:jammy
+docker pull rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 ```
 
 After pulling the base image, create your own Dockerfile that extends from the `workbench-session` image and customize it by adding any additional R versions, R packages, system dependencies, Python versions, or other components that your users require. We recommend that you follow our approved procedures for [Installing R](https://docs.posit.co/resources/install-r/). For example, your Dockerfile could look similar to the following:
 ```bash
-FROM rstudio/workbench-session:jammy
+FROM rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 ARG R_VERSION
 
 # install system dependencies

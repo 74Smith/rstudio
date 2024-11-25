@@ -117,8 +117,8 @@ sample application to your Kubernetes cluster by running the following command:
     default-mem-mb=512
     max-cpus=2
     max-mem-mb=1024
-    container-images=rstudio/workbench-session:ubuntu2204-{{ vars.server_pro.rsp.versionNumber }}
-    default-container-image=rstudio/workbench-session:ubuntu2204-{{ vars.server_pro.rsp.versionNumber }}
+    container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
+    default-container-image=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
     allow-unknown-images=0
     ```
 

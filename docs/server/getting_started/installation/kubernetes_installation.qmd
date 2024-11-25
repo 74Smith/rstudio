@@ -354,7 +354,7 @@ config:
   profiles:
     launcher.kubernetes.profiles.conf:
       "*":
-        default-container-image: "yourprivateregistry.com/workbench-session:ubuntu2204"
+        default-container-image: "yourprivateregistry.com/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10"
         container-images:
           - "yourprivateregistry.com/workbench-session:ubuntu2204"
           - "yourprivateregistry.com/workbench-session:ubuntu2204-old-versions"
