@@ -47,7 +47,7 @@ Key concepts:
 - Deployment options are set via configuration files in `.posit/publish/`.
 - Records of where you have deployed are kept in `.posit/publish/deployments`.
 
-See the Publisher [Installation](https://github.com/posit-dev/publisher/blob/main/docs/installation.md) for more information.
+See the Publisher [Installation](https://github.com/posit-dev/publisher/blob/main/docs/installation.md) instructions for more information.
 
 ### [Python](https://open-vsx.org/extension/ms-python/python)
 
