@@ -25,7 +25,6 @@ To sign in using the Default Role:
 
 - In the New Session dialog, click **Edit Credentials**.
 - In the Snowflake provider section, under the desired account, click on **Default Role** directly or click the **Sign In** button next to it.
-
   ![Sign in using the Default Role under a Snowflake Account](../../images/workbench/snowflake_default_role_sign_in.png)
 
 This begins the authentication flow. Once that account is signed in, the Default Role under that account resolves and displays in the list. There may be quite a few roles, so collapse sections and accounts as desired.
@@ -38,7 +37,7 @@ If you are unable to sign in using the Default Role, you need to manually enter 
 
 If configured by your administrator, the refreshing roles functionality should available. This enables and displays a refresh control on the left side of the role drop-down. Clicking it requests all roles from each signed-in account. 
 
-![Refresh roles disabled by administrator](../../images/workbench/edit_creds_snowflake_refresh_disabled.png)
+![Refreshing roles disabled by administrator](../../images/workbench/edit_creds_snowflake_refresh_disabled.png)
 
 ![Refreshing roles enabled](../../images/workbench/edit_creds_snowflake_refresh_enabled.png)
 
@@ -58,13 +57,13 @@ To manually add an existing role:
 - Click **Add Role** to proceed with the sign-in flow.
   ![Manually specifying a role for a Snowflake account](../../images/workbench/edit_creds_snowflake_add_role_filled.png)
 
-If a role was specified, then a temporary role is added to the list of credentials, but it remains disabled until sign-in is complete. It is removed if the sign-in fails or the user cancels the sign-in flow.
+If a role was specified, then a temporary role is added to the list of credentials, but it remains disabled until sign-in is complete. It is removed if the sign-in fails or you cancel the sign-in flow.
 
 ![Showing a pending manual role "NEW_ROLE" as a placeholder](../../images/workbench/edit_creds_snowflake_add_role_pending.png)
 
 Just like the sign-in process, the add-role process can be canceled with the **X** button after the sign-in flow is initiated.
 
-![Showing the **X** -- cancel add role -- button after clicking **Add Role**](../../images/workbench/edit_creds_snowflake_add_role_cancel.png)
+![Showing the **X** (cancel add role) button after clicking **Add Role**](../../images/workbench/edit_creds_snowflake_add_role_cancel.png)
 
 ## Snowflake CLI
 
