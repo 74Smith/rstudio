@@ -10,7 +10,7 @@ ide: Positron Pro
 
 ### Positron Pro Run App
 
-Positron Pro provides a simplified method for running interactive apps within the IDE. We recommend using Positron Pro's Run App feature instead of running an app from the Terminal yourself. See Positron Pro's [Run interactive apps](https://positron.posit.co/run-interactive-apps.html) documentation for more information. However, if you want to run your app from the Terminal, the VS Code [Proxying web servers](../../vs-code/guide/proxying-web-servers.qmd) documentation applies to Positron Pro, as well.
+Positron Pro provides a simplified method for running interactive apps within the IDE. We recommend using Positron Pro's Run App feature instead of running an app from the Terminal yourself. See Positron's [Run interactive apps](https://positron.posit.co/run-interactive-apps.html) documentation for more information. However, if you want to run your app from the Terminal, the VS Code [Proxying web servers](../../vs-code/guide/proxying-web-servers.qmd) documentation applies to Positron Pro, as well.
 
 Use the following framework-specific guidelines when using the Positron Pro Run App feature in Workbench. Make the applicable modifications to your application before running it in Positron Pro. The Workbench extension displays the proxied servers created by the Run App feature.
 

@@ -7,7 +7,7 @@ ide: Positron Pro
 
 Posit Workbench supports launching Positron Pro sessions from the Posit Workbench home page. 
 
-[Positron Pro](https://positron.posit.co/) is:
+[Positron](https://positron.posit.co/) is:
 
 - A next-generation data science IDE built by [Posit PBC](https://posit.co/)
 - An extensible, polyglot tool for writing code and exploring data
@@ -15,7 +15,7 @@ Posit Workbench supports launching Positron Pro sessions from the Posit Workbenc
 
 This sub-guide of the Posit Workbench User Guide contains information specific to Workbench Positron Pro sessions. 
 
-For complete details on using the Positron Pro IDE, including installation, use the [Positron Pro - Get Started](https://positron.posit.co/start.html) documentation.
+For complete details on using the Positron IDE, including installation, use the [Positron - Get Started](https://positron.posit.co/start.html) documentation.
 
 ## Start a Positron Pro session
 
