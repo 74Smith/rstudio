@@ -361,6 +361,8 @@ config:
           - "yourprivateregistry.com/workbench-session:ubuntu2204-ml-dep"
 ```
 
+{{< include /_snippets/using_docker_images_more_info.qmd >}}
+
 ### Implement load balancing
 
 With the Helm Chart `values.yaml` file created earlier, the deployment

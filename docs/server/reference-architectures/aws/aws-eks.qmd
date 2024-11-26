@@ -99,6 +99,8 @@ Posit provides the follow images as examples or starting points for use in conta
 - [rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)
 - [rstudio/workbench-session](https://hub.docker.com/r/rstudio/workbench-session)
 
+{{< include /_snippets/using_docker_images_more_info.qmd >}}
+
 ::: {.callout-important}
 The `rstudio/workbench-session` image does not contain the required Workbench session components necessary to run a session. It is intended to be used in conjunction with the `rstudio/workbench-session-init` init container image.
 :::

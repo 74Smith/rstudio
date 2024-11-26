@@ -228,6 +228,8 @@ RUN curl -O https://cdn.rstudio.com/r/ubuntu-2204/pkgs/r-${R_VERSION}_1_amd64.de
 ...
 ```
 
+{{< include /_snippets/using_docker_images_more_info.qmd >}}
+
 ##### Session init container {#session-init-container}
 
 To make the maintenance of session images as seamless as possible, Posit Workbench utilizes an [init container](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/) when deploying sessions to Kubernetes clusters.

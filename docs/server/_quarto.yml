@@ -242,6 +242,7 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
+          - job_launcher/using_docker_images.qmd
           - text: "Troubleshooting"
             href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
