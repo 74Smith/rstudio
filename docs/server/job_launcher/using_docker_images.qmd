@@ -132,7 +132,7 @@ docker build . -t <DOCKER-REGISTRY>/workbench-session:ubuntu2204-r4.4.1_4.3.3-py
 
 Where `<DOCKER_REGISTRY>` is the name or URL of your Docker registry.
 
-Push the image to a Docker registry that is accessible from the worker nodes in your Kubernetes cluster.
+Push the image to a Docker registry that is accessible from the worker nodes in your Kubernetes cluster:
 
 ```{.bash}
 docker push <DOCKER-REGISTRY>/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10-custom

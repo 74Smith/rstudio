@@ -105,7 +105,7 @@ Posit provides the follow images as examples or starting points for use in conta
 The `rstudio/workbench-session` image does not contain the required Workbench session components necessary to run a session. It is intended to be used in conjunction with the `rstudio/workbench-session-init` init container image.
 :::
 
-Posit also provides the [rstudio/workbench-session-init](https://hub.docker.com/r/rstudio/workbench-session-init) image. This image is automatically configured by Workbench as an init container for the session pod, which is reponsible for copying the session components, such as `rsession`, into the session pod. This feature is enabled by default in the Workbench Helm charts. See the [Seesion init container](../../job_launcher/configuration.qmd#session-init-container) section of the Job Launcher Configuration chapter for more information.
+Posit also provides the [rstudio/workbench-session-init](https://hub.docker.com/r/rstudio/workbench-session-init) image. This image is automatically configured by Workbench as an init container for the session pod, which is reponsible for copying the session components that are used to run RStudio Pro, VS Code, and Positron sessions, into the session pod. This feature is enabled by default in the Workbench Helm charts. See the [Session init container](../../job_launcher/configuration.qmd#session-init-container) section of the Job Launcher Configuration chapter for more information.
 
 ### RDS
 
