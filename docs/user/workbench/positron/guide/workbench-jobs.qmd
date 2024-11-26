@@ -1,6 +1,6 @@
 ---
 title: "Launching Workbench Jobs"
-ide: Positron
+ide: Positron Pro
 ide-file: positron
 ide-filename: positron
 ---

@@ -147,7 +147,7 @@ website:
           - jupyter_sessions/configuration.qmd
           - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
-      - section: "Positron Sessions"
+      - section: "Positron Pro Sessions"
         contents:
           - text: "Overview"
             href: positron_sessions/index.qmd

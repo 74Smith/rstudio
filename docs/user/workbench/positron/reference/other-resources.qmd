@@ -1,4 +1,4 @@
 ---
-title: "Other Resources for Positron"
+title: "Other Resources for Positron Pro"
 draft: true
 ---

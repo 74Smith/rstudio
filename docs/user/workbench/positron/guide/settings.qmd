@@ -1,7 +1,7 @@
 ---
-title: Positron Settings
+title: Positron Pro Settings
 settings-file: .positron-server/settings.json
-ide: Positron
+ide: Positron Pro
 ide-file: positron
 ide-filename: positron
 ---
