@@ -41,7 +41,7 @@ The specification of `default-session-container-image` is optional as it allows 
     launcher-sessions-init-container-enabled=1
     ```
 
-## Step 2. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
+## Step 3. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
 
 - Restart the services:
 
@@ -50,7 +50,7 @@ The specification of `default-session-container-image` is optional as it allows 
     $ sudo rstudio-launcher restart
     ```
 
-## Step 3. Test Workbench with Launcher and Jupyter Notebook {#test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
+## Step 4. Test Workbench with Launcher and Jupyter Notebook {#test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
 
 {{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
 
