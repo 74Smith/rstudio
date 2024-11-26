@@ -75,6 +75,7 @@ sample application to your Kubernetes cluster by running the following command:
     launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
     launcher-sessions-container-run-as-root=0
     launcher-sessions-create-container-user=1
+    launcher-sessions-init-container-enabled=1
     ```
 
 - It is recommended that you do the following:
@@ -116,8 +117,8 @@ sample application to your Kubernetes cluster by running the following command:
     default-mem-mb=512
     max-cpus=2
     max-mem-mb=1024
-    container-images=rstudio/r-session-complete:ubuntu2204-{{ vars.server_pro.rsp.versionNumber }}
-    default-container-image=rstudio/r-session-complete:ubuntu2204-{{ vars.server_pro.rsp.versionNumber }}
+    container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
+    default-container-image=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
     allow-unknown-images=0
     ```
 
@@ -125,9 +126,7 @@ sample application to your Kubernetes cluster by running the following command:
 If you want to further customize user and group profile, reference the [User and groups profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section. To configure resource profiles, reference the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section.
 :::
 
-For more information on using Docker images with Launcher, refer to the Support
-article on [Using Docker images with Workbench, Launcher, and
-Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393).
+{{< include /_snippets/using_docker_images_more_info.qmd >}}
 
 ## Step 4. Provision and configure NFS server
 

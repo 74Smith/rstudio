@@ -76,6 +76,7 @@ launcher-default-cluster=Kubernetes
 launcher-sessions-callback-address=http://rstudio-server-pro:yourcompany.com:80
 launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
+launcher-sessions-init-container-enabled=1
 ```
 
 ## Example configuration: `launcher.conf`
@@ -109,8 +110,8 @@ default-cpus=1
 default-mem-mb=512
 max-cpus=2
 max-mem-mb=1024
-container-images=rstudio/r-session-complete:jammy-<workbench version>
-default-container-image=rstudio/r-session-complete:jammy-<workbench version>
+container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
+default-container-image=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
 allow-unknown-images=1
 ```
 

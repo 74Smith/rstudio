@@ -96,7 +96,17 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 2)  JupyterLab 4.x and/or Jupyter Notebook 6.x or 7.x
 3)  Workbench session binaries
 
-For ease of use, we recommend using the `r-session-complete` Docker image as a base for any Jupyter session images you create. This will allow you to use one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add or modify Jupyter and Python versions if desired. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
+For containers within Kubernetes, we recommend using the `rstudio/workbench-session` Docker image as a base for any Jupyter session images you create. This will allow you to use one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add or modify Jupyter and Python versions if desired. These images are available on [Docker Hub](https://hub.docker.com/r/rstudio/workbench-session).
+
+When using the `rstudio/workbench-session` image on Kubernetes, the session init container should be enabled to ensure that Workbench session components are copied to the session container at runtime:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-init-container-enabled=1
+```
+
+See the [Session init container](../job_launcher/configuration.qmd#session-init-container) section for more information.
+
+When using a container-based job system other than Kubernetes, we recommend using the `rstudio/r-session-complete` Docker image. This image includes the Workbench session components in the image directly. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
 
 ### Installing the Posit Workbench JupyterLab Extension
 
