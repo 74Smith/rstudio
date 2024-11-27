@@ -24,7 +24,7 @@ Workbench can automatically detect roles associated with your Snowflake account.
 To sign in using the Default Role:
 
 - In the New Session dialog, click **Edit Credentials**.
-- In the Snowflake provider section, under the desired account, click on **Default Role** directly or click the **Sign In** button next to it.
+- In the Snowflake provider section, under the desired account, click on **Default Role** or click the **Sign In** button next to it.
   ![Sign in using the Default Role under a Snowflake Account](../../images/workbench/snowflake_default_role_sign_in.png)
 
 This begins the authentication flow. Once that account is signed in, the Default Role under that account resolves and displays in the list. There may be quite a few roles, so collapse sections and accounts as desired.
@@ -52,7 +52,7 @@ When automatic role discovery is disabled by the administrator, you can still ma
 
 To manually add an existing role:
 
-- Optionally fill out the role name in the **Add Role** field under the desired account.
+- Optionally, fill out the role name in the **Add Role** field under the desired account.
 - Specifying a role name is optional -- an empty role here performs the same action as signing in with the default role.
 - Click **Add Role** to proceed with the sign-in flow.
   ![Manually specifying a role for a Snowflake account](../../images/workbench/edit_creds_snowflake_add_role_filled.png)
