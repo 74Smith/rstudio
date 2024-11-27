@@ -1,6 +1,6 @@
 ---
-title: "Positron Troubleshooting"
-ide-name: Positron
+title: "Positron Pro Troubleshooting"
+ide-name: Positron Pro
 ide-diagnostics: positron-diagnostics
 ide-session-log-strace: positron.log.strace
 ide-session-log: positron.log

@@ -241,7 +241,7 @@ export default function Session({
       pointerEvents: 'none'
     },
     tabIndex: -1,
-    'aria-label': `${session.workbench === RStudio ? `${session.workbench} Pro` : session.workbench } session`,
+    'aria-label': `${[ RStudio, Positron ].includes(session.workbench) ? `${session.workbench} Pro` : session.workbench } session`,
     'aria-hidden': true
   });
 

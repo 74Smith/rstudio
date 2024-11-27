@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
-import { RStudio, Workbenches } from '../client/Workbenches';
+import { Positron, RStudio, Workbenches } from '../client/Workbenches';
 import { Show } from '../comps/Show';
 
 export function WorkbenchError({ children }: { children?: React.ReactNode }) {
@@ -38,7 +38,7 @@ export function WorkbenchError({ children }: { children?: React.ReactNode }) {
 
   const sessionName = useMemo(() => {
     let sessionName = workbench;
-    if (sessionName === RStudio) {
+    if ([ RStudio, Positron ].includes(sessionName)) {
       sessionName += ' Pro';
     }
     return sessionName;

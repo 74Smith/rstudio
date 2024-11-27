@@ -126,8 +126,8 @@ export const PositronLogo = React.forwardRef<HTMLButtonElement, LogoProps>(funct
   return <Icon
     ref = { ref }
     { ...props }
-    text={ text ? Positron : '' }
-    title={ newSessionTitle(Positron) }
+    text={ text ? `${Positron} Pro` : '' } 
+    title={ newSessionTitle(`${Positron} Pro`) } 
     href={ positronLogo }
   >
     <Show when={ text }>

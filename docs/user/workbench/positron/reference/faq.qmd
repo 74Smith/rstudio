@@ -1,4 +1,4 @@
 ---
-title: Frequently Asked Questions in Positron
+title: Frequently Asked Questions in Positron Pro
 draft: true
 ---

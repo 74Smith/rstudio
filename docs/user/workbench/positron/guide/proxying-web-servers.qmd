@@ -1,6 +1,6 @@
 ---
 title: "Proxying web servers in the Workbench Extension"
-ide: Positron
+ide: Positron Pro
 ---
 
 ## Proxying web servers
@@ -8,21 +8,21 @@ ide: Positron
 {{< include ../../_snippets/positron-vscode/proxy-web-servers-intro.qmd >}}
 
 
-### Positron Run App
+### Positron Pro Run App
 
-Positron provides a simplified method for running interactive apps within the IDE. We recommend using Positron's Run App feature instead of running an app from the Terminal yourself. See Positron's [Run interactive apps](https://positron.posit.co/run-interactive-apps.html) documentation for more information. However, if you want to run your app from the Terminal, the VS Code [Proxying web servers](../../vs-code/guide/proxying-web-servers.qmd) documentation applies to Positron, as well.
+Positron Pro provides a simplified method for running interactive apps within the IDE. We recommend using Positron Pro's Run App feature instead of running an app from the Terminal yourself. See Positron's [Run interactive apps](https://positron.posit.co/run-interactive-apps.html) documentation for more information. However, if you want to run your app from the Terminal, the VS Code [Proxying web servers](../../vs-code/guide/proxying-web-servers.qmd) documentation applies to Positron Pro, as well.
 
-Use the following framework-specific guidelines when using the Positron Run App feature in Workbench. Make the applicable modifications to your application before running it in Positron. The Workbench extension displays the proxied servers created by the Run App feature.
+Use the following framework-specific guidelines when using the Positron Pro Run App feature in Workbench. Make the applicable modifications to your application before running it in Positron Pro. The Workbench extension displays the proxied servers created by the Run App feature.
 
 ### Dash
 
-The Positron Run App feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PREFIX_PATHNAME`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path. 
+The Positron Pro Run App feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PREFIX_PATHNAME`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path. 
 
 ### FastAPI
 
-When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in Positron sessions. Therefore, avoid setting the `UVICORN_ROOT_PATH` environment variable.
+When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in Positron Pro sessions. Therefore, avoid setting the `UVICORN_ROOT_PATH` environment variable.
 
-Positron will display the interactive API documentation in the Viewer.
+Positron Pro will display the interactive API documentation in the Viewer.
 
 ### Flask
 
