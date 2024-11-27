@@ -41,7 +41,10 @@ website:
         href: "index.qmd"
       - section: "Guide"
         contents:
-          - posit-workbench/guide/session-management.qmd
+          - text: "System Requirements"
+            href: posit-workbench/guide/requirements.qmd
+          - text: Session Management
+            href: posit-workbench/guide/session-management.qmd
           - text: Users, Admins, and Superusers
             href: posit-workbench/guide/users-admins-superusers.qmd
           - text: R
