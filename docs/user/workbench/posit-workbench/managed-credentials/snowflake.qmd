@@ -63,7 +63,7 @@ If a role was specified, then a temporary role is added to the list of credentia
 
 Just like the sign-in process, the add-role process can be canceled with the **X** button after the sign-in flow is initiated.
 
-![Showing the **X** (cancel add role) button after clicking **Add Role**](../../images/workbench/edit_creds_snowflake_add_role_cancel.png)
+![Showing the "X" (cancel add role) button after clicking "Add Role"](../../images/workbench/edit_creds_snowflake_add_role_cancel.png)
 
 ## Snowflake CLI
 
