@@ -15,7 +15,7 @@ body:
     id: request-doc-version
     attributes:
       label: Documentation version
-      description: If this request is for an existing/released version of the docs, report the version in this format <br>to <version name> <YYYY.MM.patch
+      description: If this request is for an existing/released version of the docs, report the version in this format <br>to <version name> <YYYY.MM.patch>
     validations:
       required: false
   - type: textarea
