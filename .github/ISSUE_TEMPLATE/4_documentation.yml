@@ -1,4 +1,3 @@
----
 name: Documentation request, project tracking, or error reporting
 about: File an issue to suggest documentation additions, changes, deletions, and errors (such as links or inaccurate content)
 title: '[DOC] '
@@ -54,5 +53,4 @@ body:
       description: Submit release notes
       options:
       - label: Update Release Notes
----
     
