@@ -22,7 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
-import { JupyterLab, JupyterNotebook, RStudio } from './Workbenches';
+import { JupyterLab, JupyterNotebook, Positron, RStudio } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -431,7 +431,7 @@ export default class DisplayModel extends EventTarget {
       const names = [];
       for (const workbench of workbenches) {
         let name = `${workbench} ${base}`;
-        if (workbench === RStudio) { 
+        if ([ RStudio, Positron ].includes(workbench)) { 
           // perform a translation for RStudio workbench to show
           // "RStudio Pro Session" rather than "RStudio Session"
           // This is for compatibility with existing metadata

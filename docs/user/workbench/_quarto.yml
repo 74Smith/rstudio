@@ -29,7 +29,7 @@ website:
         href: index.html
       - text: "Workbench Setup"
         href: posit-workbench/getting-started/index.qmd
-      - text: "Positron"
+      - text: "Positron Pro"
         href: positron/getting-started/index.qmd
       - text: "RStudio Pro"
         href: rstudio-pro/getting-started/index.qmd
@@ -95,12 +95,12 @@ website:
               href: rstudio-pro/reference/faq.qmd
             - text: Other Resources
               href: rstudio-pro/reference/other-resources.qmd
-    # Positron ----------------------------------------------------------------
+    # Positron Pro ------------------------------------------------------------
     - id: positron
-      title: "Positron"
+      title: "Positron Pro"
       collapse-level: 1
       contents:
-        - text: "Positron"
+        - text: "Positron Pro"
         - text: "Getting Started"
           href: positron/getting-started/index.qmd
         - text: Settings

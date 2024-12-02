@@ -1,11 +1,11 @@
 ---
-title: "Getting Started with Positron"
-ide: Positron
+title: "Getting Started with Positron Pro"
+ide: Positron Pro
 ---
 
 {{< include ../../_preview_text.qmd >}}
 
-Posit Workbench supports launching Positron sessions from the Posit Workbench home page. 
+Posit Workbench supports launching Positron Pro sessions from the Posit Workbench home page. 
 
 [Positron](https://positron.posit.co/) is:
 
@@ -13,21 +13,21 @@ Posit Workbench supports launching Positron sessions from the Posit Workbench ho
 - An extensible, polyglot tool for writing code and exploring data
 - A familiar environment for reproducible authoring and publishing
 
-This sub-guide of the Posit Workbench User Guide contains information specific to Workbench Positron sessions. 
+This sub-guide of the Posit Workbench User Guide contains information specific to Workbench Positron Pro sessions. 
 
 For complete details on using the Positron IDE, including installation, use the [Positron - Get Started](https://positron.posit.co/start.html) documentation.
 
-## Start a Positron session
+## Start a Positron Pro session
 
 To start a new session:
 
 - From the Posit Workbench home page, click **+ New Session**.
-- Select **Positron**.
+- Select **Positron Pro**.
   - If resource limits are configured, select at least 4 GB of memory. 
 - Click **Start Session**.
 
-![](../../images/positron/positron-start-new-positron-session.png){fig-alt="Screenshot of starting a new Positron session from the Posit Workbench home page."}
+![](../../images/positron/positron-start-new-positron-session.png){fig-alt="Screenshot of starting a new Positron Pro session from the Posit Workbench home page."}
 
-Once the session is ready Posit Workbench automatically opens Positron in your current browser window.
+Once the session is ready Posit Workbench automatically opens Positron Pro in your current browser window.
 
 {{< include ../../_snippets/session-option.qmd >}}
