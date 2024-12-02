@@ -112,30 +112,32 @@ VSCODE_VERSION=${new_version:-2024.12-b5643}
 if [ -d ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR} ]; then
    if grep -q "${VSCODE_VERSION}" ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}/pwb-version; then
       echo "PWB VS Code version ${VSCODE_VERSION} already installed"
-   else
-      echo "Removing existing PWB VS Code version at ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
-      rm -rf "${INSTALL_BIN_DIR:?}/${CODE_SERVER_DIR:?}"
    fi
 fi
 
-if [ ! -d ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR} ]; then
-   # download from CDN
-   echo "Downloading Posit Workbench Code Server..."
+# download from CDN
+echo "Downloading Posit Workbench Code Server..."
    
-   CDN=https://cdn.posit.co/pwb-components
-   if [[ $(uname -m) == "aarch64" ]]; then
-      ARCH=arm64
-   else
-      ARCH=x86_64
-   fi
-   VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
-   
-   mkdir -p "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
-   curl -L "${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
-   tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
-   rm "/tmp/${VSCODE_ARCHIVE}"
-   echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
+CDN=https://cdn.posit.co/pwb-components
+if [[ $(uname -m) == "aarch64" ]]; then
+   ARCH=arm64
+else
+   ARCH=x86_64
 fi
+VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
+
+if ! curl -fL "${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"; then
+   echo "Failed to download ${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}"
+   exit 1
+else
+   echo "Removing existing PWB VS Code version at ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
+   rm -rf "${INSTALL_BIN_DIR:?}/${CODE_SERVER_DIR:?}"
+fi
+mkdir -p "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
+
+tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
+rm "/tmp/${VSCODE_ARCHIVE}"
+echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}"
 
 # update vs code / RSP configuration
 GENERATE_VSCODE_CONF=true
