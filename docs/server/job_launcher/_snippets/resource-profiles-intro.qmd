@@ -1,0 +1,1 @@
+Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `{{< meta resources-filename >}}` file. For example:
