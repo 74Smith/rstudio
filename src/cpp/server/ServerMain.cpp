@@ -112,6 +112,7 @@ Error initialize();
 Error startup();
 bool reloadConfiguration();
 void startShutdown();
+std::set<std::string> interruptProcs();
 void shutdown();
 bool requireLocalR();
 
@@ -463,15 +464,11 @@ Error waitForSignals()
          std::set<std::string> interruptProcs = {
             "rserver-launcher",
             "rserver-monitor",
-            "rserver-admin",
-            "rserver-http",
-            "workbench-user-service",
-            "rserver-openid",
-            "rserver-saml",
             "rsession",
-            "rstudio-launcher",
-            "rworkspaces"
+            "rstudio-launcher"
          };
+         std::set<std::string> overlayProcs = overlay::interruptProcs();
+         interruptProcs.insert(overlayProcs.begin(), overlayProcs.end());
          
          // get list of child processes
          std::vector<system::ProcessInfo> procInfos;
