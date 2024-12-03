@@ -420,16 +420,19 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         allowInsecure
       });
       
-      const workbenchDefaultImage = workbenchInfo.default_image;
-      if (workbenchDefaultImage) {
-        updates.container_image = workbenchDefaultImage;
-      }
-      
       if (workbenchInfo.default_cluster) {
         this.setCluster(workbenchInfo.default_cluster);
       } else {
         const availableClusters = this.getAvailableClusters(workbench);
         this.setCluster(availableClusters[0].name);
+      }
+
+      const cluster = this.getCluster();
+      if (cluster?.supportsContainers) {
+        const workbenchDefaultImage = workbenchInfo.default_image;
+        if (workbenchDefaultImage) {
+          updates.container_image = workbenchDefaultImage;
+        }
       }
     }
 
