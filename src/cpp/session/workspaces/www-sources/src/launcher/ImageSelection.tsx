@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
-import { Cluster, LaunchSpec } from './LauncherModel';
+import { Cluster, Image, LaunchSpec } from './LauncherModel';
 import { Show } from '../comps/Show';
 import { Select } from '../comps/Select';
 
@@ -20,7 +20,7 @@ export function ImageSelection({
 
   const [ defaultImage, setDefaultImage ] = useState(launcherClient.getDefaultImage());
   const [ showCustom, setShowCustom ] = useState(false);
-  const [ images, setImages ] = useState(launcherClient.getAvailableImages(cluster));
+  const [ images, setImages ] = useState<Image[]>([]);
   const [ image, setImage ] = useState(launcherClient.spec.container_image || defaultImage);
   const [ sessionImage, setSessionImage ] = useState(launcherClient.session?.launch_parameters?.container_image);
   const [ customImage, setCustomImage ] = useState(image);
@@ -96,6 +96,10 @@ export function ImageSelection({
     };
 
     launcherClient.on('set-workbench', onWorkbenchUpdated);
+    const image = launcherClient.getDefaultImage();
+    setDefaultImage(image);
+    setCustomImage(image);
+    setImages(launcherClient.getAvailableImages(cluster));
 
     return () => { 
       launcherClient.off('set-workbench', onWorkbenchUpdated);

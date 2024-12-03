@@ -315,3 +315,32 @@ describe('Slurm queue selection behavior', () => {
     expect(client.spec.queues).toEqual([ 'normal' ]);
   });
 });
+
+test('Launcher client changes the spec image when the cluster changes', async () => {
+  const client = newClient(); 
+
+  client.info = await getInfo('slurm_and_k8s_images');
+  client.spec = createLaunchSpec();
+  client.spec.cluster = 'Kubernetes';
+
+  await client.init({ 
+    workbench: RStudio
+  });
+
+  expect(client.spec.container_image).toBe('66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1');
+  let cluster = client.getCluster('Kubernetes');
+  if (!cluster) { throw Error('Kubernetes cluster not found'); }
+  expect(client.getAvailableImages(cluster).length).toBe(1);
+
+  client.setCluster('Slurm');
+  expect(client.spec.container_image).toBe('default.simg');
+
+  cluster = client.getCluster('Slurm');
+  if (!cluster) { throw Error('Slurm cluster not found'); }
+  expect(client.getAvailableImages(cluster).length).toBe(5);
+
+  client.setCluster('Kubernetes');
+  expect(client.spec.container_image).toBe('66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1');
+
+});
+
