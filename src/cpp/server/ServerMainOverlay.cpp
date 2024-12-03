@@ -424,6 +424,12 @@ bool reloadConfiguration()
    return success;
 }
 
+void startShutdown()
+{
+   // Don't restart any processes we try to terminate after this point
+   server::processMonitor().stopMonitor();
+}
+
 void shutdown()
 {
    // restore priv for shutdown sequence
