@@ -426,11 +426,21 @@ bool reloadConfiguration()
 
 void startShutdown()
 {
+   // Don't restart any processes we try to terminate after this point
+   server::processMonitor().stopMonitor();
 }
 
 std::set<std::string> interruptProcs()
 {
-   return std::set<std::string>();
+   std::set<std::string> interruptProcs = {
+      "rserver-admin",
+      "rserver-http",
+      "workbench-user-service",
+      "rserver-openid",
+      "rserver-saml",
+      "rworkspaces"
+   };
+   return interruptProcs;
 }
 
 void shutdown()
