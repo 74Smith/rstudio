@@ -424,6 +424,15 @@ bool reloadConfiguration()
    return success;
 }
 
+void startShutdown()
+{
+}
+
+std::set<std::string> interruptProcs()
+{
+   return std::set<std::string>();
+}
+
 void shutdown()
 {
    // restore priv for shutdown sequence
