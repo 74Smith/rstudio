@@ -4,10 +4,10 @@ The extension determines which servers to display by searching through your curr
 
 We have ensured the following server types can be proxied when using the extension in {{< meta ide >}} sessions (other application types may work as expected):
 
--   [Dash]
--   [FastAPI]
--   [Flask]
--   Quarto
--   Shiny for Python
--   Shiny for R
--   Streamlit
+- [Dash](#dash-in-terminal)
+- [FastAPI](#fastapi-in-terminal)
+- [Flask](#flask-in-terminal)
+- Quarto
+- Shiny for Python
+- Shiny for R
+- Streamlit
