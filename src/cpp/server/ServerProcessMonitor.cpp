@@ -143,6 +143,11 @@ void ProcessMonitor::monitorMain()
    CATCH_UNEXPECTED_EXCEPTION
 }
 
+void ProcessMonitor::stopMonitor()
+{
+   terminating_ = true;
+}
+
 // launch a process
 void ProcessMonitor::launchProcess(Process proc)
 {
@@ -266,6 +271,7 @@ void ProcessMonitor::onProcessExit(Process process, int exitStatus)
    }
    else
    {
+      LOG_INFO_MESSAGE("Relaunching " + process.executablePath().getAbsolutePath() + " after unexpected exit");
       // relaunch the process
       launchProcess(process);
    }

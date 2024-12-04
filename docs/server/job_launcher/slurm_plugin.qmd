@@ -2,6 +2,9 @@
 title: "Slurm Plugin"
 aliases:
   - /job-launcher.html#slurm-plugin
+resources-filename: /etc/rstudio/launcher.slurm.resources.conf
+profiles-filename: /etc/rstudio/launcher.slurm.profiles.conf
+profiles-link: "#slurm-profiles"
 ---
 
 {{< tier Workbench >}} \| {{< tier Advanced >}}
@@ -55,11 +58,11 @@ The Slurm plugin also allows you to specify user and group configuration profile
 
 Profiles are divided into sections of three different types:
 
--   Global `([*])`
+ - Global `([*])`
 
--   Per-group `([@groupname])`
+ - Per-group `([@groupname])`
 
--   Per-user `([username])`
+ - Per-user `([username])`
 
 Here is an example profiles file that illustrates each of these types:
 
@@ -114,11 +117,9 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 
 ### Resource profiles {#slurm-resource-profiles}
 
-Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.slurm.resources.conf` file. For example:
+{{< include _snippets/resource-profiles-intro.qmd >}}
 
-**/etc/rstudio/launcher.slurm.resources.conf**
-
-``` ini
+```{.ini filename="/etc/rstudio/launcher.slurm.resources.conf"}
 [default]
 name = "Default" # optional, derived from the section name when absent
 cpus=1
@@ -142,13 +143,9 @@ mem-mb=262144
 partition=hugemem
 ```
 
-By default, all profiles are available to all users, and jobs can also use a special `custom` profile to specify CPU, memory, and GPU resources directly instead. However, users are still subject to the constraints in [User and group profiles](#slurm-profiles), and administrators may also limit access to individual resource profiles with that configuration file.
+{{< include _snippets/resource-profiles-body.qmd >}}
 
-For example, suppose an admin wants to restrict the resource profiles above such that (1) GPUs and large memory jobs are only available to users in the `bioinformatics` group; and (2) only users in the `posit-power-users` group can use the `custom` resource profile to set their own resources directly. This might result in the following `/etc/rstudio/launcher.slurm.profiles.conf` file:
-
-**/etc/rstudio/launcher.slurm.profiles.conf**
-
-``` ini
+``` {.ini filename="/etc/rstudio/launcher.slurm.profiles.conf"}
 [*]
 resource-profiles=default,small
 allow-custom-resources=0
@@ -161,9 +158,13 @@ resource-profiles=default,small,default-gpu,hugemem
 allow-custom-resources=1
 ```
 
-The settings available in each section of the `/etc/rstudio/launcher.slurm.resources.conf` file are described in more depth in the table below:
+{{< include _snippets/resource-profiles-disabled.qmd >}}
 
-**/etc/rstudio/launcher.slurm.resources.conf**
+Another reason why a profile can be disabled is if the partition (queue) specified in the profile is not in the list of configured partitions in Slurm. This would allow users to submit an invalid configuration to the launcher for that profile, and because values are fixed in profiles, it would never be correct.
+
+The settings available in each section of the `{{< meta resources-filename >}}` file are described in more depth in the table below:
+
+**{{< meta resources-filename >}}**
 
 | Config Option | Description                                                                                                                                               | Required (Y/N) | Default Value     |
 |------------------|--------------------|------------------|------------------|
