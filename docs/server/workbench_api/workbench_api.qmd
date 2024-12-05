@@ -107,7 +107,7 @@ The Workbench API uses JSON RPC format. The `version` and `id` fields are not ye
 
 ```json
 {
-   "method": "method_name"
+   "method": "method_name",
    "kwparams": {
       "param1": paramVal,
       "param2": paramVal
