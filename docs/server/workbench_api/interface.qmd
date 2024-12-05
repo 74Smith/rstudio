@@ -1,8 +1,8 @@
 ---
 title: "Interface"
 ---
-{{< tier Workbench >}} 
+{{< tier Workbench >}} | {{< tier Preview >}}
 
-## Workbench API {.preview-header}
+## Workbench API
 
 {{< include "interface_api.gen.qmd" >}}
