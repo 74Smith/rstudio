@@ -2,7 +2,7 @@ import { createLaunchSpec } from '../client/DataFactories';
 import LauncherClient from './LauncherClient';
 import { promises as fsp } from 'fs';
 import { InfoResult } from './LauncherModel';
-import { JupyterLab, RStudio, VSCode } from '../client/Workbenches';
+import { JupyterLab, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 
 const getInfo = async(info = 'multi_workbench') => {
   return JSON.parse(await fsp.readFile(`./test_resources/get_info/${info}.json`, 'utf8')) as InfoResult;
@@ -175,6 +175,53 @@ test('Workbenches with no default clusters should fallback to the first availabl
 
   client.setWorkbench(VSCode);
   expect(client.spec.cluster).toBe('Kubernetes');
+});
+
+test('If workbench cluster does not support images then ensure spec has no image when switching workbenches', async () => {
+  const client = newClient();
+
+  client.info = await getInfo();
+
+  // set RStudio and Positron to not support images
+  // leave the others to check that workbench-default images are still set
+  for (const [ name, workbench ] of Object.entries(client.info.workbenches)) {
+    switch (name) {
+    case RStudio:
+    case Positron:
+      workbench.default_cluster = 'Local';
+      break;
+    }
+  }
+
+  // enable sessions for all workbenches
+  for (const workbench of Object.values(client.info.clusters[1].workbenches)) {
+    workbench.supports_interactive_sessions = true;
+  }
+
+  client.spec = createLaunchSpec();
+
+  await client.init({ 
+    workbench: ''
+  });
+
+  debugger;
+
+  expect(client.spec.cluster).toBe('');
+
+  for (const workbench of Workbenches) {
+    client.setWorkbench(workbench);
+    console.log(workbench);
+    console.log(client.getCluster());
+    switch (workbench) {
+    case RStudio:
+    case Positron:
+      expect(client.spec.cluster).toBe('Local');
+      expect(client.spec.container_image).toBe('');
+      continue;
+    }
+    expect(client.spec.cluster).toBe('Kubernetes');
+    expect(client.spec.container_image).not.toBe('');
+  }
 });
 
 test('Launcher invalidates spec if cluster requires an image and none is supplied', async () => {
