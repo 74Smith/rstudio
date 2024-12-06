@@ -64,7 +64,7 @@ Type: string
 Default: `/var/run/rstudio-server.pid  `
   
 #### **server-set-umask**   
-If enabled, sets the rserver process umask to 022 on startup, which causes new files to have `rw-r--r--` permissions.  
+If enabled, sets the rserver process umask to `022` on startup, which causes new files to have `rw-r--r--` permissions.  
   
 Type: bool  
 Default: `1  `
