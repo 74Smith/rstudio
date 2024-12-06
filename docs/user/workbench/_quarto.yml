@@ -113,6 +113,8 @@ website:
           href: positron/guide/proxying-web-servers.qmd
         - text: Workbench Jobs
           href: positron/guide/workbench-jobs.qmd
+        - text: Session Timeout
+          href: positron/guide/session-timeout.qmd
         - text: Recommended Settings & Extensions
           href: positron/guide/recommended-settings-and-extensions.qmd
         - text: Interpreter Selection
@@ -144,6 +146,8 @@ website:
           href: vs-code/guide/proxying-web-servers.qmd
         - text: Workbench Jobs
           href: vs-code/guide/workbench-jobs.qmd
+        - text: Session Timeout
+          href: vs-code/guide/session-timeout.qmd
         - text: Recommended Settings & Extensions
           href: vs-code/guide/recommended-settings-and-extensions.qmd
         - text: Using Git
