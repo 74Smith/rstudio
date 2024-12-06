@@ -20,7 +20,7 @@
 namespace rstudio {
 namespace session {
 
-test_context("SessionPackageRepo Settings Tests")
+test_context("SessionPackageRepo getP3MLinuxCodename Tests")
 {
    test_that("getP3MLinuxCodename returns empty string")
    {
@@ -101,6 +101,10 @@ test_context("SessionPackageRepo Settings Tests")
       expect_equal(getP3MLinuxCodename(id, version, versionCodename), "opensuse15");
    }
 
+}
+
+test_context("SessionPackageRepo getP3MLinuxRepo Tests")
+{
    test_that("getP3MLinuxRepo returns generic repo for empty Linux name")
    {
       const auto linuxName = "";
@@ -177,6 +181,47 @@ test_context("SessionPackageRepo Settings Tests")
    {
       const auto linuxName = "opensuse156";
       expect_equal(getP3MLinuxRepo(linuxName), "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest");
+   }
+}
+
+test_context("SessionPackageRepo parseOsReleaseContent Tests")
+{
+   test_that("parseOsReleaseContent returns empty strings for empty content")
+   {
+      const auto content = "";
+      std::string id, version, versionCodename;
+      std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
+      expect_true(id.empty());
+      expect_true(version.empty());
+      expect_true(versionCodename.empty());
+   }
+
+   test_that("parseOsReleaseContent returns correct values for unquoted content")
+   {
+      std::string content = R"(
+ID=ubuntu
+VERSION_ID=20.04
+VERSION_CODENAME=focal
+)";
+      std::string id, version, versionCodename;
+      std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
+      expect_equal(id, "ubuntu");
+      expect_equal(version, "20.04");
+      expect_equal(versionCodename, "focal");
+   }
+
+   test_that("parseOsReleaseContent returns correct values for quoted content")
+   {
+            std::string content = R"(
+ID="rhel"
+VERSION_ID="9.5"
+VERSION_CODENAME="rhel9"
+)";
+      std::string id, version, versionCodename;
+      std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
+      expect_equal(id, "rhel");
+      expect_equal(version, "9.5");
+      expect_equal(versionCodename, "rhel9");
    }
 }
 

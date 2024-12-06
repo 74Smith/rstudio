@@ -27,13 +27,14 @@ static constexpr const char* kGenericP3MRepo = "https://packagemanager.posit.co/
  * @brief Returns the appropriate Public Package Manager (P3M) repository URL for serving binary 
  * packages.
  * 
- * Determines the appropriate P3M repo URL by detecting the underlying OS. For Windows and MacOS,
- * the generic P3M repository URL is returned, which will deliver binary packages.
- *
- * If Linux is detected, the Linux distribution details are read from the /etc/os-release file, and
- * the appropriate P3M repository URL is returned based on the distribution details. If the
- * distribution details cannot be determined, or do not correspond to a known P3M repository, then
- * the generic P3M repository URL is returned, which will install packages from source.
+ * For Windows and MacOS, the generic P3M repository URL is returned, which will deliver binary
+ * packages. If Linux is detected, determines the appropriate P3M repo URL by detecting the
+ * underlying OS.
+ * 
+ * The Linux distribution details are read from the /etc/os-release file, and the appropriate P3M
+ * repository URL is returned based on the distribution details. If the distribution details cannot
+ * be determined, or do not correspond to a known P3M repository, then the generic P3M repository
+ * URL is returned, which will install packages from source.
  *
  * @return std::string The URL of the P3M repository.
  */
@@ -63,6 +64,16 @@ std::string getP3MLinuxRepo(const std::string& linuxName);
 std::string getP3MLinuxCodename(const std::string& id,
                                 const std::string& version,
                                 const std::string& versionCodename);
+
+/**
+ * @brief Parses the content of an os-release file and returns the distribution ID, version, and
+ * version codename.
+ * 
+ * @param content The content of the os-release file.
+ * @return std::tuple<std::string, std::string, std::string> A tuple containing the distribution ID,
+ * version, and version codename.
+ */
+std::tuple<std::string, std::string, std::string> parseOsReleaseContent(const std::string& content);
 
 } // namespace session
 } // namespace rstudio
