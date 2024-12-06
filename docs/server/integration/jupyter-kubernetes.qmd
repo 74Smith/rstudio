@@ -38,7 +38,7 @@ The specification of `default-session-container-image` is optional as it allows 
 - Add the following lines to the Workbench configuration file:
 
     ```{.ini filename="/etc/rstudio/rserver.conf"}
-    launcher-sessions-init-container-enabled=1
+    launcher-sessions-auto-update=1
     ```
 
 ## Step 3. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}

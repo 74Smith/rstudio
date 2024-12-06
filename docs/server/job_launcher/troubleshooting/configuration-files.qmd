@@ -76,7 +76,7 @@ launcher-default-cluster=Kubernetes
 launcher-sessions-callback-address=http://rstudio-server-pro:yourcompany.com:80
 launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
-launcher-sessions-init-container-enabled=1
+launcher-sessions-auto-update=1
 ```
 
 ## Example configuration: `launcher.conf`

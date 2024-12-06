@@ -2156,7 +2156,7 @@ void constructJob(const std::string& sessionUrl,
       if (!useHostPorts)
          applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
 
-      if (getServerBoolOption(kLauncherSessionsInitContainerEnabled))
+      if (getServerBoolOption(kLauncherSessionsAutoUpdate))
       {
          pJob->exe = getServerStringOption(kPwbSupervisorPath);
          rstudio::job_launcher::impls::Mount emptyDirMount;
