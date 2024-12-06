@@ -100,7 +100,7 @@
 #define kLauncherSessionsForwardEnvironment          "launcher-sessions-forward-environment"
 #define kFeatureFlagUserDeletion                     "feature-flag-user-deletion"
 #define kPwbSupervisorPath                           "pwb-supervisor-path"
-#define kLauncherSessionsInitContainerEnabled        "launcher-sessions-init-container-enabled"
+#define kLauncherSessionsAutoUpdate                  "launcher-sessions-auto-update"
 #define kLauncherSessionsInitContainerImageName      "launcher-sessions-init-container-image-name"
 #define kLauncherSessionsInitContainerImageTag       "launcher-sessions-init-container-image-tag"
 #define kSessionHooksEnabled                         "session-hooks-enabled"

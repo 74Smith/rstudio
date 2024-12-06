@@ -75,7 +75,7 @@ sample application to your Kubernetes cluster by running the following command:
     launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
     launcher-sessions-container-run-as-root=0
     launcher-sessions-create-container-user=1
-    launcher-sessions-init-container-enabled=1
+    launcher-sessions-auto-update=1
     ```
 
 - It is recommended that you do the following:

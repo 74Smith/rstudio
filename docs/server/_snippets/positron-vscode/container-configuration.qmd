@@ -5,7 +5,7 @@ For containers within Kubernetes, we recommend using the `rstudio/workbench-sess
 When using the `rstudio/workbench-session` image on Kubernetes, the session init container should be enabled to ensure that Workbench session components are copied to the session container at runtime:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
-launcher-sessions-init-container-enabled=1
+launcher-sessions-auto-update=1
 ```
 
 See the [Session init container](../job_launcher/configuration.qmd#session-init-container) section for more information.
