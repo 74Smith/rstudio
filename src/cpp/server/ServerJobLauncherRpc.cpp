@@ -3094,7 +3094,7 @@ void sendLaunchSession(const std::string& username,
                        const json::JsonRpcRequest& jsonRequest,
                        LaunchSessionResponseHandler responseHandler,
                        const json::Array& startHooks,
-                       const json::Array& endHooks,
+                       const json::Array& stopHooks,
                        const json::Array& environment,
                        const std::string& openFile)
 {
@@ -3145,7 +3145,7 @@ void sendLaunchSession(const std::string& username,
    }
    std::string projectName = launchParams.name();
    core::system::Options extractedEnvironment;
-   Error error = extractEnvironment(context, startHooks, endHooks, environment, projectName, extractedEnvironment);
+   Error error = extractEnvironment(context, startHooks, stopHooks, environment, projectName, extractedEnvironment);
    if (error) {
       LOG_ERROR(error);
 
