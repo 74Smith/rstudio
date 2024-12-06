@@ -13,11 +13,13 @@
  *
  */
 
+import LauncherClient from 'launcher/LauncherClient';
 import HomepageClient from './client/HomepageClient';
 
 declare global {
   interface Window { 
     client: HomepageClient 
+    launcher: LauncherClient
     downloadModel: ()=> void
   }
 }

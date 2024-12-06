@@ -1,0 +1,187 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "supportsContainers": true,
+      "queues": ["cpu", "memory"],
+      "config": [],
+      "resourceLimits": [
+        { "type": "cpuCount", "defaultValue": "2.000000", "maxValue": "32.000000" },
+        { "type": "memory", "defaultValue": "1024.000000", "maxValue": "65536.000000" }
+      ],
+      "placementConstraints": [{ "name": "Constraints" }],
+      "resourceProfiles": [
+        {
+          "name": "SlurmCpuProfile1",
+          "displayName": "CPU Small (1 cpu, 2 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "2" },
+            { "type": "memory", "value": "2048" }
+          ],
+          "queue": "cpu"
+        },
+        {
+          "name": "SlurmCpuProfile2",
+          "displayName": "CPU Medium (4 cpu, 8 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "4" },
+            { "type": "memory", "value": "8192" }
+          ],
+          "queue": "cpu"
+        },
+        {
+          "name": "SlurmCpuProfile3",
+          "displayName": "CPU Large (8 cpu, 16 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "8" },
+            { "type": "memory", "value": "16384" }
+          ],
+          "queue": "cpu"
+        },
+        {
+          "name": "SlurmCpuProfile4",
+          "displayName": "Memory Small (1 cpu, 2 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "2" },
+            { "type": "memory", "value": "2048" }
+          ],
+          "queue": "memory"
+        },
+        {
+          "name": "SlurmCpuProfile5",
+          "displayName": "Memory Medium (4 cpu, 8 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "4" },
+            { "type": "memory", "value": "8192" }
+          ],
+          "queue": "memory"
+        },
+        {
+          "name": "SlurmCpuProfile6",
+          "displayName": "Memory Large (8 cpu, 16 GB mem)",
+          "limits": [
+            { "type": "cpuCount", "value": "8" },
+            { "type": "memory", "value": "16384" }
+          ],
+          "queue": "memory"
+        },
+        { "name": "custom", "displayName": "Custom" }
+      ],
+      "images": [
+        {
+          "image": "rstudio-workbench-dev-1.sif",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        },
+        {
+          "image": "rstudio-workbench-dev-2.sif",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        },
+        {
+          "image": "rstudio-workbench-poc-1.sif",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        },
+        {
+          "image": "rstudio-workbench-poc-2.sif",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        },
+        {
+          "image": "rstudio-workbenchsession-poc.sif",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        }
+      ],
+      "defaultImage": "default.simg",
+      "allowUnknownImages": true,
+      "containersUseHostNetwork": true,
+      "name": "Slurm",
+      "type": "Slurm",
+      "workbenches": {
+        "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true }
+      }
+    },
+    {
+      "supportsContainers": true,
+      "config": [
+        { "name": "secret", "valueType": "string" },
+        { "name": "serviceAccountName", "valueType": "enum", "value": "default,rstudio-workbench" }
+      ],
+      "resourceLimits": [
+        { "type": "cpuCount", "defaultValue": "8.000000", "maxValue": "16.000000" },
+        { "type": "CPU Request", "defaultValue": "0.500000" },
+        { "type": "memory", "defaultValue": "16384.000000", "maxValue": "43008.000000" },
+        { "type": "Memory Request", "defaultValue": "256.000000" },
+        { "type": "NVIDIA GPUs", "defaultValue": "0.000000", "maxValue": "1.000000" }
+      ],
+      "placementConstraints": [{ "name": "node.kubernetes.io/instance-type", "value": "t3a.2xlarge" }],
+      "resourceProfiles": [{ "name": "custom", "displayName": "Custom" }],
+      "images": [
+        {
+          "image": "66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1",
+          "workbenches": {
+            "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+            "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": false }
+          }
+        }
+      ],
+      "defaultImage": "66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1",
+      "allowUnknownImages": true,
+      "containersUseHostNetwork": false,
+      "name": "Kubernetes",
+      "type": "Kubernetes",
+      "workbenches": {
+        "RStudio": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "JupyterLab": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "Jupyter Notebook": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true },
+        "VS Code": { "supports_interactive_sessions": true, "supports_adhoc_jobs": true }
+      }
+    }
+  ],
+  "version": { "major": 2, "minor": 17, "patch": 2, "build": 239, "revision": "2024-07-11T00:41:59Z.915d40e" },
+  "workbenches": {
+    "RStudio": { "default_cluster": "Kubernetes", "default_image": "", "lang": { "name": "R", "available": true } },
+    "JupyterLab": {
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": { "name": "Jupyter", "available": true }
+    },
+    "Jupyter Notebook": {
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": { "name": "Jupyter", "available": true }
+    },
+    "VS Code": {
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": { "name": "code-server", "available": true }
+    }
+  }
+}
