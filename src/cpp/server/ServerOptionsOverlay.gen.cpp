@@ -239,15 +239,15 @@ void Options::addOverlayOptions(
       (kPwbSupervisorPath,
       value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
       "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
-      (kLauncherSessionsInitContainerEnabled,
-      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerEnabled])->default_value("0"),
-      "Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes.")
+      (kLauncherSessionsAutoUpdate,
+      value<std::string>(&overlayOptions_[kLauncherSessionsAutoUpdate])->default_value("0"),
+      "Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes.")
       (kLauncherSessionsInitContainerImageName,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
-      "Specifies the image name to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes.")
+      "Specifies the image name to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes.")
       (kLauncherSessionsInitContainerImageTag,
       value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
-      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-init-container-enabled = 1`. Only applicable for Kubernetes.")
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes.")
       (kSessionHooksEnabled,
       value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
       "Whether or not session hooks are enabled.")

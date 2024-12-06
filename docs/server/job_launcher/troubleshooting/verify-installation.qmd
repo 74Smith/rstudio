@@ -31,7 +31,7 @@ launcher-adhoc-container-images=rstudio/r-session-complete:jammy-<workbench vers
 ```
 
 :::{.callout-note}
-If using `launcher-sessions-init-container-enabled` as recommended in the [Launcher Configuration](../configuration.qmd#containerized-sessions) documentation, you should use the following Docker images:
+If using `launcher-sessions-auto-update` as recommended in the [Launcher Configuration](../configuration.qmd#containerized-sessions) documentation, you should use the following Docker images:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 launcher-sessions-container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10

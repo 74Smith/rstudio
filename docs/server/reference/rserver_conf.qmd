@@ -64,7 +64,7 @@ Type: string
 Default: `/var/run/rstudio-server.pid  `
   
 #### **server-set-umask**   
-If enabled, sets the rserver process umask to 022 on startup, which causes new files to have `rw-r--r--` permissions.  
+If enabled, sets the rserver process umask to `022` on startup, which causes new files to have `rw-r--r--` permissions.  
   
 Type: bool  
 Default: `1  `
@@ -528,10 +528,10 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-init-container-enabled** 
+#### **launcher-sessions-auto-update** 
 {{< tier Workbench >}}
   
-Indicates whether or not to enable use of an init container to copy session components to session containers at runtime. Only applicable for Kubenernetes.  
+Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes.  
   
 Type: bool  
 Default: `0  `

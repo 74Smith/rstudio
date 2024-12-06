@@ -1,0 +1,1 @@
+While you are actively using your session, the session timeout is paused. The following actions are considered activity:
