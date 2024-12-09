@@ -1032,13 +1032,27 @@ void stopSession(bool killSession,
          launcherClient()->commandJob(pJob->id, requestUsername,
                                       client::JobOperationStop, onComplete,
                                       onError);
+         
+         // need to send in the full-length session ids
+         // sessionId is sent in as the short (8 char) version
+         core::system::User user;
+         auto error = core::system::User::getUserFromIdentifier(requestUsername, user);
+         if (error) {
+            error.addProperty("description", "Error encountered during cleanup of Code server session " + sessionId + ", while finding the userId for the user: " + requestUsername);
+            LOG_ERROR(error);
+            return;
+         }
          if (pJob->hasTag(kLauncherVSCodeSessionTag))
          {
-            vscode::clearSessionState(sessionId);
+            r_util::ProjectId project(kVSCodeId, user.getUserId());
+            auto scope = r_util::SessionScope::fromProjectId(project, sessionId);
+            vscode::clearSessionState(scope.sessionId());
          }
          else if (pJob->hasTag(kLauncherPositronSessionTag))
          {
-            positron::clearSessionState(sessionId);
+            r_util::ProjectId project(kPositronId, user.getUserId());
+            auto scope = r_util::SessionScope::fromProjectId(project, sessionId);
+            positron::clearSessionState(scope.sessionId());
          }
       }
     },
