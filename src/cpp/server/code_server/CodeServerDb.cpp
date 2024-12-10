@@ -180,7 +180,7 @@ Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                   const code_server::Product product)
 {
    Query query = pConnection->query(
-      "INSERT INTO " + productPrefix(product) + "_session_state "
+      "INSERT INTO " + productPrefix(product) + "_session_state (session_id, last_opened_folder) "
       "VALUES (:session_id, :last_opened_folder) "
       "ON CONFLICT(session_id) DO UPDATE "
       "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
@@ -313,6 +313,9 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
       std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
       std::string username = getRowStringValue(*iter, "username");
 
+      if (lastSeenStr.empty() || username.empty())
+         continue;
+
       json::Object entry;
       entry["sessionId"] = sessionId;
       entry["lastSeen"] = lastSeenStr;
@@ -348,6 +351,9 @@ Error getLastTimesSeenForUsername(json::Array& entries, const std::string& usern
       std::string sessionId = getRowStringValue(*iter, "session_id");
       std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
       std::string username = getRowStringValue(*iter, "username");
+      
+      if (lastSeenStr.empty() || username.empty())
+         continue;
 
       json::Object entry;
       entry["sessionId"] = useShortIds ? sessionId.substr(sessionId.length() - 8) : sessionId;
