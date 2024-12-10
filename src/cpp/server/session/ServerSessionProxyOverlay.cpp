@@ -1802,7 +1802,7 @@ bool redirectVSCodeToLastOpened(const boost::shared_ptr<http::Request> pRequest,
    if (pRequest->uri() == "/")
    {
       std::string lastOpenedFolder;
-      Error error = vscode::getSessionFolder(context.scope.id(), &lastOpenedFolder);
+      Error error = vscode::getSessionFolder(context.scope.sessionId(), &lastOpenedFolder);
       if (error)
       {
          LOG_WARNING_MESSAGE("Failed to get last opened folder for session " + context.scope.id() +
@@ -1825,7 +1825,7 @@ bool redirectPositronToLastOpened(const boost::shared_ptr<http::Request> pReques
    if (pRequest->uri() == "/")
    {
       std::string lastOpenedFolder;
-      Error error = positron::getSessionFolder(context.scope.id(), &lastOpenedFolder);
+      Error error = positron::getSessionFolder(context.scope.sessionId(), &lastOpenedFolder);
       if (error)
       {
          LOG_WARNING_MESSAGE("Failed to get last opened folder for session " + context.scope.id() +
@@ -1999,7 +1999,7 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    if (pRequest->uri().find("?folder=") != std::string::npos)
    {
       std::string folderUri(pRequest->uri().substr(pRequest->uri().find("?folder=")));
-      Error error = vscode::setSessionFolder(context.scope.id(), folderUri);
+      Error error = vscode::setSessionFolder(context.scope.sessionId(), folderUri);
       if (error)
       {
          LOG_WARNING_MESSAGE("Could not set last opened folder for session " + context.scope.id() +
@@ -2044,7 +2044,7 @@ void proxyPositronRequest(const r_util::SessionContext& context,
    if (pRequest->uri().find("?folder=") != std::string::npos)
    {
       std::string folderUri(pRequest->uri().substr(pRequest->uri().find("?folder=")));
-      Error error = positron::setSessionFolder(context.scope.id(), folderUri);
+      Error error = positron::setSessionFolder(context.scope.sessionId(), folderUri);
       if (error)
       {
          LOG_WARNING_MESSAGE("Could not set last opened folder for session " + context.scope.id() +
