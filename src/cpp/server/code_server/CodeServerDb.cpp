@@ -202,7 +202,7 @@ Error deleteSessionState(const std::string& sessionId,
 {
    Query query = pConnection->query(
       "DELETE FROM " + productPrefix(product) + "_session_state "
-      "WHERE session_id=:session_id OR SUBSTR(session_id, -8)=:session_id").withInput(sessionId);
+      "WHERE session_id=:session_id").withInput(sessionId);
    return pConnection->execute(query);
 }
 
@@ -214,7 +214,7 @@ core::Error deleteMultipleSessionStates(const std::string& sessionIds,
 {
    Query query = pConnection->query(
       "DELETE FROM " + productPrefix(product) + "_session_state "
-      "WHERE session_id IN( " + sessionIds + " ) OR SUBSTR(session_id, -8) IN ( " + sessionIds + " )");
+      "WHERE session_id IN( " + sessionIds + " )");
    return pConnection->execute(query);
 }
 
