@@ -286,7 +286,13 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
    std::string whereSessionId = "session_id";
    if (useShortIds)
    {
-      whereSessionId = "SUBSTR(session_id, -8)";
+      // postgres SUBSTR does not support negative indexes,
+      // sqlite doesn't have the RIGHT function, but postgres does
+      // RIGHT does the same as SUBSTR with a negative start index
+      if (pConnection->driverName() == SQLITE_DRIVER)
+         whereSessionId = "SUBSTR(session_id, -8)";
+      else 
+         whereSessionId = "RIGHT(session_id, 8)";
    }
    // Grab all session IDs across both tables in one query
    Query query = pConnection->query(
