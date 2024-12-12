@@ -274,6 +274,8 @@ website:
                 href: integration/snowflake/native-app/faq.qmd
               - text: "Troubleshooting"
                 href: integration/snowflake/native-app/troubleshooting.qmd
+              - text: "Limitations"
+                href: integration/snowflake/native-app/limitations.qmd
               - text: "Releases"
                 href: integration/snowflake/native-app/releases.qmd
           - text: "Reticulate"
