@@ -6,6 +6,8 @@ ide-pathname: positron
 ide: Positron
 ---
 
+{{< tier Preview >}}
+
 {{< include ../../_snippets/positron-vscode/timeout-intro.qmd >}}
 
 ## Understanding session timeout
