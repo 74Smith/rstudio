@@ -1446,6 +1446,7 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
 
       server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
 
+      pProfile->config.environment.push_back({kBaseUrlEnvVar, pBaseUrl->c_str()});
       pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
       pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
       pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});

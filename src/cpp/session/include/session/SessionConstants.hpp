@@ -48,6 +48,7 @@
 #define kSessionUrlEnvVar                 "RS_SESSION_URL"
 #define kServerUrlEnvVar                  "RS_SERVER_URL"
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
+#define kBaseUrlEnvVar                    "RS_BASE_URL"
 #define kServerAddressEnvVar              "RS_SERVER_ADDRESS"
 #define kPositronEnvVar                   "POSITRON"
 #define kVSCodeIdleTimeoutEnvVar          "VSCODE_IDLE_TIMEOUT"

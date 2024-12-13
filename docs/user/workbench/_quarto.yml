@@ -49,7 +49,10 @@ website:
         - text: "Workbench Setup"
         - text: "Getting Started"
           href: "posit-workbench/getting-started/index.qmd"
-        - posit-workbench/guide/session-management.qmd
+        - text: "System Requirements"
+          href: posit-workbench/guide/requirements.qmd
+        - text: Session Management
+          href: posit-workbench/guide/session-management.qmd
         - text: Users, Admins, and Superusers
           href: posit-workbench/guide/users-admins-superusers.qmd
         - text: R

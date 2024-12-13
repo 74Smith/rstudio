@@ -1,6 +1,7 @@
 You can configure Workbench to terminate {{< meta ide-name >}} sessions that have been idle after a specified time by setting `session-timeout-kill-hours` in `{{< meta ide-config >}}`. The default is `0` (disabled), meaning that {{< meta ide-name >}} sessions remain active until the user manually stops them. The minimum recommended setting is two hours, but longer timeouts give users a better experience. Decimal values are accepted, meaning a value of `4.5` would set the timeout to 4 hours and 30 minutes.
 
 {{< meta ide-name >}} sessions don't suspend like RStudio Pro sessions, so there is the potential for users to lose work if:
+
  - `session-timeout-kill-hours` is too short (minimum recommended setting is two hours)
  - Autosave is disabled in the user's {{< meta ide-name >}} settings
  - Hot exit is disabled in the user's {{< meta ide-name >}} settings
