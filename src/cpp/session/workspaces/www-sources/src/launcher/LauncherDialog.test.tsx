@@ -808,3 +808,36 @@ test('changing cluster to Local should clear out resource limits and placement c
   expect(launcherClient.canStartSession()).toBe(true);
 
 });
+
+test('changing cluster must update the images in the images list', async () => {
+  const info = await loadLauncherGetInfo('slurm_and_k8s_images.json');
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  const output = await testModal({
+    // we must set an active workbench here in order to display options
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  const clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  expect(clusterSelect.value).toBe('Kubernetes');
+
+  let imageField = document.querySelector<HTMLSelectElement>('#rstudio_label_image');
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  expect(imageField.querySelectorAll('option').length).toBeLessThanOrEqual(2);
+
+  userEvent.selectOptions(clusterSelect, 'Slurm');
+
+  imageField = document.querySelector<HTMLSelectElement>('#rstudio_label_image');
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  expect(imageField.querySelectorAll('option').length).toBeGreaterThanOrEqual(5);
+
+});
