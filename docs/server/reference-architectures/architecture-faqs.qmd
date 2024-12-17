@@ -14,7 +14,7 @@ No. Many cloud service providers offer Spot Instances or Spot Virtual Machines (
 
 ### Can I deploy in AWS ECS? {#deploy-in-aws-ecs}
 
-Yes. You can deploy Posit Workbench as a container on ECS, but it should run as a long-lived container on On-Demand or Reserved instances. Architecturally, Workbench and all user sessions exist within the same container; user sessions do not launch into separate ECS containers. This setup closely models the reference architecture for [AWS Single Server](aws-single-server.qmd). 
+Yes. You can deploy Posit Workbench as a container on ECS, but it should run as a long-lived container on On-Demand or Reserved instances. Architecturally, Workbench and all user sessions exist within the same container; user sessions do not launch into separate ECS containers. This setup closely models the reference architecture for [AWS Single Server](aws/aws-single-server.qmd).
 
 ## Components
 
