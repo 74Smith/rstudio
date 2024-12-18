@@ -40,7 +40,7 @@ Workbench sessions also require Workbench session components to function. The pr
 launcher-sessions-auto-update=1
 ```
 
-When this setting is configured, Workbench will automatically configure sessions to use the `rstudio/workbench-session-init` image as an init container. This image includes the Workbench session components and will copy the components into the session container during pod initialization. See the [Workbench session init container section](../configuration.qmd#session-init-container) for more information.
+When this setting is configured, Workbench will automatically configure sessions to use the `rstudio/workbench-session-init` image as an init container. This image includes the Workbench session components and will copy the components into the session container during pod initialization. See the [Workbench session init container section](./configuration.qmd#session-init-container) for more information.
 
 ### Options for using Docker images
 
