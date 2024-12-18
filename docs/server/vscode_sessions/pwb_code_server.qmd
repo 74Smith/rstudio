@@ -55,7 +55,7 @@ If you have configured custom value(s) in the `args` option, it is possible PWB 
 
 `Ignoring option 'option-name': not supported for the server.`
 
-If you have configured a global extensions directory by including `--extensions-dir=` in `args`, PWB Code Server uses the same directory for extensions, and they do not need to be reinstalled. If you configure PWB Code Server to use a different directory, copy the code-server directory to this new directory or follow the process described in [Installing extensions].
+If you have configured a global extensions directory by including `--extensions-dir=` in `args`, PWB Code Server uses the same directory for extensions, and they do not need to be reinstalled. If you configure PWB Code Server to use a different directory, copy the code-server directory to this new directory or follow the process described in [Manually installing extensions](extension_configuration.qmd#manually-installing-extensions).
 
 #### Step 3: Migrating user data {#step-migrate-user-data}
 
