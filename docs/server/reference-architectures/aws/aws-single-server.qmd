@@ -19,7 +19,7 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Architecture diagram
 
-![](images/aws-single-server.jpg)
+![](images/aws-single-server.drawio.png)
 
 ## Sizing and performance
 

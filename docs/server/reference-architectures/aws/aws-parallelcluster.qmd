@@ -33,7 +33,7 @@ The minimum version of AWS ParallelCluster required for this architecture is 3.8
 
 ## Architecture diagram
 
-![](images/aws-parallelcluster.jpg)
+![](images/aws-parallelcluster.drawio.png)
 
 ## Sizing and performance
 
