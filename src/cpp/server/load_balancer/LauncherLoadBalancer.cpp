@@ -133,7 +133,9 @@ void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess,
    if (!config().launcherBalancingEnabled() || !job_launcher::launcherSessionsEnabled(false))
       return;
 
-   json::Array nodes = getAllNodes();
+   // Only send the online nodes to the job launcher so it's not using stale nodes, encurring overhead
+   // and so there's a clear signal when a node has gone away so it can cull active jobs
+   json::Array nodes = nodeListToJson(config().onlineNodes(true), config().cluster().getProtocolAsString());
 
    auto onComplete = [=]()
    {

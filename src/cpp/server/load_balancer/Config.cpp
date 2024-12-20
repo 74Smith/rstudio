@@ -145,39 +145,45 @@ Error Config::read(bool reloadingConfig)
                                                !cluster_.launcherPub.empty() &&
                                                !cluster_.launcherPem.empty());
 
-      // Querying for and updating the cluster is all performed in a single transaction with a lock
-      // to prevent multiple nodes trying to update the cluster at the same time.
-      // The lock is automatically released at the end of the transaction.
-      Transaction transaction(dbConnection);
-      Query query = dbConnection->query(lockClusterSQL());
-      dbConnection->execute(query);
-
-      Error error = initCluster(dbConnection);
-      if (error)
+      Error error;
+      
+      // this doesn't work for reload because launcher.pem and pub are owned by root and reload runs as rstudio-server
+      if (!reloadingConfig)
       {
-         error.addProperty("description", kConfigErrorDescription);
-         return error;
-      }
-      readNodes(&nodes_, dbConnection);
+         // Querying for and updating the cluster is all performed in a single transaction with a lock
+         // to prevent multiple nodes trying to update the cluster at the same time.
+         // The lock is automatically released at the end of the transaction.
+         Transaction transaction(dbConnection);
+         Query query = dbConnection->query(lockClusterSQL());
+         dbConnection->execute(query);
 
-      // If this node did not insert the cluster into the database, but will be the first node
-      // Online, allow it to update the cluster's database table
-      if (clusterExistsPriorToNode && !server::options().serverOffline())
-      {
-         auto it = std::find_if(nodes_.begin(),
-                                nodes_.end(),
-                                [](const Node& value)
-                                { return value.dbStatus == DbNodeStatus::Online; });
-         if (it == nodes_.end())
+         error = initCluster(dbConnection);
+         if (error)
          {
-            std::string launcherPub, launcherPem;
-            loadLauncherKeys(&launcherPub, &launcherPem, dbConnection);
-            Cluster cluster = resolveCluster(launcherPub, launcherPem,
-               getServerBoolOption(kSslEnabled), verifySslCerts_);
-            updateCluster(cluster, dbConnection);
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
          }
+         readNodes(&nodes_, dbConnection);
+
+         // If this node did not insert the cluster into the database, but will be the first node
+         // Online, allow it to update the cluster's database table
+         if (clusterExistsPriorToNode && !server::options().serverOffline())
+         {
+            auto it = std::find_if(nodes_.begin(),
+                                   nodes_.end(),
+                                   [](const Node& value)
+                                   { return value.dbStatus == DbNodeStatus::Online; });
+            if (it == nodes_.end())
+            {
+               std::string launcherPub, launcherPem;
+               loadLauncherKeys(&launcherPub, &launcherPem, dbConnection);
+               Cluster cluster = resolveCluster(launcherPub, launcherPem,
+                  getServerBoolOption(kSslEnabled), verifySslCerts_);
+               updateCluster(cluster, dbConnection);
+            }
+         }
+         transaction.commit();
       }
-      transaction.commit();
 
       std::string wwwHostName;
       bool hasConfig = configFile.exists();
@@ -314,7 +320,7 @@ Error Config::read(bool reloadingConfig)
 
       // If legacy [nodes] section exists in config file, attempt to parse
       // hostname from that. This code should eventually be removed.
-      if (wwwHostName.empty() && !legacyNodes.empty())
+      if (wwwHostName.empty() && !legacyNodes.empty() && !reloadingConfig)
       {
          // determine the local ip
          std::vector<core::system::posix::IpAddress> addresses;
@@ -346,14 +352,11 @@ Error Config::read(bool reloadingConfig)
          LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
       }
 
-      if (!reloadingConfig)
+      error = initLocalNode(wwwHostName, dbConnection);
+      if (error)
       {
-         error = initLocalNode(wwwHostName, dbConnection);
-         if (error)
-         {
-            error.addProperty("description", kConfigErrorDescription);
-            return error;
-         }
+         error.addProperty("description", kConfigErrorDescription);
+         return error;
       }
 
       // validate we are not exceeding the number of nodes allowed by our license
@@ -399,9 +402,14 @@ Error Config::read(bool reloadingConfig)
          error = validateSecureCookieKey(dbConnection);
          if (error)
             return error;  
-         error = validateLauncherKeys(dbConnection);
-         if (error)
-            return error;
+
+         // Can't read launcher.pem/pub in reload mode as they may be owned by root
+         if (!reloadingConfig)
+         {
+            error = validateLauncherKeys(dbConnection);
+            if (error)
+               return error;
+         }
       }
 
       if (!balancer.empty())
