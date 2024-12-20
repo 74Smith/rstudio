@@ -38,9 +38,9 @@ The minimum version of Kubernetes required for this architecture is 1.30.
 
 ## Architecture diagram
 
-![Figure 1: AWS Component Diagram](images/aws-eks.jpg)
+![Figure 1: AWS Component Diagram](images/aws-eks.drawio.png)
 
-![Figure 2: Kubernetes Component Diagram](images/aws-eks-kubectl.jpg)
+![Figure 2: Kubernetes Component Diagram](images/aws-eks-kubectl.drawio.png)
 
 ## Sizing and performance
 
