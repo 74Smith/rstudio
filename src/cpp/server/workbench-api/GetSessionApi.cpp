@@ -33,7 +33,7 @@ namespace api {
 
 bool isSessionId(const std::string& id)
 {
-   boost::regex expr("session\\/[a-z0-9]{8}");
+   boost::regex expr("[a-z0-9]{8}");
 
    return boost::regex_match(id, expr);
 }

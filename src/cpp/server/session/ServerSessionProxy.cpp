@@ -201,8 +201,9 @@ Error launchSessionRecovery(
       bool launched;
 
       core::system::Options environment;
-      return sessionManager().launchSession(io_service, 
-            context, request, launched, environment);
+      core::json::JsonRpcRequest jsonRequest;
+      return sessionManager().launchSession(io_service,
+            context, jsonRequest, request, launched, environment);
    }
    else
       return Success();

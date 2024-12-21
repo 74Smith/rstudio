@@ -2418,6 +2418,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
 Error launchSession(const r_util::SessionLaunchProfile& profile,
                     const std::vector<std::string>& args,
+                    const json::JsonRpcRequest& jsonRequest,
                     const http::Request& request,
                     const http::ResponseHandler& responseHandler,
                     const http::ErrorHandler& errorHandler)
@@ -2432,42 +2433,35 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
       return error;
    };
 
-   // extract any launch parameters from the request
-   json::JsonRpcRequest req;
-   Error error = json::parseJsonRpcRequest(request.body(), &req);
-   if (!error)
-   {
-      // no error checking here since we'll just use defaults for missing values
-      json::Value jsonParams;
-      auto paramIter = req.kwparams.find("launch_parameters");
-      if (paramIter != req.kwparams.end() &&
-          (*paramIter).getValue().isObject())
-      {
-         error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
-         if (error)
-            LOG_ERROR(error);
-      }
-      else
-      {
-         // launch params were not specified - return an error as we cannot assume
-         // what launch configuration the user intended
-         return launchParamsMissingError(ERROR_LOCATION);
-      }
+   Error error;
 
-      // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)
-      // note: session_url is not specified if implicitly relaunching a session
-      // but since it is only needed for Jupyter/External Workbench sessions, that's okay
-      error = json::getOptionalParam(req.kwparams,
-                                     "session_url",
-                                     std::string(),
-                                     &sessionUrl);
+   // extract any launch parameters from the jsonRequest
+   // no error checking here since we'll just use defaults for missing values
+   json::Value jsonParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
       if (error)
-         return error;
+         LOG_ERROR(error);
    }
    else
    {
+      // launch params were not specified - return an error as we cannot assume
+      // what launch configuration the user intended
       return launchParamsMissingError(ERROR_LOCATION);
    }
+
+   // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)
+   // note: session_url is not specified if implicitly relaunching a session
+   // but since it is only needed for Jupyter/External Workbench sessions, that's okay
+   error = json::getOptionalParam(jsonRequest.kwparams,
+                                  "session_url",
+                                  std::string(),
+                                  &sessionUrl);
+   if (error)
+      return error;
 
    return launchSession(profile, args, launchParams, sessionUrl,
                         launcherClient(), responseHandler, errorHandler, request.isSecure());
@@ -2906,6 +2900,12 @@ Error initialize()
    initializeClusterCache(options().serverUser());
 
    return Success();
+}
+
+bool isLauncherLocal()
+{
+   std::string launcherAddress = getServerStringOption(kLauncherAddress);
+   return launcherAddress == "localhost" || launcherAddress == "127.0.0.1";
 }
 
 } // namespace job_launcher
