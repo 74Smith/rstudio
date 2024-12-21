@@ -55,7 +55,67 @@ server {
 
 ### Metric Data
 
-Workbench emits a variety of metrics to help understand the state of the system. For each metric, there is a `# HELP` comment and a `# TYPE` comment in the metrics output. Below is an example of what some metrics may look like:
+Workbench emits a variety of metrics to help understand the state of the system. The metrics are broken into four groups:
+
+1. Http metrics describing the `rserver` process's proxy request traffic.
+2. IDE Session metrics describing session events starting RStudio, Positron, VS Code, and Jupyter.
+3. Workbench Job metrics describing jobs launched from IDE sessions.
+4. System information.
+
+There are three types of prometheus metrics used by workbench: counters, histograms, and gauges.  Here's a brief definition of each type:
+
+Counter
+: A steadily increasing count, reset only when server process restarts (e.g. `pwb_sessions_launched_total`)
+
+Histogram
+: Maintains a set of buckets, each of which provided ascending threshold values. The histogram counts the number of samples below each threshold value for each bucket (e.g. )
+
+Gauge
+: Provides the current value of a given metric for each sample (e.g. ...)
+
+Each metric may have labels attached to it, allowing the metric data to be queried by each label. For example, session metrics have a `type` label that specified the name of the IDE used: `rstudio-pro`, `vscode`, `jupyter`, or `positron`.
+
+#### IDE Session Metrics
+
+| Metric | Type | Description | Labels |
+|--------|------|-------------|--------|
+| `pwb_sessions_launched_total` | Counter | Cumulative IDE sessions launched from this server. | `type` |
+| `pwb_sessions_failed_total` | Counter | Binary requests, by distro. | `type` |
+| `pwb_session_startup_duration_seconds` | Histogram | Duration in seconds for session starts. | `type` |
+| `pwb_session_startup_and_connect_duration_seconds` | Histogram | Duration of the start including time to join. | `type` |
+| `pwb_session_duration_seconds` | Histogram | Total duration of session. | `type` |
+| `pwb_sessions` | Gauge | Count of active workbench sessions by status. | `cluster`, `type`, `status` |
+| `pwb_last_active_session_time` | Gauge | Timestamp of the last active Workbench session. | |
+
+#### Job Metrics
+
+| Metric | Type | Description | Labels |
+|--------|------|-------------|--------|
+| `pwb_jobs_launched_total` | Counter | Cumulative Workbench jobs launched from this server. |  |
+
+#### Http Metrics
+
+| Metric | Type | Description | Labels |
+|--------|------|-------------|--------|
+| `pwb_http_requests_inflight` | Gauge | Number of HTTP requests in progress. | |
+| `pwb_http_handlers_inflight` | Gauge | Number of HTTP requests active on a thread. | |
+| `http_response_size_bytes_total` | Counter | Size of all HTTP responses from this server. | `code`, `method`, `uri` |
+| `http_requests_total` | Counter | Number of HTTP requests served. | `code`, `method`, `uri` |
+
+#### System Metrics
+
+| Metric | Type | Description | Labels |
+|--------|------|-------------|--------|
+| `pwb_build_info` | Gauge | Workbench version, release name, and metrics version  |  |
+| `pwb_active_user_sessions` | Gauge | Current number of active user logins on this server. |  |
+| `pwb_license_active_users` | Gauge | Number of registered users in the database, used for licensing. |  |
+
+
+### Metrics Details
+
+Normally the `/metrics` URL is requested by a [prometheus](https://prometheus.io) server, but you can also load this URL into a web browser to see what information is being collected.
+
+For each metric, there is a `# HELP` comment and a `# TYPE` comment in the metrics output. Below is an example of what some metrics may look like:
 
 ```         
 # HELP pwb_http_requests_total Total HTTP requests served.
