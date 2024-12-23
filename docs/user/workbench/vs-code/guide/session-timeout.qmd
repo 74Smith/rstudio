@@ -1,0 +1,40 @@
+---
+title: "Session Timeout"
+ide-file: vscode
+ide-filename: vs-code
+ide-pathname: vscode
+ide: VS Code
+---
+
+{{< include ../../_snippets/positron-vscode/timeout-intro.qmd >}}
+
+## Understanding session timeout
+
+{{< include ../../_snippets/positron-vscode/timeout-understanding-timeout.qmd >}}
+
+### What counts as activity {#what-counts-as-activity}
+
+{{< include ../../_snippets/positron-vscode/timeout-activity.qmd >}}
+-   Typing in any editor window or terminal
+-   Clicking anywhere in {{< meta ide >}}'s UI (menus, tabs, editors, etc.)
+-   Running Jupyter notebooks (including cell computations that may run for a long time)
+
+### What does not count as activity {#what-does-not-count-as-activity}
+
+{{< include ../../_snippets/positron-vscode/timeout-not-activity.qmd >}}
+
+### Idle sessions
+
+{{< include ../../_snippets/positron-vscode/timeout-idle-sessions.qmd >}}
+
+### Session timeout behavior
+
+{{< include ../../_snippets/positron-vscode/timeout-session-timeout.qmd >}}
+
+### {{< meta ide >}} user settings
+
+{{< include ../../_snippets/positron-vscode/timeout-user-settings.qmd >}}
+
+## Tips and tricks
+
+{{< include ../../_snippets/positron-vscode/timeout-tips.qmd >}}

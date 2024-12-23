@@ -38,9 +38,9 @@ The minimum version of Kubernetes required for this architecture is 1.30.
 
 ## Architecture diagram
 
-![Figure 1: AWS Component Diagram](images/aws-eks.jpg)
+![Figure 1: AWS Component Diagram](images/aws-eks.drawio.png)
 
-![Figure 2: Kubernetes Component Diagram](images/aws-eks-kubectl.jpg)
+![Figure 2: Kubernetes Component Diagram](images/aws-eks-kubectl.drawio.png)
 
 ## Sizing and performance
 
@@ -92,12 +92,20 @@ If you wish to customize further, Posit provides examples of how to modify the P
 
 ### Container images
 
-To use this architecture, a minimum of two images will be needed: one for the Workbench nodes and one for starting sessions. Administrators may choose to create additional images for sessions that have different combinations of R, Python, or other dependencies. For more information about configuring multiple session images, see the `launcher-sessions-container-image` and `launcher-sessions-container-images` options in the [Launcher Configuration chapter](../../job_launcher/configuration.qmd).
+To use this architecture, a minimum of three images will be needed: one for the Workbench nodes, one for starting sessions, and one for the session init container. Administrators may choose to create additional images for sessions that have different combinations of R, Python, or other dependencies. For more information about configuring multiple session images, see the `launcher-sessions-container-image` and `launcher-sessions-container-images` options in the [Launcher Configuration chapter](../../job_launcher/configuration.qmd).
 
 Posit provides the follow images as examples or starting points for use in containerized environments such as this architecture:
 
 - [rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)
-- [rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)
+- [rstudio/workbench-session](https://hub.docker.com/r/rstudio/workbench-session)
+
+{{< include /_snippets/using_docker_images_more_info.qmd >}}
+
+::: {.callout-important}
+The `rstudio/workbench-session` image does not contain the required Workbench session components necessary to run a session. It is intended to be used in conjunction with the `rstudio/workbench-session-init` init container image.
+:::
+
+Posit also provides the [rstudio/workbench-session-init](https://hub.docker.com/r/rstudio/workbench-session-init) image. This image is automatically configured by Workbench as an init container for the session pod, which is reponsible for copying the session components that are used to run RStudio Pro, VS Code, and Positron sessions, into the session pod. This feature is enabled by default in the Workbench Helm charts. See the [Session init container](../../job_launcher/configuration.qmd#session-init-container) section of the Job Launcher Configuration chapter for more information.
 
 ### RDS
 
@@ -106,7 +114,9 @@ Configure a multi-AZ RDS instance with an empty PostgreSQL database for the Posi
 
 ### Autoscaling
 
-This architecture provides auto-scaling of the node group that will be used for sessions and Workbench Jobs through Karpenter. For the best experience with auto-scaling, we strongly recommend that session timeouts be enabled wherever possible. All Workbench session types except VS Code sessions currently support a suspension or exit timeout after a certain period of inactivity. By default, RStudio Pro sessions will automatically suspend after two hours of inactivity. Administrators can control how long it takes for an RStudio Pro session to suspend via the [`session-timeout-minutes` setting in the `rsession.conf` file](https://docs.posit.co/ide/server-pro/reference/rsession_conf.html#session-timeout-minutes). JupyterLab and Jupyter Notebook sessions are also configured by default to exit after a period of inactivity. See [the Jupyter Configuration chapter in our Administration Guide](https://docs.posit.co/ide/server-pro/jupyter_sessions/configuration.html) for more information.
+This architecture provides auto-scaling of the node group that will be used for sessions and Workbench Jobs through Karpenter. For the best experience with auto-scaling, we strongly recommend that session timeouts be enabled wherever possible. All Workbench session types except VS Code sessions currently support a suspension or exit timeout after a certain period of inactivity. By default, RStudio Pro sessions will automatically suspend after two hours of inactivity. Administrators can control how long it takes for an RStudio Pro session to suspend via the [`session-timeout-minutes` setting in the `rsession.conf` file](../../reference/rsession_conf.html#session-timeout-minutes).
+
+JupyterLab and Jupyter Notebook sessions are also configured by default to exit after a period of inactivity. See [the Jupyter Configuration chapter in our Administration Guide](../../jupyter_sessions/configuration.qmd) for more information.
 
 VS Code sessions do not currently support exiting after a period of inactivity. As a result, if VS Code pods are placed on nodes in the Karpenter node group they will remain until manually exited by a user. This can prevent Karpenter from scaling down nodes when it usually would. Therefore, it is recommended that the EKS cluster and Workbench be configured to ensure that VS Code session pods will be placed on the standard Managed NodeGroup where the Posit Workbench pods will be running. In order to achieve this, the Karpenter nodes must be configured with a taint, and Workbench must be configured to set the same toleration on all RStudio Pro and Jupyter sessions. In addtion, Workbench must also set a Karpenter affinity on the same set of sessions. For more information about taints and tolerations, see [the Kubernetes documentation for Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/). 
 

@@ -2,7 +2,7 @@ import { createLaunchSpec } from '../client/DataFactories';
 import LauncherClient from './LauncherClient';
 import { promises as fsp } from 'fs';
 import { InfoResult } from './LauncherModel';
-import { JupyterLab, RStudio, VSCode } from '../client/Workbenches';
+import { JupyterLab, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 
 const getInfo = async(info = 'multi_workbench') => {
   return JSON.parse(await fsp.readFile(`./test_resources/get_info/${info}.json`, 'utf8')) as InfoResult;
@@ -177,6 +177,53 @@ test('Workbenches with no default clusters should fallback to the first availabl
   expect(client.spec.cluster).toBe('Kubernetes');
 });
 
+test('If workbench cluster does not support images then ensure spec has no image when switching workbenches', async () => {
+  const client = newClient();
+
+  client.info = await getInfo();
+
+  // set RStudio and Positron to not support images
+  // leave the others to check that workbench-default images are still set
+  for (const [ name, workbench ] of Object.entries(client.info.workbenches)) {
+    switch (name) {
+    case RStudio:
+    case Positron:
+      workbench.default_cluster = 'Local';
+      break;
+    }
+  }
+
+  // enable sessions for all workbenches
+  for (const workbench of Object.values(client.info.clusters[1].workbenches)) {
+    workbench.supports_interactive_sessions = true;
+  }
+
+  client.spec = createLaunchSpec();
+
+  await client.init({ 
+    workbench: ''
+  });
+
+  debugger;
+
+  expect(client.spec.cluster).toBe('');
+
+  for (const workbench of Workbenches) {
+    client.setWorkbench(workbench);
+    console.log(workbench);
+    console.log(client.getCluster());
+    switch (workbench) {
+    case RStudio:
+    case Positron:
+      expect(client.spec.cluster).toBe('Local');
+      expect(client.spec.container_image).toBe('');
+      continue;
+    }
+    expect(client.spec.cluster).toBe('Kubernetes');
+    expect(client.spec.container_image).not.toBe('');
+  }
+});
+
 test('Launcher invalidates spec if cluster requires an image and none is supplied', async () => {
   const client = newClient();
 
@@ -315,3 +362,32 @@ describe('Slurm queue selection behavior', () => {
     expect(client.spec.queues).toEqual([ 'normal' ]);
   });
 });
+
+test('Launcher client changes the spec image when the cluster changes', async () => {
+  const client = newClient(); 
+
+  client.info = await getInfo('slurm_and_k8s_images');
+  client.spec = createLaunchSpec();
+  client.spec.cluster = 'Kubernetes';
+
+  await client.init({ 
+    workbench: RStudio
+  });
+
+  expect(client.spec.container_image).toBe('66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1');
+  let cluster = client.getCluster('Kubernetes');
+  if (!cluster) { throw Error('Kubernetes cluster not found'); }
+  expect(client.getAvailableImages(cluster).length).toBe(1);
+
+  client.setCluster('Slurm');
+  expect(client.spec.container_image).toBe('default.simg');
+
+  cluster = client.getCluster('Slurm');
+  if (!cluster) { throw Error('Slurm cluster not found'); }
+  expect(client.getAvailableImages(cluster).length).toBe(5);
+
+  client.setCluster('Kubernetes');
+  expect(client.spec.container_image).toBe('66.dkr.ecr.us-west-2.amazonaws.com/infra-docker:rstudio-workbenchsession-85.1');
+
+});
+

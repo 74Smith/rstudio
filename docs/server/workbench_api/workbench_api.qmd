@@ -1,9 +1,9 @@
 ---
 title: "Workbench API" 
 ---
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Preview >}}
 
-## Overview {.preview-header}
+## Overview 
 
 {{< include "../_preview_text.qmd" >}}
 
@@ -107,7 +107,7 @@ The Workbench API uses JSON RPC format. The `version` and `id` fields are not ye
 
 ```json
 {
-   "method": "method_name"
+   "method": "method_name",
    "kwparams": {
       "param1": paramVal,
       "param2": paramVal
@@ -133,7 +133,7 @@ For errors that occur during request processing, a `200` HTTP status is returned
 ```json
 {
    "error": {
-      "code": 123
+      "code": 123,
       "message": "A message describing the error"
    }
 }

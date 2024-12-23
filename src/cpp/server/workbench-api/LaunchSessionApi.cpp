@@ -58,7 +58,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  bool hasLaunchParams,
                                  const std::string& username,
                                  const json::Array& startHooks,
-                                 const json::Array& endHooks,
+                                 const json::Array& stopHooks,
                                  const json::Array& environment,
                                  const std::string openFile,
                                  const http::Response& response)
@@ -133,7 +133,7 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
 
       LOG_DEBUG_MESSAGE("Sending launch session to job launcher with params: " + jsonRequest.kwparams.writeFormatted() + " for: " + ptrConnection->request().debugInfo());
 
-      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, endHooks, environment, openFile);
+      job_launcher::rpc::sendLaunchSession(username, ptrConnection, context, jsonRequest, boost::bind(launchSessionResponseHandler, proxyResult, _1, _2, _3, _4), startHooks, stopHooks, environment, openFile);
    }
 }
 
@@ -168,7 +168,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    std::string workingDir;
    std::string openFile;
    json::Array startHooks;
-   json::Array endHooks;
+   json::Array stopHooks;
    json::Array environment;
 
    // If not set, will use the api token's user
@@ -201,11 +201,11 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
          startHooks = vStartHooks.getArray();
       }
 
-      if (params.hasMember("end_hooks")) {
-         json::Value vEndHooks = params["end_hooks"];
-          if (!vEndHooks.isArray())
-            error = core::Error(boost::system::errc::invalid_argument, "Expected array for end_hooks", ERROR_LOCATION);
-         endHooks = vEndHooks.getArray();
+      if (params.hasMember("stop_hooks")) {
+         json::Value vStopHooks = params["stop_hooks"];
+          if (!vStopHooks.isArray())
+            error = core::Error(boost::system::errc::invalid_argument, "Expected array for stop_hooks", ERROR_LOCATION);
+         stopHooks = vStopHooks.getArray();
       }
 
       if (params.hasMember("environment")) {
@@ -255,7 +255,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    LOG_DEBUG_MESSAGE("Sending new_session_url to rworkspaces: " + authUser + ": " + forwardParams.writeFormatted());
 
    sendJsonPostRequestToWorkspaces(ptrConnection, kWorkspacesHomeNewSessionUrl, authUser, forwardParams,
-                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, endHooks, environment, openFile, _1),
+                                   boost::bind(handleNewSessionUrlResponse, ptrConnection, launchParams, hasLaunchParams, authUser, startHooks, stopHooks, environment, openFile, _1),
                                    boost::bind(writeErrorResponse, ptrConnection, _1));
 }
 

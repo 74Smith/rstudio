@@ -232,7 +232,7 @@ func (s* MigrationState) Prepare() error {
     s.log(Red("⚠ schema versions do not match"))
     s.log(Red("  sqlite:  " + sqliteSchema + "\n"))
     s.log(Red("  postgres:" + psqlSchema + "\n"))
-    return errors.New(fmt.Sprintf("Migration cannot proceed with mismatched schema versions. Please intsall the version of Workbench that matches the sqlite schema version: %v", releaseName))
+    return errors.New(fmt.Sprintf("Migration cannot proceed with mismatched schema versions. Please install the version of Workbench that matches the SQLite schema version: %v", releaseName))
   } else {
     s.log("schema versions match:", sqliteSchema)
   }

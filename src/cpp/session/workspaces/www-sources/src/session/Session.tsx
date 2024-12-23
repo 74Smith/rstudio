@@ -241,7 +241,7 @@ export default function Session({
       pointerEvents: 'none'
     },
     tabIndex: -1,
-    'aria-label': `${session.workbench === RStudio ? `${session.workbench} Pro` : session.workbench } session`,
+    'aria-label': `${[ RStudio, Positron ].includes(session.workbench) ? `${session.workbench} Pro` : session.workbench } session`,
     'aria-hidden': true
   });
 
@@ -338,7 +338,7 @@ export default function Session({
                 <span className="chunk">
                   <RealtimeCountdown 
                     expirationTime={ expirationTime! } 
-                    timeout={ timeout } 
+                    timeoutLength={ timeout } 
                     thresholds={ [
                       {
                         percent: 1.0,

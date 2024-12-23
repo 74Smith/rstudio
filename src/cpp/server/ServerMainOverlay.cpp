@@ -424,6 +424,25 @@ bool reloadConfiguration()
    return success;
 }
 
+void startShutdown()
+{
+   // Don't restart any processes we try to terminate after this point
+   server::processMonitor().stopMonitor();
+}
+
+std::set<std::string> interruptProcs()
+{
+   std::set<std::string> interruptProcs = {
+      "rserver-admin",
+      "rserver-http",
+      "workbench-user-service",
+      "rserver-openid",
+      "rserver-saml",
+      "rworkspaces"
+   };
+   return interruptProcs;
+}
+
 void shutdown()
 {
    // restore priv for shutdown sequence

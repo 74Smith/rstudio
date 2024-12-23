@@ -1,8 +1,8 @@
 ---
-title: "Recommended Settings and Extensions in Positron"
+title: "Recommended Settings and Extensions in Positron Pro"
 ide-file: positron
 ide-filename: positron
-ide: Positron
+ide: Positron Pro
 ---
 
 {{< tier Preview >}}
@@ -11,7 +11,7 @@ ide: Positron
 
 ## Recommended settings
 
-Positron is highly customizable, and you can find details on how to modify your configuration in the [Settings](./settings.qmd) section.
+Positron Pro is highly customizable, and you can find details on how to modify your configuration in the [Settings](./settings.qmd) section.
 
 ### RStudio keybindings
 
@@ -24,7 +24,7 @@ To read more about installing extensions, please refer to the [{{< meta ide  >}}
 
 By default:
 
-- Quarto (the extension and CLI) is bundled with Positron.
+- Quarto (the extension and CLI) is bundled with Positron Pro.
 - On session launch, Workbench installs Shiny and Publisher.
 
 ### [Quarto](https://open-vsx.org/extension/quarto/quarto)
@@ -35,5 +35,14 @@ The Quarto extension provides language support for `.qmd` files. Learn more abou
 
 This is an extension to help launch [Shiny applications](https://shiny.posit.co/). Shiny is a package for [Python](https://shiny.posit.co/py/) and [R](https://shiny.posit.co/r/getstarted/shiny-basics/lesson1/index.html) that is designed to make it easy to build interactive web applications with the powerful data and scientific features of Python and R.
 
+### [Publisher](https://github.com/posit-dev/publisher/blob/main/docs/index.md)
 
+Posit Publisher lets you deploy projects to Connect from Positron Pro.
 
+Key concepts:
+
+- Publisher is an extension that presents a UI within the Positron Pro sidebar.
+- Deployment options are set via configuration files in `.posit/publish/`.
+- Records of where you have deployed are kept in `.posit/publish/deployments`.
+
+See the Publisher [Installation](https://github.com/posit-dev/publisher/blob/main/docs/installation.md) instructions for more information.

@@ -180,7 +180,7 @@ Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                   const code_server::Product product)
 {
    Query query = pConnection->query(
-      "INSERT INTO " + productPrefix(product) + "_session_state "
+      "INSERT INTO " + productPrefix(product) + "_session_state (session_id, last_opened_folder) "
       "VALUES (:session_id, :last_opened_folder) "
       "ON CONFLICT(session_id) DO UPDATE "
       "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
@@ -286,7 +286,13 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
    std::string whereSessionId = "session_id";
    if (useShortIds)
    {
-      whereSessionId = "SUBSTR(session_id, -8)";
+      // postgres SUBSTR does not support negative indexes,
+      // sqlite doesn't have the RIGHT function, but postgres does
+      // RIGHT does the same as SUBSTR with a negative start index
+      if (pConnection->driverName() == SQLITE_DRIVER)
+         whereSessionId = "SUBSTR(session_id, -8)";
+      else 
+         whereSessionId = "RIGHT(session_id, 8)";
    }
    // Grab all session IDs across both tables in one query
    Query query = pConnection->query(
@@ -312,6 +318,9 @@ Error getLastTimesSeenForSessionIds(json::Array& entries, const std::string& ids
       std::string sessionId = getRowStringValue(*iter, "session_id");
       std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
       std::string username = getRowStringValue(*iter, "username");
+
+      if (lastSeenStr.empty() || username.empty())
+         continue;
 
       json::Object entry;
       entry["sessionId"] = sessionId;
@@ -348,6 +357,9 @@ Error getLastTimesSeenForUsername(json::Array& entries, const std::string& usern
       std::string sessionId = getRowStringValue(*iter, "session_id");
       std::string lastSeenStr = getRowStringValue(*iter, "user_last_seen");
       std::string username = getRowStringValue(*iter, "username");
+      
+      if (lastSeenStr.empty() || username.empty())
+         continue;
 
       json::Object entry;
       entry["sessionId"] = useShortIds ? sessionId.substr(sessionId.length() - 8) : sessionId;

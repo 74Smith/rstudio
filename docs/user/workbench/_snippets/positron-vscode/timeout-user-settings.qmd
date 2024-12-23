@@ -1,0 +1,5 @@
+To prevent losing unsaved work on session timeout, {{< meta ide >}} sessions rely on the "autosave" and "hot exit" settings being enabled. Set autosave to `afterDelay` (you can specify any value for the delay, but the higher the value, the greater the risk of losing unsaved data from automatic idle session termination). Set your hot exit setting to `onExitAndWindowClose`.
+
+If you have these settings set to some other value, the extension notifies you and offers to fix them for you.
+
+![](/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-settings.png){fig-align="center"}

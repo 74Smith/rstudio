@@ -147,7 +147,7 @@ website:
           - jupyter_sessions/configuration.qmd
           - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
-      - section: "Positron Sessions"
+      - section: "Positron Pro Sessions"
         contents:
           - text: "Overview"
             href: positron_sessions/index.qmd
@@ -155,6 +155,7 @@ website:
             href: positron_sessions/configuration.qmd
           - positron_sessions/extension_configuration.qmd
           - positron_sessions/package_installation.qmd
+          - positron_sessions/multiple_sessions.qmd
           - positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
@@ -241,6 +242,7 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
+          - job_launcher/using_docker_images.qmd
           - text: "Troubleshooting"
             href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
@@ -286,6 +288,8 @@ website:
                 href: integration/snowflake/native-app/faq.qmd
               - text: "Troubleshooting"
                 href: integration/snowflake/native-app/troubleshooting.qmd
+              - text: "Limitations"
+                href: integration/snowflake/native-app/limitations.qmd
               - text: "Releases"
                 href: integration/snowflake/native-app/releases.qmd
           - text: "Reticulate"

@@ -1,22 +1,13 @@
 ---
 title: "Proxying web servers in the Workbench Extension"
+ide: VS Code
 ---
 
 ## Proxying web servers
 
 {{< include ../../_snippets/positron-vscode/proxy-web-servers-intro.qmd >}}
 
-We have ensured the following server types can be proxied when using the extension in VS Code sessions (other application types may work as expected):
-
--   [Dash]
--   [FastAPI]
--   [Flask]
--   Quarto
--   Shiny for Python
--   Shiny for R
--   Streamlit
-
-### Dash
+### Dash {#dash-in-terminal}
 
 #### Requirements
 
@@ -30,9 +21,9 @@ We have ensured the following server types can be proxied when using the extensi
 
 Workbench proxies dash servers by managing the `PORT`. However, Workbench manages the environmental variables so additional updates to the environment variables in `.env` files is not needed. Users should avoid setting these variables in their own code.
 
-Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PREFIX_PATHNAME`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force dash to use the provided port.
+Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PREFIX_PATHNAME`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force Dash to use the provided port.
 
-One way to force dash to use the provided port is to run your code using the Python extension and VS Code's debugger. Alternatively, update your main application file to load the `python-dotenv` file before importing Dash, as in the following:
+One way to force Dash to use the provided port is to run your code using the Python extension and VS Code's debugger. Alternatively, update your main application file to load the `python-dotenv` file before importing Dash, as in the following:
 
 ``` python
 from dotenv import load_dotenv
@@ -48,77 +39,10 @@ To force Workbench to use a specific port, set the desired port in the `run` cal
 # .run(port = 'your_port_num_here').
 ```
 
-### FastAPI
+### FastAPI {#fastapi-in-terminal}
 
-Because Workbench sessions run remotely, users must properly set the `root_path` variable in their FastAPI applications. FastAPI documents this requirement in more detail in their [Behind a Proxy documentation](https://fastapi.tiangolo.com/advanced/behind-a-proxy/). As described in the [URL Prefixes](../../posit-workbench/guide/python.html#URL_Prefixes) section of this guide, `rserver-url` should be used to determine the root path's value.
+{{< include ../../_snippets/positron-vscode/proxying-web-servers-fastapi.qmd >}}
 
-#### Running FastAPI with Uvicorn
-
-##### Using the default port
-
-When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn) and the default FastAPI port, 8000, no extra configuration is required by the user. This is because Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for port 8000 in all VS Code and Jupyter sessions. It is recommended that rather than relying on this default port, you specify the `port` and `root_path` directly.
-
-##### Using a specific port
-
-Users can specify a port by starting Uvicorn at the terminal and passing the desired port and root path as a command line argument or by importing the Uvicorn module into their Python code and passing a port to the `uvicorn.run` function. Users can retrieve the URL to pass as the root path by using the `rserver-url` binary as described in the [URL Prefixes](../../posit-workbench/guide/python.html#URL_Prefixes) section of this guide and below.
-
-###### Starting Uvicorn at the terminal
-
-When specifying a port that is not 8000 at the command line, users must pass the `root-path` argument to Uvicorn. This looks like the following:
-
-    $ uvicorn main:app --port=8050 --root-path=$(/usr/lib/rstudio-server/bin/rserver-url -l 8050)
-
-If this root path is not specified and a port has been passed to Uvicorn, the server will appear in the Proxied Servers view with a warning:
-
-![](proxied-servers-alert.png){fig-alt="Screenshot of the Posit Workbench VS Code Proxied Servers view with an alert next to a uvicorn server running on port 8050" fig-align="center"}
-
-You can access the server by clicking on it as normal, but all features may not work as expected.
-
-::: callout-note
-When accessing a running FastAPI application, it typically displays a JSON response by default. To get to the interactive API documentation, add `/docs` or `/redoc` to the end of the URL. For more information, see the [FastAPI: User Guide](https://fastapi.tiangolo.com/tutorial/first-steps/).
-:::
-
-###### Import the Uvicorn module
-
-::: callout-note
-The examples in this section use port 8050. This value should be replaced with your desired port.
-:::
-
-Users can programmatically specify a port to run their application on by passing the port number to the Uvicorn constructor. Typically, this would look like the following code:
-
-``` python
-from fastapi import FastAPI
-import uvicorn
-
-app = FastAPI()
-
-if __name__ == '__main__':
-    uvicorn.run(app, port = 8050)
-```
-
-When running in Workbench, users should call the `rserver-url` binary with the `-l` flag to set the `root_path` variable. Posit Workbench provides the **Posit Workbench FastAPI Uvicorn Root Path** code snippet for users to easily retrieve this required code. This snippet can be retrieved by typing `from fastapi import FastAPI`:
-
-``` python
-from fastapi import FastAPI
-import uvicorn
-
-app = FastAPI()
-
-if __name__ == '__main__':
-    path, port = '', 8050
-  
-    if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:
-        path = subprocess.run(f'echo $(/usr/lib/rstudio-server/bin/rserver-url -l {port})',
-                             stdout=subprocess.PIPE, shell=True).stdout.decode().strip()
-    uvicorn.run(app, port = port, root_path = path)
-```
-
-In this code, the `path` variable will be set to the URL prefix for the current Workbench session and the requested port. It will look like the URL that your VS Code session is running at but with an additional `/p/<port-id>` suffix. Because this value will vary per session, it should not be hard-coded and `rserver-url` should always be used to generate the value. Note that the `path` variable is only set when the environment variable `RS_SERVER_URL` is set; this ensures that the `path` variable will not be set when this code is run outside of Workbench. If you want to set `path` to a different value when run outside of Workbench, replace the empty string that `path` is initialized to with your desired path:
-
-``` python
-    path, port = '<default-path>', 8050
-```
-
-### Flask
+### Flask {#flask-in-terminal}
 
 {{< include ../../_snippets/positron-vscode/proxying-web-servers-flask.qmd >}}

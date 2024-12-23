@@ -14,6 +14,7 @@ import { Show } from '../comps/Show';
 import { Credential } from '../credentials/Credential';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
 import { CredentialSelection } from '../credentials/CredentialSelection';
+import { DEVELOPMENT } from '../dev_switch';
 
 import './LauncherDialog.css';
 import './LaunchModal.css';
@@ -102,6 +103,10 @@ export function LauncherDialog({
     launcherClient.on('set-project', onSetProject);
     launcherClient.on('can-start', onCanStart);
     launcherClient.on('fatal', onFatal);
+
+    if (!!DEVELOPMENT) {
+      window.launcher = launcherClient;
+    }
 
     return () => {
       launcherClient.off('spec-updated', onSpecUpdated);

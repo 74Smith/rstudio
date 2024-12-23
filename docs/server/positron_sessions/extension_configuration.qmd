@@ -15,7 +15,7 @@ The default configuration allows users to install their own extensions.
 
 ## Default configuration
 
-Posit Workbench includes a configuration file `positron.extensions.conf` which contains a list of extensions that administrators can modify. These extensions are installed for each user when they launch their first Positron Session. 
+Posit Workbench includes a configuration file `positron.extensions.conf` which contains a list of extensions that administrators can modify. These extensions are installed for each user when they launch their first Positron Pro Session. 
 
 However, extensions are only installed at session launch when a global extensions directory has not been configured. If you are using a global extensions directory, continue reading to learn how to preinstall extensions.
 
@@ -68,7 +68,7 @@ If your environment is configured with a global extensions directory, run `rstud
 
 **User-managed extensions**
 
-If users are managing their own extensions, Posit Workbench installs the extension list when a user launches a Positron session. Depending on the network speed and number of extensions, this could cause a noticeable increase in session load time the first time a user starts a Positron session. 
+If users are managing their own extensions, Posit Workbench installs the extension list when a user launches a Positron Pro session. Depending on the network speed and number of extensions, this could cause a noticeable increase in session load time the first time a user starts a Positron Pro session. 
 
 Extensions installed from Open VSX do not reinstall unless they are passed the `--force` argument in `positron.extensions.conf`. However, extensions installed from a local copy do reinstall each time the installation is attempted. If installing a significant number of extensions this way, we recommend configuring your environment to use a [global extension directory](#global-extensions-directory) to prevent increased session start times.
 
@@ -77,9 +77,9 @@ Extensions installed from Open VSX do not reinstall unless they are passed the `
 
 If you have configured a global extensions directory, you can manually install extensions for your users. You may want to use the manual installation if you have several extensions in your global extensions directory, but only want to install specific ones for users.
 
-When Positron sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace is disabled. Otherwise, users can manage their own extensions, and installs are performed on a per-user basis. 
+When Positron Pro sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace is disabled. Otherwise, users can manage their own extensions, and installs are performed on a per-user basis. 
 
-If you are a user that is managing your own extensions, see the [Posit Workbench User Guide - Positron > Guide > Extensions](https://docs.posit.co/ide/server-pro/user/positron/guide/extensions.html#installing-extensions) section for the installation methods that are available to you (including installing extensions from the marketplace using the Positron UI).
+If you are a user that is managing your own extensions, see the [Posit Workbench User Guide - Positron Pro > Guide > Extensions](https://docs.posit.co/ide/server-pro/user/positron/guide/extensions.html#installing-extensions) section for the installation methods that are available to you (including installing extensions from the marketplace using the Positron Pro UI).
 
 
 The following options and examples require write access and are executed via command line:
@@ -98,7 +98,7 @@ The following options and examples require write access and are executed via com
   /usr/lib/rstudio-server/bin/positron-server/bin/positron-server --extensions-dir=/opt/positron-server/extensions --install-extension streetsidesoftware.code-spell-checker
   ```
 
-  This can also be done from within a Positron session via the UI.
+  This can also be done from within a Positron Pro session via the UI.
 
 ---
 
@@ -114,7 +114,7 @@ The following options and examples require write access and are executed via com
   ```
 
 ::: callout-note
-It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like Positron. Posit strongly recommends using a free and open-source alternative like Open VSX.
+It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools like Positron Pro. Posit strongly recommends using a free and open-source alternative like Open VSX.
 :::
 
 ---

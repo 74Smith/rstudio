@@ -79,7 +79,7 @@ export function createSession(model?: IModel): ISession {
 
   const session = {
     display_name: `${RStudio} Session`,
-    id: randHex(16),
+    id: randHex(8),
     url: LOCAL_URL,
     job_name: '',
     label: `${RStudio} Session`,
