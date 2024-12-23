@@ -23,3 +23,5 @@ Supported x86-64 Linux distributions:
 
 - RHEL 9
 - Ubuntu Linux 22 and 24
+
+For more information, see [Other Resources for Positron Pro](https://docs.posit.co/ide/server-pro/user/positron/reference/other-resources.html).
