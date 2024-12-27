@@ -336,6 +336,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       cluster: clusterName,
       placement_constraints: [],
       resource_limits: [],
+      resource_profile: '',
       container_image: ''
     };
 
