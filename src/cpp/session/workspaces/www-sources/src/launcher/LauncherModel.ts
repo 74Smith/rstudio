@@ -195,3 +195,97 @@ export interface LauncherUIOptions {
    textbox_error_class: string;
 }
 
+export function createPlacementConstraint(input: Partial<PlacementConstraint>): PlacementConstraint {
+  return {
+    name: '',
+    ...input
+  };
+}
+
+export function createResourceLimit(input: Partial<ResourceLimit>): ResourceLimit {
+  return {
+    type: 'cpu',
+    ...input
+  };
+}
+
+export function createResourceProfile(input: Partial<ResourceProfile>): ResourceProfile {
+  return {
+    name: 'default',
+    displayName: 'Default',
+    limits: [],
+    ...input
+  };
+}
+
+export function createCluster(input: Partial<Cluster>): Cluster {
+  return {
+    name: 'Local',
+    type: 'Local',
+    placementConstraints: [],
+    queues: [],
+    images: [],
+    resourceLimits: [], 
+    supportsContainers: true,
+    defaultImage: '',
+    allowUnknownImages: true,
+    resourceProfiles: [],
+    workbenches: {
+      RStudio: {
+        supports_interactive_sessions: true,
+        supports_adhoc_jobs: true
+      }
+    },
+    ...input
+  };
+}
+
+export function createInfoResult(input: Partial<InfoResult>): InfoResult {
+  return {
+    clusters: [
+      {
+        supportsContainers: false,
+        queues: [],
+        resourceLimits: [],
+        placementConstraints: [],
+        name: 'Local',
+        type: 'Local',
+        workbenches: {
+          RStudio: {
+            supports_interactive_sessions: true,
+            supports_adhoc_jobs: true
+          },
+          JupyterLab: {
+            supports_interactive_sessions: true,
+            supports_adhoc_jobs: true
+          },
+          'Jupyter Notebook': {
+            supports_interactive_sessions: true,
+            supports_adhoc_jobs: true
+          },
+          'VS Code': {
+            supports_interactive_sessions: false,
+            supports_adhoc_jobs: true
+          },
+          'Positron': {
+            'supports_interactive_sessions': false,
+            'supports_adhoc_jobs': true
+          }
+        },
+        images: [],
+        defaultImage: '',
+        allowUnknownImages: false
+      }
+    ],
+    result: true,
+    version: { major: 0, minor: 0 },
+    workbenches: {
+      RStudio: {
+        default_cluster: 'Local',
+        default_image: '',
+        lang: { name: 'R', available: true } 
+      }
+    },
+    ...input
+  };
+}

@@ -1,7 +1,7 @@
 import { createLaunchSpec } from '../client/DataFactories';
 import LauncherClient from './LauncherClient';
 import { promises as fsp } from 'fs';
-import { InfoResult } from './LauncherModel';
+import { InfoResult, createResourceLimit, createResourceProfile } from './LauncherModel';
 import { JupyterLab, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 
 const getInfo = async(info = 'multi_workbench') => {
@@ -391,3 +391,42 @@ test('Launcher client changes the spec image when the cluster changes', async ()
 
 });
 
+test('Launcher client clears the resource profile if there are no resource profiles on the selected cluster', async () => {
+  const client = newClient(); 
+
+  client.info = await getInfo();
+
+  // place resource profiles on the k8s cluster, which doesn't have one by default in the multi_workbench model
+  const k8sCluster = client.info.clusters[0];
+  k8sCluster.resourceProfiles = [
+    createResourceProfile({
+      name: 'default',
+      displayName: 'Default',
+      limits: [
+        createResourceLimit({ type: 'cpu', value: '2' }),
+        createResourceLimit({ type: 'memory', value: '4096' })
+      ]
+    }),
+    createResourceProfile({
+      name: 'small',
+      displayName: 'Small',
+      limits: [
+        createResourceLimit({ type: 'cpu', value: '1' }),
+        createResourceLimit({ type: 'memory', value: '2048' })
+      ]
+    })
+  ];
+
+  client.spec = createLaunchSpec();
+  client.spec.cluster='Kubernetes';
+
+  await client.init({ workbench: RStudio });
+
+  expect(client.spec.resource_profile).toBe('default');
+
+  client.setCluster('Local');
+  expect(client.spec.resource_profile).toBe('');
+
+  client.setCluster('Kubernetes');
+  expect(client.spec.resource_profile).toBe('default');
+});
