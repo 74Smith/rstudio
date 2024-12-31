@@ -72,8 +72,6 @@ boost::shared_ptr<launcher::Server> s_pLauncherServer;
 
 const char * const kProgramIdentity = "rserver-launcher";
 
-bool s_pamAfterFork = true;
-
 void setDeathSig()
 {
    // sets the death sig to ensure this process executes after our parent (rserver)
@@ -442,8 +440,9 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       setEditorExecutablePath(kPositronPathEnvVar, kPositronExecEnvVar, kPositronExecutableName, kPositronPathDefault, &profile.config.environment);
    }
 
-   // New option to run pam after the fork, before the exec
-   bool pamAfterFork = s_pamAfterFork && !options().stdinMode();
+   // For server mode, this is the request handler thread of the parent process. 
+   // Need to call PAMSession login in the child process, i.e. with pamAfterFork = true.
+   bool pamAfterFork = !options().stdinMode();
    if (options().pamSessionsEnabled())
    {
       // initiate a PAM session -- create as shared_ptr so that we
