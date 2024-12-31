@@ -65,15 +65,15 @@ Workbench emits a variety of metrics to help understand the state of the system.
 There are three types of prometheus metrics used by workbench: counters, histograms, and gauges.  Here's a brief definition of each type:
 
 Counter
-: A steadily increasing count, reset only when server process restarts (e.g. `pwb_sessions_launched_total`)
+: This metric maintains a steadily increasing count. It is reset each time the `rserver` process is restarted (typically with `rstudio-server restart`). An example counter is the metric `pwb_sessions_launched_total`.
 
 Histogram
-: Maintains a set of buckets, each of which provided ascending threshold values. The histogram counts the number of samples below each threshold value for each bucket (e.g. )
+: Maintains a set of buckets, each of which provided ascending threshold values. The histogram counts the number of samples below each threshold value for each bucket. An example histogram metric is: `pwb_session_startup_duration_seconds`. As with Counters, the counts are reset when the rstudio-server service is restarted.
 
 Gauge
-: Provides the current value of a given metric for each sample (e.g. ...)
+: Provides the current value of a given metric for each sample. An example gauge metric is `pwb_sessions`.
 
-Each metric may have labels attached to it, allowing the metric data to be queried by each label. For example, session metrics have a `type` label that specified the name of the IDE used: `rstudio-pro`, `vscode`, `jupyter`, or `positron`.
+Each metric may have labels attached to it, allowing the metric data to be queried by each label. For example, session metrics have a `type` label that specified the name of the IDE used: `rstudio-pro`, `vscode`, `jupyter`, or `positron`. When labels are attached to a metric, the metric value is maintained for each combination of values for each label.
 
 #### IDE Session Metrics
 
