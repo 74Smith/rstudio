@@ -40,6 +40,9 @@ core::Error selectSessionFolder(const std::string& sessionId,
                                 std::string* pFolderUri,
                                 boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
 
+void cleanupStateForUser(const std::string& username,
+                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection);
+
 core::Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                         const std::string& folderUri,
                                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection);

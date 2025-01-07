@@ -1,16 +1,17 @@
 ---
 title: "Posit Workbench Code Server"
+toc-depth: 4
 ---
 
 {{< tier Workbench >}}
 
 ## PWB Code Server 
 
-Starting in Workbench version 2024.07, Posit provides Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
+Starting in Workbench version 2024.09, Posit powers VS Code Sessions with Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode). Previous versions of Workbench used an open-source project called [code-server](https://github.com/coder/code-server) to run VS Code sessions in Posit Workbench. Using `coder/code-server` to run VS Code sessions is no longer supported.
 
 ### New Workbench installation
 
-If Workbench 2024.07 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
+If Workbench 2024.09 is being installed as a fresh install, the PWB Code server is configured as the default code server. Additional migration steps, shown below, aren't required. You can continue to configure PWB Code Server as described on the PWB Code Server [configuration](configuration.qmd) page.
 
 ### Migration
 
@@ -20,7 +21,7 @@ PWB Code Server comes bundled with Workbench version 2024.07 and greater. Howeve
 2. Update the `args` option in `vscode.conf` to remove legacy options not recognized by PWB Code Server
 3. Determine whether or not to migrate user data into PWB Code Server
 4. Install or migrate any extensions into PWB Code Server
-5. (Optional) Remove the legacy `code-server` installation from the filesystem
+5. (Optional) Remove the legacy software from the filesystem
 6. Restart Workbench for the changes to take effect
 
 #### Step 1: Update the `exe` option in `vscode.conf` {#step-update-exe}
@@ -31,7 +32,7 @@ Follow _one_ of the following options: manually updating, or using the `configur
 
 In `vscode.conf` modify the `exe` option to `exe=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server`.
 
-##### Option 1b: Regenerate `vscode.conf` with `configure-vs-code` (#step-update-exe-with-script)
+##### Option 1b: Regenerate `vscode.conf` with `configure-vs-code` {#step-update-exe-with-script}
 
 ::: callout-note
 ## Backup your configuration files
@@ -54,7 +55,7 @@ If you have configured custom value(s) in the `args` option, it is possible PWB 
 
 `Ignoring option 'option-name': not supported for the server.`
 
-If you have configured a global extensions directory by including `--extensions-dir=` in `args`, PWB Code Server uses the same directory for extensions, and they do not need to be reinstalled. If you configure PWB Code Server to use a different directory, copy the code-server directory to this new directory or follow the process described in [Installing extensions].
+If you have configured a global extensions directory by including `--extensions-dir=` in `args`, PWB Code Server uses the same directory for extensions, and they do not need to be reinstalled. If you configure PWB Code Server to use a different directory, copy the code-server directory to this new directory or follow the process described in [Manually installing extensions](extension_configuration.qmd#manually-installing-extensions).
 
 #### Step 3: Migrating user data {#step-migrate-user-data}
 
@@ -68,18 +69,24 @@ If users can install their own extensions, and you do not migrate user extension
 
 #### Step 4: Installing extensions {#step-install-extension}
 
-If you have configured a new global extensions directory or are using user extension directories and did not migrate extensions, after configuring PWB Code Server in `vscode.conf`, follow the Posit Workbench Extension [installation instructions](installation.qmd#installation-1).
+If you have configured a new global extensions directory or are using user extension directories and did not migrate extensions, after configuring PWB Code Server in `vscode.conf`, follow the Posit Workbench Extension [installation instructions](extension_configuration.qmd).
 
-The instructions for [Pre-installing extensions](installation.qmd#pre-installing-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
+The instructions for [Pre-installing extensions](extension_configuration.qmd#pre-configuring-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
 
 ``` {.bash filename="Terminal"}
 $ export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
 $ $PWB_CODE_SERVER --extensions-dir=/opt/code-server/extensions --install-extension <your-extension-here>
 ```
 
-#### Step 5: (Optional) Remove legacy code-server installation {#step-remove-legacy-code-server}
+#### Step 5: (Optional) Remove legacy software {#step-remove-legacy-code-server}
 
-The legacy `code-server` installation is located at `/usr/lib/rstudio-server/bin/code-server/`. This directory is no longer needed, and can be removed from the filesystem.
+PWB Code Server bundles the PWB VS Code Extension so that it no longer needs to be installed separately. If you had previously installed this to a global extensions directory, you can now remove it. 
+
+Future releases of Workbench will remove the legacy VS Code components. If you'd like to remove these now, delete the following directories:
+
+* `/usr/lib/rstudio-server/bin/code-server`
+* `/usr/lib/rstudio-server/bin/vscode-workbench-ext`
+
 
 #### Step 6: Restart Workbench {#step-restart-workbench}
 

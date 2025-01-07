@@ -25,11 +25,32 @@
 .badge-advanced {
   background-color: #213D4F;
 }
-
+/* - Commenting out so we can apply our own styling to the badge in the docs for Preview -
 .badge-alt {
   background-color: #404041;
 }
+*/
 
 .badge-wb {
   background-color: #9A4665;
+}
+
+
+.badge-alt {
+  border: 1px solid #ffffff;
+  background-color: #ee6331 !important;
+}
+
+.badge-alt:hover {
+  cursor: help;
+}
+
+/* override */
+.badge-alt {
+  border: 1px solid #ffffff;
+  background-color: #ee6331 !important;
+}
+
+.badge-alt:hover {
+  cursor: help;
 }

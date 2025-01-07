@@ -71,6 +71,7 @@ void SessionProxy::writeProxyResponse(
                                      *pRequest,
                                      boost::posix_time::hours(24 * 365),
                                      boost::none,
+                                     boost::none,
                                      pRequest->rootPath(),
                                      &responseWithRoute,
                                      secureCookie,

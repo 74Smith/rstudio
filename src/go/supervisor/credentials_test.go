@@ -2,11 +2,9 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path"
 	"testing"
@@ -14,7 +12,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/rstudio/rstudio-pro/src/go/supervisor/rpc"
+	"github.com/rstudio/rstudio-pro/src/go/rpc"
+	"github.com/rstudio/rstudio-pro/src/go/rpc/rpctest"
 )
 
 func TestCredentialInjection(t *testing.T) {
@@ -63,7 +62,7 @@ func TestCredentialFileGeneration(t *testing.T) {
 		t.Fatalf("expected no error, got: %v", err)
 	}
 	count := 0
-	client, close := newRPCStub(func(w http.ResponseWriter, r *rpc.Request) {
+	client, close := rpctest.NewStub(func(w http.ResponseWriter, r *rpc.Request) {
 		w.Header().Add("content-type", "application/json")
 		switch r.Method {
 		case "/id_token":
@@ -144,7 +143,7 @@ authenticator = "oauth"
 func TestCredentialErrors(t *testing.T) {
 	dir := t.TempDir()
 	defer os.RemoveAll(dir)
-	clientFound, closeFound := newRPCStub(func(w http.ResponseWriter, r *rpc.Request) {
+	clientFound, closeFound := rpctest.NewStub(func(w http.ResponseWriter, r *rpc.Request) {
 		w.Header().Add("content-type", "application/json")
 		switch r.Method {
 		case "/id_token":
@@ -156,7 +155,7 @@ func TestCredentialErrors(t *testing.T) {
 		}
 	})
 	defer closeFound()
-	clientMissing, closeMissing := newRPCStub(func(w http.ResponseWriter, r *rpc.Request) {
+	clientMissing, closeMissing := rpctest.NewStub(func(w http.ResponseWriter, r *rpc.Request) {
 		w.Header().Add("content-type", "application/json")
 		switch r.Method {
 		case "/id_token", "/oauth_token":
@@ -166,7 +165,7 @@ func TestCredentialErrors(t *testing.T) {
 		}
 	})
 	defer closeMissing()
-	clientRPCError, closeRPCError := newRPCStub(func(w http.ResponseWriter, r *rpc.Request) {
+	clientRPCError, closeRPCError := rpctest.NewStub(func(w http.ResponseWriter, r *rpc.Request) {
 		w.WriteHeader(400)
 	})
 	defer closeRPCError()
@@ -254,23 +253,15 @@ func TestCredentialErrors(t *testing.T) {
 		t.Run(tc.Name, func(t *testing.T) {
 			mgr, err := NewCredentialManager(tc.Options)
 			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
+				t.Fatalf("test %s: unexpected error: %v",
+					tc.Name, err)
 			}
 			err = mgr.Start(context.TODO(), discardLogger, tc.Client,
 				time.Hour)
 			if !errors.Is(err, tc.Err) {
-				t.Fatalf("unexpected error: %v", err)
+				t.Fatalf("test %s: unexpected error: %v",
+					tc.Name, err)
 			}
 		})
 	}
-}
-
-func newRPCStub(handler func(w http.ResponseWriter, r *rpc.Request)) (*rpc.Client, func()) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req := rpc.Request{}
-		json.NewDecoder(r.Body).Decode(&req)
-		handler(w, &req)
-	}))
-	client, _ := rpc.NewClient(srv.URL, "")
-	return client, func() { srv.Close() }
 }

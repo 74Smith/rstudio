@@ -115,7 +115,8 @@ bool AuthTokenStore::validateRequest(const http::Request& request, const ApiToke
 bool AuthTokenStore::validateApiRequest(const http::Request& request,
                                         const std::string& usernameParam,
                                         const Permission perm,
-                                        bool impersonate, /* super-admin */
+                                        const AccessLevel accessLevel, /* user or admin */
+                                        bool impersonate, /* user where usernameParam does not match token user (requires super-admin) */
                                         std::string* pTokenUser,
                                         std::string* pRequestUser)
 {
@@ -137,6 +138,15 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
        token.apiTokenType != ApiTokenType::SUPER_ADMIN_API)
       return false; // Don't let user service tokens be used for api requests
 
+   // If this is an admin api request, it requires one of the two admin api tokens
+   if (accessLevel == AccessLevel::ADMIN)
+   {
+      if (token.apiTokenType != ApiTokenType::ADMIN_API &&
+          token.apiTokenType != ApiTokenType::SUPER_ADMIN_API)
+         return false;
+   }
+
+   // If the token only allows read access and the operation requires write
    if (token.scope.permission < perm)
       return false;
 

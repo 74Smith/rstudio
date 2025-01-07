@@ -36,6 +36,7 @@ import org.rstudio.studio.client.application.ApplicationQuit.QuitContext;
 import org.rstudio.studio.client.application.events.ApplicationEventHandlers;
 import org.rstudio.studio.client.application.events.AriaLiveStatusEvent;
 import org.rstudio.studio.client.application.events.AriaLiveStatusEvent.Timing;
+import org.rstudio.studio.client.application.events.AuthorizedEvent;
 import org.rstudio.studio.client.application.events.ClientDisconnectedEvent;
 import org.rstudio.studio.client.application.events.ClipboardActionEvent;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -47,6 +48,7 @@ import org.rstudio.studio.client.application.events.QuitEvent;
 import org.rstudio.studio.client.application.events.ReloadEvent;
 import org.rstudio.studio.client.application.events.ReloadWithLastChanceSaveEvent;
 import org.rstudio.studio.client.application.events.RestartStatusEvent;
+import org.rstudio.studio.client.application.events.RunAutomationEvent;
 import org.rstudio.studio.client.application.events.ServerOfflineEvent;
 import org.rstudio.studio.client.application.events.ServerUnavailableEvent;
 import org.rstudio.studio.client.application.events.SessionAbendWarningEvent;
@@ -75,6 +77,7 @@ import org.rstudio.studio.client.projects.events.SwitchToProjectEvent;
 import org.rstudio.studio.client.server.Server;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.remote.RemoteServerAuthWatcher;
 import org.rstudio.studio.client.workbench.ClientStateUpdater;
 import org.rstudio.studio.client.workbench.Workbench;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -88,9 +91,9 @@ import org.rstudio.studio.client.workbench.prefs.model.LocaleCookie;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UserState;
 import org.rstudio.studio.client.workbench.prefs.model.WebDialogCookie;
+import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.RunAsyncCallback;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.FormElement;
@@ -138,7 +141,7 @@ public class Application implements ApplicationEventHandlers
                       Provider<ApplicationInterrupt> pApplicationInterrupt,
                       Provider<ApplicationThemes> pAppThemes,
                       Provider<ProductEditionInfo> pEdition,
-                      Provider<ApplicationAutomationHooks> pApplicationHooks)
+                      Provider<ApplicationAutomation> pApplicationHooks)
    {
       // save references
       view_ = view;
@@ -159,7 +162,7 @@ public class Application implements ApplicationEventHandlers
       pApplicationInterrupt_ = pApplicationInterrupt;
       pEdition_ = pEdition;
       pAppThemes_ = pAppThemes;
-      pApplicationHooks_ = pApplicationHooks;
+      pAutomation_ = pApplicationHooks;
 
       // bind to commands
       binder.bind(commands_, this);
@@ -170,6 +173,7 @@ public class Application implements ApplicationEventHandlers
       // subscribe to events
       events.addHandler(LogoutRequestedEvent.TYPE, this);
       events.addHandler(UnauthorizedEvent.TYPE, this);
+      events.addHandler(AuthorizedEvent.TYPE, this);
       events.addHandler(ReloadEvent.TYPE, this);
       events.addHandler(ReloadWithLastChanceSaveEvent.TYPE, this);
       events.addHandler(QuitEvent.TYPE, this);
@@ -186,6 +190,7 @@ public class Application implements ApplicationEventHandlers
       events.addHandler(FileUploadEvent.TYPE, this);
       events.addHandler(AriaLiveStatusEvent.TYPE, this);
       events.addHandler(ClipboardActionEvent.TYPE, this);
+      events.addHandler(RunAutomationEvent.TYPE, this);
       
       // register for uncaught exceptions
       uncaughtExHandler.register();
@@ -233,13 +238,17 @@ public class Application implements ApplicationEventHandlers
             // set session info
             session_.setSessionInfo(sessionInfo);
             
-            // initialize application hooks
-            if (sessionInfo.isAutomationAgent())
+            if (sessionInfo.isAutomationHost())
             {
-               ApplicationAutomationHooks appHooks = pApplicationHooks_.get();
-               appHooks.initialize();
+               ApplicationAutomation automation = pAutomation_.get();
+               automation.initializeHost();
             }
-
+            else if (sessionInfo.isAutomationAgent())
+            {
+               ApplicationAutomation automation = pAutomation_.get();
+               automation.initializeAgent();
+            }
+            
             // load MathJax
             MathJaxLoader.ensureMathJaxLoaded();
 
@@ -424,6 +433,31 @@ public class Application implements ApplicationEventHandlers
    }
 
    @Handler
+   void onShowSplashScreen()
+   {
+      Desktop.getFrame().showSplashScreen();
+   }
+
+   @Handler
+   void onCopyRStudioVersion()
+   {
+      server_.getProductInfo(new ServerRequestCallback<ProductInfo>()
+      {
+         @Override
+         public void onResponseReceived(ProductInfo info)
+         {
+            String truncatedCommit = info.commit.length() > 8 ? info.commit.substring(0, 8) : info.commit;
+            Clipboard.setText(info.version + " (" + truncatedCommit + ", " + info.date + ")");
+         }
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
+   }
+
+   @Handler
    void onShowLicenseDialog()
    {
       if (pEdition_.get() != null)
@@ -444,15 +478,17 @@ public class Application implements ApplicationEventHandlers
    }
 
    @Override
+   public void onAuthorized(AuthorizedEvent event)
+   {
+      server_.setAuthorized();
+      LoggedOutDialog.setAuthorized();
+   }
+
+   @Override
    public void onUnauthorized(UnauthorizedEvent event)
    {
-      // if the user is currently uploading a file (which potentially takes a long time)
-      // and we were to navigate them, they would be unable to complete the upload
-      if (!fileUploadInProgress_)
-      {
-         server_.disconnect();
-         navigateToSignIn();
-      }
+      server_.setUnauthorized();
+      LoggedOutDialog.setUnauthorized();
    }
 
    @Override
@@ -490,6 +526,12 @@ public class Application implements ApplicationEventHandlers
       }
       
       }
+   }
+   
+   @Override
+   public void onRunAutomation(RunAutomationEvent event)
+   {
+      events_.fireEvent(new SendToConsoleEvent(".rs.automation.run()", true));
    }
    
    @Override
@@ -562,27 +604,16 @@ public class Application implements ApplicationEventHandlers
    @Handler
    public void onShowRequestLog()
    {
-      GWT.runAsync(new RunAsyncCallback()
+      final RequestLogVisualization viz = new RequestLogVisualization();
+      final RootLayoutPanel root = RootLayoutPanel.get();
+      root.add(viz);
+      root.setWidgetTopBottom(viz, 10, Unit.PX, 10, Unit.PX);
+      root.setWidgetLeftRight(viz, 10, Unit.PX, 10, Unit.PX);
+      viz.addCloseHandler(new CloseHandler<RequestLogVisualization>()
       {
-         public void onFailure(Throwable reason)
+         public void onClose(CloseEvent<RequestLogVisualization> event)
          {
-            Window.alert(reason.toString());
-         }
-
-         public void onSuccess()
-         {
-            final RequestLogVisualization viz = new RequestLogVisualization();
-            final RootLayoutPanel root = RootLayoutPanel.get();
-            root.add(viz);
-            root.setWidgetTopBottom(viz, 10, Unit.PX, 10, Unit.PX);
-            root.setWidgetLeftRight(viz, 10, Unit.PX, 10, Unit.PX);
-            viz.addCloseHandler(new CloseHandler<RequestLogVisualization>()
-            {
-               public void onClose(CloseEvent<RequestLogVisualization> event)
-               {
-                  root.remove(viz);
-               }
-            });
+            root.remove(viz);
          }
       });
    }
@@ -1154,6 +1185,7 @@ public class Application implements ApplicationEventHandlers
          commands_.zoomActualSize().remove();
          commands_.zoomIn().remove();
          commands_.zoomOut().remove();
+         commands_.showSplashScreen().remove();
       }
 
       // remove main menu commands in desktop mode
@@ -1388,6 +1420,7 @@ public class Application implements ApplicationEventHandlers
          clientStateUpdaterInstance_.resumeSendingUpdates();
    }
 
+   private RemoteServerAuthWatcher authWatcher_;
    private final ApplicationView view_;
    private final GlobalDisplay globalDisplay_;
    private final EventBus events_;
@@ -1406,7 +1439,7 @@ public class Application implements ApplicationEventHandlers
    private final Provider<ApplicationInterrupt> pApplicationInterrupt_;
    private final Provider<ProductEditionInfo> pEdition_;
    private final Provider<ApplicationThemes> pAppThemes_;
-   private final Provider<ApplicationAutomationHooks> pApplicationHooks_;
+   private final Provider<ApplicationAutomation> pAutomation_;
 
    private boolean fileUploadInProgress_ = false;
 

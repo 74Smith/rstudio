@@ -2,6 +2,9 @@
 title: "Kubernetes Plugin"
 aliases:
   - /job-launcher.html#kubernetes-plugin
+resources-filename: /etc/rstudio/launcher.kubernetes.resources.conf
+profiles-filename: /etc/rstudio/launcher.kubernetes.profiles.conf
+profiles-link: "#kube-profiles"
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
@@ -10,7 +13,7 @@ The Kubernetes Job Launcher Plugin provides the capability to launch executables
 ::: {.callout-note}
 Kubernetes provides a stable, backward-compatible API, and Posit Launcher relies on major features of the API that are unlikely to be removed. New versions of Posit products will remain compatible with previously released versions of Kubernetes that are still supported, and are extremely likely compatible with newer versions as they release.
 
-The most recent compatible version of Kubernetes tested by Posit is 1.27.
+The most recent compatible version of Kubernetes tested by Posit is 1.30.
 :::
 
 ### Configuration {#kube-config}
@@ -69,11 +72,11 @@ The Kubernetes plugin also allows you to specify user and group configuration pr
 
 Profiles are divided into sections of three different types:
 
-- Global `([*])`
+ - Global `([*])`
 
-- Per-group `([@groupname])`
+ - Per-group `([@groupname])`
 
-- Per-user `([username])`
+ - Per-user `([username])`
 
 Here is an example profiles file that illustrates each of these types:
 
@@ -141,7 +144,7 @@ In order to provide GPUs as a schedulable resource, you must first enable the fe
 
 ### Resource profiles {#kube-resource-profiles}
 
-Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.kubernetes.resources.conf` file. For example:
+{{< include _snippets/resource-profiles-intro.qmd >}}
 
 ```{.ini filename="/etc/rstudio/launcher.kubernetes.resources.conf"}
 [default]
@@ -164,10 +167,7 @@ name = "Huge Memory"
 cpus=8
 mem-mb=262144
 ```
-
-By default, all profiles are available to all users, and jobs can also use a special `custom` profile to specify CPU, memory, and GPU resources directly instead. However, users are still subject to the constraints in [User and group profiles](#kube-profiles), and administrators may also limit access to individual resource profiles with that configuration file.
-
-For example, suppose an admin wants to restrict the resource profiles above such that (1) GPUs and large memory jobs are only available to users in the `bioinformatics` group; and (2) only users in the `posit-power-users` group can use the `custom` resource profile to set their own resources directly. This might result in the following `/etc/rstudio/launcher.kubernetes.profiles.conf` file:
+{{< include _snippets/resource-profiles-body.qmd >}}
 
 ```{.ini filename="/etc/rstudio/launcher.kubernetes.profiles.conf"}
 [*]
@@ -182,9 +182,11 @@ resource-profiles=default,small,default-gpu,hugemem
 allow-custom-resources=1
 ```
 
-The settings available in each section of the `/etc/rstudio/launcher.kubernetes.resources.conf` file are described in more depth in the table below:
+{{< include _snippets/resource-profiles-disabled.qmd >}}
 
-**/etc/rstudio/launcher.kubernetes.resources.conf**
+The settings available in each section of the `{{< meta resources-filename >}}` file are described in more depth in the table below:
+
+**{{< meta resources-filename >}}**
 
 | Config Option         | Description                                                                                 | Required (Y/N) | Default Value     |
 |-----------------------|---------------------------------------------------------------------------------------------|----------------|-------------------|

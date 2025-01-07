@@ -1,0 +1,50 @@
+---
+title: VS Code - Appendix
+ide: VS Code
+toc-depth: 2
+---
+
+## Extensions
+
+The following extensions are not tested against Workbench. However, these extensions may be useful if you consider yourself a VS Code power user. 
+
+### [Databricks](https://open-vsx.org/extension/databricks/databricks)
+
+The Databricks extension for {{< meta ide >}} allows you to remotely interact with the Databricks platform. This {{< meta ide >}} extension can make use of Workbench-managed Databricks credentials if it is available and enabled for your Workbench instance. See the [Workbench-managed Databricks Credentials](../../posit-workbench/managed-credentials/databricks.qmd) section for more information.
+
+### [Code Spell Checker](https://open-vsx.org/extension/streetsidesoftware/code-spell-checker)
+
+The Code Spell Checker extension provides basic spell checking that works with code and documents. In text-based documents like `.md` and `.qmd` files, the spell checker checks all words. In code-based documents like `.py` and `.R` files, the spell checker only checks strings and comments.
+
+``` json
+{
+  "cSpell.enableFiletypes": [
+    "md",
+    "plaintext",
+    "python",
+    "quarto",
+    "r",
+    "rmd"
+  ]
+}
+```
+
+### [Git Graph](https://open-vsx.org/extension/mhutchie/git-graph)
+
+Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the terminal.
+
+### [Project Manager](https://open-vsx.org/extension/alefragnani/project-manager)
+
+{{< meta ide >}} allows you to work on a specific project by opening the project's root directory with {{< meta ide >}}. The Project Manager extension extends this capability by adding several helpful features:
+
+- Save folders or workspaces as projects that are exposed via the sidebar
+- Auto-detection of all git repositories as projects
+- The ability to quickly switch between projects
+
+### [File Utils](https://open-vsx.org/extension/sleistner/vscode-fileutils)
+
+File Utils provides a convenient way to quickly perform actions on files and directories. Users can perform common operations on files and directories, such as renaming, deleting, and moving the following by using the Command Palette or by right-clicking the file/directory.
+
+### [Path Intellisense](https://open-vsx.org/extension/christian-kohler/path-intellisense)
+
+The Path Intellisense extension provides auto-completion for file names and directories.

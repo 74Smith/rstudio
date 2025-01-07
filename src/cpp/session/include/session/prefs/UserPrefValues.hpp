@@ -124,6 +124,7 @@ namespace prefs {
 #define kConsoleCodeCompletion "console_code_completion"
 #define kCodeCompletionDelay "code_completion_delay"
 #define kCodeCompletionCharacters "code_completion_characters"
+#define kCodeCompletionIncludeAlreadyUsed "code_completion_include_already_used"
 #define kShowFunctionSignatureTooltips "show_function_signature_tooltips"
 #define kShowDataPreview "show_data_preview"
 #define kShowDiagnosticsR "show_diagnostics_r"
@@ -171,6 +172,7 @@ namespace prefs {
 #define kSaveFilesBeforeBuild "save_files_before_build"
 #define kSaveAndReloadWorkspaceOnBuild "save_and_reload_workspace_on_build"
 #define kFontSizePoints "font_size_points"
+#define kEditorLineHeight "editor_line_height"
 #define kHelpFontSizePoints "help_font_size_points"
 #define kEditorTheme "editor_theme"
 #define kServerEditorFontEnabled "server_editor_font_enabled"
@@ -233,6 +235,7 @@ namespace prefs {
 #define kPublishCaBundle "publish_ca_bundle"
 #define kRmdChunkOutputInline "rmd_chunk_output_inline"
 #define kShowDocOutlineRmd "show_doc_outline_rmd"
+#define kDocumentOutlineFontSize "document_outline_font_size"
 #define kAutoRunSetupChunk "auto_run_setup_chunk"
 #define kHideConsoleOnChunkExecute "hide_console_on_chunk_execute"
 #define kExecutionBehavior "execution_behavior"
@@ -316,6 +319,7 @@ namespace prefs {
 #define kSshKeyTypeRsa "rsa"
 #define kUseDevtools "use_devtools"
 #define kCleanBeforeInstall "clean_before_install"
+#define kUseBuildSubdirectory "use_build_subdirectory"
 #define kUseSecureDownload "use_secure_download"
 #define kCleanupAfterRCmdCheck "cleanup_after_r_cmd_check"
 #define kViewDirAfterRCmdCheck "view_dir_after_r_cmd_check"
@@ -340,7 +344,6 @@ namespace prefs {
 #define kReducedMotion "reduced_motion"
 #define kTabKeyMoveFocus "tab_key_move_focus"
 #define kFindPanelLegacyTabSequence "find_panel_legacy_tab_sequence"
-#define kShowFocusRectangles "show_focus_rectangles"
 #define kShowPanelFocusRectangle "show_panel_focus_rectangle"
 #define kAutoSaveOnIdle "auto_save_on_idle"
 #define kAutoSaveOnIdleCommit "commit"
@@ -437,6 +440,14 @@ namespace prefs {
 #define kRunBackgroundJobDefaultWorkingDir "run_background_job_default_working_dir"
 #define kRunBackgroundJobDefaultWorkingDirProject "project"
 #define kRunBackgroundJobDefaultWorkingDirScript "script"
+#define kCodeFormatter "code_formatter"
+#define kCodeFormatterNone "none"
+#define kCodeFormatterStyler "styler"
+#define kCodeFormatterExternal "external"
+#define kCodeFormatterStylerStrict "code_formatter_styler_strict"
+#define kCodeFormatterExternalCommand "code_formatter_external_command"
+#define kReformatOnSave "reformat_on_save"
+#define kProjectUserDataDirectory "project_user_data_directory"
 
 class UserPrefValues: public Preferences
 {
@@ -719,6 +730,12 @@ public:
    core::Error setCodeCompletionCharacters(int val);
 
    /**
+    * When set, RStudio will include all function arguments in the completion list, even if those arguments have already appeared to be used in the current function invocation.
+    */
+   bool codeCompletionIncludeAlreadyUsed();
+   core::Error setCodeCompletionIncludeAlreadyUsed(bool val);
+
+   /**
     * Whether to show function signature tooltips during autocompletion.
     */
    bool showFunctionSignatureTooltips();
@@ -969,6 +986,12 @@ public:
     */
    double fontSizePoints();
    core::Error setFontSizePoints(double val);
+
+   /**
+    * The editor line height, as a percentage of the font size.
+    */
+   double editorLineHeight();
+   core::Error setEditorLineHeight(double val);
 
    /**
     * The help panel font size, in points.
@@ -1233,6 +1256,12 @@ public:
     */
    bool showDocOutlineRmd();
    core::Error setShowDocOutlineRmd(bool val);
+
+   /**
+    * The font size to use for items in the document outline.
+    */
+   int documentOutlineFontSize();
+   core::Error setDocumentOutlineFontSize(int val);
 
    /**
     * Whether to automatically run an R Markdown document's Setup chunk before running other chunks.
@@ -1529,6 +1558,12 @@ public:
    core::Error setCleanBeforeInstall(bool val);
 
    /**
+    * When set, RStudio will build your package in a '_build' sub-directory of your current library paths.
+    */
+   bool useBuildSubdirectory();
+   core::Error setUseBuildSubdirectory(bool val);
+
+   /**
     * Whether to use secure downloads when fetching R packages.
     */
    bool useSecureDownload();
@@ -1647,12 +1682,6 @@ public:
     */
    bool findPanelLegacyTabSequence();
    core::Error setFindPanelLegacyTabSequence(bool val);
-
-   /**
-    * Control with keyboard focus displays a visual focus indicator.
-    */
-   bool showFocusRectangles();
-   core::Error setShowFocusRectangles(bool val);
 
    /**
     * Show which panel contains keyboard focus.
@@ -1971,6 +2000,36 @@ public:
     */
    std::string runBackgroundJobDefaultWorkingDir();
    core::Error setRunBackgroundJobDefaultWorkingDir(std::string val);
+
+   /**
+    * The formatter to use when reformatting code.
+    */
+   std::string codeFormatter();
+   core::Error setCodeFormatter(std::string val);
+
+   /**
+    * When set, strict transformers will be used when formatting code. See the `styler` package documentation for more details.
+    */
+   bool codeFormatterStylerStrict();
+   core::Error setCodeFormatterStylerStrict(bool val);
+
+   /**
+    * The external command to be used when reformatting code.
+    */
+   std::string codeFormatterExternalCommand();
+   core::Error setCodeFormatterExternalCommand(std::string val);
+
+   /**
+    * When set, the selected formatter will be used to reformat documents on save.
+    */
+   bool reformatOnSave();
+   core::Error setReformatOnSave(bool val);
+
+   /**
+    * The folder in which RStudio should store project .Rproj.user data.
+    */
+   std::string projectUserDataDirectory();
+   core::Error setProjectUserDataDirectory(std::string val);
 
 };
 

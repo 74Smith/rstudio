@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source $(dirname $0)/shared-run
+
 getDiagnosticSessionRedirection()
 {
    if [[ -n "$${EMPTY}{VSCODE_DIAGNOSTICS_ENABLED}" ]]; then
@@ -51,6 +53,9 @@ getDiagnosticSessionStrace()
       echo ""
    fi
 }
+
+
+runHooks "start"
 
 # determine the config directory
 if [ "$RSTUDIO_CONFIG_DIR" != "" ] ; then
@@ -158,6 +163,9 @@ emitDiagnostic "$(printenv)"
 emitDiagnostic "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE_ARGS}"
 
 echo "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE_ARGS}"
+
+# SIGTERM is used to stop the session - so the hooks need to be run as a trap
+trap 'runHooks "stop"' SIGTERM
 
 # run the session
 /bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $VSCODE_EXEC_COMMAND $VSCODE_ARGS"

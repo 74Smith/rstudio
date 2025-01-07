@@ -2,8 +2,11 @@ include:
     - ${GITHUB_AUTH_SERVICE}
     - ${AUTH_PROXY_SERVICE}
     - ${POSTGRES_SERVICE}
+    - ${EXTERNAL_PROXY_SERVICE}
+name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
 services:
     workbench:
+        container_name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
         command: ["--cap-add=SYS_PTRACE"]
         build:
             context: .
@@ -16,21 +19,42 @@ services:
                 - AWS_ARCH=${AWS_ARCH}
                 - GH_AUTH_PROXY=${GH_AUTH_PROXY}
                 - USER_PROVISIONING_TOKEN=${USER_PROVISIONING_TOKEN}
+                - POSTGRES_USER=${POSTGRES_USER}
+                - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+                - POSTGRES_DB=${POSTGRES_DB}
+                - KUBERNETES_NAMESPACE=${KUBERNETES_NAMESPACE}
+                - KUBERNETES_API_URL=${KUBERNETES_API_URL}
+                - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
+                - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
         environment:
+                - WORKBENCH_DEV_CONTAINER=1
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
                 - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
+                - HTTP_PROXY=${HTTP_PROXY}
+                - HTTPS_PROXY=${HTTPS_PROXY}
+                - http_proxy=${HTTP_PROXY}
+                - https_proxy=${HTTPS_PROXY}
+                - NO_PROXY=${NO_PROXY}
+                - no_proxy=${NO_PROXY}
+                - OS_ARCH=${OS_ARCH}
+                - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
-            - "4001:4001"
+            - "${EXTERNAL_HOT_RELOAD_PORT}:4001"
         tty: true
         privileged: true
         volumes:
             - ../../..:/workspace
             - build_dir:/build
             - build_cache:/build_cache
+            - home_dirs:/home
             - ~/.aws:/home/${USER}/.aws
             - ~/.ssh:/home/${USER}/.ssh
             - /var/run/docker.sock:/var/run/docker.sock
 volumes:
     build_dir:
+        name: build_dir-${OS_ARCH}
     build_cache:
+        name: build_cache-${OS_ARCH}
+    home_dirs:
+        name: home_dirs-${OS_ARCH}

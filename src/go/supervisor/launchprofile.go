@@ -18,6 +18,7 @@ const (
 	ProjectVSCode          = "3c9ab5a7"
 	ProjectJupyterLab      = "21f2ed72"
 	ProjectJupyterNotebook = "2cb256d2"
+	ProjectPositron        = "6ae9dc1b"
 
 	// Special project ID for R Scripts.
 	ProjectRScript = "f468a750"

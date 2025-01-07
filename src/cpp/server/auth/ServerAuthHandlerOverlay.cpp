@@ -494,6 +494,28 @@ std::string getUsernameDbColumnName()
    return "posix_name";
 }
 
+// The return value is added to the list of select columns and so must start with a "," if
+// adding any additional columns.
+std::string getOverlayUserColumns()
+{
+   return ", created";
+}
+
+void addOverlayUserValues(core::database::Row& row, json::Object& user)
+{
+   boost::posix_time::ptime createdTime;
+   std::string createdStr = row.get<std::string>(5);
+   if (!date_time::parseUtcTimeFromIso8601String(createdStr, &createdTime))
+   {
+      LOG_WARNING_MESSAGE("Failed to parsed database created value: " + createdStr);
+      user["created"] = "<invalid-licensed-users-created-column>";
+   }
+   else
+   {
+      user["created"] = date_time::format(createdTime, date_time::kIso8601Format);
+   }
+}
+
 database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
                                         const std::string& statement,
                                         const std::string& username)
@@ -508,19 +530,20 @@ Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
                bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be locked via
+   // If SCIM provisioning is enabled, we do not allow users to be locked via
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      if (!force)
+      // If JIT is enabled, force is not required
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
          return userProvisioningEnabledError(
              "Cannot lock user", username, ERROR_LOCATION);
       else
       {
-         // forcibly lock user via SCIM API
          Error error = user_service::userServiceClient().lockUser(username);
          if (error)
             return error;
+         return Success();
       }
    }
 
@@ -570,21 +593,22 @@ Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username,
                  bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be unlocked via
+   // If SCIM provisioning is enabled, we do not allow users to be unlocked via
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      if (!force)
+      // If JIT is enabled, force is not required
+      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
       {
          return userProvisioningEnabledError(
              "Cannot unlock user", username, ERROR_LOCATION);
       }
       else
       {
-         // forcibly unlock user via SCIM API
          Error error = user_service::userServiceClient().unlockUser(username);
          if (error)
             return error;
+         return Success();
       }
    }
 
@@ -690,10 +714,20 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
 {
-   // if user provisioning is enabled, we do not allow admin status to be set via rserver
+   // If SCIM provisioning is enabled, we only allow it if JIT is enabled
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+      if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+      {
+         Error error = user_service::userServiceClient().setAdmin(username, isAdmin);
+         if (error)
+            return error;
+         return Success();
+      }
+      else
+      {
+         return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+      }
    }
 
    boost::shared_ptr<IConnection> connection;

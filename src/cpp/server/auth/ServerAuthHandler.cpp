@@ -365,6 +365,20 @@ void removeExpiredCookies()
 
 } // anonymous namespace
 
+bool isCookieExpired(const std::string& cookie, boost::optional<boost::posix_time::ptime>* pLoginExpiry = nullptr)
+{ 
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   std::string value;
+   boost::posix_time::ptime expiry;
+   boost::optional<boost::posix_time::ptime> loginExpiry;
+   http::secure_cookie::readSecureCookie(cookie, &value, &expiry, &loginExpiry);
+
+   if (pLoginExpiry)
+      *pLoginExpiry = loginExpiry;
+
+   return (loginExpiry && loginExpiry.get() < now) || (expiry < now);
+}
+
 bool isCookieRevoked(const std::string& cookie)
 {
    if (cookie.empty())
@@ -569,13 +583,16 @@ json::Array getAllUsers()
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
-      LOG_ERROR_MESSAGE("Could not get licensed users - "
+      LOG_ERROR_MESSAGE("Could not get list of users - "
                         "timed out while attempting to get database connection");
       return json::Array();
    }
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
-   Query query = connection->query("SELECT " + usernameColName + ", locked, last_sign_in, is_admin FROM licensed_users");
+   Query query = connection->query("SELECT " + usernameColName +
+                                   ", locked, last_sign_in, is_admin, user_id" +
+                                   overlay::getOverlayUserColumns() +
+                                   " FROM licensed_users");
 
    Rowset rows;
    Error error = connection->execute(query, rows);
@@ -594,6 +611,9 @@ json::Array getAllUsers()
       bool locked = static_cast<bool>(row.get<int>(1));
       std::string lastSignin = row.get<std::string>(2);
       bool isAdmin = static_cast<bool>(row.get<int>(3));
+      // Using int here to handle -1 in the db. Just return that in the JSON rather than
+      // throwing an exception.
+      int uidInt = row.get<int>(4);
 
       std::string status;
       if (locked)
@@ -606,7 +626,13 @@ json::Array getAllUsers()
       json::Object user;
       user["username"] = username;
       user["status"] = status;
-      user["isAdmin"] = isAdmin;
+      // Current db value is super-admin but will likely be updated soon so fix this then.
+      user["isSuperAdmin"] = isAdmin;
+      user["isAdmin"] = false;
+      user["uid"] = uidInt;
+      user["lastSignIn"] = lastSignin;
+
+      overlay::addOverlayUserValues(row, user);
 
       licensedUsers.push_back(user);
    }
@@ -759,6 +785,8 @@ Error isUserLicensed(const system::User& user,
             error = updateLastSignin(connection, user);
             if (error)
             {
+               LOG_DEBUG_MESSAGE("Failed to update last sign for activating new user - aborting request ");
+
                // since we're trying to reactivate an old user, consider this a hard failure
                // as we could not be able to enforce the user limit if we allowed this sign
                // in to proceed
@@ -1067,7 +1095,7 @@ std::string getUserIdentifier(const core::http::Request& request,
                               bool requireUserListCookie)
 {
    std::string cookieValue = request.cookieValue(kUserIdCookie);
-   if (isCookieRevoked(cookieValue))
+   if (isCookieRevoked(cookieValue) || isCookieExpired(cookieValue))
       return std::string();
 
    std::string userIdentifier = s_handler.getUserIdentifier(request);
@@ -1220,7 +1248,7 @@ void UserSession::insertSessionCookie(const std::string& userIdentifier, const s
    END_LOCK_MUTEX
 }
 
-void refreshAuthCookies(const std::string& userIdentifier,
+bool refreshAuthCookies(const std::string& userIdentifier,
                         const http::Request& request,
                         http::Response* pResponse)
 {
@@ -1233,7 +1261,8 @@ void refreshAuthCookies(const std::string& userIdentifier,
       boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
       if (now < pUserSession->lastCookieRefreshTime() + boost::posix_time::seconds(30))
       {
-         return;
+         // No action, but the auth cookies are still valid
+         return true;
       }
 
       // clear any existing auth cookies first - this method can be invoked multiple
@@ -1249,11 +1278,22 @@ void refreshAuthCookies(const std::string& userIdentifier,
       std::string currentCookie = request.cookieValue(kUserIdCookie);
       if (!currentCookie.empty())
       {
-         LOG_DEBUG_MESSAGE("Refreshing auth: replacing old cookie: " + currentCookie);
+         LOG_DEBUG_MESSAGE("Refreshing auth: uri: " + request.uri() + ": replacing old cookie: " + currentCookie);
       }
 
-      s_handler.refreshAuthCookies(request, userIdentifier, persist, pResponse);
+      boost::optional<boost::posix_time::ptime> loginExpiry;
+      if (isCookieExpired(currentCookie, &loginExpiry))
+      {
+         // The cookie has hit the active expiry, so we should not refresh it
+         LOG_DEBUG_MESSAGE("Not refreshing auth: uri: " + request.uri() + ": cookie has expired: " + currentCookie);
+         return false;
+      }
+
+      s_handler.refreshAuthCookies(request, userIdentifier, persist, loginExpiry, pResponse);
    }
+
+   // Cookies are valid
+   return true;
 }
 
 void applyRemoteRevokedCookie(const std::string& cookieValue)

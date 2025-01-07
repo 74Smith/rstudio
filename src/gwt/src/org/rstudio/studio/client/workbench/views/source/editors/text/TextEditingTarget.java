@@ -51,6 +51,7 @@ import org.rstudio.core.client.regex.Match;
 import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.core.client.widget.HasFindReplace;
 import org.rstudio.core.client.widget.MessageDialog;
+import org.rstudio.core.client.widget.ModalDialogTracker;
 import org.rstudio.core.client.widget.NullProgressIndicator;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -85,6 +86,7 @@ import org.rstudio.studio.client.common.filetypes.SweaveFileType;
 import org.rstudio.studio.client.common.filetypes.TexFileType;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.filetypes.events.CopySourcePathEvent;
+import org.rstudio.studio.client.common.filetypes.events.RenameFileInitiatedEvent;
 import org.rstudio.studio.client.common.filetypes.events.RenameSourceFileEvent;
 import org.rstudio.studio.client.common.mathjax.MathJax;
 import org.rstudio.studio.client.common.presentation2.model.PresentationEditorLocation;
@@ -139,6 +141,7 @@ import org.rstudio.studio.client.workbench.copilot.model.CopilotEvent;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 import org.rstudio.studio.client.workbench.prefs.model.UserState;
 import org.rstudio.studio.client.workbench.ui.FontSizeManager;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
@@ -275,6 +278,8 @@ public class TextEditingTarget implements
          extends CommandBinder<Commands, TextEditingTarget>
    {
    }
+   
+   public static final String REFORMAT_ON_SAVE = "reformatOnSave";
 
    private static final String NOTEBOOK_TITLE = "notebook_title";
    private static final String NOTEBOOK_AUTHOR = "notebook_author";
@@ -418,7 +423,10 @@ public class TextEditingTarget implements
             {
                fileTypeChanged = !StringUtil.equals(newFileType_.getTypeId(), fileType_.getTypeId());
             }
+            
             fileType_ = newFileType_;
+            if (fileTypeChanged)
+               copilotHelper_.onFileTypeChanged();
          }
 
          if (file_ != null)
@@ -500,7 +508,7 @@ public class TextEditingTarget implements
                      saveNewFile(
                            saveAsPath,
                            null,
-                           CommandUtil.join(postSaveCommand(), new Command() {
+                           CommandUtil.join(postSaveCommand(false), new Command() {
 
                               @Override
                               public void execute()
@@ -842,6 +850,19 @@ public class TextEditingTarget implements
                autoSaveTimer_.cancel();
             }
          }));
+      
+      releaseOnDismiss_.add(
+            events_.addHandler(RenameFileInitiatedEvent.TYPE, new RenameFileInitiatedEvent.Handler()
+            {
+               @Override
+               public void onRenameFileInitiated(RenameFileInitiatedEvent event)
+               {
+                  if (StringUtil.equals(event.getPath(), docUpdateSentinel_.getPath()))
+                  {
+                     save();
+                  }
+               }
+            }));
    }
 
    static {
@@ -2238,6 +2259,7 @@ public class TextEditingTarget implements
          dirtyState_,
          docUpdateSentinel_,
          events_,
+         fileTypeRegistry_,
          releaseOnDismiss_
       );
 
@@ -3076,21 +3098,17 @@ public class TextEditingTarget implements
       if (isSaving_)
          return;
 
-      save(new Command() {
-         @Override
-         public void execute()
-         {
-         }});
+      save(() -> {});
    }
 
    private void autoSave(Command onCompleted, Command onSilentFailure)
    {
-      saveThenExecute(null, false, CommandUtil.join(postSaveCommand(), onCompleted), onSilentFailure);
+      saveThenExecute(null, false, CommandUtil.join(postSaveCommand(false), onCompleted), onSilentFailure);
    }
 
    public void save(Command onCompleted)
    {
-      saveThenExecute(null, true, CommandUtil.join(postSaveCommand(), onCompleted));
+      saveThenExecute(null, true, CommandUtil.join(postSaveCommand(true), onCompleted));
    }
 
    public void saveWithPrompt(final Command command, final Command onCancelled)
@@ -3168,6 +3186,7 @@ public class TextEditingTarget implements
                             String encodingOverride,
                             final Command executeOnSuccess)
    {
+      isSaving_ = true;
       withEncodingRequiredUnlessAscii(
             encodingOverride,
             new CommandWithArg<String>()
@@ -3255,17 +3274,24 @@ public class TextEditingTarget implements
 
                         command.execute(newEncoding);
                      }
+                  },
+                  new Operation()
+                  {
+                     public void execute()
+                     {
+                        isSaving_ = false;
+                     }
                   }));
             d.getValue().showModal();
          }
       });
-
    }
 
    private void saveNewFileWithEncoding(String suggestedPath,
                                         final String encoding,
                                         final Command executeOnSuccess)
    {
+      isSaving_ = true;
       view_.ensureVisible();
 
       FileSystemItem fsi;
@@ -3408,13 +3434,40 @@ public class TextEditingTarget implements
                name_.getValue().equals("DESCRIPTION");
 
          if (dontStripWhitespace)
+         {
             stripTrailingWhitespace = false;
+         }
 
          if (stripTrailingWhitespace)
          {
             String code = docDisplay_.getCode();
-            Pattern pattern = Pattern.create("[ \t]+$");
-            String strippedCode = pattern.replaceAll(code, "");
+            String strippedCode = "";
+            
+            // If this is being performed as part of an autosave, avoid
+            // mutating lines containing the cursor.
+            if (isAutoSaving())
+            {
+               Pattern pattern = Pattern.create("[ \t]+$", "");
+               int startRow = docDisplay_.getSelectionStart().getRow();
+               int endRow = docDisplay_.getSelectionEnd().getRow();
+               
+               JsArrayString lines = docDisplay_.getLines();
+               for (int i = 0, n = lines.length(); i < n; i++)
+               {
+                  if (i < startRow || i > endRow)
+                  {
+                     String line = lines.get(i);
+                     lines.set(i, pattern.replaceAll(line, ""));
+                  }
+               }
+               strippedCode = lines.join("\n");
+            }
+            else
+            {
+               Pattern pattern = Pattern.create("[ \t]+$", "gm");
+               strippedCode = pattern.replaceAll(code, "");
+            }
+            
             if (!strippedCode.equals(code))
             {
                // Calling 'setCode' can remove folds in the document; cache the folds
@@ -3442,7 +3495,9 @@ public class TextEditingTarget implements
          {
             String lastLine = docDisplay_.getLine(lineCount - 1);
             if (lastLine.length() != 0)
+            {
                docDisplay_.insertCode(docDisplay_.getEnd().getEnd(), "\n");
+            }
          }
 
          // callback
@@ -3532,21 +3587,26 @@ public class TextEditingTarget implements
 
    // When the editor loses focus, perform an autosave if enabled, the
    // buffer is dirty, and we have a file to save to
-   private void maybeAutoSaveOnBlur() {
-      if (prefs_.autoSaveOnBlur().getValue() &&
-          dirtyState_.getValue() &&
-          getPath() != null &&
-          !docDisplay_.hasActiveCollabSession())
+   private void maybeAutoSaveOnBlur()
+   {
+      boolean canAutosave =
+            !isSaving_ &&
+            ModalDialogTracker.numModalsShowing() == 0 &&
+            prefs_.autoSaveOnBlur().getValue() &&
+            getPath() != null &&
+            !docDisplay_.hasActiveCollabSession();
+            
+      if (!canAutosave)
+         return;
+      
+      try
       {
-         try
-         {
-            save();
-         }
-         catch(Exception e)
-         {
-            // Autosave exceptions are logged rather than displayed
-            Debug.logException(e);
-         }
+         save();
+      }
+      catch(Exception e)
+      {
+         // Autosave exceptions are logged rather than displayed
+         Debug.logException(e);
       }
    }
 
@@ -3585,8 +3645,11 @@ public class TextEditingTarget implements
       return fsi;
    }
 
+   @Override
    public void onDismiss(int dismissType)
    {
+      isClosing_ = true;
+
       docUpdateSentinel_.stop();
 
       if (spelling_ != null)
@@ -3607,6 +3670,12 @@ public class TextEditingTarget implements
 
       if (inlinePreviewer_ != null)
          inlinePreviewer_.onDismiss();
+      
+      if (autoSaveTimer_ != null)
+         autoSaveTimer_.cancel();
+      
+      if (bgIdleMonitor_ != null)
+         bgIdleMonitor_.endMonitoring();
    }
 
    public ReadOnlyValue<Boolean> dirtyState()
@@ -3781,20 +3850,109 @@ public class TextEditingTarget implements
    {
       visualMode_.activateDevTools();
    }
+   
+   private void withReformatDependencies(Command command)
+   {
+      String formatter = prefs_.codeFormatter().getValue();
+      if (StringUtil.equals(formatter, UserPrefsAccessor.CODE_FORMATTER_STYLER))
+      {
+         dependencyManager_.withStyler(command);
+      }
+      else
+      {
+         command.execute();
+      }
+   }
+   
+   @Handler
+   void onReformatDocument()
+   {
+      withActiveEditor((editor) ->
+      {
+         String formatType = prefs_.codeFormatter().getValue();
+         if (StringUtil.equals(formatType, UserPrefsAccessor.CODE_FORMATTER_NONE))
+         {
+            Range currentRange = editor.getSelectionRange();
+            editor.setSelectionRange(Range.fromPoints(
+                  Position.create(0, 0),
+                  Position.create(editor.getCurrentLineCount() + 1, 0)));
+            new TextEditingTargetReformatHelper(editor).insertPrettyNewlines();
+            editor.setSelectionRange(currentRange);
+         }
+         else
+         {
+            withReformatDependencies(() ->
+            {
+               withSavedDoc(() ->
+               {
+                  server_.formatDocument(
+                        docUpdateSentinel_.getId(),
+                        docUpdateSentinel_.getPath(),
+                        new ServerRequestCallback<SourceDocument>()
+                        {
+                           @Override
+                           public void onResponseReceived(SourceDocument document)
+                           {
+                              revertEdits();
+                           }
+
+                           @Override
+                           public void onError(ServerError error)
+                           {
+                              Debug.logError(error);
+                           }
+                        });
+               });
+            });
+         }
+      });
+   }
 
    @Handler
    void onReformatCode()
    {
-      withActiveEditor((disp) ->
+      withActiveEditor((editor) ->
       {
          // Only allow if entire selection in R mode for now
-         if (!DocumentMode.isSelectionInRMode(disp))
+         if (!DocumentMode.isSelectionInRMode(editor))
          {
-            showRModeWarning("Reformat Code");
+            showRModeWarning(commands_.reformatCode().getLabel());
             return;
          }
 
-         new TextEditingTargetReformatHelper(disp).insertPrettyNewlines();
+         String formatType = prefs_.codeFormatter().getValue();
+         if (StringUtil.equals(formatType, UserPrefsAccessor.CODE_FORMATTER_NONE))
+         {
+            new TextEditingTargetReformatHelper(editor).insertPrettyNewlines();
+         }
+         else
+         {
+            withReformatDependencies(() ->
+            {
+               Range range = editor.getSelectionRange();
+               if (range.getStart().getRow() != range.getEnd().getRow())
+               {
+                  range.getStart().setColumn(0);
+                  range.getEnd().setColumn(Integer.MAX_VALUE);
+               }
+               
+               String selection = editor.getTextForRange(range);
+               server_.formatCode(selection, new ServerRequestCallback<String>()
+               {
+                  @Override
+                  public void onResponseReceived(String response)
+                  {
+                     editor.replaceRange(range, response);
+                  }
+
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     Debug.logError(error);
+                  }
+               });
+            });
+         }
       });
    }
 
@@ -4063,7 +4221,7 @@ public class TextEditingTarget implements
       if (isSaving_)
          return;
 
-      saveThenExecute(null, true, postSaveCommand());
+      saveThenExecute(null, true, postSaveCommand(true));
    }
 
    @Handler
@@ -4071,7 +4229,7 @@ public class TextEditingTarget implements
    {
       saveNewFile(docUpdateSentinel_.getPath(),
                   null,
-                  postSaveCommand());
+                  postSaveCommand(true));
    }
 
    @Handler
@@ -4099,7 +4257,7 @@ public class TextEditingTarget implements
             {
                public void execute(String encoding)
                {
-                  saveThenExecute(encoding, true, postSaveCommand());
+                  saveThenExecute(encoding, true, postSaveCommand(true));
                }
             });
    }
@@ -5969,6 +6127,24 @@ public class TextEditingTarget implements
    {
       onInsertChunk("```{bash}\n\n```\n", 1, 0);
    }
+   
+   @Handler
+   void onInsertChunkGraphViz()
+   {
+      onInsertChunk("```{dot}\n\n```\n", 1, 0);
+   }
+   
+   @Handler
+   void onInsertChunkJulia()
+   {
+      onInsertChunk("```{julia}\n\n```\n", 1, 0);
+   }
+   
+   @Handler
+   void onInsertChunkMermaid()
+   {
+      onInsertChunk("```{mermaid}\n\n```\n", 1, 0);
+   }
 
    @Handler
    void onInsertChunkPython()
@@ -6433,17 +6609,15 @@ public class TextEditingTarget implements
    private boolean isRChunk(Scope scope)
    {
       String labelText = docDisplay_.getLine(scope.getPreamble().getRow());
-      Pattern reEngine = Pattern.create(".*engine\\s*=\\s*['\"]([^'\"]*)['\"]");
-      Match match = reEngine.match(labelText, 0);
-      if (match == null)
+      Map<String, String> chunkOptions = RChunkHeaderParser.parse(labelText);
+      if (!chunkOptions.containsKey("engine"))
          return true;
-
-      String engine = match.getGroup(1).toLowerCase();
-
+      
       // NOTE: We might want to include 'Rscript' but such chunks are typically
       // intended to be run in their own process so it might not make sense to
       // collect those here.
-      return engine.equals("r");
+      String engine = chunkOptions.get("engine").toLowerCase();
+      return engine == "\"r\"";
    }
    
 
@@ -7983,7 +8157,14 @@ public class TextEditingTarget implements
    @Handler
    void onToggleEditorTokenInfo()
    {
-      docDisplay_.toggleTokenInfo();
+      if (visualMode_.isActivated())
+      {
+         visualMode_.toggleEditorTokenInfo();
+      }
+      else
+      {
+         docDisplay_.toggleTokenInfo();
+      }
    }
 
    boolean useScopeTreeFolding()
@@ -8052,12 +8233,17 @@ public class TextEditingTarget implements
       events_.fireEvent(event);
    }
 
-   private Command postSaveCommand()
+   private Command postSaveCommand(boolean formatOnSave)
    {
       return new Command()
       {
          public void execute()
          {
+            Command onFinished = () ->
+            {
+               isSaving_ = false;
+            };
+            
             // fire source document saved event
             FileSystemItem file = FileSystemItem.createFile(
                                              docUpdateSentinel_.getPath());
@@ -8097,8 +8283,51 @@ public class TextEditingTarget implements
                   executeRSourceCommand(false, false);
                }
             }
+            
+            // check for format on save
+            if (formatOnSave && formatOnSaveEnabled())
+            {
+               server_.formatDocument(
+                     docUpdateSentinel_.getId(),
+                     docUpdateSentinel_.getPath(),
+                     new ServerRequestCallback<SourceDocument>()
+                     {
+                        @Override
+                        public void onResponseReceived(SourceDocument response)
+                        {
+                           revertEdits();
+                           onFinished.execute();
+                        }
+
+                        @Override
+                        public void onError(ServerError error)
+                        {
+                           Debug.logError(error);
+                           onFinished.execute();
+                        }
+                     });
+            }
+            else
+            {
+               onFinished.execute();
+            }
          }
       };
+   }
+   
+   private boolean formatOnSaveEnabled()
+   {
+      // TODO: What should we do if a user tries to enable 'Reformat on Save' for a document
+      // without actually setting the code formatter? Should we just opt them into using
+      // the 'styler' formatter?
+      if (docUpdateSentinel_.hasProperty(TextEditingTarget.REFORMAT_ON_SAVE))
+         return docUpdateSentinel_.getBoolProperty(TextEditingTarget.REFORMAT_ON_SAVE, false);
+      
+      String codeFormatter = prefs_.codeFormatter().getValue();
+      if (codeFormatter == UserPrefsAccessor.CODE_FORMATTER_NONE)
+         return false;
+      
+      return prefs_.reformatOnSave().getValue();
    }
 
    private void executeRSourceCommand(boolean forceEcho, boolean focusAfterExec)
@@ -8133,8 +8362,8 @@ public class TextEditingTarget implements
    {
       if (!externalEditCheckInterval_.hasElapsed())
          return;
+      
       externalEditCheckInterval_.reset();
-
       externalEditCheckInvalidation_.invalidate();
 
       // If the doc has never been saved, don't even bother checking
@@ -8143,6 +8372,9 @@ public class TextEditingTarget implements
 
       // If we're already waiting for the user to respond to an edit event, bail
       if (isWaitingForUserResponseToExternalEdit_)
+         return;
+      
+      if (isClosing_)
          return;
 
       final Invalidation.Token token = externalEditCheckInvalidation_.getInvalidationToken();
@@ -8154,6 +8386,9 @@ public class TextEditingTarget implements
                @Override
                public void onResponseReceived(CheckForExternalEditResult response)
                {
+                  if (isClosing_)
+                     return;
+                  
                   if (token.isInvalid())
                      return;
 
@@ -8570,7 +8805,7 @@ public class TextEditingTarget implements
       {
          view.setFontSize(changeFontSizeEvent.getFontSize());
       }));
-      view.setFontSize(fontSizeManager.getSize());
+      view.setFontSize(fontSizeManager.getFontSize());
 
    }
 
@@ -8621,14 +8856,16 @@ public class TextEditingTarget implements
       return docDisplay_;
    }
 
-   private void addAdditionalResourceFiles(ArrayList<String> additionalFiles)
+   private void addAdditionalResourceFiles(List<String> additionalFiles)
    {
       // it does--get the YAML front matter and modify it to include
       // the additional files named in the deployment
       String yaml = getRmdFrontMatter();
       if (yaml == null)
          return;
-      rmarkdownHelper_.addAdditionalResourceFiles(yaml,
+      
+      rmarkdownHelper_.addAdditionalResourceFiles(
+            yaml,
             additionalFiles,
             new CommandWithArg<String>()
             {
@@ -8766,8 +9003,9 @@ public class TextEditingTarget implements
       // register idle monitor; automatically creates/refreshes previews
       // of images and LaTeX equations during idle
       if (bgIdleMonitor_ == null && enabled)
-         bgIdleMonitor_ = new TextEditingTargetIdleMonitor(this,
-               docUpdateSentinel_);
+      {
+         bgIdleMonitor_ = new TextEditingTargetIdleMonitor(this, docUpdateSentinel_);
+      }
       else if (bgIdleMonitor_ != null)
       {
          if (enabled)
@@ -9278,58 +9516,61 @@ public class TextEditingTarget implements
       {
          // It's unlikely, but if we attempt to autosave while running a
          // previous autosave, just nudge the timer so we try again.
-         if (saving_ != 0)
+         if (autoSaveInitiatedTime_ != 0)
          {
             // If we've been trying to save for more than 5 seconds, we won't
             // nudge (just fall through and we'll attempt again below)
-            if (System.currentTimeMillis() - saving_ < 5000)
+            if (System.currentTimeMillis() - autoSaveInitiatedTime_ < 5000)
             {
                nudgeAutosave();
                return;
             }
          }
+         
+         // If a save is already in progress via some other mechanism, skip this.
+         if (isSaving_)
+            return;
 
+         // If this is an untitled document, then there's nothing to save.
          if (getPath() == null)
-         {
-            // This editor isn't file-backed yet, so there's no save to do.
             return;
-         }
 
+         // Everyone's autosave gets turned off during a collab session --
+         // otherwise the autosaves all fire at once and fight
          if (docDisplay_.hasActiveCollabSession())
-         {
-            // Everyone's autosave gets turned off during a collab session --
-            // otherwise the autosaves all fire at once and fight
             return;
-         }
 
          // Save (and keep track of when we initiated it)
-         saving_ = System.currentTimeMillis();
+         autoSaveInitiatedTime_ = System.currentTimeMillis();
          try
          {
-            autoSave(
-            () ->
-            {
-               saving_ = 0;
-            },
-            () ->
-            {
-               // if this autosave operation silently fails, we want to automatically restart it
-               saving_ = 0;
-               nudgeAutosave();
-            });
+            autoSave(this::onCompleted, this::onSilentFailure);
          }
-         catch(Exception e)
+         catch (Exception e)
          {
             // Autosave exceptions are logged rather than displayed
-            saving_ = 0;
+            autoSaveInitiatedTime_ = 0;
             Debug.logException(e);
          }
       }
-
-      // The time at which we attempted the current autosave operation, or zero
-      // if no autosave operation is in progress.
-      private long saving_ = 0;
+      
+      private void onCompleted()
+      {
+         autoSaveInitiatedTime_ = 0;
+      }
+      
+      private void onSilentFailure()
+      {
+         // if this autosave operation silently fails, we want to automatically restart it
+         autoSaveInitiatedTime_ = 0;
+         nudgeAutosave();
+      }
    };
+   
+   private boolean isAutoSaving()
+   {
+      return autoSaveInitiatedTime_ != 0;
+   }
 
    private HandlerRegistration documentDirtyHandler_ = null;
    private SourcePosition debugStartPos_ = null;
@@ -9341,6 +9582,10 @@ public class TextEditingTarget implements
    // prevent multiple manual saves from queuing up
    private boolean documentChangedDuringDebugSession_ = false;
    private boolean isSaving_ = false;
+   private long autoSaveInitiatedTime_ = 0;
+   
+   // track whether we're now closing the document
+   private boolean isClosing_ = false;
 
    private abstract class RefactorServerRequestCallback
            extends ServerRequestCallback<JsArrayString>

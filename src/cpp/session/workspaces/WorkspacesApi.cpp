@@ -188,11 +188,10 @@ struct SessionInfo
    boost::shared_ptr<r_util::ActiveSession> session;
 };
 
-void copyVSCodeUserSettingsTemplate()
+void copyCodeServerUserSettingsTemplate(const std::string& context, const std::string& filename, const core::FilePath& dataDir)
 {
    // load user settings template
-   FilePath templatePath = core::system::xdg::findSystemConfigFile(
-         "VS Code user settings", "vscode-user-settings.json");
+   FilePath templatePath = core::system::xdg::findSystemConfigFile(context, filename);
    if (!templatePath.exists())
       return;
 
@@ -201,8 +200,8 @@ void copyVSCodeUserSettingsTemplate()
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
-                        "could not read vscode-user-settings.json file from " + templatePath.getAbsolutePath());
+                        "Could not copy " + filename + " template settings: "
+                        "could not read " + filename + " file from " + templatePath.getAbsolutePath());
       LOG_ERROR(error);
       return;
    }
@@ -217,21 +216,20 @@ void copyVSCodeUserSettingsTemplate()
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
-                        "invalid vscode-user-settings JSON in " + templatePath.getAbsolutePath());
+                        "Could not copy " + filename + " template settings: "
+                        "invalid JSON in " + templatePath.getAbsolutePath());
       LOG_ERROR(error);
       return;
    }
 
-   // load vscode user settings if it exists - create it if not
-   FilePath dataDir = options().codeServerUserDataDir();
+   // load user settings if it exists - create it if not
    FilePath userDir = dataDir.completePath("User");
    error = userDir.ensureDirectory();
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
-                        "could not create code-server user settings directory " + userDir.getAbsolutePath());
+                        "Could not copy " + filename + " template settings: "
+                        "could not create user settings directory " + userDir.getAbsolutePath());
       LOG_ERROR(error);
       return;
    }
@@ -243,8 +241,8 @@ void copyVSCodeUserSettingsTemplate()
       if (error)
       {
          error.addProperty("description",
-                           "Could not copy vscode-user-settings.json template settings: "
-                           "could not create code-server user settings file " + userSettings.getAbsolutePath());
+                           "Could not copy " + filename + " template settings: "
+                           "could not create user settings file " + userSettings.getAbsolutePath());
          LOG_ERROR(error);
          return;
       }
@@ -255,7 +253,7 @@ void copyVSCodeUserSettingsTemplate()
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
+                        "Could not copy " + filename + " template settings: "
                         "could not read user settings at " + userSettings.getAbsolutePath());
       LOG_ERROR(error);
       return;
@@ -266,8 +264,8 @@ void copyVSCodeUserSettingsTemplate()
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
-                        "invalid code-server user settings at " + userSettings.getAbsolutePath());
+                        "Could not copy " + filename + " template settings: "
+                        "invalid user settings at " + userSettings.getAbsolutePath());
       LOG_ERROR(error);
       return;
    }
@@ -279,7 +277,7 @@ void copyVSCodeUserSettingsTemplate()
    if (error)
    {
       error.addProperty("description",
-                        "Could not copy vscode-user-settings.json template settings: "
+                        "Could not copy " + filename + " settings: "
                         "could not write new user settings at " + userSettings.getAbsolutePath());
       LOG_ERROR(error);
       return;
@@ -867,6 +865,37 @@ std::string getReliableActivityState(boost::shared_ptr<r_util::ActiveSession> pS
    return res;
 }
 
+std::string getSessionUrlForScope(r_util::SessionScope scope, const std::string& hostPageUrl)
+{
+   if (hostPageUrl.empty())
+      return r_util::urlPathForSessionScope(scope);
+   else
+      return createSessionUrl(hostPageUrl, scope);
+}
+
+r_util::SessionScope getSessionScopeForSession(boost::shared_ptr<r_util::ActiveSession> pSession)
+{
+   std::string editor = pSession->editor();
+   std::string sessionId = pSession->id();
+   bool isRSession = editor == kWorkbenchRStudio;
+
+   r_util::SessionScope scope;
+   r_util::ProjectId projectId;
+
+   if (isRSession)
+   {
+      projectId = session::projectToProjectId(options().userScratchPath(),
+                                              options().sharedStoragePath(),
+                                              pSession->project());
+      scope = r_util::SessionScope::fromProjectId(projectId, sessionId);
+   }
+   else
+   {
+      scope = r_util::SessionScope::fromSessionId(sessionId, editor);
+   }
+   return scope;
+}
+
 /**
  * When using the job launcher, this method combined the ActiveSessions metadata with the
  * job status returned from the job launcher to produce the sessions JSON array that's
@@ -887,30 +916,18 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    for (boost::shared_ptr<ActiveSession> pSession : sessions)
    {
       // create a scope for this session (need for the url)
-      SessionScope scope;
+      r_util::SessionScope scope = getSessionScopeForSession(pSession);
 
       std::string editor = pSession->editor();
       std::string sessionId = pSession->id();
       bool isRSession = editor == kWorkbenchRStudio;
 
-      ProjectId projectId;
-
-      if (isRSession)
-      {
-         projectId = session::projectToProjectId(options().userScratchPath(),
-                                                 options().sharedStoragePath(),
-                                                 pSession->project());
-         scope = SessionScope::fromProjectId(projectId, sessionId);
-      }
-      else
-      {
-         scope = SessionScope::fromSessionId(sessionId, editor);
-      }
+      ProjectId projectId = scope.projectId();
 
       // create session json
       core::json::Object sessionJson;
 
-      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["url"] = getSessionUrlForScope(scope, hostPageUrl);
 
       json::Object jobObj;
       std::string jobName;
@@ -1135,12 +1152,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          continue;
 
       std::string jobName = getJobNameFromJob(jobObj, tags);
-      std::string url = createSessionUrl(hostPageUrl, scope);
 
       core::json::Object sessionJson;
 
       // create session json
-      sessionJson["url"] = url;
+      sessionJson["url"] = getSessionUrlForScope(scope, hostPageUrl);
       sessionJson["running"] = jobStatus == "Running";
       sessionJson["id"] = sessionId;
 
@@ -1641,7 +1657,10 @@ Error createNewSession(const std::string& hostPageUrl,
    if (error)
       return error;
 
-   if (workbench == kWorkbenchJupyterLab || workbench == kWorkbenchJupyterNotebook || workbench == kWorkbenchVSCode)
+   if (workbench == kWorkbenchJupyterLab || 
+       workbench == kWorkbenchJupyterNotebook || 
+       workbench == kWorkbenchVSCode || 
+       workbench == kWorkbenchPositron)
    {
       // Storing active session for all types of sessions so we can track the status, name, etc. outside of the job launcher info
       Error error = sessions->create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
@@ -1663,7 +1682,16 @@ Error createNewSession(const std::string& hostPageUrl,
       else if (workbench == kWorkbenchVSCode)
       {
          scope = r_util::SessionScope::vscodeSession(sessionId);
-         copyVSCodeUserSettingsTemplate();
+         copyCodeServerUserSettingsTemplate("VS Code user settings",
+                                            "vscode-user-settings.json",
+                                            options().vscodeUserDataDir());
+      }
+      else if (workbench == kWorkbenchPositron)
+      {
+         scope = r_util::SessionScope::positronSession(sessionId);
+         copyCodeServerUserSettingsTemplate("Positron user settings",
+                                            "positron-user-settings.json",
+                                            options().positronUserDataDir());
       }
    }
    else // default to RStudio workbench
@@ -1715,10 +1743,7 @@ Error createNewSession(const std::string& hostPageUrl,
    // If no hostPageUrl is provided, will return /s/<session-id> to let the caller add it
    // For the homepage, the code uses the referer header that takes away the workspaces scope
    // and adds the session scope returning the complete url.
-   if (hostPageUrl.empty())
-      *pNewSessionUrl = r_util::urlPathForSessionScope(scope);
-   else
-      *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
+    *pNewSessionUrl = getSessionUrlForScope(scope, hostPageUrl);
 
    // if this is a Jupyter notebook, we need to add the notebook path to the URL
    if (isJupyter && !path.empty() && !name.empty())
@@ -1746,10 +1771,10 @@ Error createNewSession(const std::string& hostPageUrl,
 }
 
 Error updateSessionLaunchParams(const std::string& sessionId,
-                                const core::json::Value& launchParams)
+                                const core::json::Value& launchParams,
+                                std::string* pSessionUrl, std::string* pProjectId)
 {
    using namespace r_util;
-
 
    std::unique_ptr<ActiveSessions> sessions;
    Error error = activeSessions(&sessions);
@@ -1766,6 +1791,10 @@ Error updateSessionLaunchParams(const std::string& sessionId,
    // Updating the state to 'resuming' as this call will be immediately followed by
    // a launch_session request for a suspended session
    pSession->setActivityState(kActivityStateResuming, true);
+
+   SessionScope scope = getSessionScopeForSession(pSession);
+   *pSessionUrl = getSessionUrlForScope(scope, "");
+   *pProjectId = scope.projectId().asString();
 
    return Success();
 }

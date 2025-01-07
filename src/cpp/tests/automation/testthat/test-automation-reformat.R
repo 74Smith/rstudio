@@ -1,0 +1,23 @@
+
+library(testthat)
+
+self <- remote <- .rs.automation.newRemote()
+withr::defer(.rs.automation.deleteRemote())
+
+
+.rs.test("Documents can be reformatted on save", {
+   
+   remote$console.execute(".rs.writeUserPref(\"reformat_on_save\", TRUE)")
+   remote$console.execute(".rs.writeUserPref(\"code_formatter\", \"styler\")")
+
+   documentContents <- .rs.heredoc("2+2")
+   
+   remote$editor.openWithContents(".R", documentContents)
+   editor <- remote$editor.getInstance()
+   editor$insert("1+1; ")
+   remote$keyboard.insertText("<Ctrl + S>")
+   Sys.sleep(1)
+   contents <- editor$session$doc$getValue()
+   expect_equal(contents, "1 + 1\n2 + 2\n")
+   
+})

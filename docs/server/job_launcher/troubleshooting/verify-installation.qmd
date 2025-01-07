@@ -21,12 +21,23 @@ be done using the following command:
 $ sudo rstudio-server stop
 ```
 
-Add the following lines to your Workbench configuration file so that the verification process uses these Docker images during the testing process (replace `<workbench version>` with your desired version of Workbench including the build number, for example `rstudio-workbench-2023.12.1-XXX.proX`):
+### Set default container images
+
+If using a container-based Job Launcher cluster, add the following lines to your Workbench configuration file so that the verification process uses these Docker images during the testing process (replace `<workbench version>` with your desired version of Workbench including the build number, for example `rstudio-workbench-2023.12.1-XXX.proX`):
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 launcher-sessions-container-images=rstudio/r-session-complete:jammy-<workbench version>
 launcher-adhoc-container-images=rstudio/r-session-complete:jammy-<workbench version>
 ```
+
+:::{.callout-note}
+If using `launcher-sessions-auto-update` as recommended in the [Launcher Configuration](../configuration.qmd#containerized-sessions) documentation, you should use the following Docker images:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
+launcher-adhoc-container-images=rstudio/workbench-session:ubuntu2204-r4.4.1_4.3.3-py3.12.6_3.11.10
+```
+:::
 
 You can then start the Launcher verification process by using the following
 command:

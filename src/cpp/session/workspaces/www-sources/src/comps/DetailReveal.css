@@ -1,0 +1,22 @@
+.detail-reveal-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-out);
+
+  &.expanded {
+    grid-template-rows: 1fr;
+  }
+
+  .detail-reveal-content {
+    overflow: hidden;
+  }
+}
+
+.detail-reveal-button {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  height: 1.5rem;
+  width: 2rem;
+}

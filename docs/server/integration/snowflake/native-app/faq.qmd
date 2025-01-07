@@ -1,0 +1,92 @@
+---
+title: Frequently Asked Questions
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Installation {#installation}
+
+### What are the requirements to install the Workbench Native App? {#installation-requirements}
+
+- Installation requires a user with the `ACCOUNTADMIN` role on your Snowflake account.
+- A Posit advanced license file is required. Please reach out to [sales@posit.co](mailto:sales@posit.co) to obtain a license.
+
+### Can I install multiple copies of the Workbench Native App? {#multiple-applications}
+
+No, Snowflake Native App listings can only be installed once per account. Contact your Snowflake representative for updates on this feature's availability.
+
+### Which cloud platforms support the Workbench Native App? {#supported-clouds}
+
+Currently, only AWS regions are supported. Azure and Google Cloud will be announced in the [Snowflake SPCS docs](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/overview#available-regions). Contact your Snowflake representative for updates.
+
+### Does the Workbench Native App support Private Link? {#aws-private-link}
+
+No, Snowflake SPCS and Native Apps do not currently support private link. Refer to the [Snowflake Private-link documentation](https://docs.snowflake.com/en/user-guide/admin-security-privatelink) for more details. Contact your Snowflake representative for updates.
+
+## Security {#security}
+
+### Does my data leave Snowflake? {#snowflake-egress}
+
+No. Data accessed within Workbench remains within Snowflake unless explicitly sent outside via egress. All egress is controlled by network rules detailed in the [Snowflake Network Policies Guide](https://docs.snowflake.com/en/user-guide/network-policies).
+
+### What is the default egress policy for the Workbench Native Application? {#default-egress-policy}
+
+The default is an open egress policy that can be restricted by modifying network rules. Refer to [Changing the Egress Policy](security.qmd#changing-the-egress-policy) for more information.
+
+### Is Multi-Factor Auth (MFA) supported? {#mfa}
+
+Yes. Posit Workbench relies on your account's existing authentication methods, including MFA, for ingress and OAuth integration. 
+
+### Is FIDO2 Auth supported? {#fido2}
+
+Snowflake Authentication does not support FIDO2. However, it supports various methods detailed in the [Snowflake Authentication docs](https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-authenticate).
+
+## Functionality {#functionality}
+
+### Which version of Workbench is installed? {#installation-workbench}
+
+The Workbench version matches the latest stable release pushed by Posit.Refer to [Posit Workbench Release Notes](https://docs.posit.co/previous-versions/rstudio.html) for the latest published version. 
+
+### What else comes pre-installed within the Workbench Native App? {#provided-packages}
+
+The Workbench Native App installs essential Snowflake packages for R, Python, and the command line:
+
+|                 | Packages                                                                 |
+| --------------- | ------------------------------------------------------------------------- |
+| Python          | [All non-EOL python versions](https://devguide.python.org/versions/)    |
+| System          | `jq`, `nano`, `odbcinst`, `vim`                                           |
+| R versions      | `4.3`, `4.4`                                                              |
+| Quarto          |                       |
+| Posit Pro ODBC  | [Latest version](https://docs.posit.co/pro-drivers/documentation.html#version) |
+| R packages      | `DBI`, `dplyr`, `dbplyr`, `httpgd`, `languageserver`, `odbc`, `rmarkdown` |
+| Python packages | `pyodbc`, `snowflake`, `snowflake-cli-labs`, `snowflake-connector-python`, `snowflake-ingest`, `snowflake-ml-python`, `snowflake-snowpark-python`, `snowflake-sqlalchemy` |
+
+### How do I add additional packages or software? {#additional-packages}
+
+Users can install R and Python packages via CRAN, PyPi, and Posit Package Manager, assuming internet access is configured via egress policies. Adding system dependencies requires contacting [Posit support](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket).
+
+### Which types of sessions support Snowflake Auth? {#managed-credentials}
+
+VS Code and RStudio Pro sessions support managed credentials. Ensure the [OAuth integration step](install.qmd#step-5.-configure-oauth) is complete.
+
+### Does the Native App automatically scale or suspend? {#autoscaling}
+
+Scaling and suspension require manual intervention via the `ACCOUNTADMIN` role or the `POSIT_ADMIN` role.  Use stored procedures like `app.workbench_stop()` to suspend and `app.workbench_start()` to resume. See [stored procedures](troubleshooting.qmd#store-procedure-list) for available procedures.
+
+### Can I resize the Workbench Compute Pool for larger workloads? {#resize-compute-pool}
+
+Yes, resizing is supported via stored procedure detailed in the [administration docs](administration.qmd#resize-compute-pool). The Native App is currently limited to single-node deployments due to pending Snowflake feature requests. Snowflake has a wide variety of instance sizes ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`. For more information, see the [Snowflake compute pools](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool) documentation.
+
+
+### Can I resize Workbench Storage? {#resize-workbench-storage}
+
+No, storage resizing is not currently supported. The Workbench Native App uses block storage for the user `/home` directory and database, detailed in the [Snowflake Block Volume docs](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/block-storage-volume). Please contact [Posit Support](https://support.posit.co/hc/en-us/articles/360004788294-How-do-I-submit-a-Support-ticket) for assistance.
+
+## Integrating with other Posit Products  {#posit-integrations}
+
+### Can I run Posit Connect or Posit Package Manager as a Native App? {#additional-posit-products}
+
+Not yet. However, you can access Public Posit Package Manager at <https://packagemanager.posit.co/client/#/> from your Workbench Native App.
+
+### How do I connect to existing Posit Connect or Posit Package Manager? {#posit-products-connection}
+
+Ensure your Workbench Native App's egress policy allows access to the Posit Connect and Package Manager URLs. Add `<hostname of connect/package-manager>:443` to the allowed endpoints of your App. See documentation on [changing the egress policy](security.qmd#changing-the-egress-policy) for guidance.

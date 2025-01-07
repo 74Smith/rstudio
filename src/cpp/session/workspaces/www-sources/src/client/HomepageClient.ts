@@ -31,31 +31,35 @@ import {
 
 import DisplayModel from './DisplayModel';
 import HttpStream from './HttpStream';
-import { navigate } from './Navigation';
+import { handle401, navigate } from './Navigation';
 import { 
   AUTO_JOIN_SHOW,
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
-import { RStudio, JupyterLab, JupyterNotebook, VSCode } from './Workbenches';
+import { RStudio, JupyterLab, JupyterNotebook, VSCode, Positron } from './Workbenches';
 import { actionAllowed } from './Status';
 import { UserAction } from './Events';
 import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import positronLogo from '../images/positron.svg';
 import { Evt } from './evt';
 import { LaunchSpec } from 'launcher/LauncherModel';
+import { SessionExpiration } from './SessionExpiration';
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
   [RStudio]?: number
   [JupyterLab]?: number 
   [JupyterNotebook]?: number
   [VSCode]?: number
+  [Positron]?: number
 }
 
 const NEW_SESSIONS = 'new-sessions';
 const CLEAR_VSCODE_DB_ON_LOGOUT = 'clear-vscode-db-on-logout';
+const CLEAR_POSITRON_DB_ON_LOGOUT = 'clear-positron-db-on-logout';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
@@ -208,8 +212,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
-  // VS Code browser options set by server
+  // browser options set by server
   protected clearVSCodeDbOnLogout = true;
+  protected clearPositronDbOnLogout = true;
 
   protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
@@ -222,6 +227,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   public onError = (error: string) => {
     console.warn(error);
   };
+
+  sessionExpiration: SessionExpiration;
 
   constructor(urlPrefix?: string, csrfToken?: string, rpcUrlPrefix?: string) {
     super();
@@ -275,6 +282,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       if (token) { this.csrfToken = token; }
     }
 
+    this.sessionExpiration = new SessionExpiration(this.csrfToken || '', this.urlPrefix);
+
     this.disconnectRetry = this.disconnectRetry.bind(this);
 
   }
@@ -296,7 +305,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     });
   }
 
-  protected insertDataIntoStore(db: IDBDatabase, storeName: string, storeContents: any): Promise<void> {
+  protected insertDataIntoStore(db: IDBDatabase, storeName: string, storeContents: string): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
         const tx: IDBTransaction = db.transaction(storeName, 'readwrite');
@@ -328,6 +337,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           const stores = JSON.parse(dbResult[db.name]);
           try {
             const storePromises = Object.entries(stores).map(([ storeName, storeContents ]) => {
+              if (typeof storeContents !== 'string') { return Promise.resolve(); }
               return this.insertDataIntoStore(db, storeName, storeContents);
             });
             await Promise.all(storePromises);
@@ -361,6 +371,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         'Content-Type': 'application/json; charset=utf-8'
       }
     }).then(response => {
+      handle401(response);
+
       return response.json();
     }).then(jsonResult => {
       if (jsonResult.result === undefined || jsonResult.result === '{}') { return; }
@@ -389,6 +401,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       xhr.open('POST', `${this.urlPrefix}new_session_url`);
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onload = () => {
+        handle401(xhr);
+
         let result: INewSession | null = null;
         try {
           result = JSON.parse(xhr.responseText);
@@ -416,6 +430,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         }
       };
       xhr.onerror = () => {
+        handle401(xhr);
+
         if (xhr.statusText !== 'abort') {
           const message = 'Error creating new session: ' + xhr.statusText;
           onFailure?.(message);
@@ -440,12 +456,16 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.urlPrefix}set_session_label?sessionId=` + sessionId);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       onSuccess();
 
       this.fire('rename-session', sessionId, label);
       this.reloadModelNow();
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         let err = 'Error setting session name.';
         err += '\n' + xhr.responseText;
@@ -488,6 +508,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
+      handle401(xhr);
+
       this.inProgressOp = false;
       this.pollIfNecessary();
       onSuccess();
@@ -496,6 +518,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     };
 
     xhr.onerror = () => {
+      handle401(xhr);
+
       this.inProgressOp = false;
       this.pollIfNecessary();
       if (xhr.statusText !== 'abort') {
@@ -532,6 +556,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: ISessionJobResult | null = null;
 
       try {
@@ -550,6 +576,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
@@ -579,6 +607,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const xhr = new XMLHttpRequest();
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_job`);
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: IJobResult | null = null;
       try {
         result = JSON.parse(xhr.responseText);
@@ -593,6 +623,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
@@ -620,6 +652,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
+      handle401(xhr);
+
       let result: ISessionJobResult | null = null;
 
       try {
@@ -636,6 +670,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
     };
     xhr.onerror = () => {
+      handle401(xhr);
+
       if (xhr.statusText !== 'abort') {
         const message =
           'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
@@ -1109,6 +1145,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       body: requestBody
     });
 
+    handle401(response);
+
     let responseJson: JSONPrimitive = {};
     try {
       responseJson = await response.json();
@@ -1116,6 +1154,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       console.error(err);
       throw Error('There was an error parsing the response from the server');
     }
+
     if (response.status !== 200) {
       // display some error string from the response here
       throw Error(`Could not start the session.\n${response.statusText}\n`);
@@ -1201,6 +1240,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           break;
         case VSCode:
           icon = vsCodeLogo;
+          break;
+        case Positron:
+          icon = positronLogo;
           break;
         }
         new Notification(
@@ -1319,6 +1361,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
             ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
           }
         });
+
+        handle401(response);
+
         // parsing should succeed, otherwise the response isn't valid
         await response.json() as IModel;
         this.poll(0, true);
@@ -1384,6 +1429,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const delaySuffix = delay != -1 ? '&delay=' + delay : '';
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}` + delaySuffix);
     xhr.onload = () => {
+      handle401(xhr);
       // cancel all load logic if we definitely don't have a valid response
       // some 400 errors are technically still valid within workbench
       if (xhr.status >= 500) { return; }
@@ -1437,6 +1483,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           return;
         }
 
+        this.sessionExpiration.model = result;
+
         let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions?.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
         const sessionIds: string[] = [];
@@ -1482,13 +1530,21 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
         this.fire('set-new-sessions', this.newSessions);
 
-        // save the clear-vscode-db-on-logout option so it can be accessed by PWB Code Server
+        // save the clear-vscode-db-on-logout option so it can be accessed by code server products
         if (result.clear_vscode_db_on_logout !== undefined && !result.clear_vscode_db_on_logout) {
           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, result.clear_vscode_db_on_logout.toString());
           this.clearVSCodeDbOnLogout = false;
         } else {
           window.localStorage.setItem(CLEAR_VSCODE_DB_ON_LOGOUT, 'true');
           this.clearVSCodeDbOnLogout = true;
+        }
+
+        if (result.clear_positron_db_on_logout !== undefined && !result.clear_positron_db_on_logout) {
+          window.localStorage.setItem(CLEAR_POSITRON_DB_ON_LOGOUT, result.clear_positron_db_on_logout.toString());
+          this.clearPositronDbOnLogout = false;
+        } else {
+          window.localStorage.setItem(CLEAR_POSITRON_DB_ON_LOGOUT, 'true');
+          this.clearPositronDbOnLogout = true;
         }
 
         // check for a difference between last load and current load
@@ -1508,6 +1564,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         // Load the new model into the UI only if something changes
         if (!result.sessions?.length || foundDifference || forceRefresh) {
           this.loadModel(new DisplayModel(result, this));
+          this.sessionExpiration.applyDiff(this.sessionExpiration.diffExpirations(result.sessions.map(s => s.id)));
         }
 
         // on the first "no change" model response after a status change event, need to poll
@@ -1532,6 +1589,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     };
 
     xhr.onerror = () => {
+      handle401(xhr);
+
       // Report only errors with accompanying status text
       if (xhr.statusText.length > 0 && xhr.statusText !== 'abort') {
         const message =
@@ -1613,7 +1672,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
    */
   private async deleteSessionDir(sessionId: string) {
     // clean up session directory
-    await fetch('delete_session_dir', {
+    const response = await fetch('delete_session_dir', {
       method: 'POST',
       headers: {
         ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
@@ -1622,6 +1681,9 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         session_id: sessionId
       })
     });
+
+    handle401(response);
+
     this.fire('delete-session-directory', sessionId);
   }
 

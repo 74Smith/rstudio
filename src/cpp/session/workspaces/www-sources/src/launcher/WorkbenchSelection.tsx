@@ -1,12 +1,13 @@
 import React, { useMemo, useRef } from 'react';
 import { useEffect, useState } from 'react';
-import { JupyterLab, JupyterNotebook, VSCode } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, VSCode, Positron } from '../client/Workbenches';
 import { 
   LogoProps,
   JupyterLabLogo,
   JupyterNotebookLogo,
   RStudioLogo,
-  VSCodeLogo 
+  VSCodeLogo,
+  PositronLogo
 } from '../comps/Icons';
 
 import './WorkbenchSelection.css';
@@ -53,7 +54,7 @@ export default function WorkbenchSelection({
         </div> 
       ];
     } else {
-      items = workbenches.map( (workbench, index) => {
+      items = workbenches.map((workbench, index) => {
         if (!workbench) { return null; }
 
         const active = activeWorkbench === workbench;
@@ -76,12 +77,15 @@ export default function WorkbenchSelection({
         case VSCode:
           comp = VSCodeLogo;
           break;
+        case Positron:
+          comp = PositronLogo;
+          break;
         }
 
         // automatically focus the first element in the list of items
         return React.createElement(comp, { 
           key: workbench, 
-          ref: (ele: HTMLButtonElement) => (tabRefs.current[index] = ele),
+          ref: (el: HTMLButtonElement) => (tabRefs.current[index] = el),
           tabIndex: active ? 0 : -1,
           'data-active': active,
           'aria-controls': 'launcher-ui',

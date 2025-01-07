@@ -89,6 +89,8 @@ public:
          return rstudio::core::FilePath(workingDir_);
    }
 
+   std::string cgroup() const { return cgroup_; }
+
 private:
    std::string username_;
    std::string groupname_;
@@ -100,6 +102,7 @@ private:
    std::string command_;
    std::vector<std::string> commandArgs_;
    std::string workingDir_;
+   std::string cgroup_;
 };
 
 } // namespace sandbox

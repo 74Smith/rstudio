@@ -15,6 +15,8 @@
 
 #include "NssConfig.hpp"
 
+#include "UserServiceProcessOptions.hpp"
+
 #include <tuple>
 
 #include <boost/algorithm/string/trim.hpp>
@@ -25,6 +27,7 @@
 #include <shared_core/FilePath.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPaths.hpp>
 
 using namespace rstudio::core;
 
@@ -41,6 +44,11 @@ static constexpr const char* kNssConfigOptionUserTokenPath = "user-token-path";
 static constexpr const char* kNssConfigOptionVerifyCerts = "verify-ssl-certs";
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
+
+std::string userServiceSocketAddress() {
+   const auto socketPath = serverTmpDir().completeChildPath(kUserServiceSocket);
+   return "unix:" + socketPath.getAbsolutePath();
+}
 
 ConfigResult parseConfig(const std::string& config)
 {
@@ -113,12 +121,32 @@ Error validateNssConfigResult(const ConfigResult nssConfigResult)
    if (error)
       return error;
 
-   // validate URL
+   // validate URL, which could be a unix socket path
    http::URL url(nssConfig.serverAddress);
    if (!url.isValid())
-      return systemError(boost::system::errc::invalid_argument,
-                         "The server-address option must be a valid URL.",
-                         ERROR_LOCATION);
+   {
+      // If the URL is not valid, it could be a unix socket path
+      // split into unix: and the path
+      if (nssConfig.serverAddress.find("unix:") == 0)
+      {
+         // The server address must match the expected socket path
+         if(nssConfig.serverAddress != userServiceSocketAddress())
+         {
+            return systemError(
+                boost::system::errc::not_supported,
+                "Invalid server address: " + nssConfig.serverAddress +
+                    " (socket path is not valid). Should be " + userServiceSocketAddress(),
+                ERROR_LOCATION);
+         }
+      }
+      else
+      {
+         return systemError(boost::system::errc::not_supported,
+                            "Invalid server address: " +
+                                nssConfig.serverAddress + " (invalid URL)",
+                            ERROR_LOCATION);
+      }
+   }
 
    return Success();
 }
@@ -197,7 +225,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 
    if (error)
       return error;
-   
+
    NssConfig nssConfig;
    std::tie(nssConfig, error) = nssConfigResult;
 
@@ -217,18 +245,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 
 NssConfig defaultConfig()
 {
-   std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
-   const bool useSsl = getServerBoolOption(kSslEnabled);
-   const std::string scheme = useSsl ? "https://" : "http://";
-   if (addr.rfind("http", 0) != 0)
-   {
-      // Add a scheme prefix to bare hostnames and IP addresses.
-      addr = scheme + addr;
-   }
-   if (!getServerBoolOption(kLauncherSessionsEnabled) || addr.empty())
-   {
-      addr = scheme + "localhost:" + getServerStringOption("www-port");
-   }
+   const auto addr = userServiceSocketAddress();
 
    NssConfig config;
    config.serverAddress = addr;

@@ -50,6 +50,9 @@ public:
    // terminate all running processes
    void terminateProcesses(const boost::posix_time::time_duration& maxWait);
 
+   // Begin manual terminating of child processes
+   void stopMonitor();
+
 private:
 
    class Process

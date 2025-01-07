@@ -1,3 +1,4 @@
+import { handle401 } from '../client/Navigation';
 import { IAwsRolesResult } from '../client/Interface';
 import { Credential } from './Credential';
 
@@ -8,7 +9,10 @@ export interface AWSEvents {
 }
 
 export class AWS extends Credential<string> {
-  constructor() { super(DEFAULT_AWS_ROLE); }
+  constructor() { 
+    super(DEFAULT_AWS_ROLE);
+    this.providerName = 'AWS'; 
+  }
 
   getCredentialName(role?: string) {
     const [ , foundRole ] = this.getCredential(role);
@@ -30,6 +34,8 @@ export class AWS extends Credential<string> {
         method: 'aws_roles'
       })
     });
+
+    handle401(response);
 
     if (response.status !== 200) {
       throw Error(`Could not fetch AWS roles. Request failed with status ${response.statusText}`);

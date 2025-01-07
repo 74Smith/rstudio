@@ -348,7 +348,7 @@ CREATE TABLE vscode_state(
    id integer PRIMARY KEY,
    
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
-   user_id integer,
+   user_id integer NOT NULL,
 
    /* The last time this state was updated */
    last_updated text NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -359,7 +359,7 @@ CREATE TABLE vscode_state(
    /* The contents of the VS Code IndexedDB */
    db_contents text NOT NULL,
 
-   UNIQUE(user_id, db_name)
+   UNIQUE(user_id, db_name),
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
@@ -370,7 +370,52 @@ CREATE TABLE vscode_session_state(
 
    /* The substring of the code server HTTP request that contains the open folder */
    last_opened_folder TEXT,
+
+   /* The last time user activity was detected for the session */
+   user_last_seen TEXT,
+
+   /* The username of session owner */
+   username TEXT,
+   
    PRIMARY KEY(session_id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240621171311943268126', 'Cranberry Hibiscus');
+/* Stores information about Positron state per session */
+CREATE TABLE positron_session_state(
+   /* PWB session ID */
+   session_id TEXT NOT NULL,
+
+   /* The substring of the code server HTTP request that contains the open folder */
+   last_opened_folder TEXT,
+
+   /* The last time user activity was detected for the session */
+   user_last_seen TEXT,
+
+   /* The username of session owner */
+   username TEXT,
+
+   PRIMARY KEY(session_id)
+);
+
+/* Stores information about Positron state */
+CREATE TABLE positron_state(
+   /* Auto incrementing ID for each user for internal FK relationships. */
+   id integer PRIMARY KEY,
+   
+   /* The ID of the row in licensed_users which corresponds to the user that owns this session */
+   user_id integer NOT NULL,
+
+   /* The last time this state was updated */
+   last_updated text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   /* The VS Code IndexedDB name */
+   db_name text NOT NULL,
+
+   /* The contents of the VS Code IndexedDB */
+   db_contents text NOT NULL,
+
+   UNIQUE(user_id, db_name),
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');

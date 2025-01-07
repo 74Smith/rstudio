@@ -44,6 +44,9 @@ void Options::addOverlayOptions(
       "Specifies the verify-installation test to run. Leave empty to run all tests.");
 
    pServer->add_options()
+      (kServerDbMigratePathOption,
+      value<std::string>(&overlayOptions_[kServerDbMigratePathOption])->default_value("bin/workbench-database-migrate"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.")
       (kServerNginxPathOption,
       value<std::string>(&overlayOptions_[kServerNginxPathOption])->default_value("bin/rserver-http"),
       "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.")
@@ -198,7 +201,7 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])->default_value("3"),
       "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session.")
       (kLauncherSessionsProxyTimeoutSeconds,
-      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("25"),
+      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("5"),
       "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.")
       (kLauncherSessionsClusters,
       value<std::string>(&overlayOptions_[kLauncherSessionsClusters])->default_value(""),
@@ -232,7 +235,31 @@ void Options::addOverlayOptions(
       "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.")
       (kLauncherSessionsForwardEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
-      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.");
+      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.")
+      (kPwbSupervisorPath,
+      value<std::string>(&overlayOptions_[kPwbSupervisorPath])->default_value("bin/pwb-supervisor"),
+      "The relative path from the RStudio installation directory, or absolute path where the Posit Workbench supervisor binary is located.")
+      (kLauncherSessionsAutoUpdate,
+      value<std::string>(&overlayOptions_[kLauncherSessionsAutoUpdate])->default_value("0"),
+      "Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes.")
+      (kLauncherSessionsInitContainerImageName,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageName])->default_value(getDefaultInitContainerImageName()),
+      "Specifies the image name to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes.")
+      (kLauncherSessionsInitContainerImageTag,
+      value<std::string>(&overlayOptions_[kLauncherSessionsInitContainerImageTag])->default_value(getDefaultInitContainerImageTag()),
+      "Specifies the image tag to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes.")
+      (kSessionHooksEnabled,
+      value<std::string>(&overlayOptions_[kSessionHooksEnabled])->default_value("0"),
+      "Whether or not session hooks are enabled.")
+      (kSessionHooksPath,
+      value<std::string>(&overlayOptions_[kSessionHooksPath])->default_value(""),
+      "Path to a directory of scripts that can be called by a session hook.")
+      (kSessionHooksStart,
+      value<std::string>(&overlayOptions_[kSessionHooksStart])->default_value(""),
+      "Scripts that should be run when a session starts.")
+      (kSessionHooksStop,
+      value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
+      "Scripts that should be run when a session stops.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -259,6 +286,9 @@ void Options::addOverlayOptions(
       (kSslHstsIncludeSubdomains,
       value<std::string>(&overlayOptions_[kSslHstsIncludeSubdomains])->default_value("0"),
       "Indicates whether or not to include subdomains in HSTS protection.")
+      (kWorkbenchesAllowInsecureContext,
+      value<std::string>(&overlayOptions_[kWorkbenchesAllowInsecureContext])->default_value("0"),
+      "Set to false (0, default) to allow insecure contexts to launch VS Code and Positron. True (1) requires a secure (SSL-enabled) browser context.")
       (kSessionSslEnabled,
       value<std::string>(&overlayOptions_[kSessionSslEnabled])->default_value("1"),
       "Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated.")
@@ -313,6 +343,12 @@ void Options::addOverlayOptions(
       (kAuthStaySignedIn,
       value<std::string>(&overlayOptions_[kAuthStaySignedIn])->default_value("1"),
       "Indicates whether or not to allow users to stay signed in across browser sessions.")
+      (kAuthTimeoutMinutesActive,
+      value<std::string>(&overlayOptions_[kAuthTimeoutMinutesActive])->default_value("0"),
+      "Specifies a maximum number of minutes for the duration of a user session. After this time expires, the user is logged out regardless of whether they have been active or inactive. A value of 0 indicates that no active timeout is enforced.")
+      (kAuthUserRewriteRule,
+      value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
+      "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthGoogleAccounts,
       value<std::string>(&overlayOptions_[kAuthGoogleAccounts])->default_value("0"),
       "Enables/disables authentication via Google accounts.")
@@ -405,7 +441,7 @@ void Options::addOverlayOptions(
       "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
       (kAuthSamlSpAttributeUsername,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])->default_value("Username"),
-      "Specifies the name of the attribute in the SAML assertion used to define the user's username.")
+      "Specifies the name of the attribute in the SAML assertion used to define the username.")
       (kAuthSamlSpAttributeEmail,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeEmail])->default_value(""),
       "Specifies the name of the attribute in the SAML assertion used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")

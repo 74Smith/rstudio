@@ -39,6 +39,7 @@ namespace metrics {
 constexpr const char* kEditorRStudio = "rstudio-pro";
 constexpr const char* kEditorJupyter = "jupyter";
 constexpr const char* kEditorVSCode = "vscode";
+constexpr const char* kEditorPositron = "positron";
 
 constexpr const char* kJobTypeR = "r";
 constexpr const char* kJobTypePython = "python";

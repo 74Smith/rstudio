@@ -63,11 +63,11 @@ There are no additional requirements to upgrade to version 9999.99.9+. Continue 
     There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
 
 
-1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](https://docs.rstudio.com/ide/server-pro/r-sessions.html#notifications).
+1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](https://docs.posit.co/ide/server-pro/rstudio_pro_sessions/notifications.html).
 1. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
-    1. If there are active sessions, then [suspend all](https://docs.rstudio.com/ide/server-pro/server-management.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
-1. Put the old version of the server into [offline mode](https://docs.rstudio.com/ide/server-pro/server-management.html#taking-the-server-offline): `sudo rstudio-server offline`.
-1. Download and upgrade Workbench:
+    1. If there are active sessions, then [suspend all](https://docs.posit.co/ide/server-pro/server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
+2. Put the old version of the server into [offline mode](https://docs.posit.co/ide/server-pro/server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): `sudo rstudio-server offline`.
+3. Download and upgrade Workbench:
 
 
 === "RHEL 8"

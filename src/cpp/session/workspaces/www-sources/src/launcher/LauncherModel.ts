@@ -42,6 +42,7 @@ export interface SessionLang {
 export interface WorkbenchDefaults {
    default_cluster: string;
    default_image: string;
+   allow_insecure_context?: boolean;
    lang?: SessionLang;
 }
 
@@ -103,6 +104,7 @@ export interface ErrorResult {
 export interface OAuthClient {
    startAuthCodeFlow(): Promise<string>;
    cancel(): void;
+   clearTokens(): Promise<void>;
 }
 
 export interface DatabricksInstance {

@@ -71,7 +71,7 @@
 # define kNodeExe "node.exe"
 #endif
 
-#define kCopilotAgentDefaultCommitHash ("1dcaf72099b436b5832d6117d9cd7a4a098a8d77") // pragma: allowlist secret
+#define kCopilotAgentDefaultCommitHash ("87038123804796ca7af20d1b71c3428d858a9124") // pragma: allowlist secret
 #define kCopilotDefaultDocumentVersion (0)
 #define kMaxIndexingFileSize (1048576)
 
@@ -108,7 +108,7 @@ std::map<std::string, std::string> s_extToLanguageIdMap = {
    { ".mjs",   "javascript" },
    { ".ps",    "powershell" },
    { ".py",    "python" },
-   { ".tex",   "latex" },
+   { ".qmd",   "quarto" },
    { ".r",     "r" },
    { ".rb",    "ruby" },
    { ".rmd",   "r" },
@@ -127,6 +127,20 @@ std::map<std::string, std::string> s_extToLanguageIdMap = {
    { ".tsx",   "typescriptreact" },
    { ".yml",   "yaml" },
 };
+
+std::map<std::string, std::string> makeLanguageIdToExtMap()
+{
+   std::map<std::string, std::string> map;
+   for (auto&& entry : s_extToLanguageIdMap)
+      map[entry.second] = entry.first;
+   return map;
+}
+
+std::map<std::string, std::string>& languageIdToExtMap()
+{
+   static auto instance = makeLanguageIdToExtMap();
+   return instance;
+}
 
 struct CopilotRequest
 {
@@ -246,6 +260,10 @@ bool s_isSessionShuttingDown = false;
 // Project-specific Copilot options.
 projects::RProjectCopilotOptions s_copilotProjectOptions;
 
+// A queue of pending files to be indexed.
+std::vector<FileInfo> s_indexQueue;
+std::size_t s_indexBatchSize = 200;
+
 bool isIndexableFile(const FilePath& documentPath)
 {
    // Don't index hidden files.
@@ -266,14 +284,12 @@ bool isIndexableFile(const FilePath& documentPath)
    std::string ext = documentPath.getExtensionLowerCase();
    if (ext == ".rproj")
       return false;
-   
-   // Don't index binary files.
-   // Perform this check last as it can be expensive; we use the 'file'
-   // utility to determine if a file is a text file as a fallback.
-   if (!module_context::isTextFile(documentPath))
-      return false;
-   
-   return true;
+ 
+   // TODO: Do we want to also allow indexing of 'data' file types?
+   // We previously used module_context::isTextFile(), but because this
+   // relies on invoking /usr/bin/file, this can be dreadfully slow if
+   // the project contains a large number of files without a known type.
+   return s_extToLanguageIdMap.count(ext);
 }
 
 bool isIndexableDocument(const boost::shared_ptr<source_database::SourceDocument>& pDoc)
@@ -282,6 +298,19 @@ bool isIndexableDocument(const boost::shared_ptr<source_database::SourceDocument
    if (pDoc->contents().find('\0') != std::string::npos)
       return false;
    
+   // Our source database uses non-standard names for certain R file types,
+   // so explicitly check for those and allow them to be indexed.
+   if (pDoc->isRFile() || pDoc->isRMarkdownDocument())
+      return true;
+   
+   // Allow indexing of Untitled documents if they have a known type.
+   if (pDoc->isUntitled())
+   {
+      std::string type = pDoc->type();
+      return languageIdToExtMap().count(type);
+   }
+   
+   // Otherwise, check for known files / extensions.
    FilePath docPath(pDoc->path());
    return isIndexableFile(docPath);
 }
@@ -1099,6 +1128,12 @@ bool ensureAgentRunning(Error* pAgentLaunchError = nullptr)
       return false;
    }
 
+   // bail if we're not on the main thread; we make use of R when attempting
+   // to start R so we cannot safely start on a child thread
+   if (!thread::isMainThread())
+      return false;
+   
+   // preflight checks passed; try to start the agent
    Error error = startAgent();
    if (error)
       LOG_ERROR(error);
@@ -1146,6 +1181,67 @@ std::string contentsFromDocument(boost::shared_ptr<source_database::SourceDocume
    return contents;
 }
 
+namespace file_monitor {
+
+namespace {
+
+void indexFile(const core::FileInfo& info)
+{
+   // Don't index overly-large files
+   if (info.size() >= kMaxIndexingFileSize)
+      return;
+   
+   // Verify this file has an indexable type
+   FilePath documentPath = module_context::resolveAliasedPath(info.absolutePath());
+   if (!isIndexableFile(documentPath))
+      return;
+   
+   std::string languageId;
+   std::string ext = documentPath.getExtensionLowerCase();
+   if (s_extToLanguageIdMap.count(ext))
+      languageId = s_extToLanguageIdMap[ext];
+      
+   std::string contents;
+   Error error = core::readStringFromFile(documentPath, &contents);
+   if (error)
+      return;
+   
+   DLOG("Indexing document: {}", info.absolutePath());
+   
+   json::Object textDocumentJson;
+   textDocumentJson["uri"] = uriFromDocumentPath(documentPath.getAbsolutePath());
+   textDocumentJson["languageId"] = languageId;
+   textDocumentJson["version"] = kCopilotDefaultDocumentVersion;
+   textDocumentJson["text"] = contents;
+
+   json::Object paramsJson;
+   paramsJson["textDocument"] = textDocumentJson;
+
+   sendNotification("textDocument/didOpen", paramsJson);
+}
+
+} // end anonymous namespace
+
+void onMonitoringEnabled(const tree<core::FileInfo>& tree)
+{
+   if (s_copilotIndexingEnabled)
+      for (auto&& file : tree)
+         s_indexQueue.push_back(file);
+}
+
+void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events)
+{
+   if (s_copilotIndexingEnabled)
+      for (auto&& event : events)
+         s_indexQueue.push_back(event.fileInfo());
+}
+
+void onMonitoringDisabled()
+{
+}
+
+} // end namespace file_monitor
+
 void onDocUpdated(boost::shared_ptr<source_database::SourceDocument> pDoc)
 {
    if (!ensureAgentRunning())
@@ -1167,13 +1263,13 @@ void onDocUpdated(boost::shared_ptr<source_database::SourceDocument> pDoc)
    sendNotification("textDocument/didOpen", paramsJson);
 }
 
-void onDocRemoved(const std::string& id, const std::string& path)
+void onDocRemoved(boost::shared_ptr<source_database::SourceDocument> pDoc)
 {
    if (!ensureAgentRunning())
       return;
 
    json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocumentImpl(id, path, path.empty());
+   textDocumentJson["uri"] = uriFromDocument(pDoc);
 
    json::Object paramsJson;
    paramsJson["textDocument"] = textDocumentJson;
@@ -1255,68 +1351,33 @@ void onBackgroundProcessing(bool isIdle)
          WLOG("Received response with id '{}', but no continuation is registered for that response.", requestId);
       }
    }
-}
-
-namespace file_monitor {
-
-namespace {
-
-void indexFile(const core::FileInfo& info)
-{
-   // Don't index overly-large files
-   if (info.size() >= kMaxIndexingFileSize)
-      return;
    
-   // Verify this file has an indexable type
-   FilePath documentPath = module_context::resolveAliasedPath(info.absolutePath());
-   if (!isIndexableFile(documentPath))
-      return;
+   // index files in the queue
+   if (isIdle && !s_indexQueue.empty())
+   {
+      auto start = boost::chrono::steady_clock::now();
+      while (true)
+      {
+         // run on batch of files
+         auto n = std::min(s_indexQueue.size(), std::size_t(s_indexBatchSize));
+         for (std::size_t i = 0; i < n; i++)
+            file_monitor::indexFile(s_indexQueue[i]);
+
+         // remove those files
+         s_indexQueue.erase(s_indexQueue.begin(), s_indexQueue.begin() + n);
+         if (s_indexQueue.empty())
+            break;
+         
+         // check for finished
+         auto now = boost::chrono::steady_clock::now();
+         auto elapsed = boost::chrono::duration_cast<boost::chrono::milliseconds>(now - start);
+         if (elapsed.count() >= 100)
+            break;
+      }
+   }
    
-   std::string languageId;
-   std::string ext = documentPath.getExtensionLowerCase();
-   if (s_extToLanguageIdMap.count(ext))
-      languageId = s_extToLanguageIdMap[ext];
-      
-   std::string contents;
-   Error error = core::readStringFromFile(documentPath, &contents);
-   if (error)
-      return;
-   
-   DLOG("Indexing document: {}", info.absolutePath());
-   
-   json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocumentPath(documentPath.getAbsolutePath());
-   textDocumentJson["languageId"] = languageId;
-   textDocumentJson["version"] = kCopilotDefaultDocumentVersion;
-   textDocumentJson["text"] = contents;
-
-   json::Object paramsJson;
-   paramsJson["textDocument"] = textDocumentJson;
-
-   sendNotification("textDocument/didOpen", paramsJson);
 }
 
-} // end anonymous namespace
-
-void onMonitoringEnabled(const tree<core::FileInfo>& tree)
-{
-   if (s_copilotIndexingEnabled)
-      for (auto&& file : tree)
-         indexFile(file);
-}
-
-void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events)
-{
-   if (s_copilotIndexingEnabled)
-      for (auto&& event : events)
-         indexFile(event.fileInfo());
-}
-
-void onMonitoringDisabled()
-{
-}
-
-} // end namespace file_monitor
 
 bool subscribeToFileMonitor()
 {
@@ -1382,7 +1443,7 @@ void onDeferredInit(bool newSession)
 {
    source_database::events().onDocAdded.connect(onDocAdded);
    source_database::events().onDocUpdated.connect(onDocUpdated);
-   source_database::events().onDocRemoved.connect(onDocRemoved);
+   source_database::events().onDocPendingRemove.connect(onDocRemoved);
 }
 
 void onShutdown(bool)
@@ -1513,7 +1574,24 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
    bool isUntitled;
    int cursorRow, cursorColumn;
 
-   Error error = core::json::readParams(request.params, &documentId, &documentPath, &isUntitled, &cursorRow, &cursorColumn);
+   Error error = core::json::readParams(
+            request.params,
+            &documentId,
+            &documentPath,
+            &isUntitled,
+            &cursorRow,
+            &cursorColumn);
+   
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // Resolve source document from id
+   auto pDoc = boost::make_shared<source_database::SourceDocument>();
+
+   error = source_database::get(documentId, pDoc);
    if (error)
    {
       LOG_ERROR(error);
@@ -1522,8 +1600,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
    
    // Disallow completion request in hidden files, since this might trigger
    // the copilot agent to attempt to read the contents of that file
-   FilePath docPath = module_context::resolveAliasedPath(documentPath);
-   if (!isIndexableFile(docPath))
+   if (!isIndexableDocument(pDoc))
    {
       json::Object resultJson;
       resultJson["enabled"] = false;
@@ -1542,7 +1619,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
 
    json::Object docJson;
    docJson["position"] = positionJson;
-   docJson["uri"] = uriFromDocumentImpl(documentId, documentPath, isUntitled);
+   docJson["uri"] = uriFromDocument(pDoc);
    docJson["version"] = kCopilotDefaultDocumentVersion;
 
    json::Object paramsJson;

@@ -144,29 +144,7 @@ Users can use this method to register an additional Python environment that is a
 
 ## Publishing Jupyter Notebooks to Connect
 
-- If you are using the `rsconnect_jupyter` Python package to deploy content to Connect and using multiple Python environments you have to:
-  - Install the `rsconnect_jupyter` Python package and enable the server extension in the global Python environment that Workbench is configured for:
-
-    ```{.bash filename="Terminal"}
-    $ /opt/python/{{< var pythonversion >}}/bin/pip install rsconnect_jupyter
-    
-    # Enable Python extension
-    $ /opt/python/{{< var pythonversion >}}/bin/jupyter-serverextension enable –sys-prefix –py rsconnect_jupyter
-    ```
-
-  - Install the `rsconnect_jupyter` Python package and enable the notebook extension on each environment:
-
-    ```{.bash filename="Terminal"}
-    $ ~/venvs/my_environment/bin/pip install rsconnect_jupyter
-        
-    # Install rsconnect-jupyter as a jupyter extension
-    $ ~/venvs/my_environment/bin/jupyter-nbextension install –sys-prefix –py rsconnect_jupyter
-        
-    # Enable JavaScript extension
-    $ ~/venvs/my_environment/bin/jupyter-nbextension enable –sys-prefix –py rsconnect_jupyter
-    ```
-
-For more information refer to the documentation for [rsconnect_jupyter](https://docs.posit.co/rsconnect-jupyter/).
+You can publish Jupyter Notebooks to Connect using `rsconnect-python`, [the command-line interface](https://docs.posit.co/connect/user/publishing-cli-notebook/).
 
 ## Troubleshooting Workbench and Jupyter
 

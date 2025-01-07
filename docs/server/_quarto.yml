@@ -16,15 +16,15 @@ website:
       - text: "Versions"
         url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"
+        url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
       - text: "Guides"
         menu:
           - text: "Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/'
+            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
           - text: Workbench Licenses
             url: 'https://docs.posit.co/ide/licenses/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/'
+            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
@@ -53,8 +53,20 @@ website:
           - getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
-          - text: "AWS ParallelCluster"
-            href: reference-architectures/aws-parallelcluster.qmd
+          - text: "Selecting an Architecture"
+            href: reference-architectures/index.qmd
+          - text: "Generic Architectures"
+            href: reference-architectures/generic-architectures.qmd
+          - section: "AWS"
+            contents:
+              - text: "Single Server"
+                href: reference-architectures/aws/aws-single-server.qmd
+              - text: "Slurm"
+                href: reference-architectures/aws/aws-parallelcluster.qmd
+              - text: "Kubernetes"
+                href: reference-architectures/aws/aws-eks.qmd
+          - text: "Architecture FAQs"
+            href: reference-architectures/architecture-faqs.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
@@ -124,6 +136,7 @@ website:
           - access_and_security/cookies.qmd
           - access_and_security/server_permissions.qmd
           - access_and_security/running_with_a_proxy.qmd
+          - access_and_security/outgoing_proxies.qmd
           - text: "PAM Sessions & Kerberos"
             href: access_and_security/pam_sessions.qmd
       - text: "---"
@@ -134,6 +147,16 @@ website:
           - jupyter_sessions/configuration.qmd
           - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
+      - section: "Positron Pro Sessions"
+        contents:
+          - text: "Overview"
+            href: positron_sessions/index.qmd
+          - text: "Configuration"
+            href: positron_sessions/configuration.qmd
+          - positron_sessions/extension_configuration.qmd
+          - positron_sessions/package_installation.qmd
+          - positron_sessions/multiple_sessions.qmd
+          - positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
           - text: "Overview"
@@ -161,11 +184,11 @@ website:
         contents:
           - text: "Overview"
             href: vscode_sessions/vs_code_sessions.qmd
+          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/configuration.qmd
           - vscode_sessions/extension_configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
-          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
@@ -219,6 +242,7 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
+          - job_launcher/using_docker_images.qmd
           - text: "Troubleshooting"
             href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
@@ -248,6 +272,26 @@ website:
             href: integration/databricks.qmd
           - text: "Snowflake"
             href: integration/snowflake.qmd
+          - section: "Snowflake Native App"
+            contents:
+              - text: "Overview"
+                href: integration/snowflake/native-app/index.qmd
+              - text: "Installation"
+                href: integration/snowflake/native-app/install.qmd
+              - text: "Administration"
+                href: integration/snowflake/native-app/administration.qmd
+              - text: "Security"
+                href: integration/snowflake/native-app/security.qmd
+              - text: "Architecture"
+                href: integration/snowflake/native-app/architecture.qmd
+              - text: "Frequently Asked Questions"
+                href: integration/snowflake/native-app/faq.qmd
+              - text: "Troubleshooting"
+                href: integration/snowflake/native-app/troubleshooting.qmd
+              - text: "Limitations"
+                href: integration/snowflake/native-app/limitations.qmd
+              - text: "Releases"
+                href: integration/snowflake/native-app/releases.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Resource Managers"
@@ -282,14 +326,21 @@ website:
           - text: "Using Multiple Python Versions"
             href: integration/jupyter-multiple-python-versions.qmd
       - text: "---"
-      - section: "Tutorial API"
+      - section: "APIs"
         contents:
-          - text: "Overview"
-            href: tutorial_api/tutorial_api.qmd
-          - tutorial_api/configuration.qmd
-          - tutorial_api/interface.qmd
-          - tutorial_api/tutorial_api_methods.qmd
-          - tutorial_api/tutorial_api_callbacks.qmd
+          - section: "Tutorial API"
+            contents:
+              - text: "Overview"
+                href: tutorial_api/tutorial_api.qmd
+              - tutorial_api/configuration.qmd
+              - tutorial_api/interface.qmd
+              - tutorial_api/tutorial_api_methods.qmd
+              - tutorial_api/tutorial_api_callbacks.qmd
+          - section: "Workbench API"
+            contents:
+              - text: "Overview"
+                href: workbench_api/workbench_api.qmd
+              - workbench_api/interface.qmd
       - text: "---"
       - section: "Reference"
         contents:
@@ -327,6 +378,8 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
+    lightbox: true
+    css: styles/styles.css
 
 version-badge:
   version: 1.4
@@ -343,4 +396,7 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
+  Preview:
+    title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
+    url: 
 

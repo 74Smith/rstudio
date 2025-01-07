@@ -130,7 +130,8 @@ public:
    
    ~ConsoleInputService()
    {
-      enqueue("!");
+      thread_.interrupt();
+      thread_.timed_join(1);
    }
    
    void enqueue(const std::string& input)
@@ -142,14 +143,24 @@ private:
    
    void run()
    {
+      try
+      {
+         runImpl();
+      }
+      catch (boost::thread_interrupted& /* e */)
+      {
+      }
+   }
+   
+   void runImpl()
+   {
       while (true)
       {
+         boost::this_thread::interruption_point();
+         
          std::string input;
          while (requests_.deque(&input))
          {
-            if (input == "!")
-               return;
-            
             core::http::Response response;
             Error error = session::module_context::sendSessionRequest(
                      "/rpc/console_input",
@@ -365,10 +376,20 @@ SEXP rs_rstudioEdition()
 }
 
 // get version
+// NOTE: Used by 'rstudioapi'; unofficially part of the API.
 SEXP rs_rstudioVersion()
 {
+   std::string numericVersion(RSTUDIO_VERSION_MAJOR);
+   numericVersion.append(".")
+      .append(RSTUDIO_VERSION_MINOR).append(".")
+      .append(RSTUDIO_VERSION_PATCH).append(".")
+      .append(boost::regex_replace(
+         std::string(RSTUDIO_VERSION_SUFFIX),
+         boost::regex("[a-zA-Z\\-+]"),
+         ""));
+
    r::sexp::Protect rProtect;
-   return r::sexp::create(rstudioVersion(true), &rProtect);
+   return r::sexp::create(numericVersion, &rProtect);
 }
 
 // get long form version
@@ -1399,10 +1420,11 @@ Error rScriptPath(FilePath* pRScriptPath)
       return error;
 
 #ifdef _WIN32
-*pRScriptPath = rHomeBinPath.completePath("Rterm.exe");
+   *pRScriptPath = rHomeBinPath.completePath("Rterm.exe");
 #else
-*pRScriptPath = rHomeBinPath.completePath("R");
+   *pRScriptPath = rHomeBinPath.completePath("R");
 #endif
+   
    return Success();
 }
 
@@ -2995,23 +3017,6 @@ Error adaptToLanguage(const std::string& language)
    }
    
    return Success();
-}
-
-std::string rstudioVersion(bool normalizeSuffix)
-{
-   std::string suffix = RSTUDIO_VERSION_SUFFIX;
-   if (normalizeSuffix)
-   {
-      boost::regex reNonDigit("[^0-9]");
-      suffix = boost::regex_replace(suffix, reNonDigit, "");
-   }
-
-   return fmt::format(
-            "{}.{}.{}.{}",
-            RSTUDIO_VERSION_MAJOR,
-            RSTUDIO_VERSION_MINOR,
-            RSTUDIO_VERSION_PATCH,
-            suffix);
 }
 
 Error initialize()

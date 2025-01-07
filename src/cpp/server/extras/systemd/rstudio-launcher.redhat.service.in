@@ -8,6 +8,7 @@ Type=simple
 ExecStart=${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher
 ExecReload=/usr/bin/kill -HUP $MAINPID
 Restart=on-failure
+Delegate=yes
 
 [Install]
 WantedBy=multi-user.target

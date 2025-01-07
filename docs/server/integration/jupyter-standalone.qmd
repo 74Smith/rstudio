@@ -30,38 +30,10 @@ you are using:
     $ export PYTHON_VERSION={{< var pythonversion >}}
     ```
 
-- Perform only the steps in the section below for the version of JupyterLab that you are installing ([Configuring JupyerLab 4](#configuring-jupyterlab-4) *or* [Configuring JupyterLab 3](#configuring-jupyterlab-3)).
-
-We recommend installing JupyterLab 4 unless your use case requires JupyterLab 3.
-
-### Configuring JupyterLab 4
-
-- If you are installing JupyterLab 4, install JupyterLab, Notebook, and the Workbench extension:
+- Install JupyterLab 4, Notebook, and the PWB extension:
 
     ```{.bash filename="Terminal"}
     $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab4Version >}} notebook pwb_jupyterlab~={{< var jlab4ExtVersion >}}
-    ```
-
-- Continue to [Step 3. Configure Launcher with Jupyter](#configure-launcher-with-jupyter)
-
-### Configuring JupyterLab 3
-
-If you installed JupyterLab 4, do not perform the steps in this section and continue to [Step 3. Configure Launcher with Jupyter](#configure-launcher-with-jupyter)
-
-- If you are installing JupyterLab 3, install Jupyter Notebook, JupyterLab, and the notebook extensions for Workbench and Connect:
-
-    ``` {.bash filename="Terminal"}
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab3Version >}} rsp_jupyter rsconnect_jupyter workbench_jupyterlab=={{< var jlab3ExtVersion >}}
-    ```
-
-- Then, install and enable the Jupyter Notebook extensions for JupyterLab 3:
-
-    ```{.bash filename="Terminal"}
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsp_jupyter
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsp_jupyter
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsconnect_jupyter
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsconnect_jupyter
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
     ```
 
 ## Step 3. Configure Launcher with Jupyter {#configure-launcher-with-jupyter}

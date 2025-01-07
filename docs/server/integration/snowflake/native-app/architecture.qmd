@@ -1,0 +1,88 @@
+---
+title: Architecture
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Workbench Native App
+
+
+### Access to Workbench
+
+The Posit Workbench Native App is accessible to users via the Snowflake Snowsight UI. The application also has an ingress URL that can be accessed directly. 
+
+<object type="image/svg+xml" data="images/workbench-c4-context.drawio.svg">
+    <img src="images/workbench-c4-context.drawio.svg" />
+</object>
+
+### Application installation
+
+The Posit Workbench Native Application launches the Posit Workbench software within your own Snowflake ecosystem. 
+
+The Posit Native App is published as a **Snowflake  Marketplace** listing. It is installed and configured by a Snowflake **Admin** to use the appropriate **References** and **Application Database**. 
+
+Posit manages both the **App Listing** and **Application Package** to allow for [regular releases and upgrades](administration.qmd#releases). 
+
+
+<object type="image/svg+xml" data="images/workbench-c4-container-snowflake.drawio.svg">
+    <img src="images/workbench-c4-container-snowflake.drawio.svg" />
+</object>
+
+### Native App internals and administration
+
+The Native App is made up of the below elements:
+
+1. **Administer Workbench**: A streamlit app available within Snowsight that provides an interactive user interface for administrators to [administer, debug, and backup]((administration.qmd#streamlit)) the Native App. 
+
+2. **Workbench Service**: Posit Workbench containerized as a fully managed application within [Snowpark Container Services (SPCS)](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/overview).
+
+3. **Application Database**: An isolated database for internal Workbench controls, configuration, state management, and metadata. 
+
+<object type="image/svg+xml" data="images/workbench-c4-container-workbench.drawio.svg">
+    <img src="images/workbench-c4-container-workbench.drawio.svg" />
+</object>
+
+### Components and resources
+
+This diagram shows, at an abstract level, all resources which are referenced and granted from the account. Additionally, we see all resources that are created within the Native App. Snowflake has put significant effort into preventing the Native App from knowing anything about the Account it is running within. The only access that the Native App has about the account are the License secret, OAuth integration, and External Access Integration (egress).
+
+**Snowpark Container Services**:
+
+- The Workbench Service is run with a Snowflake internally hosted Posit Workbench [docker image](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-registry-repository).
+- The Workbench Service performs a license check for an Advanced Workbench tier license.
+- The Workbench Service runs on a virtual machine node called a [Compute Pool](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-compute-pool). 
+- User home directory data is backed up and persisted on a [block volume](https://docs.snowflake.com/en/developer-guide/snowpark-container-services/block-storage-volume) that is mounted on the Workbench container.
+
+**Snowflake Native App**
+
+References:
+
+- [External Access Integration](https://docs.snowflake.com/en/developer-guide/external-network-access/creating-using-external-network-access):  Network rules for egress
+
+- Workbench license: Stores the workbench license
+
+- [OAuth Security Integration](https://docs.snowflake.com/en/developer-guide/native-apps/requesting-example-oauth): Seamless authentication and authorization 
+
+**Application Database:**
+
+- services: Schema for workbench service and state
+
+- data: Schema for application internal data including snapshots
+
+- app: Schema for streamlit app and stored procedures
+
+- callback: Schema for streamlit callback references
+
+<object type="image/svg+xml" data="images/workbench-c4-component-workbench.drawio.svg">
+    <img src="images/workbench-c4-component-workbench.drawio.svg" />
+</object>
+
+### Legend
+
+::: {layout="[40, -10, 40]"}
+Architecture diagrams follow the [C4 Model](https://c4model.com/).
+The nomenclature for the levels of abstraction in the C4 model does not necessarily match up with how the terms are commonly used by developers, especially "Container" and "Component".
+
+<object type="image/svg+xml" data="images/workbench-c4-legend.drawio.svg">
+    <img src="images/workbench-c4-legend.drawio.svg" />
+</object>
+:::

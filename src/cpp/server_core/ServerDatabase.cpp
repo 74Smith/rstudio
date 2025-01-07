@@ -46,8 +46,6 @@ namespace {
 // settings constants
 constexpr const char* kConfigFile = "database.conf";
 constexpr const char* kDatabaseProvider = "provider";
-constexpr const char* kDatabaseProviderSqlite = "sqlite";
-constexpr const char* kDatabaseProviderPostgresql = "postgresql";
 constexpr const char* kSqliteDatabaseDirectory = "directory";
 constexpr const char* kDefaultSqliteDatabaseDirectory = "/var/lib/rstudio-server";
 constexpr const char* kDatabaseHost = "host";
@@ -162,10 +160,31 @@ void validateMinimumPostgreSqlVersion()
    }
 }
 
+Error migrationsDir(FilePath* pMigrationsDir)
+{
+   FilePath exePath;
+   Error error = core::system::executablePath(nullptr, &exePath);
+   if (error)
+      return error;
+
+   // get the path for the migration files - this may be overridden via env var
+   // for supporting development setups
+   FilePath migrationsDir;
+   std::string migrationsPathEnv = core::system::getenv(kDatabaseMigrationsPathEnvVar);
+   if (!migrationsPathEnv.empty())
+      *pMigrationsDir = FilePath(migrationsPathEnv);
+   else
+      *pMigrationsDir = exePath.getParent().getParent().completeChildPath("db");
+
+   return Success();
+}
+
+} // anonymous namespace
+
 Error readOptions(const std::string& databaseConfigFile,
                   const boost::optional<system::User>& databaseFileUser,
                   ConnectionOptions* pOptions,
-                  const std::string forceDatabaseProvider = "")
+                  const std::string forceDatabaseProvider)
 {
    // read the options from the specified configuration file
    // if not specified, fall back to system configuration
@@ -377,27 +396,6 @@ Error readOptions(const std::string& databaseConfigFile,
 
    return Success();
 }
-
-Error migrationsDir(FilePath* pMigrationsDir)
-{
-   FilePath exePath;
-   Error error = core::system::executablePath(nullptr, &exePath);
-   if (error)
-      return error;
-
-   // get the path for the migration files - this may be overridden via env var
-   // for supporting development setups
-   FilePath migrationsDir;
-   std::string migrationsPathEnv = core::system::getenv(kDatabaseMigrationsPathEnvVar);
-   if (!migrationsPathEnv.empty())
-      *pMigrationsDir = FilePath(migrationsPathEnv);
-   else
-      *pMigrationsDir = exePath.getParent().getParent().completeChildPath("db");
-
-   return Success();
-}
-
-} // anonymous namespace
 
 core::database::Driver getConfiguredDriver(ConnectionOptions options) {
    ConfiguredDriverVisitor visitor;

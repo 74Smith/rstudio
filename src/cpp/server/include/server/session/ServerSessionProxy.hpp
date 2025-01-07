@@ -44,7 +44,8 @@ struct RequestType
       Events,
       ClientInit,
       Jupyter,
-      VSCode
+      VSCode,
+      Positron
    };
 };
 
@@ -90,6 +91,10 @@ void proxyJupyterRequest(
 void proxyVSCodeRequest(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+
+void proxyPositronRequest(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
    
 bool requiresSession(const core::http::Request& request);
 
@@ -124,6 +129,10 @@ bool applyProxyFilter(
 
 core::http::ConnectionRetryProfile sessionRetryProfile(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      const core::r_util::SessionContext& context);
+      
+core::http::ConnectionRetryProfile sessionRetryProfile(
+      boost::asio::io_service& io_service,
       const core::r_util::SessionContext& context);
 
 } // namespace session_proxy

@@ -17,7 +17,7 @@ import fs from 'fs';
 import fsPromises from 'fs/promises';
 
 import { logger } from './logger';
-import path, { sep } from 'path';
+import path from 'path';
 import { Err, success, safeError } from './err';
 import { userHomePath } from './user';
 import { err, Expected, ok } from './expected';
@@ -58,7 +58,11 @@ export function tempFilename(extension = '', label = ''): FilePath {
  * regular file, etc.)
  */
 export class FilePath {
-  constructor(private path: string = '') {}
+  private path: string = '';
+
+  constructor(path: string = '') {
+    this.path = path;
+  }
 
   /**
    * Get string representation of object, for debugging purposes
@@ -668,11 +672,12 @@ export class FilePath {
    * Checks whether this file path is a directory.
    */
   isDirectory(): boolean {
-    const stat = fs.lstatSync(this.path, {
-      throwIfNoEntry: false,
-    });
-
-    return stat != null && stat.isDirectory();
+    try {
+      const stats = fs.statSync(this.path);
+      return stats.isDirectory();
+    } catch {
+      return false;
+    }
   }
 
   /**

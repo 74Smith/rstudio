@@ -78,7 +78,12 @@ core::Error oauthToken(const std::string& username,
                        std::string* refreshToken,
                        boost::posix_time::ptime* expiry,
                        bool* pExists,
+                       bool allowRefresh = false,
                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error clearOAuthTokens(const std::string& username,
+                             const std::string& issuer,
+                             boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Result<core::json::Array> oauthTokens(const std::string& username,
                                             const std::string& issuer,
@@ -144,6 +149,13 @@ void handleGetOAuthToken(const std::string& username,
                          const core::http::Request& request,
                          core::http::Response* pResponse,
                          boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// RPC handler for deleting the OAuth 2.0 tokens stored by Workbench for a given
+// issuer.
+void handleDeleteOAuthTokens(const std::string& username,
+                             const core::http::Request& request,
+                             core::http::Response* pResponse,
+                             boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error registerRpcHandlers();
 

@@ -1,0 +1,1 @@
+UPDATE schema_version SET current_version = '20240718173040772607249', release_name = 'Cranberry Hibiscus';

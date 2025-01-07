@@ -1,0 +1,54 @@
+{{< meta ide >}} is highly customizable due to the extent of changeable settings. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. There are two different scopes for settings:
+
+- User settings apply to all your {{< meta ide >}} sessions.
+- Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+
+
+This page covers some of the types of settings in {{< meta ide >}} and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+
+## Types of settings
+
+### User settings
+
+Users can modify settings from the Settings editor or directly edit settings.json files.
+
+#### Settings editor
+
+To modify the settings using the Settings editor, click the **Manage** gear icon and select **Settings**.
+
+![Access Settings editor from the **Manage** icon](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-manage-icon.png){fig-alt="Access Settings editor via Manage icon"}
+
+When utilizing the Settings editor, either of the first two tabs can change User settings:
+
+- **User**
+- **Remote [<`SERVER_ADDRESS:PORT`>]**
+
+    `SERVER_ADDRESS` is your actual Posit Workbench server address and the port it is using.
+
+![Setting editor tabs](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-editor-tabs.png){fig-alt="{{< meta ide >}} settings UI tabs"}
+
+#### File menu
+
+To modify the settings using the file menu, click **menu** > **File** > **Preference**s > **Settings**:
+
+![Access Settings editor from the **File** menu](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-file-menu.png){fig-alt="Settings editor file menu"}
+
+#### Editing the JSON file
+
+All user settings are specified in a `settings.json` file. You can customize these settings by editing the settings.json file directly or using the Settings editor. 
+
+To edit settings.json, utilize the Command Palette:
+
+- **Cmd** + **Shift** + **P** for macOS or **Ctrl** + **Shift** + **P** for Windows
+- Then, type: “Preferences: Open User Settings (JSON)”
+
+![Example of `settings.json` contents](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-json-example.png){fig-alt="Example of settings.json contents in the file pane" fig-align="left"}
+
+### Workspace Settings
+
+Each Workspace setting is specified in `.vscode/settings.json` within the workspace folder. 
+
+Workspace settings mirror User settings but take precedence when you open a Workspace. You can change the settings by:
+
+- Editing the JSON file _or_ 
+- Using the Settings editor and selecting the **Workspace** tab.

@@ -693,9 +693,14 @@ public class SessionInfo extends JavaScriptObject
       return this.copilot_project_options;
    }-*/;
    
+   public final native boolean isAutomationHost() /*-{
+      return this.is_automation_host;
+   }-*/;
+   
    public final native boolean isAutomationAgent() /*-{
       return this.is_automation_agent;
    }-*/;
+   
 
    public final native boolean getDatabricksEnabled() /*-{
       return this.databricks_enabled;

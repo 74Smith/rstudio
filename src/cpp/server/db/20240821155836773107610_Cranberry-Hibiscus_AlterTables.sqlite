@@ -1,0 +1,14 @@
+/* DROP table to purge any bad data with empty user_id. Then remake table with NOT NULL user_id */
+DROP TABLE IF EXISTS vscode_state;
+
+CREATE TABLE vscode_state(
+   id integer PRIMARY KEY,
+   user_id integer NOT NULL,
+   last_updated text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   db_name text NOT NULL,
+   db_contents text NOT NULL,
+   UNIQUE(user_id, db_name),
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+UPDATE schema_version SET current_version = '20240821155836773107610', release_name = 'Cranberry Hibiscus';

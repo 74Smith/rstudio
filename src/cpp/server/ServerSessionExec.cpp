@@ -20,6 +20,7 @@
 
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/vscode/VSCodeOptions.hpp>
+#include <server/positron/PositronOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionManager.hpp>
 
@@ -63,6 +64,20 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       return;
    }
 
+   // Positron session setup
+   if (pProfile->context.scope.isPositron())
+   {
+      std::string profileOptions;
+
+      bool noProfile = positron::options().sessionNoProfile();
+      if (noProfile)
+         profileOptions += "--noprofile --norc";
+
+      pProfile->config.environment.push_back(
+         std::make_pair("POSITRON_PROFILE_OPTIONS", profileOptions));
+
+      return;
+   }
    // R session setup
    std::string execCommand = getServerStringOption(kRSessionExecCommand);
    if (!execCommand.empty())

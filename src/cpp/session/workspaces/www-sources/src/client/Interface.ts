@@ -128,7 +128,7 @@ export interface IPublishRecord extends Formatted<IPublishRecord> {
   edit_url: string;
   name: string;
   url: string;
-  when: string;
+  projectId?: string
 }
 
 export interface IEnvVar {
@@ -304,6 +304,8 @@ export interface IModel {
   short_commit: string;
   workbenches: string[];
   clear_vscode_db_on_logout: boolean;
+  clear_positron_db_on_logout: boolean;
+  workbench_session_timeout_kill_hours?: Record<string, number>;
   error?: string;
 }
 

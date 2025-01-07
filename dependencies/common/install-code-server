@@ -19,11 +19,11 @@ set -e
 
 source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
 
+INSTALL_DIR=$(pwd)
 install-code-server () {
   section "Installing $VSCODE_PRODUCT: $VSCODE_VERSION for $PLATFORM $MAJOR_VERSION"
 
-  INSTALL_DIR=$(pwd)
-  S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+  CDN=https://cdn.posit.co/pwb-components
   VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
   VSCODE_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
@@ -41,7 +41,7 @@ install-code-server () {
   fi
 
   # Download and extract
-  curl -L "${S3_BUCKET}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
+  curl -L "${CDN}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
   mkdir -p "${VSCODE_DIR}"
   tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${VSCODE_DIR}"
   rm "/tmp/${VSCODE_ARCHIVE}"
@@ -51,7 +51,7 @@ install-code-server () {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2024.07-b2420
+VSCODE_VERSION=2024.12-b5643
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
@@ -64,3 +64,36 @@ else
 fi
 
 install-code-server
+
+
+section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
+
+# first, check if we're on a platform that supports positron
+# positron is only supported on X86 ubuntu 22 and rhel9
+if [[ $ARCH == "arm64" ]]; then
+  echo "Positron is not available for arm64 architecture, skipping installation"
+  exit 0
+fi
+
+FLAVOR="$1"
+PLATFORMS="jammy rhel9"
+
+if ! grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1; then
+   echo "Positron is not available for this platform: ${FLAVOR}"
+   echo -e "Supported flavors:\n$(tr ' ' '\n' <<< $PLATFORMS)"
+   exit 0
+fi
+
+# Install Positron
+CODE_SERVER_DIR=positron-server
+POSITRON_VERSION=2024.11.1-18
+POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
+
+POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
+POSITRON_URL="https://cdn.posit.co/positron/prereleases/pwb/${ARCH}/positron-workbench-linux-x64-${POSITRON_VERSION}.tar.gz"
+
+curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
+mkdir -p "${POSITRON_DIR}"
+tar zxf "/tmp/${POSITRON_ARCHIVE}" --strip 1 -C "${POSITRON_DIR}"
+rm "/tmp/${POSITRON_ARCHIVE}"
+echo "${CODE_SERVER_DIR} ${POSITRON_VERSION}-${ARCH} copied to ${POSITRON_DIR}"

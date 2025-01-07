@@ -482,7 +482,7 @@ export class LicenseEngine extends EventEmitter {
         const licenseJsonString = verifyOutput.substring(endOfSignature + 1).trim();
         const outputSignature = verifyOutput.substring(0, endOfSignature + 1).trim();
 
-        const licenseSignature = computeSignature(licenseJsonString);
+        const licenseSignature = computeSignature(licenseJsonString).toString('base64');
 
         if (outputSignature !== licenseSignature) {
           throw new Error('license status could not be verified');

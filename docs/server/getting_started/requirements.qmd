@@ -17,11 +17,10 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 ### Supported x86-64 Linux distributions
 
-- RHEL 7, 8, and 9
-- Ubuntu Linux 20 and 22
+- RHEL 8 and 9
+- Ubuntu Linux 20, 22, and 24
 - Debian Linux 11 and 12
 - SUSE Linux 15 SP5 / openSUSE 15.5
-- Amazon Linux 2
 
 
 #### Linux systems and root privileges
@@ -54,7 +53,11 @@ Information provided from our licensing vendor, Linux hardware should be from wi
 - Microsoft Edge
 - Chrome
 - Safari
-- Firefox
+- Firefox (version `126.0` or higher recommended[^firefox])
+
+[^firefox]: Workbench `2024.08` includes a bugfix (vscode-server#17 in the [2024.08 release notes](https://docs.posit.co/ide/news/)) for potential data leakage between users in the same browser session. The fix uses browser functionality that, until version `126.0`, was not implemented in Firefox.
+
+    VS Code sessions will otherwise function in older versions of Firefox, which is why >= `126.0` is recommended, but not required. The caveat is that older Firefox versions may generate several harmless error logs in the browser console as Workbench attempts to use the unimplemented functionality: `Error accessing Indexed DB: TypeError: indexedDB.database is not a function`.
 
 ## Network
 

@@ -62,13 +62,23 @@ public:
       {
          return wwwPort_;
       }
+      else if (runAutomation_)
+      {
+         return "8989";
+      }
+      else if (secure)
+      {
+         return "443";
+      }
       else
       {
-         if (secure)
-            return std::string("443");
-         else
-            return std::string("8787");
+         return "8787";
       }
+   }
+
+   std::string wwwSocket() const
+   {
+      return wwwSocket_;
    }
 
    std::string monitorSharedSecret() const

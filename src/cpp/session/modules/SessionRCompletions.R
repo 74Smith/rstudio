@@ -1025,8 +1025,16 @@ assign(x = ".rs.acCompletionTypes",
       ""
    
    # arguments that are already used by the matched call
-   used <- names(as.list(matchedCall)[-1]) 
-   keep <- !names(formals$formals) %in% used
+   includeAlreadyUsed <- .rs.uiPrefs$codeCompletionIncludeAlreadyUsed$get()
+   keep <- if (includeAlreadyUsed)
+   {
+      rep.int(TRUE, length(formals$formals))
+   }
+   else
+   {
+      used <- names(as.list(matchedCall)[-1]) 
+      keep <- !names(formals$formals) %in% used
+   }
    
    # TODO: Should we include aesthetics for 'geom_*()' functions?
    # for 'geom_' functions, try to get aesthetic names
@@ -1609,20 +1617,6 @@ assign(x = ".rs.acCompletionTypes",
       {
          allNames <- dollarNamesMethod(object, "")
          
-         # detect completion systems that append closing parentheses
-         # to the completion item, and assume those are functions
-         # rJava and Rcpp will do this for some objects
-         # for example:
-         # - rJava:::.DollarNames.jobjref
-         # - Rcpp:::.DollarNames.C++Object
-         types <- ifelse(
-            grepl("[()]\\s*$", allNames),
-            .rs.acCompletionTypes$FUNCTION,
-            .rs.acCompletionTypes$UNKNOWN
-         )
-         allNames <- gsub("[()]*\\s*$", "", allNames)
-         attr(allNames, "types") <- as.integer(types)
-         
          # check for custom helpHandler
          helpHandler <- attr(allNames, "helpHandler", exact = TRUE)
       }
@@ -1715,15 +1709,24 @@ assign(x = ".rs.acCompletionTypes",
       else
       {
          type <- numeric(length(names))
+         looksLikeFunction <- grepl("[()]\\s*$", names, perl = TRUE)
          for (i in seq_along(names))
          {
-            type[[i]] <- suppressWarnings(tryCatch(
-               if (is.environment(object) && bindingIsActive(names[[i]], object))
-                  .rs.acCompletionTypes$UNKNOWN
-               else
-                  .rs.getCompletionType(eval(call("$", quote(object), names[[i]]))),
-               error = function(e) .rs.acCompletionTypes$UNKNOWN
-            ))
+            if (looksLikeFunction[[i]])
+            {
+               names[[i]] <- gsub("[()]+\\s*$", "", names[[i]], perl = TRUE)
+               type[[i]] <- .rs.acCompletionTypes$FUNCTION
+            }
+            else
+            {
+               type[[i]] <- suppressWarnings(tryCatch(
+                  if (is.environment(object) && bindingIsActive(names[[i]], object))
+                     .rs.acCompletionTypes$UNKNOWN
+                  else
+                     .rs.getCompletionType(eval(call("$", quote(object), names[[i]]))),
+                  error = function(e) .rs.acCompletionTypes$UNKNOWN
+               ))
+            }
          }
       }
    }
@@ -2169,7 +2172,7 @@ assign(x = ".rs.acCompletionTypes",
 
 .rs.addFunction("isBrowserActive", function()
 {
-   .Call("rs_isBrowserActive")
+   .Call("rs_isBrowserActive", PACKAGE = "(embedding)")
 })
 
 # NOTE: This function attempts to find an active frame (if
@@ -2341,34 +2344,40 @@ assign(x = ".rs.acCompletionTypes",
 
 .rs.addFunction("readlineCompletions", function(token) 
 {
+   rx <- "^.*(\\(|\\[)(.*)(\\)|\\]).*$"
+   
    nframes <- sys.nframe()
-   for (i in seq_len(nframes)) {
-      fun <- sys.function(i)
-      if (identical(fun, base::readline))
-      {
-         frame <- sys.frame(i)
-         rx <- "^.*(\\(|\\[)(.*)(\\)|\\]).*$"
-         prompt <- frame$prompt
-         
-         if (is.character(prompt) && grepl(rx, prompt)) 
-         {
-            results <- strsplit(sub(rx, "\\2", prompt), "/")[[1L]]
-            
-            # capitalized first as this is likely to be the default
-            cap <- grepl("^[A-Z]", results)
-            c(results[cap], results[!cap])
-            
-            return(.rs.makeCompletions(token = token,
-                                       results = results,
-                                       quote = FALSE,
-                                       type = .rs.acCompletionTypes$STRING))
-         }
-         else 
-         {
-            return(.rs.emptyCompletions(excludeOtherCompletions = TRUE))
-         }
-      }  
+   for (i in seq_len(nframes))
+   {
+      if (!identical(sys.function(i), base::readline))
+         next
+      
+      frame <- sys.frame(i)
+      prompt <- frame$prompt
+      if (!is.character(prompt) || !grepl(rx, prompt))
+         return(.rs.emptyCompletions(excludeOtherCompletions = TRUE))
+      
+      results <- strsplit(sub(rx, "\\2", prompt), "/")[[1L]]
+      if (length(results) == 1L)
+         return(.rs.emptyCompletions(excludeOtherCompletions = TRUE))
+      
+      # remove whitespace around options
+      results <- .rs.trimWhitespace(results)
+      
+      # capitalized first as this is likely to be the default
+      cap <- grepl("^[A-Z]", results)
+      results <- c(results[cap], results[!cap])
+      
+      # return completions
+      completions <- .rs.makeCompletions(
+         token = token,
+         results = results,
+         quote = FALSE,
+         type = .rs.acCompletionTypes$STRING
+      )
+      return(completions)
    }
+      
 })
 
 .rs.addJsonRpcHandler("get_completions", function(token,
@@ -2448,23 +2457,22 @@ assign(x = ".rs.acCompletionTypes",
    
    ## For magrittr completions, we may see a pipe thrown in as part of the 'string'
    ## and 'functionCallString'. In such a case, we need to strip off everything before
-   ## a '%>%' and augment the numCommas
+   ## a '%>%' and augment the numCommas.
    isPiped <- nzchar(chainObjectName)
-   if (length(string))
+   functionContexts <- which(context == .rs.acContextTypes$FUNCTION)
+   if (length(functionContexts) == 1L)
    {
+      i <- functionContexts
       pipes <- c("%>%", "%<>%", "%T>%", "%>>%", "\\|>")
       pattern <- paste(pipes, collapse = "|")
       
-      stringPipeMatches <- gregexpr(
-         pattern, string[[1]], perl = TRUE
-      )[[1]]
-      
+      stringPipeMatches <- gregexpr(pattern, string[[i]], perl = TRUE)[[1]]
       if (!identical(c(stringPipeMatches), -1L))
       {
          n <- length(stringPipeMatches)
          idx <- stringPipeMatches[n] + attr(stringPipeMatches, "match.length")[n]
          isPiped <- TRUE
-         string[[1]] <- gsub("^[\\s\\n]*", "", substring(string[[1]], idx), perl = TRUE)
+         string[[i]] <- gsub("^[\\s\\n]*", "", substring(string[[i]], idx), perl = TRUE)
          
          ## Figure out the 'parent object' of the call. We munge the
          ## function call and place that back in, so S3 dispatch and such
@@ -2489,7 +2497,9 @@ assign(x = ".rs.acCompletionTypes",
             fixed = TRUE
          )
          
-      } else if (nzchar(chainObjectName)) {
+      }
+      else if (nzchar(chainObjectName))
+      {
          
          functionCallString <- sub(
             "(",
@@ -2574,7 +2584,7 @@ assign(x = ".rs.acCompletionTypes",
    
    # environment variables
    if (length(string) &&
-       string[[1]] %in% c("Sys.getenv", "Sys.setenv") &&
+       string[[1]] %in% c("Sys.getenv", "Sys.setenv", "Sys.unsetenv") &&
        numCommas[[1]] == 0)
       return(.rs.getCompletionsEnvironmentVariables(token))
    
@@ -2738,6 +2748,7 @@ assign(x = ".rs.acCompletionTypes",
    ## Other special cases (but we may still want completions from
    ## other contexts)
    triedGgplot2Completions <- FALSE
+   didGetFunctionCompletions <- FALSE
    
    # attr
    completions <- if (string[[1]] == "attr")
@@ -2767,9 +2778,13 @@ assign(x = ".rs.acCompletionTypes",
          if (lhs %in% c("aes") || grepl("^facet_", lhs))
          {
             triedGgplot2Completions <- TRUE
+            didGetFunctionCompletions <- TRUE
             completions <- tryCatch(
                .rs.getCompletionsGgplot2(line, token, contextData, statementBounds, documentId, envir),
-               error = function(e) .rs.emptyCompletions(token)
+               error = function(e) {
+                  didGetFunctionCompletions <<- FALSE
+                  .rs.emptyCompletions(token)
+               }
             )
          }
       }
@@ -2838,6 +2853,16 @@ assign(x = ".rs.acCompletionTypes",
          
          if (skipFunctionCompletions)
             next
+         
+         # Only retrieve function completions for the 'nearest'
+         # function in the stack
+         if (context[[i]] == .rs.acContextTypes$FUNCTION)
+         {
+            if (didGetFunctionCompletions)
+               next
+            
+            didGetFunctionCompletions <- TRUE
+         }
          
          completions <- .rs.appendCompletions(
             completions,

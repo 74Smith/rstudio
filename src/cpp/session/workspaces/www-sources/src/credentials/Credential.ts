@@ -3,13 +3,14 @@ import { Deferred } from '../client/Deferred';
 import { Evt } from '../client/evt';
 
 export interface CredentialEvents<T> {
-  'error': (error: string) => void
+  'error': (error: string, credential?: string) => void
   'credentials': (instances: T[]) => void
   'set-active-credential': (credential?: string) => void
   'set-use-credential': (useCredential: boolean) => void
   'add-credential': (instance: T) => void
   'end-sign-in': (instance: T, authenticated?: boolean, cancelled?: boolean) => void
   'start-sign-in': (instance: T) => void
+  'signed-out': (instance: T) => void
 }
 
 type CanAuthenticate = {
@@ -35,6 +36,7 @@ export function isAuthenticated(credential: unknown) {
 export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   // Store the last Credential instance select, if any, as the default.
   storageKey: string;
+  providerName?: string;
   credentialKey?: string & keyof T;
   defaultCredential?: string;
   activeCredential?: string;
@@ -64,10 +66,25 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   async init() {
     if (!this.fetchedCredentials) {
       try {
-        this.credentials = await this.fetchCredentials();
         this.fetchedCredentials = true;
+        this.credentials = await this.fetchCredentials();
+
+        // force the active credential to be in the list of available credentials
+        // clear the invalid default
+        if (this.defaultCredential) {
+          const [ index ] = this.getCredential(this.defaultCredential);
+          if (index === -1) {
+            this.setDefaultCredential();
+            const firstUsable = this.firstUsableCredential();
+            if (firstUsable) {
+              this.setActiveCredential(firstUsable);
+            }
+          }
+        }
+
         this.fire('credentials', this.credentials);
       } catch (err) {
+        this.fetchedCredentials = false;
         this.fire('error', (err as Error).message);
       }
     }
@@ -108,18 +125,22 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     }
     this.fire('set-active-credential', credential);
   }
+
+  firstUsableCredential() {
+    const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
+                        this.credentials.find(cred => canAuthenticate(cred));
+    if (typeof firstUsable === 'string') {
+      return firstUsable;
+    } else if (firstUsable && typeof firstUsable === 'object' && this.credentialKey && this.credentialKey in firstUsable) {
+      return String(firstUsable[this.credentialKey]);
+    }
+  }
   
   setUseCredential(use: boolean, credential = this.activeCredential) {
 
     if (!credential && use) {
       // find first available "usable" credential or pick the default
-      const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
-                          this.credentials.find(cred => canAuthenticate(cred));
-      if (typeof firstUsable === 'string') {
-        credential = firstUsable;
-      } else if (firstUsable && typeof firstUsable === 'object' && this.credentialKey && this.credentialKey in firstUsable) {
-        credential = String(firstUsable[this.credentialKey]);
-      }
+      credential = this.firstUsableCredential();
     }
 
     if (credential) { this.activeCredential = credential; }
@@ -160,23 +181,23 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   }
 
   exists(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential); 
-    return !!instance;
+    const [ , cred ] = this.getCredential(targetCredential); 
+    return !!cred;
   }
 
   canAuthenticate(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential); 
-    if (!instance) { return false; }
+    const [ , cred ] = this.getCredential(targetCredential); 
+    if (!cred) { return false; }
 
     // if you're already signed in, you can't sign in again
-    return !isAuthenticated(instance) && canAuthenticate(instance);
+    return !isAuthenticated(cred) && canAuthenticate(cred);
   }
 
   canUse(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential);
-    if (!instance) { return false; }
+    const [ , cred ] = this.getCredential(targetCredential);
+    if (!cred) { return false; }
 
-    return isAuthenticated(instance);
+    return isAuthenticated(cred);
   }
 
   pending(targetCredential = this.activeCredential) {
@@ -213,7 +234,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
         authenticated = true;
       } catch (err) {
         // clear the auth mark if there is an error
-        this.fire('error', (err as Error).message);
+        this.fire('error', (err as Error).message, targetCredential);
         pending.reject(err);
         rejected = true;
       }
@@ -253,5 +274,33 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     
     this.fire('end-sign-in', instance, false, true);
     this.fire('credentials', this.credentials);
+  }
+
+  async signOut(targetCredential?: string) {
+    if (!targetCredential) { return; }
+
+    const [ instanceIndex, instance ] = this.getCredential(targetCredential);
+    if (!canAuthenticate(instance)) { return; }
+
+    const oauthClient = instance.oauth_client;
+    if (!oauthClient) { return; }
+
+    try {
+      await oauthClient.clearTokens();
+      this.fire('signed-out', instance);
+    } catch (err) {
+      this.fire('error', (err as Error).message, targetCredential);
+    }
+
+    // Since we don't know the cause of the error on the backend, we should
+    // still assume that we are now unauthenticated.
+    this.credentials = [ ...this.credentials ];
+    this.credentials[instanceIndex] = Object.assign({}, instance, { authenticated: false });
+    this.fire('credentials', this.credentials);
+
+    // un-use the credential if it's the one that was signed out
+    if (targetCredential === this.activeCredential) {
+      this.setUseCredential(false);
+    }
   }
 }

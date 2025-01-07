@@ -287,7 +287,15 @@
    code <- if (is.character(lines))
    {
       srcpos <- .rs.parseSrcref(srcref)
-      range <- seq(from = srcpos$first_parsed, to = srcpos$last_parsed)
+      range <- if (inherits(srcfile, c("srcfilecopy", "srcfilealias")))
+      {
+         seq(from = srcpos$first_parsed, to = srcpos$last_parsed)
+      }
+      else
+      {
+         seq(from = srcpos$first_line, to = srcpos$last_line)
+      }
+
       lines[range]
    }
    else
@@ -738,6 +746,7 @@
       ls(object, all.names = TRUE)
    else if (inherits(object, "tbl") && "dplyr" %in% loadedNamespaces())
       dplyr::tbl_vars(object)
+   
    # For some reason, `jobjRef` objects (from rJava) return names containing
    # parentheses after the associated function call, which confuses our completion
    # system.
@@ -765,9 +774,9 @@
       }
       else
       {
-         vapply(names, function(name)
+         vapply(object, function(value)
          {
-            label <- attr(object[[name]], "label", exact = TRUE)
+            label <- attr(value, "label", exact = TRUE)
             .rs.nullCoalesce(label, "")
          }, FUN.VALUE = character(1))
       }
@@ -2227,6 +2236,11 @@
 
    # collect options of interest
    options <- options("repos", "download.file.method", "download.file.extra", "HTTPUserAgent")
+
+   # drop attributes on 'repos'
+   options[["repos"]] <- c(options[["repos"]])
+
+   # include extra arguments for 'curl' downloader
    if (identical(options[["download.file.method"]], "curl"))
       options[["download.file.extra"]] <- .rs.downloadFileExtraWithCurlArgs()
 
@@ -2748,11 +2762,6 @@
    result <- force(expr)
    .rs.setVar(name, result)
    result
-})
-
-.rs.addFunction("nullCoalesce", function(x, y)
-{
-   if (is.null(x)) y else x
 })
 
 .rs.addFunction("truncate", function(string, n = 200, marker = "<...>")

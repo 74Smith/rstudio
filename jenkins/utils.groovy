@@ -4,9 +4,11 @@
   * Returns true if branch has changes in the specified path with the target branch.
   * If invertMatch is true, returns true if branch has changes that do not match the specified path.
   */
-boolean hasChangesIn(String module, boolean invertMatch = false) {
+boolean hasChangesIn(String module, boolean invertMatch = false, boolean useRegex = false) {
   sh "echo 'Comparing changes in ${module} with ${env.CHANGE_TARGET}..${env.BRANCH_NAME}'"
-  grepArgs = invertMatch ? '-v' : ''
+  grepArgs = invertMatch ? 'v' : ''
+  grepArgs = useRegex ? 'P' : grepArgs
+  grepArgs = grepArgs.isEmpty() ? '' : "-${grepArgs}"
   mergeBase = sh(
     returnStdout: true, script: "git merge-base origin/${env.BRANCH_NAME} origin/${env.CHANGE_TARGET}").trim()
   return !env.CHANGE_TARGET ||
@@ -130,7 +132,7 @@ def sentryUpload(String symbolType) {
   * Publish a build to the dailies site.
   * Does not work on windows.
   */
-def publishToDailiesSite(String packageFile, String destinationPath, String urlPath = '') {
+def publishToDailiesSite(String packageFile, String destinationPath, String urlPath = '', String arch = '') {
   def channel = ''
   if (!params.DAILY) {
     channel = ' --channel Hourly'
@@ -138,6 +140,10 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
   if (urlPath == '')
   {
     urlPath = destinationPath
+  }
+  archArg = ''
+  if (arch != '') {
+    archArg = ' --arch ' + arch
   }
 
   sh '${WORKSPACE}/docker/jenkins/publish-build.sh --pat ${GITHUB_LOGIN_PSW} ' +
@@ -151,17 +157,23 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     '/' +
     packageFile +
     ' --file ' +
-    packageFile 
+    packageFile + 
+    archArg
 }
 
 /**
  * Sometimes a specific OS/ARCH/FLAVOR needs to do an additional publish.
  * Handle that here.
  */
-def optionalPublishToDailies(String packageFile, String destinationPath, String urlPath = '') {
+def optionalPublishToDailies(String packageFile, String destinationPath, String urlPath = '', String product = '') {
   // Noble and Jammy use the same binaries. Re-publish jammy builds under the noble path on the dailies site.
   if (env.OS == "jammy") {
-    def noble_dalies_path = "${env.PRODUCT}/noble-${getArchForOs(env.OS, env.ARCH)}"
+    if (product == '') {
+      // If the product name is not passed as a parameter, we expect it
+      // to be set in the environment.
+      product = "${env.PRODUCT}"
+    }
+    def noble_dalies_path = "${product}/noble-${getArchForOs(env.OS, env.ARCH)}"
     if (destinationPath.contains("-xcopy")) {
       noble_dalies_path = "${noble_dalies_path}-xcopy"
     }
@@ -349,6 +361,43 @@ def prApiUrl() {
   return "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 }
 
+def checkRunsRequest(String method, String payload = "", String url = prApiUrl()) {
+  if (method == "GET") {
+    return httpRequest(
+      url: url,
+      httpMode: method,
+      customHeaders: [
+        [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
+        [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
+        [name: 'Accept', value: 'application/vnd.github+json'],
+      ],
+      validResponseCodes: "100:599" // Don't make the job fail if the request fails
+    )
+  } else {
+    return httpRequest(
+      url: url,
+      httpMode: method,
+      requestBody: payload,
+      customHeaders: [
+        [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
+        [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
+        [name: 'Accept', value: 'application/vnd.github+json'],
+      ],
+      validResponseCodes: "100:599" // Don't make the job fail if the request fails
+    )
+  }
+}
+
+def checkRunsRequestWithRetry(String method, String payload = "", String url = prApiUrl()) {
+  def response = checkRunsRequest(method, payload, url)
+  if (response.status == 401) {
+    echo "Received 401 response. Retrying with new token."
+    GITHUB_LOGIN = credentials('posit-jenkins')
+    response = checkRunsRequest(method, payload, url)
+  }
+  return response
+}
+
 checks = [:]
 
 /**
@@ -441,16 +490,7 @@ synchronized boolean postReviewCheck(Map args) {
 
   // archive the file
   sh "echo Sending check for ${check.title} with payload ${payload}"
-  def response = httpRequest(
-    url: prApiUrl(),
-    httpMode: 'POST',
-    requestBody: payload,
-    customHeaders: [
-      [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
-      [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
-      [name: 'Accept', value: 'application/vnd.github+json'],
-    ]
-  )
+  def response = checkRunsRequestWithRetry('POST', payload)
 
   if (response.status == 201) {
     checks[title] = check
@@ -473,15 +513,7 @@ def finishReviewChecks(String buildResult) {
       ])
     }
     else {
-      response = httpRequest(
-        url: "${prApiUrl()}/${check.id}",
-        httpMode: 'GET',
-        customHeaders: [
-          [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
-          [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
-          [name: 'Accept', value: 'application/vnd.github+json'],
-        ]
-      )
+      response = checkRunsRequestWithRetry('GET', "", "${prApiUrl()}/${check.id}")
 
       if (response.status != 200) {
         echo "Failed to get check status: ${response.status} ${response.content}"
@@ -508,23 +540,15 @@ def finishReviewChecks(String buildResult) {
 }
 
 def runCmd(String cmd) {
-  def out
-  def returnCode = 0
-  def tempOutfile = "${UUID.randomUUID()}"
-  returnCode = sh(
-    returnStatus: true,
-    script: """
-      set +x
-      exitCode=0
-      res=\$(${cmd} 2>&1) || exitCode=\$? || true
-      echo "\$res"
-      echo "\$res" > ${tempOutfile}
-      exit \$exitCode
-      set -x
-      """
+
+  def file = "${UUID.randomUUID()}"
+  def status = sh(
+    script: "#!/usr/bin/env bash\n${cmd} 2>&1 | tee ${file}",
+    returnStatus: true
   )
-  out = readFile(file: tempOutfile)
-  return [returnCode, out]
+  def output = fileExists(file) ? readFile(file: file) : '<no output available>'
+  return [status, output]
+
 }
 
 def getResultsMarkdownLink(String name, String url) {
@@ -532,6 +556,7 @@ def getResultsMarkdownLink(String name, String url) {
 }
 
 def runCheckCmd(String cmd, String checkName, String stageUrl, boolean hideDetails = false) {
+
   postReviewCheck([
     title: checkName,
     status: 'in_progress',
@@ -542,15 +567,18 @@ def runCheckCmd(String cmd, String checkName, String stageUrl, boolean hideDetai
   success = exitCode == 0
 
   status = success ? "success" : "failure"
-  text = hideDetails ? '' : out
+  text = hideDetails ? '<details hidden>' : out
+  
   postReviewCheck([
     title: checkName,
     status: status,
     details: text,
   ])
+
   if (!success) {
     sh "exit 1"
   }
+
 }
 
 

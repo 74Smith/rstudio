@@ -21,9 +21,10 @@
 #include <boost/scope_exit.hpp>
 
 #ifndef _WIN32
+#include <netdb.h>
+#include <pwd.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include <netdb.h>
 #endif
 
 #include <string>
@@ -121,6 +122,7 @@
 #include "SessionClientEventQueue.hpp"
 #include "SessionClientInit.hpp"
 #include "SessionConsoleInput.hpp"
+#include "SessionCRANOverlay.hpp"
 #include "SessionDirs.hpp"
 #include "SessionHttpMethods.hpp"
 #include "SessionInit.hpp"
@@ -374,9 +376,9 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
    // when launcher sessions restart, they need to set a special exit code
    // to ensure that the rsession-run script restarts the rsession process
    // instead of having to submit an entirely new launcher session
-   int exitStatus = options().getBoolOverlayOption(kLauncherSessionOption) ?
-            EX_SUSPEND_RESTART_LAUNCHER_SESSION :
-            EX_CONTINUE;
+   int exitStatus = options().getBoolOverlayOption(kLauncherSessionOption)
+         ? EX_SUSPEND_RESTART_LAUNCHER_SESSION
+         : EX_CONTINUE;
 
    rstudio::r::session::RSuspendOptions options(exitStatus);
    Error error = json::readObjectParam(
@@ -387,6 +389,11 @@ Error suspendForRestart(const core::json::JsonRpcRequest& request,
             "after_restart", &(options.afterRestartCommand));
    if (error)
       return error;
+   
+   // read optional build library path (ignore errors)
+   json::readObjectParam(
+            request.params, 0,
+            "built_package_path", &(options.builtPackagePath));
 
    pResponse->setAfterResponse(boost::bind(doSuspendForRestart, options));
    return Success();
@@ -398,6 +405,16 @@ void consoleWriteInput(const std::string& input)
    
    std::string prompt = rstudio::r::options::getOption<std::string>("prompt");
    consoleInput(prompt + input);
+}
+
+
+Error isAuthenticated(const core::json::JsonRpcRequest& request,
+                        json::JsonRpcResponse* pResponse)
+{
+   // Automatic success. Auth failure would have prevented us from
+   // getting here.
+   pResponse->setResult(true);
+   return Success();
 }
 
 Error initializeSessionState()
@@ -549,6 +566,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
       // json-rpc listeners
       (bind(registerRpcMethod, kConsoleInput, bufferConsoleInput))
       (bind(registerRpcMethod, kSuspendForRestart, suspendForRestart))
+      (bind(registerRpcMethod, kAuthStatus, isAuthenticated))
 
       // signal handlers
       (registerSignalHandlers)
@@ -584,7 +602,8 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // console processes
       (console_process::initialize)
-
+         
+      // http methods
       (http_methods::initialize)
 
       // r utils
@@ -1404,31 +1423,20 @@ void rRunTests()
 
 void rRunAutomationImpl()
 {
-   // run tests
-   Error error = modules::automation::run();
-   if (error)
-       LOG_ERROR(error);
- 
-   // run cleanup delayed
-   auto cleanup = []()
-   {
-      rCleanup(true);
-      exitEarly(0);
-   };
-   
-   module_context::scheduleDelayedWork(
-            boost::posix_time::milliseconds(3000),
-            cleanup);
-            
+   ClientEvent event(client_events::kRunAutomation);
+   module_context::enqueClientEvent(event);
 }
 
 void rRunAutomation()
 {
-   // delay execution of automation tests just so we can be sure
-   // the IDE has fully materialized
+   // it seems like automation runs can fail to start if the
+   // RunAutomation client event is received too soon after
+   // startup, so we use a 3 second delay just to give the
+   // client more time to fully finish initialization
    module_context::scheduleDelayedWork(
-            boost::posix_time::milliseconds(3000),
-            rRunAutomationImpl);
+            boost::posix_time::seconds(3),
+            rRunAutomationImpl,
+            false);
 }
 
 void ensureRProfile()
@@ -2040,9 +2048,26 @@ int main(int argc, char * const argv[])
          return core::safe_convert::stringTo<int>(exitOnStartup, EXIT_FAILURE);
       }
 
+      // make sure the USER environment variable is set
+      // (seemingly it isn't in Docker?)
+#ifndef _WIN32
+      std::string user = core::system::getenv("USER");
+      if (user.empty())
+      {
+         uid_t uid = geteuid();
+         struct passwd* pw = getpwuid(uid);
+         if (pw != nullptr)
+         {
+            std::string user = pw->pw_name;
+            core::system::setenv("USER", user);
+         }
+      }
+#endif
+      
       // initialize log so we capture all errors including ones which occur
       // reading the config file (if we are in desktop mode then the log
       // will get re-initialized below)
+      
       std::string programId = "rsession-" + core::system::username();
       core::log::setProgramId(programId);
       core::system::initializeLog(programId,
@@ -2245,7 +2270,7 @@ int main(int argc, char * const argv[])
                                    ERROR_LOCATION);
          boost::format fmt("User '%1%' has id %2%, which is lower than the "
                            "minimum user id of %3% (this is controlled by "
-                           "the the auth-minimum-user-id rserver option)");
+                           "the auth-minimum-user-id rserver option)");
          std::string msg = boost::str(fmt % core::system::username()
                                           % core::system::effectiveUserId()
                                           % options.authMinimumUserId());
@@ -2441,7 +2466,7 @@ int main(int argc, char * const argv[])
       // 4. The session's repo settings (in rsession.conf/repos.conf)
       // 5. The server's repo settings
       // 6. The default repo settings from the preferences schema (user-prefs-schema.json)
-      // 7. If all else fails, cran.rstudio.com
+      // 7. If all else fails, fallback to the default in the overlay
       std::string layerName;
       auto val = prefs::userPrefs().readValue(kCranMirror, &layerName);
       if (val && ((options.allowCRANReposEdit() && layerName == kUserPrefsUserLayer) ||
@@ -2486,8 +2511,9 @@ int main(int argc, char * const argv[])
       }
       else if (val && layerName == kUserPrefsDefaultLayer)
       {
-         // If we found defaults in the prefs schema, use them.
-         rOptions.rCRANUrl = prefs::userPrefs().getCRANMirror().url;
+         // If we found defaults in the prefs schema, use them but let the overlay
+         // determine if further processing of the default URL is needed
+         rOptions.rCRANUrl = overlay::mapCRANMirrorUrl(prefs::userPrefs().getCRANMirror().url);
          rOptions.rCRANSecondary = prefs::userPrefs().getCRANMirror().secondary;
          source = "preference defaults";
       }
@@ -2495,7 +2521,7 @@ int main(int argc, char * const argv[])
       {
          // Hard-coded repo of last resort so we don't wind up without a repo setting (users will
          // not be able to install packages without one)
-         rOptions.rCRANUrl = "https://cran.rstudio.com/";
+         rOptions.rCRANUrl = overlay::getDefaultCRANMirror();
          source = "hard-coded default";
       }
 
@@ -2558,9 +2584,7 @@ int main(int argc, char * const argv[])
      
       // set automation callback if enabled
       if (options.runAutomation())
-      {
          rCallbacks.runAutomation = rRunAutomation;
-      }
 
       // run r (does not return, terminates process using exit)
       error = rstudio::r::session::run(rOptions, rCallbacks);

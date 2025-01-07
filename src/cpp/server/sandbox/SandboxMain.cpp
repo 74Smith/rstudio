@@ -118,6 +118,53 @@ void setParentDeathSignal()
    }
 }
 
+// Write the provided `contents` to the specified `file`.
+// Added for cgroups support below.
+Error writeValueToFile(const FilePath& file, const std::string& contents)
+{
+   // Doing this ourselves vs. using core::writeStringToFile() because doing the open()/write()/close() ourselves gets us the specific
+   // error code for that operation. Especially the write() result from the Kernel which helps with debugging cgroups.
+   auto fd = ::open(file.getAbsolutePath().c_str(), O_RDWR | O_CLOEXEC | O_SYNC);
+   if (fd < 0)
+   {
+      return systemError(errno, "Failed to open file " + file.getAbsolutePath(), ERROR_LOCATION);
+   }
+
+   auto written = ::write(fd, contents.c_str(), contents.size());
+   if (written < 0)
+   {
+      auto retVal = ::close(fd);
+      if (retVal < 0)
+      {
+         // An error occurred while closing the file, but we already have an error that's more significant to return.
+         LOG_ERROR(systemError(errno, "Failed to close file " + file.getAbsolutePath(), ERROR_LOCATION));
+      }
+      return systemError(
+         errno, "Failed to write to file " + file.getAbsolutePath() + " string " + contents, ERROR_LOCATION);
+   }
+
+   if (static_cast<size_t>(written) != contents.size())
+   {
+      auto retVal = ::close(fd);
+      if (retVal < 0)
+      {
+         // An error occurred while closing the file, but we already have an error that's more significant to return.
+         LOG_ERROR(systemError(errno, "Failed to close file " + file.getAbsolutePath(), ERROR_LOCATION));
+      }
+
+      return systemError(errno,
+                           "Failed to write all data to file " + file.getAbsolutePath() + " string " + contents,
+                           ERROR_LOCATION);
+   }
+
+   if (::close(fd) < 0)
+   {
+      return systemError(errno, "Failed to close file " + file.getAbsolutePath(), ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
 } // anonymous name space
 
 int main(int argc, char * const argv[])
@@ -211,6 +258,40 @@ int main(int argc, char * const argv[])
       if (error)
       {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
+      // If requested move ourselves to a specified cgroup.
+      // We need to do this before we drop privileges, else we can't open the necessary files for writing.
+      if (!options.cgroup().empty()) {
+         // Verify the cgroup itself exists.
+         auto cgroupPath = FilePath(options.cgroup());
+         if (!cgroupPath.exists())
+         {
+            auto error = systemError(no_such_file_or_directory, "cgroup " + options.cgroup() + " does not exist or cannot be accessed", ERROR_LOCATION);
+            return system::exitFailure(error, ERROR_LOCATION);
+         }
+
+         // Complete the path to the pseudofile (cgroup.procs) we need to write our PID to.
+         auto cgroupProcsPath = cgroupPath.completeChildPath("cgroup.procs");
+
+         // Get our PID.
+         pid_t pid = ::getpid();
+
+         // Move to the target cgroup by writing our pid to the "cgroup.procs" file in the destination group.
+         auto err = writeValueToFile(cgroupProcsPath, std::to_string(pid));
+         if (err)
+         {
+            // Add some additional context to the error message to aid in debugging in the field.
+            auto uid = ::getuid();
+            auto euid = ::geteuid();
+            FileMode mode;
+            cgroupProcsPath.getFileMode(mode);
+
+            err.addOrUpdateProperty("uid", std::to_string(uid));
+            err.addOrUpdateProperty("euid", std::to_string(euid));
+            err.addOrUpdateProperty("mode", std::to_string(static_cast<int>(mode)));
+            return system::exitFailure(err, ERROR_LOCATION);
+         }
       }
 
       // drop privilege

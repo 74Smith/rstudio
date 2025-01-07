@@ -1,0 +1,183 @@
+---
+title: Administration
+---
+
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Interacting with your app {#interacting-with-your-app}
+
+After activating your application an [`WORKBENCH_ADMIN`](install.qmd#user-access) can engage with it in several ways.
+
+### Administer Workbench interactive user-interface {#streamlit}
+
+
+After [installation](install.qmd), your Native App will be located under Data Products > Apps within the Snowflake Snowsight UI. 
+
+![](images/native-app-installed-apps.png)
+
+Click on your App and located in the top-left corner of the screen, the **Administer Workbench** link opens a interactive interface that you can use to [administer](troubleshooting.qmd#administer-workbench), [backup](administration.qmd#backup-workbench), and [debug](troubleshooting.qmd#administer-debug) your application.
+
+![Native App Snowsight UI](images/administer-page-03.png)
+
+![Interactive interface](images/administer-app-debug.png)
+
+
+### Snowsight user interface Access section
+
+- Manage Access: Grants access to the application for specific Snowflake roles.
+- Warehouse: Displays the warehouse your application uses, separate from the compute resources for your container.
+
+![Native App Snowsight UI](images/administer-page-02.png)
+
+
+### Snowsight user interface application section {#snowsight}
+
+- About the app: Provides additional documentation and links.
+- Privileges: Displays the privileges granted to the application.
+- Events and logs: Currently disabled.
+- Connections: Displays configured connections and credentials. OAuth integration and licensing is managed here.
+- Compute: Shows the compute pool configured for the application.
+- Cost management: Create budgets to monitor app costs (*`ACCOUNTADMIN` required*)
+
+![Native App Snowsight UI](images/administer-page-01.png)
+
+### Write your own Native App SQL {#write-sql}
+
+Users with the `WORKBENCH_ADMIN` or `ACCOUNTADMIN` role can engage with it programmatically using SQL in a [Snowsight worksheet](https://docs.snowflake.com/en/user-guide/ui-snowsight-worksheets).
+
+```         
+USE application posit_workbench;
+USE schema app;
+
+CALL workbench_state();
+CALL workbench_logs();
+```
+
+For more information on ways to engage with your application using SQL, see the [troubleshooting](troubleshooting.qmd#sql) section.
+
+::: callout-warning
+Executing arbitrary SQL can be destructive and may make your Workbench Native App unusable. We do not recommend executing any statements that alter, replace, or drop resources.
+
+Only execute `SHOW`, `SELECT`, and `DESCRIBE` commands.
+:::
+
+## Automated releases {#releases}
+
+Snowflake enables Native Applications to be automatically upgraded as detailed in the Snowflake Native App [Automated upgrades](https://docs.snowflake.com/en/developer-guide/native-apps/versioning#about-upgrades) documentation. Posit regularly updates and pushes the Posit Workbench Native App to customers, to ensure all accounts use the latest stable Workbench release.
+
+Updates include:
+
+- New Posit Workbench releases.
+- Additional system, Python, and R packages in the base environment.
+- Improvements to the Native App experience.
+
+
+[Release notes](releases.qmd) are included with every release. We understand the trust that customers are giving us and are open to feedback on this process. Snowflake enforces a security scan on releases.
+
+## Updating your Posit license {#update-license}
+
+Updating your Posit License through the Snowsight UI requires `ACCOUNTADMIN` permissions.
+
+1. Navigate to the Native App Snowsight [**Connections**](administration.qmd#snowsight) page
+
+![Native App Connections page](images/native-app-connections.png)
+
+2. Click the trashcan icon for **Posit Workbench License** and then **Revoke**.
+
+![Native App Remove license](images/native-app-revoke-license.png)
+
+3. Add the new license by following the steps  under [Activate the native app](install.qmd#activate) in the Installation documentation. The Workbench Native App will restart within 2-3 minutes.
+
+## Backup Workbench {#backup-workbench}
+
+You can back up and restore the Workbench Native App using the [Administer Workbench UI](troubleshooting.qmd#administer-workbench) and [stored procedures](troubleshooting.qmd#stored-procedures).
+
+In general, backups of Workbench are rarely required. All administrative operations which need backup and restore are encapsulated within the stored procedures themselves.
+
+To create a backup:
+
+1. Open **Administer Workbench** and select the **backup** tab in the sidebar. 
+
+![Create Backup](images/native-app-create-backup.png)
+
+2. Create a name for your backup and click **Create Backup**. The backup enters the `INITIALIZED` state. The first block volume backup takes three to four minutes; subsequent backups are faster.
+
+![INITIALIZED backup](images/native-app-backup-initializing.png)
+
+3. Wait for the snapshot to enter the `CREATED` state.
+
+![CREATED backup](images/native-app-backup-created.png)
+
+## Restore Workbench from Backup {#restore-workbench}
+
+To restore the Workbench Native App, ensure that you have already [created a backup](#backup-workbench). 
+
+1. Select the backup you want to use.
+
+2. Click **Restore from Backup**. The restoration process takes about five minutes.
+
+![Restore from backup](images/native-app-backup-restore.png)
+
+## Resize Compute Pool {#resize-compute-pool}
+
+Posit Workbench supports resizing the compute pool that Workbench runs on. The Native App is currently limited to single-node deployments due to pending Snowflake feature requests. Snowflake has a wide variety of instance sizes ranging from `1 CPU, 6 GB` to `124 CPU, 984 GB`. For more information, see the [Snowflake Create Compute Pool](https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool) documentation.
+
+1. Select the compute pool you want to use.
+
+2. Click **Resize Compute Pool**. The resizing process takes about 2-3 minutes and will create a new endpoint for your Native App. 
+
+3. [Updating OAuth](install.qmd#oauth) for the new endpoint is required.
+
+![Resize Compute Pool](images/native-app-resize-compute-pool.png)
+
+## Change the egress policy {#change-the-egress-policy}
+
+To ensure full Native App functionality, [key endpoints](security.qmd#egress) must be accessible, such as those for Snowflake OAuth and OCSP. For more information, see the [security egress traffic](security.qmd#egress) documentation.
+
+Editing the default egress policy requires the `ACCOUNTADMIN` role. You can modify the default egress policy for Workbench by:
+
+- Using the Snowsight UI (*Recommended*) or 
+- Writing your own SQL
+
+
+To edit network rules via Snowsight UI:
+
+1. Visit **Admin** -> **Security** -> **Network Rules**.
+
+![Network Rule](images/snowsight-ui-network-rule.png)
+
+2. Edit the given network rule named `POSIT_WORKBENCH_APP_DATA.DATA.ALLOW_ALL_RULE` and remember to include the required endpoints detailed in the [security egress documentation](security.qmd#egress).
+
+![Network Rule Edit](images/snowsight-ui-network-rule-edit.png)
+
+To edit network rules via SQL:
+
+1. Modify the existing network rule `POSIT_WORKBENCH_APP_DATA.DATA.ALLOW_ALL_RULE`.
+
+```sql
+DESCRIBE NETWORK RULE posit_workbench_app_data.data.allow_all_rule
+
+--- include custom <host>:<port>
+--- host names are allowed
+--- this example policy allows all ips on port 80 and 443
+ALTER NETWORK RULE posit_workbench_app_data.data.allow_all_rule SET VALUE_LIST('0.0.0.0:80', '0.0.0.0:443');
+```
+
+2. Modify the egress rules only *after a successful installation*, and only change *one rule at a time*, allowing two to three minutes for each rule to take effect.
+
+3. Consult the Workbench logs if you encounter issues with egress. The most common signs of [issues with your egress](troubleshooting.qmd#custom-egress) policy are request timeouts and 403 errors when connecting to or using Workbench. 
+
+```sql
+call posit_workbench.app.workbench_logs();
+call posit_workbench.app.workbench_state();
+```
+
+For more information see the:
+
+-  [Snowflake guide on creating network rules and external access integrations](https://docs.snowflake.com/en/developer-guide/external-network-access/creating-using-external-network-access).  
+
+- [Snowflake documentation on network rules for allowed host, ip, and ports](https://docs.snowflake.com/en/sql-reference/sql/create-network-rule).
+
+- [Custom egress troubleshooting section in our documentation](troubleshooting.qmd#custom-egress)
+
+

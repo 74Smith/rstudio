@@ -79,7 +79,7 @@ export function createSession(model?: IModel): ISession {
 
   const session = {
     display_name: `${RStudio} Session`,
-    id: randHex(16),
+    id: randHex(8),
     url: LOCAL_URL,
     job_name: '',
     label: `${RStudio} Session`,
@@ -159,7 +159,6 @@ export function createPublishRecord(): IPublishRecord {
     edit_url: LOCAL_URL,
     name: 'New App',
     url: LOCAL_URL,
-    when: new Date().toISOString(),
     formatted: new Map<string & keyof IPublishRecord, Primitive>()
   };
 }
@@ -247,6 +246,7 @@ export function createModel(): IModel {
     completed_jobs: [],
     short_commit: '99999999',
     workbenches: [ RStudio ],
-    clear_vscode_db_on_logout: true
+    clear_vscode_db_on_logout: true,
+    clear_positron_db_on_logout: true
   };
 }

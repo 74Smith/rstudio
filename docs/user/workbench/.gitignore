@@ -15,3 +15,5 @@ posit-workbench-*-user-guide.*
 _variables.yml
 _publish.yml
 
+
+/.luarc.json

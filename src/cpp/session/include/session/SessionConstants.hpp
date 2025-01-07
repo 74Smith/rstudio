@@ -48,7 +48,11 @@
 #define kSessionUrlEnvVar                 "RS_SESSION_URL"
 #define kServerUrlEnvVar                  "RS_SERVER_URL"
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
+#define kBaseUrlEnvVar                    "RS_BASE_URL"
 #define kServerAddressEnvVar              "RS_SERVER_ADDRESS"
+#define kPositronEnvVar                   "POSITRON"
+#define kVSCodeIdleTimeoutEnvVar          "VSCODE_IDLE_TIMEOUT"
+#define kPositronIdleTimeoutEnvVar        "POSITRON_IDLE_TIMEOUT"
 
 #define kSessionSslCertEnvVar             "RS_SESSION_SSL_CERT"
 #define kSessionSslCertKeyEnvVar          "RS_SESSION_SSL_CERT_KEY"
@@ -182,6 +186,7 @@ const char * const kSuspendSession = "suspend_session";
 const char * const kInterrupt = "interrupt";
 const char * const kConsoleInput = "console_input";
 const char * const kSuspendForRestart = "suspend_for_restart";
+const char * const kAuthStatus = "auth_status";
 const char * const kRStudioAPIShowDialogMethod = "rstudio_api_show_dialog";
 const char * const kPing = "ping";
 

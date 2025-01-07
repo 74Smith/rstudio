@@ -12,6 +12,7 @@ import (
 	"gopkg.in/check.v1"
 
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+	"github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 type minUidSuite struct {
@@ -19,7 +20,7 @@ type minUidSuite struct {
 }
 
 func (s *minUidSuite) SetUpSuite(c *check.C) {
-	options := &store.DBOptions{Provider: "memory"}
+	options := &common.DBOptions{Provider: "memory"}
 	sql, err := store.NewUserDB(options)
 	c.Assert(err, check.IsNil)
 	err = sql.Bootstrap()
@@ -48,11 +49,12 @@ func (s *minUidSuite) TestFilters(c *check.C) {
 	}()
 	for _, tc := range startUidTestCases {
 		os.Setenv("WORKBENCH_MIN_USER_ID", tc.startUid)
-		router, err := NewRouter(s.db)
+		cfg := NewConfig()
+		cfg.WithToken("token", TokenScope{IsReadOnly: false, HasRootAccess: false})
+		router, err := NewRouterWithConfig(s.db, cfg)
 		c.Assert(err, check.IsNil, check.Commentf("test case %s", tc.name))
 
-		req := httptest.NewRequest("POST", "http://localhost/Users",
-			strings.NewReader(tc.postBody))
+		req := newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(tc.postBody), "token")
 		res := httptest.NewRecorder()
 		router.ServeHTTP(res, req)
 

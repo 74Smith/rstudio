@@ -143,6 +143,7 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
                                   &refreshToken,
                                   &expiry,
                                   &exists,
+                                  true /* allowRefresh */,
                                   connection);
          if (error)
          {
@@ -198,6 +199,27 @@ Result<std::string> snowflakeApiToken(const std::string& username,
    return token;
 }
 
+/**
+ * This function constructs the expected scope for a role by stripping any
+ * enclosing double quotes from the given role identifier.
+ * 
+ * Snowflake allows role identifiers to be enclosed in double quotes, but the
+ * quotes are not present in the token scope returned by the OAuth token
+ * endpoint. As this becomes the value stored by Workbench, when searching for a
+ * token we construct the expected scope as such (without any enclosing quotes).
+ */
+std::string expectedScopeForSnowflakeRole(const std::string snowflakeRole)
+{
+   std::string role = snowflakeRole;
+   if (boost::algorithm::starts_with(role, "\"") &&
+       boost::algorithm::ends_with(role, "\""))
+   {
+      role = role.substr(1, role.size() - 2);
+   }
+
+   return "refresh_token session:role:" + role;
+}
+
 bool isRoleAuthenticated(const std::string& roleName,
                          const std::string& username,
                          const SnowflakeAccount& account,
@@ -205,11 +227,10 @@ bool isRoleAuthenticated(const std::string& roleName,
 {
    bool authenticated = false;
    bool exists = false;
-
+   std::string expectedScope = expectedScopeForSnowflakeRole(roleName);
    const boost::posix_time::ptime deadline =
          boost::posix_time::second_clock::universal_time() -
          boost::posix_time::minutes(5);
-   std::string expectedScope = "refresh_token session:role:" + roleName;
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    Error error = oauthToken(username,
@@ -219,6 +240,7 @@ bool isRoleAuthenticated(const std::string& roleName,
                            &refreshToken,
                            &expiry,
                            &exists,
+                           true /* allowRefresh */,
                            connection);
    if (error)
    {

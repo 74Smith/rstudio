@@ -99,9 +99,14 @@ bool isUserProvisioningEnabled();
 
 std::string getUsernameDbColumnName();
 
+std::string getOverlayUserColumns();
+
+void addOverlayUserValues(core::database::Row& row, core::json::Object& user);
+
 core::database::Query addUsernameCheckToQuery(core::database::DatabaseConnection connection,
                                         const std::string& statement,
                                         const std::string& username);
+
 
 } // namespace overlay
 

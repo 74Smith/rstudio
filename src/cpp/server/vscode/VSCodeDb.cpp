@@ -14,8 +14,9 @@
  */
 
 #include <core/DateTime.hpp>
-#include <server/vscode/VSCodeDb.hpp>
 #include <server/ServerOptions.hpp>
+#include <server/code_server/CodeServerDb.hpp>
+#include <server/vscode/VSCodeDb.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 using namespace rstudio::core;
@@ -23,45 +24,19 @@ using namespace rstudio::core::database;
 
 namespace rstudio {
 namespace server {
-namespace vscode {   
+namespace vscode {
 
 Error getConnection(boost::shared_ptr<rstudio::core::database::IConnection>* pConnection,
                     const std::string& message)
 {
-   if (!server_core::database::getConnection(
-         boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
-   {
-      LOG_DEBUG_MESSAGE("VS Code verify connection failed");
-      return Error(boost::system::errc::timed_out, 
-                   "Timeout occured while trying to connect to database: " + message,
-                   ERROR_LOCATION);
-   }
-   return Success();
+   return code_server::getConnection(pConnection, message, code_server::Product::VSCode);
 }
 
 core::Error selectState(const std::string& username,
                         IndexedDbMap pDbMap,
                         boost::shared_ptr<rstudio::core::database::IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "SELECT db_name, db_contents FROM vscode_state "
-      "WHERE user_id=(SELECT id FROM licensed_users WHERE user_name=:user) ").withInput(username);
-   Rowset rows;
-   Error error = pConnection->execute(query, rows);
-   if (error)
-   {
-      error.addProperty("description", "Selecting VS Code state");
-      return error;
-   }
-   for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
-   {
-      if (it->get_indicator("db_name") == soci::i_ok)
-      {
-         pDbMap->insert(std::make_pair(it->get<std::string>("db_name"),
-                                       it->get<std::string>("db_contents")));
-      }
-   }
-   return error;
+   return code_server::selectState(username, pDbMap, pConnection, code_server::Product::VSCode);
 }
 
 Error insertOrUpdateState(const std::string& username,
@@ -69,65 +44,34 @@ Error insertOrUpdateState(const std::string& username,
                           const std::string& dbContents,
                           boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "INSERT INTO vscode_state (user_id, db_name, db_contents) "
-      "VALUES ((SELECT id FROM licensed_users WHERE user_name=:user), :dbName, :dbContents)"
-      "ON CONFLICT(user_id, db_name) DO UPDATE "
-      "SET db_contents=:dbContents, last_updated=CURRENT_TIMESTAMP").withInput(username, "user")
-                                                                    .withInput(dbName, "dbName")
-                                                                    .withInput(dbContents, "dbContents");
-   return pConnection->execute(query);
+   return code_server::insertOrUpdateState(username, dbName, dbContents, pConnection, code_server::Product::VSCode);
+}
+
+
+void cleanupStateForUser(const std::string& username,
+                         boost::shared_ptr<IConnection> pConnection)
+{
+   return code_server::cleanupStateForUser(username, pConnection, code_server::Product::VSCode);
 }
 
 Error selectSessionFolder(const std::string& sessionId,
                              std::string* pFolderUri,
                              boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "SELECT last_opened_folder FROM vscode_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId);
-   Rowset rows;
-   Error error = pConnection->execute(query, rows);
-   if (error)
-   {
-      error.addProperty("description", "Selecting VS Code session folder URI");
-      return error;
-   }
-   RowsetIterator iter = rows.begin();
-   if (iter != rows.end())
-   {
-      // check if type of iter is string
-      *pFolderUri = getRowStringValue(*iter, "last_opened_folder");
-   }
-   return Success();
+   return code_server::selectSessionFolder(sessionId, pFolderUri, pConnection, code_server::Product::VSCode);
 }
 
 Error insertOrUpdateSessionFolder(const std::string& sessionId,
                                      const std::string& folderUri,
                                      boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "INSERT INTO vscode_session_state "
-      "VALUES (:session_id, :last_opened_folder) "
-      "ON CONFLICT(session_id) DO UPDATE "
-      "SET last_opened_folder=:last_opened_folder").withInput(sessionId, "session_id")
-                                                   .withInput(folderUri, "last_opened_folder");
-
-   Error error = pConnection->execute(query);
-   if (error)
-   {
-      error.addProperty("description", "Updating VS Code session folder URI to " + folderUri);
-   }
-   return error;
+   return code_server::insertOrUpdateSessionFolder(sessionId, folderUri, pConnection, code_server::Product::VSCode);
 }
 
 Error deleteSessionState(const std::string& sessionId,
                          boost::shared_ptr<IConnection> pConnection)
 {
-   Query query = pConnection->query(
-      "DELETE FROM vscode_session_state "
-      "WHERE session_id=:session_id").withInput(sessionId);
-   return pConnection->execute(query);
+   return code_server::deleteSessionState(sessionId, pConnection, code_server::Product::VSCode);
 }
 
 } // namespace vscode

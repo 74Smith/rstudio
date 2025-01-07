@@ -411,7 +411,7 @@ Error LauncherClient::getInfo(const std::string& username,
    if (error)
       return error;
 
-   LOG_DEBUG_MESSAGE("- Launcher start info request");
+   LOG_DEBUG_MESSAGE("- Launcher start info request for user: " + username);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetInfoResponse,
                                 shared_from_this(), _1, onComplete, onError),
@@ -992,8 +992,12 @@ std::string LauncherClient::createLauncherAuthCookie(const std::string& username
                                                      const http::Request& request)
 {
    http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie(kUserIdCookie, username, request,
-                                                 boost::posix_time::time_duration(1, 0, 0, 0));
+      http::secure_cookie::createSecureCookie(
+         kUserIdCookie,
+         username,
+         request,
+         boost::posix_time::time_duration(1, 0, 0, 0),
+         boost::none);
    return authCookie.cookieHeaderValue();
 }
 

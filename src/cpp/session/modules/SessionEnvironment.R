@@ -345,7 +345,12 @@
      return(c(0L, 0L, 0L, 0L, 0L, 0L))
 
   pos <- gregexpr(calltext, singleline, fixed = TRUE)[[1]]
-  if (length(pos) > 1)
+  if (length(linepref) == 0L || linepref <= 0L)
+  {
+     endpos <- pos[[1L]] + attr(pos, "match.length")[[1L]]
+     pos <- pos[[1L]]
+  }
+  else if (length(pos) > 1)
   {
      # There is more than one instance of the call text in the function; try
      # to pick the first match past the preferred line.
@@ -365,7 +370,8 @@
   }
   else
   {
-     endpos <- pos + attr(pos, "match.length")
+     endpos <- pos[[1L]] + attr(pos, "match.length")[[1L]]
+     pos <- pos[[1L]]
   }
 
   # Return an empty source ref if we couldn't find a match
@@ -705,7 +711,7 @@
 
       # some objects (e.g. ALTREP) have compact representations that are forced to materialize if
       # an attempt is made to compute their metrics exactly; avoid computing the size for these
-      size <- if (computeSize) object.size(obj) else 0
+      size <- if (computeSize) .rs.estimatedObjectSize(obj) else 0
       len <- length(obj)
    }
 
@@ -731,7 +737,7 @@
       {
          len_desc <- if (len > 1)
          {
-            paste(len, " elements, ", sep = "")
+            paste(len, " elements,", sep = "")
          }
          else
          {
@@ -746,8 +752,13 @@
          }
          else
          {
+            is_size_estimated <- identical(attr(size, "estimate"), TRUE)
+            size <- format(size, units = "auto", standard = "SI")
+            if (is_size_estimated)
+               size <- paste(">", size)
+            
             fmt <- "Large %s (%s %s)"
-            val <- sprintf(fmt, class, len_desc, format(size, units = "auto", standard = "SI"))
+            val <- sprintf(fmt, class, len_desc, size)
          }
          contents_deferred <- TRUE
       }
@@ -1004,3 +1015,32 @@
    # Assume that other kinds of objects can be restored.
    TRUE
 })
+
+.rs.addFunction("objectSize", function(x)
+{
+   if ("lobstr" %in% loadedNamespaces())
+      lobstr::obj_size(x)
+   else
+      utils::object.size(x)
+})
+
+.rs.addFunction("estimatedObjectSize", function(x)
+{
+   n <- length(x)
+   if (n < 1E5)
+   {
+      .rs.objectSize(x)
+   }
+   else if (is.character(x))
+   {
+      result <- n * .Machine$sizeof.pointer
+      class(result) <- "object_size"
+      attr(result, "estimate") <- TRUE
+      return(result)
+   }
+   else
+   {
+      .rs.objectSize(x)
+   }
+})
+

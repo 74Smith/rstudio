@@ -1,10 +1,10 @@
 /*
- * GetComputeEnvsApi.cpp
+ * StopSessionApi.cpp
  *
- * Copyright (C) 2024 by RStudio, PBC
+ * Copyright (C) 2024 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -58,8 +58,16 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
-   if (error || pConnection->request().method() != "POST" || request.method != kMethodStopSession)
+   if (error)
    {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+   if (pConnection->request().method() != "POST" || request.method != kMethodStopSession)
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }
@@ -85,8 +93,8 @@ void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pCo
    }
 
    std::string authUser;
-   // requires matching user or admin privs - so admins can stop run-away sessions
-   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE,
+   // requires a user api token for the request user or admin privs to stop any session
+   if (!api::validateRequest(pConnection, requestUser, Permission::WRITE, AccessLevel::USER,
                              false /* impersonate */, false /* allow cookie */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);

@@ -28,7 +28,7 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'nginx',
     path: 'build/src/cpp/server/nginx/build/src',
-    version: 'nginx-1.25.4'
+    version: 'nginx-1.26.0'
   },
   {
     name: 'pcre2',

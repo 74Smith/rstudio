@@ -23,7 +23,7 @@ import loadTestModels from '../client/TestModelLoader';
 import { RenderResult, act, render } from '@testing-library/react';
 import { LauncherDialog, LauncherDialogProps } from './LauncherDialog';
 import userEvent from '@testing-library/user-event';
-import { JupyterLab, JupyterNotebook, RStudio, VSCode, Workbenches } from '../client/Workbenches';
+import { JupyterLab, JupyterNotebook, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import LauncherClient from './LauncherClient';
 import { InfoResult } from './LauncherModel';
 
@@ -80,6 +80,8 @@ async function testModal(defaultParams: Partial<LauncherDialogProps>, info: Info
 }
 
 beforeAll(async () => {
+  window.isSecureContext = true;
+
   Array.prototype.push.apply(modelData, await loadTestModels([ 
     './test_resources/model/launcher_kubernetes.json',
     './test_resources/model/no_workbenches.json',
@@ -155,8 +157,8 @@ test('launcherUi uses container_image instead of default_image, container_image 
   // the first item in the list should be the same as the container_image
   expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
 
-  // a (current) hint should be appended to the display of this option
-  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
+  // a (session) hint should be appended to the display of this option
+  expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (session)');
   expect(imageField.value).toBe('test-image3');
 });
 
@@ -221,6 +223,35 @@ test('launcherUi can handle zero available images for a cluster', async () => {
   // according to this particular model, there are no availableImages to select
   // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
   expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
+});
+
+test('last-used image for a workbench is not in the available images list and allowedCustom is disabled', async () => {
+
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  for(const cluster of info.clusters) {
+    cluster.allowUnknownImages = false;
+  }
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  launcherClient.setLastUsedImage(RStudio, 'some-image');
+
+  const output = await testModal({
+    remote,
+    workbench: RStudio,
+    launcherClient
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+  const imageField = document.querySelector<HTMLDivElement>('#rstudio_label_image');
+
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  // according to this particular model, there are no availableImages to select
+  // The UI should present a fixed value with the default image of the default workbench (Which is RStudio)
+  expect(imageField).toHaveTextContent('rstudio-image');
+  expect(imageField).not.toHaveTextContent('some-image');
 });
 
 function checkStartButtonDisabled(document: Document): boolean {
@@ -330,8 +361,6 @@ test('launcher switches images and auto-generates names', async () => {
     });
     const imageField = document.querySelector('#rstudio_label_image') as HTMLElement;
 
-    expect(nameField.value).toBe(`${workbenchValue} Session`);
-
     switch(workbenchValue) {
     case RStudio:
       expect(imageField.textContent).toBe('rstudio-image (default)');
@@ -343,7 +372,12 @@ test('launcher switches images and auto-generates names', async () => {
     case VSCode:
       expect(imageField.textContent).toBe('vscode-image');
       break;
+    case Positron:
+      expect(imageField.textContent).toBe('positron-image');
+      break;
     }
+
+    expect(nameField.value).toBe(`${workbenchValue} Session`);
   }
 
 });
@@ -430,7 +464,7 @@ test('the Cluster widget is visible only when multiple Launcher clusters are ava
   // should be hidden.
   await act(async () => {
     const setWorkbench = launcherClient.waitFor('set-workbench'); 
-    userEvent.click(workbenchSelector.children[3] as HTMLDivElement);
+    userEvent.click(workbenchSelector.children[4] as HTMLDivElement);
     await setWorkbench;
   });
 
@@ -611,341 +645,6 @@ test('using resource profiles with placement constraints changes the behaviour o
 
 });
 
-/*
-const awsRoles = () => ([ 'aws:role', 'aws:role2' ]);
-
-test('AWS roles are hidden when non RStudio Pro editor is selected', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.aws.credentials = awsRoles();
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-
-  if (!output) { throw Error('output failed to render'); }
-
-  let awsRole = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsRole).not.toBeNull();
-
-  // select one of the unsupported workbenches, we'll just use JupyterLab as an example
-  const workbenchButton = document.querySelector(`div[data-active-workbench] > button[title*="${JupyterLab}"]`) as HTMLDivElement;
-  act(() => userEvent.click(workbenchButton));
-
-  awsRole = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsRole).toBeNull();
-
-});
-
-test('AWS roles are available when resuming', async () => {
-  const sessionSpec: LaunchSpec = {
-    cluster: 'Kubernetes',
-    container_image: 'rstudio-image',
-    default_image: 'rstudio-image',
-    container_images: [ 'rstudio-image' ],
-    placement_constraints: [],
-    queues: [],
-    name: 'session',
-    resource_limits: [],
-    aws_role: 'aws:role'
-  };
-
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.aws.credentials = awsRoles();
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio,
-    session: { id: '', url: '', launch_parameters: sessionSpec }
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsSelect.value).toBe('aws:role');
-
-});
-
-test('AWS roles are available when resuming, but default to None for sessions without one', async () => {
-  const sessionSpec: LaunchSpec = {
-    cluster: 'Kubernetes',
-    container_image: 'rstudio-image',
-    default_image: 'rstudio-image',
-    container_images: [ 'rstudio-image' ],
-    placement_constraints: [],
-    queues: [],
-    name: 'session',
-    resource_limits: [],
-    // No AWS role.
-    aws_role: undefined
-  };
-
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.aws.credentials = awsRoles();
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio,
-    session: { id: '', url: '', launch_parameters: sessionSpec }
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsSelect.value).toBe('');
-  expect(awsSelect).toHaveTextContent('None');
-});
-
-test('the default AWS role is selected', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.aws.credentials = [ 'aws:role2' ];
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsSelect.value).toBe('aws:role2');
-});
-
-test('the None aws role is selected if default is empty', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.aws.credentials = awsRoles();
-  launcherClient.aws.defaultCredential = '';
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
-  expect(awsSelect.value).toBe('');
-  expect(awsSelect).toHaveTextContent('None');
-
-});
-
-test('the Databricks widget is hidden when no instances are available', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  expect(document.querySelector('#rstudio_label_databricks_workspace')).toBeNull();
-
-});
-
-class FailingOAuthClient {
-  async startAuthCodeFlow() : Promise<string> {
-    const result = new Deferred<string, Error>();
-    setTimeout(() => {
-      result.reject(new Error('Sign-in is not supported'));
-    });
-    return result;
-  }
-}
-
-class SucceedingOAuthClient {
-  async startAuthCodeFlow() : Promise<string> {
-    const result = new Deferred<string, Error>();
-    setTimeout(() => {
-      result.resolve('scope');
-    });
-    return result;
-  }
-}
-
-const databricksInstances = () => ([
-  {
-    name: 'adb',
-    display_name: 'ADB Example',
-    url: 'https://adb-example.azuredatabricks.net',
-    authenticated: true
-  },
-  {
-    name: 'example',
-    url: 'https://example.cloud.databricks.com',
-    authenticated: false,
-    oauth_client: new FailingOAuthClient()
-  },
-  {
-    name: 'example-2',
-    url: 'https://example2.cloud.databricks.com',
-    authenticated: false,
-    oauth_client: new SucceedingOAuthClient()
-  }
-]);
-
-test('the Databricks drop-down widget works as expected', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.databricks.credentials = databricksInstances();
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: undefined
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const jupyterNotebookButton = document.querySelector('button[title*="Jupyter Notebook"]') as HTMLButtonElement;
-  const jupyterLabButton = document.querySelector('button[title*="JupyterLab"]') as HTMLButtonElement;
-  const vsCodeButton = document.querySelector('button[title*="VS Code"]') as HTMLButtonElement;
-  const rStudioProButton = document.querySelector('button[title*="RStudio Pro"]') as HTMLButtonElement;
-
-  // test visibility of control based on workbench selection;
-  act(() => userEvent.click(jupyterNotebookButton));
-  expect(document.querySelector('#rstudio_label_databricks_workspace')).toBeNull();
-  act(() => userEvent.click(jupyterLabButton));
-  expect(document.querySelector('#rstudio_label_databricks_workspace')).toBeNull();
-  act(() => userEvent.click(vsCodeButton));
-  expect(document.querySelector('#rstudio_label_databricks_workspace')).not.toBeNull();
-  act(() => userEvent.click(rStudioProButton));
-  expect(document.querySelector('#rstudio_label_databricks_workspace')).not.toBeNull();
-
-  const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
-  const modalOkButton = document.querySelector<HTMLButtonElement>('#modalOkBtn');
-  const signInButton = () => document.querySelector('#rstudio_label_databricks_workspace + button') as HTMLButtonElement;
-  const errorMessage = () => document.querySelector<HTMLDivElement>('div.decoration.error');
-
-  // For an authenticated instance, the "sign in" button is hidden and the
-  // "signed in" element is shown instead.
-  let databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
-  expect(databricksSelectedOption.textContent).toBe('ADB Example (https://adb-example.azuredatabricks.net)');
-  expect(databricksSelect.value).toBe('https://adb-example.azuredatabricks.net');
-  expect(signInButton()).toHaveTextContent('Signed In');
-  expect(errorMessage()).toBeNull();
-
-  expect(modalOkButton).not.toHaveAttribute('disabled');
-
-  // For an unauthenticated instance, the reverse is true.
-  userEvent.selectOptions(databricksSelect, 'https://example.cloud.databricks.com');
-  databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
-  expect(databricksSelectedOption.textContent).toBe('Example (https://example.cloud.databricks.com)');
-  expect(signInButton()).toHaveTextContent('Sign In');
-
-  expect(modalOkButton).toHaveAttribute('disabled');
-
-  // Failing to sign in should change the button's text.
-  const error = launcherClient.databricks.waitFor('error');
-
-  userEvent.click(signInButton());
-  expect(signInButton()).toHaveTextContent('Signing in...');
-
-  await act(async () => {
-    await error;
-  });
-
-  expect(signInButton()).toHaveTextContent('Retry');
-
-  expect(errorMessage()).not.toBeNull();
-  expect(errorMessage()).toHaveTextContent('Sign-in is not supported');
-
-  expect(modalOkButton).toHaveAttribute('disabled');
-
-  // Signing in successfully should hide the sign-in button.
-  const signedIn = launcherClient.databricks.waitFor('end-sign-in');
-
-  userEvent.selectOptions(databricksSelect, 'https://example2.cloud.databricks.com');
-  userEvent.click(signInButton());
-  expect(signInButton()).toHaveTextContent('Signing in...');
-
-  await act(async () => {
-    await signedIn;
-  });
-
-  expect(signInButton()).toHaveTextContent('Signed In');
-
-  expect(errorMessage()).toBeNull();
-  expect(modalOkButton).not.toHaveAttribute('disabled');
-
-});
-
-test('the Databricks drop-down widget selects the default instance', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.databricks.credentials = databricksInstances();
-  launcherClient.databricks.defaultCredential = 'https://example2.cloud.databricks.com';
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
-  
-  // The default instance should be selected.
-  const databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
-  expect(databricksSelectedOption.value).toBe('https://example2.cloud.databricks.com');
-
-});
-
-test('the Databricks drop-down selects None if the default is empty', async () => {
-  const info = await loadLauncherGetInfo('multi_workbench.json');
-
-  const remote = new OfflineModel('', modelData[0]);
-  const launcherClient = new LauncherClient({ homepageClient: remote });
-
-  launcherClient.databricks.credentials = databricksInstances();
-  launcherClient.databricks.defaultCredential = '';
-
-  const output = await testModal({
-    remote,
-    launcherClient,
-    workbench: RStudio
-  }, info);
-  if (!output) { throw Error('output failed to render'); }
-
-  const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
-  
-  // The 'None' option should be selected.
-  const databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
-  expect(databricksSelectedOption.value).toBe('');
-  expect(databricksSelectedOption).toHaveTextContent('None');
-
-});
-*/
-
 test('launcher displays options for third-party Launcher plugin correctly', async () => {
   const info = await loadLauncherGetInfo('lsf.json');
   const remote = new OfflineModel('', modelData[2]);
@@ -961,7 +660,7 @@ test('launcher displays options for third-party Launcher plugin correctly', asyn
 
   // All editors should be available.
   const workbenchSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
-  expect(workbenchSelector.children.length).toBe(4);
+  expect(workbenchSelector.children.length).toBe(5);
 
   // Only the LSF cluster is available, so the cluster element is hidden.
   expect(document.querySelector('#rstudio_label_cluster') as HTMLSelectElement).toBeNull();
@@ -1066,4 +765,79 @@ test('Credentials section is hidden when providers have no credentials', async (
 
   const credentialsSection = document.querySelector('#rstudio_label_session_credentials');
   expect(credentialsSection).toBeNull();
+});
+
+test('changing cluster to Local should clear out resource limits and placement constraints', async () => {
+  const info = await loadLauncherGetInfo('multi_workbench.json');
+  info.clusters.find(cluster => cluster.name === 'Kubernetes')!.placementConstraints = [
+    {
+      name: 'pc'
+    }
+  ];
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  const output = await testModal({
+    // we must set an active workbench here in order to display options
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  const clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  userEvent.selectOptions(clusterSelect, 'Kubernetes');
+
+  // pretend there are some placement constraints, even though
+  // there are no profiles on this model
+  launcherClient.spec.placement_constraints = [
+    {
+      name: 'pc'
+    }
+  ];
+
+  expect(document.querySelector('#rstudio_label_cluster_options')).not.toBeNull();
+  expect(launcherClient.spec.cluster).toBe('Kubernetes');
+  expect(launcherClient.spec.resource_limits.length > 0).toBe(true);
+  expect(launcherClient.spec.placement_constraints.length > 0).toBe(true);
+  expect(launcherClient.canStartSession()).toBe(true);
+
+  userEvent.selectOptions(clusterSelect, 'Local');
+  expect(document.querySelector('#rstudio_label_cluster_options')).toBeNull();
+  expect(launcherClient.spec.resource_limits.length === 0).toBe(true);
+  expect(launcherClient.spec.placement_constraints.length === 0).toBe(true);
+  expect(launcherClient.canStartSession()).toBe(true);
+
+});
+
+test('changing cluster must update the images in the images list', async () => {
+  const info = await loadLauncherGetInfo('slurm_and_k8s_images.json');
+
+  const remote = new OfflineModel('', modelData[0]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+  const output = await testModal({
+    // we must set an active workbench here in order to display options
+    launcherClient,
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  const clusterSelect = document.querySelector('#rstudio_label_cluster') as HTMLSelectElement;
+  expect(clusterSelect.value).toBe('Kubernetes');
+
+  let imageField = document.querySelector<HTMLSelectElement>('#rstudio_label_image');
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  expect(imageField.querySelectorAll('option').length).toBeLessThanOrEqual(2);
+
+  userEvent.selectOptions(clusterSelect, 'Slurm');
+
+  imageField = document.querySelector<HTMLSelectElement>('#rstudio_label_image');
+  if (!imageField) {
+    throw Error('no image field found');
+  }
+
+  expect(imageField.querySelectorAll('option').length).toBeGreaterThanOrEqual(5);
+
 });

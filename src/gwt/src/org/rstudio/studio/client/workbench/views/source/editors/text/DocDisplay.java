@@ -195,6 +195,7 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    void onVisibilityChanged(boolean visible);
    void onResize();
 
+   void setLineHeight(double heightPct);
    void setHighlightSelectedLine(boolean on);
    void setHighlightSelectedWord(boolean on);
    void setShowLineNumbers(boolean on);
@@ -502,5 +503,6 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    AceGhostText getGhostText();
    void setGhostText(String text);
    boolean hasGhostText();
+   void applyGhostText();
    void removeGhostText();
 }

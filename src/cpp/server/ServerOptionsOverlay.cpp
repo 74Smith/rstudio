@@ -62,6 +62,10 @@ namespace server {
 
 namespace {
 
+std::string kLoadBalanceWorkspacesEnvVar = "PWB_LOAD_BALANCE_WORKSPACES";
+
+bool s_loadBalanceWorkspaces = false;
+
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
 
@@ -768,11 +772,47 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       setOverlayOption(kUserProvisioningRegisterOnFirstLogin, false);
    }
 
+   // Experimental config option to allow rworkspaces to always run on the rserver node (i.e.
+   // may start more than one rworkspaces if not using sticky balancing)
+   if (core::system::getenv(kLoadBalanceWorkspacesEnvVar) == "true")
+   {
+      LOG_INFO_MESSAGE("Enabling the load balancing of rworkspaces from env var: " + kLoadBalanceWorkspacesEnvVar);
+      s_loadBalanceWorkspaces = true;
+   }
+
+
+   // validate session hook options.
+   boost::regex shellName("[:]");
+   std::string sessionHookPath = getServerStringOption(kSessionHooksPath);
+   if (sessionHookPath.empty()) {
+      *pErrMsg = "Session hook path must not be empty.";
+   }
+   if (sessionHookPath == "/") {
+      *pErrMsg = "Session hook path must not be '/'.";
+   }
+   if (!boost::regex_match(sessionHookPath, shellName))
+   {
+      *pErrMsg = "Session hook path must not include ':'.";
+   }
+
+   std::string sessionHooksStart = getServerStringOption(kSessionHooksStart);
+   if (!boost::regex_match(sessionHooksStart, shellName))
+   {
+      *pErrMsg = "Session start hook must not include ':'.";
+   }
+   std::string sessionHooksStop = getServerStringOption(kSessionHooksStop);
+   if (!boost::regex_match(sessionHooksStop, shellName))
+   {
+      *pErrMsg = "Session stop hook must not include ':'.";
+   }
+
    return true;
 }
 
 void Options::resolveOverlayOptions()
 {
+   resolvePath(installPath_,
+               &overlayOptions_[kServerDbMigratePathOption]);
    resolvePath(installPath_,
                &overlayOptions_[kServerNginxPathOption]);
    resolvePath(installPath_,
@@ -817,6 +857,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerAclsHelperPath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerSessionReaperPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kPwbSupervisorPath]);
 }
 
 std::string Options::gwtPrefix() const
@@ -880,5 +922,31 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    pArgs->push_back(std::make_pair("--" kDatabricksEnabled,
                                    databricks::enabled() ? "1" : "0"));
 }
+
+bool loadBalanceWorkspaces()
+{
+   return s_loadBalanceWorkspaces;
+}
+
+std::string getDefaultInitContainerImageName()
+{
+   std::string name = "rstudio/workbench-session-init";
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      name += "-preview";
+   }
+   return name;
+}
+
+std::string getDefaultInitContainerImageTag()
+{
+   std::string tag = "jammy-" RSTUDIO_VERSION;
+   boost::replace_all(tag, "+", "-");
+   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
+      // prepend "dev"
+      tag = "dev-" + tag;
+   }
+   return tag;
+}
+
 } // namespace server
 } // namespace rstudio

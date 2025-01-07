@@ -76,6 +76,11 @@
 #include <boost/algorithm/string/replace.hpp>
 #include <boost/algorithm/string/split.hpp>
 
+#include <shared_core/SafeConvert.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/system/User.hpp>
+
 #include <core/RegexUtils.hpp>
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
@@ -85,7 +90,6 @@
 #include <core/Exec.hpp>
 #include <core/LogOptions.hpp>
 #include <core/StringUtils.hpp>
-#include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Thread.hpp>
 
@@ -97,10 +101,6 @@
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/system/User.hpp>
-
-#include <shared_core/Error.hpp>
-#include <shared_core/FilePath.hpp>
-#include <shared_core/system/User.hpp>
 
 
 #include "config.h"
@@ -631,6 +631,7 @@ Error getOpenFds(std::vector<uint32_t>* pFds)
 }
 
 #ifndef __APPLE__
+
 Error getOpenFds(pid_t pid, std::vector<uint32_t>* pFds)
 {
    std::string pidStr = safe_convert::numberToString(pid);
@@ -664,11 +665,12 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t>* pFds)
 }
 
 #else
+
 Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
 {
    // get size of the buffer needed to hold the list of fds
-   int bufferSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, 0, 0);
-   if (bufferSize == -1)
+   int bufferSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nullptr, 0);
+   if (bufferSize <= 0)
       return systemError(errno, ERROR_LOCATION);
 
    // get the list of open fds
@@ -677,8 +679,10 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
    int filledSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, procFdInfo, bufferSize);
+   if (filledSize <= 0)
+      return systemError(errno, ERROR_LOCATION);
+   
    int numFds = filledSize / PROC_PIDLISTFD_SIZE;
-
    for (int i = 0; i < numFds; ++i)
    {
       pFds->push_back(procFdInfo[i].proc_fd);
@@ -687,6 +691,7 @@ Error getOpenFds(pid_t pid, std::vector<uint32_t> *pFds)
    free(procFdInfo);
    return Success();
 }
+
 #endif
 
 Error closeAllFileDescriptors()
@@ -1280,7 +1285,7 @@ FilePath currentWorkingDirMac(PidType pid)
 {
    struct proc_vnodepathinfo info;
 
-   int size = ::proc_pidinfo(
+   int size = proc_pidinfo(
             pid, PROC_PIDVNODEPATHINFO, 0,
             &info, PROC_PIDVNODEPATHINFO_SIZE);
 
@@ -1918,7 +1923,11 @@ core::Error pidof(const std::string& process, std::vector<PidType>* pPids)
    return Success();
 }
 
-Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, bool suppressErrors, ProcessFilter filter, bool populateUsername)
+Error processInfo(const std::string& process,
+                  std::vector<ProcessInfo>* pInfo,
+                  bool suppressErrors,
+                  ProcessFilter filter,
+                  bool populateUsername)
 {
    // use ps to capture process info
    // output format
@@ -2214,6 +2223,27 @@ Error launchChildProcess(std::string path,
                          ProcessConfigFilter configFilter,
                          PidType* pProcessId)
 {
+   // Ensure the config.user is populated before the fork so runProcess is not accessing the password db in the
+   // weird after-fork-before-exec state (i.e. skip the getCurrentUser call in runProcess)
+   if (config.user.isEmpty())
+   {
+      if (!runAsUser.empty())
+      {
+         Error error = getUserFromUsername(runAsUser, config.user);
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error from getUserFromUsername in launchChildProcess: " + error.asString());
+            return error;
+         }
+      }
+      else
+      {
+         Error error = User::getCurrentUser(config.user);
+         if (error)
+            return error;
+      }
+   }
+
    PidType pid = ::fork();
 
    // error
@@ -2286,12 +2316,21 @@ Error runProcess(const std::string& path,
    if (error)
       return error;
 
-   // get current user (before closing file handles since
-   // we might be using a PAM module that has open FDs...)
    User user;
-   error = User::getCurrentUser(user);
-   if (error)
-      return error;
+
+   // Hopefully, not calling getCurrentUser since this is "after fork, before exec" and life here is wonky
+   if (config.user.isEmpty())
+   {
+      // get current user (before closing file handles since
+      // we might be using a PAM module that has open FDs...)
+      error = User::getCurrentUser(user);
+      if (error)
+         return error;
+   }
+   else
+   {
+      user = config.user;
+   }
 
    // if we don't have privilege, the only user we can run as is ourselves, so if runAsUser is
    // specified, make sure it's the same account we're running from.
@@ -2377,8 +2416,7 @@ Error runProcess(const std::string& path,
 
    // create environment args  (allocate on heap so memory stays around
    // after we exec (some systems including OSX seem to require this)
-   core::system::ProcessArgs* pEnvironment = new core::system::ProcessArgs(
-                                                                    envVars);
+   ProcessArgs* pEnvironment = new ProcessArgs(envVars);
 
    // build process args
    std::vector<std::string> argVector;
@@ -2394,8 +2432,7 @@ Error runProcess(const std::string& path,
 
    // allocate ProcessArgs on heap so memory stays around after we exec
    // (some systems including OSX seem to require this)
-   core::system::ProcessArgs* pProcessArgs = new core::system::ProcessArgs(
-                                                               argVector);
+   ProcessArgs* pProcessArgs = new ProcessArgs(argVector);
 
    // execute child
    ::execve(path.c_str(), pProcessArgs->args(), pEnvironment->args());
@@ -2405,13 +2442,84 @@ Error runProcess(const std::string& path,
    // here then there was an error
    error = systemError(errno, ERROR_LOCATION);
    error.addProperty("child-path", path);
+   
+   // clean up allocated memory
+   delete pProcessArgs;
+   delete pEnvironment;
+   
    return error;
 }
 
-Error getChildProcesses(std::vector<ProcessInfo> *pOutProcesses, bool populateUsername)
+Error getChildProcesses(
+      std::vector<ProcessInfo>* pOutProcesses,
+      bool populateUsername)
 {
    return getChildProcesses(::getpid(), pOutProcesses, populateUsername);
 }
+
+#ifdef __APPLE__
+
+Error getChildProcesses(
+      pid_t pid,
+      std::vector<ProcessInfo>* pOutProcesses,
+      bool populateUsername)
+{
+   if (!pOutProcesses)
+      return systemError(EINVAL, ERROR_LOCATION);
+
+   // get child processes
+   const std::size_t N = 1024;
+   std::vector<pid_t> pids(N);
+   int count = proc_listchildpids(pid, pids.data(), N * sizeof(pid_t));
+   if (count == -1)
+      return systemError(errno, ERROR_LOCATION);
+   
+   // build process info
+   for (auto i = 0; i < count; i++)
+   {
+      // Get process info for each child
+      struct proc_bsdshortinfo procInfo;
+      int result = proc_pidinfo(pids[i], PROC_PIDT_SHORTBSDINFO, 0, &procInfo, PROC_PIDT_SHORTBSDINFO_SIZE);
+      if (result != PROC_PIDT_SHORTBSDINFO_SIZE)
+         continue;
+      
+      ProcessInfo info;
+      info.pid = procInfo.pbsi_pid;
+      info.ppid = procInfo.pbsi_ppid;
+      info.pgrp = procInfo.pbsi_gid;
+      info.exe = procInfo.pbsi_comm;
+      info.uid_ = procInfo.pbsi_uid;
+      info.uidSet_ = true;
+      
+      if (populateUsername)
+      {
+         User user;
+         Error error = getUserFromUserId(procInfo.pbsi_uid, user);
+         if (error)
+            LOG_ERROR(error);
+         
+         info.username = user.getUsername();
+      }
+    
+      // now add this process itself
+      pOutProcesses->push_back(info);
+      
+      // get children of this process recursively as well
+      Error error = getChildProcesses(
+               procInfo.pbsi_pid,
+               pOutProcesses,
+               populateUsername);
+      
+      // TODO: should errors be fatal here?
+      if (error)
+         LOG_ERROR(error);
+      
+   }
+
+   return Success();
+}
+
+#else
 
 Error getChildProcesses(pid_t pid,
                         std::vector<ProcessInfo> *pOutProcesses,
@@ -2440,6 +2548,8 @@ Error getChildProcesses(pid_t pid,
 
    return Success();
 }
+
+#endif
 
 Error terminateChildProcesses()
 {

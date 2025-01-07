@@ -217,7 +217,7 @@ cat_log_file () {
           echo "------------------ ${main_log_file} ---------------------"
           cat "${main_log_file}"
        else
-          echo "File ${main_log_file} does not exit"
+          echo "File ${main_log_file} does not exist"
        fi
        echo "==="
        echo ""

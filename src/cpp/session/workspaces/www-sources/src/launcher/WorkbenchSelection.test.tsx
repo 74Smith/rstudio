@@ -19,6 +19,10 @@ import '@testing-library/jest-dom';
 import WorkbenchSelection from './WorkbenchSelection';
 import { Workbenches } from '../client/Workbenches';
 
+beforeAll(() => {
+  window.isSecureContext = true;
+});
+
 test('Verify that keyboard controls work properly', async () => {
 
   const activeWorkbench = { workbench: '' };
@@ -51,8 +55,8 @@ test('Verify that keyboard controls work properly', async () => {
   // test that keyboard controls work. Active element dispatches keyup event to tablist
   // End key
   fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'End', code: 'End' });
-  verifyTabStates(3);
-  expect(activeWorkbench.workbench).toBe(workbenches[3]);
+  verifyTabStates(4);
+  expect(activeWorkbench.workbench).toBe(workbenches[4]);
 
   // Home key
   fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'Home', code: 'Home' });
@@ -61,8 +65,8 @@ test('Verify that keyboard controls work properly', async () => {
 
   // tab panel wraps at beginning
   fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowLeft', code: 'ArrowLeft' });
-  verifyTabStates(3);
-  expect(activeWorkbench.workbench).toBe(workbenches[3]);
+  verifyTabStates(4);
+  expect(activeWorkbench.workbench).toBe(workbenches[4]);
 
   // the tab panel wraps at end
   fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowRight', code: 'ArrowRight' });

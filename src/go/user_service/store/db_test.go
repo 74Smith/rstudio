@@ -25,6 +25,7 @@ import (
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"gopkg.in/check.v1"
+        "github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 var (
@@ -349,7 +350,7 @@ func (suite *DBSuite) BenchmarkSorting(c *check.C) {
 }
 
 func (suite *DBSuite) TestQueryPagination(c *check.C) {
-	pgn := &crud.Pagination{Count: 5}
+	pgn := &crud.Pagination{StartIndex: 1, Count: 5}
 	resources, err := suite.DB.Query(context.TODO(), "", nil, pgn, nil)
 	c.Check(err, check.IsNil)
 	c.Check(resources, check.HasLen, 5)
@@ -360,6 +361,23 @@ func (suite *DBSuite) TestQueryPagination(c *check.C) {
 	c.Check(resources, check.HasLen, 5)
 	c.Check(resourceValueAt(first, "id").(string), check.Not(check.Equals),
 		resourceValueAt(resources[0], "id").(string))
+}
+
+func (suite *DBSuite) TestQueryPaginationWithFilters(c *check.C) {
+	pgn := &crud.Pagination{StartIndex: 1, Count: 5}
+	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
+	resources, err := suite.DB.Query(context.TODO(), filter, nil, pgn, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 5)
+	c.Check(resourceValueAt(resources[0], "id"), check.Equals, "27")
+
+	// Tests that the pagination is applied after the filter.
+	pgn = &crud.Pagination{StartIndex: 1, Count: 25}
+	filter = "id eq \"50\""
+	resources, err = suite.DB.Query(context.TODO(), filter, nil, pgn, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 1)
+	c.Check(resourceValueAt(resources[0], "id"), check.Equals, "50")
 }
 
 func (suite *DBSuite) BenchmarkLimitFive(c *check.C) {
@@ -437,11 +455,11 @@ func (suite *DBSuite) TestResourceCacheQueryWithPagination(c *check.C) {
 func (suite *DBSuite) TestResourceCacheBaseQueryWithFilterSortAndPagination(c *check.C) {
 	ctx := context.TODO()
 	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
-	pgn := &crud.Pagination{StartIndex: 1, Count: 35}
+	pgn := &crud.Pagination{StartIndex: 1, Count: 10}
 	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
 	resources, err := suite.DB.Query(ctx, filter, sort, pgn, nil)
 	c.Assert(err, check.IsNil)
-	c.Assert(resources, check.HasLen, 9)
+	c.Assert(resources, check.HasLen, 10)
 	cacheKey := getQueryCacheKey(filter, pgn, sort)
 	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
 	c.Assert(ok, check.Equals, true)
@@ -555,7 +573,7 @@ func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
 }
 
 func TestUserStore(t *testing.T) {
-	db, err := NewUserDB(&DBOptions{Provider: "memory"})
+	db, err := NewUserDB(&common.DBOptions{Provider: "memory"})
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
 	}
@@ -580,8 +598,8 @@ func TestUserStore(t *testing.T) {
 	check.TestingT(t)
 }
 
-func testPostgresConfig() *DBOptions {
-	out := &DBOptions{
+func testPostgresConfig() *common.DBOptions {
+	out := &common.DBOptions{
 		Provider: "postgresql",
 		Host:     os.Getenv("RSTUDIO_TEST_DB_HOST"),
 		Database: os.Getenv("RSTUDIO_TEST_DB_NAME"),

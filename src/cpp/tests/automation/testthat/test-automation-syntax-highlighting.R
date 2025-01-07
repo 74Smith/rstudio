@@ -2,9 +2,10 @@
 library(testthat)
 
 self <- remote <- .rs.automation.newRemote()
-on.exit(.rs.automation.deleteRemote(), add = TRUE)
+withr::defer(.rs.automation.deleteRemote())
 
-test_that("Quarto Documents are highlighted as expected", {
+
+.rs.test("Quarto Documents are highlighted as expected", {
    
    documentContents <- .rs.heredoc('
       ---
@@ -13,12 +14,12 @@ test_that("Quarto Documents are highlighted as expected", {
 
       ```{r}
       #| echo: true
-      ````
+      ```
 
       1 + 1
    ')
    
-   remote$documentExecute(".Rmd", documentContents, function(editor) {
+   remote$editor.executeWithContents(".Rmd", documentContents, function(editor) {
       tokens <- as.vector(editor$session$getTokens(8L))
       expect_length(tokens, 1L)
       expect_equal(tokens[[1]]$type,  "text")
@@ -28,7 +29,7 @@ test_that("Quarto Documents are highlighted as expected", {
 })
 
 # https://github.com/rstudio/rstudio/issues/14652
-test_that("Quarto callout divs are tokenized correctly", {
+.rs.test("Quarto callout divs are tokenized correctly", {
    
    documentContents <- .rs.heredoc('
       ::: {.callout 0}
@@ -40,8 +41,8 @@ test_that("Quarto callout divs are tokenized correctly", {
       :::
    ')
    
-   remote$consoleExecute(".rs.writeUserPref(\"rainbow_fenced_divs\", TRUE)")
-   remote$documentExecute(".Rmd", documentContents, function(editor) {
+   remote$console.execute(".rs.writeUserPref(\"rainbow_fenced_divs\", TRUE)")
+   remote$editor.executeWithContents(".Rmd", documentContents, function(editor) {
       
       tokens <- as.vector(editor$session$getTokens(0L))
       expect_length(tokens, 2L)
@@ -60,12 +61,12 @@ test_that("Quarto callout divs are tokenized correctly", {
       state <- editor$session$getState(5L)
       expect_equal(state, "start")
    })
-   remote$consoleExecute(".rs.writeUserPref(\"rainbow_fenced_divs\", FALSE)")
+   remote$console.execute(".rs.writeUserPref(\"rainbow_fenced_divs\", FALSE)")
    
 })
 
 # https://github.com/rstudio/rstudio/issues/14699
-test_that("Quarto chunks receive chunk begin / end markers as expected", {
+.rs.test("Quarto chunks receive chunk begin / end markers as expected", {
    
    documentContents <- .rs.heredoc('
       ---
@@ -77,7 +78,7 @@ test_that("Quarto chunks receive chunk begin / end markers as expected", {
       ```
    ')
    
-   remote$documentExecute(".qmd", documentContents, function(editor) {
+   remote$editor.executeWithContents(".qmd", documentContents, function(editor) {
       startWidget <- editor$session$getFoldWidget(4L)
       expect_equal(startWidget, "start")
       
@@ -88,14 +89,14 @@ test_that("Quarto chunks receive chunk begin / end markers as expected", {
 })
 
 # https://github.com/rstudio/rstudio/issues/14592
-test_that("The sequence '# |' is not tokenized as a Quarto comment prefix", {
+.rs.test("The sequence '# |' is not tokenized as a Quarto comment prefix", {
   
    documentContents <- .rs.heredoc('
       #|  yaml: true
       # | yaml: false
    ')
    
-   remote$documentExecute(".R", documentContents, function(editor) {
+   remote$editor.executeWithContents(".R", documentContents, function(editor) {
       
       tokens <- as.vector(editor$session$getTokens(0L))
       firstToken <- tokens[[1L]]
@@ -110,6 +111,80 @@ test_that("The sequence '# |' is not tokenized as a Quarto comment prefix", {
             column = 0
          )
       ))
+      
+   })
+   
+})
+
+# https://github.com/rstudio/rstudio/issues/15019
+.rs.test("tikz chunks are properly highlighted", {
+   
+   documentContents <- .rs.heredoc('
+      ---
+      title: tikz chunks
+      ---
+      
+      ```{tikz}
+      % This is a tikz chunk.
+      ```
+      
+      ```{r}
+      # This is an R chunk.
+      "hello"
+      ```
+   ')
+   
+   remote$editor.executeWithContents(".Rmd", documentContents, function(editor) {
+      
+      token <- as.vector(editor$session$getTokenAt(5, 0))
+      expect_match(token$type, "comment")
+      expect_equal(token$value, "% This is a tikz chunk.")
+      
+      token <- as.vector(editor$session$getTokenAt(9, 0))
+      expect_match(token$type, "comment")
+      expect_equal(token$value, "# This is an R chunk.")
+      
+      token <- as.vector(editor$session$getTokenAt(10, 0))
+      expect_match(token$type, "string")
+      expect_equal(token$value, "\"hello\"")
+      
+   })
+   
+})
+
+# https://github.com/rstudio/rstudio/issues/12161
+.rs.test("nested GitHub chunks are highlighted appropriately", {
+   
+   contents <- .rs.heredoc('
+      ---
+      title: "Untitled"
+      format: html
+      ---
+      
+      ## Heading 1
+      
+      ````` markdown
+      ``` nested
+      This is a nested chunk.
+      ```
+      `````
+      
+      ## Heading 2
+   ')
+   
+   remote$editor.executeWithContents(".qmd", contents, function(editor) {
+      
+      # first header
+      token <- as.vector(editor$session$getTokenAt(5, 0))
+      expect_equal(token$type, "markup.heading.2")
+      
+      # line within the nested chunk
+      token <- as.vector(editor$session$getTokenAt(9, 0))
+      expect_equal(token$type, "support.function")
+      
+      # second header
+      token <- as.vector(editor$session$getTokenAt(13, 0))
+      expect_equal(token$type, "markup.heading.2")
       
    })
    

@@ -26,23 +26,47 @@
 # Global variable for tracking the active automation agent.
 .rs.setVar("automation.agentProcess", NULL)
 
+# Which markers are set for the currently-running test?
+.rs.setVar("automation.currentMarkers", NULL)
+
+# Which markers were requested for this test session?
+.rs.setVar("automation.requestedMarkers",
+{
+   markers <- Sys.getenv("RSTUDIO_AUTOMATION_MARKERS", unset = "")
+   strsplit(markers, " ", fixed = TRUE)[[1L]]
+})
+
+# Used for logging within automation functions.
+.rs.addFunction("alog", function(fmt, ...)
+{
+   message <- .rs.heredoc(fmt, ...)
+   report <- gsub("(^|\n)", "\\1[automation] ", message)
+   writeLines(report, con = stderr())
+})
+
+.rs.addFunction("automation.httrGet", function(url)
+{
+   httr::GET(url, config = httr::timeout(1))
+})
 
 .rs.addFunction("automation.installRequiredPackages", function()
 {
-   packages <- c("here", "httr", "later", "processx", "ps", "usethis", "websocket", "withr", "xml2")
-   pkgLocs <- find.package(packages, quiet = TRUE)
-   if (length(packages) == length(pkgLocs))
-      return()
+   packages <- c(
+      "devtools", "dplyr", "here", "httr", "later", "processx",
+      "ps", "reticulate", "styler", "testthat", "usethis",
+      "websocket", "withr", "xml2"
+   )
    
-   writeLines("==> Installing Packages")
+   if (!requireNamespace("renv", quietly = TRUE))
+      install.packages("renv")
+   
+   # Use PPM for binaries on Linux.
+   if (.rs.platform.isLinux)
+      options(repos = c(PPM = "https://packagemanager.posit.co/cran/latest"))
+   
+   renv::install(packages, prompt = FALSE)
    for (package in packages)
-   {
-      if (!requireNamespace(package, quietly = TRUE))
-      {
-         install.packages(package)
-         loadNamespace(package)
-      }
-   }
+      loadNamespace(package)
 })
 
 .rs.addFunction("automation.onMessage", function(event)
@@ -98,7 +122,7 @@
 
 .rs.addFunction("automation.onError", function(event)
 {
-   print(event)
+   str(event)
 })
 
 .rs.addFunction("automation.onClose", function(event)
@@ -113,6 +137,15 @@
    {
       callback <- params
       params <- list()
+   }
+   
+   # Convert jsobject to character.
+   for (i in seq_along(params))
+   {
+      if (inherits(params[[i]], "jsObject"))
+      {
+         params[[i]] <- as.character(unclass(params[[i]]))
+      }
    }
    
    # Generate an id for this request.
@@ -166,7 +199,8 @@
    
    # Handle errors.
    error <- response[["error"]]
-   if (!is.null(error)) {
+   if (!is.null(error))
+   {
       fmt <- "execution of '%s' failed: %s [error code %i]"
       msg <- sprintf(fmt, method, error[["message"]], error[["code"]])
       stop(msg, call. = FALSE)
@@ -209,33 +243,103 @@
    )
 })
 
-.rs.addFunction("automation.ensureRunningServerInstance", function()
+.rs.addFunction("automation.killAutomationServer", function(...)
+{
+   procs <- subset(ps::ps(), name == "rserver")
+   for (i in seq_len(nrow(procs)))
+   {
+      proc <- procs[i, ]
+      if (identical(proc$status, "zombie"))
+         next
+      
+      conns <- ps::ps_connections(proc$ps_handle[[1L]])
+      if (8788L %in% conns$lport)
+      {
+         handle <- ps::ps_handle(pid = proc$pid)
+         return(ps::ps_kill(handle))
+      }
+   }
+})
+
+.rs.addFunction("automation.ensureRunningServerInstance", function(serverDataDir)
 {
    # Check and see if we already have an rserver instance listening.
    procs <- subset(ps::ps(), name == "rserver")
    for (i in seq_len(nrow(procs)))
    {
       proc <- procs[i, ]
-      conns <- ps::ps_connections(proc$ps_handle[[1L]])
+      if (identical(proc$status, "zombie"))
+         next
+      
+      conns <- .rs.tryCatch(ps::ps_connections(proc$ps_handle[[1L]]))
       if (8788L %in% conns$lport)
          return(TRUE)
    }
    
-   # See if we can figure out how the parent was launched, and use that
-   # to infer whether we can launch the automation helper.
+   # Get the path to the rserver executable.
    parentHandle <- ps::ps_parent()
    parentEnv <- ps::ps_environ(parentHandle)
+   parentExe <- ps::ps_exe(parentHandle)
    parentPwd <- parentEnv[["PWD"]]
-   automationScript <- file.path(parentPwd, "rserver-automation")
-   if (file.exists(automationScript))
+   
+   # Use development configuration if available.
+   serverConfigFile <- file.path(parentPwd, "conf/rserver-dev.conf")
+   
+   # Use a local database file.
+   databaseConf <- .rs.heredoc('
+      provider=sqlite
+      directory=%s
+   ', serverDataDir)
+   
+   databaseConfigFile <- file.path(serverDataDir, "rserver-database.conf")
+   writeLines(databaseConf, con = databaseConfigFile)
+   
+   # Make sure we can resolve the database migration scripts.
+   dbMigrationsPath <- file.path(parentPwd, "server/db")
+   if (file.exists(dbMigrationsPath))
+      Sys.setenv(RS_DB_MIGRATIONS_PATH = dbMigrationsPath)
+   
+   # Generate our rsession configuration file. We do this by appending
+   # 'automation-agent=1' to the configuration file used by this instance.
+   #
+   # TODO: Support custom XDG specifications.
+   rsessionConfigFiles <- c(
+      file.path(parentPwd, "conf/rsession-dev.conf"),
+      "/etc/rstudio/rsession.conf"
+   )
+   
+   rsessionConfig <- NULL
+   for (configFile in rsessionConfigFiles)
    {
-      message("-- Starting rserver-automation ...")
-      withr::with_dir(parentPwd, system2(automationScript, wait = FALSE))
+      if (file.exists(configFile))
+      {
+         rsessionConfig <- readLines(configFile)
+         break
+      }
    }
-   else
-   {
-      stop("rserver does not appear to be running on port 8788")
-   }
+   
+   rsessionConfig <- c(rsessionConfig, "automation-agent=1")
+   rsessionConfigFile <- file.path(serverDataDir, "rsession.conf")
+   writeLines(rsessionConfig, con = rsessionConfigFile)
+   
+   # Run it in automation mode.
+   args <- .rs.stack(mode = "character")
+   args$push("--server-user", Sys.info()[["user"]])
+   args$push("--auth-none", "1")
+   args$push("--www-port", "8788")
+   args$push("--server-data-dir", shQuote(serverDataDir))
+   args$push("--database-config-file", shQuote(databaseConfigFile))
+   args$push("--rsession-config-file", shQuote(rsessionConfigFile))
+   if (file.exists(serverConfigFile))
+      args$push("--config-file", serverConfigFile)
+   
+   message("-- Starting automation server ...")
+   message("> ", paste(parentExe, paste(args$data(), collapse = " ")))
+   withr::with_dir(parentPwd, system2(parentExe, args$data(), wait = FALSE))
+   
+   # Kill the process on exit
+   reg.finalizer(globalenv(), .rs.automation.killAutomationServer, onexit = TRUE)
+   
 })
 
 .rs.addFunction("automation.initialize", function(appPath = NULL,
@@ -248,23 +352,6 @@
    # Resolve arguments.
    mode <- match.arg(mode)
    port <- .rs.nullCoalesce(port, if (mode == "server") 9999L else 9998L)
-   
-   # Ensure that we have a running rserver instance.
-   if (mode == "server")
-      .rs.automation.ensureRunningServerInstance()
-   
-   # Check for an existing session we can attach to.
-   baseUrl <- sprintf("http://localhost:%i", port)
-   jsonVersionUrl <- file.path(baseUrl, "json/version")
-   response <- .rs.tryCatch(httr::GET(jsonVersionUrl))
-   if (!inherits(response, "error"))
-      return(.rs.automation.attach(baseUrl, mode))
-   
-   # No existing session; start a new one and attach to it.
-   appPath <- .rs.nullCoalesce(appPath, {
-      defaultAppPath <- .rs.automation.applicationPath(mode)
-      Sys.getenv("RSTUDIO_AUTOMATION_EXE", unset = defaultAppPath)
-   })
    
    # Set up environment for newly-launched RStudio instance.
    envVars <- as.list(Sys.getenv())
@@ -282,21 +369,27 @@
       file.path(R.home("bin"), "R")
    
    # Ensure that the new RStudio instance uses temporary storage.
-   stateDir <- tempfile("rstudio-automation-state-")
-   dir.create(stateDir, recursive = TRUE)
+   rootDir <- tempfile("rstudio-automation-state-")
+   dir.create(rootDir, recursive = TRUE)
    
-   configHome <- file.path(stateDir, "config-home")
-   configDir  <- file.path(stateDir, "config-dir")
-   dataHome   <- file.path(stateDir, "data-home")
+   browserDataDir <- file.path(rootDir, "browser-data")
+   dir.create(browserDataDir, recursive = TRUE, showWarnings = FALSE)
    
-   envVars[["RSTUDIO_CONFIG_HOME"]] <- configHome
-   envVars[["RSTUDIO_CONFIG_DIR"]]  <- configDir
-   envVars[["RSTUDIO_DATA_HOME"]]   <- dataHome
+   configHome  <- file.path(rootDir, "config-home")
+   configDir   <- file.path(rootDir, "config-dir")
+   dataHome    <- file.path(rootDir, "data-home")
+   
+   envVars[["RSTUDIO_CONFIG_ROOT"]]     <- rootDir
+   envVars[["RSTUDIO_CONFIG_HOME"]]     <- configHome
+   envVars[["RSTUDIO_CONFIG_DIR"]]      <- configDir
+   envVars[["RSTUDIO_DATA_HOME"]]       <- dataHome
    
    # Create a default JSON configuration file.
    config <- list(
       auto_save_on_idle = "none",
+      check_for_updates = FALSE,
       continue_comments_on_newline = FALSE,
+      native_file_dialogs = FALSE,
       save_workspace = "never",
       windows_terminal_shell = "win-cmd"
    )
@@ -311,6 +404,32 @@
    envVars[["RS_CRASH_HANDLER_PROMPT"]] <- "false"
    envVars[["RSTUDIO_DISABLE_CHECK_FOR_UPDATES"]] <- "1"
    
+   # Avoid crashing on arm64 Linux.
+   envVars[["RSTUDIO_QUERY_FONTS"]] <- "0"
+   
+   # Make sure we have a running rserver-automation instance.
+   if (mode == "server")
+   {
+      withr::with_envvar(envVars, {
+         .rs.automation.ensureRunningServerInstance(rootDir)
+      })
+   }
+   
+   # Check for an existing session we can attach to.
+   baseUrl <- sprintf("http://localhost:%i", port)
+   jsonVersionUrl <- file.path(baseUrl, "json/version")
+   response <- .rs.tryCatch(.rs.automation.httrGet(jsonVersionUrl))
+   if (!inherits(response, "error"))
+   {
+      .rs.alog("Attaching to existing session at %s.", baseUrl)
+      return(.rs.automation.attach(baseUrl, mode))
+   }
+   
+   # No existing session; start a new one and attach to it.
+   appPath <- .rs.nullCoalesce(appPath, {
+      .rs.automation.applicationPath(mode)
+   })
+   
    # Build argument list.
    # https://github.com/GoogleChrome/chrome-launcher/blob/main/docs/chrome-flags-for-tools.md
    
@@ -321,11 +440,17 @@
       ps::ps_cwd(ps::ps_parent())
    }
    
+   # NOTE: shQuote is unnecessary below, as we're passing
+   # the constructed arguments to processx which launches
+   # the program directly rather than through a shell
    args <- c(
       baseArgs,
       sprintf("--remote-debugging-port=%i", port),
-      sprintf("--user-data-dir=%s", tempdir()),
-      if (mode == "desktop") "--automation-agent",
+      sprintf("--user-data-dir=%s", browserDataDir),
+      if (mode == "desktop") c(
+         "--automation-agent",
+         "--no-sandbox"
+      ),
       if (mode == "server") c(
          "--no-default-browser-check",
          "--no-first-run",
@@ -335,20 +460,41 @@
       )
    )
    
-   # Start up RStudio.
+   # Start up RStudio (or Chrome in "server" mode).
    process <- withr::with_envvar(envVars, {
+      .rs.alog('
+         Launching new automation host.
+         - appPath: %s
+         - args:    %s
+      ', appPath, paste(args, collapse = " "))
       processx::process$new(appPath, args)
    })
    
-   # Wait until the process is running.
-   while (process$get_status() != "running")
+   .rs.alog("Waiting for application to start.")
+   while (TRUE)
+   {
+      # Wait until the process is running.
+      status <- process$get_status()
+      if (status %in% c("running", "sleeping"))
+         break
+      
+      # Check for an unexpected exit.  
+      status <- process$get_exit_status()
+      if (!is.null(status))
+      {
+         fmt <- "RStudio agent exited unexpectedly [error code %i]"
+         stop(sprintf(fmt, status))
+      }
+      
       Sys.sleep(0.1)
+   }
    
    # Start pinging the Chromium HTTP server.
    response <- NULL
-   .rs.waitUntil("Chromium HTTP server available", function()
+   .rs.alog("Waiting for Chromium debug server to start.")
+   .rs.waitUntil("Chromium debug server available", function()
    {
-      response <<- .rs.tryCatch(httr::GET(jsonVersionUrl))
+      response <<- .rs.tryCatch(.rs.automation.httrGet(jsonVersionUrl))
       !inherits(response, "error")
    })
    
@@ -356,6 +502,7 @@
    .rs.setVar("automation.agentProcess", process)
    
    # The session is ready; attach now.
+   .rs.alog("Debug server is ready; attaching now.")
    jsonResponse <- .rs.fromJSON(rawToChar(response$content))
    .rs.automation.attach(baseUrl, mode, jsonResponse$webSocketDebuggerUrl)
    
@@ -371,7 +518,7 @@
    # Get the websocket debugger URL.
    url <- .rs.nullCoalesce(url, {
       jsonVersionUrl <- file.path(baseUrl, "json/version")
-      response <- httr::GET(jsonVersionUrl)
+      response <- .rs.automation.httrGet(jsonVersionUrl)
       jsonResponse <- .rs.fromJSON(rawToChar(response$content))
       jsonResponse$webSocketDebuggerUrl
    })
@@ -385,7 +532,8 @@
    socket$onClose(.rs.automation.onClose)
    
    # Wait until the socket is open.
-   .rs.waitUntil("websocket open", function()
+   .rs.alog("Waiting for Chromium websocket.")
+   .rs.waitUntil("Chromium websocket is ready", function()
    {
       socket$readyState() == 1L
    }, waitTimeSecs = 0.1)
@@ -397,15 +545,22 @@
    client$socket <- socket
    
    # Find and record the active session id.
+   .rs.alog("Attaching to session.")
    .rs.automation.attachToSession(client, mode)
-   
-   # Wait until the Console is available.
-   document <- client$DOM.getDocument(depth = 0L)
-   .rs.waitUntil("Console input available", function()
+
+   # Wait until RStudio is ready.
+   # Use the presence of the '#rstudio_console_input' element as evidence.
+   .rs.alog("Waiting for RStudio to finish initialization.")
+   .rs.waitUntil("RStudio has finished initialization", function()
    {
-      consoleNode <- client$DOM.querySelector(document$root$nodeId, "#rstudio_console_input")
+      document <- client$DOM.getDocument(depth = 0L)
+      consoleNode <- client$DOM.querySelector(
+         document$root$nodeId,
+         "#rstudio_console_input"
+      )
+      
       consoleNode$nodeId != 0L
-   })
+   }, swallowErrors = TRUE)
    
    # Return the client.
    client
@@ -474,7 +629,10 @@
    }
    
    # Find a page.
-   currentTarget <- Find(function(target) target$type == "page", targets$targetInfos)
+   currentTarget <- Find(function(target) {
+      target$type == "page" && target$title == "RStudio Server"
+   }, targets$targetInfos)
+   
    if (is.null(currentTarget))
       return(NULL)
    
@@ -499,18 +657,28 @@
                                                reportFile = NULL,
                                                automationMode = NULL)
 {
+   .rs.alog('
+      Preparing to run automation.
+      - projectRoot:    %s
+      - reportFile:     %s
+      - automationMode: %s
+   ', projectRoot, reportFile, automationMode)
+   
    # Resolve the automation mode.
    automationMode <- .rs.automation.resolveMode(automationMode)
    
    # Move to the project root directory.
    owd <- setwd(projectRoot)
    on.exit(setwd(owd), add = TRUE)
-   
+
    # Move to the automation directory.
    withr::local_dir("src/cpp/tests/automation")
    
    # Set up automation mode.
-   withr::local_envvar(RSTUDIO_AUTOMATION_MODE = automationMode)
+   withr::local_envvar(
+      RSTUDIO_AUTOMATION_MODE = automationMode,
+      RSTUDIO_AUTOMATION_REUSE_REMOTE = "TRUE"
+   )
    
    # Figure out where we're writing our test results.
    reportFile <- .rs.nullCoalesce(reportFile, {
@@ -523,25 +691,63 @@
    # Create a regular progress reporter.
    progressReporter <- testthat::ProgressReporter$new()
    
+   # Use a custom reporter for screenshot handling.
+   ScreenshotReporter <- R6::R6Class(
+      classname = "RStudioScreenshotReporter",
+      inherit = testthat::Reporter,
+      public = list(
+         add_result = function(context, test, result) {
+            if (inherits(result, "error"))
+               .rs.automation.takeScreenshot(test)
+         }
+      )
+   )
+   
+   screenshotReporter <- ScreenshotReporter$new()
+   
    # Combine with the default reporter.
    multiReporter <- testthat::MultiReporter$new(
       reporters = list(
          progressReporter,
-         junitReporter
+         junitReporter,
+         screenshotReporter
       )
    )
    
-   # Clear the console, and show a header that indicates we're about to run automation tests.
+   .rs.alog("Initializing automation agent.")
+   remote <- .rs.automation.newRemote()
+   on.exit(.rs.automation.deleteRemote(TRUE), add = TRUE)
+   
+   # Clear the console, and show a header that indicates
+   # we're about to run automation tests.
    invisible(.rs.api.executeCommand("consoleClear"))
-   writeLines(c("", "==> Running RStudio automation tests...", ""))
+   writeLines(c("", "==> Running RStudio automation tests", ""))
    
    # Run tests.
+   filter <- Sys.getenv("RSTUDIO_AUTOMATION_FILTER", unset = NA)
    testthat::test_dir(
       path = "testthat",
+      filter = if (!is.na(filter)) filter,
       reporter = multiReporter,
       stop_on_failure = FALSE,
       stop_on_warning = FALSE
    )
+   
+   # Remove any ANSI escapes that might've been included
+   # in the generated XML, since that makes Jenkins sad.
+   #
+   # https://github.com/r-lib/testthat/issues/2032
+   if (file.exists(reportFile))
+   {
+      contents <- readLines(reportFile, warn = FALSE)
+      stripped <- cli::ansi_strip(contents)
+      writeLines(stripped, con = reportFile)
+   }
+
+   writeLines(c("", "==> Finishing running RStudio automation", ""))
+
+   # Quit when we're done.
+   quit(save = "no", status = 0L)
    
 })
 
@@ -550,11 +756,16 @@
                                            automationMode = NULL,
                                            gitRef = NULL)
 {
+   on.exit(.rs.automation.onFinishedRunningAutomation(), add = TRUE)
+   
    # Resolve the project root. Note that test are expected to be found
    # within the 'src/cpp/session/automation' sub-directory of this path.
    projectRoot <- .rs.nullCoalesce(projectRoot, {
       Sys.getenv("RSTUDIO_AUTOMATION_ROOT", unset = NA)
    })
+   
+   # Resolve the report file from session options if provided.
+   reportFile <- .rs.nullCoalesce(reportFile, .rs.automation.reportFile())
    
    # If the path to a test directory was provided, use that.
    if (!is.na(projectRoot))
@@ -623,7 +834,7 @@
    fmt <- "https://api.github.com/repos/rstudio/rstudio/contents/%s?ref=%s"
    url <- sprintf(fmt, path, ref)
    
-   response <- httr::GET(url)
+   response <- .rs.automation.httrGet(url)
    result <- httr::content(response, as = "parsed")
    
    # Iterate through the directory contents, and get download links.
@@ -646,4 +857,68 @@
       defaultMode <- .Call("rs_rstudioProgramMode", PACKAGE = "(embedding)")
       Sys.getenv("RSTUDIO_AUTOMATION_MODE", unset = defaultMode)
    })
+})
+
+.rs.addFunction("automation.reportFile", function()
+{
+   .Call("rs_automationReportFile", PACKAGE = "(embedding)")
+})
+
+.rs.addFunction("automation.onFinishedRunningAutomation", function()
+{
+   close <- Sys.getenv("RSTUDIO_AUTOMATION_CLOSE_ON_FINISH", unset = "FALSE")
+   if (close)
+      quit(status = 0L)
+
+   isJenkins <- Sys.getenv("JENKINS_URL", unset = NA)
+   if (!is.na(isJenkins))
+      quit(status = 0L)
+   
+   message("")
+   message("- Automated tests have finished running.")
+   message("- You can now close this instance of RStudio.")
+   message("")
+})
+
+.rs.addFunction("automation.isClientValid", function(client)
+{
+   object <- client$socket$.__enclos_env__$private$wsObj
+   !.rs.isNullExternalPointer(object)
+})
+
+.rs.addFunction("markers", function(...)
+{
+   .rs.setVar("automation.currentMarkers", as.character(list(...)))
+})
+
+
+.rs.addFunction("automation.takeScreenshot", function(label)
+{
+   # Work in screenshots directory if available
+   screenshotsDir <- Sys.getenv("RSTUDIO_AUTOMATION_SCREENSHOTS_DIR", unset = NA)
+   if (!is.na(screenshotsDir))
+   {
+      dir.create(screenshotsDir, recursive = TRUE, showWarnings = FALSE)
+      owd <- setwd(screenshotsDir)
+      on.exit(setwd(owd), add = TRUE)
+   }
+
+   if (.rs.platform.isLinux)
+   {
+      # Sanitize label name.
+      label <- gsub("[^[:alnum:]]", "_", label)
+      
+      # Use 'xwd' to capture a screenshot from the display.
+      name <- sprintf("rstudio-automation-%s.%s", label, format(Sys.time(), "%F.%s"))
+      command <- sprintf("xwd -root -out \"%s.xwd\"", name)
+      system(command)
+      
+      # Use 'convert' to create a png
+      command <- sprintf("convert \"%1$s.xwd\" \"%1$s.png\"", name)
+      system(command)
+
+      # Remove the old .xwnd capture file
+      command <- sprintf("rm -f \"%s.xwd\"", name)
+      system(command)
+   }
 })

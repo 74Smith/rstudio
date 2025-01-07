@@ -55,6 +55,10 @@ void signIn(const core::http::Request& request,
 bool validateSignIn(const core::http::Request& request,
                     core::http::Response* pResponse);
 
+bool validateRewriteRule(std::string rule = ""); 
+
+bool rewriteUsernameWithRule(std::string* pUsername, std::string rule = "");
+
 bool doSignIn(const core::http::Request& request,
               core::http::Response* pResponse,
               const std::string& username,
@@ -75,6 +79,7 @@ void clearSignInCookies(const core::http::Request& request,
 void setSignInCookies(const core::http::Request& request,
                       const std::string& userIdentifier,
                       bool staySignedIn,
+                      boost::optional<boost::posix_time::ptime> loginExpiry,
                       core::http::Response* pResponse);
 
 void prepareHandler(handler::Handler& handler,

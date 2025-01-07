@@ -1,0 +1,59 @@
+---
+title: "Positron Pro Configuration"
+ide-name: "Positron Pro"
+ide-pathname: "positron"
+ide-workbench-name: "positron"
+ide-server-path: "positron-server/bin/positron-server"
+ide-config: "positron.conf"
+---
+
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+Configuration of Positron Pro sessions is handled via the `/etc/rstudio/positron.conf` configuration file. 
+
+The following table lists the various configuration options that can be specified:
+
+| Config Option | Description | Default Value |
+|:----------------|------------------------------------|-------------------|
+| enabled | Enables launching of Positron Pro sessions. | 0 (disabled) |
+| exe | Path to the Positron Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/positron-server/bin/positron-server |
+| args | Arguments to be passed to the positron server launch command. You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no `--host` argument is supplied, a default of `--host=0.0.0.0` will be assumed. | `--host=0.0.0.0` |
+| default-session-container-image | The default container image to use when launching a containerized Positron Pro session. |  |
+| session-container-images | Comma-delimited list of images that may be used for running Positron Pro sessions. |  |
+| positron-session-path | Path to the Positron Pro session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/positron-session-run |
+| session-no-profile | Enables/disables running of bash profile scripts when starting Positron Pro sessions. | 0 (run profile scripts) |
+| user-data-dir | Path for the user data directory for Positron Pro sessions. | \~/.positron-server |
+| allow-file-downloads | Enables/disables downloading files or saving files from a Positron Pro session to a local machine | 1 (downloads allowed) |
+| allow-file-uploads | Enables/disables uploading files from a local machine into a Positron Pro session | 1 (uploads allowed) |
+| session-timeout-kill-hours | Specifies the amount of hours to wait before forcefully killing a running session after it has been idle. | 0 (disabled) |
+
+: {.sm .striped}
+
+For example, your `positron.conf` file might look like the following:
+
+``` ini  
+# /etc/rstudio/positron.conf  
+exe=/usr/lib/rstudio-server/bin/positron-server/bin/positron-server  
+enabled=1  
+default-session-cluster=Kubernetes
+```
+
+#### SSL configuration
+
+{{< include ../_snippets/positron-vscode/ssl-configuration.qmd >}}
+
+#### Idle session timeout
+
+{{< include ../_snippets/positron-vscode/session-timeout-killl-hours.qmd >}}
+
+### Positron Pro user settings
+
+{{< include ../_snippets/positron-vscode/user-settings.qmd >}}
+
+### Launcher configuration
+
+{{< include ../_snippets/positron-vscode/launcher-configuration.qmd >}}
+
+### Container configuration
+
+{{< include ../_snippets/positron-vscode/container-configuration.qmd >}}

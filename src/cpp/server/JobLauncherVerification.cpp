@@ -324,6 +324,9 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
          case job_launcher::WorkbenchScope::VS_CODE:
             workbenchStr = "VS Code";
             break;
+         case job_launcher::WorkbenchScope::POSITRON:
+            workbenchStr = "Positron";
+            break;
       }
 
       if (!hasHomeMount)
@@ -482,6 +485,10 @@ Error launchSession(const std::string& cluster,
                     const r_util::SessionContext& context,
                     rstudio::job_launcher::impls::JobPtr* ppJob)
 {
+   bool isRStudioOrWorkspaces = !context.scope.isJupyter() && 
+      !context.scope.isVSCode() &&
+      !context.scope.isPositron();
+
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
@@ -499,7 +506,7 @@ Error launchSession(const std::string& cluster,
                                                "");
 
    core::system::Options extraArgs;
-   if (!context.scope.isJupyter() && !context.scope.isVSCode())
+   if (isRStudioOrWorkspaces)
       extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
 
    r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
@@ -532,12 +539,14 @@ Error launchSession(const std::string& cluster,
    doJobLauncherOperations(workItem);
 
    std::string scopeStr;
-   if (!context.scope.isJupyter() && !context.scope.isVSCode())
+   if (isRStudioOrWorkspaces)
       scopeStr = "R";
    else if (context.scope.isJupyter())
       scopeStr = context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
    else if (context.scope.isVSCode())
       scopeStr = "VS Code";
+   else if (context.scope.isPositron())
+      scopeStr = "Positron";
 
    if (!error)
    {

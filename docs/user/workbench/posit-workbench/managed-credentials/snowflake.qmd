@@ -1,0 +1,128 @@
+---
+title: "Workbench-managed Snowflake Credentials"
+---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
+
+Posit Workbench has a native integration for Snowflake that includes support for managed Snowflake OAuth credentials. See [The Snowflake AI Data Cloud - Mobilize Data, Apps, and AI](https://www.snowflake.com) for more information.
+
+Workbench-managed Snowflake credentials allow you to sign in with a Snowflake role and account from the home page granting you access to data warehouses and compute resources using your existing Snowflake identity. Managed credentials eliminate the burden (and risk) of manually entering your Snowflake credentials when connecting to Snowflake.
+
+From the Workbench home page, you can sign in with a Snowflake role and account using Workbench-managed Snowflake credentials, which grant you immediate access to data warehouses and compute resources. 
+
+Workbench-managed Snowflake credentials automatically refresh while your session is active.
+
+## Starting a Session with Workbench-managed Snowflake credentials
+
+Enabling Snowflake credentials for use in new sessions is covered in the [Starting a Session with Workbench-managed credentials](managed-credentials.qmd#starting-a-session-with-workbench-managed-credentials) section. If the Snowflake selection is not available, then your administrator has not configured the integration.
+
+## Signing into Snowflake roles and accounts
+
+The Snowflake integration provides a additional controls for interacting with roles.
+
+Workbench can automatically detect roles associated with your Snowflake account. To populate these roles in Workbench, sign in to your Snowflake account using the Default Role.
+
+To sign in using the Default Role:
+
+- In the New Session dialog, click **Edit Credentials**.
+- In the Snowflake provider section, under the desired account, click on **Default Role** or click the **Sign In** button next to it.
+  ![Sign in using the Default Role under a Snowflake Account](../../images/workbench/snowflake_default_role_sign_in.png)
+
+This begins the authentication flow. Once that account is signed in, the Default Role under that account resolves and displays in the list. There may be quite a few roles, so collapse sections and accounts as desired.
+
+![Showing the discovered default role under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_default_role_signed_in.png)
+
+If you are unable to sign in using the Default Role, you need to manually enter a role name using Add Role for your initial sign in. See the [Manually specifying roles](#manually-specifying-roles) section for additional information.
+
+## Manually refreshing roles
+
+If configured by your administrator, the refreshing roles functionality should available. This enables and displays a refresh control on the left side of the role drop-down. Clicking it requests all roles from each signed-in account. 
+
+![Refreshing roles disabled by administrator](../../images/workbench/edit_creds_snowflake_refresh_disabled.png)
+
+![Refreshing roles enabled](../../images/workbench/edit_creds_snowflake_refresh_enabled.png)
+
+Additionally, if this feature is enabled, all roles under the account are automatically discovered and added to the list as soon as you sign in with that account.
+
+
+![Showing all roles discovered under a Snowflake Account after signing in](../../images/workbench/edit_creds_snowflake_default_role_signed_in.png)
+
+## Manually specifying roles
+
+When automatic role discovery is disabled by the administrator, you can still manually add an existing role from the target Snowflake account.
+
+To manually add an existing role:
+
+- Optionally, fill out the role name in the **Add Role** field under the desired account.
+- Specifying a role name is optional -- an empty role here performs the same action as signing in with the default role.
+- Click **Add Role** to proceed with the sign-in flow.
+  ![Manually specifying a role for a Snowflake account](../../images/workbench/edit_creds_snowflake_add_role_filled.png)
+
+If a role was specified, then a temporary role is added to the list of credentials, but it remains disabled until sign-in is complete. It is removed if the sign-in fails or you cancel the sign-in flow.
+
+![Showing a pending manual role "NEW_ROLE" as a placeholder](../../images/workbench/edit_creds_snowflake_add_role_pending.png)
+
+Just like the sign-in process, the add-role process can be canceled with the **X** button after the sign-in flow is initiated.
+
+![Showing the "X" (cancel add role) button after clicking "Add Role"](../../images/workbench/edit_creds_snowflake_add_role_cancel.png)
+
+## Snowflake CLI
+
+The Snowflake CLI wraps Snowflake SQL and provides configuration management and data access tools.
+
+```bash
+# List connections
+snow connection list
+```
+
+```bash
+# Test the default connection
+snow connection test
+```
+
+For more information, see the [Snowflake CLI reference](https://docs.snowflake.com/en/developer-guide/snowflake-cli-v2/index). Configuring Snowflake connections and credentials is unnecessary when using the CLI with managed Snowflake credentials inside Workbench.
+
+## Snowflake with R
+
+Workbench-managed Snowflake credentials have been validated to work with [`odbc`](https://odbc.r-dbi.org). `odbc` version 1.5.0 or higher provides `odbc::snowflake()`, which automatically handle many common authentication scenarios. Pair `odbc` with `DBI` if you want to write your own SQL:
+
+```r
+library(DBI)
+library(odbc)
+
+conn <- DBI::dbConnect(odbc::snowflake())
+DBI::dbGetQuery(conn, "SELECT CURRENT_USER()")
+```
+
+Or, to connect to a specific warehouse, database, and schema:
+
+```r
+DBI::dbConnect(
+  odbc::snowflake(),
+  warehouse = "DEFAULT_WH",
+  database = "WEB_TRAFFIC_FOUNDATION_EXPERIMENTAL",
+  schema = "CYBERSYN"
+)
+```
+
+## Snowflake with Python
+
+Workbench-managed Snowflake credentials work with the Snowflake connector library provided by Snowflake.
+
+```bash
+pip install snowflake-connector-python
+```
+
+```{.py filename="test_connection.py"}
+import snowflake.connector
+
+with snowflake.connector.connect() as conn:
+    with conn.cursor() as cur:
+        print(cur.execute("SELECT 'successfully connected to ' || current_account() || ' WITH user ' || current_user();").fetchall())
+```
+
+```bash
+python3 test_connection.py
+```
+
+See the [Snowflake Connector for Python](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector) section of Snowflake's documentation for more information. No additional configuration is necessary when implementing the connector in code.
+

@@ -131,6 +131,7 @@ set(SESSION_SOURCE_FILES
    SessionConsoleProcessSocketPacket.cpp
    SessionConsoleProcessTable.cpp
    SessionContentUrls.cpp
+   SessionCRANOverlay.cpp
    SessionDirs.cpp
    SessionRpc.cpp
    SessionHttpMethods.cpp
@@ -139,6 +140,7 @@ set(SESSION_SOURCE_FILES
    SessionMainProcess.cpp
    SessionModuleContext.cpp
    SessionOptions.cpp
+   SessionPackageRepo.cpp
    SessionPandoc.cpp
    SessionPasswordManager.cpp
    SessionPerFilePathStorage.cpp
@@ -375,6 +377,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/JobLauncher.cpp
       modules/overlay/CloudCredentials.cpp
       modules/overlay/SessionDatabricks.cpp
+      modules/overlay/GitCredentials.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionOptionsOverlay.gen.cpp
@@ -486,6 +489,18 @@ endforeach()
 # configure the NOTICE file into the resources directory
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../../../NOTICE
                ${CMAKE_CURRENT_SOURCE_DIR}/resources COPYONLY)
+
+# configure custom panmirror script into the resources directory
+#
+# On Linux and Windows builders, found in the tools directory, on Mac and dev
+# environments found in the source tree.
+set(RSTUDIO_PANMIRROR_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/../../gwt/lib/quarto/packages/editor-server/src/resources/md-writer.lua)
+if(NOT EXISTS "${RSTUDIO_PANMIRROR_SCRIPT}")
+   set(RSTUDIO_PANMIRROR_SCRIPT ${RSTUDIO_TOOLS_ROOT}/../src/gwt/lib/quarto/packages/editor-server/src/resources/md-writer.lua)
+endif()
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/resources/panmirror-scripts)
+configure_file(${RSTUDIO_PANMIRROR_SCRIPT}
+               ${CMAKE_CURRENT_SOURCE_DIR}/resources/panmirror-scripts/ COPYONLY)
 
 # set include directories
 include_directories(
@@ -691,6 +706,9 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
    # notice
    install(FILES "resources/NOTICE"
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
+   # panmirror scripts
+   install(DIRECTORY "resources/panmirror-scripts"
+           DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
 
    # citation
    configure_file("resources/CITATION.in"
@@ -854,9 +872,6 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
       install(DIRECTORY "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/gnugrep/3.0"
               USE_SOURCE_PERMISSIONS
               DESTINATION  "${RSTUDIO_INSTALL_BIN}/gnugrep")
-      install(DIRECTORY "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/msys-ssh-1000-18"
-              USE_SOURCE_PERMISSIONS
-              DESTINATION  ${RSTUDIO_INSTALL_BIN})
 
       install(PROGRAMS "${RSTUDIO_WINDOWS_DEPENDENCIES_DIR}/sumatra/3.1.2/SumatraPDF.exe"
               DESTINATION  "${RSTUDIO_INSTALL_BIN}/sumatra")
@@ -880,14 +895,4 @@ endif()
 # add overlay if it exists
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
    include(CMakeOverlay.txt)
-endif()
-
-if(APPLE)
-
-   if(RSESSION_ALTERNATE_BUILD)
-      set(RSESSION_DYLIB_PREFIX "@executable_path/../Frameworks/arm64")
-   else()
-      set(RSESSION_DYLIB_PREFIX "@executable_path/../Frameworks")
-   endif()
-
 endif()

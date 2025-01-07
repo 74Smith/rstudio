@@ -211,7 +211,7 @@ void handleOAuthRedirect(const http::Request& request,
       return;
    }
 
-   serveCallbackPage(pResponse, http::status::Ok, "Authorization complete. You can close this window now.", true);
+   serveCallbackPage(pResponse, http::status::Ok, "You may now close this window and return to the Workbench homepage.", true);
 }
 
 void handleGetOAuthAuthCode(const http::Request& request,

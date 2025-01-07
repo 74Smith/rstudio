@@ -32,6 +32,9 @@ import org.rstudio.studio.client.launcher.model.LauncherJob;
 @BaseExpression("$wnd.desktop")
 public interface DesktopFrame extends JavaScriptPassthrough
 {
+   void writeStdout(String text);
+   void writeStderr(String text);
+   
    void browseUrl(String url);
    
    void getOpenFileName(String caption,
@@ -237,6 +240,8 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void getProxyPortNumber(CommandWithArg<Double> callback);
 
    void signOut();
+
+   void showSplashScreen();
 
    void detectRosetta();
 }

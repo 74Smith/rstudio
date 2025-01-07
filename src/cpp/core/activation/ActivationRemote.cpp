@@ -106,7 +106,11 @@ void acquireLicense(const FilePath& licenseManagerPath,
    if (!retrySeconds.empty())
       params.push_back(retrySeconds);
 
-   runProgram(licenseManagerPath.getStem(), params, options, cb);
+   auto error = runProgram(licenseManagerPath.getAbsolutePath(), params, options, cb);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 } // namespace activation

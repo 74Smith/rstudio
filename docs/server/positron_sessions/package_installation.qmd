@@ -1,0 +1,6 @@
+---
+title: "Package Installation"
+---
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+{{< include ../_snippets/pip-config.qmd >}}

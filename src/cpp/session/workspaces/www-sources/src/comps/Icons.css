@@ -2,6 +2,8 @@
   background-color: transparent;
   border-radius: 0;
   color: var(--black);
+  min-height: 72px;
+  font-size: var(--font-regular);
 }
 
 .icon-container {
@@ -18,6 +20,6 @@
 
 .icon-container .icon-image {
   overflow: hidden;
-  filter: drop-shadow(0 -1px 0 var(--grey68)) drop-shadow(0 1px 0 var(--grey68))
-          drop-shadow(-1px 0 0 var(--grey68)) drop-shadow(1px 0 0 var(--grey68));
+  filter: drop-shadow(0 -1px 0 var(--grey78)) drop-shadow(0 1px 0 var(--grey78))
+          drop-shadow(-1px 0 0 var(--grey78)) drop-shadow(1px 0 0 var(--grey78));
 }

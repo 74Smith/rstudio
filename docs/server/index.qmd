@@ -17,19 +17,20 @@ Posit Workbench allows users to:
 - Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
 - Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
 
-Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between four different IDEs:
+Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between five different IDEs:
 
-1. [RStudio Pro](https://posit.co/products/open-source/rstudio/)
-2. [VS Code](https://code.visualstudio.com)
-3. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
-4. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
+1. [RStudio Pro](https://docs.posit.co/ide/server-pro/user/rstudio-pro/getting-started/)
+2. [Positron Pro](https://docs.posit.co/ide/server-pro/user/positron/getting-started/)
+3. [VS Code](https://code.visualstudio.com)
+4. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
+5. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
 ### About this guide
 
 This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
 
 - The ability to run multiple concurrent sessions per user.
-- Support for RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook editor sessions.
+- Support for RStudio Pro, Positron Pro, VS Code, JupyterLab, and Jupyter Notebook editor sessions.
 - Flexible use of multiple versions of R and Python on the same server.
 - The ability to run sessions on external cluster nodes, such as Kubernetes or Slurm.
 - Project sharing for easy collaboration within workgroups.

@@ -60,6 +60,20 @@
     document.getElementById("logo-full-color").src = "/images/Posit-ProductLogo_workbench-full-color.svg";
     
     window.postMessage({ prefix: 'oauth2_auth_complete', result: '#result#', message: '#message_text#' }, { targetOrigin: window.location.origin });
+
+    if ('#result#' === 'succeeded') {
+      const attemptClose = () => {
+        try {
+          window.close();
+          setTimeout(attemptClose, 1000);
+        } catch (e) {
+          // do nothing and don't try to close anymore
+        }
+      };
+
+      // schedule after layout
+      setTimeout(attemptClose);
+    }
   </script>
 </body>
 </html>

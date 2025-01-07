@@ -184,6 +184,7 @@ struct Mount
    core::json::Object toJson() const;
 
    std::string mountPath;
+   std::string name;
    bool readOnly;
    MountSource mountSource;
 };
@@ -253,6 +254,21 @@ struct Container
    std::vector<int> supplementalGroupIds;
 };
 
+struct InitContainer
+{
+   static core::Error fromJson(const core::json::Object& json, InitContainer* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string name;
+   std::string image;
+   std::string command;
+   std::string exe;
+   std::vector<std::string> args;
+   std::vector<Mount> mounts;
+   std::vector<std::pair<std::string, std::string>> environment;
+};
+
 struct PlacementConstraint
 {
    PlacementConstraint() {}
@@ -300,6 +316,7 @@ public:
    std::vector<std::string> queues;
    std::string workingDirectory;
    boost::optional<Container> container;
+   std::vector<InitContainer> initContainers;
    std::string host;
    std::vector<PlacementConstraint> placementConstraints;
    std::vector<ExposedPort> exposedPorts;
@@ -331,6 +348,9 @@ public:
 
    // the resource profile, if any -- the default is always "custom"
    std::string resourceProfile;
+
+   // persistent identifier for the Launcher instance, if any
+   std::string instanceId;
 
    bool matchesTags(const std::vector<std::string>& tags);
    bool hasTag(const std::string& tags);

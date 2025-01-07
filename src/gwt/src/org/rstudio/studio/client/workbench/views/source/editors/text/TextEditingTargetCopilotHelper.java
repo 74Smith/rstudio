@@ -152,8 +152,7 @@ public class TextEditingTargetCopilotHelper
                            Any result = response.result;
                            if (result == null)
                            {
-                              events_.fireEvent(
-                                    new CopilotEvent(CopilotEventType.COMPLETION_CANCELLED));
+                              events_.fireEvent(new CopilotEvent(CopilotEventType.COMPLETION_CANCELLED));
                               return;
                            }
                            
@@ -332,7 +331,7 @@ public class TextEditingTargetCopilotHelper
    @Handler
    public void onCopilotRequestCompletions()
    {
-      if (display_.isFocused())
+      if (copilot_.isEnabled() && display_.isFocused())
          completionTimer_.schedule(0);
    }
    
@@ -424,6 +423,11 @@ public class TextEditingTargetCopilotHelper
          text = text.substring(0, endChunkIndex);
       
       return text;
+   }
+   
+   public void onFileTypeChanged()
+   {
+      copilotDisabledInThisDocument_ = false;
    }
    
    @Inject

@@ -22,7 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
-import { JupyterLab, JupyterNotebook, RStudio } from './Workbenches';
+import { JupyterLab, JupyterNotebook, Positron, RStudio } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -131,7 +131,6 @@ export default class DisplayModel extends EventTarget {
     DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatTime());
 
     model.recently_published ||= [];
-    DisplayModel.formatter.apply(model.recently_published, 'when', DisplayModel.formatter.formatTime(true));
 
     model.sessions ||= [];
     DisplayModel.formatter.apply(model.sessions, 'last_used', DisplayModel.formatter.formatTime());
@@ -216,7 +215,7 @@ export default class DisplayModel extends EventTarget {
 
     for (const session of model.sessions) {
       if (!session.jobs.length) { continue; }
-      session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
+      session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1);
     }
 
     // sort jobs into active/completed
@@ -432,7 +431,7 @@ export default class DisplayModel extends EventTarget {
       const names = [];
       for (const workbench of workbenches) {
         let name = `${workbench} ${base}`;
-        if (workbench === RStudio) { 
+        if ([ RStudio, Positron ].includes(workbench)) { 
           // perform a translation for RStudio workbench to show
           // "RStudio Pro Session" rather than "RStudio Session"
           // This is for compatibility with existing metadata

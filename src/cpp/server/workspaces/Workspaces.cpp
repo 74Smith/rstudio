@@ -36,6 +36,7 @@
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionManager.hpp>
 #include <server/vscode/VSCode.hpp>
+#include <server/positron/Positron.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/DistributedEvents.hpp>
@@ -107,10 +108,26 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--rstudio-pro-enabled", server::options().getOverlayOption(kRStudioProSessionsEnabled)));
       pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
+      pProfile->config.args.push_back(
+         std::make_pair("--positron-enabled", positron::options().enabled() ? "1" : "0" ));
+		 
       if (vscode::options().enabled())
       {
          pProfile->config.args.push_back(
             std::make_pair("--clear-vscode-db-on-logout", vscode::options().clearBrowserState() ? "1" : "0"));
+         pProfile->config.args.push_back(
+            std::make_pair("--vscode-session-timeout-kill-hours", std::to_string(vscode::options().sessionTimeoutKillHours())));
+      }
+
+      if (positron::options().enabled())
+      {
+         pProfile->config.args.push_back(
+             std::make_pair("--positron-session-timeout-kill-hours", std::to_string(positron::options().sessionTimeoutKillHours())));
+      }
+      if (positron::options().enabled())
+      {
+         pProfile->config.args.push_back(
+            std::make_pair("--clear-positron-db-on-logout", positron::options().clearBrowserState() ? "1" : "0"));
       }
 
       // which type of session storage to use

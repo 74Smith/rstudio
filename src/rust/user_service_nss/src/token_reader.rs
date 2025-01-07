@@ -14,6 +14,9 @@
  */
 use crate::config::Config;
 
+#[cfg(test)]
+use mockall::automock;
+
 const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin-token";
 const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user-token";
 
@@ -21,7 +24,8 @@ pub struct FileTokenReader {
     is_root: bool,
 }
 
-pub trait TokenReader: Send {
+#[cfg_attr(test, automock)]
+pub trait TokenReader: Send + Sync {
     fn get_token(&self, config: &Option<Config>) -> Option<String>;
 }
 

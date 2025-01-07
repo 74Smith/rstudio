@@ -135,6 +135,11 @@ github-client-secret = "client-secret"
 
 [user-provisioning]
 token = "token"
+
+[db]
+driver = "postgres"
+user = "username"
+password = "password"
 ```
 
 ## Proxied Authentication
@@ -156,6 +161,24 @@ github-client-secret = "client-secret"
 ```
 
 When the dev container is built, the Caddy and GitHub auth service containers will be started alongside the Workbench container. Workbench's `rserver.conf` will be configured to use proxied authentication.
+
+## Kubernetes
+
+The dev containers can also be configured to run a Kubernetes cluster alongside the Workbench dev container for running sessions in the cluster. This is done by running using k3d to create a k3s cluster in the same docker network as the Workbench container.
+
+### Prerequisites
+
+- Install [k3d](https://k3d.io/)
+- Install python requirements with `pip install -r .devcontainer/utils/requirements.txt`
+
+The cluster can be enabled by adding the following to the `config.toml` file:
+
+```toml
+[kubernetes]
+enabled = true
+```
+
+ The `.devcontainer/utils/setup_k8s.py` script will be run when building and running the devcontainer to set up the k3d cluster and configure it for use with the job launcher. The script will also build a session image from `.devcontainer/containers/session-image` and push it to the local k3d registry. The setup scripts will also create all of the necessary launcher configuration files for use with the cluster.
 
 ## Customizing Dev Containers
 

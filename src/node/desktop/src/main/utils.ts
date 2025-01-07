@@ -17,17 +17,7 @@ import fs, { existsSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import { sep } from 'path';
-import {
-  app,
-  BrowserWindow,
-  Cookie,
-  dialog,
-  FileFilter,
-  MessageBoxOptions,
-  shell,
-  WebContents,
-  WebRequest,
-} from 'electron';
+import { app, BrowserWindow, Cookie, dialog, FileFilter, MessageBoxOptions, shell, WebContents } from 'electron';
 
 import { Xdg } from '../core/xdg';
 import { getenv, setenv } from '../core/environment';
@@ -130,7 +120,7 @@ export function augmentCommandLineArguments(): void {
  * an error only when a stale lockfile exists, but
  * we could not successfully remove it
  */
-export function removeStaleOptionsLockfile(): void {
+function removeStaleOptionsLockfileImpl(): void {
   if (process.platform !== 'win32') {
     return;
   }
@@ -151,6 +141,14 @@ export function removeStaleOptionsLockfile(): void {
   }
 
   fs.unlinkSync(lockFilePath);
+}
+
+export function removeStaleOptionsLockfile(): void {
+  try {
+    removeStaleOptionsLockfileImpl();
+  } catch (err: unknown) {
+    logger().logError(err);
+  }
 }
 
 export function rsessionExeName(): string {

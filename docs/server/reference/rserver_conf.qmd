@@ -64,7 +64,7 @@ Type: string
 Default: `/var/run/rstudio-server.pid  `
   
 #### **server-set-umask**   
-If enabled, sets the rserver process umask to 022 on startup, which causes new files to have rw-r-r permissions.  
+If enabled, sets the rserver process umask to `022` on startup, which causes new files to have `rw-r--r--` permissions.  
   
 Type: bool  
 Default: `1  `
@@ -86,6 +86,14 @@ Adds a header to all responses from Posit Workbench. This option can be specifie
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **server-db-migrate-path** 
+{{< tier Workbench >}}
+  
+The relative path from the RStudio installation directory, or absolute path where the Workbench Database migration program binary is located.  
+  
+Type: string  
+Default: `bin/workbench-database-migrate  `
   
 #### **server-nginx-path** 
 {{< tier Workbench >}}
@@ -429,7 +437,7 @@ Default: `3  `
 Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
   
 Type: int  
-Default: `25  `
+Default: `5  `
   
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
@@ -520,6 +528,46 @@ Forward environment variables from the parent Launcher job (i.e. Kubernetes cont
 Type: bool  
 Default: `1  `
   
+#### **launcher-sessions-auto-update** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-hooks-enabled** 
+{{< tier Workbench >}}
+  
+Whether or not session hooks are enabled.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **session-hooks-path** 
+{{< tier Workbench >}}
+  
+Path to a directory of scripts that can be called by a session hook.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-start** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session starts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-hooks-stop** 
+{{< tier Workbench >}}
+  
+Scripts that should be run when a session stops.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 
@@ -530,7 +578,13 @@ Type: string
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 8787 for no SSL).  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **www-socket**   
+The socket that RStudio Server will bind to while listening for incoming connections. If left empty, a port will be used.  
   
 Type: string  
 Default: `<empty string>  `
@@ -542,10 +596,10 @@ Type: string
 Default: `Assume the root path '/' if not defined.  `
   
 #### **www-thread-pool-size**   
-The size of the threadpool from which requests will be serviced. This may be increased to enable more concurrency, but should only be done if the underlying hardware has more than 2 cores. It is recommended to use a value that is <= to the number of hardware cores, or <= to two times the number of hardware cores if the hardware utilizes hyperthreading.  
+The size of the threadpool from which requests will be serviced. This needs to have enough threads to avoid bottlenecks due to certain requests that block the request thread (e.g. a login fail might run into a delay caused by the pam configuration). For systems with lots of users a larger value is recommended. For systems with only one or two users, a value of 2 will be slightly more efficient.  
   
 Type: int  
-Default: `2  `
+Default: `6  `
   
 #### **www-proxy-localhost**   
 Indicates whether or not to proxy requests to localhost ports over the main server port. This should generally be enabled, and is used to proxy HTTP traffic within a session that belongs to code running within the session (e.g. Shiny or Plumber APIs)  
@@ -736,7 +790,7 @@ Default: `<empty string>  `
 The maximum time to wait in seconds for a successful response when proxying requests to rsession.  
   
 Type: int  
-Default: `10  `
+Default: `30  `
   
 #### **rsession-exec-command** 
 {{< tier Workbench >}}
@@ -890,6 +944,22 @@ Indicates whether or not to allow users to stay signed in across browser session
   
 Type: bool  
 Default: `1  `
+  
+#### **auth-active-timeout-minutes** 
+{{< tier Workbench >}}
+  
+Specifies a maximum number of minutes for the duration of a user session. After this time expires, the user is logged out regardless of whether they have been active or inactive. A value of 0 indicates that no active timeout is enforced.  
+  
+Type: int  
+Default: `0  `
+  
+#### **auth-user-rewrite-rule** 
+{{< tier Workbench >}}
+  
+Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.  
+  
+Type: string  
+Default: `<empty string>  `
   
 #### **auth-google-accounts** 
 {{< tier Workbench >}}
@@ -1110,7 +1180,7 @@ Default: `<empty string>  `
 #### **auth-saml-sp-attribute-username** 
 {{< tier Workbench >}}
   
-Specifies the name of the attribute in the SAML assertion used to define the user's username.  
+Specifies the name of the attribute in the SAML assertion used to define the username.  
   
 Type: string  
 Default: `Username  `

@@ -481,6 +481,14 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 	if u != nil {
 		return strconv.Atoi(u.Uid)
 	}
+
+	// If we've been provided an id, we should use that, otherwise we need to
+	// find the next available.
+	if id != 0 {
+		slog.Debug("Using provided user ID", "id", id)
+		return id, nil
+	}
+
 	// Find the next available UID by brute force. Yes, this is how adduser
 	// works. We also need to check group to ensure that the primary GID is
 	// available.

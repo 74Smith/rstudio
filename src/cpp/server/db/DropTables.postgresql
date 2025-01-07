@@ -1,8 +1,15 @@
 /* Removes all tables from the PostgreSQL DB. Used in migrating. */
 
 /* Drop in reverse order of creation. */
+DROP TABLE IF EXISTS vscode_session_state
+DROP TABLE IF EXISTS vscode_state
 DROP TABLE IF EXISTS node;
 DROP TABLE IF EXISTS cluster;
+DROP TABLE IF EXISTS external_app_roles
+DROP TABLE IF EXISTS oauth2_clients
+DROP TABLE IF EXISTS oauth2_tokens
+DROP TABLE IF EXISTS user_service_tokens
+DROP TABLE IF EXISTS oauth2_state
 DROP TABLE IF EXISTS licensed_users_metadata;
 DROP INDEX IF EXISTS licensed_users_sign_in_index;
 DROP INDEX IF EXISTS revoked_cookie_expiration_index;

@@ -74,8 +74,8 @@ bool saveSessionState(const RSuspendOptions& options,
       return r::session::state::saveMinimal(
                suspendedSessionPath,
                options.afterRestartCommand,
+               options.builtPackagePath,
                saveWorkspace);
-
    }
    else
    {
@@ -89,6 +89,7 @@ bool saveSessionState(const RSuspendOptions& options,
       return r::session::state::save(
                suspendedSessionPath,
                options.afterRestartCommand,
+               options.builtPackagePath,
                utils::isServerMode(),
                options.excludePackages,
                disableSaveCompression,

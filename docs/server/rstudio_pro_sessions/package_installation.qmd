@@ -49,7 +49,9 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN repositories
 
-RStudio Pro Sessions use the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
+By default, RStudio Pro sessions use Posit Public Package Manager's CRAN repository. Package Manager delivers Posit-built binary CRAN packages. Binary packages are recommended when available for your Linux distribution, as they are faster to install than source packages and don't require most additional build dependencies. Visit [Posit Public Package Mananger](https://packagemanager.posit.co/client/#/) for more information.
+
+However, you can override the default CRAN repository. Configure this with the `r-cran-repos` settings. For example:
 
 ```{.ini filename="/etc/rstudio/rsession.conf"}
 r-cran-repos=http://cran.at.r-project.org/
@@ -66,7 +68,7 @@ Note that even with user editing turned off it's still possible for users to ins
 To specify a list of CRAN repos, define a `/etc/rstudio/repos.conf` file containing the primary `CRAN` repo and named secondary repos. For example:
 
 ```{.ini filename="/etc/rstudio/repos.conf"}
-CRAN=https://cran.rstudio.com
+CRAN=https://packagemanager.posit.co/cran/__linux__/rhel9/latest
 Australia=https://cran.ms.unimelb.edu.au/
 Austria=https://lib.ugent.be/CRAN/
 ```
@@ -77,7 +79,7 @@ To change the location of `repos.conf`, use the `r-cran-repos-file` setting. For
 r-cran-repos-file=/etc/rstudio/mirrors.conf
 ```
 
-Optional CRAN repos can be made available for users in RStudio Pro with the `r-cran-repos-url` setting, this setting expects a URL to retrieve a configuration file containing named secondary repos. These secondary repos won't be set by default, but rather, RStudio Pro will list them to users to be manually added to their repo selection. For example:
+Optionally, enable CRAN repos for users in RStudio Pro with the `r-cran-repos-url` setting. This setting expects a URL to retrieve a configuration file containing the named secondary repositories. These secondary repositories won't be set by default, but rather, RStudio Pro lists them for users to be manually added to their repository selection. For example:
 
 *http://custom-domain/repos.conf*
 ```ini
@@ -87,6 +89,7 @@ Austria=https://lib.ugent.be/CRAN/
 
 Notice that the `allow-r-cran-repos-edit` option can also be used to disallow secondary repos and that `repos.conf` overrides the `r-cran-repos` setting, if specified.
 
+For more information on configuring CRAN repository defaults, see [Setting Default Repositories in Workbench](https://solutions.posit.co/envs-pkgs/rsw_defaults/).
 
 ### Installations and upgrades automated by RStudio Pro IDE
 

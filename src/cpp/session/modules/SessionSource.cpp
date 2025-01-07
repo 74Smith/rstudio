@@ -25,23 +25,22 @@
 #include <boost/utility.hpp>
 #include <boost/bind/bind.hpp>
 
-#include <core/r_util/RSourceIndex.hpp>
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include <core/Log.hpp>
 #include <core/Exec.hpp>
-#include <shared_core/Error.hpp>
-#include <shared_core/FilePath.hpp>
 #include <core/FileInfo.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/StringUtils.hpp>
-#include <core/text/TemplateFilter.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/r_util/RProjectFile.hpp>
 #include <core/r_util/RPackageInfo.hpp>
-
-#include <core/json/JsonRpc.hpp>
-
+#include <core/r_util/RSourceIndex.hpp>
 #include <core/system/FileChangeEvent.hpp>
+#include <core/system/ShellUtils.hpp>
 #include <core/system/Xdg.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <r/RSexp.hpp>
 #include <r/RExec.hpp>
@@ -652,6 +651,171 @@ Error saveDocumentDiff(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error onFormatError(
+      const Error& error,
+      const json::JsonRpcFunctionContinuation& continuation)
+{
+   if (error)
+      LOG_ERROR(error);
+
+   json::JsonRpcResponse response;
+   continuation(error, &response);
+   return error;
+}
+
+template <typename F>
+Error formatDocumentImpl(
+      const std::string& documentPath,
+      const json::JsonRpcFunctionContinuation& continuation,
+      F&& callback)
+{
+   auto onError = [&](const Error& error)
+   {
+      return onFormatError(error, continuation);
+   };
+   
+   Error error;
+   
+   core::system::ProcessOptions options;
+   if (projects::projectContext().hasProject())
+      options.workingDir = projects::projectContext().directory();
+   
+   core::system::ProcessCallbacks callbacks;
+   
+   callbacks.onExit = [=](int exitStatus)
+   {
+      json::JsonRpcResponse response = callback();
+      continuation(Success(), &response);
+   };
+   
+   std::string formatType = prefs::userPrefs().codeFormatter();
+   if (formatType == kCodeFormatterNone || formatType == kCodeFormatterStyler)
+   {
+      FilePath rScriptPath;
+      error = module_context::rScriptPath(&rScriptPath);
+      if (error)
+         return onError(error);
+
+      FilePath formatScriptPath = module_context::tempFile("rstudio-format-", "R");
+      error = r::exec::RFunction(".rs.generateStylerFormatDocumentScript")
+            .addUtf8Param(documentPath)
+            .addUtf8Param(formatScriptPath)
+            .call();
+      if (error)
+         return onError(error);
+
+      else if (!formatScriptPath.exists())
+         return onError(fileNotFoundError(formatScriptPath, ERROR_LOCATION));
+
+      // TODO: How should we handle the case where a formatter is already
+      // running on the current file?
+      error = module_context::processSupervisor().runProgram(
+               rScriptPath.getAbsolutePath(),
+               { "-f", formatScriptPath.getAbsolutePath() },
+               options,
+               callbacks);
+
+      if (error)
+         return onError(error);
+
+      return Success();
+   }
+   else if (formatType == kCodeFormatterExternal)
+   {
+      FilePath resolvedPath = module_context::resolveAliasedPath(documentPath);
+      std::string command = fmt::format(
+               "{} {}",
+               prefs::userPrefs().codeFormatterExternalCommand(),
+               shell_utils::escape(resolvedPath));
+      
+      error = module_context::processSupervisor().runCommand(
+               command,
+               options,
+               callbacks);
+
+      if (error)
+         return onError(error);
+   
+      return Success();
+   }
+   else
+   {
+      Error error(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      error.addProperty("type", formatType);
+      return onError(error);
+   }
+}
+
+Error formatDocument(
+      const json::JsonRpcRequest& request,
+      const json::JsonRpcFunctionContinuation& continuation)
+{
+   auto onError = [&](const Error& error)
+   {
+      return onFormatError(error, continuation);
+   };
+   
+   Error error;
+   
+   std::string documentId, documentPath;
+   error = json::readParams(request.params, &documentId, &documentPath);
+   if (error)
+      return onError(error);
+ 
+   return formatDocumentImpl(
+            documentPath,
+            continuation,
+            [=]()
+   {
+      return json::JsonRpcResponse();
+   });
+   
+}
+
+Error formatCode(
+      const json::JsonRpcRequest& request,
+      const json::JsonRpcFunctionContinuation& continuation)
+{
+   auto onError = [&](const Error& error)
+   {
+      return onFormatError(error, continuation);
+   };
+   
+   Error error;
+   
+   std::string code;
+   error = json::readParams(request.params, &code);
+   if (error)
+      return onError(error);
+   
+   FilePath documentPath = module_context::tempFile("rstudio-format-", "R");
+   error = writeStringToFile(documentPath, code);
+   if (error)
+      return onError(error);
+   
+   return formatDocumentImpl(
+            documentPath.getAbsolutePath(),
+            continuation,
+            [=]()
+   {
+      std::string code;
+      Error error = readStringFromFile(documentPath, &code);
+      if (error)
+         LOG_ERROR(error);
+      
+      // trim a final newline in the formatted selection
+      if (boost::algorithm::ends_with(code, "\r\n"))
+         code = code.substr(0, code.length() - 2);
+      else if (boost::algorithm::ends_with(code, "\n"))
+         code = code.substr(0, code.length() - 1);
+      
+      json::JsonRpcResponse response;
+      response.setResult(code);
+      
+      return response;
+   });
+}
+
 Error checkForExternalEdit(const json::JsonRpcRequest& request,
                            json::JsonRpcResponse* pResponse)
 {
@@ -742,6 +906,49 @@ Error reopen(std::string id, std::string fileType, std::string encoding,
    json::Object resultObj;
    writeDocToJson(pDoc, &resultObj);
    pResponse->setResult(resultObj);
+
+   return Success();
+}
+
+Error insertDocument(std::string path, int insertIndex) {
+   FilePath documentPath = module_context::resolveAliasedPath(path);
+   if (!module_context::isPathViewAllowed(documentPath))
+      return systemError(boost::system::errc::operation_not_permitted, ERROR_LOCATION);
+
+   // ensure the file exists
+   if (!documentPath.exists())
+      return core::fileNotFoundError(documentPath, ERROR_LOCATION);
+   
+   // ensure the file is not binary
+   if (!module_context::isTextFile(documentPath)) 
+      return systemError(boost::system::errc::illegal_byte_sequence, ERROR_LOCATION);
+
+   // set the doc contents to the specified file
+   std::string type = inferDocumentType(documentPath, "text");
+   boost::shared_ptr<SourceDocument> pDoc(new SourceDocument(type));
+   pDoc->setEncoding("UTF-8");
+   Error error = pDoc->setPathAndContents(path, false);
+   if (error)
+   {
+      error = pDoc->setPathAndContents(path, true);
+      if (error)
+         return error;
+   }
+
+   // recover durable properties if they are available
+   json::Object properties;
+   error = source_database::getDurableProperties(path, &properties);
+   if (!error)
+      pDoc->editProperties(properties);
+   else
+      LOG_ERROR(error);
+
+   // set relative order (client will receive docs in relative order on init)
+   pDoc->setRelativeOrder(insertIndex);
+
+   error = sourceDatabasePutWithUpdatedContents(pDoc);
+   if (error) 
+      return error;
 
    return Success();
 }
@@ -1440,7 +1647,22 @@ SEXP rs_readSourceDocument(SEXP idSEXP)
 } // anonymous namespace
 
 Error clientInitDocuments(core::json::Array* pJsonDocs)
-{
+{   
+   if (!session::options().openFiles().empty()) {
+      // insert documents to open on session load
+      std::vector<std::string> filesToOpen;
+      boost::split(filesToOpen, session::options().openFiles(), boost::is_any_of(","));
+      int insertIndex = numSourceDocuments();
+      for(std::string fileToOpen : filesToOpen)
+      {
+         insertIndex = insertIndex + 1;
+         Error error = insertDocument(fileToOpen, insertIndex);
+         if (error) {
+            return error;
+         }
+      }
+   }
+
    source_database::events().onRemoveAll();
 
    // get the docs and sort them by relative order
@@ -1505,6 +1727,8 @@ Error initialize()
    using namespace rstudio::r::function_hook;
    ExecBlock initBlock;
    initBlock.addFunctions()
+      (bind(registerAsyncRpcMethod, "format_document", formatDocument))
+      (bind(registerAsyncRpcMethod, "format_code", formatCode))
       (bind(registerRpcMethod, "new_document", newDocument))
       (bind(registerRpcMethod, "open_document", openDocument))
       (bind(registerRpcMethod, "save_document", saveDocument))

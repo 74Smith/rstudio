@@ -268,7 +268,7 @@ Specifying a 0 in the above command will add the user without admin privilege; s
 Users set as administrators in this way will be `Admin Superusers`. See [Administrator superusers](administrative_dashboard.qmd#administrator-superusers).
 :::
 
-### Changing the admin status of a user
+### Changing the admin status of a user {#changing-admin-status}
 
 {{< tier Workbench >}}
 
@@ -278,7 +278,7 @@ You can also change the admin status of a particular existing user:
 $ sudo rstudio-server set-admin <username> <0 or 1>
 ```
 
-### Locking and unlocking users
+### Locking and unlocking users {#locking-and-unlocking-users}
 
 {{< tier Workbench >}}
 

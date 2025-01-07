@@ -1,0 +1,7 @@
+ALTER TABLE vscode_session_state
+    ADD COLUMN IF NOT EXISTS username TEXT;
+
+ALTER TABLE positron_session_state
+    ADD COLUMN IF NOT EXISTS username TEXT;
+
+UPDATE schema_version SET current_version = '20241120222658115595872', release_name = 'Kousa Dogwood';

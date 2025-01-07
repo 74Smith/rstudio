@@ -1,0 +1,613 @@
+<svg host="65bd71144e" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="722px" height="602px" viewBox="-0.5 -0.5 722 602" content="&lt;mxfile&gt;&lt;diagram id=&quot;NmHWsFkNViKcZnES8qiI&quot; name=&quot;Page-1&quot;&gt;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&lt;/diagram&gt;&lt;/mxfile&gt;">
+    <defs/>
+    <g>
+        <rect x="0" y="0" width="720" height="600" fill="rgb(255, 255, 255)" stroke="none" pointer-events="all"/>
+        <ellipse cx="475" cy="34.75" rx="24.75" ry="24.75" fill="#083f75" stroke="#06315c" pointer-events="all"/>
+        <path d="M 410 74.35 C 410 60.68 421.08 49.6 434.75 49.6 L 515.25 49.6 C 528.92 49.6 540 60.68 540 74.35 L 540 95.25 C 540 108.92 528.92 120 515.25 120 L 434.75 120 C 421.08 120 410 108.92 410 95.25 Z" fill="#083f75" stroke="#06315c" stroke-miterlimit="10" pointer-events="all"/>
+        <ellipse cx="475" cy="34.75" rx="24.75" ry="24.75" fill="#083f75" stroke="#06315c" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 85px; margin-left: 411px;">
+                        <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: all; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        User
+                                    </b>
+                                </font>
+                                <div>
+                                    [Person]
+                                </div>
+                                <br/>
+                                <div>
+                                    <font style="font-size: 11px">
+                                        <font color="#cccccc"></font>
+                                    </font>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="475" y="88" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                    User...
+                </text>
+            </switch>
+        </g>
+        <rect x="490" y="440" width="180" height="57.5" rx="5.75" ry="5.75" fill="#1061b0" stroke="#0d5091" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 178px; height: 1px; padding-top: 469px; margin-left: 491px;">
+                        <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: all; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        Posit Workbench
+                                    </b>
+                                </font>
+                                <div>
+                                    [Software System]
+                                </div>
+                                <br/>
+                                <div>
+                                    <font style="font-size: 11px">
+                                        <font color="#cccccc"></font>
+                                    </font>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="580" y="472" fill="#ffffff" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Posit Workbench...
+                </text>
+            </switch>
+        </g>
+        <rect x="10" y="130" width="700" height="430" rx="10" ry="10" fill="none" stroke="#666666" stroke-dasharray="8 4" pointer-events="none"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe flex-start; width: 682px; height: 1px; padding-top: 549px; margin-left: 20px;">
+                        <div data-drawio-colors="color: #333333; " style="box-sizing: border-box; font-size: 0px; text-align: left;">
+                            <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(51, 51, 51); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        <div style="text-align: left">
+                                            Snowflake
+                                        </div>
+                                    </b>
+                                </font>
+                                <div style="text-align: left">
+                                    [Software System]
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="20" y="549" fill="#333333" font-family="Helvetica" font-size="11px">
+                    Snowflake...
+                </text>
+            </switch>
+        </g>
+        <path d="M 540 65 L 690.03 65.03 Q 700.03 65.03 700.03 75.03 L 700.03 458.83 Q 700.03 468.83 693.08 468.81 L 686.12 468.79" fill="none" stroke="#828282" stroke-miterlimit="10" pointer-events="none"/>
+        <path d="M 671.12 468.75 L 686.13 463.79 L 686.11 473.79 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10" pointer-events="none"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 65px; margin-left: 619px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            Visits Workbench via URL
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="619" y="68" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    Visits Workbench via URL
+                </text>
+            </switch>
+        </g>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-start; justify-content: unsafe flex-start; width: 718px; height: 1px; padding-top: 567px; margin-left: 2px;">
+                        <div data-drawio-colors="color: rgb(0, 0, 0); " style="box-sizing: border-box; font-size: 0px; text-align: left;">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: rgb(0, 0, 0); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        <div style="text-align: left">
+                                            [Containers] Snowflake
+                                        </div>
+                                    </b>
+                                </font>
+                                <div style="text-align: left">
+                                    Container diagram of Snowflake components for Posit Workbench
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="2" y="579" fill="rgb(0, 0, 0)" font-family="Helvetica" font-size="12px">
+                    [Containers] Snowflake...
+                </text>
+            </switch>
+        </g>
+        <ellipse cx="245" cy="34.75" rx="24.75" ry="24.75" fill="#083f75" stroke="#06315c" pointer-events="none"/>
+        <path d="M 180 74.35 C 180 60.68 191.08 49.6 204.75 49.6 L 285.25 49.6 C 298.92 49.6 310 60.68 310 74.35 L 310 95.25 C 310 108.92 298.92 120 285.25 120 L 204.75 120 C 191.08 120 180 108.92 180 95.25 Z" fill="#083f75" stroke="#06315c" stroke-miterlimit="10" pointer-events="none"/>
+        <ellipse cx="245" cy="34.75" rx="24.75" ry="24.75" fill="#083f75" stroke="#06315c" pointer-events="none"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 85px; margin-left: 181px;">
+                        <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        Admin
+                                    </b>
+                                </font>
+                                <div>
+                                    [Person]
+                                </div>
+                                <br/>
+                                <div>
+                                    <font style="font-size: 11px">
+                                        <font color="#cccccc"></font>
+                                    </font>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="245" y="88" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                    Admin...
+                </text>
+            </switch>
+        </g>
+        <rect x="20" y="140" width="490" height="250" rx="10" ry="10" fill="none" stroke="#666666" stroke-dasharray="1 1" pointer-events="none"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe flex-start; width: 472px; height: 1px; padding-top: 379px; margin-left: 30px;">
+                        <div data-drawio-colors="color: #333333; " style="box-sizing: border-box; font-size: 0px; text-align: left;">
+                            <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(51, 51, 51); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        <div style="text-align: left">
+                                            Snowsight UI
+                                        </div>
+                                    </b>
+                                </font>
+                                <div style="text-align: left">
+                                    [Software System]
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="30" y="379" fill="#333333" font-family="Helvetica" font-size="11px">
+                    Snowsight UI...
+                </text>
+            </switch>
+        </g>
+        <a xlink:href="https://other-docs.snowflake.com/en/collaboration/collaboration-marketplace-about">
+            <rect x="30" y="150" width="190" height="70" rx="7" ry="7" fill="#23a2d9" stroke="#0e7dad"/>
+            <g transform="translate(-0.5 -0.5)">
+                <switch>
+                    <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe center; width: 188px; height: 1px; padding-top: 217px; margin-left: 31px;">
+                            <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                                <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                    <font style="font-size: 16px">
+                                        <b>
+                                            Snowflake Marketplace
+                                        </b>
+                                    </font>
+                                    <div>
+                                        [Container: Snowsight]
+                                    </div>
+                                    <br/>
+                                    <div>
+                                        <font style="font-size: 11px">
+                                            <font color="#E6E6E6"></font>
+                                        </font>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </foreignObject>
+                    <text x="125" y="217" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                        Snowflake Marketplace...
+                    </text>
+                </switch>
+            </g>
+        </a>
+        <a xlink:href="https://app.snowflake.com/marketplace/listing/GZTSZMCB69/posit-pbc-posit-workbench?search=posit%20pbc">
+            <rect x="30" y="280" width="190" height="60" rx="6" ry="6" fill="#23a2d9" stroke="#0e7dad"/>
+            <g transform="translate(-0.5 -0.5)">
+                <switch>
+                    <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe center; width: 188px; height: 1px; padding-top: 337px; margin-left: 31px;">
+                            <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                                <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                    <font style="font-size: 16px">
+                                        <b>
+                                            App Listing
+                                        </b>
+                                    </font>
+                                    <div>
+                                        [Container: Snowsight]
+                                    </div>
+                                    <br/>
+                                    <div>
+                                        <font style="font-size: 11px">
+                                            <font color="#E6E6E6"></font>
+                                        </font>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </foreignObject>
+                    <text x="125" y="337" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                        App Listing...
+                    </text>
+                </switch>
+            </g>
+        </a>
+        <path d="M 125 220 L 125 263.88" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 125 278.88 L 120 263.88 L 130 263.88 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 244px; margin-left: 125px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            2. Search for Posit Workbench
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="125" y="247" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    2. Search for Posit Workbench
+                </text>
+            </switch>
+        </g>
+        <path d="M 180 92.5 L 130.03 92.49 Q 120.03 92.48 120.03 102.48 L 120.01 133.88" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 120 148.88 L 115.01 133.88 L 125.01 133.89 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 104px; margin-left: 120px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            1. Visit Marketplace
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="120" y="107" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    1. Visit Marketplace
+                </text>
+            </switch>
+        </g>
+        <a xlink:href="https://other-docs.snowflake.com/en/native-apps/consumer-about">
+            <rect x="330" y="155" width="170" height="60" rx="6" ry="6" fill="#23a2d9" stroke="#0e7dad"/>
+            <g transform="translate(-0.5 -0.5)">
+                <switch>
+                    <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe center; width: 168px; height: 1px; padding-top: 212px; margin-left: 331px;">
+                            <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                                <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                    <font style="font-size: 16px">
+                                        <b>
+                                            Native App
+                                        </b>
+                                    </font>
+                                    <div>
+                                        [Container: Snowflake]
+                                    </div>
+                                    <br/>
+                                    <div>
+                                        <font style="font-size: 11px">
+                                            <font color="#E6E6E6"></font>
+                                        </font>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </foreignObject>
+                    <text x="415" y="212" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                        Native App...
+                    </text>
+                </switch>
+            </g>
+        </a>
+        <path d="M 540 92.5 L 600.03 92.49 Q 610.03 92.48 610.03 102.48 L 610.03 160 Q 610.03 170 600.03 170 L 516.12 170" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 501.12 170 L 516.12 165 L 516.12 175 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 143px; margin-left: 600px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            Visit App in Snowflake
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="600" y="146" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    Visit App in Snowflake
+                </text>
+            </switch>
+        </g>
+        <a xlink:href="https://docs.snowflake.com/en/developer-guide/native-apps/creating-app-package">
+            <rect x="530" y="275" width="160" height="65" rx="6.5" ry="6.5" fill="#23a2d9" stroke="#0e7dad"/>
+            <g transform="translate(-0.5 -0.5)">
+                <switch>
+                    <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe flex-end; justify-content: unsafe center; width: 158px; height: 1px; padding-top: 337px; margin-left: 531px;">
+                            <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                                <div style="display: inline-block; font-size: 11px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                    <font style="font-size: 16px">
+                                        <b>
+                                            Application Package
+                                        </b>
+                                    </font>
+                                    <div>
+                                        [Container: Snowflake]
+                                    </div>
+                                    <br/>
+                                    <div>
+                                        <font style="font-size: 11px">
+                                            <font color="#E6E6E6"></font>
+                                        </font>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </foreignObject>
+                    <text x="610" y="337" fill="#ffffff" font-family="Helvetica" font-size="11px" text-anchor="middle">
+                        Application Package...
+                    </text>
+                </switch>
+            </g>
+        </a>
+        <path d="M 500 200 L 690.03 200 Q 700.03 200 700.03 210 L 700.03 458.83 Q 700.03 468.83 693.08 468.81 L 686.12 468.79" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 671.12 468.75 L 686.13 463.79 L 686.11 473.79 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 200px; margin-left: 580px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            Launch App
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="580" y="203" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    Launch App
+                </text>
+            </switch>
+        </g>
+        <path d="M 220 295 L 225.02 295.02 Q 230.03 295.03 230.03 285.03 L 230.03 180 Q 230.03 170 240.03 170 L 313.88 170" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 328.88 170 L 313.88 175 L 313.88 165 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 170px; margin-left: 270px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            3. Install App
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="270" y="173" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    3. Install App
+                </text>
+            </switch>
+        </g>
+        <path d="M 280 425 C 280 416.72 322.53 410 375 410 C 400.2 410 424.36 411.58 442.18 414.39 C 459.99 417.21 470 421.02 470 425 L 470 495 C 470 503.28 427.47 510 375 510 C 322.53 510 280 503.28 280 495 Z" fill="#23a2d9" stroke="#0e7dad" stroke-miterlimit="10"/>
+        <path d="M 470 425 C 470 433.28 427.47 440 375 440 C 322.53 440 280 433.28 280 425" fill="none" stroke="#0e7dad" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 188px; height: 1px; padding-top: 473px; margin-left: 281px;">
+                        <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                <font style="font-size: 16px">
+                                    <b>
+                                        Application Database
+                                    </b>
+                                </font>
+                                <div>
+                                    [Container: Snowflake Database]
+                                </div>
+                                <br/>
+                                <div>
+                                    <font style="font-size: 11px">
+                                        <font color="#E6E6E6"></font>
+                                    </font>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="375" y="476" fill="#ffffff" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Application Database...
+                </text>
+            </switch>
+        </g>
+        <path d="M 415 215 L 415 297.52 Q 415 307.52 425 307.52 L 513.88 307.5" fill="none" stroke="#828282" stroke-miterlimit="10" stroke-dasharray="1 2"/>
+        <path d="M 528.88 307.5 L 513.88 312.5 L 513.88 302.5 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 258px; margin-left: 415px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            Uses
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="415" y="261" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    Uses
+                </text>
+            </switch>
+        </g>
+        <path d="M 220 310 L 513.88 307.63" fill="none" stroke="#828282" stroke-miterlimit="10" stroke-dasharray="1 2"/>
+        <path d="M 528.88 307.51 L 513.92 312.63 L 513.84 302.63 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 310px; margin-left: 320px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            Uses
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="320" y="313" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    Uses
+                </text>
+            </switch>
+        </g>
+        <path d="M 330 200 L 260.03 200 Q 250.03 200 250.03 210 L 250.03 301.76 C 260.43 301.76 260.43 317.76 250.03 317.76 L 250.03 317.76 L 250.03 450 Q 250.03 460 256.96 460 L 263.88 460" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 278.88 460 L 263.88 465 L 263.88 455 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 200px; margin-left: 262px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b></b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="262" y="203" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle"></text>
+            </switch>
+        </g>
+        <a xlink:href="https://docs.snowflake.com/en/developer-guide/native-apps/requesting-refs">
+            <path d="M 30 425 C 30 416.72 72.53 410 125 410 C 150.2 410 174.36 411.58 192.18 414.39 C 209.99 417.21 220 421.02 220 425 L 220 495 C 220 503.28 177.47 510 125 510 C 72.53 510 30 503.28 30 495 Z" fill="#8c8496" stroke="#0e7dad" stroke-miterlimit="10"/>
+            <path d="M 220 425 C 220 433.28 177.47 440 125 440 C 72.53 440 30 433.28 30 425" fill="none" stroke="#0e7dad" stroke-miterlimit="10"/>
+            <g transform="translate(-0.5 -0.5)">
+                <switch>
+                    <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                        <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 188px; height: 1px; padding-top: 473px; margin-left: 31px;">
+                            <div data-drawio-colors="color: #ffffff; " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                                <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: rgb(255, 255, 255); line-height: 1.2; pointer-events: none; white-space: normal; overflow-wrap: normal;">
+                                    <font style="font-size: 16px">
+                                        <b>
+                                            References
+                                        </b>
+                                    </font>
+                                    <div>
+                                        [Container: Snowflake Objects]
+                                    </div>
+                                    <br/>
+                                    <div>
+                                        <font style="font-size: 11px">
+                                            <font color="#E6E6E6"></font>
+                                        </font>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </foreignObject>
+                    <text x="125" y="476" fill="#ffffff" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                        References...
+                    </text>
+                </switch>
+            </g>
+        </a>
+        <path d="M 330 200 L 260.03 200 Q 250.03 200 250.03 210 L 250.03 301.76 C 260.43 301.76 260.43 317.76 250.03 317.76 L 250.03 317.76 L 250.03 450 Q 250.03 460 243.08 460 L 236.12 460" fill="none" stroke="#828282" stroke-miterlimit="10"/>
+        <path d="M 221.12 460 L 236.12 455 L 236.12 465 Z" fill="#828282" stroke="#828282" stroke-miterlimit="10"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility" style="overflow: visible; text-align: left;">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 223px; margin-left: 280px;">
+                        <div data-drawio-colors="color: #404040; background-color: rgb(255, 255, 255); " style="box-sizing: border-box; font-size: 0px; text-align: center;">
+                            <div style="display: inline-block; font-size: 10px; font-family: Helvetica; color: rgb(64, 64, 64); line-height: 1.2; pointer-events: none; background-color: rgb(255, 255, 255); white-space: nowrap;">
+                                <div style="text-align: left">
+                                    <div style="text-align: center">
+                                        <b>
+                                            4. Configure App
+                                        </b>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="280" y="226" fill="#404040" font-family="Helvetica" font-size="10px" text-anchor="middle">
+                    4. Configure App
+                </text>
+            </switch>
+        </g>
+    </g>
+    <switch>
+        <g requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility"/>
+        <a transform="translate(0,-5)" xlink:href="https://www.diagrams.net/doc/faq/svg-export-text-problems" target="_blank">
+            <text text-anchor="middle" font-size="10px" x="50%" y="100%">
+                Text is not SVG - cannot display
+            </text>
+        </a>
+    </switch>
+</svg>

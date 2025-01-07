@@ -1,0 +1,11 @@
+---
+title: Positron Pro Settings
+settings-file: .positron-server/settings.json
+ide: Positron Pro
+ide-file: positron
+ide-filename: positron
+---
+
+{{< tier Preview >}}
+
+{{< include ../../_snippets/positron-vscode/settings.qmd >}}

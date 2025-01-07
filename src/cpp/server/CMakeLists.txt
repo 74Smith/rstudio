@@ -90,6 +90,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   code_server/CodeServer.cpp
+   code_server/CodeServerDb.cpp
+   code_server/CodeServerProduct.cpp
+   code_server/CodeServerRpc.cpp
    databricks/ServerDatabricksAuth.cpp
    databricks/DatabricksConfig.cpp
    external_apps/AppRoles.cpp
@@ -127,27 +131,37 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   positron/Positron.cpp
+   positron/PositronDb.cpp
+   positron/PositronOptions.cpp
    snowflake/ServerSnowflakeAuth.cpp
    snowflake/SnowflakeApiClient.cpp
    snowflake/SnowflakeConfig.cpp
    auth/api/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/scim/ScimClient.cpp
+   user_service/scim/ScimClientErrors.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
+   migrate/DbMigrate.cpp
+   migrate/DbMigrateProcessOptions.cpp
    auth/api/TokenService.cpp
    auth/api/TokenFile.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeDb.cpp
    vscode/VSCodeOptions.cpp
-   vscode/VSCodeRpc.cpp
    workbench-api/WorkbenchApi.cpp
    workbench-api/VersionEndpoint.cpp
    workbench-api/GetComputeEnvsApi.cpp
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
+   workbench-api/LaunchJobApi.cpp
    workbench-api/StopSessionApi.cpp
+   workbench-api/StopJobApi.cpp
+   workbench-api/GetJobOutputApi.cpp
+   workbench-api/GetUsersApi.cpp
+   workbench-api/ResumeSessionApi.cpp
    workspaces/Workspaces.cpp
 )
 
@@ -283,7 +297,7 @@ install(FILES ${DB_MIGRATION_FILES_SQL} ${DB_MIGRATION_FILES_SQLITE} ${DB_MIGRAT
 # install db migration utility
 set(DB_MIGRATE_SCRIPT "db/migrate.sh")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${DB_MIGRATE_SCRIPT}.in
-               ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT})
+               ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT} @ONLY)
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT}
                   DESTINATION ${RSTUDIO_INSTALL_BIN})
 
@@ -398,6 +412,21 @@ if (UNIX AND NOT APPLE)
    set (RSERVER_VSCODE_EXT_FILE "${RSERVER_CONF_DIR}/vscode.extensions.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
+
+   # @TODO Uncomment when Positron is GA (https://github.com/rstudio/rstudio-pro/issues/7107)
+   # # install default positron config files
+   # set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
+   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
+   #         DESTINATION ${RSERVER_CONF_DIR})
+   
+   # set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
+   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
+   #         DESTINATION ${RSERVER_CONF_DIR})
+   
+   # set (RSERVER_POSITRON_EXT_FILE "${RSERVER_CONF_DIR}/positron.extensions.conf")
+   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_EXT_FILE}
+   #         DESTINATION ${RSERVER_CONF_DIR})
+
 
    # rstudio-server man page (not for session-only builds)
    if (NOT RSTUDIO_CONFIG_SESSION_ONLY)

@@ -25,9 +25,10 @@
 #include <server/ServerOptions.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
-#include <server/vscode/VSCodeRpc.hpp>
+#include <server/code_server/CodeServerDb.hpp>
 #include <server/vscode/VSCodeDb.hpp>
 
 #include <server_core/ServerDatabase.hpp>
@@ -70,7 +71,6 @@ const std::string& vscodeCategory()
 
 namespace {
 
-CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
@@ -216,11 +216,6 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    return Success();
 }
 
-CodeServerVersion minCodeServerVersion()
-{
-   return s_minCodeServerVersion;
-}
-
 std::vector<std::string> sessionClusters()
 {
    return s_sessionClusters;
@@ -291,11 +286,11 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       if (defaultVersion.empty())
       {
          isValid_ = false;
-         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code-server version: " + versionStr);
+         LOG_ERROR_MESSAGE("Fatal error parsing VSCode code server version: " + versionStr);
          return;
       }
 
-      LOG_ERROR_MESSAGE("Invalid VSCode code-server version specified: " + versionStr +
+      LOG_ERROR_MESSAGE("Invalid VSCode code server version specified: " + versionStr +
                         " - assuming version " + defaultVersion);
       parseVersion(defaultVersion);
    }
@@ -402,10 +397,10 @@ core::Error setSessionFolder(const std::string& sessionId, const std::string& fo
    }
     
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder update");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder update");
    if (error)
       return error;
-   return insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
+   return vscode::insertOrUpdateSessionFolder(sessionId, folderUri, dbConnection);
 }
 
 Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
@@ -418,10 +413,10 @@ Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri)
    }
 
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session folder retrieval");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session folder retrieval");
    if (error)
       return error;
-   error = selectSessionFolder(sessionId, pFolderUri, dbConnection);
+   error = vscode::selectSessionFolder(sessionId, pFolderUri, dbConnection);
    if (!error)
    {
       sessionFolderCache_[sessionId] = *pFolderUri;
@@ -434,7 +429,7 @@ Error clearSessionState(const std::string sessionId)
 {
    sessionFolderCache_.erase(sessionId);
    boost::shared_ptr<database::IConnection> dbConnection;
-   Error error = getConnection(&dbConnection, "VS Code session state clear");
+   Error error = vscode::getConnection(&dbConnection, "VS Code session state clear");
    if (error)
       return error;
    return vscode::deleteSessionState(sessionId, dbConnection);
@@ -459,10 +454,6 @@ std::string getExe()
    if (FilePath(kVSCodePathDefault).exists()) 
    {
       return kVSCodePathDefault;
-   }
-   else if (FilePath(kVSCodePathDefaultAlt).exists())
-   {
-      return kVSCodePathDefaultAlt;
    }
    else
       LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
@@ -544,6 +535,11 @@ Error sessionPassword(const std::string& sessionId,
    return Success();
 }
 
+bool isVsCode(const std::string& type)
+{
+   return boost::iequals(type, "vscode") || boost::iequals(type, "vs code");
+}
+
 Error initialize()
 {
    ProgramStatus status = vscode::options().read();
@@ -572,19 +568,7 @@ Error initialize()
                       ERROR_LOCATION);
       }
       
-      if (isValidInstall && !version.isPWBCodeServer() && (version < minCodeServerVersion()))
-      {
-         LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
-            " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the Posit Workbench VS Code extension. To switch"
-            " to current code-server run 'rstudio-server configure-vs-code'"
-            " to regenerate the vscode.conf configuration file.");
-      }
-
       LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
-
-      if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
-         LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       // Set default option value based on isPWBCodeServer
       if (options().userDataDir().empty())
@@ -601,7 +585,19 @@ Error initialize()
                                                                             true,
                                                                             true));
    
-      session_rpc::addHttpProxyHandler(kWriteSessionState, boost::bind(&handleWriteStateRpc, _1, _2));
+      auto timeout_minutes = boost::posix_time::minutes(static_cast<int>(options().sessionTimeoutKillHours() * 60.0));
+      int idleCheckMinutes = 5;
+      boost::posix_time::minutes schedulerInterval(idleCheckMinutes);
+      if (timeout_minutes.total_seconds() == 0)
+         LOG_INFO_MESSAGE("VS Code session idle timeout not set. Sessions will not timeout due to inactivity.");
+      else {
+         LOG_INFO_MESSAGE("VS Code session idle timeout set to " + std::to_string(options().sessionTimeoutKillHours()) + " hours.");
+         session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
+             new PeriodicCommand(schedulerInterval,
+                                 boost::bind(code_server::checkSessionTimeouts, timeout_minutes, code_server::Product::VSCode),
+                                 true)));
+      }
+
    }
 
    return Success();

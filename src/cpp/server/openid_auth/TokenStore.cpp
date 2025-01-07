@@ -682,6 +682,7 @@ Error oauthToken(const std::string& username,
                  std::string* refreshToken,
                  boost::posix_time::ptime* expiry,
                  bool* pExists,
+                 bool allowRefresh,
                  boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
@@ -716,6 +717,7 @@ Error oauthToken(const std::string& username,
       return error;
    }
 
+   *pExists = false;
    for (const auto& row : rows)
    {
       const std::string& expiryStr = row.get<std::string>(1);
@@ -725,11 +727,127 @@ Error oauthToken(const std::string& username,
       *refreshToken = row.get<std::string>(2);
       *scope = row.get<std::string>(3);
       *pExists = true;
+      break;
+   }
 
+   // If there's no refresh token, we can't even attempt to refresh and the
+   // token might be expired.
+   if (!*pExists || !allowRefresh || refreshToken->empty())
+      return Success();
+
+   // Only refresh tokens when they are close to expiring.
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   if (*expiry - now > boost::posix_time::minutes(6))
+   {
       return Success();
    }
 
-   *pExists = false;
+   // Attempt to refresh the token with the upstream OAuth provider.
+   bool exists = false;
+   std::string tokenEndpoint, clientId, clientSecret;
+   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret,
+                       &exists, connection);
+   if (error)
+   {
+      error.addProperty("description", "Could not refresh OAuth token");
+      LOG_ERROR(error);
+      return Success();
+   }
+   if (!exists)
+   {
+      LOG_ERROR_MESSAGE("No matching OAuth2 client for issuer " + issuer);
+      return Success();
+   }
+
+   json::Object result;
+   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret,
+                               *refreshToken, &result);
+   if (error)
+   {
+      error.addProperty("description", "Could not refresh OAuth token");
+      LOG_ERROR(error);
+      return Success();
+   }
+
+   const boost::posix_time::ptime newExpiry = getTokenExpiry(result);
+   std::string newToken;
+   json::readObject(result, "access_token", newToken);
+
+   // Some providers will send us a new refresh token, some will not.
+   std::string newRefreshToken = *refreshToken;
+   if (result.hasMember("refresh_token"))
+   {
+      json::readObject(result, "refresh_token", newRefreshToken);
+   }
+
+   // If we don't get a scope back, we defensively assume the original scope.
+   //
+   // Per the OAuth2 spec for refresh tokens:
+   //    scope
+   //       OPTIONAL. The scope of the access request as described by
+   //       Section 3.3. The requested scope MUST NOT include any scope
+   //       not originally granted by the resource owner, and if omitted is
+   //       treated as equal to the scope originally granted by the
+   //       resource owner.
+   // and
+   //    If a new refresh token is issued, the refresh token scope MUST be
+   //    identical to that of the refresh token included by the client in the
+   //    request.
+   // Since we do not provide a scope when refreshing, a well-behaved OAuth2
+   // provider should return the original scope.
+   std::string refreshScope = *scope;
+   if (result.hasMember("scope"))
+   {
+      refreshScope = result["scope"].getString();
+   }
+
+   // Write the updated token into the database.
+   error = registerOAuthToken(username, issuer, refreshScope, newToken,
+                              newExpiry, newRefreshToken, connection);
+   if (error)
+   {
+      error.addProperty("description", "Could not refresh OAuth token");
+      LOG_ERROR(error);
+
+      // If we fail to persist the new token, prefer sending an expired token to
+      // the user so we don't end up with inconsistent state.
+      return Success();
+   }
+
+   LOG_DEBUG_MESSAGE("Refreshed OAuth token for user '" + username +
+                     "', next expiry is " + to_simple_string(newExpiry));
+
+   *token = newToken;
+   *refreshToken = newRefreshToken;
+   *scope = refreshScope;
+   *expiry = newExpiry;
+   return Success();
+}
+
+Error clearOAuthTokens(const std::string& username,
+                       const std::string& issuer,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to delete OAuth tokens: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Query query = connection->query(
+      "DELETE FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
+      .withInput(username)
+      .withInput(issuer);
+   Error error = connection->execute(query);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Cannot delete OAuth tokens from the database");
+      return error;
+   }
+
    return Success();
 }
 
@@ -1406,7 +1524,7 @@ void handleGetOAuthToken(const std::string& username,
    boost::posix_time::ptime expiry;
    bool exists;
    error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
-                      &exists, connection);
+                      &exists, true /* allowRefresh */, connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -1428,92 +1546,50 @@ void handleGetOAuthToken(const std::string& username,
    response.setField("access_token", token);
    response.setField("expiry", date_time::format(expiry, date_time::kIso8601Format));
    json::setJsonRpcResponse(response, pResponse);
+}
 
-   // If there's no refresh token, we can't even attempt to refresh and the
-   // token might be expired.
-   if (refreshToken.empty())
-   {
-      return;
-   }
-
-   // Only refresh tokens when they are close to expiring.
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   if (expiry - now > boost::posix_time::minutes(6))
-   {
-      return;
-   }
-
-   // Attempt to refresh the token with the upstream OAuth provider.
-   std::string tokenEndpoint, clientId, clientSecret;
-   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret,
-                       &exists, connection);
+void handleDeleteOAuthTokens(const std::string& username,
+                             const http::Request& request,
+                             http::Response* pResponse,
+                             boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
    if (error)
    {
-      error.addProperty("description", "Could not refresh OAuth token");
-      LOG_ERROR(error);
-      return;
-   }
-   if (!exists)
-   {
-      LOG_ERROR_MESSAGE("No matching OAuth2 client for issuer " + issuer);
-      return;
-   }
-
-   json::Object result;
-   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret,
-                               refreshToken, &result);
-   if (error)
-   {
-      error.addProperty("description", "Could not refresh OAuth token");
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse delete OAuth tokens RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
-   json::readObject(result, "access_token", token);
-   if (result.hasMember("refresh_token"))
+   if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
    {
-      json::readObject(result, "refresh_token", refreshToken);
-   }
-   // If we don't get a scope back, we defensively assume the original scope.
-   std::string refreshScope = scope;
-   // Per the OAuth2 spec for refresh tokens:
-   //    scope
-   //       OPTIONAL. The scope of the access request as described by
-   //       Section 3.3. The requested scope MUST NOT include any scope
-   //       not originally granted by the resource owner, and if omitted is
-   //       treated as equal to the scope originally granted by the
-   //       resource owner.
-   // and
-   //    If a new refresh token is issued, the refresh token scope MUST be
-   //    identical to that of the refresh token included by the client in the
-   //    request.
-   // Since we do not provide a scope when refreshing, a well-behaved OAuth2
-   // provider should return the original scope.
-   if (result.hasMember("scope"))
-   {
-      refreshScope = result["scope"].getString();
-   }
-   expiry = getTokenExpiry(result);
-
-   // Write the updated token into the database.
-   error = registerOAuthToken(username, issuer, refreshScope, token, expiry,
-                              refreshToken, connection);
-   if (error)
-   {
-      error.addProperty("description", "Could not refresh OAuth token");
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
-
-      // If we fail to persist the new token, prefer sending an expired token to
-      // the user so we don't end up with inconsistent state.
       return;
    }
 
-   response.setField("access_token", token);
-   response.setField("expiry", date_time::format(expiry, date_time::kIso8601Format));
+   const std::string issuer = rpcRequest.params[0].getString();
+   error = clearOAuthTokens(username, issuer, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   response.setResult(true);
    json::setJsonRpcResponse(response, pResponse);
-
-   LOG_DEBUG_MESSAGE("Refreshed OAuth token for user '" + username +
-                     "', next expiry is " + to_simple_string(expiry));
 }
 
 Error registerRpcHandlers()
@@ -1561,6 +1637,13 @@ Error registerRpcHandlers()
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/oauth_token", getOAuthToken);
+
+   auto deleteOAuthTokens = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleDeleteOAuthTokens(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHttpProxyHandler("/delete_oauth_tokens", deleteOAuthTokens);
 
    return Success();
 }

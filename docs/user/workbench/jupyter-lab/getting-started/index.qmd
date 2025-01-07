@@ -1,5 +1,6 @@
 ---
 title: "Getting Started with JupyterLab"
+ide: JupyterLab
 ---
 
 Posit Workbench supports launching JupyterLab sessions from the Posit Workbench home page. [JupyterLab](https://jupyter.org/) is a popular source-code editor and interactive development environment built by Project Jupyter.
@@ -18,9 +19,7 @@ To start a new session:
 
 Once the session is ready Posit Workbench automatically opens JupyterLab in your current browser window.
 
-::: callout-tip
-If you do not see **JupyterLab** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
-:::
+{{< include ../../_snippets/session-option.qmd >}}
 
 ## Return to the Posit Workbench home page
 

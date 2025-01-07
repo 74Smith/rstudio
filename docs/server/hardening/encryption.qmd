@@ -42,7 +42,7 @@ The maximum encryption version defines the version at which any newly generated 
 
 #### Encryption version of previous Workbench releases {#encryption-version-of-previous-workbench-releases}
 
-Setting a high maximum encryption version impacts the ability to downgrade to older versions of Workbench. Prior to `2024.04`, all Workbench releases use version 0 encryption and decryption. Setting a higher maximum encryption version, and then the downgrading to a version prior to `2024.04` results in the older version of Workbench not being able to decrypt any of the data created by the newer version. This may put the downgraded installation of Workbench in a unpredictable state that is difficult to diagnose.
+Setting a high maximum encryption version impacts the ability to downgrade to older versions of Workbench. Prior to `2024.09`, all Workbench releases use version 0 encryption and decryption. Setting a higher maximum encryption version, and then the downgrading to a version prior to `2024.09` results in the older version of Workbench not being able to decrypt any of the data created by the newer version. This may put the downgraded installation of Workbench in a unpredictable state that is difficult to diagnose.
 
 ### Minimum encryption version (decryption)
 
@@ -62,7 +62,7 @@ If the minimum encryption version is set to a value higher than the maximum encr
 Before changing the default encryption versions, be sure to carefully consider the impact it will have on:
 
 1.  Resuming pre-existing sessions that were created prior to changing the default encryption version, and
-2.  The ability to effectively downgrade to a [version of Workbench older than 2024.04](#encryption-version-of-previous-workbench-releases).
+2.  The ability to effectively downgrade to a [version of Workbench older than 2024.09](#encryption-version-of-previous-workbench-releases).
 :::
 
 On startup, Workbench reads the two environment variables `POSIT_MINIMUM_ENCRYPTION_VERSION` and `POSIT_MAXIMUM_ENCRYPTION_VERSION` once, and sets its minimum and maximum encryption versions to match for the lifetime of the process. To set these environments follow the steps below.
