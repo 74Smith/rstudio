@@ -195,21 +195,21 @@ export interface LauncherUIOptions {
    textbox_error_class: string;
 }
 
-export function createPlacementConstraint(input: Partial<PlacementConstraint>): PlacementConstraint {
+export function createTestPlacementConstraint(input: Partial<PlacementConstraint>): PlacementConstraint {
   return {
     name: '',
     ...input
   };
 }
 
-export function createResourceLimit(input: Partial<ResourceLimit>): ResourceLimit {
+export function createTestResourceLimit(input: Partial<ResourceLimit>): ResourceLimit {
   return {
     type: 'cpu',
     ...input
   };
 }
 
-export function createResourceProfile(input: Partial<ResourceProfile>): ResourceProfile {
+export function createTestResourceProfile(input: Partial<ResourceProfile>): ResourceProfile {
   return {
     name: 'default',
     displayName: 'Default',
@@ -218,7 +218,7 @@ export function createResourceProfile(input: Partial<ResourceProfile>): Resource
   };
 }
 
-export function createCluster(input: Partial<Cluster>): Cluster {
+export function createTestCluster(input: Partial<Cluster>): Cluster {
   return {
     name: 'Local',
     type: 'Local',
@@ -240,7 +240,7 @@ export function createCluster(input: Partial<Cluster>): Cluster {
   };
 }
 
-export function createInfoResult(input: Partial<InfoResult>): InfoResult {
+export function createTestInfoResult(input: Partial<InfoResult>): InfoResult {
   return {
     clusters: [
       {
