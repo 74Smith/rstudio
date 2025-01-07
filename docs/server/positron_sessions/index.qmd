@@ -15,7 +15,7 @@ Posit Workbench allows you to launch Positron Pro sessions from the home page vi
 The following must be configured correctly before Positron sessions can be launched:
 
 - Job Launcher: See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
-- SSL: See the [SSL Configuration](configuration.html#ssl-configuration)
+- SSL: See the [SSL Configuration](configuration.html#ssl-configuration) section for more configuration information.
 
 #### Limitations
 
