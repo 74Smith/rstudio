@@ -1,7 +1,7 @@
 import { createLaunchSpec } from '../client/DataFactories';
 import LauncherClient from './LauncherClient';
 import { promises as fsp } from 'fs';
-import { InfoResult } from './LauncherModel';
+import { InfoResult, createTestResourceLimit, createTestResourceProfile } from './LauncherModel';
 import { JupyterLab, Positron, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 
 const getInfo = async(info = 'multi_workbench') => {
@@ -210,8 +210,6 @@ test('If workbench cluster does not support images then ensure spec has no image
 
   for (const workbench of Workbenches) {
     client.setWorkbench(workbench);
-    console.log(workbench);
-    console.log(client.getCluster());
     switch (workbench) {
     case RStudio:
     case Positron:
@@ -391,3 +389,49 @@ test('Launcher client changes the spec image when the cluster changes', async ()
 
 });
 
+describe('Launcher client clears the resource profile if there are no resource profiles on the selected cluster', () => {
+
+  test('Selected editor defaults to Cluster with no profiles', async () => {
+    const client = newClient(); 
+
+    // this is a model directly from the customer who reported the initial issue under test for this test
+    client.info = await getInfo('k8s_profiles_local_noprofiles');
+
+    // place resource profiles on the k8s cluster, which doesn't have one by default in the multi_workbench model
+    client.spec = createLaunchSpec();
+    client.spec.cluster='Kubernetes';
+
+    await client.init({ workbench: RStudio });
+
+    expect(client.spec.cluster).toBe('Local');
+    expect(client.spec.resource_profile).toBe('');
+
+    client.setCluster('Kubernetes');
+    expect(client.spec.resource_profile).toBe('rstudio_04_064');
+
+    client.setCluster('Local');
+    expect(client.spec.resource_profile).toBe('');
+  });
+
+  test('Selected editor defaults to Cluster with a list of profiles', async () => {
+    const client = newClient(); 
+
+    // this is a model directly from the customer who reported the initial issue under test for this test
+    client.info = await getInfo('k8s_profiles_local_noprofiles');
+
+    // place resource profiles on the k8s cluster, which doesn't have one by default in the multi_workbench model
+    client.spec = createLaunchSpec();
+    client.spec.cluster='Kubernetes';
+
+    await client.init({ workbench: Positron });
+
+    expect(client.spec.cluster).toBe('Kubernetes');
+    expect(client.spec.resource_profile).toBe('rstudio_04_064');
+
+    client.setCluster('Local');
+    expect(client.spec.resource_profile).toBe('');
+
+    client.setCluster('Kubernetes');
+    expect(client.spec.resource_profile).toBe('rstudio_04_064');
+  });
+});
