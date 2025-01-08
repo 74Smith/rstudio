@@ -1,0 +1,374 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "supportsContainers": false,
+      "queues": [],
+      "config": [
+        {
+          "name": "pamProfile",
+          "valueType": "string"
+        },
+        {
+          "name": "encryptedPassword",
+          "valueType": "string"
+        },
+        {
+          "name": "initializationVector",
+          "valueType": "string"
+        }
+      ],
+      "resourceLimits": [],
+      "placementConstraints": [],
+      "resourceProfiles": [],
+      "name": "Local",
+      "type": "Local",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "JupyterLab": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "Jupyter Notebook": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "VS Code": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "Positron": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      },
+      "images": []
+    },
+    {
+      "supportsContainers": true,
+      "config": [
+        {
+          "name": "secret",
+          "valueType": "string"
+        },
+        {
+          "name": "serviceAccountName",
+          "valueType": "enum",
+          "value": "default,sa-cfda-ds"
+        }
+      ],
+      "resourceLimits": [
+        {
+          "type": "cpuCount",
+          "defaultValue": "7.000000",
+          "maxValue": "63.000000"
+        },
+        {
+          "type": "CPU Request"
+        },
+        {
+          "type": "memory",
+          "defaultValue": "60000.000000",
+          "maxValue": "490000.000000"
+        },
+        {
+          "type": "Memory Request"
+        }
+      ],
+      "placementConstraints": [],
+      "resourceProfiles": [
+        {
+          "name": "rstudio_04_064",
+          "displayName": "\"01: Small: 04 CPU /  64G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "4"
+            },
+            {
+              "type": "memory",
+              "value": "65536"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_08_096",
+          "displayName": "\"02: Medium: 08 CPU /  96G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "8"
+            },
+            {
+              "type": "memory",
+              "value": "98304"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_16_128",
+          "displayName": "\"03: Large: 16 CPU / 128G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "16"
+            },
+            {
+              "type": "memory",
+              "value": "131072"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_20_160",
+          "displayName": "\"04: X-Large: 20 CPU / 160G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "20"
+            },
+            {
+              "type": "memory",
+              "value": "163840"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_24_192",
+          "displayName": "\"05: Huge: 24 CPU / 192G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "24"
+            },
+            {
+              "type": "memory",
+              "value": "196608"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_28_224",
+          "displayName": "\"06: X-Huge: 28 CPU / 224G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "28"
+            },
+            {
+              "type": "memory",
+              "value": "229376"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "rstudio_31_250",
+          "displayName": "\"07: Jumbo: 31 CPU / 250G MEM\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "31"
+            },
+            {
+              "type": "memory",
+              "value": "256000"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "vscode_08_096",
+          "displayName": "\"08: ATOMIC: default\"",
+          "limits": [
+            {
+              "type": "cpuCount",
+              "value": "8"
+            },
+            {
+              "type": "memory",
+              "value": "98304"
+            },
+            {
+              "type": "AMD GPUs",
+              "value": "0"
+            },
+            {
+              "type": "NVIDIA GPUs",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "name": "custom",
+          "displayName": "Custom"
+        }
+      ],
+      "images": [
+        {
+          "image": "data_science_platform:1.18.0.preview",
+          "workbenches": {
+            "RStudio": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "JupyterLab": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "Jupyter Notebook": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": true
+            },
+            "VS Code": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            },
+            "Positron": {
+              "supports_interactive_sessions": true,
+              "supports_adhoc_jobs": false
+            }
+          }
+        }
+      ],
+      "defaultImage": "data_science_platform:1.18.0.preview",
+      "allowUnknownImages": false,
+      "containersUseHostNetwork": false,
+      "name": "Kubernetes",
+      "type": "Kubernetes",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "JupyterLab": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "Jupyter Notebook": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "VS Code": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        },
+        "Positron": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      }
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 18,
+    "patch": 3,
+    "build": 294,
+    "revision": "2024-11-07T21:05:11Z.aebe183"
+  },
+  "workbenches": {
+    "RStudio": {
+      "default_cluster": "Local",
+      "default_image": "",
+      "allow_insecure_context": true,
+      "lang": {
+        "name": "R",
+        "available": true
+      }
+    },
+    "JupyterLab": {
+      "default_cluster": "Local",
+      "default_image": "",
+      "allow_insecure_context": true,
+      "lang": {
+        "name": "Jupyter",
+        "available": true
+      }
+    },
+    "Jupyter Notebook": {
+      "default_cluster": "Local",
+      "default_image": "",
+      "allow_insecure_context": true,
+      "lang": {
+        "name": "Jupyter",
+        "available": true
+      }
+    },
+    "VS Code": {
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": {
+        "name": "code-server",
+        "available": true
+      },
+      "allow_insecure_context": false
+    },
+    "Positron": {
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": {
+        "name": "Positron",
+        "available": true
+      },
+      "allow_insecure_context": false
+    }
+  }
+}

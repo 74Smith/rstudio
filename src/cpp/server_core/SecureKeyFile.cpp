@@ -18,6 +18,7 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 
+#include <core/system/Environment.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
@@ -154,6 +155,23 @@ core::Error readSecureKeyFile(const std::string& filename,
    std::string keyFileUsed;
    std::string contentsHash;
    return readSecureKeyFile(filename, pContents, &contentsHash, &keyFileUsed);
+}
+
+bool readSecureKeyEnv(const std::string& envVar, std::string* pContents,
+                      std::string* pContentsHash)
+{
+   const std::string env = system::getenv(envVar);
+   if (env.empty())
+      return false;
+
+   LOG_DEBUG_MESSAGE("Using secure key from environment variable: " + envVar);
+
+   *pContents = env;
+   *pContentsHash = hash::crc32HexHash(env);
+
+   LOG_DEBUG_MESSAGE("Secure key hash: (" + *pContentsHash + ")");
+   
+   return true;
 }
 
 } // namespace key_file

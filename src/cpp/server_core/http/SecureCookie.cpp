@@ -345,6 +345,14 @@ Error initialize(const FilePath& secureKeyFile)
 
 Error initialize(bool isLoadBalanced, const FilePath& secureKeyFile)
 {
+   // The environment variable takes precedence over any file or database.
+   if (key_file::readSecureKeyEnv(kSecureCookieKeyEnvVar,
+                                  &s_secureCookieKey,
+                                  &s_secureCookieKeyHash))
+   {
+      return ensureKeyStrength(s_secureCookieKey);
+   }
+
    if (secureKeyFile.isEmpty())
    {
       if (!isLoadBalanced)
