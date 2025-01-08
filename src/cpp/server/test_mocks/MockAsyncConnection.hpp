@@ -1,6 +1,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
+#include <boost/asio/io_service.hpp>
 
 namespace rstudio {
 namespace server {
@@ -63,11 +64,14 @@ class MockAsyncConnection : public core::http::AsyncConnection
    }
    virtual void close() override {}
 
+   virtual boost::asio::io_context::strand& getStrand() override { return *pStrand_; }
+
  private:
    core::http::Request request_;
    core::http::Response response_;
    boost::asio::io_service ioService_;
    std::string empty_;
+   boost::asio::io_context::strand* pStrand_;
 };
 
 } // namespace test_mocks

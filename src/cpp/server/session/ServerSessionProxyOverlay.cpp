@@ -618,6 +618,9 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       }
    }
 
+   // Ensure handlers on both client and proxied connections run on one thread for openssl
+   pClient->setStrand(&(pContext->connection()->getStrand()));
+
    // assign request
    pClient->request().assign(*pContext->request());
 
