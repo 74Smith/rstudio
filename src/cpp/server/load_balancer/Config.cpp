@@ -877,6 +877,20 @@ Error Config::updateInvalidCookieKey(boost::shared_ptr<IConnection> dbConnection
    Error error = updateNodeStatus(CookieInvalidHash, dbConnection);
    if (error)
       LOG_ERROR(error);
+
+   // Issue a special warning when we're using an env var instead of a file for the key.
+   if (!system::getenv(http::secure_cookie::kSecureCookieKeyEnvVar).empty())
+   {
+      LOG_WARNING_MESSAGE("The key in this node's " +
+                          std::string(http::secure_cookie::kSecureCookieKeyEnvVar) +
+                          " environment variable does not match the cluster's "
+                          "key stored in the database. To remove this warning, "
+                          "first validate that the environment variable is the "
+                          "same on each node in the cluster and then run "
+                          "rstudio-server reset-cluster on one of the nodes.");
+      return Success();
+   }
+
    LOG_WARNING_MESSAGE("This node's: " + http::secure_cookie::getKeyFileUsed() + " does not match the cluster's key stored in the database. "
                 "This may indicate that the value in the file was changed. To remove this warning, first validate that the " + 
                 http::secure_cookie::getKeyFileUsed() + " file has the same value on each node in the cluster and then run "

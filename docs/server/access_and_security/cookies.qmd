@@ -55,6 +55,16 @@ The key file's contents must be a 32-digit hexadecimal value (only), as in the b
 6a5468e675464d1eb2b0e1ca3d6706d6
 ```
 
+For better integration with external secret management tools, the secret key can also be set directly with an environment variable:
+
+```ini
+WORKBENCH_ENCRYPTION_KEY=6a5468e675464d1eb2b0e1ca3d6706d6
+```
+
+If set, this environment variable takes precedence over existing files or settings in the `rserver.conf` file.
+
+See [Core Administrative Tasks](../server-management/core_administrative_tasks.qmd) for more information on setting environment variables.
+
 #### Replacing or changing the key
 
 The secret key is normally auto-generated from a secure random source the very first time the server starts up; it remains unchanged thereafter. It does not typically need to be manually changed. 

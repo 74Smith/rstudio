@@ -50,6 +50,11 @@ core::Error readSecureKeyFile(const std::string& filename,
                               std::string* pContentsHash,
                               std::string* pKeyFileUsed);
 
+// Check if the secure key has been passed as an environment variable.
+bool readSecureKeyEnv(const std::string& envVar,
+                      std::string* pContents,
+                      std::string* pContentsHash);
+
 } // namespace key_file
 } // namespace server
 } // namespace rstudio
