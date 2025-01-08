@@ -63,7 +63,10 @@ template <typename StreamType>
 class SocketOperations : public ISocketOperations
 {
 public:
-   SocketOperations(const boost::shared_ptr<StreamType>& stream) : stream_(stream)
+   SocketOperations(const boost::shared_ptr<StreamType>& stream,
+                    boost::asio::io_context::strand& strand) :
+                          stream_(stream),
+                          strand_(strand)
    {
    }
 
@@ -73,26 +76,27 @@ public:
 
    virtual void asyncReadSome(const boost::asio::mutable_buffers_1& buffers, ReadHandler handler)
    {
-      stream_->async_read_some(buffers, handler);
+      stream_->async_read_some(buffers, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void asyncWrite(const boost::asio::mutable_buffers_1& buffers, Socket::Handler handler)
    {
-      boost::asio::async_write(*stream_, buffers, handler);
+      boost::asio::async_write(*stream_, buffers, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void asyncWrite(const boost::asio::const_buffers_1& buffer, Socket::Handler handler)
    {
-      boost::asio::async_write(*stream_, buffer, handler);
+      boost::asio::async_write(*stream_, buffer, boost::asio::bind_executor(strand_, handler));
    }
 
    virtual void asyncWrite(const std::vector<boost::asio::const_buffer>& buffers, Socket::Handler handler)
    {
-      boost::asio::async_write(*stream_, buffers, handler);
+      boost::asio::async_write(*stream_, buffers, boost::asio::bind_executor(strand_, handler));
    }
 
 private:
    boost::shared_ptr<StreamType> stream_;
+   boost::asio::io_context::strand& strand_;
 };
 
 template <typename SocketType>
@@ -130,7 +134,8 @@ public:
         responseFilter_(responseFilter),
         closed_(false),
         requestSequence_(requestSequence),
-        bytesTransferred_(0)
+        bytesTransferred_(0),
+        strand_(ioService)
         
    {
       if (sslContext)
@@ -141,12 +146,12 @@ public:
          // the owner is the SSL stream pointer - this ensures we don't double delete
          socket_.reset(sslStream_, &sslStream_->next_layer());
 
-         socketOperations_.reset(new SocketOperations<boost::asio::ssl::stream<SocketType> >(sslStream_));
+         socketOperations_.reset(new SocketOperations<boost::asio::ssl::stream<SocketType> >(sslStream_, strand_));
       }
       else
       {
          socket_.reset(new SocketType(ioService));
-         socketOperations_.reset(new SocketOperations<SocketType>(socket_));
+         socketOperations_.reset(new SocketOperations<SocketType>(socket_, strand_));
       }
       request_.setRequestSequence(requestSequence);
    }
@@ -352,6 +357,11 @@ public:
       // we do this after giving up the mutex to prevent potential deadlock
       if (closedHandler)
          closedHandler(AsyncConnectionImpl<SocketType>::weak_from_this(), fromDestructor, requestParsed_);
+   }
+
+   virtual boost::asio::io_context::strand& getStrand()
+   {
+      return strand_;
    }
 
    void setUploadHandler(const AsyncUriUploadHandlerFunction& handler)
@@ -709,6 +719,9 @@ private:
    size_t bytesTransferred_;
 
    boost::any connectionData_;
+
+protected:
+   boost::asio::io_context::strand strand_;
 };
 
 } // namespace http
