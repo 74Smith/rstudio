@@ -102,9 +102,9 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
                         kRStudioSessionRoute,
                         session::routeToString(route));
 
-   if (!loadBalanceWorkspaces() && pProfile->context.scope.isWorkspaces())
+   if (loadBalanceWorkspaces() && pProfile->context.scope.isWorkspaces())
    {
-      core::system::setenv(&(pProfile->config.environment), "PWB_LOAD_BALANCE_WORKSPACES", "false");
+      core::system::setenv(&(pProfile->config.environment), "PWB_LOAD_BALANCE_WORKSPACES", "true");
    }
 }
 
