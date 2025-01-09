@@ -38,6 +38,8 @@ namespace core {
 namespace http {
 namespace secure_cookie {
 
+static constexpr const char* kSecureCookieKeyEnvVar = "WORKBENCH_ENCRYPTION_KEY";
+
 // validDuration is the amount of time this cookie is valid from now
 // loginExpiry is the time at which the user's login expires
 // the difference between loginExpiry and validDuration is that the user's
