@@ -440,6 +440,9 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       setEditorExecutablePath(kPositronPathEnvVar, kPositronExecEnvVar, kPositronExecutableName, kPositronPathDefault, &profile.config.environment);
    }
 
+   // For server mode, this is the request handler thread of the parent process. 
+   // Need to call PAMSession login in the child process, i.e. with pamAfterFork = true.
+   bool pamAfterFork = !options().stdinMode();
    if (options().pamSessionsEnabled())
    {
       // initiate a PAM session -- create as shared_ptr so that we
@@ -454,22 +457,49 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       // to login as it would certainly fail (no password and no root privilege for rootok)
       if (!(options().stdinMode() && profile.password.empty()))
       {
-         LOG_DEBUG_MESSAGE("PAM login start for: " + profile.context.username);
-
-         executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                       profile.context.username, profile.password));
-         if (pPAM->status() != PAM_SUCCESS)
-            return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
-
-         LOG_DEBUG_MESSAGE("PAM login success for: " + profile.context.username);
-
-         // append PAM environment to config
-         for (core::system::Options::const_iterator
-                it = pPAM->environment().begin();
-                it != pPAM->environment().end();
-                ++it)
+         if (!pamAfterFork)
          {
-            core::system::setenv(&profile.config.environment, it->first, it->second);
+            LOG_DEBUG_MESSAGE("PAM login start for: " + profile.context.username);
+
+            executePrivileged(boost::bind(&PAMSession::login, pPAM,
+                                          profile.context.username, profile.password));
+            if (pPAM->status() != PAM_SUCCESS)
+               return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
+
+            LOG_DEBUG_MESSAGE("PAM login success for: " + profile.context.username);
+
+            // append PAM environment to config
+            for (core::system::Options::const_iterator
+                   it = pPAM->environment().begin();
+                   it != pPAM->environment().end();
+                   ++it)
+            {
+               core::system::setenv(&profile.config.environment, it->first, it->second);
+            }
+         }
+         else
+         {
+            profile.config.pamSessionFilter = [=](core::system::ProcessConfig& config) -> core::Error {
+               // Note: this is running after-fork, before exec so logging won't work
+               int pamStatus = pPAM->login(profile.context.username, profile.password);
+               if (pamStatus != PAM_SUCCESS)
+               {
+                  return Error("PAM login", pamStatus, pPAM->lastError(), ERROR_LOCATION);
+               }
+
+               if (pPAM->status() != PAM_SUCCESS)
+                  return Error("PAM", pPAM->status(), pPAM->lastError(), ERROR_LOCATION);
+
+               for (core::system::Options::const_iterator
+                      it = pPAM->environment().begin();
+                      it != pPAM->environment().end();
+                      ++it)
+               {
+                  core::system::setenv(&config.environment, it->first, it->second);
+               }
+               return Success();
+            };
+            LOG_DEBUG_MESSAGE("PAM running after fork for: " + profile.context.username);
          }
       }
       else
@@ -498,7 +528,7 @@ Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
    }
 
    // (in case it overrides the launch context username)
-   std::string user = pPAM ? pPAM->user() : pProfile->context.username;
+   std::string user = pPAM && !pPAM->user().empty() ? pPAM->user() : pProfile->context.username;
 
    std::string pamDetail = options().pamSessionsEnabled() ? "pam enabled" : "pam disabled";
    LOG_DEBUG_MESSAGE("Launching: " + pProfile->executablePath + " for user: " + user + " " + pamDetail);
