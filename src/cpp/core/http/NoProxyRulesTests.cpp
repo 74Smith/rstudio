@@ -35,7 +35,7 @@ test_context("NoProxyRulesTests")
 
    test_that("NoProxyRuleDomain matches domains and subdomains")
    {
-      NoProxyRuleDomain rule("example.com");
+      NoProxyRuleDomain rule(".example.com");
       REQUIRE(rule.match("example.com", "443"));
       REQUIRE(rule.match("sub.example.com", "443"));
       REQUIRE(rule.match("example.com", "80"));
@@ -114,18 +114,23 @@ test_context("NoProxyRulesTests")
    {
       auto rule = createNoProxyRule("*");
       REQUIRE(dynamic_cast<NoProxyRuleWildcard*>(rule.get()) != nullptr);
+      REQUIRE(rule->match("anything", "anyport"));
 
       rule = createNoProxyRule(".example.com");
       REQUIRE(dynamic_cast<NoProxyRuleDomain*>(rule.get()) != nullptr);
+      REQUIRE(rule->match("sub.example.com", "443"));
 
       rule = createNoProxyRule("example.com");
       REQUIRE(dynamic_cast<NoProxyRuleAddress*>(rule.get()) != nullptr);
+      REQUIRE(rule->match("example.com", "80"));
 
       rule = createNoProxyRule("example.com:443");
       REQUIRE(dynamic_cast<NoProxyRuleAddress*>(rule.get()) != nullptr);
+      REQUIRE(rule->match("example.com", "443"));
 
       rule = createNoProxyRule("192.0.2.0/24");
       REQUIRE(dynamic_cast<NoProxyRuleCidrBlock*>(rule.get()) != nullptr);
+      REQUIRE(rule->match("192.0.2.23", "443"));
 
       // junk will always return an address rule
       rule = createNoProxyRule("junk");
