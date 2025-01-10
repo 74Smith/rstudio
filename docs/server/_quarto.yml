@@ -358,7 +358,7 @@ website:
         href: getting_started/support.qmd
   page-footer:
     left: |
-      Copyright © 2009-2024 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved.
     center: |
       Posit Workbench {{< var buildType >}} {{< var version >}}
     right:
