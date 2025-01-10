@@ -57,7 +57,7 @@ website:
           - settings/other_settings.qmd
   page-footer:
     left: |
-      Copyright © 2018-2024 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2018-2025 Posit Software, PBC. All Rights Reserved.
     center: |
       RStudio Desktop {{< var buildType >}} {{< var version >}}
     right:

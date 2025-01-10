@@ -36,7 +36,7 @@ website:
   
   page-footer:
     left: |
-      Copyright © 2022-2024 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2022-2025 Posit Software, PBC. All Rights Reserved.
     center: |
       Posit Workbench Licenses {{< var buildType >}} {{< var version >}}
     right:
