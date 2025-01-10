@@ -500,13 +500,14 @@ std::string getUsernameDbColumnName()
 // adding any additional columns.
 std::string getOverlayUserColumns()
 {
-   return ", created";
+   return ", created, email";
 }
 
 void addOverlayUserValues(core::database::Row& row, json::Object& user)
 {
    boost::posix_time::ptime createdTime;
    std::string createdStr = row.get<std::string>(5);
+   std::string email = row.get<std::string>(6);
    if (!date_time::parseUtcTimeFromIso8601String(createdStr, &createdTime))
    {
       LOG_WARNING_MESSAGE("Failed to parsed database created value: " + createdStr);
@@ -516,6 +517,7 @@ void addOverlayUserValues(core::database::Row& row, json::Object& user)
    {
       user["created"] = date_time::format(createdTime, date_time::kIso8601Format);
    }
+   user["email"] = email;
 }
 
 database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,

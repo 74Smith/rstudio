@@ -134,10 +134,10 @@ testApi()
         fi
      fi
      if [ "$method" == "get_session" ] ; then
-        ALL_SESSION_IDS=$(jq -r '.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+        ALL_SESSION_IDS=$(jq -r '.result.sessions[].id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
         # Cull out Finished jobs because they only expire
         if grep '"jobs":' $TEST_RESP_OUT > /dev/null ; then
-           ACTIVE_JOB_IDS=$(jq -r '.jobs[] | select(.status != "Finished") | .id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+           ACTIVE_JOB_IDS=$(jq -r '.result.jobs[] | select(.status != "Finished") | .id' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
         else
            ACTIVE_JOB_IDS=""
         fi
@@ -159,14 +159,14 @@ testApi()
               echo "No sessions found"
            else
               echo "All session ids: $ALL_SESSION_IDS"
-              ALL_SESSION_STATES=$(jq -r '.sessions[].activity_state' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+              ALL_SESSION_STATES=$(jq -r '.result.sessions[].activity_state' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
               echo "All session states: $ALL_SESSION_STATES"
            fi
            if [ "$ACTIVE_JOB_IDS" == "" ] ; then
               echo "No active jobs found"
            else
               echo "Active job ids: $ACTIVE_JOB_IDS"
-              ACTIVE_JOB_STATES=$(jq -r '.jobs[] | select(.status != "Finished") | .status' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
+              ACTIVE_JOB_STATES=$(jq -r '.result.jobs[] | select(.status != "Finished") | .status' < $TEST_RESP_OUT | tr '\n' ',' | sed 's/,$//' )
               echo "Active job states: $ACTIVE_JOB_STATES"
            fi
          fi
@@ -243,6 +243,10 @@ basicRSessionTest()
    sleep 2
 
    testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
+
+   testApi "get_session" "{\"session_id\": \"$SESSION_ID1\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID1"
+
+   testApi "get_session" "{\"session_id\": \"$SESSION_ID2\"}"  "$USER_TOKEN" 200 "running: $SESSION_ID2"
 
    ## Tests with 3 running sessions for the same user
 
@@ -323,6 +327,55 @@ basicVSCodeSessionTest()
    fi
 
    echo -e "\n=== End basicRSessionTest\n\n"
+}
+
+basicJupyterSessionTest()
+{
+   CURRENT_TEST=basicJupyterSessionTest
+
+   echo -e "\n=== Start basicJupyterSessionTest\n\n"
+
+   # OK: super admin can launch for any user
+   testApi "launch_session" "{\"workbench\": \"JupyterLab\", \"launch_parameters\":{\"name\":\"API:SA - user1 JPY\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+
+   SESSION_ID1=$LAST_SESSION_ID
+
+   # Ok: same as above 
+   testApi "launch_session" "{\"workbench\": \"JupyterLab\", \"launch_parameters\":{\"name\":\"API:SA - user1 #2 JPY\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$SUPER_ADMIN_TOKEN" 
+
+   SESSION_ID2=$LAST_SESSION_ID
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched from super-admin: $SESSION_ID1,$SESSION_ID2: pending, starting, running"
+
+   # OK - user token launches for user
+   testApi "launch_session" "{\"workbench\": \"JupyterLab\", \"launch_parameters\":{\"name\":\"API:User RStudio\",\"cluster\":\"${CLUSTER}\",\"placement_constraints\":[],\"resource_limits\":[],\"queues\":[],\"container_image\":\"\",\"default_image\":\"\",\"container_images\":[\"\"]},\"username\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 
+
+   SESSION_ID3=$LAST_SESSION_ID
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just launched: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3 pending, starting, running"
+
+   sleep 5
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "running: $SESSION_ID1,$SESSION_ID2,$SESSION_ID3"
+
+   sleep 10
+
+   # stop 3 sessions with different tokens
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID3\"}" "$USER_TOKEN"
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID1\", \"user\": \"$SESSION_USER1\"}" "$ADMIN_TOKEN"
+   testApi "stop_session" "{\"session_ids\": \"$SESSION_ID2\", \"user\": \"$SESSION_USER1\"}" "$SUPER_ADMIN_TOKEN"
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "Just stopped 3 jupyter sessions - destroy_pending or other stopping state"
+
+   sleep 5
+
+   testApi "get_session" ''  "$USER_TOKEN" 200 "None"
+
+   if [ "$ALL_SESSION_IDS" != "" ] ; then
+      echo "Found running sessions at end of basic jupyter test: $ALL_SESSION_IDS" 
+   fi
+
+   echo -e "\n=== End basicJupyterSessionTest\n\n"
 }
 
 simpleGetTest()
@@ -448,6 +501,8 @@ stopAllSessions
 basicRSessionTest
 
 basicVSCodeSessionTest
+
+basicJupyterSessionTest
 
 suspendSessionTest
 

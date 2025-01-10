@@ -251,6 +251,7 @@ std::vector<std::string> getLauncherArgs(bool usePam)
 
 Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
                                const r_util::SessionLaunchProfile& profile,
+                               const json::JsonRpcRequest& jsonRequest,
                                const http::Request& request,
                                bool licenseLimitedSession,
                                const http::ResponseHandler& onLaunch,
@@ -277,6 +278,7 @@ Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
 
    error = job_launcher::launchSession(launchProfile,
                                        getJobLauncherArgs(),
+                                       jsonRequest,
                                        request,
                                        launchFunc,
                                        errorFunc);
@@ -769,6 +771,7 @@ Error enqueueSessionLaunch(
       UidType serverUserUid,
       boost::asio::io_service& ioService,
       const r_util::SessionLaunchProfile& profile,
+      const json::JsonRpcRequest& jsonRequest,
       const http::Request& request,
       const http::ResponseHandler& onLaunch,
       const http::ErrorHandler& onError)
@@ -783,13 +786,13 @@ Error enqueueSessionLaunch(
       pRequest->assign(request);
 
       getLauncherSessionLimit(profile.context.username,
-       [&ioService, modifiedProfile, pRequest, onLaunch, onError]
+       [&ioService, modifiedProfile, jsonRequest, pRequest, onLaunch, onError]
        (bool licenseLimitedSession, bool softLimitReached) mutable
        {
           if (softLimitReached)
              applyLicenseWarning(modifiedProfile);
 
-          Error error = jobLauncherSessionLaunch(ioService, modifiedProfile, *pRequest,
+          Error error = jobLauncherSessionLaunch(ioService, modifiedProfile, jsonRequest, *pRequest,
                                                  licenseLimitedSession, onLaunch, onError);
           if (error)
              onError(error);
@@ -901,7 +904,7 @@ Error initialize()
 
    // install a custom handler for session launching
    sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.getUserId(), _1, _2, _3, _4, _5));
+            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.getUserId(), _1, _2, _3, _4, _5, _6));
 
    std::vector<std::string> args = getLauncherArgs(usePamSessions());
 

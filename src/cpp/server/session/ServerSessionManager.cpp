@@ -281,6 +281,7 @@ SessionManager::SessionManager()
 
 Error SessionManager::launchSession(boost::asio::io_service& ioService,
                                     const r_util::SessionContext& context,
+                                    const json::JsonRpcRequest& jsonRequest,
                                     const http::Request& request,
                                     bool &launched,
                                     const core::system::Options environment,
@@ -346,7 +347,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    }
 
    // launch the session
-   Error error = sessionLaunchFunction_(ioService, profile, request, onLaunch, onError);
+   Error error = sessionLaunchFunction_(ioService, profile, jsonRequest, request, onLaunch, onError);
    if (error)
    {
       removePendingLaunch(context, false, "error during launch: " + error.asString());

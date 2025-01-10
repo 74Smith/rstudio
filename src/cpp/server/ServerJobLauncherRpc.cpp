@@ -3173,7 +3173,7 @@ void sendLaunchSession(const std::string& username,
    // launch the session!
    bool launched;
    Error launchError = sessionManager().launchSession(pConnection->ioService(),
-         context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
+         context, jsonRequest, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
 
    if (launchError)
    {
@@ -3213,7 +3213,8 @@ void sendLaunchSession(const std::string& username,
 
             // Retry the launch now that we know it's not pending
             Error launchError = sessionManager().launchSession(pConnection->ioService(),
-                                                               context, pConnection->request(), launched, extractedEnvironment, onLaunch, onError);
+                                                               context, jsonRequest, pConnection->request(),
+                                                               launched, extractedEnvironment, onLaunch, onError);
 
             if (launchError)
             {

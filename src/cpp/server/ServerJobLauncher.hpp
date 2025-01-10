@@ -143,6 +143,7 @@ core::Error launchSession(core::r_util::SessionLaunchProfile profile,
 
 core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
+                          const core::json::JsonRpcRequest& jsonRequest,
                           const core::http::Request& request,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
@@ -181,6 +182,8 @@ namespace JobsEnabledCheck
 }
 
 bool launcherJobsEnabled(unsigned checkFlags);
+
+bool isLauncherLocal();
 
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
