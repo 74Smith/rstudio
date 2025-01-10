@@ -26,6 +26,7 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/Request.hpp>
 #include <core/Thread.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
@@ -62,6 +63,7 @@ public:
    // launching
    core::Error launchSession(boost::asio::io_service& ioService,
                              const core::r_util::SessionContext& context,
+                             const core::json::JsonRpcRequest& jsonRequest,
                              const core::http::Request& request,
                              bool &launched,
                              core::system::Options environment,
@@ -76,6 +78,7 @@ public:
    typedef boost::function<core::Error(
                            boost::asio::io_service&,
                            const core::r_util::SessionLaunchProfile&,
+                           const core::json::JsonRpcRequest& jsonRequest,
                            const core::http::Request&,
                            const core::http::ResponseHandler& onLaunch,
                            const core::http::ErrorHandler& onError)>
