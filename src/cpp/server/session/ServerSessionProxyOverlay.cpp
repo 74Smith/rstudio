@@ -2140,7 +2140,12 @@ bool proxyLocalhostRequest(
 
       auth::handler::UserSession::updateSessionLastActiveTime(context.username);
 
-      // get the port that the session proxy has bound to
+      // To implement the proxying of a local application socket with RStudio, it starts a session proxy server
+      // specific for this task. The rserver proxies to it, possibly over ssl, and the session proxy server proxies that
+      // request to the application's server via a localhost connection.
+      // This call looks at the session output to find the port that the session proxy has bound to.
+      // Might be worth a future optimization to allow "direct proxy mode" where workbench uses "port" here, not
+      // "proxyPort" since rserver could proxy directly to some apps, over ssl if they support it.
       Error error =  getSessionProxyPort(sessionIdentifier, context.username,
        [=](bool fromCache, const std::string& proxyPort)
        {
@@ -2177,6 +2182,8 @@ bool proxyLocalhostRequest(
                                                                        proxyPort,
                                                                        timeoutDuration));
           }
+          // Use one handler thread shared between AsyncClient and AsyncConnection
+          pClient->setStrand(&(ptrConnection->getStrand()));
           pClient->request().assign(*pRequest);
 
           http::ErrorHandler onError = errorHandler;
