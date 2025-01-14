@@ -21,7 +21,7 @@ ide: VS Code
 
 Workbench proxies dash servers by managing the `PORT`. However, Workbench manages the environmental variables so additional updates to the environment variables in `.env` files is not needed. Users should avoid setting these variables in their own code.
 
-Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PREFIX_PATHNAME`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force Dash to use the provided port.
+Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PATHNAME_PREFIX`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force Dash to use the provided port.
 
 One way to force Dash to use the provided port is to run your code using the Python extension and VS Code's debugger. Alternatively, update your main application file to load the `python-dotenv` file before importing Dash, as in the following:
 

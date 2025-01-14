@@ -13,7 +13,7 @@ Before running your app in a {{< meta ide >}} session, please make the applicabl
 
 ### Dash
 
-The Positron Run App feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PREFIX_PATHNAME`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path.
+The Positron Run App feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PATHNAME_PREFIX`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path.
 
 Dash applications started from the Positron Run App feature are not supported in the Proxied Servers view in the Workbench Extension. To utilize the Proxied Servers view, run the Dash application from the Terminal. See the [Running apps in the Terminal](#running-apps-in-the-terminal) section below for more information.
 
@@ -48,7 +48,7 @@ We recommend using Positron's Run App feature to run your app because it simplif
 The following environment variables must be exported in the Terminal or set in a `.env` file before running the Dash app:
 
 - `PORT`
-- `DASH_REQUESTS_PREFIX_PATHNAME`
+- `DASH_REQUESTS_PATHNAME_PREFIX`
 
 In the Terminal, run the following commands to get the proxied server pathname and to set the environment variables:
 
@@ -61,21 +61,21 @@ export PORT=8050
 # Example output for /usr/lib/rstudio-server/bin/rserver-url -l $PORT:
 # https://workbench-server/s/0976a6ae9dc1b15c17c63/p/4624f968/
 
-# Export the DASH_REQUESTS_PREFIX_PATHNAME variable with the path part
+# Export the DASH_REQUESTS_PATHNAME_PREFIX variable with the path part
 # of the output from the rserver-url command, such as
 # /s/0976a6ae9dc1b15c17c63/p/4624f968/
-export DASH_REQUESTS_PREFIX_PATHNAME=/s/0976a6ae9dc1b15c17c63/p/4624f968/
+export DASH_REQUESTS_PATHNAME_PREFIX=/s/0976a6ae9dc1b15c17c63/p/4624f968/
 ```
 
 Alternatively, set the environment variables in a `.env` file in the root of your project directory. For example:
 ```bash {filename=".env"}
 PORT=8050
-DASH_REQUESTS_PREFIX_PATHNAME=/s/0976a6ae9dc1b15c17c63/p/4624f968/
+DASH_REQUESTS_PATHNAME_PREFIX=/s/0976a6ae9dc1b15c17c63/p/4624f968/
 ```
 
 Then, proceed to run your Dash app in the Terminal.
 
-Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PREFIX_PATHNAME`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force Dash to use the provided port.
+Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PATHNAME_PREFIX`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force Dash to use the provided port.
 
 One way to force Dash to use the provided port is to run your code using the Python extension and Positron's debugger. Alternatively, update your main application file to load the `python-dotenv` file before importing Dash, as in the following:
 
