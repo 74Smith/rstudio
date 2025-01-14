@@ -27,13 +27,13 @@ and replacing `{{< var pythonversion >}}` with the version of Python that
 you are using:
 
     ```{.bash filename="Terminal"}
-    $ export PYTHON_VERSION={{< var pythonversion >}}
+    export PYTHON_VERSION={{< var pythonversion >}}
     ```
 
 - Install JupyterLab 4, Notebook, and the PWB extension:
 
     ```{.bash filename="Terminal"}
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab4Version >}} notebook pwb_jupyterlab~={{< var jlab4ExtVersion >}}
+    sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab4Version >}} notebook pwb_jupyterlab~={{< var jlab4ExtVersion >}}
     ```
 
 ## Step 3. Configure Launcher with Jupyter {#configure-launcher-with-jupyter}
@@ -60,8 +60,8 @@ you are using:
 - Run the following to restart services:
 
     ```{.bash filename="Terminal"}
-    $ sudo rstudio-server restart
-    $ sudo rstudio-launcher restart
+    sudo rstudio-server restart
+    sudo rstudio-launcher restart
     ```
 
 ## Step 5. Test Workbench with Launcher and Jupyter {#test-workbench-with-launcher-and-jupyter}

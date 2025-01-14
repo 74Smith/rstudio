@@ -53,7 +53,7 @@ client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 The `/etc/rstudio/google-client-secret` file should have user read/write file permissions (i.e., 0600) to protect it's contents from other users. You can ensure this as follows:
 
 ```bash
-$ sudo chmod 0600 /etc/rstudio/google-client-secret
+sudo chmod 0600 /etc/rstudio/google-client-secret
 ```
 
 ::: {.callout-important}
@@ -71,7 +71,7 @@ If you choose to create local accounts that match Google email addresses, be sur
 One problem with creating local accounts that match Google email addresses is that they often contain characters that are invalid by default within Linux usernames (e.g. @ or .). On Debian/Ubuntu systems it's possible to force the system to create a user with these characters. Here's an example of creating a user with a username that contains typically invalid characters:
 
 ```bash
-$ sudo adduser --force-badname <username>
+sudo adduser --force-badname <username>
 ```
 
 ::: {.callout-important}
@@ -82,7 +82,7 @@ $ sudo adduser --force-badname <username>
 If the users you are creating will only be accessing the server via Workbench, you may also want to disable their ability to log in as a normal interactive user and to specify that they have no password. For example:
 
 ```bash
-$ sudo adduser --force-badname --disabled-login --disabled-password <username>
+sudo adduser --force-badname --disabled-login --disabled-password <username>
 ```
 
 #### Using an account mappings file

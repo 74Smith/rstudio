@@ -45,12 +45,12 @@ To check the status of your current license, use the license status command:
 
 
 ```bash
-$ sudo rstudio-server license-manager status
+sudo rstudio-server license-manager status
 ```
 
 You can perform an offline check of your current license status using the following command:
 ```bash
-$ sudo rstudio-server license-manager status-offline
+sudo rstudio-server license-manager status-offline
 ```
 
 ### License details
@@ -104,10 +104,10 @@ You must ensure that the license file is secured, used only in your environment,
 Activate your license file with the following commands:
 
 ``` bash
-$ sudo chown rstudio-server <license-file>.lic
-$ sudo chmod 600 <license-file>.lic
-$ sudo cp -a <license-file>.lic /var/lib/rstudio-server/.
-$ sudo rstudio-server restart
+sudo chown rstudio-server <license-file>.lic
+sudo chmod 600 <license-file>.lic
+sudo cp -a <license-file>.lic /var/lib/rstudio-server/.
+sudo rstudio-server restart
 ```
 
 #### Deactivation
@@ -117,8 +117,8 @@ You must deactivate your license before moving it to another system. If you use 
 Deactivate your license file by removing it from the `/var/lib/rstudio-server/` directory:
 
 ``` bash
-$ sudo rm /var/lib/rstudio-server/<license-file>.lic
-$ sudo rstudio-server restart
+sudo rm /var/lib/rstudio-server/<license-file>.lic
+sudo rstudio-server restart
 ```
 
 ### License key
@@ -135,8 +135,8 @@ Additionally, your server should have a synchronized system clock, using `ntp` o
 If you have internet access and are not using an internet proxy, activate your license key with the commands below:
 
 ``` bash
-$ sudo rstudio-server license-manager activate <product-key>
-$ sudo rstudio-server restart
+sudo rstudio-server license-manager activate <product-key>
+sudo rstudio-server restart
 ```
 
 ::: callout-note
@@ -157,8 +157,8 @@ If your server is behind an internet proxy, you may need to add an additional co
 If you do need to specify a proxy server explicitly, use the `--proxy` command line parameter. For example:
 
 ``` bash
-$ sudo rstudio-server license-manager --proxy=http://127.0.0.1/ activate <product-key>
-$ sudo rstudio-server restart
+sudo rstudio-server license-manager --proxy=http://127.0.0.1/ activate <product-key>
+sudo rstudio-server restart
 ```
 
 Proxy settings can include a host-name, port, and username/password if necessary. The following are all valid proxy configurations:
@@ -176,7 +176,7 @@ If the port is not specified, the license manager defaults to port `1080`.
 If you want to move your license of Posit Workbench to another system, first deactivate it on the old system with the command:
 
 ``` bash
-$ sudo rstudio-server license-manager deactivate
+sudo rstudio-server license-manager deactivate
 ```
 
 Then run the activation command on the new system.
@@ -188,13 +188,13 @@ If your system isn't connected to the internet, then perform an offline activati
 To activate your license offline, first generate an offline activation request:
 
 ``` bash
-$ sudo rstudio-server license-manager activate-offline-request <product-key>
+sudo rstudio-server license-manager activate-offline-request <product-key>
 ```
 
 Executing this command will print an offline activation request to the terminal which you should copy and paste and enter into our [offline activation application](http://apps.rstudio.com/offline-activation) or send to Posit Support ([support\@posit.co](mailto:support@posit.co){.email}). You will receive a reply with a file attachment that can be used to activate offline as follows:
 
 ``` bash
-$ sudo rstudio-server license-manager activate-offline <activation-file>
+sudo rstudio-server license-manager activate-offline <activation-file>
 ```
 
 ##### Offline deactivation
@@ -202,7 +202,7 @@ $ sudo rstudio-server license-manager activate-offline <activation-file>
 If you are renewing your license or want to move your license of Posit Workbench to another system, you can perform license deactivation offline by executing the following:
 
 ``` bash
-$ sudo rstudio-server license-manager deactivate-offline
+sudo rstudio-server license-manager deactivate-offline
 ```
 
 Executing this command prints an offline deactivation request to the terminal, which you should copy and paste into the [offline activation application](http://apps.rstudio.com/offline-activation). Then, send to Posit Support ([support\@posit.co](mailto:support@posit.co){.email}).
@@ -230,9 +230,9 @@ The Posit Workbench License Server supplies licenses to Posit Workbench. It is a
 The [Posit License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all Posit products. Download and install the license server for Posit Workbench. You then activate your license key with the command:
 
 ```bash
-$ sudo dpkg -i rsp-license-server-1.1.2-x86_64.deb
-$ sudo rsp-license-server activate <product-key>
-$ sudo rsp-license-server start
+sudo dpkg -i rsp-license-server-1.1.2-x86_64.deb
+sudo rsp-license-server activate <product-key>
+sudo rsp-license-server start
 ```
 
 The file `/etc/rsp-license-server.conf` contains configuration settings for the Posit Workbench License Server, including the network port to listen on and any proxy settings required for connecting to the Internet.
@@ -262,14 +262,14 @@ Note that the system requirements for the license server are very low, so it can
 The `rsp-license-server activate` command requires an internet connection. If your license server has no connection to the Internet it's also possible to perform an offline activation. The process for doing this on the license server is identical to the process used to activate Posit Workbench offline. Generate an offline activation request as follows:
 
 ```bash
-$ sudo rsp-license-server activate-offline-request <product-key>
+sudo rsp-license-server activate-offline-request <product-key>
 ```
 
 Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to Posit Support (<support@posit.co>). You will receive a reply with a file attachment that can be used to activate offline as follows:
 
 ```bash
-$ sudo rsp-license-server activate-offline <activation-file>
-$ sudo rsp-license-server restart
+sudo rsp-license-server activate-offline <activation-file>
+sudo rsp-license-server restart
 ```
 
 #### License Server deactivation
@@ -293,8 +293,8 @@ The value `remote` indicates that Posit Workbench should connect to a remote lic
 Then, tell Posit Workbench which licensing server to connect to:
 
 ```bash
-$ sudo rstudio-server license-manager license-server <server-hostname-or-ip>
-$ sudo rstudio-server restart
+sudo rstudio-server license-manager license-server <server-hostname-or-ip>
+sudo rstudio-server restart
 ```
 
 You only need to run the `license-server` command once; Posit Workbench saves the server name and will use it on each subsequent startup.
@@ -310,7 +310,7 @@ If you are renewing your floating license offline or if you want to move your fl
 To renew your floating license offline or to move your floating license, run the following to perform license deactivation offline:
     
 ```bash
-$ sudo rstudio-server deactivate-offline-request <product-key>
+sudo rstudio-server deactivate-offline-request <product-key>
 ```
 
 #### Specifying a license server 
@@ -322,7 +322,7 @@ Workbench supports three methods for connecting to a license server. You can sel
 *Example*
 
 ```bash
-$ sudo rstudio-server license-manager license-server mylicensehost:9403
+sudo rstudio-server license-manager license-server mylicensehost:9403
 ```
 
 By default, the Posit Workbench License Server listens via raw TCP on port 8989. If you specify the only the hostname or IP address of the license server, this the kind of connection you'll get.
@@ -334,7 +334,7 @@ If you wish to use a different port, you will need to specify the port in `/etc/
 *Example*
 
 ```bash
-$ sudo rstudio-server license-manager license-server https://mylicensehost/
+sudo rstudio-server license-manager license-server https://mylicensehost/
 ```
 
 You can also connect to the license server via HTTPS rather than raw TCP. This can be useful when using proxies or load balancers in front of the license server. Note that the license server does not use HTTPS by default, so you can only use this connectivity method if you have configured your license server to use HTTPS.
@@ -348,7 +348,7 @@ Configuring the license server for HTTPS support is outside the scope of this gu
 *Example*
 
 ```bash
-$ sudo rstudio-server license-manager license-server 871A2BFA-87C5-11E9-BD16-4749DB7B7927
+sudo rstudio-server license-manager license-server 871A2BFA-87C5-11E9-BD16-4749DB7B7927
 ```
 
 Finally, if you are connecting to a hosted license server, specify the UUID of the server rather than its hostname. Hosted license servers are run by our licensing vendor, WyDay, and do not require you to run anything in your own network. Read more about setting up a hosted license server and getting a UUID here:
@@ -394,7 +394,7 @@ If you don't want Posit Workbench to attempt to reestablish a license lease auto
 To validate that the license server has been successfully activated, run the `activation-status` command. This will report the version of the server as well as the license key and the number of available slots.
 
 ```bash
-$ sudo rsp-license-server activation-status
+sudo rsp-license-server activation-status
 ```
 
 If your server is activated but you're still having trouble with floating licensing, you can tell the Posit Workbench License Server to emit more detailed logs. Change the log level to `notification`:
@@ -406,8 +406,8 @@ If your server is activated but you're still having trouble with floating licens
 Then, restart the license server, tail the licensing log, and start your Posit Workbench instances.
 
 ```bash
-$ sudo rsp-license-server restart
-$ tail -f /var/log/rstudio-licensing.log
+sudo rsp-license-server restart
+tail -f /var/log/rstudio-licensing.log
 ```
 
 At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when Posit Workbench instances acquire leases, and when those leases are released, renewed, or expired. No rotation is done for this log, so it's recommended to use the `warning` level in production.
@@ -424,27 +424,27 @@ Alternatively, the licensing system may be switched to a "userspace" model where
 Before switching, stop the server, and deactivate any existing license-key or license-server.
 
 ```bash
-$ sudo rstudio-server stop
-$ sudo rstudio-server license-manager deactivate
-$ sudo rstudio-server license-manager clear-license-server
+sudo rstudio-server stop
+sudo rstudio-server license-manager deactivate
+sudo rstudio-server license-manager clear-license-server
 ```
 
 Next, disable the standard system-level licensing mode by deleting the "verify" file.
 
 ```bash
-$ sudo rm /var/lib/rstudio-server/verify
+sudo rm /var/lib/rstudio-server/verify
 ```
 
 Initialize the license system in userspace mode. This command must *not* be run elevated, but as the Posit Workbench account (normally `rstudio-server`) as described in [Server account](../access_and_security/server_permissions.qmd#server-account).
 
 ```bash
-$ rstudio-server license-manager initialize --userspace
+rstudio-server license-manager initialize --userspace
 ```
 
 Confirm that the mode was successfully changed.
 
 ```bash
-$ rstudio-server license-manager verify
+rstudio-server license-manager verify
 Trial-Type: Verified
 Status: Evaluation
 Days-Left: 5

@@ -51,7 +51,7 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your Posit Workbench instance:
 
 ```bash
-$ nfsstat -m
+nfsstat -m
 ```
 You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra Posit Workbench configuration is required for NFSv4 clients ([see below](#nfsv4)).
 

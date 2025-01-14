@@ -134,7 +134,7 @@ cpu-affinity = 1,2,15-16
 To determine the number of addressable cores on your system you can use the `nproc` command:
 
 ```bash
-$ nproc
+nproc
 ```
 
 This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).

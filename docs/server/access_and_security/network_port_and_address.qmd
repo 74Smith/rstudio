@@ -23,7 +23,7 @@ www-address=127.0.0.1
 Then restart Workbench by running the following command:
 
 ``` {.bash filename="terminal"}
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 

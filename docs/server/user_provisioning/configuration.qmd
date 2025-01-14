@@ -15,7 +15,7 @@ user-provisioning-enabled=1
 After enabling this option, restart Workbench:
 
 ``` {.bash filename="terminal"}
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 ### Configuring the minimum starting UID for provisioned users
@@ -72,13 +72,13 @@ On most Linux distributions, the NSS module is installed and configured by defau
 1. Create a custom `authselect` profile. If you are currently using `sssd` for user provisioning, you can base the new profile on the `sssd` profile:
 
     ```{.bash filename="terminal"} 
-    $ sudo authselect create-profile pwb --base-on=sssd
+    sudo authselect create-profile pwb --base-on=sssd
     ```
 
     Otherwise, create the new profile based on the `minimal` profile:
 
     ```{.bash filename="terminal"}
-    $ sudo authselect create-profile pwb --base-on=minimal
+    sudo authselect create-profile pwb --base-on=minimal
     ```
 
 1. Enable the `pwb` module in the new profile. Edit the `/etc/authselect/custom/pwb/nsswitch.conf` file and add the `pwb` entry to the end of the `passwd`, `group`, and `shadow` databases, for example:
@@ -92,13 +92,13 @@ On most Linux distributions, the NSS module is installed and configured by defau
 1. Enable the new profile. To enable the new profile, run the following command:
 
     ```{.bash filename="terminal"}
-    $ sudo authselect select custom/pwb with-mkhomedir
+    sudo authselect select custom/pwb with-mkhomedir
     ```
 
     To make sure the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active:
 
     ```{.bash filename="terminal"}
-    $ systemctl enable --now oddjobd.service
+    systemctl enable --now oddjobd.service
     ```
 
 ## NSCD caching
@@ -115,7 +115,7 @@ enable-cache group no
 After making these changes, restart the NSCD service:
 
 ```{.bash filename="terminal"}
-$ sudo systemctl restart nscd
+sudo systemctl restart nscd
 ```
 
 This prevents NSCD from caching information from the `passwd` and `group` databases, ensuring that NSS lookups for user information on the system are handled by the Workbench NSS module. System performance should not be affected by disabling these caches, as Workbench user provisioning implements its own caching mechanism. Disabling NSCD caching is also the recommended approach for systems that use `sssd`. See [Using NSCD with SSSD](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/system-level_authentication_guide/usingnscd-sssd) for more information.
@@ -165,7 +165,7 @@ If you are using Slurm compute nodes with Workbench, you must install and config
 1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems:
 
     ```{.bash filename="terminal"}
-    $ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
+    sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
     ```
 
 1. Configure `pwb` as an NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:

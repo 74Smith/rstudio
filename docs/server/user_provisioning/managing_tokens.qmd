@@ -25,7 +25,7 @@ Workbench provides a CLI tool for managing tokens. This tool can be used to gene
 To generate a token, run the following command on the Workbench server:
 
 ```{.bash filename="terminal"}
-$ sudo rstudio-server user-service generate-token "My Token"
+sudo rstudio-server user-service generate-token "My Token"
 ```
 
 This generates a token with the name My Token and prints the token to the terminal. This token can be used to authenticate requests to the Workbench SCIM API. By default, tokens are valid for 365 days.
@@ -40,7 +40,7 @@ The following options are available for this command:
 To list all tokens, run the following command on the Workbench server:
 
 ```{.bash filename="terminal"}
-$ sudo rstudio-server user-service list-tokens
+sudo rstudio-server user-service list-tokens
 ```
 
 This prints a table of all tokens to the terminal, including the token name, scrubbed token key, creation date, expiration date, and last used date.
@@ -50,7 +50,7 @@ This prints a table of all tokens to the terminal, including the token name, scr
 To revoke a token created with the `generate-token` command, run the following command on the Workbench server:
 
 ```{.bash filename="terminal"}
-$ sudo rstudio-server user-service revoke-token "My Token"
+sudo rstudio-server user-service revoke-token "My Token"
 ```
 
 The following options are available for this command:

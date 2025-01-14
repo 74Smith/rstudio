@@ -9,11 +9,11 @@ Workbench management tasks are performed using the `rstudio-server` utility (ins
 For example, to restart the server you can use the following command:
 
 ```bash
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 On some systems, like RedHat, the `sudo` utility doesn't have the `/usr/sbin` directory in its path by default. For these systems, you can use a full path to the management script. For example:
 
 ```bash
-$ sudo /usr/sbin/rstudio-server restart
+sudo /usr/sbin/rstudio-server restart
 ```

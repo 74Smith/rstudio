@@ -44,7 +44,7 @@ The session can be started by clicking the "Start Session" button. If the "Join 
 If you are unable to access the server after installation, you should run the `verify-installation` command to output additional diagnostics:
 
 ``` bash
-$ sudo rstudio-server verify-installation
+sudo rstudio-server verify-installation
 ```
 
 This command will start the server and run and connect to an RStudio Pro session. Note that this will test the correct installation of RStudio Pro and ensure that it can connect to a locally installed version of R. However, it won't test whether networking or authentication problems are preventing access to the server.

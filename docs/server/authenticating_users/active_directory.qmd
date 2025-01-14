@@ -33,7 +33,7 @@ Posit does not provide support for Active Directory configurations outside of Po
 The hostname of the AD server should be resolvable by all of the servers that you want to join to the Windows domain. For this example, the Linux machine where Workbench is installed should be able to resolve the AD hostname:
 
 ``` {.bash filename="Terminal"}
-$ nslookup winserver.demo.rstudioservices.com 
+nslookup winserver.demo.rstudioservices.com 
 Server: 127.0.0.53 
 Address: 127.0.0.53#53
 
@@ -57,21 +57,21 @@ Posit Workbench supports more operating systems than shown in the examples below
   ## RHEL 8
 
   ``` bash
-  $ sudo yum install samba-common-tools realmd oddjob oddjob-mkhomedir \
+sudo yum install samba-common-tools realmd oddjob oddjob-mkhomedir \
       sssd adcli krb5-workstation
   ```
 
   ## RHEL 9
 
   ``` bash
-  $ sudo dnf install samba-common-tools realmd oddjob oddjob-mkhomedir \
+  sudo dnf install samba-common-tools realmd oddjob oddjob-mkhomedir \
       sssd adcli krb5-workstation
   ```
 
   ## Ubuntu 24 / Ubuntu 22
 
   ``` bash
-  $ sudo apt install realmd sssd sssd-tools libnss-sss libpam-sss adcli \
+sudo apt install realmd sssd sssd-tools libnss-sss libpam-sss adcli \
       samba-common-bin oddjob oddjob-mkhomedir packagekit
   ```
   :::
@@ -79,7 +79,7 @@ Posit Workbench supports more operating systems than shown in the examples below
 - Use the following `realm join` command to join the AD domain. In this example, we are using the `Administrator` user on AD (you will be prompted for the password):
 
   ``` {.bash filename="Terminal"}
-  $ sudo realm join -v -U Administrator winserver.demo.rstudioservices.com
+ sudo realm join -v -U Administrator winserver.demo.rstudioservices.com
 
   [... truncated output ...]
   Successfully enrolled machine in realm
@@ -88,7 +88,7 @@ Posit Workbench supports more operating systems than shown in the examples below
 - Confirm the connection by running the `realm list` command:
 
   ``` {.bash filename="Terminal"}
-  $ realm list
+  realm list
 
   demo.rstudioservices.com 
     type: kerberos 
@@ -110,7 +110,7 @@ Posit Workbench supports more operating systems than shown in the examples below
 - You can use the `id` and `getent` commands to verify that the users on the AD domain can be used on the machine with Workbench, for example:
 
   ``` {.bash filename="Terminal"}
-  $ id administrator@demo.rstudioservices.com 
+  id administrator@demo.rstudioservices.com 
   uid=1684800500(administrator@demo.rstudioservices.com) 
   gid=1684800513(domain users@demo.rstudioservices.com) 
   groups=1684800513(domain users@demo.rstudioservices.com), 
@@ -120,7 +120,7 @@ Posit Workbench supports more operating systems than shown in the examples below
   1684800572(denied rodc password replication group@demo.rstudioservices.com),
   1684800519(enterprise admins@demo.rstudioservices.com)
 
-  $ getent passwd administrator@demo.rstudioservices.com 
+  getent passwd administrator@demo.rstudioservices.com 
   administrator@demo.rstudioservices.com:*:1684800500:1684800513: 
   Administrator:/home/administrator@demo.rstudioservices.com:/bin/bash
   ```
@@ -149,13 +149,13 @@ The default configuration created by `realm` uses LDAP ID mapping. For more deta
 - Now that the system with Workbench is configured for authentication via AD users, you can copy the `login` PAM profile for use with Workbench:
 
   ``` {.bash filename="Terminal"}
-  $ cp /etc/pam.d/login /etc/pam.d/rstudio
+  cp /etc/pam.d/login /etc/pam.d/rstudio
   ```
 
 - You can test your updated PAM configuration outside of Workbench using the provided `pamtester` utility:
 
   ``` {.bash filename="Terminal"}
-  $ sudo /usr/lib/rstudio-server/bin/pamtester --verbose   
+  sudo /usr/lib/rstudio-server/bin/pamtester --verbose   
   rstudio testuser@demo.rstudioservices.com    
   authenticate acct_mgmt setcred open_session close_session   
   pamtester: invoking pam_start(rstudio, testuser@demo.rstudioservices.com, ...)   
@@ -200,11 +200,11 @@ By default, users from the AD domain do not have a home directory on the Linux s
 - You can test the automatic creation of home directories by switching to an AD user using the `su` or `ssh` commands:
 
   ``` {.bash filename="Terminal"}
-  $ su administrator@demo.rstudioservices.com
+ su administrator@demo.rstudioservices.com
   Password:
   Creating directory '/home/administrator@demo.rstudioservices.com'.
 
-  $ ssh -l testuser@demo.rstudioservices.com linux-client
+ ssh -l testuser@demo.rstudioservices.com linux-client
   ```
 
   ::: {.callout-note collapse="true"}
@@ -240,7 +240,7 @@ If you installed all of the required dependencies, and a Kerberos Key Distributi
 - In a terminal, for example, run:
 
   ``` {.bash filename="Terminal}
-  $ kinit testuser@DEMO.RSTUDIOSERVICES.COM
+  kinit testuser@DEMO.RSTUDIOSERVICES.COM
   ```
 
 - You can also run this command from within the Terminal pane in Workbench:

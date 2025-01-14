@@ -63,7 +63,7 @@ After you've completed the steps above:
 - Use the CLI to create the integration:
 
   ```{.bash filename="Terminal"}
-  $ databricks account custom-app-integration create \
+  databricks account custom-app-integration create \
     --json '{"name":"posit-workbench", "redirect_urls":["https://<my-workbench-url>/oauth_redirect_callback"], "scopes":["all-apis","offline_access"]}'
   ```
 
@@ -78,7 +78,7 @@ After you've completed the steps above:
 Should you need to delete or disable this integration in the future, use the Databricks CLI as follows:
 
   ```{.bash filename="Terminal"}
-  $ databricks account custom-app-integration delete <integration-id>
+  databricks account custom-app-integration delete <integration-id>
   ```
 
 ### Workbench configuration
@@ -128,7 +128,7 @@ The `client-secret` key is required for all Azure Databricks configurations and 
 - Reload the Workbench service for the changes to take effect:
 
   ```{.bash filename="Terminal"}
-  $ sudo rstudio-server reload
+  sudo rstudio-server reload
   ```
 
 - Verify that the Databricks configuration has been picked up correctly by logging into the homepage and clicking **New Session.**
