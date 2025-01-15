@@ -112,8 +112,11 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    gatekeeper/feature_gates/OffHostExecutionGate.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
+   job_launcher/ConfigParams.cpp
    job_launcher/Job.cpp
    job_launcher/LauncherClient.cpp
+   job_launcher/LauncherConfig.cpp
+   job_launcher/LauncherConfigValidator.cpp
    jupyter/Jupyter.cpp
    jupyter/JupyterOptions.cpp
    load_balancer/CityHash.cpp
