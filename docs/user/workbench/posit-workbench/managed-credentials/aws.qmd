@@ -26,7 +26,7 @@ Once AWS credentials are successfully configured according to the [AWS Credentia
 Verify which credentials are available using the AWS CLI. See the [AWS CLI](https://aws.amazon.com/cli/) documentation for installation and usage instructions:
 
 ```bash
-$ aws sts get-caller-identity
+aws sts get-caller-identity
 ```
 
 The output looks similar to this:

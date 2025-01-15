@@ -107,7 +107,7 @@ A user can call a specific R version to switch R versions or run a script direct
 Assuming that your Server Administrator installed R following the instructions from the [Installing R](https://docs.posit.co/resources/install-r/) documentation, users can identify all available versions of R by running the following command:
 
 ```bash
-$ ls -ld /opt/R/*
+ls -ld /opt/R/*
 /opt/R/4.1.0/
 /opt/R/4.2.0/
 ```
@@ -116,9 +116,9 @@ It is possible to switch between R versions by invoking their absolute paths. Fo
 
 ```bash
 # Start the R REPL user interface using R 4.1
-$ /opt/R/4.1.0/bin/R
+/opt/R/4.1.0/bin/R
 # Run an existing R script using R 4.2 in the terminal
-$ /opt/R/4.2.0/bin/Rscript
+/opt/R/4.2.0/bin/Rscript
 ```
 
 ::: callout-note
