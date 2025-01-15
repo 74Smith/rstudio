@@ -39,6 +39,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/code_server/CodeServer.hpp>
 #include <server/ServerConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -767,7 +768,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                if (isVsCode)
                {
                   std::string password;
-                  Error error = vscode::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
+                  Error error = code_server::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
                   if (error)
                      LOG_ERROR(error);
 
@@ -864,7 +865,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             if (vscode::codeServerVersion().isPWBCodeServer())
             {
                std::string password;
-               Error error = vscode::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
+               Error error = code_server::sessionPassword(pContext->sessionIdentifier(), pContext->context().username, &password);
                if (error)
                   LOG_ERROR(error);
                else

@@ -35,7 +35,6 @@
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/SafeConvert.hpp>
-#include <shared_core/system/Crypto.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -492,47 +491,6 @@ CodeServerVersion codeServerVersion()
 {
    static CodeServerVersion version;
    return version;
-}
-
-Error sessionPassword(const std::string& sessionId,
-                      const std::string& username,
-                      std::string* pPassword)
-{
-   // we generate the password by combining the session identifier and username with some static magic
-   // the "password" is then hashed into a token by salting the "password" with the session ID
-   std::string sessionPassword = sessionId + username + ":2e41d0f11a264e3996242270eefc3cf4";
-   std::vector<unsigned char> id;
-   std::copy(sessionId.begin(), sessionId.end(), std::back_inserter(id));
-
-   std::vector<unsigned char> hash;
-   Error error = core::system::crypto::PBKDF2_HMAC_SHA256(sessionPassword, id, hash, 64);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not calculate VS Code session hash for session " + sessionId);
-      return error;
-   }
-
-   std::string encodedHash;
-   error = core::system::crypto::base64Encode(hash, encodedHash);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not calculate VS Code session hash for session " + sessionId);
-      return error;
-   }
-
-   if (codeServerVersion().isPWBCodeServer())
-   {
-      // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and - 
-      std::replace( encodedHash.begin(), encodedHash.end(), '/', 's');
-      std::replace( encodedHash.begin(), encodedHash.end(), '=', 'e');
-      std::replace( encodedHash.begin(), encodedHash.end(), '+', 'x');
-      std::replace( encodedHash.begin(), encodedHash.end(), '-', 'd');
-   }
-
-   *pPassword = encodedHash;
-   return Success();
 }
 
 bool isVsCode(const std::string& type)
