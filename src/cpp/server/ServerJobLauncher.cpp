@@ -15,6 +15,7 @@
 
 #include "ServerJobLauncher.hpp"
 
+
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
 
@@ -61,6 +62,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/job_launcher/LauncherConfigValidator.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -2801,6 +2803,10 @@ Error initialize()
 {
    using namespace core::system;
 
+   Error error = rstudio::job_launcher::config::initialize();
+   if (error)
+      return error;
+
    // RPC used to detect if ad-hoc launcher jobs are available; this needs to be
    // available even if job-launcher and/or launcher jobs are not
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/jobs_feature_available",
@@ -2836,7 +2842,7 @@ Error initialize()
    // container configuration files
    FilePath mountsFile = core::system::xdg::findSystemConfigFile(
          "job launcher mounts", kLauncherMountsFile);
-   Error error = parseLauncherMountsFile(mountsFile);
+   error = parseLauncherMountsFile(mountsFile);
    if (error)
    {
       LOG_ERROR_MESSAGE("Could not parse " + mountsFile.getAbsolutePath() + " file");
