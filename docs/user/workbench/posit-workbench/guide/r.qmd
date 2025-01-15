@@ -109,12 +109,6 @@ Assuming that your Server Administrator installed R following the instructions f
 ```bash
 ls -ld /opt/R/*
 ```
-Output similar to the following returns: 
-
-```bash
-/opt/R/4.1.0/
-/opt/R/4.2.0/
-```
 
 It is possible to switch between R versions by invoking their absolute paths. For example:
 
