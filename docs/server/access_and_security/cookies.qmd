@@ -63,7 +63,7 @@ WORKBENCH_ENCRYPTION_KEY=6a5468e675464d1eb2b0e1ca3d6706d6
 
 If set, this environment variable takes precedence over existing files or settings in the `rserver.conf` file.
 
-See [Core Administrative Tasks](../server-management/core_administrative_tasks.qmd) for more information on setting environment variables.
+See [Core Administrative Tasks](../server_management/core_administrative_tasks.qmd) for more information on setting environment variables.
 
 #### Replacing or changing the key
 
