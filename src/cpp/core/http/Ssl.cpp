@@ -112,7 +112,7 @@ static const ICertStore& getCertificateStore()
     static WindowsCertificateStore instance;
     return instance;
 }
-#elif defined(__APPLE___)
+#elif defined(__APPLE__)
 class Keychain : public ICertStore
 {
 public:
