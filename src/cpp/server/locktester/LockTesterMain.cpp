@@ -61,15 +61,59 @@ void refreshLocks()
    }
 }
 
+int outputHelpMessage(const std::string& programName, const std::string& unrecognizedArg = std::string())
+{
+   std::cout << "Posit Workbench Lock Test" << std::endl
+             << std::endl
+             << "Usage: " << programName << " [--verbose|-v] [lockfile]" << std::endl
+             << std::endl
+             << "  --verbose|-v    Generate more verbose logging" << std::endl
+             << "  lockfile        Specify the path to use for the lock file" << std::endl;
+
+   if (unrecognizedArg.empty())
+   {
+      return EXIT_SUCCESS;
+   }
+
+   std::cout << "Unrecognized argument: " << unrecognizedArg << std::endl;
+   return EXIT_FAILURE;
+}
+
 } // anonymous namespace
 
-int main(int argc, char * const argv[]) 
+int main(int argc, char * const argv[])
 {
    try
-   { 
+   {
+      rstudio::core::log::LogLevel logLevel = rstudio::core::log::LogLevel::WARN;
+      std::string lockFilePathArg;
+
+      // Collect command-line arguments
+      for (int i = 1; i < argc; i++)
+      {
+         std::string arg = argv[i];
+         if (arg == "--verbose" || arg == "-v")
+         {
+            logLevel = rstudio::core::log::LogLevel::DEBUG;
+         }
+         else if (arg == "--help" || arg == "-h")
+         {
+            return outputHelpMessage(argv[0]);
+         }
+         else if (lockFilePathArg.empty())
+         {
+            lockFilePathArg = arg;
+         }
+         else
+         {
+            return outputHelpMessage(argv[0], arg);
+            return EXIT_FAILURE;
+         }
+      }
+
       // initialize log
       rstudio::core::log::setProgramId("locktester");
-      rstudio::core::system::initializeStderrLog("locktester", rstudio::core::log::LogLevel::WARN);
+      rstudio::core::system::initializeStderrLog("locktester", logLevel);
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
@@ -82,10 +126,9 @@ int main(int argc, char * const argv[])
          system::setenv(kRStudioSessionRoute, "1");
       }
 
-
       // determine path of file to test with (use a default if none specified)
       FilePath lockFilePath;
-      if (argc > 1)
+      if (!lockFilePathArg.empty())
       {
          lockFilePath = FilePath::resolveAliasedPath(
                  argv[1],
@@ -102,7 +145,7 @@ int main(int argc, char * const argv[])
          }
          lockFilePath = scratchPath.completeChildPath("locktester_file");
       }
-      
+
       // initialize locks
       FileLock::initialize();
       thread::safeLaunchThread(refreshLocks);
@@ -175,7 +218,7 @@ int main(int argc, char * const argv[])
       // emit some helpful instructions
       if (advisoryError && linkError)
       {
-         std::cout << "Your filesystem appears to support both advisory and link-based locks." 
+         std::cout << "Your filesystem appears to support both advisory and link-based locks."
                    << std::endl;
       }
       else if (advisoryError && !linkError)
@@ -218,7 +261,7 @@ int main(int argc, char * const argv[])
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
-   
+
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE;
 }
