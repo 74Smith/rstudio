@@ -26,10 +26,11 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 
+#include <core/SocketRpc.hpp>
+#include <core/http/Ssl.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
-#include <core/SocketRpc.hpp>
 
 #include <server/ServerPaths.hpp>
 #include <server/ServerOptions.hpp>
@@ -208,6 +209,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       {
          LOG_WARNING_MESSAGE("Server SSL is enabled, but the launcher-sessions-callback-address is not an 'https' address. Some features may not work, such as Workbench Jobs and Project Sharing. Consider changing launcher-sessions-callback-address to an 'https' address in rserver.conf");
       }
+
+      http::ssl::validateSelfSignedCertificate(getServerPathOption(kSslCertificate));
    }
 
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
