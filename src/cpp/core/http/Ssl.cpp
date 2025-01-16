@@ -242,7 +242,7 @@ bool isCertTrustedLocally(X509* pCert)
 
 void validateSelfSignedCertificate(const FilePath& certPath)
 {
-#if defined(_WIN32) && defined(__APPLE__)
+#if defined(_WIN32) || defined(__APPLE__)
    LOG_DEBUG_MESSAGE("Unable to validate self signed certificate: platform not supported");
 #else
    // Read the certificate into an X509 object.
