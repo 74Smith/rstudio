@@ -195,7 +195,7 @@ bool isSelfSigned(X509* pCert)
    return X509_NAME_cmp(pIssuer, pSubject) == 0;
 }
 
-bool isInSystemCAStore(X509* pCert)
+bool isCertTrustedLocally(X509* pCert)
 {
    // Create a store and load the system CA certs.
    X509_STORE* store = X509_STORE_new();
@@ -242,6 +242,9 @@ bool isInSystemCAStore(X509* pCert)
 
 void validateSelfSignedCertificate(const FilePath& certPath)
 {
+#if defined(_WIN32) || defined(__APPLE__)
+   LOG_DEBUG_MESSAGE("Unable to validate self signed certificate: platform not supported");
+#else
    // Read the certificate into an X509 object.
    std::string contents = file_utils::readFile(certPath);
    X509* cert = nullptr;
@@ -255,7 +258,7 @@ void validateSelfSignedCertificate(const FilePath& certPath)
    }
 
    // Check if the certificate is self-signed.
-   if (isSelfSigned(cert) && !isInSystemCAStore(cert))
+   if (isSelfSigned(cert) && !isCertTrustedLocally(cert))
    {
       LOG_WARNING_MESSAGE("Self-signed certificate is not in the system CA store: " + certPath.getAbsolutePath());
       X509_free(cert);
@@ -264,6 +267,7 @@ void validateSelfSignedCertificate(const FilePath& certPath)
 
    X509_free(cert);
    LOG_DEBUG_MESSAGE("Successfully validated self signed certificate: " + certPath.getAbsolutePath());
+#endif
 }
 
 void initializeSslContext(boost::asio::ssl::context* pContext,

@@ -26,6 +26,10 @@ namespace code_server {
 
 bool checkSessionTimeouts(const boost::posix_time::minutes& timeout, const code_server::Product product);
 
+core::Error sessionPassword(const std::string& sessionId,
+                            const std::string& username,
+                            std::string* pPassword);
+
 core::Error initialize();
 
 } // namespace code_server

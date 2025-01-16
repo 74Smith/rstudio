@@ -103,10 +103,6 @@ std::set<std::string> sessionContainerImages();
 core::FilePath globalExtensionsDir();
 core::Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable);
 
-core::Error sessionPassword(const std::string& sessionId,
-                            const std::string& username,
-                            std::string* pPassword);
-
 bool isVsCode(const std::string& type);
 
 bool validInstallation();

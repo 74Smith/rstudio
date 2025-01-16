@@ -50,6 +50,7 @@
 #include <server_core/launcher/LauncherConstants.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/positron/Positron.hpp>
 #include <server/vscode/VSCode.hpp>
@@ -1708,34 +1709,13 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
+      Error error = code_server::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
       if (error)
          LOG_ERROR(error);
 
-      // For vscode's code-server, use this option to provide the password, then later set vscode-tkn cookie
-      if (vscode::codeServerVersion().isPWBCodeServer())
-      {
-         args.push_back({"--connection-token", std::string()});
-         args.push_back({password, std::string()});
-      }
-      else
-      {
-         // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
-         // set, otherwise one is automatically generated as a file under the user's home directory
-         // Using HASHED_PASSWORD here with sha256 because otherwise, 3.11.0 and higher will use a different hash algorithm
-         // and the "key" cookie we set to authorize requests won't match
-         std::string hashedPassword;
-         error = core::system::crypto::sha256(password, &hashedPassword);
-         if (error)
-            LOG_ERROR(error);
-         else
-         {
-            hashedPassword = boost::algorithm::hex(hashedPassword);
-            boost::algorithm::to_lower(hashedPassword);
-            LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
-            pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
-         }
-      }
+      // use this option to provide the password, then later set vscode-tkn cookie
+      args.push_back({"--connection-token", std::string()});
+      args.push_back({password, std::string()});
 
       pProfile->config.args = args;
 
@@ -1822,7 +1802,7 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       std::string password;
-      Error error = vscode::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
+      Error error = code_server::sessionPassword(sessionIdentifier, pProfile->context.username, &password);
       if (error)
          LOG_ERROR(error);
 
