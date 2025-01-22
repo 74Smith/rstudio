@@ -63,7 +63,7 @@ Error initialize()
          return systemError(boost::system::errc::invalid_argument,
                             "'enable-ssl' in launcher.conf (" +
                             (launcherUseSsl ? enabled : disabled) + 
-                            ")  does not match '" kLauncherUseSsl "' in rserver.conf (" +
+                            ") does not match '" kLauncherUseSsl "' in rserver.conf (" +
                             (serverLauncherUseSsl ? enabled : disabled) + ")",
                             ERROR_LOCATION);
       }
