@@ -107,7 +107,7 @@ cgroup2fs
 
 ### User and Group Profiles {#local-profiles}
 
-The Local plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.local.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional.
+With Cgroups V2 enabled, the Local plugin allows you to specify user and group configuration profiles in the configuration file `/etc/rstudio/launcher.local.profiles.conf`. Alternatively, you can use an arbitrary file as specified in `profile-config` within the main configuration. These are entirely optional.
 
 Profiles are divided into sections of three different types:
 
@@ -125,10 +125,12 @@ Here's an example profiles file that illustrates each of these types:
 [*]
 max-cpus=2
 max-mem-mb=1024
+
 [@posit-power-users]
-resource-profiles="medium",
+resource-profiles="medium"
+
 [jsmith]
-resource-profiles="small",
+resource-profiles="small"
 ```
 
 By default, this configuration specifies that users can launch jobs with a maximum of 1024 MB of memory and 2 CPUs. It also specifies that members of the *posit-power-users* group can use the medium resource profile, and the user jsmith can use the small one.
