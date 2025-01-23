@@ -200,7 +200,7 @@ set-version ${RSTUDIO_VERSION_FULL} rstudio
 
 set +x
 
-if has-program ninja || has-program ninja-build
+if has-program ninja
 then
    CMAKE_GENERATOR="Ninja"
    MAKEFLAGS="-w dupbuild=warn ${MAKEFLAGS}"
@@ -264,8 +264,6 @@ cmake -G"${CMAKE_GENERATOR}"                           \
       -DGWT_EXTRAS_DIR="$BUILD_DIR/gwt/extras"         \
       -DGWT_BUILD="$GWT_BUILD"                         \
       -DSCCACHE_ENABLED=$SCCACHE_ENABLED               \
-      -DQUARTO_ENABLED=$QUARTO_ENABLED                 \
-      -DRSTUDIO_CRASHPAD_ENABLED=$RSTUDIO_CRASHPAD_ENABLED  \
       $PKG_DIR/../..
 
 cmake --build . --target all -- ${MAKEFLAGS}
