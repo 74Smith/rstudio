@@ -42,9 +42,14 @@ if (RSTUDIO_SERVER)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/shared-run
            DESTINATION ${RSTUDIO_INSTALL_BIN})
 
-   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
-           DESTINATION ${RSTUDIO_INSTALL_BIN}
-           USE_SOURCE_PERMISSIONS)
+   set(PWB_CODE_SERVER_DIR ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server)
+   if(EXISTS ${PWB_CODE_SERVER_DIR})
+      install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
+              DESTINATION ${RSTUDIO_INSTALL_BIN}
+              USE_SOURCE_PERMISSIONS)
+   else()
+      message(WARNING "${PWB_CODE_SERVER_DIR} does not exist. PWB Code Server will not be installed.")
+   endif()
 
    set(POSITRON_DIR ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/positron-server)
    if(EXISTS ${POSITRON_DIR})

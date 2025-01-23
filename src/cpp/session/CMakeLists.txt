@@ -613,7 +613,7 @@ set(SESSION_LIBRARIES
    ${CMAKE_DL_LIBS}
    ${CRASHPAD_LIBRARIES})
 
-target_link_libraries(rsession ${SESSION_LIBRARIES})
+target_link_libraries(rsession ${SESSION_LIBRARIES} ${Boost_LIBRARIES})
 if(RSTUDIO_WIN32_BUILD_UTF8_SESSION)
    target_link_libraries(rsession-utf8 ${SESSION_LIBRARIES})
 endif()
