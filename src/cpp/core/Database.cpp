@@ -502,6 +502,7 @@ public:
 
    Error operator()(const PostgresqlConnectionOptions& options) const
    {
+#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
       try
       {
          std::string connectionStr, password;
@@ -538,6 +539,9 @@ public:
       {
          return DatabaseError(error);
       }
+#else
+   return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
+#endif
    }
 
 private:
