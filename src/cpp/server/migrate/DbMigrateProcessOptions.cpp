@@ -15,6 +15,8 @@
 
 #include <core/LogOptions.hpp>
 
+#include <shared_core/system/Crypto.hpp>
+
 #include <server/ServerPaths.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -29,6 +31,70 @@ namespace rstudio {
 namespace server {
 namespace db {
 
+namespace {
+// Since we base64 encode the padding for the password, we need to work
+// backwords
+// to determine the length of the initial padding (before encoding) to end
+// up with base64 padding that is 200 bytes long.
+// 200 bytes / (4 - output chars) * 3 input bytes
+static constexpr const int kBase64PaddingLength = (200 / 4) * 3;
+} // anonymous namespace
+
+core::Result<std::string> padPostgresPassword(const std::string& dbPassword)
+{
+   // pad the db password with 200 random bytes to make it harder to see
+   // in straces
+   std::vector<unsigned char> padding;
+   Error error = system::crypto::random(kBase64PaddingLength, padding);
+   if (error)
+      return Unexpected(error);
+   // base64 encode the padding to avoid issues with newlines showing up in the
+   // output
+   std::string paddingBase64;
+   error = system::crypto::base64Encode(
+       padding.data(), padding.size(), paddingBase64);
+   if (error)
+      return Unexpected(error);
+   return paddingBase64 + dbPassword;
+}
+
+Result<std::string> configureProcessDbOptions(
+    const database::ConnectionOptions& databaseOptions,
+    const database::Driver driver,
+    std::vector<std::string>& args,
+    core::system::Options& env)
+{
+   std::string dbPassword{""};
+   if (driver == database::Driver::Sqlite)
+   {
+      const auto sqliteOptions =
+          boost::get<database::SqliteConnectionOptions>(databaseOptions);
+      args.push_back("--sqlite-file");
+      args.push_back(sqliteOptions.file);
+   } else if (driver == database::Driver::Postgresql)
+   {
+      const auto postgresqlOptions =
+          boost::get<database::PostgresqlConnectionOptions>(databaseOptions);
+      std::string connectionStr;
+      const auto error = database::parsePostgresqlConnectionOptions(
+          postgresqlOptions, &connectionStr, &dbPassword);
+      if (error)
+         return Unexpected(error);
+
+      env.push_back(
+          std::make_pair(kUserServiceDbConnStrEnvVar, connectionStr));
+
+   }
+   else
+   {
+      return Unexpected(systemError(boost::system::errc::not_supported,
+                         "Unable to configure user service options, "
+                         "unsupported database driver.",
+                         ERROR_LOCATION));
+   }
+   return dbPassword;
+}
+
 Error DbMigrateProcessOptions::configure(
       const std::string logFilePath,
       const SqliteConnectionOptions& sqliteOptions,
@@ -36,71 +102,21 @@ Error DbMigrateProcessOptions::configure(
 {
    log::forwardLogOptionsEnvVars(&environment_);
 
-   args_.push_back("--source");
-   args_.push_back(sqliteOptions.file);
-
    args_.push_back("--logfile");
    args_.push_back(logFilePath);
 
-   if (!postgresqlOptions.connectionUri.empty())
-   {
-      auto connectionUri = postgresqlOptions.connectionUri;
-      if (!postgresqlOptions.password.empty())
-      {
-         // check to see if connection uri doesn't have a password (ex.
-         // postgresql://username@host:port/database). If it doesn't, add it
-         boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)",
-                         boost::regex::icase);
-         boost::smatch matches;
-         std::string host;
-         if (boost::regex_match(connectionUri, matches, re))
-         {
-            host = matches[2];
-         }
-         std::vector<std::string> hostParts;
-         boost::split(hostParts, host, boost::is_any_of("@"));
-         if (hostParts.size() == 2)
-         {
-            std::vector<std::string> userParts;
-            boost::split(userParts, hostParts[0], boost::is_any_of(":"));
-            if (userParts.size() == 1)
-            {
-               boost::replace_first(connectionUri,
-                                    hostParts[0],
-                                    hostParts[0] + ":" +
-                                        postgresqlOptions.password);
-            }
-         }
-      }
+   auto result = configureProcessDbOptions(sqliteOptions, Driver::Sqlite, args_, environment_);
+   if (!result)
+      return result.error();
+   result = configureProcessDbOptions(postgresqlOptions, Driver::Postgresql, args_, environment_);
+   if (!result)
+      return result.error();
 
-      environment_.push_back(
-          std::make_pair(kDbMigrateDbUriEnvVar, connectionUri));
-   }
-   else
+   const auto dbPassword = result.value();
+   if (!dbPassword.empty())
    {
-      if (!postgresqlOptions.host.empty())
-      {
-         args_.push_back("--host");
-         args_.push_back(postgresqlOptions.host);
-      }
-      if (!postgresqlOptions.port.empty())
-      {
-         args_.push_back("--port");
-         args_.push_back(postgresqlOptions.port);
-      }
-      if (!postgresqlOptions.database.empty())
-      {
-         args_.push_back("--db");
-         args_.push_back(postgresqlOptions.database);
-      }
-      if (!postgresqlOptions.username.empty())
-      {
-         args_.push_back("--user");
-         args_.push_back(postgresqlOptions.username);
-      }
-      if (!postgresqlOptions.password.empty())
-         environment_.push_back(std::make_pair(kDbMigrateDbPasswordEnvVar,
-                                              postgresqlOptions.password));
+      args_.push_back("--db-password");
+      args_.push_back("interactive");
    }
    
    return Success();
@@ -114,6 +130,11 @@ const core::system::Options& DbMigrateProcessOptions::environment() const
 const std::vector<std::string>& DbMigrateProcessOptions::args() const
 {
   return args_;
+}
+
+const std::string& DbMigrateProcessOptions::postgresPassword() const
+{
+  return postgresPassword_;
 }
 
 } // namespace db

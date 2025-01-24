@@ -70,6 +70,8 @@ static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr const char* kAuthTokenEnvVar = 
     "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 
+PidType s_lastPid = 0; 
+
 Result<std::string> ensureNssToken(const std::string& tokenName,
                                    const Scope& scope)
 {
@@ -122,15 +124,46 @@ Error registerUserServiceProcess()
    const database::ConnectionOptions databaseOptions =
        databaseOptionsOptional.get();
    UserServiceProcessOptions options;
-   Error error =
+   const auto error =
        options.configure(databaseOptions, nssUserToken(), nssAdminToken());
    if (error)
       return error;
 
+   auto userServiceProcessOps = boost::function<bool(core::system::ProcessOperations&)>();
+
+   if (!options.postgresPassword().empty())
+   {
+      const auto stdin = options.postgresPassword() + '\n';
+      userServiceProcessOps =
+          [stdin](core::system::ProcessOperations& process)
+      {
+         if (s_lastPid == process.getPid())
+            return true;
+
+         LOG_DEBUG_MESSAGE(
+             "Sending database password to user service with pid: " +
+             std::to_string(process.getPid()) +
+             " s_lastPid: " + std::to_string(s_lastPid));
+
+         Error error = process.writeToStdin(stdin, true);
+
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE(
+                "Error sending database password to user service with pid: " +
+                std::to_string(process.getPid()));
+            LOG_ERROR(error);
+            return false;
+         }
+         s_lastPid = process.getPid();
+         return true;
+      };
+   }
+
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
    processMonitor().registerProcess(
-       userServicePath, options.args(), options.environment(), false);
+       userServicePath, options.args(), options.environment(), false, userServiceProcessOps);
 
    return Success();
 }

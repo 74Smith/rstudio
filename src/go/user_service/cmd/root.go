@@ -16,6 +16,8 @@
 package cmd
 
 import (
+	"log/slog"
+
 	"github.com/rstudio/rstudio-pro/src/go/common"
 	"github.com/spf13/cobra"
 )
@@ -31,7 +33,10 @@ func NewRootCommand() *cobra.Command {
 		SilenceUsage: true,
 		// Generic validation applicable to all subcommands.
 		PersistentPreRun: func(c *cobra.Command, args []string) {
-			dbOpts.ReadOptionsFromEnv()
+			err := dbOpts.ReadOptionsFromEnv()
+			if err != nil {
+				slog.Error("Failed to read options from environment", "error", err)
+			}
 		},
 	}
 	flags := cmd.PersistentFlags()

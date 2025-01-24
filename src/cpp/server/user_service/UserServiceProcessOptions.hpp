@@ -25,10 +25,6 @@ namespace user_service {
 
 static constexpr const char* kUserServiceSocketPathEnvVar =
     "WORKBENCH_USER_SERVICE_SOCKET_PATH";
-static constexpr const char* kUserServiceDbPasswordEnvVar =
-    "WORKBENCH_DB_PASSWORD";
-static constexpr const char* kUserServiceDbUriEnvVar =
-    "WORKBENCH_DB_URI";
 static constexpr const char* kUserServiceHomeDirRootEnvVar =
     "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
@@ -50,16 +46,17 @@ core::Result<std::string> userServiceRequestKey();
 class UserServiceProcessOptions
 {
  public:
-   core::Error
-   configure(const core::database::ConnectionOptions& databaseOptions,
+   core::Error configure(const core::database::ConnectionOptions& databaseOptions,
              core::Result<std::string> nssUserToken,
              core::Result<std::string> nssRootToken);
    const core::system::Options& environment() const;
    const std::vector<std::string>& args() const;
+   const std::string& postgresPassword() const;
 
  private:
    core::system::Options environment_;
    std::vector<std::string> args_;
+   std::string postgresPassword_{""};
 };
 
 } // namespace user_service

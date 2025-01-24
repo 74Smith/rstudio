@@ -348,6 +348,12 @@ private:
    FilePath migrationsPath_;
 };
 
+// Gets the password and postgresql connection string from the specified
+// connection options
+Error parsePostgresqlConnectionOptions(const PostgresqlConnectionOptions& options,
+                                       std::string* pConnectionString,
+                                       std::string* pPassword);
+
 // validates connection options - used for test purposes only
 Error validateOptions(const ConnectionOptions& options,
                       std::string* pConnectionStr,
