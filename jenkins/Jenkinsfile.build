@@ -7,6 +7,7 @@ def labelForOS = [
   'rhel9':      'linux',
   'fedora36':   'linux',
   'opensuse15': 'linux',
+  'al2':        'linux',
   'windows':    'windows',
   'macos':      'macos'
 ]
@@ -25,7 +26,6 @@ pipeline {
   }
   
   parameters {
-    string defaultValue: '#ide-builds', description: 'Slack channel to publish build message.', name: 'SLACK_CHANNEL', trim: true
     booleanParam name: 'DAILY', defaultValue: true, description: 'Builds daily/nightly builds if true; builds hourly builds if false.'
     booleanParam name: 'PUBLISH', defaultValue: true, description: 'Publish the build to S3 and sentry.'
     booleanParam name: 'FORCE_BUILD_BINARIES', defaultValue: false, description: 'Force build binaries even if there are no changes, and even if they have already been built previously'
@@ -107,7 +107,7 @@ pipeline {
         axes {
           axis {
             name 'os'
-            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36'
+            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36', 'al2'
           }
           axis {
             name 'arch'
@@ -119,7 +119,7 @@ pipeline {
           exclude {
             axis {
               name 'os'
-              values 'windows', 'opensuse15'
+              values 'windows', 'opensuse15', 'al2'
             }
             axis {
               name 'arch'

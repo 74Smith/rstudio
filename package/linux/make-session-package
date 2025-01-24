@@ -87,6 +87,8 @@ cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
                -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras" \
                -DSCCACHE_ENABLED=$SCCACHE_ENABLED \
+               -DQUARTO_ENABLED=$QUARTO_ENABLED \
+               -DRSTUDIO_CRASHPAD_ENABLED=$RSTUDIO_CRASHPAD_ENABLED \
                -G"${CMAKE_GENERATOR}"
 
 # perform the compilation
@@ -144,7 +146,7 @@ cp ./install/bin/git-credential-pwb ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/pwb-supervisor ${OUTPUT_FOLDER}/bin/
 
 # quarto is not available on these platforms yet
-if [[ ${ARCH} != "arm64" ]]; then
+if [[ ${ARCH} != "arm64" && ${DISTRO} != "al2" ]]; then
   cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
 fi
  
@@ -169,8 +171,10 @@ if [ -d "./install/bin/positron-server" ]; then
   cp -Rp ./install/bin/positron-server ${OUTPUT_FOLDER}/bin/.
 fi
 
-# copy VS Code files
-cp -Rp ./install/bin/${CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}/
+# copy VS Code files, if they exist
+if [ -d "./install/bin/${CODE_SERVER_DIR}" ]; then
+  cp -Rp ./install/bin/${CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}/
+fi
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
