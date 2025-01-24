@@ -622,7 +622,7 @@ func testPostgresConfig() *common.DBOptions {
 		Database:      db,
 		Username:      user,
 		ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
-		ReadPassStdin: false,
+		ReadPass:      common.None,
 		Password:      pass,
 	}
 }
