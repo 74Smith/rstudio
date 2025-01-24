@@ -17,6 +17,8 @@
 
 set -e
 
+source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
+
 # install dir
 INSTALL_DIR=`pwd`
 
@@ -78,7 +80,7 @@ fi
 if [ "$PLATFORM" == "Linux" ]; then
    # First, make sure a valid flavor of Linux was supplied - if not, we need to
    # prompt the user to rerun with a valid flavor
-   PLATFORMS="opensuse15 centos7 rhel8 bionic focal jammy rhel9"
+   PLATFORMS="opensuse15 centos7 rhel8 bionic focal jammy rhel9 al2"
    grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1
    if [ ! $? ]; then
       echo "Error: You must specify a valid flavor of Linux as the first command line parameter to this script to finish installing overlay dependencies"
@@ -125,7 +127,9 @@ if [ "$PLATFORM" == "Linux" ]; then
    ../install-launcher $1
 
    # positron requires linux flavor
-   ../install-code-server $1
+   if ! is-amazon; then
+      ../install-code-server $1
+   fi
 
    ../install-rust
    ../install-go
