@@ -46,8 +46,8 @@ The specification of `default-session-container-image` is optional as it allows 
 - Restart the services:
 
     ```{.bash filename="Terminal"}
-    $ sudo rstudio-server restart
-    $ sudo rstudio-launcher restart
+    sudo rstudio-server restart
+    sudo rstudio-launcher restart
     ```
 
 ## Step 4. Test Workbench with Launcher and Jupyter Notebook {#test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}

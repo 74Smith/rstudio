@@ -40,7 +40,7 @@ example, if R is installed in `/opt/R/{{< var rversion >}}/`, then
 you you can use the following command:
 
     ``` bash
-    $ sudo /opt/R/{{< var rversion >}}/bin/Rscript -e 'install.packages("reticulate")'
+    sudo /opt/R/{{< var rversion >}}/bin/Rscript -e 'install.packages("reticulate")'
     ```
 
 ## Step 3. (Optional) Configure `reticulate` with a default Python environment for all users {#configure-reticulate-with-python-for-all-users}

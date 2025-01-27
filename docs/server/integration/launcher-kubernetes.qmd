@@ -30,7 +30,7 @@ nodes that are ready to accept pods as part of the Kubernetes cluster by running
 the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl get nodes
+    kubectl get nodes
     NAME STATUS ROLES AGE VERSION
     ip-172-31-12-54.ec2.internal Ready <none> 90d v1.11.5
     ip-172-31-15-141.ec2.internal Ready <none> 90d v1.11.5
@@ -44,13 +44,13 @@ the following command:
 sample application to your Kubernetes cluster by running the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl create deployment hello-node --image=gcr.io/google-samples/node-hello:1.0
+    kubectl create deployment hello-node --image=gcr.io/google-samples/node-hello:1.0
     ```
 
 - Confirm that the pod is running by using the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl get pods
+    kubectl get pods
     NAME READY STATUS RESTARTS AGE
     hello-node-6d6cd9679f-mllr7 1/1 Running 0 1m
     ```
@@ -58,7 +58,7 @@ sample application to your Kubernetes cluster by running the following command:
 - Now, you can clean up the test deployment by running the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl delete deployment hello-node
+    kubectl delete deployment hello-node
     deployment.extensions "hello-node" deleted
     ```
 
@@ -185,7 +185,7 @@ session containers.
 - Run the following command to create the `rstudio` namespace:
    
     ```{.bash filename="Terminal"}
-    $ kubectl apply -f - <<EOF
+    kubectl apply -f - <<EOF
         apiVersion: v1
         kind: Namespace
         metadata:
@@ -196,7 +196,7 @@ session containers.
 - Run the following command to create the required service account, role, and role bindings (replace `--namespace rstudio` with the namespace name created in the step prior if different):
     
     ```{.bash filename="Terminal"}
-    $ kubectl apply -f https://raw.githubusercontent.com/rstudio/helm/main/examples/rbac/rstudio-launcher-rbac.yaml --namespace rstudio
+    kubectl apply -f https://raw.githubusercontent.com/rstudio/helm/main/examples/rbac/rstudio-launcher-rbac.yaml --namespace rstudio
     ```
 
 :::{.callout-note}
@@ -206,7 +206,7 @@ In most configurations, the Role and RoleBinding privileges created in the step 
 - As of Kubernetes 1.24, tokens are no longer automatically generated for service accounts. When using Kubernetes 1.24+, run the following command to manually create a token:
     
     ```{.bash filename="Terminal"}
-    $ kubectl apply -f - <<EOF
+    kubectl apply -f - <<EOF
       apiVersion: v1
       kind: Secret
       type: kubernetes.io/service-account-token
@@ -227,7 +227,7 @@ Refer to the [Launcher](../job_launcher/job_launcher.qmd) section for more infor
 - Obtain the Kubernetes token for the service account in the `rstudio` namespace (if using a different namespace then change in the examples below) by running the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl get secret rstudio-launcher-rbac-token --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d && echo
+    kubectl get secret rstudio-launcher-rbac-token --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d && echo
     ```
 
 - Add the following lines to the Launcher Kubernetes configuration file, where:
@@ -253,8 +253,8 @@ You can typically locate these values from your Kubernetes cluster console or da
 - Run the following to restart services:
 
     ```{.bash filename="Terminal"}
-    $ sudo rstudio-server restart
-    $ sudo rstudio-launcher restart
+    sudo rstudio-server restart
+    sudo rstudio-launcher restart
     ```
 
 ## Step 9. Test Workbench with Launcher and Kubernetes
@@ -263,9 +263,9 @@ You can typically locate these values from your Kubernetes cluster console or da
 Workbench with Launcher and Kubernetes:
 
     ```{.bash filename="Terminal"}
-    $ sudo rstudio-server stop
-    $ sudo rstudio-server verify-installation --verify-user=<USER>
-    $ sudo rstudio-server start
+    sudo rstudio-server stop
+    sudo rstudio-server verify-installation --verify-user=<USER>
+    sudo rstudio-server start
     ```
 
 ::: {.callout-note}

@@ -43,13 +43,13 @@ Note that this change will not take effect until the server is restarted.
 To create a new group you use the `groupadd` command:
 
 ```bash
-$ sudo groupadd <groupname>
+sudo groupadd <groupname>
 ```
 
 To add a user to an existing group you use the `usermod` command:
 
 ```bash
-$ sudo usermod -a -G <groupname> <username>
+sudo usermod -a -G <groupname> <username>
 ```
 
 Note that it's critical that you include the `-a` flag as that indicates that the group should be added to the user rather than replace the user's group list in it's entirety.

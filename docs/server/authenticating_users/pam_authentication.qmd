@@ -71,7 +71,7 @@ account   required       pam_unix.so
 This default PAM profile may not reflect the authentication behavior that you want for Workbench. In that case, some customization may be required. If you've already set up another PAM profile (e.g. `/etc/pam.d/login`) with the desired behavior then it may be enough to simply copy that profile over the Workbench one. For example:
 
 ```bash
-$ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
+sudo cp /etc/pam.d/login /etc/pam.d/rstudio
 ```
 
 ### Diagnosing PAM authentication problems
@@ -81,7 +81,7 @@ If you are unable to log into Workbench there may be an underlying problem with 
 The `pamtester` utility is located at `/usr/lib/rstudio-server/bin/pamtester`. To invoke it you pass several arguments indicating the PAM profile to test, the user to test for, and whether you want verbose output. For example:
 
 ```bash
-$ sudo /usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenticate
+sudo /usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenticate
 ```
 
 You can find more detailed documentation on using `pamtester` here: [http://linux.die.net/man/1/pamtester](http://linux.die.net/man/1/pamtester).

@@ -108,7 +108,7 @@ Each `[header]` names a section with the following properties:
 - Reload the Workbench service for the changes to take effect:
 
   ```{.bash filename="Terminal"}
-  $ sudo rstudio-server reload
+  sudo rstudio-server reload
   ```
 
 #### Configure using envionment variables
@@ -130,7 +130,7 @@ Environment=SNOWFLAKE_ACCOUNT=zfsccal-my_organization SNOWFLAKE_CLIENT_ID=bCoqbn
 Restart the Workbench service for the changes to take effect:
 
 ```{.bash filename="Terminal"}
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 ### Automatic discovery of Snowflake roles

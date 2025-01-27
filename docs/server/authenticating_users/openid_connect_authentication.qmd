@@ -71,7 +71,7 @@ client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 The `/etc/rstudio/openid-client-secret` file should have user read/write file permissions (i.e., 0600) to protect its contents from other users. You can ensure this as follows:
 
 ```bash
-$ sudo chmod 0600 /etc/rstudio/openid-client-secret
+sudo chmod 0600 /etc/rstudio/openid-client-secret
 ```
 
 ::: {.callout-important}

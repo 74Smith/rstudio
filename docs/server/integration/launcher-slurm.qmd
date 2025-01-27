@@ -29,7 +29,7 @@ nodes that are ready to accept jobs as part of the Slurm cluster by running the
 following command:
 
   ```bash
-  $ sinfo
+  sinfo
   ```
 
 ### Verifying functionality with a test job###
@@ -38,7 +38,7 @@ following command:
 jobs to your Slurm cluster by running a test command:
 
   ``` bash
-  $ srun date
+  srun date
   ```
 
 - You can also create a sample script called submit.sh:
@@ -59,7 +59,7 @@ jobs to your Slurm cluster by running a test command:
 - Then submit the job by running the following command:
 
   ``` bash
-  $ sbatch submit.sh
+  sbatch submit.sh
   ```
 
 - Verify that it runs successfully on the Slurm cluster.
@@ -289,8 +289,8 @@ by running `id rstudio-server` on the  Workbench host machine.
 - Then, on each compute node run the following commands:
 
   ``` bash
-  $ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
-  $ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
+  sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
+  sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
   ```
 
 ## Step 9. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
@@ -298,8 +298,8 @@ by running `id rstudio-server` on the  Workbench host machine.
 - Run the following to restart services:
 
   ``` bash
-  $ sudo rstudio-server restart
-  $ sudo rstudio-launcher restart
+  sudo rstudio-server restart
+  sudo rstudio-launcher restart
   ```
 
 ## Step 10. Test Workbench with Launcher and Slurm {#test-rstudio-server-pro-with-launcher-and-slurm}

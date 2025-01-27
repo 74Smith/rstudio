@@ -22,8 +22,8 @@ Workbench users can be locked by unassigning them from the application in the Id
 While our recommendation is to manage users' locked status in your IdP, this method does not affect an immediate sign-out of the user and they may still be able to access Workbench until their current login session expires. If immediate action is required, the `rstudio-server lock-user` and `rstudio-server unlock-user` commands can be used to lock and unlock users in Workbench by passing the `--force` option:
 
 ```bash
-$ sudo rstudio-server unlock-user <username> --force
-$ sudo rstudio-server lock-user <username> --force
+sudo rstudio-server unlock-user <username> --force
+sudo rstudio-server lock-user <username> --force
 ```
 :::
 

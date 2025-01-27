@@ -17,7 +17,7 @@ PATH=/opt/python/<PYTHON-VERSION>/bin:$PATH
 Where `<PYTHON-VERSION>` is the version of Python that you installed. Scripts in `/etc/profile.d/`run when a user logs in. To verify that the change has taken effect, re-login and run the following:
 
 ```bash
-$ which python3
+which python3
 /opt/python/<PYTHON-VERSION>/bin/python3
 ```
 
@@ -29,7 +29,7 @@ The `python3` command should now point to the Python interpreter you have set as
 Some users may be used to invoking Python using the `python` command instead of `python3`. One or both of these commands may be available depending on how you installed Python. You can check all the available commands by reviewing your Python installation's `bin` directory. For example:
 
 ```bash
-$ ls -l /opt/python/3.10.4/bin | grep python
+ls -l /opt/python/3.10.4/bin | grep python
 -rwxr-xr-x 1 root root      237 Aug 16 14:16 ipython
 -rwxr-xr-x 1 root root      237 Aug 16 14:16 ipython3
 lrwxrwxrwx 1 root root       10 Aug 16 14:16 python -> python3.10

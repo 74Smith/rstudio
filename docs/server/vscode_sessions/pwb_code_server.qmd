@@ -74,8 +74,8 @@ If you have configured a new global extensions directory or are using user exten
 The instructions for [Pre-installing extensions](extension_configuration.qmd#pre-configuring-vs-code-extensions) apply as well, but when using a global extensions directory, be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
 
 ``` {.bash filename="Terminal"}
-$ export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
-$ $PWB_CODE_SERVER --extensions-dir=/opt/code-server/extensions --install-extension <your-extension-here>
+export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
+$PWB_CODE_SERVER --extensions-dir=/opt/code-server/extensions --install-extension <your-extension-here>
 ```
 
 #### Step 5: (Optional) Remove legacy software {#step-remove-legacy-code-server}
@@ -93,5 +93,5 @@ Future releases of Workbench will remove the legacy VS Code components. If you'd
 Once you've finished making all the changes above, restart Workbench
 
 ``` {.bash filename="Terminal"}
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```

@@ -70,8 +70,8 @@ The above example will quit idle sessions after 90 minutes, discarding any unsav
 You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard](../server_management/administrative_dashboard.qmd) or from the system shell as follows:
 
 ```bash
-$ sudo rstudio-server force-suspend-session <pid>
-$ sudo rstudio-server force-suspend-all
+sudo rstudio-server force-suspend-session <pid>
+sudo rstudio-server force-suspend-all
 ```
 
 #### Resume and .Rprofile

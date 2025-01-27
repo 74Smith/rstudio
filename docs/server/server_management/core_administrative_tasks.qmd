@@ -53,7 +53,7 @@ The `notifications.conf` and `r-versions` files are created, but their entries a
 Whenever making changes to configuration files you need to restart the Workbench server process for them to take effect. You can do this using the `restart` command of the Workbench server management utility:
 
 ```bash
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 ### Alternate configuration file location
@@ -67,8 +67,8 @@ For the example below, presume that you'd like Posit Workbench's configuration t
 First, create the directory that needs to host configuration (this can of course be skipped when mounting). Make sure that the rstudio-server service account can read content in this directory. 
 
 ```bash
-$ mkdir -p /mnt/config/rstudio
-$ chmod 755 /mnt/config/rstudio
+mkdir -p /mnt/config/rstudio
+chmod 755 /mnt/config/rstudio
 ```
 
 #### Copy configuration
@@ -76,7 +76,7 @@ $ chmod 755 /mnt/config/rstudio
 Presuming that you'd like to start with your existing configuration, copy all of the configuration files and folders from your existing configuration set to your new configuration. You can do this as follows:
 
 ```bash
-$ cp -r /etc/rstudio/* /mnt/config/rstudio/
+cp -r /etc/rstudio/* /mnt/config/rstudio/
 ```
 
 #### Configure service
@@ -104,7 +104,7 @@ If your Linux distribution does not use the `systemd` init system, consult the d
 Finally, make any configuration changes you'd like in your new configuration folder, and then restart the Workbench server process to use the new configuration files.
 
 ```bash
-$ sudo rstudio-server restart
+sudo rstudio-server restart
 ```
 
 To return to the configuration in `/etc/rstudio`, just remove the `Environment` directive added above and restart the service.
@@ -151,15 +151,15 @@ During installation, Posit Workbench registers as a daemon with the operating sy
 To manually stop, start, and restart the Workbench server service, use the following commands:
 
 ```bash
-$ sudo rstudio-server stop
-$ sudo rstudio-server start
-$ sudo rstudio-server restart
+sudo rstudio-server stop
+sudo rstudio-server start
+sudo rstudio-server restart
 ```
 
 To check the current stopped/started status of the Workbench server service:
 
 ```bash
-$ sudo rstudio-server status
+sudo rstudio-server status
 ```
 
 ### Reloading configuration values
@@ -167,7 +167,7 @@ $ sudo rstudio-server status
 To reload the Workbench server's configuration without restarting it, use the `reload` command:
 
 ```bash
-$ sudo rstudio-server reload
+sudo rstudio-server reload
 ```
 
 Alternately, you can send a `SIGHUP` to the Workbench `rserver` process, using a command like `kill -s SIGHUP $PID`, where `$PID` is the process ID of the `rserver` process.
@@ -196,7 +196,7 @@ There are a number of administrative commands which allow you to see what sessio
 To list all currently active sessions:
 
 ```bash
-$ sudo rstudio-server active-sessions
+sudo rstudio-server active-sessions
 ```
 
 #### Suspending sessions
@@ -206,20 +206,20 @@ When RStudio Pro Sessions have been idle (no processing or user interaction) for
 To manually suspend an individual session:
 
 ```bash
-$ sudo rstudio-server suspend-session <pid>
+sudo rstudio-server suspend-session <pid>
 ```
 
 To manually suspend all running sessions:
 
 ```bash
-$ sudo rstudio-server suspend-all
+sudo rstudio-server suspend-all
 ```
 
 The suspend commands also have a "force" variation which will send an interrupt to the session to request the termination of any running R command:
 
 ```bash
-$ sudo rstudio-server force-suspend-session <pid>
-$ sudo rstudio-server force-suspend-all
+sudo rstudio-server force-suspend-session <pid>
+sudo rstudio-server force-suspend-all
 ```
 
 The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active RStudio Pro Sessions across the restart.
@@ -231,13 +231,13 @@ If you are for any reason unable to cooperatively suspend an RStudio Pro Session
 To force kill an individual session:
 
 ```bash
-$ sudo rstudio-server kill-session <pid>
+sudo rstudio-server kill-session <pid>
 ```
 
 To force kill all running sessions:
 
 ```bash
-$ sudo rstudio-server kill-all
+sudo rstudio-server kill-all
 ```
 
 Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
@@ -249,7 +249,7 @@ Note that these commands should be exclusively reserved for situations where sus
 You can list all of the users that have signed in to Posit Workbench by running the following command:
 
 ```bash
-$ sudo rstudio-server list-users
+sudo rstudio-server list-users
 ```
 
 ### Adding users to the user database
@@ -259,7 +259,7 @@ $ sudo rstudio-server list-users
 Normally, when users sign in to Posit Workbench for the first time, they are automatically added to the Posit Workbench user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
 ```bash
-$ sudo rstudio-server add-user <username> <0 or 1>
+sudo rstudio-server add-user <username> <0 or 1>
 ```
 
 Specifying a 0 in the above command will add the user without admin privilege; specify a 1 to grant admin privilege.
@@ -275,7 +275,7 @@ Users set as administrators in this way will be `Admin Superusers`. See [Adminis
 You can also change the admin status of a particular existing user:
 
 ```bash
-$ sudo rstudio-server set-admin <username> <0 or 1>
+sudo rstudio-server set-admin <username> <0 or 1>
 ```
 
 ### Locking and unlocking users {#locking-and-unlocking-users}
@@ -291,8 +291,8 @@ To lock a user, click on the user on the *Users* admin page, and then click the 
 You can also lock users via the Workbench server management utility:
 
 ```bash
-$ sudo rstudio-server lock-user <username>
-$ sudo rstudio-server unlock-user <username>
+sudo rstudio-server lock-user <username>
+sudo rstudio-server unlock-user <username>
 ```
 
 Note that Posit Workbench's [Software License Descriptions](https://posit.co/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
@@ -306,13 +306,13 @@ To permanently terminate a user's access to allow re-assignment of their seat pe
 If you need to perform system maintenance and want users to receive a friendly message indicating the Workbench server is offline you can issue the following command:
 
 ```bash
-$ sudo rstudio-server offline
+sudo rstudio-server offline
 ```
 
 When the Workbench server is once again available you should issue this command:
 
 ```bash
-$ sudo rstudio-server online
+sudo rstudio-server online
 ```
 
 When the Workbench server is taken offline all RStudio Pro Sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.

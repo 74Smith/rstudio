@@ -119,7 +119,7 @@ sudo rstudio-server encrypt-password
 Verify that the correct encryption version was used by looking for the text `Using encryption version:` in the output:
 
 ```bash
-$ sudo rstudio-server encrypt-password
+sudo rstudio-server encrypt-password
 Using encryption version: 2
 Encrypting with key from /var/lib/rstudio-server/secure-cookie-key key hash: (Hash Redacted)
 Enter the password to be encrypted: 
