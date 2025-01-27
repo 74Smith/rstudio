@@ -169,6 +169,7 @@ The dev containers can also be configured to run a Kubernetes cluster alongside 
 ### Prerequisites
 
 - Install [k3d](https://k3d.io/)
+- Use python >3.11
 - Install python requirements with `pip install -r .devcontainer/utils/requirements.txt`
 
 The cluster can be enabled by adding the following to the `config.toml` file:
