@@ -87,8 +87,6 @@ cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
                -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras" \
                -DSCCACHE_ENABLED=$SCCACHE_ENABLED \
-               -DQUARTO_ENABLED=$QUARTO_ENABLED \
-               -DRSTUDIO_CRASHPAD_ENABLED=$RSTUDIO_CRASHPAD_ENABLED \
                -G"${CMAKE_GENERATOR}"
 
 # perform the compilation
