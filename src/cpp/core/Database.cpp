@@ -134,6 +134,319 @@ Error getDatabaseError(const soci::soci_error& sociError, const ErrorLocation& i
 
 // Database errors =================================================================================================
 
+namespace {
+std::string pgEncode(const std::string& str, bool isUrl = true)
+{
+   // ensure we first decode from URL string format
+   std::string val = isUrl ? http::util::urlDecode(str) : str;
+
+   // escape postgres special characters
+   boost::replace_all(val, "\\", "\\\\");
+   boost::replace_all(val, "'", "\\'");
+
+   return val;
+}
+
+Error getPostgresqlPassword(const PostgresqlConnectionOptions& options,
+                            std::string& password)
+{
+#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
+   // override password from the input with the one from options if any
+   if (!options.password.empty())
+      password = options.password;
+
+   // Somewhat convoluted due to need to handle several cases (Pro-only):
+   //
+   // (1) password without embedded encryption key; this could be a plain-text
+   //     password or an encrypted password generated before we added such
+   //     embedding, but we can't be sure without trying to decrypt and treating
+   //     as plain text if that fails
+   // (2) an encrypted password with embedded key hash; if it won't decrypt,
+   // this is an error
+   //     and we don't want to treat as plain text
+   //
+   // In a future release we could simplify by assuming a password without
+   // embedded key must be plain text. Tracked in
+   // https://github.com/rstudio/rstudio-pro/issues/2446
+   //
+   bool assumeEncrypted =
+       core::system::crypto::passwordContainsKeyHash(password);
+
+   Error error = core::system::crypto::decryptPassword(
+       options.secureKey, options.secureKeyHash, password);
+   if (error)
+   {
+      // Only warn about plaintext passwords when we're reading them from the
+      // configuration file. Passwords from environment variables are
+      // probably managed by an external secret manager with its own
+      // encryption story.
+      static bool warnOnce =
+          system::getenv("WORKBENCH_POSTGRES_PASSWORD").empty() &&
+          system::getenv("WORKBENCH_POSTGRES_PASSWORD_FILE").empty();
+
+      if (assumeEncrypted)
+      {
+         error.addProperty(
+             "key-files",
+             "/var/lib/rstudio-server/secure-cookie-key (managed), "
+             "/etc/rstudio/secure-cookie-key (manual using XDG_CONFIG_DIRS)");
+         return error;
+      }
+
+      // decrypt failed, we'll just use the password as-is
+      if (warnOnce)
+      {
+         warnOnce = false;
+         LOG_DEBUG_MESSAGE(error.asString());
+         LOG_WARNING_MESSAGE("Either an encrypted PostgreSQL password could "
+                             "not be decrypted, or the PostgreSQL password "
+                             "is being stored in plain text in the "
+                             "configuration file. See the Posit Workbench "
+                             "Administration Guide for documentation on how "
+                             "to encrypt PostgreSQL passwords.");
+      }
+   }
+   return Success();
+#else
+   return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
+#endif
+}
+
+Error parseConnectionUri(const std::string& uri,
+                         std::string& password,
+                         std::string* pConnectionStr)
+{
+#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
+   boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)",
+                   boost::regex::icase);
+   boost::cmatch matches;
+
+   std::string host, path;
+   if (regex_utils::match(uri.c_str(), matches, re))
+   {
+      host = matches[2];
+      path = matches[3];
+   }
+   else
+   {
+      return systemError(
+          boost::system::errc::invalid_argument,
+          "connection-uri specified is not a valid PostgreSQL connection URI",
+          ERROR_LOCATION);
+   }
+
+   // extract user and password information
+   std::string user;
+   std::vector<std::string> hostParts;
+   boost::split(hostParts, host, boost::is_any_of("@"));
+
+   if (hostParts.size() == 2)
+   {
+      // user information included
+      std::vector<std::string> userParts;
+      boost::split(userParts, hostParts.at(0), boost::is_any_of(":"));
+
+      if (userParts.size() == 2)
+      {
+         user = userParts.at(0);
+         password = userParts.at(1);
+      }
+      else if (userParts.size() == 1)
+      {
+         user = userParts.at(0);
+      }
+      else
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            "connection-uri specified is not a valid "
+                            "PostgreSQL connection URI - "
+                            "too many user : password specifications",
+                            ERROR_LOCATION);
+      }
+
+      host = hostParts.at(1);
+   }
+   else if (hostParts.size() > 2)
+   {
+      return systemError(
+          boost::system::errc::invalid_argument,
+          "connection-uri specified is not a valid PostgreSQL connection URI - "
+          "too many user @ host specifications",
+          ERROR_LOCATION);
+   }
+
+   // extract host and port information
+   std::string port;
+   hostParts.clear();
+
+   size_t squareBegin = host.find('[');
+   if (squareBegin != std::string::npos)
+   {
+      size_t squareEnd = host.find(']');
+      if (squareEnd == std::string::npos)
+      {
+         return systemError(
+             boost::system::errc::invalid_argument,
+             "connection-uri specified is not a valid PostgreSQL connection "
+             "URI - "
+             "specified IPv6 address has no matching end bracket ']'",
+             ERROR_LOCATION);
+      }
+
+      std::string ip6Host = host.substr(0, squareEnd + 1);
+      size_t colonPos = host.find(':', squareEnd + 1);
+      if (colonPos != std::string::npos)
+      {
+         port = host.substr(colonPos + 1);
+      }
+      host = ip6Host;
+   }
+   else
+   {
+      boost::split(hostParts, host, boost::is_any_of(":"));
+
+      if (hostParts.size() == 2)
+      {
+         host = hostParts.at(0);
+         port = hostParts.at(1);
+      }
+      else if (hostParts.size() > 2)
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            "connection-uri specified is not a valid "
+                            "PostgreSQL connection URI - "
+                            "too many host : port specifications",
+                            ERROR_LOCATION);
+      }
+   }
+
+   // extract database name and params
+   std::string database;
+   std::vector<std::string> parameters;
+   size_t paramStart = path.find("?");
+   if (paramStart != std::string::npos)
+   {
+      std::string params = path.substr(paramStart + 1);
+      std::vector<std::string> paramParts;
+      boost::split(paramParts, params, boost::is_any_of("&"));
+
+      for (const std::string& param : paramParts)
+      {
+         parameters.push_back(param);
+      }
+
+      // skip over / in the path
+      database = path.substr(1, paramStart - 1);
+   }
+   else
+   {
+      // skip over / in the path
+      database = path.empty() ? path : path.substr(1);
+   }
+
+   // write out connection string
+   *pConnectionStr += "host='" + pgEncode(host) + "'";
+   if (!port.empty())
+      *pConnectionStr += " port='" + pgEncode(port) + "'";
+   if (!user.empty())
+      *pConnectionStr += " user='" + pgEncode(user) + "'";
+   if (!database.empty())
+      *pConnectionStr += " dbname='" + pgEncode(database) + "'";
+
+   for (const std::string& param : parameters)
+   {
+      size_t equalPos = param.find('=');
+      if (equalPos != std::string::npos)
+      {
+         std::string paramName = param.substr(0, equalPos);
+         std::string paramValue = param.substr(equalPos + 1);
+         *pConnectionStr += " " + paramName + "='" + pgEncode(paramValue) + "'";
+      }
+      else
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            "connection-uri specified is not a valid "
+                            "PostgreSQL connection URI - "
+                            "no parameter value specified for parameter " +
+                                param,
+                            ERROR_LOCATION);
+      }
+   }
+
+   return Success();
+#else
+   return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
+#endif
+}
+
+} // anonymous namespace
+
+Error parsePostgresqlConnectionOptions(
+    const PostgresqlConnectionOptions& options,
+    std::string* pConnectionStr,
+    std::string* pPassword)
+{
+#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
+   // prefer connection-uri
+   if (!options.connectionUri.empty())
+   {
+      Error error = parseConnectionUri(
+            options.connectionUri, *pPassword, pConnectionStr);
+      if (error)
+         return error;
+   }
+   else
+   {
+      boost::format fmt("host='%1%' port='%2%' dbname='%3%' user='%4%' "
+                        "connect_timeout='%5%'");
+      *pConnectionStr = boost::str(fmt % options.host % options.port %
+                                 options.database % options.username %
+                                 safe_convert::numberToString(
+                                       options.connectionTimeoutSeconds, "0"));
+   }
+
+   Error error = getPostgresqlPassword(options, *pPassword);
+   if (error)
+      return error;
+
+   if(pPassword->empty())
+   {
+      // When a password isn't specified, we authenticate using SSL
+      // certificates. This requires that the connection string contain
+      // sslcert and sslkey parameters and that sslmode=verify-ca.
+      if (!boost::algorithm::contains(*pConnectionStr, "sslcert") ||
+            !boost::algorithm::contains(*pConnectionStr, "sslkey") ||
+            !boost::algorithm::contains(*pConnectionStr, "sslrootcert"))
+      {
+         // Return invalid configuration error
+         return systemError(
+               boost::system::errc::invalid_argument,
+               "Because a password has not been specified in database.conf,"
+               " the Postgres connection must be configured to use SSL "
+               "authentication."
+               " This requires including the path to sslcert, sslkey, and "
+               "sslrootcert in the connection URI."
+               " Update database.conf to add these values to the connection "
+               "URI or add a password."
+               " For more information about PostgreSQL SSL Authentication see "
+               "https://www.postgresql.org/docs/current/auth-cert.html",
+               ERROR_LOCATION);
+      }
+      else if (!boost::algorithm::contains(*pConnectionStr,
+                                             "sslmode=verify-ca"))
+      {
+         *pConnectionStr += " sslmode=verify-ca";
+      }
+   } else {
+      pgEncode(*pPassword, false);
+   }
+
+   return Success();
+#else
+   return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
+#endif
+}
+
 class ConnectVisitor : public boost::static_visitor<Error>
 {
 public:
@@ -190,30 +503,11 @@ public:
    Error operator()(const PostgresqlConnectionOptions& options) const
    {
 #ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
-      std::string connectionStr;
       try
       {
-         // prefer connection-uri
-         std::string password;
-         if (!options.connectionUri.empty())
-         {
-            Error error = parseConnectionUri(options.connectionUri, password, &connectionStr);
-            if (error)
-               return error;
-         }
-         else
-         {
-            boost::format fmt("host='%1%' port='%2%' dbname='%3%' user='%4%' connect_timeout='%5%'");
-            connectionStr =
-                  boost::str(fmt %
-                             options.host %
-                             options.port %
-                             options.database %
-                             options.username %
-                             safe_convert::numberToString(options.connectionTimeoutSeconds, "0"));
-         }
-
-         Error error = getPassword(options, password);
+         std::string connectionStr, password;
+         const auto error = parsePostgresqlConnectionOptions(
+             options, &connectionStr, &password);
          if (error)
             return error;
 
@@ -224,33 +518,10 @@ public:
             if (!pPassword_)
             {
                // unencrypted password
-               password = pgEncode(password, false);
                connectionStr += " password='" + password + "'";
             }
             else
                *pPassword_ = password;
-         }
-         else
-         {
-            // When a password isn't specified, we authenticate using SSL certificates.
-            // This requires that the connection string contain sslcert and sslkey parameters and that sslmode=verify-ca.
-            if (!boost::algorithm::contains(connectionStr, "sslcert") || 
-                !boost::algorithm::contains(connectionStr, "sslkey") ||
-                !boost::algorithm::contains(connectionStr, "sslrootcert"))
-            {
-               // Return invalid configuration error
-               return systemError(boost::system::errc::invalid_argument,
-                                  "Because a password has not been specified in database.conf,"
-                                  " the Postgres connection must be configured to use SSL authentication."
-                                  " This requires including the path to sslcert, sslkey, and sslrootcert in the connection URI."
-                                  " Update database.conf to add these values to the connection URI or add a password."
-                                  " For more information about PostgreSQL SSL Authentication see https://www.postgresql.org/docs/current/auth-cert.html",
-                                  ERROR_LOCATION);
-            }
-            else if (!boost::algorithm::contains(connectionStr, "sslmode=verify-ca")) 
-            {
-               connectionStr += " sslmode=verify-ca";
-            }
          }
 
          if (pConnectionStr_)
@@ -259,7 +530,8 @@ public:
          if (validateOnly_)
             return Success();
 
-         boost::shared_ptr<IConnection> pConnection(new Connection(soci::postgresql, connectionStr));
+         boost::shared_ptr<IConnection> pConnection(
+             new Connection(soci::postgresql, connectionStr));
          *pPtrConnection_ = pConnection;
          return Success();
       }
@@ -268,234 +540,8 @@ public:
          return DatabaseError(error);
       }
 #else
-      return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
+   return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
 #endif
-   }
-
-   Error parseConnectionUri(const std::string& uri,
-                            std::string& password,
-                            std::string* pConnectionStr) const
-   {
-#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
-      boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)", boost::regex::icase);
-      boost::cmatch matches;
-
-      std::string host, path;
-      if (regex_utils::match(uri.c_str(), matches, re))
-      {
-         host = matches[2];
-         path = matches[3];
-      }
-      else
-      {
-         return systemError(boost::system::errc::invalid_argument,
-                            "connection-uri specified is not a valid PostgreSQL connection URI",
-                            ERROR_LOCATION);
-      }
-
-      // extract user and password information
-      std::string user;
-      std::vector<std::string> hostParts;
-      boost::split(hostParts, host, boost::is_any_of("@"));
-
-      if (hostParts.size() == 2)
-      {
-         // user information included
-         std::vector<std::string> userParts;
-         boost::split(userParts, hostParts.at(0), boost::is_any_of(":"));
-
-         if (userParts.size() == 2)
-         {
-            user = userParts.at(0);
-            password = userParts.at(1);
-         }
-         else if (userParts.size() == 1)
-         {
-            user = userParts.at(0);
-         }
-         else
-         {
-            return systemError(boost::system::errc::invalid_argument,
-                               "connection-uri specified is not a valid PostgreSQL connection URI - "
-                                  "too many user : password specifications",
-                               ERROR_LOCATION);
-         }
-
-         host = hostParts.at(1);
-      }
-      else if (hostParts.size() > 2)
-      {
-         return systemError(boost::system::errc::invalid_argument,
-                            "connection-uri specified is not a valid PostgreSQL connection URI - "
-                               "too many user @ host specifications",
-                            ERROR_LOCATION);
-      }
-
-      // extract host and port information
-      std::string port;
-      hostParts.clear();
-
-      size_t squareBegin = host.find('[');
-      if (squareBegin != std::string::npos)
-      {
-         size_t squareEnd = host.find(']');
-         if (squareEnd == std::string::npos)
-         {
-            return systemError(boost::system::errc::invalid_argument,
-                               "connection-uri specified is not a valid PostgreSQL connection URI - "
-                                  "specified IPv6 address has no matching end bracket ']'",
-                               ERROR_LOCATION);
-         }
-
-         std::string ip6Host = host.substr(0, squareEnd + 1);
-         size_t colonPos = host.find(':', squareEnd + 1);
-         if (colonPos != std::string::npos)
-         {
-            port = host.substr(colonPos + 1);
-         }
-         host = ip6Host;
-      }
-      else
-      {
-         boost::split(hostParts, host, boost::is_any_of(":"));
-
-         if (hostParts.size() == 2)
-         {
-            host = hostParts.at(0);
-            port = hostParts.at(1);
-         }
-         else if (hostParts.size() > 2)
-         {
-            return systemError(boost::system::errc::invalid_argument,
-                               "connection-uri specified is not a valid PostgreSQL connection URI - "
-                                  "too many host : port specifications",
-                               ERROR_LOCATION);
-         }
-      }
-
-      // extract database name and params
-      std::string database;
-      std::vector<std::string> parameters;
-      size_t paramStart = path.find("?");
-      if (paramStart != std::string::npos)
-      {
-         std::string params = path.substr(paramStart + 1);
-         std::vector<std::string> paramParts;
-         boost::split(paramParts, params, boost::is_any_of("&"));
-
-         for (const std::string& param : paramParts)
-         {
-            parameters.push_back(param);
-         }
-
-         // skip over / in the path
-         database = path.substr(1, paramStart - 1);
-      }
-      else
-      {
-         // skip over / in the path
-         database = path.empty() ? path : path.substr(1);
-      }
-
-      // write out connection string
-      *pConnectionStr += "host='" + pgEncode(host) + "'";
-      if (!port.empty())
-         *pConnectionStr += " port='" + pgEncode(port) + "'";
-      if (!user.empty())
-         *pConnectionStr += " user='" + pgEncode(user) + "'";
-      if (!database.empty())
-         *pConnectionStr += " dbname='" + pgEncode(database) + "'";
-
-      for (const std::string& param : parameters)
-      {
-         size_t equalPos = param.find('=');
-         if (equalPos != std::string::npos)
-         {
-            std::string paramName = param.substr(0, equalPos);
-            std::string paramValue = param.substr(equalPos + 1);
-            *pConnectionStr += " " +  paramName + "='" + pgEncode(paramValue) + "'";
-         }
-         else
-         {
-            return systemError(boost::system::errc::invalid_argument,
-                               "connection-uri specified is not a valid PostgreSQL connection URI - "
-                                  "no parameter value specified for parameter " + param,
-                               ERROR_LOCATION);
-         }
-      }
-
-      return Success();
-#else
-      return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
-#endif
-   }
-
-   Error getPassword(const PostgresqlConnectionOptions& options, std::string& password) const
-   {
-#ifdef RSTUDIO_HAS_SOCI_POSTGRESQL
-      // override password from the input with the one from options if any
-      if (!options.password.empty())
-         password = options.password;
-
-      // Somewhat convoluted due to need to handle several cases (Pro-only):
-      //
-      // (1) password without embedded encryption key; this could be a plain-text
-      //     password or an encrypted password generated before we added such embedding, but
-      //     we can't be sure without trying to decrypt and treating as plain text if that fails
-      // (2) an encrypted password with embedded key hash; if it won't decrypt, this is an error
-      //     and we don't want to treat as plain text
-      //
-      // In a future release we could simplify by assuming a password without embedded key must
-      // be plain text. Tracked in https://github.com/rstudio/rstudio-pro/issues/2446
-      // 
-      bool assumeEncrypted = core::system::crypto::passwordContainsKeyHash(password);
-
-      Error error = core::system::crypto::decryptPassword(options.secureKey, options.secureKeyHash, password);
-      if (error)
-      {
-         // Only warn about plaintext passwords when we're reading them from the
-         // configuration file. Passwords from environment variables are
-         // probably managed by an external secret manager with its own
-         // encryption story.
-         static bool warnOnce = system::getenv("WORKBENCH_POSTGRES_PASSWORD").empty() &&
-            system::getenv("WORKBENCH_POSTGRES_PASSWORD_FILE").empty();
-
-         if (assumeEncrypted)
-         {
-            error.addProperty("key-files", "/var/lib/rstudio-server/secure-cookie-key (managed), /etc/rstudio/secure-cookie-key (manual using XDG_CONFIG_DIRS)");
-            return error;
-         }
-
-         // decrypt failed, we'll just use the password as-is
-         if (warnOnce)
-         {
-            warnOnce = false;
-            LOG_DEBUG_MESSAGE(error.asString());
-            LOG_WARNING_MESSAGE("Either an encrypted PostgreSQL password could "
-                                "not be decrypted, or the PostgreSQL password "
-                                "is being stored in plain text in the "
-                                "configuration file. See the Posit Workbench "
-                                "Administration Guide for documentation on how "
-                                "to encrypt PostgreSQL passwords.");
-         }
-      }
-      return Success();
-#else
-      return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
-#endif
-   }
-
-   std::string pgEncode(const std::string& str,
-                        bool isUrl = true) const
-   {
-      // ensure we first decode from URL string format
-      std::string val = isUrl ? http::util::urlDecode(str) : str;
-
-      // escape postgres special characters
-      boost::replace_all(val, "\\", "\\\\");
-      boost::replace_all(val, "'", "\\'");
-
-      return val;
    }
 
 private:

@@ -215,7 +215,7 @@ bool rewriteUsernameWithRule(std::string* pUsername, std::string rule)
    std::string errMsg;
    if (parseRewriteRule(rule, &re, &replacement, &errMsg))
    {
-      *pUsername = boost::regex_replace(*pUsername, re, replacement);
+     *pUsername = boost::regex_replace(*pUsername, re, replacement, boost::match_flag_type::format_all);
       LOG_DEBUG_MESSAGE("Rewrote username to " + *pUsername + " using rule " + rule);
    }
    else

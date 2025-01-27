@@ -34,7 +34,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/mattn/go-sqlite3"
 	_ "github.com/mattn/go-sqlite3"
-	
+
 	"github.com/rstudio/rstudio-pro/src/go/common"
 )
 
@@ -208,15 +208,7 @@ func NewUserDB(o *common.DBOptions) (*UserStore, error) {
 	case "sqlite":
 		conn, err = sql.Open("sqlite3", o.File)
 	case "postgresql":
-		cstr := o.URI
-		if cstr == "" {
-			cstr = fmt.Sprintf("host='%s' dbname='%s' user='%s' password='%s'",
-				o.Host, o.Database, o.Username, o.Password)
-			if o.Port != 0 {
-				cstr += fmt.Sprintf(" port='%d'", o.Port)
-			}
-		}
-		conn, err = sql.Open("pgx", cstr)
+		conn, err = sql.Open("pgx", o.GetConnectionStr())
 		listener = NewDbUpdateListener("licensed_users_updated")
 		listener.Listen(conn, func(notification *pgconn.Notification) {
 			slog.Debug("Received update from database, clearing user service cache")

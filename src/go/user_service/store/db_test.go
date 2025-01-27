@@ -24,8 +24,8 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/crud"
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
+	"github.com/rstudio/rstudio-pro/src/go/common"
 	"gopkg.in/check.v1"
-        "github.com/rstudio/rstudio-pro/src/go/common"
 )
 
 var (
@@ -599,24 +599,30 @@ func TestUserStore(t *testing.T) {
 }
 
 func testPostgresConfig() *common.DBOptions {
-	out := &common.DBOptions{
-		Provider: "postgresql",
-		Host:     os.Getenv("RSTUDIO_TEST_DB_HOST"),
-		Database: os.Getenv("RSTUDIO_TEST_DB_NAME"),
-		Username: os.Getenv("RSTUDIO_TEST_DB_USER"),
-		Password: os.Getenv("RSTUDIO_TEST_DB_PASS"),
+
+	host := os.Getenv("RSTUDIO_TEST_DB_HOST")
+	if host == "" {
+		host = "localhost"
 	}
-	if out.Host == "" {
-		out.Host = "localhost"
+	db := os.Getenv("RSTUDIO_TEST_DB_NAME")
+	if db == "" {
+		db = "rstudio_test"
 	}
-	if out.Database == "" {
-		out.Database = "rstudio_test"
+	user := os.Getenv("RSTUDIO_TEST_DB_USER")
+	if user == "" {
+		user = "postgres"
 	}
-	if out.Username == "" {
-		out.Username = "postgres"
+	pass := os.Getenv("RSTUDIO_TEST_DB_PASS")
+	if pass == "" {
+		pass = "postgres"
 	}
-	if out.Password == "" {
-		out.Password = "postgres"
+
+	return &common.DBOptions{
+		Provider:      "postgresql",
+		Database:      db,
+		Username:      user,
+		ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
+		ReadPass:      common.None,
+		Password:      pass,
 	}
-	return out
 }

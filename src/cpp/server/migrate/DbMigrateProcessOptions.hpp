@@ -15,17 +15,23 @@
 
 #include <core/Database.hpp>
 #include <core/system/Types.hpp>
-
+#include <core/Result.hpp>
 #include <shared_core/Error.hpp>
 
 namespace rstudio {
 namespace server {
 namespace db {
 
-static constexpr const char* kDbMigrateDbPasswordEnvVar =
-    "WORKBENCH_DB_PASSWORD";
-static constexpr const char* kDbMigrateDbUriEnvVar =
-    "WORKBENCH_DB_URI";
+static constexpr const char* kUserServiceDbConnStrEnvVar =
+    "WORKBENCH_DB_CONNECTION_STRING";
+
+core::Result<std::string> padPostgresPassword(const std::string& dbPassword);
+
+core::Result<std::string> configureProcessDbOptions(
+    const core::database::ConnectionOptions& databaseOptions,
+    const core::database::Driver driver,
+    std::vector<std::string>& args,
+    core::system::Options& env);
 
 class DbMigrateProcessOptions
 {
@@ -36,10 +42,12 @@ class DbMigrateProcessOptions
       const core::database::PostgresqlConnectionOptions& postgresqlOptions);
    const core::system::Options& environment() const;
    const std::vector<std::string>& args() const;
+   const std::string& postgresPassword() const;
 
  private:
    core::system::Options environment_;
    std::vector<std::string> args_;
+   std::string postgresPassword_{""};
 };
 
 } // namespace db

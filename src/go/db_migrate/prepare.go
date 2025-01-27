@@ -11,7 +11,7 @@
 * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
 * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 *
-*/
+ */
 
 package main
 
@@ -25,44 +25,40 @@ import (
 var inputOpts = NewMigrateOptions()
 
 func init() {
-  flag.StringVar(&inputOpts.File,     "source",  inputOpts.File,     "SQlite source file")
-  flag.StringVar(&inputOpts.Host,     "host",    inputOpts.Host,     "PostgreSQL host")
-  flag.IntVar   (&inputOpts.Port,     "port",    inputOpts.Port,     "PostgreSQL port")
-  flag.StringVar(&inputOpts.Database, "db",      inputOpts.Database, "PostgreSQL database name")
-  flag.StringVar(&inputOpts.Username, "user",    inputOpts.Username, "PostgreSQL username")
-  flag.StringVar(&inputOpts.Password, "pass",    inputOpts.Password, "PostgreSQL password")
-  flag.StringVar(&inputOpts.LogFile,  "logfile", inputOpts.LogFile,  "Path to log file")
+	flag.StringVar(&inputOpts.File, "sqlite-file", inputOpts.File, "SQlite source file")
+	flag.Var(&inputOpts.ReadPass, "db-password", `How to read the database password, one of "none", "stdin", or "stdin-interactive"`)
+	flag.StringVar(&inputOpts.LogFile, "logfile", inputOpts.LogFile, "Path to log file")
 }
 
 func Prepare() (options *MigrateOptions, sqlite3 *store.DBState, psql *store.DBState, err error) {
-  inputOpts.Fill()
-  inputOpts.ReadOptionsFromEnv()
+	inputOpts.Fill()
+	inputOpts.ReadOptionsFromEnv()
 
-  sqlite3Opts := inputOpts.Copy()
-  sqlite3Opts.Provider = "sqlite"
+	sqlite3Opts := inputOpts.Copy()
+	sqlite3Opts.Provider = "sqlite"
 
-  psqlOpts := inputOpts.Copy()
-  psqlOpts.Provider = "postgresql"
+	psqlOpts := inputOpts.Copy()
+	psqlOpts.Provider = "postgresql"
 
-  sqlite3, err = store.NewDB(sqlite3Opts)
-  if err != nil {
-    return nil, nil, nil, err
-  }
-  err = sqlite3.DB().Ping()
-  if err != nil {
-    return nil, nil, nil, err
-  }
+	sqlite3, err = store.NewDB(sqlite3Opts)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	err = sqlite3.DB().Ping()
+	if err != nil {
+		return nil, nil, nil, err
+	}
 
-  psql, err = store.NewDB(psqlOpts)
-  if err != nil {
-    return nil, nil, nil, err
-  }
-  err = psql.DB().Ping()
-  if err != nil {
-    return nil, nil, nil, err
-  }
+	psql, err = store.NewDB(psqlOpts)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	err = psql.DB().Ping()
+	if err != nil {
+		return nil, nil, nil, err
+	}
 
-  fmt.Printf("%+v\n", inputOpts)
+	fmt.Printf("%+v\n", inputOpts)
 
-  return inputOpts, sqlite3, psql, err
+	return inputOpts, sqlite3, psql, err
 }

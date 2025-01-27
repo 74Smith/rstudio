@@ -15,6 +15,8 @@
 
 #include "UserServiceProcessOptions.hpp"
 
+#include "../migrate/DbMigrateProcessOptions.hpp"
+
 #include <core/LogOptions.hpp>
 #include <core/system/Crypto.hpp>
 
@@ -112,84 +114,34 @@ Error UserServiceProcessOptions::configure(
 
    args_.push_back("serve");
 
-   database::Driver driver =
+   const database::Driver driver =
        server_core::database::getConfiguredDriver(databaseOptions);
+
+   const auto result = db::configureProcessDbOptions(databaseOptions, driver, args_, environment_);
+   if (!result)
+      return result.error();
+
+   const auto dbPassword = result.value();
+   if (!dbPassword.empty())
+   {
+      const auto paddingResult = db::padPostgresPassword(dbPassword);
+      if (!paddingResult)
+         return paddingResult.error();
+
+      postgresPassword_ = paddingResult.value();
+      args_.push_back("--db-password");
+      args_.push_back("stdin");
+   }
 
    if (driver == database::Driver::Sqlite)
    {
-      const auto sqliteOptions =
-          boost::get<database::SqliteConnectionOptions>(databaseOptions);
       args_.push_back("--db-provider");
       args_.push_back("sqlite");
-      args_.push_back("--db-file");
-      args_.push_back(sqliteOptions.file);
    }
    else if (driver == database::Driver::Postgresql)
    {
-      const auto postgresqlOptions =
-          boost::get<database::PostgresqlConnectionOptions>(databaseOptions);
       args_.push_back("--db-provider");
       args_.push_back("postgresql");
-      if (!postgresqlOptions.connectionUri.empty())
-      {
-         auto connectionUri = postgresqlOptions.connectionUri;
-         if (!postgresqlOptions.password.empty())
-         {
-            // check to see if connection uri doesn't have a password (ex.
-            // postgresql://username@host:port/database). If it doesn't, add it
-            boost::regex re("(postgres|postgresql)://([^/#?]+)(.*)",
-                            boost::regex::icase);
-            boost::smatch matches;
-            std::string host;
-            if (boost::regex_match(connectionUri, matches, re))
-            {
-               host = matches[2];
-            }
-            std::vector<std::string> hostParts;
-            boost::split(hostParts, host, boost::is_any_of("@"));
-            if (hostParts.size() == 2)
-            {
-               std::vector<std::string> userParts;
-               boost::split(userParts, hostParts[0], boost::is_any_of(":"));
-               if (userParts.size() == 1)
-               {
-                  //              postgres[ql]           username
-                  connectionUri = matches[1] + "://" + hostParts[0] + ":" +
-                  //                                          hostname:port  /databasename
-                            postgresqlOptions.password + "@" + hostParts[1] + matches[3];
-               }
-            }
-         }
-
-         environment_.push_back(
-             std::make_pair(kUserServiceDbUriEnvVar, connectionUri));
-      }
-      else
-      {
-         if (!postgresqlOptions.host.empty())
-         {
-            args_.push_back("--db-host");
-            args_.push_back(postgresqlOptions.host);
-         }
-         if (!postgresqlOptions.port.empty())
-         {
-            args_.push_back("--db-port");
-            args_.push_back(postgresqlOptions.port);
-         }
-         if (!postgresqlOptions.database.empty())
-         {
-            args_.push_back("--db-database");
-            args_.push_back(postgresqlOptions.database);
-         }
-         if (!postgresqlOptions.username.empty())
-         {
-            args_.push_back("--db-username");
-            args_.push_back(postgresqlOptions.username);
-         }
-         if (!postgresqlOptions.password.empty())
-            environment_.push_back(std::make_pair(kUserServiceDbPasswordEnvVar,
-                                                  postgresqlOptions.password));
-      }
    }
    else
    {
@@ -210,6 +162,11 @@ const core::system::Options& UserServiceProcessOptions::environment() const
 const std::vector<std::string>& UserServiceProcessOptions::args() const
 {
    return args_;
+}
+
+const std::string& UserServiceProcessOptions::postgresPassword() const
+{
+   return postgresPassword_;
 }
 
 } // namespace user_service

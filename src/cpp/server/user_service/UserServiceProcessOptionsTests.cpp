@@ -22,6 +22,7 @@
 #include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include "UserServiceProcessOptions.hpp"
+#include "../migrate/DbMigrateProcessOptions.hpp"
 
 using namespace rstudio::core;
 
@@ -40,7 +41,9 @@ test_context("User Service Process Options Tests")
       sqliteOptions.file = "/tmp/test.db";
       UserServiceProcessOptions options;
 
-      options.configure(sqliteOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(sqliteOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().empty());
       const auto& env = options.environment();
 
       std::pair<std::string, std::string> expectedPair =
@@ -104,13 +107,15 @@ test_context("User Service Process Options Tests")
       database::SqliteConnectionOptions sqliteOptions;
       sqliteOptions.file = "/tmp/test.db";
       UserServiceProcessOptions options;
-      options.configure(sqliteOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(sqliteOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().empty());
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "sqlite");
-      auto fileIt = std::find(args.begin(), args.end(), "--db-file");
+      auto fileIt = std::find(args.begin(), args.end(), "--sqlite-file");
       expect_true(fileIt != args.end());
       expect_true(*(fileIt + 1) == sqliteOptions.file);
    }
@@ -120,16 +125,31 @@ test_context("User Service Process Options Tests")
       database::PostgresqlConnectionOptions postgresqlOptions;
       postgresqlOptions.connectionUri = "postgresql://user:pass@host:port/db";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().substr(200) == "pass");
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "postgresql");
+      auto dbPasswordIt = std::find(args.begin(), args.end(), "--db-password");
+      expect_true(*(dbPasswordIt + 1) == "stdin");
+      expect_true(dbPasswordIt != args.end());
+
       const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbUriEnvVar, postgresqlOptions.connectionUri);
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+      auto connStrIt = std::find_if(
+          env.begin(), env.end(),
+          [](const std::pair<std::string, std::string>& pair) {
+             return pair.first == db::kUserServiceDbConnStrEnvVar;
+          });
+      expect_true(connStrIt != env.end());
+      expect_true(boost::contains(connStrIt->second, "host='host'"));
+      expect_true(boost::contains(connStrIt->second, "port='port'"));
+      expect_true(boost::contains(connStrIt->second, "dbname='db'"));
+      expect_true(boost::contains(connStrIt->second, "user='user'"));
+      expect_false(boost::contains(connStrIt->second, "password='pass'"));
+
    }
 
    test_that("Postgresql Database uri with separate password")
@@ -138,33 +158,61 @@ test_context("User Service Process Options Tests")
       postgresqlOptions.connectionUri = "postgresql://user@host:port/db";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().substr(200) == "pass");
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "postgresql");
+      auto dbPasswordIt = std::find(args.begin(), args.end(), "--db-password");
+      expect_true(*(dbPasswordIt + 1) == "stdin");
+      expect_true(dbPasswordIt != args.end());
       const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbUriEnvVar, "postgresql://user:pass@host:port/db");
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+      auto connStrIt = std::find_if(
+          env.begin(), env.end(),
+          [](const std::pair<std::string, std::string>& pair) {
+             return pair.first == db::kUserServiceDbConnStrEnvVar;
+          });
+      expect_true(connStrIt != env.end());
+      expect_true(boost::contains(connStrIt->second, "host='host'"));
+      expect_true(boost::contains(connStrIt->second, "port='port'"));
+      expect_true(boost::contains(connStrIt->second, "dbname='db'"));
+      expect_true(boost::contains(connStrIt->second, "user='user'"));
+      expect_false(boost::contains(connStrIt->second, "password='pass'"));
    }
 
    test_that("Postgresql Database uri with no password")
    {
       database::PostgresqlConnectionOptions postgresqlOptions;
-      postgresqlOptions.connectionUri = "postgresql://user@host:port/db";
+      postgresqlOptions.connectionUri = "postgresql://user@host:port/db?sslkey=key&sslcert=cert&sslrootcert=root";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().empty());
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "postgresql");
       const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbUriEnvVar, "postgresql://user@host:port/db");
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+      auto dbPasswordIt = std::find(args.begin(), args.end(), "--db-password");
+      expect_true(dbPasswordIt == args.end());
+      auto connStrIt = std::find_if(
+          env.begin(), env.end(),
+          [](const std::pair<std::string, std::string>& pair) {
+             return pair.first == db::kUserServiceDbConnStrEnvVar;
+          });
+      expect_true(connStrIt != env.end());
+      expect_true(boost::contains(connStrIt->second, "host='host'"));
+      expect_true(boost::contains(connStrIt->second, "port='port'"));
+      expect_true(boost::contains(connStrIt->second, "dbname='db'"));
+      expect_true(boost::contains(connStrIt->second, "user='user'"));
+      expect_true(boost::contains(connStrIt->second, "sslkey='key'"));
+      expect_true(boost::contains(connStrIt->second, "sslcert='cert'"));
+      expect_true(boost::contains(connStrIt->second, "sslrootcert='root'"));
+      expect_false(boost::contains(connStrIt->second, "password='pass'"));
    }
 
    test_that("Postgresql Database uri with no userspec")
@@ -173,69 +221,63 @@ test_context("User Service Process Options Tests")
       postgresqlOptions.connectionUri = "postgresql://host:port/db";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().substr(200) == "pass");
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "postgresql");
+      auto dbPasswordIt = std::find(args.begin(), args.end(), "--db-password");
+      expect_true(*(dbPasswordIt + 1) == "stdin");
+      expect_true(dbPasswordIt != args.end());
       const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbUriEnvVar, "postgresql://host:port/db");
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
-   }
-
-   test_that("Postgresql Database uri with parameter list")
-   {
-      database::PostgresqlConnectionOptions postgresqlOptions;
-      postgresqlOptions.connectionUri =
-          "postgresql://user@host:port/db?param1=value1&param2=value2";
-      postgresqlOptions.password = "pass";
-      UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
-      const auto& args = options.args();
-      expect_true(args[0] == "serve");
-      auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
-      expect_true(providerIt != args.end());
-      expect_true(*(providerIt + 1) == "postgresql");
-      const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbUriEnvVar,
-          "postgresql://user:pass@host:port/db?param1=value1&param2=value2");
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+      auto connStrIt = std::find_if(
+          env.begin(), env.end(),
+          [](const std::pair<std::string, std::string>& pair) {
+             return pair.first == db::kUserServiceDbConnStrEnvVar;
+          });
+      expect_true(connStrIt != env.end());
+      expect_true(boost::contains(connStrIt->second, "host='host'"));
+      expect_true(boost::contains(connStrIt->second, "port='port'"));
+      expect_true(boost::contains(connStrIt->second, "dbname='db'"));
+      expect_false(boost::contains(connStrIt->second, "password='pass'"));
    }
 
    test_that("Postgresql Database options")
    {
       database::PostgresqlConnectionOptions postgresqlOptions;
-      postgresqlOptions.host = "localhost";
-      postgresqlOptions.port = "5432";
-      postgresqlOptions.database = "rstudio";
-      postgresqlOptions.username = "user";
+      postgresqlOptions.host = "postgres";
+      postgresqlOptions.port = "1234";
+      postgresqlOptions.database = "testdb";
+      postgresqlOptions.username = "testuser";
       postgresqlOptions.password = "pass";
       UserServiceProcessOptions options;
-      options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      const auto error = options.configure(postgresqlOptions, nssUserToken, nssRootToken);
+      expect_false(error);
+      expect_true(options.postgresPassword().substr(200) == "pass");
       const auto& args = options.args();
       expect_true(args[0] == "serve");
       auto providerIt = std::find(args.begin(), args.end(), "--db-provider");
       expect_true(providerIt != args.end());
       expect_true(*(providerIt + 1) == "postgresql");
-      auto hostIt = std::find(args.begin(), args.end(), "--db-host");
-      expect_true(hostIt != args.end());
-      expect_true(*(hostIt + 1) == postgresqlOptions.host);
-      auto portIt = std::find(args.begin(), args.end(), "--db-port");
-      expect_true(portIt != args.end());
-      expect_true(*(portIt + 1) == postgresqlOptions.port);
-      auto dbIt = std::find(args.begin(), args.end(), "--db-database");
-      expect_true(dbIt != args.end());
-      expect_true(*(dbIt + 1) == postgresqlOptions.database);
-      auto userIt = std::find(args.begin(), args.end(), "--db-username");
-      expect_true(userIt != args.end());
-      expect_true(*(userIt + 1) == postgresqlOptions.username);
       const auto& env = options.environment();
-      std::pair<std::string, std::string> expectedPair = std::make_pair(
-          kUserServiceDbPasswordEnvVar, postgresqlOptions.password);
-      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+      auto dbPasswordIt = std::find(args.begin(), args.end(), "--db-password");
+      expect_true(*(dbPasswordIt + 1) == "stdin");
+      expect_true(dbPasswordIt != args.end());
+
+      auto connStrIt = std::find_if(
+          env.begin(), env.end(),
+          [](const std::pair<std::string, std::string>& pair) {
+             return pair.first == db::kUserServiceDbConnStrEnvVar;
+          });
+      expect_true(connStrIt != env.end());
+      expect_true(boost::contains(connStrIt->second, "host='postgres'"));
+      expect_true(boost::contains(connStrIt->second, "port='1234'"));
+      expect_true(boost::contains(connStrIt->second, "dbname='testdb'"));
+      expect_true(boost::contains(connStrIt->second, "user='testuser'"));
+      expect_false(boost::contains(connStrIt->second, "password='pass'"));
    }
 }
 
