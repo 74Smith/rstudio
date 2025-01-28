@@ -127,6 +127,12 @@ Location of the secure cookie key, which is used to perform authorization/authen
 Type: string  
 Default: `/etc/rstudio/secure-cookie-key`  
 
+#### **enable-cgroups**
+{{< tier Workbench >}}
+Enables/disables cgroups for local launcher resource limits. Can be 1 (enabled) or 0 (disabled)
+
+Type: bool  
+Default: `0 `  
 
 ### *Cluster* Settings
 

@@ -65,7 +65,7 @@ Once these steps have been accomplished, simply start each instance of the launc
 
 To use resource limits with the Local plugin, you must do the following:
 
-- Enable cgroups in Workbench by appending `enable-cgroups=1` to your `launcher.conf` file
+- Enable cgroups in Workbench by appending `enable-cgroups=1` to the `[server]` section of your `launcher.conf` file
 - Enable cgroups v2 on your Linux distribution
 
 The following distros do not have cgroups v2 enabled by default, which is required to use resource limits with the Local plugin:
