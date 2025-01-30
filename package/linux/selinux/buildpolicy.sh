@@ -1,6 +1,7 @@
 #!/bin/bash
 set -e
 
+
 DISTRO=$1
 if [[ -z $DISTRO ]]; then
   echo "Usage: $0 <distro>"
@@ -8,6 +9,12 @@ if [[ -z $DISTRO ]]; then
 fi
 
 DESTDIR=`dirname $(realpath $0)`
+
+if [ -z "$RSTUDIO_VERSION_MAJOR" ]; then
+  RSTUDIO_VERSION_MAJOR=$(cut -d . -f 1 $DESTDIR/../../../version/CALENDAR_VERSION)
+  RSTUDIO_VERSION_MINOR=$(cut -d . -f 2 $DESTDIR/../../../version/CALENDAR_VERSION)
+  RSTUDIO_VERSION_PATCH=$(cat $DESTDIR/../../../version/PATCH)
+fi
 
 if [[ "$DISTRO" == "redhat" ]]; then
   if [[ -d rpmbuild/BUILD/selinux-policy-* ]]; then

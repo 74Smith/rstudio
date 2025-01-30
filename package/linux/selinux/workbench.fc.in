@@ -31,5 +31,5 @@
 /var/run/rstudio-server.pid                               -- gen_context(system_u:object_r:workbench_runtime_t,s0)
 /run/rstudio-server.pid                                   -- gen_context(system_u:object_r:workbench_runtime_t,s0)
 /.rstudio-desktop                                         -- gen_context(system_u:object_r:workbench_file_t,s0)
-/tmp/Rtmp.*                                               -d gen_context(system_u:object_r:workbench_file_t,s0)
-/tmp/pwb-.*                                               -d gen_context(system_u:object_r:workbench_file_t,s0)
+/tmp/Rtmp.*                                                  gen_context(system_u:object_r:workbench_file_t,s0)
+/tmp/pwb-.*                                                  gen_context(system_u:object_r:workbench_file_t,s0)

@@ -38,8 +38,17 @@ def scan_interfaces(path):
 
 scan_interfaces(os.path.join(policyroot, 'policy', 'modules'))
 
+version_tuple = (
+    os.getenv("RSTUDIO_VERSION_MAJOR") or '0',
+    os.getenv("RSTUDIO_VERSION_MINOR") or '0',
+    os.getenv("RSTUDIO_VERSION_PATCH") or '999',
+)
+
 with open(te_file, 'w') as te:
     for line in open(in_file, 'r'):
+        if line.startswith('policy_module('):
+            te.write("policy_module(workbench, %s.%s.%s)\n" % version_tuple)
+            continue
         match = define_re.search(line)
         if not match:
             te.write(line)

@@ -126,7 +126,7 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/wo
                    COMMAND mv ARGS ${CMAKE_CURRENT_SOURCE_DIR}/workbench.pp ${CMAKE_CURRENT_SOURCE_DIR}/*.8 ${CMAKE_CURRENT_SOURCE_DIR}/workbench.xml ${CMAKE_CURRENT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/
                    MAIN_DEPENDENCY ${CMAKE_CURRENT_SOURCE_DIR}/workbench.te.in
                    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/workbench.fc
-                           ${CMAKE_CURRENT_SOURCE_DIR}/workbench.te
+                           ${CMAKE_CURRENT_SOURCE_DIR}/workbench.te.in
                            ${CMAKE_CURRENT_SOURCE_DIR}/workbench.if
                            ${CMAKE_CURRENT_SOURCE_DIR}/metadata.xml
                            ${CMAKE_CURRENT_SOURCE_DIR}/buildpolicy.sh)
