@@ -13,26 +13,34 @@ policy_module(workbench, 1.0.0)
 # or the SELinux Reference Policy, you may need to make additional changes in
 # this file and/or in workbench.if to accommodate the customizations.
 
+# WIP: I am still working on organizing and commenting these flags.
+# These interfaces are defined on RHEL 8.
 has_interface(`has_rootfs',`files_mounton_rootfs');
-has_interface(`has_xdg_config',`xdg_read_config_files');
-has_interface(`has_xdg_data',`xdg_manage_data');
 has_interface(`hostnamed_config',`systemd_hostnamed_read_config');
-has_interface(`has_hostname_exec',`hostname_exec');
 has_interface(`userdom_admin',`userdom_manage_admin_files');
 has_interface(`has_gconf',`gnome_read_generic_data_home_files');
-has_interface(`has_manage_tmp',`files_manage_generic_tmp_dirs');
 has_interface(`has_manage_usr',`files_manage_usr_dirs');
+has_interface(`has_auth_read_passwd',`auth_read_passwd');
+has_interface(`has_read_proc',`kernel_read_proc_files');
+has_interface(`has_exec_systemctl',`systemd_exec_systemctl');
+has_interface(`has_refpolicy_syslog',`logging_read_syslog_pid');
+
+# RHEL 8 + Ubuntu 20
+has_interface(`has_hostname_exec',`hostname_exec');
+has_interface(`has_manage_tmp',`files_manage_generic_tmp_dirs');
+has_interface(`has_systemd_dbus',`systemd_dbus_chat_hostnamed');
+
+# Ubuntu 20
+has_interface(`has_xdg_config',`xdg_read_config_files');
+has_interface(`has_xdg_data',`xdg_manage_data');
+has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
+has_interface(`has_systemd_journal',`systemd_read_journal_files');
+
+# other
 has_interface(`has_runtime',`files_runtime_file');
 has_interface(`has_jboss',`corenet_tcp_bind_jboss_debug_port');
-has_interface(`has_auth_read_passwd',`auth_read_passwd');
-has_interface(`has_systemd_dbus',`systemd_dbus_chat_hostnamed');
-has_interface(`has_read_proc',`kernel_read_proc_files');
-has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
-has_interface(`has_exec_systemctl',`systemd_exec_systemctl');
 has_interface(`has_selinux_status',`selinux_use_status_page');
 has_interface(`has_watch',`xdg_watch_data_files');
-has_interface(`has_refpolicy_syslog',`logging_read_syslog_pid');
-has_interface(`has_systemd_journal',`systemd_read_journal_files');
 has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
 
 ########################################
@@ -40,6 +48,7 @@ has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
 # Declarations
 #
 
+# External types imported into scope from other policies
 require {
   type unconfined_t;
   type lib_t;
@@ -58,28 +67,82 @@ require {
   class passwd rootok;
 }
 
-attribute workbench_bin;
+## workbench_domain
+# This attribute is applied to runtime domains for Workbench processes:
+# - workbench_t
+# - workbench_worker_t
+# - workbench_server_t
 attribute workbench_domain;
+
+## workbench_file
+# This attribute is applied to all non-executable file types defined
+# for Workbench:
+# - workbench_file_t
+# - workbench_lock_t
+# - workbench_runtime_t
+# - workbench_exec_t
+# - workbench_server_exec_t
+# - workbench_worker_exec_t
+# - workbench_initrc_t
 attribute workbench_file;
 
-workbench_domain_type(workbench)
+## workbench_server_t
+# This domain type is for the main services. These processes are
+# launched as daemons and have the broadest permissions.
+## workbench_server_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_server_t domain.
 workbench_domain_type(workbench_server)
+
+## workbench_t
+# This domain type is for sessions launched by the main services.
+# These processes are the middleman between workbench_server_t and
+# workbench_t.
+## workbench_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_t domain.
+workbench_domain_type(workbench)
+
+## workbench_worker_t
+# This domain type is intended to be the most restrictive context,
+# where code can run as an unprivileged user. Because it has fewer
+# permissions, it can be allowed to run generated code out of RAM.
+# However, it is currently broader than intended: The domain
+# transitions into workbench_worker_t before changing users and
+# dropping permissions.
+## workbench_worker_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_t domain.
 workbench_domain_type(workbench_worker)
 
+## workbench_initrc_t
+# A file type that is the primary entrypoint into the Workbench domains.
+# Only these files can be directly run by init or from a shell prompt.
+# The created process transitions into the workbench_server_t domain.
+workbench_shared_file_type(workbench_initrc_t)
+files_type(workbench_initrc_t)
+
+## workbench_file_t
+# A general-purpose file type that all Workbench domains have
+# permission to manage.
 workbench_shared_file_type(workbench_file_t)
 files_type(workbench_file_t)
 
+## workbench_runtime_t
+# Runtime files such as sockets and pid files that can only be
+# managed by workbench_server_t but can be accessed by other
+# Workbench domains as well as init.
 workbench_file_type(workbench_runtime_t)
 ifdef(`has_runtime',
   `files_runtime_file(workbench_runtime_t)',
   `files_pid_file(workbench_runtime_t)'
 )
 
+## workbench_lock_t
+# Lock files that can only be managed by workbench_server_t,
+# but init is permitted to clean them up if necessary.
 workbench_file_type(workbench_lock_t)
 files_lock_file(workbench_lock_t)
-
-workbench_shared_file_type(workbench_initrc_t)
-files_type(workbench_initrc_t)
 
 ########################################
 #
@@ -145,7 +208,7 @@ ifdef(`systemd_exec_systemctl',`
   systemd_start_systemd_services(workbench_server_t)
 ')
 
-# server can validate passwords
+# server can validate passwords (XXX: and workers)
 ifdef(`has_auth_read_passwd',`
   auth_read_passwd(workbench_server_t)
   auth_read_passwd(workbench_worker_t)

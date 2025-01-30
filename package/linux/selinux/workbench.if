@@ -126,9 +126,8 @@ interface(`workbench_worker_exec',`
 #
 interface(`workbench_domain_type',`
   type $1_t;
-  type $1_exec_t;
+  workbench_file_type($1_exec_t)
   typeattribute $1_t workbench_domain;
-  typeattribute $1_exec_t workbench_bin;
   init_daemon_domain($1_t, $1_exec_t)
 ')
 
