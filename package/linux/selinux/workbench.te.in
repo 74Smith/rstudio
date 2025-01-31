@@ -13,32 +13,27 @@ policy_module(workbench, 1.0.0)
 # or the SELinux Reference Policy, you may need to make additional changes in
 # this file and/or in workbench.if to accommodate the customizations.
 
-# WIP: I am still working on organizing and commenting these flags.
-# These interfaces are defined on RHEL 8.
+# These interfaces are unique to the RHEL policy.
 has_interface(`has_rootfs',`files_mounton_rootfs');
-has_interface(`hostnamed_config',`systemd_hostnamed_read_config');
-has_interface(`userdom_admin',`userdom_manage_admin_files');
+has_interface(`has_hostnamed_config',`systemd_hostnamed_read_config');
+has_interface(`has_userdom_admin',`userdom_manage_admin_files');
 has_interface(`has_gconf',`gnome_read_generic_data_home_files');
 has_interface(`has_manage_usr',`files_manage_usr_dirs');
 has_interface(`has_auth_read_passwd',`auth_read_passwd');
 has_interface(`has_read_proc',`kernel_read_proc_files');
 has_interface(`has_exec_systemctl',`systemd_exec_systemctl');
 has_interface(`has_refpolicy_syslog',`logging_read_syslog_pid');
+# This interface was introduced to the RHEL policy in RHEL9.
+has_interface(`has_jboss',`corenet_tcp_bind_jboss_debug_port');
 
-# RHEL 8 + Ubuntu 20
-has_interface(`has_hostname_exec',`hostname_exec');
-has_interface(`has_manage_tmp',`files_manage_generic_tmp_dirs');
-has_interface(`has_systemd_dbus',`systemd_dbus_chat_hostnamed');
-
-# Ubuntu 20
+# These interfaces are available in the Debian policy starting in Ubuntu 20.
 has_interface(`has_xdg_config',`xdg_read_config_files');
 has_interface(`has_xdg_data',`xdg_manage_data');
 has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
 has_interface(`has_systemd_journal',`systemd_read_journal_files');
 
-# other
+# These interfaces are available in the Debian policy starting in Ubuntu 22 / Debian 12.
 has_interface(`has_runtime',`files_runtime_file');
-has_interface(`has_jboss',`corenet_tcp_bind_jboss_debug_port');
 has_interface(`has_selinux_status',`selinux_use_status_page');
 has_interface(`has_watch',`xdg_watch_data_files');
 has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
@@ -189,7 +184,7 @@ optional_policy(`
   }
   allow workbench_server_t systemd_unit_t:service { all_service_perms };
 ')
-ifdef(`systemd_exec_systemctl',`
+ifdef(`has_exec_systemctl',`
   systemd_exec_systemctl(workbench_server_t)
   systemd_config_generic_services(workbench_server_t)
   init_reload_services(workbench_server_t)
@@ -204,7 +199,7 @@ ifdef(`systemd_exec_systemctl',`
 # sessions and worker can talk to init; init can launch server processes
 workbench_sock_file(workbench_t, init_t)
 workbench_sock_file(workbench_worker_t, init_t)
-ifdef(`systemd_exec_systemctl',`
+ifdef(`has_exec_systemctl',`
   systemd_start_systemd_services(workbench_server_t)
 ')
 

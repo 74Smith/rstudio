@@ -290,7 +290,7 @@ interface(`workbench_common_filetrans',`
 interface(`workbench_user_home',`
   # read/write files in home folders
   userdom_manage_home_role(system_r, $1)
-  ifdef(`userdom_admin',`
+  ifdef(`has_userdom_admin',`
     userdom_manage_admin_files($1)
     userdom_manage_admin_dirs($1)
   ')
@@ -300,7 +300,7 @@ interface(`workbench_user_home',`
   # execute binaries in home folders
   allow $1 user_home_t:file { execute map };
   ifdef(`has_gconf',`allow $1 gconf_home_t:file { execute map };')
-  ifdef(`userdom_admin',`allow $1 admin_home_t:file { execute map };')
+  ifdef(`has_userdom_admin',`allow $1 admin_home_t:file { execute map };')
   ifdef(`has_xdg_data',`allow $1 xdg_data_t:file { execute map };')
 ')
 
@@ -384,10 +384,10 @@ interface(`workbench_common_read',`
   corenet_tcp_bind_generic_port($1)
   corenet_tcp_bind_all_unreserved_ports($1)
   nis_use_ypbind_uncond($1)
-  ifdef(`has_hostname_exec',`hostname_exec($1)')
+  hostname_exec($1)
 
   # talk to hostnamed via D-BUS
-  ifdef(`hostnamed_config', `systemd_hostnamed_read_config($1)')
+  ifdef(`has_hostnamed_config', `systemd_hostnamed_read_config($1)')
   ifdef(`has_xdg_config', `xdg_read_config_files($1)')
   ifdef(`systemd_dbus_chat_hostnamed', `systemd_dbus_chat_hostnamed($1)')
 
@@ -420,10 +420,7 @@ interface(`workbench_common_read',`
   miscfiles_read_man_pages($1)
 
   # read/write temp files
-  ifdef(`has_manage_tmp',
-    `files_manage_generic_tmp_dirs($1)',
-    `files_rw_generic_tmp_dir($1)'
-  )
+  files_manage_generic_tmp_dirs($1)
 ')
 
 ######################################
