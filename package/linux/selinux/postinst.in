@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set +e
 semodule -n -X200 -i ${SELINUX_PACKAGE_PATH}/workbench.pp || exit 1
 

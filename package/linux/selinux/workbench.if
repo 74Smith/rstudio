@@ -321,17 +321,18 @@ interface(`workbench_common_read',`
   allow $1 workbench_domain:process { getattr };
   allow $1 workbench_file:lnk_file { read };
 
-  # run core userspace binaries and shells
+  # run core userspace binaries and shells, load userspace libraries
   corecmd_read_bin_files($1)
   corecmd_exec_bin($1)
   corecmd_exec_shell($1)
   corecmd_shell_domtrans($1, workbench_worker_t)
   allow $1 shell_exec_t:file { entrypoint execute_no_trans execute };
-  allow $1 lib_t:file { execute_no_trans };
+  allow $1 lib_t:file { execute_no_trans getattr open read };
 
   # exec/kill other non-server Workbench programs and share fds
   allow $1 workbench_exec_t:file { execute execute_no_trans getattr open read map ioctl };
   allow $1 workbench_worker_exec_t:file { execute execute_no_trans getattr open read map ioctl };
+  allow $1 workbench_server_exec_t:file { getattr open read map ioctl };
   allow $1 workbench_t:capability { kill };
   allow $1 workbench_worker_t:capability { kill };
   allow $1 workbench_t:process { sigkill signal };
@@ -455,6 +456,7 @@ interface(`workbench_domtrans_from',`
 interface(`workbench_server_domtrans_from',`
   workbench_domtrans_from($1)
   allow $1 workbench_server_exec_t:file { execute execute_no_trans open read map ioctl };
+  allow $1 workbench_initrc_t:file { entrypoint };
   domtrans_pattern($1, workbench_server_exec_t, workbench_server_t)
 ')
 

@@ -31,12 +31,14 @@ has_interface(`has_xdg_config',`xdg_read_config_files');
 has_interface(`has_xdg_data',`xdg_manage_data');
 has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
 has_interface(`has_systemd_journal',`systemd_read_journal_files');
+has_interface(`has_use_passwd_agent',`systemd_use_passwd_agent');
 
 # These interfaces are available in the Debian policy starting in Ubuntu 22 / Debian 12.
 has_interface(`has_runtime',`files_runtime_file');
 has_interface(`has_selinux_status',`selinux_use_status_page');
 has_interface(`has_watch',`xdg_watch_data_files');
 has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
+has_interface(`has_run_passwd_agent',`systemd_run_passwd_agent');
 
 ########################################
 #
@@ -58,6 +60,7 @@ require {
   type shell_exec_t;
   type sshd_t;
   type system_dbusd_t;
+  role sysadm_r;
   role unconfined_r;
   class passwd rootok;
 }
@@ -163,7 +166,7 @@ allow workbench_worker_t self:capability { chown setgid dac_override dac_read_se
 allow workbench_worker_t self:process { execmem getcap getsched setsched signal getpgid setpgid };
 allow workbench_worker_t workbench_domain:process { sigkill signal };
 allow workbench_worker_t workbench_file_t:file { mmap_exec_file_perms execute_no_trans };
-allow workbench_worker_t workbench_worker_exec_t:file { execute execute_no_trans getattr open read map };
+allow workbench_worker_t workbench_worker_exec_t:file { execute execute_no_trans getattr open read map unlink };
 files_manage_usr_files(workbench_worker_t) # too broad, do not like this
 
 # sessions can fork and manage signals
@@ -177,6 +180,8 @@ ifdef(`has_selinux_status',`selinux_use_status_page(workbench_server_t)')
 allow workbench_server_t self:process { setcap setsched };
 allow workbench_server_t workbench_domain:capability { kill sys_ptrace sys_resource };
 allow workbench_server_t workbench_domain:process { sigkill signal };
+init_stream_connect(workbench_server_t)
+init_dbus_chat(workbench_server_t)
 optional_policy(`
   require {
     type systemd_unit_t;
@@ -212,6 +217,8 @@ auth_read_shadow(workbench_server_t)
 auth_read_shadow(workbench_worker_t)
 auth_domtrans_chk_passwd(workbench_server_t)
 auth_domtrans_chk_passwd(workbench_worker_t)
+ifdef(`has_use_passwd_agent',`systemd_use_passwd_agent(workbench_server_t)')
+ifdef(`has_run_passwd_agent',`systemd_run_passwd_agent(workbench_server_t, sysadm_r)')
 
 # server can modify files in /usr and /var
 files_manage_usr_files(workbench_server_t)
@@ -270,13 +277,15 @@ allow workbench_server_t self:netlink_selinux_socket { create bind };
 optional_policy(`
   require {
     type dpkg_t;
+    type dpkg_script_t;
   }
   allow dpkg_t workbench_file:fifo_file { manage_fifo_file_perms relabelfrom relabelto };
   allow dpkg_t workbench_file:sock_file { manage_sock_file_perms relabelfrom relabelto };
   allow dpkg_t workbench_file:lnk_file { manage_lnk_file_perms relabelfrom relabelto };
   allow dpkg_t workbench_file:file { manage_file_perms relabelfrom relabelto };
   allow dpkg_t workbench_file:dir { manage_dir_perms relabelfrom relabelto };
-  workbench_server_domtrans_from(dpkg_t)
+  allow dpkg_script_t workbench_initrc_t:file { entrypoint };
+  workbench_server_domtrans_from(dpkg_script_t)
 ')
 
 # allow rpm to start the server

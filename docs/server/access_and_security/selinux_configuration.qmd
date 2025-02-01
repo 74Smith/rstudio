@@ -75,26 +75,28 @@ Consult the documentation for your Linux distribution for more details. These in
 
 2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
 
+3. Review the comments and `define` statements at the top of `workbench.te`, selecting the configuration appropriate for your distribution's base policy.
+
 ::: callout-note
-This policy is intended to be compatible with the SELinux Reference Policy. Customized base policies may require the policy source code to be modified.
+Through the provided configuration options, this policy is intended to be compatible with the Red Hat Enterprise Linux policy and the SELinux Reference Policy. Customized base policies may require the policy source code to be modified.
 :::
 
-3. Build the policy module using the Makefile provided by your base policy. On most Linux distributions, this is typically done with:
+4. Build the policy module using the Makefile provided by your base policy. On most Linux distributions, this is typically done with:
 
   ```bash
   make -f /usr/share/selinux/devel/Makefile
   ```
 
-4. Install the policy module using the `semodule` command.
+5. Install the policy module using the `semodule` command.
 
   ```bash
   semodule -i ./workbench.pp
   ```
 
-5. Optionally, generate man pages for the policy module.
+6. Optionally, generate man pages for the policy module.
 
   ```bash
-  sepolicy manpage -p /usr/share/man/man8 -d workbench_t workbench_server_t
+  sepolicy manpage -p /usr/share/man/man8 -d workbench_t workbench_worker_t workbench_server_t
   ```
 
 If any errors occur when building or installing the module, you will need to make changes to `workbench.te`. The necessary changes will depend on your base policy. For more information, consult these guides:
@@ -109,7 +111,7 @@ If any errors occur when building or installing the module, you will need to mak
 
 SELinux policies can be configured with boolean flags. The defaults are configured to provide minimum access, but you will most likely want to enable additional permissions.
 
-The available boolean flags depend on your SELinux base policy. The man pages installed with the policy module will document all of the booleans that affect the permissions granted to Workbench. See `man 8 workbench_t` and `man 8 workbench_server_t` to see which booleans are available for your installation. Note that these booleans are system-wide and not specific to Workbench, so changing the value of a boolean could impact other services.
+The available boolean flags depend on your SELinux base policy. The man pages installed with the policy module will document all of the booleans that affect the permissions granted to Workbench. See `man 8 workbench_t`, `man 8 workbench_worker_t`, and `man 8 workbench_server_t` to see which booleans are available for your installation. Note that these booleans are system-wide and not specific to Workbench, so changing the value of a boolean could impact other services.
 
 To see the current value of a boolean:
 
@@ -135,17 +137,27 @@ To enable the use of Kerberos for authentication, set the `allow_kerberos` boole
 
 This boolean is not included when using the Red Hat base policy.
 
+#### `kerberos_enabled`
+
+To enable the use of Kerberos for authentication, set the `allow_kerberos` boolean to 1.
+
+This boolean is not included when using the Debian / Ubuntu base policy.
+
 #### `authlogin_nsswitch_use_ldap`
 
 To allow users to resolve passwd entries directly from LDAP instead of using an SSSD server, set the `authlogin_nsswitch_use_ldap` boolean to 1.
-
-This boolean is not included when using the Red Hat base policy.
 
 #### `nscd_use_shm`
 
 If you are using nscd for DNS caching and want the cache to be shared across users, set the `nscd_use_shm` boolean to 1.
 
-This boolean is not included when using the Red Hat base policy.
+#### `use_nfs_home_dirs`
+
+If user home directories are mounted over NFS, set the `use_nfs_home_dirs` boolean to 1.
+
+#### `use_samba_home_dirs`
+
+If user home directories are mounted over Samba (SMB/CIFS), set the `use_samba_home_dirs` boolean to 1.
 
 ## Step 3. Install Workbench {#install-workbench}
 

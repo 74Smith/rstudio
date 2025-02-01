@@ -65,7 +65,7 @@ cp workbench.pp $DESTDIR
 echo "Building documentation tools..."
 mkdir -p contexts
 if [[ -f ./support/fc_sort.py ]]; then
-  chmod o+x ./support/fc_sort.py
+  chmod 0777 ./support/fc_sort.py
   touch contexts/file_contexts
   cat tmp/*.mod.fc | ./support/fc_sort.py /dev/stdin contexts/file_contexts
 else
