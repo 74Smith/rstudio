@@ -195,7 +195,8 @@ def urlExists(String url) {
  * noarch -> all    on Debian
  */
 def getArchForOs(String os, String arch) {
-  def isDebianLike = ((os == "focal") || (os == "jammy") || (os == "noble"))
+  def debianLikeOS = ["focal", "jammy", "noble"]
+  def isDebianLike = debianLikeOS.contains(os)
 
   if ((arch == "noarch") && isDebianLike) {
     return "all"
