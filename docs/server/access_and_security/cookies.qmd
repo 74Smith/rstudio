@@ -63,7 +63,25 @@ WORKBENCH_ENCRYPTION_KEY=6a5468e675464d1eb2b0e1ca3d6706d6
 
 If set, this environment variable takes precedence over existing files or settings in the `rserver.conf` file.
 
-See [Core Administrative Tasks](../server_management/core_administrative_tasks.qmd) for more information on setting environment variables.
+The `WORKBENCH_ENCRYPTION_KEY` environment variable must be set for both the `rstudio-server` and `rstudio-launcher` processes. If your Linux distribution uses the `systemd` init system, you can use the `sudo systemctl edit` command:
+
+1. To open the editor, run:
+
+    ```{.bash filename="terminal"}
+    sudo systemctl edit rstudio-server
+    ```
+
+1. In the editor, add the following section to the file, replacing the value with your own key:
+
+    ```ini
+    [Service]
+    Environment="WORKBENCH_ENCRYPTION_KEY=6a5468e675464d1eb2b0e1ca3d6706d6"
+    ```
+
+1. Save and close the editor.
+1. Repeat the process for the `rstudio-launcher` service.
+
+If your Linux distribution does not use the `systemd` init system, consult its documentation for instructions on setting environment variables for services.
 
 #### Replacing or changing the key
 
