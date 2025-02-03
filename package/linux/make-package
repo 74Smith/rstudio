@@ -325,8 +325,4 @@ if [ -n "$SCCACHE_ENABLED" ]; then
 fi
 
 cpack --verbose --debug -G "$PACKAGE_TARGET"
-if [ "$RSTUDIO_TARGET" == "Server" ] && [ -n "$HAS_SELINUX" ]; then
-  # If building the server package, also build the selinux policy package if available
-  build-selinux
-fi
 cd "$PREV_WD"
