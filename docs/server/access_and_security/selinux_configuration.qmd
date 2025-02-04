@@ -12,20 +12,24 @@ The following procedure assumes that you already have SELinux configured and wor
 
 ## Step 1: Install the SELinux policy module {#install-selinux-module}
 
-If you are using the default SELinux base policy on Red Hat, Debian, or Ubuntu, then you can install the `rstudio-workbench-selinux` package provided in the tabs below.
+Depending on your base policy, there are two ways to install the policy module:
 
-If you are using a customized base policy, then you might need to compile the policy module from source. See [Building from source](#building-from-source) below for instructions.
+- If you are using the default SELinux base policy on Red Hat, Debian, or Ubuntu, then you can install the `rstudio-workbench-selinux` package. Continue with the [Download and install](#download-and-install) section below.
+- If you are using a customized base policy, then you might need to compile the policy module from source. Skip to [Building from source](#building-from-source) below for instructions.
+
+### Download and install {#download-and-install}
 
 ::: {.panel-tabset}
 ## RHEL
 These policy modules are compatible with the base policy provided by the `selinux-policy-targeted` package.
-###### RHEL 9
+
+#### RHEL 9
 ```bash
 $ curl -O https://download2.rstudio.org/server/rhel9/noarch/rstudio-workbench-selinux-rhel9-{{< var version >}}-noarch.rpm
 $ sudo yum install rstudio-workbench-selinux-rhel9-{{< var version >}}-noarch.rpm
 ```
 
-###### RHEL 8
+#### RHEL 8
 ```bash
 $ curl -O https://download2.rstudio.org/server/rhel8/noarch/rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rpm
 $ sudo yum install rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rpm
@@ -33,14 +37,15 @@ $ sudo yum install rstudio-workbench-selinux-rhel8-{{< var version >}}-noarch.rp
 
 ## Ubuntu
 These policy modules are compatible with the base policy provided by the `selinux-policy-default` package.
-###### Ubuntu 24 / 22 | Debian 12
+
+#### Ubuntu 24 / 22 | Debian 12
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/jammy/all/rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
 $ sudo gdebi rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
 ```
 
-###### Ubuntu 20
+#### Ubuntu 20
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/focal/all/rstudio-workbench-selinux-focal-{{< var version >}}-all.deb
@@ -52,7 +57,7 @@ SUSE Enterprise Linux and openSUSE support SELinux. However, SUSE doesn't provid
 
 > A policy is not included, and you must build your own. Third-party policies are not supported.
 
-(Documentation: [SUSE Enterprise Linux](https://documentation.suse.com/sles/15-SP6/html/SLES-all/cha-selinux.html#sec-selinux-support), [OpenSUSE](https://doc.opensuse.org/documentation/leap/security/html/book-security/cha-selinux.html#sec-selinux-support))
+For more information on SUSE's SELinux support, see the [SUSE Enterprise Linux - Configuring SELinux](https://documentation.suse.com/sles/15-SP6/html/SLES-all/cha-selinux.html#sec-selinux-support) or [OpenSUSE - Configuring SELinux](https://doc.opensuse.org/documentation/leap/security/html/book-security/cha-selinux.html#sec-selinux-support) documentation.
 
 You will need to build the policy module from source to use Workbench in enforcing mode.
 :::
@@ -65,8 +70,8 @@ If you are using Workbench with an SELinux base policy other than the default po
 The following procedures assume that you have SELinux already configured. Consult the documentation for your Linux distribution for more information about building an SELinux policy module.
 
 1. Install the SELinux development tools for your distribution:
-    - On Red Hat or SUSE, install `selinux-policy-devel`.
-    - On Debian or Ubuntu, install `selinux-policy-dev`.
+    - On Red Hat or SUSE, install: `selinux-policy-devel`
+    - On Debian or Ubuntu, install: `selinux-policy-dev`
 
 2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
 
