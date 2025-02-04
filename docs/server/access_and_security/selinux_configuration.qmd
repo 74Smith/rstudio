@@ -6,17 +6,19 @@ aliases:
 
 {{< tier Workbench >}}
 
-In order to support the use of SELinux enforcing mode with Posit Workbench, you will need to install an SELinux policy module. This policy module defines the set of permissions that the software requires in order to function.
+To support SELinux enforcing mode with Posit Workbench, you must install an SELinux policy module. This policy module defines the set of permissions that the software requires to function.
 
 The following instructions assume that you already have SELinux configured and working on your server.
 
 The SELinux policy module should be installed before installing Workbench if possible. If Workbench is installed before the policy module and SELinux is in enforcing mode, you may encounter errors when starting `rstudio-server` or when trying to start a session.
 
-## Step 1. Install the SELinux policy module {#install}
+## Step 1: Install the SELinux policy module {#install-selinux-module}
+``
+"install" is too generic
 
-If you are using the default SELinux base policy on Red Hat, Debian, or Ubuntu, you can install the `rstudio-workbench-selinux` package provided here.
+If you are using the default SELinux base policy on Red Hat, Debian, or Ubuntu, then you can install the `rstudio-workbench-selinux` package provided here.
 
-If you are using a customized base policy, you may need to instead compile the policy module from source; see [Building from source](#source) below for instructions.
+If you are using a customized base policy, then you may need to compile the policy module from source. See [Building from source](#source) below for instructions.
 
 ::: {.panel-tabset}
 ## RHEL
@@ -68,14 +70,14 @@ If you are using Posit Workbench with an SELinux base policy other than the defa
 
 Consult the documentation for your Linux distribution for more details. These instructions assume that you have SELinux already configured.
 
-1. Install the SELinux development tools for your distribution.
+1. Install the SELinux development tools for your distribution:
 
   - On Red Hat or SUSE, install `selinux-policy-devel`.
   - On Debian or Ubuntu, install `selinux-policy-dev`.
 
 2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
 
-3. Review the comments and `define` statements at the top of `workbench.te`, selecting the configuration appropriate for your distribution's base policy.
+3. Review the comments and `define` statements at the top of `workbench.te`. Select the configuration appropriate for your distribution's base policy.
 
 ::: callout-note
 Through the provided configuration options, this policy is intended to be compatible with the Red Hat Enterprise Linux policy and the SELinux Reference Policy. Customized base policies may require the policy source code to be modified.
@@ -87,13 +89,13 @@ Through the provided configuration options, this policy is intended to be compat
   make -f /usr/share/selinux/devel/Makefile
   ```
 
-5. Install the policy module using the `semodule` command.
+5. Install the policy module using the `semodule` command:
 
   ```bash
   semodule -i ./workbench.pp
   ```
 
-6. Optionally, generate man pages for the policy module.
+6. Optionally, generate man pages for the policy module:
 
   ```bash
   sepolicy manpage -p /usr/share/man/man8 -d workbench_t workbench_worker_t workbench_server_t
@@ -103,7 +105,7 @@ If any errors occur when building or installing the module, you will need to mak
 
   - Your Linux distribution's SELinux documentation
   - Your SELinux base policy's documentation
-  - [SELinux Reference Policy documentation](https://github.com/SELinuxProject/refpolicy/wiki)
+  - [SELinux Reference Policy](https://github.com/SELinuxProject/refpolicy/wiki) documentation
   - [Quick start to write a custom SELinux policy](https://access.redhat.com/articles/6999267)
   - [Writing a custom SELinux policy](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/writing-a-custom-selinux-policy_using-selinux)
 
@@ -113,7 +115,7 @@ SELinux policies can be configured with boolean flags. The defaults are configur
 
 The available boolean flags depend on your SELinux base policy. The man pages installed with the policy module will document all of the booleans that affect the permissions granted to Workbench. See `man 8 workbench_t`, `man 8 workbench_worker_t`, and `man 8 workbench_server_t` to see which booleans are available for your installation. Note that these booleans are system-wide and not specific to Workbench, so changing the value of a boolean could impact other services.
 
-To see the current value of a boolean:
+To display the current value of a boolean:
 
 ```bash
 getsebool <boolean>
@@ -145,7 +147,7 @@ This boolean is not included when using the Debian / Ubuntu base policy.
 
 #### `authlogin_nsswitch_use_ldap`
 
-To allow users to resolve passwd entries directly from LDAP instead of using an SSSD server, set the `authlogin_nsswitch_use_ldap` boolean to 1.
+To allow users to resolve `passwd` entries directly from LDAP instead of using an SSSD server, set the `authlogin_nsswitch_use_ldap` boolean to 1.
 
 #### `nscd_use_shm`
 

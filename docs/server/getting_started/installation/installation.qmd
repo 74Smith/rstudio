@@ -46,7 +46,7 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-- If you wish to use Workbench with SELinux in enforcing mode, follow the steps to [install the SELinux policy module](../access_and_security/selinux_configuration.html).
+- If you need to use Workbench with SELinux in enforcing mode, follow the steps provided in the [Access and Security - SELinux Configuration](../access_and_security/selinux_configuration.html) documentation to install the SELinux policy module.
 
 - Download and install Workbench version {{< var version >}}:
 
