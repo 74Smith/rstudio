@@ -162,11 +162,17 @@ role_transition unconfined_r workbench_file system_r;
 # Apply a more restrictive set to worker processes but let them JIT
 workbench_common_read(workbench_worker_t)
 workbench_user_home(workbench_worker_t)
-allow workbench_worker_t self:capability { chown setgid dac_override dac_read_search }; # XXX: how can we avoid needing this in the worker?
+ifdef(`has_gconf',`
+  gnome_manage_cache_home_dir(workbench_worker_t)
+  gnome_map_generic_cache_files(workbench_worker_t)
+')
+allow workbench_worker_t self:capability { chown setgid fowner fsetid dac_override dac_read_search net_admin }; # XXX: how can we avoid needing this in the worker?
 allow workbench_worker_t self:process { execmem getcap getsched setsched signal getpgid setpgid };
 allow workbench_worker_t workbench_domain:process { sigkill signal };
 allow workbench_worker_t workbench_file_t:file { mmap_exec_file_perms execute_no_trans };
 allow workbench_worker_t workbench_worker_exec_t:file { execute execute_no_trans getattr open read map unlink };
+term_create_pty(workbench_worker_t, user_devpts_t)
+term_use_unallocated_ttys(workbench_worker_t)
 files_manage_usr_files(workbench_worker_t) # too broad, do not like this
 
 # sessions can fork and manage signals
@@ -299,3 +305,4 @@ optional_policy(`
 # Silence audit messages about things we do not need permission for
 dontaudit workbench_server_t { daemon -workbench_domain }:file { getattr open };
 dontaudit workbench_server_t { daemon -workbench_domain }:dir { search };
+dontaudit workbench_server_t workbench_domain:process { noatsecure }; # do not allow environment sanitation to be disabled

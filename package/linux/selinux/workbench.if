@@ -298,7 +298,7 @@ interface(`workbench_user_home',`
   ifdef(`has_xdg_data',`xdg_manage_data($1)')
 
   # execute binaries in home folders
-  allow $1 user_home_t:file { execute map };
+  allow $1 user_home_t:file { execute execute_no_trans map };
   ifdef(`has_gconf',`allow $1 gconf_home_t:file { execute map };')
   ifdef(`has_userdom_admin',`allow $1 admin_home_t:file { execute map };')
   ifdef(`has_xdg_data',`allow $1 xdg_data_t:file { execute map };')
@@ -422,6 +422,7 @@ interface(`workbench_common_read',`
 
   # read/write temp files
   files_manage_generic_tmp_dirs($1)
+  allow $1 tmp_t:sock_file manage_sock_file_perms;
 ')
 
 ######################################

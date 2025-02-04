@@ -15,7 +15,7 @@ These instructions describe how to install Workbench on a Linux server.
 - Review and meet the [requirements](../requirements.qmd)
 
   :::{.callout-important}
-  We have several requirements, such as [Database Connectivity](../requirements.qmd#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements](../requirements.qmd) page in its entirety before proceeding with the installation.
+  Several requirements must be satisfied before installing Workbench, such as [Database Connectivity](../requirements.qmd#database-connectivity). Review the [Requirements](../requirements.qmd) page before proceeding with the installation.
   :::
 
 - Install R (required)
@@ -36,7 +36,7 @@ These instructions describe how to install Workbench on a Linux server.
 
 ### Install Python
 
-*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.*
+Installing Python is optional unless you need to integrate Workbench with VS Code and/or Jupyter.
 
 - Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
 
@@ -46,7 +46,7 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-- If you need to use Workbench with SELinux in enforcing mode, follow the steps provided in the [Access and Security - SELinux Configuration](../access_and_security/selinux_configuration.html) documentation to install the SELinux policy module.
+- If you need to use Workbench with SELinux in enforcing mode, follow the steps provided in the [Access and Security - SELinux Configuration](../../access_and_security/selinux_configuration.qmd) documentation to install the SELinux policy module.
 
 - Download and install Workbench version {{< var version >}}:
 
