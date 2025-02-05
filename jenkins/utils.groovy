@@ -111,8 +111,8 @@ def sentryUploadSourceMaps() {
   }
 }
 
-/** 
-  * Upload debug symbols to sentry. Symbol type should be dsym or elf. 
+/**
+  * Upload debug symbols to sentry. Symbol type should be dsym or elf.
   * Does not work on windows.
   */
 def sentryUpload(String symbolType) {
@@ -128,7 +128,7 @@ def sentryUpload(String symbolType) {
   }
 }
 
-/** 
+/**
   * Publish a build to the dailies site.
   * Does not work on windows.
   */
@@ -157,7 +157,7 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     '/' +
     packageFile +
     ' --file ' +
-    packageFile + 
+    packageFile +
     archArg
 }
 
@@ -188,17 +188,25 @@ def urlExists(String url) {
   return sh( returnStatus: true, script: 'curl --head --silent --fail ' + url + ' 2> /dev/null') == 0
 }
 
-/** 
-  * Convert an architecture to the operating specific version of that arch.
-  * amd64  -> x86_64 on non-Debian
-  * x86_64 -> amd64  on Debian
-  */
+/**
+ * Convert an architecture to the operating specific version of that arch.
+ * amd64  -> x86_64 on non-Debian
+ * x86_64 -> amd64  on Debian
+ * noarch -> all    on Debian
+ */
 def getArchForOs(String os, String arch) {
-  if ((arch == "amd64") && (os != "focal") && (os != "jammy")) {
+  def debianLikeOS = ["focal", "jammy", "noble"]
+  def isDebianLike = debianLikeOS.contains(os)
+
+  if ((arch == "noarch") && isDebianLike) {
+    return "all"
+  }
+
+  if ((arch == "amd64") && !isDebianLike) {
     return "x86_64"
   }
 
-  if ((arch == "x86_64") && ((os == "focal") || (os == "jammy"))) {
+  if ((arch == "x86_64") && isDebianLike) {
     return "amd64"
   }
 
@@ -233,7 +241,7 @@ def getLinuxAgentLabel(String arch) {
   return 'linux-4x && x86_64'
 }
 
-/** 
+/**
   * Get the name of the product based on the type of build
   */
 def getProductName() {
@@ -303,7 +311,7 @@ def shouldBuild(boolean isDaily, boolean isPro) {
   def inHourlySubset = true
   if (!isDaily) {
     if (isPro) {
-      // build an x86_64 rhel8 and jammy WB, x86_64 rhel9 QT RDP, and an arm64 jammy Electron RDP 
+      // build an x86_64 rhel8 and jammy WB, x86_64 rhel9 QT RDP, and an arm64 jammy Electron RDP
       inHourlySubset = ((env.OS == 'rhel8' && env.ARCH == 'x86_64' && env.FLAVOR == 'Server') ||
         (env.OS == 'jammy' && env.ARCH == 'arm64' && env.FLAVOR == 'Electron'))
     } else {
@@ -328,12 +336,12 @@ def rebuildCheck() {
   if (params.FORCE_BUILD_BINARIES) {
     echo "Building ${env.ARCH} ${env.PRODUCT} on ${env.OS} because FORCE_BUILD_BINARIES is set"
     return true
-  } 
+  }
   else {
     def buildType = ""
     if (RSTUDIO_VERSION_FILENAME.contains("hourly")) {
       buildType = "rstudio-hourly"
-    } 
+    }
     else {
       buildType = "rstudio"
     }
@@ -341,7 +349,7 @@ def rebuildCheck() {
     def osArchName = ""
     if (OS == "macos" || OS == "windows") {
       osArchName = OS
-    } 
+    }
     else {
       osArchName = "${env.OS}-${getArchForOs(env.OS, env.ARCH)}"
     }
@@ -402,14 +410,14 @@ checks = [:]
 
 /**
   * Posts a review check to the GitHub /check-runs API with the specified args.
-  * 
+  *
   * If the check does not exist, it will be created with default values.
   * If the check has already been posted in the current pipeline build, existing values will be used.
   *
   * Map args:
   *    title:   The title of the check (required)
-  *    status:  The status of the check, one of 'queued', 'in_progress', 
-  *             'action_required', 'cancelled', 'failure', 'neutral', 'success', 
+  *    status:  The status of the check, one of 'queued', 'in_progress',
+  *             'action_required', 'cancelled', 'failure', 'neutral', 'success',
   *             'skipped', 'timed_out' (optional, default: 'queued')
   *    summary: The summary of the check (optional, default: '')
   *    details: The details of the check (optional, default: '')
@@ -424,7 +432,7 @@ synchronized boolean postReviewCheck(Map args) {
   } else {
     return false
   }
-  
+
   def check = checks.get(title)
   if (!check) {
     def name = title.toLowerCase().replaceAll(' ', '-')
@@ -455,7 +463,7 @@ synchronized boolean postReviewCheck(Map args) {
     .replaceAll("\"", "\\\"")
     .replaceAll(/\R/, "\\\n")
     .replaceAll(/\\n/, "\\\n")
-  
+
   if (text) {
     text = "```bash\n${text}\n```"
   }
@@ -568,7 +576,7 @@ def runCheckCmd(String cmd, String checkName, String stageUrl, boolean hideDetai
 
   status = success ? "success" : "failure"
   text = hideDetails ? '<details hidden>' : out
-  
+
   postReviewCheck([
     title: checkName,
     status: status,
@@ -588,7 +596,7 @@ def getStageUrl(String stageDisplayName) {
     nodeRequestUrl = "${buildUrl}api/json?tree="+ URLEncoder.encode("actions[parameters[name,value],nodes[displayName,id]]", "UTF-8")
 
     jsonText = sh(
-      returnStdout: true, 
+      returnStdout: true,
       script: 'curl -u $JENKINS_CREDENTIALS -H "Content-Type: application/json" -H "Accept: application/json"' + " ${nodeRequestUrl}"
     )
     json = readJSON(text: jsonText)

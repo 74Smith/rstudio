@@ -1,0 +1,28 @@
+#!/bin/bash
+set +e
+semodule -n -X200 -i ${SELINUX_PACKAGE_PATH}/workbench.pp || exit 1
+
+if /usr/sbin/selinuxenabled; then
+   # Because the rstudio-server package's postinst doesn't run in the workbench domain,
+   # create the base folders in advance so we can make sure to apply the correct
+   # labeling before the installer runs.
+   mkdir -p ${CMAKE_INSTALL_PREFIX}
+   mkdir -p /etc/rstudio
+   mkdir -p /var/run/rstudio-server
+   mkdir -p /var/lock/rstudio-server /var/lock/rstudio-launcher /var/lock/rserver
+   mkdir -p /var/log/rstudio
+   mkdir -p /var/lib/rstudio-server /var/lib/rstudio-launcher
+
+   /usr/sbin/load_policy
+   semodule -R
+   bash ${SELINUX_DEVEL_PATH}/workbench/workbench_filecon.sh
+
+   if [[ -x ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher ]]; then
+     ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher.sh restart || echo "Error restarting rstudio-launcher, please restart manually"
+     sleep 5
+   fi
+
+   if [[ -x ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server ]]; then
+     ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server restart || echo "Error restarting rstudio-server, please restart manually"
+   fi
+fi

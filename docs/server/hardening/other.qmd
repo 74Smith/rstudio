@@ -12,3 +12,8 @@ By default, anyone who can successfully authenticate on the system can use Posit
 auth-required-user-group=rstudio-users
 ```
 
+### SELinux enforcement
+
+To use Posit Workbench with SELinux in enforcing mode, install a policy module to grant necessary permissions to Workbench.
+
+Installation instructions and configuration options are be found in the [SELinux Configuration](../access_and_security/selinux_configuration.qmd) documentation.

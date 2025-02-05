@@ -1,6 +1,6 @@
 def utils
 
-def ext_map = 
+def ext_map =
 [
   'focal':      'deb',
   'jammy':      'deb',
@@ -19,6 +19,11 @@ def package_os =
   'opensuse15': 'OpenSUSE 15',
   'al2':        'Amazon Linux 2'
 ]
+
+// All platforms can generate a source package, and the only difference is in the
+// define()s at the top of workbench.te, which should be customized by the user.
+// If you change this, also change the comment in package/linux/selinux/workbench.te.in
+def selinux_src_base = 'rhel9'
 
 pipeline {
   agent none
@@ -94,7 +99,7 @@ pipeline {
               RSTUDIO_VERSION_FLOWER = utils.getFlower()
               IS_PRO = RSTUDIO_VERSION_SUFFIX.contains('pro')
               RSTUDIO_VERSION_FILENAME = utils.getVersionFilename(RSTUDIO_VERSION) // Define here for use later in utils.rebuildCheck()
-              
+
               // Set up environment for builds.
               ENV = utils.getBuildEnv(!params.DAILY)
             }
@@ -120,8 +125,8 @@ pipeline {
             values 'x86_64', 'arm64'
           }
           axis {
-              name 'FLAVOR'
-              values 'Server', 'Electron'
+            name 'FLAVOR'
+            values 'Server', 'Electron'
           }
         }
 
@@ -252,7 +257,7 @@ pipeline {
                       stage("rsession Tests") {
                         when {
                           allOf {
-                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681  
+                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681
                           }
                         }
                         steps {
@@ -264,7 +269,7 @@ pipeline {
                       stage("rserver Tests") {
                         when {
                           allOf {
-                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681  
+                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681
                           }
                         }
                         steps {
@@ -276,7 +281,7 @@ pipeline {
                       stage("r Tests") {
                         when {
                           allOf {
-                            expression { return OS != "focal"} // See https://github.com/rstudio/rstudio-pro/issues/4681  
+                            expression { return OS != "focal"} // See https://github.com/rstudio/rstudio-pro/issues/4681
                           }
                         }
                         steps {
@@ -309,13 +314,12 @@ pipeline {
               }
 
               stage ('Upload') {
-
                 when { expression { return params.PUBLISH } }
 
                 environment {
                   PACKAGE_DIR = "package/linux/${BUILD_LOCATION}"
                   PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-*.' + ext_map[env.OS])}"
-                  TAR_PACKAGE_DIR= "${PACKAGE_DIR}/_CPack_Packages/Linux/${ext_map[env.OS].toUpperCase()}"
+                  TAR_PACKAGE_DIR = "${PACKAGE_DIR}/_CPack_Packages/Linux/${ext_map[env.OS].toUpperCase()}"
                   TAR_PACKAGE_FILE = "${utils.renameTarFile(TAR_PACKAGE_DIR)}"
                   BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
                   AWS_PATH = "${FLAVOR.toLowerCase()}/${OS}/${utils.getArchForOs(OS, ARCH)}"
@@ -350,7 +354,7 @@ pipeline {
                     environment {
                       SENTRY_API_KEY = credentials('ide-sentry-api-key')
                     }
-                    
+
                     steps {
                       // Upload Sentry
                       dir("package/linux/${BUILD_LOCATION}/src/cpp") {
@@ -364,7 +368,7 @@ pipeline {
                       }
                     }
                   }
-                  
+
                   stage("Publish") {
                     environment {
                       GITHUB_LOGIN = credentials('posit-jenkins')
@@ -394,10 +398,10 @@ pipeline {
 
                   stage ("Update Daily Build Redirects") {
                     environment {
-                      RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem') 
+                      RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem')
                     }
 
-                    when { 
+                    when {
                       anyOf {
                         expression { return params.PUBLISH && params.DAILY && FLAVOR == "Electron" }
                         expression { return params.PUBLISH && params.DAILY && FLAVOR == "Server" }
@@ -423,10 +427,132 @@ pipeline {
       }
     }
 
+    stage('Build SELinux Packages') {
+      when {
+        environment name: 'IS_PRO', value: true
+        expression { return utils.shouldBuild(params.DAILY, IS_PRO) }
+      }
+
+      matrix {
+        axes {
+          axis {
+            name 'OS'
+            values 'focal', 'jammy', 'rhel8', 'rhel9'
+          }
+        }
+
+        stages {
+          stage('Build and Sign') {
+            environment {
+              CODESIGN_KEY = credentials('gpg-codesign-private-key-2027')
+              CODESIGN_PASS = credentials('gpg-codesign-passphrase')
+              PKG_EXTENSION = "${ext_map[env.OS]}"
+            }
+
+            steps {
+              dir('package/linux') {
+                withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
+                  sh "PACKAGE_OS='${package_os[env.OS]}' ${ENV} ./make-package selinux ${ext_map[env.OS].toUpperCase()} clean"
+                }
+                sh '../../docker/jenkins/sign-release.sh ${BUILD_LOCATION}/selinux/rstudio-workbench-selinux*.${PKG_EXTENSION} ${CODESIGN_KEY} ${CODESIGN_PASS}'
+              }
+            }
+          }
+
+          stage('Upload Policy Package') {
+            when { expression { return params.PUBLISH } }
+
+            environment {
+              PACKAGE_DIR = "package/linux/${BUILD_LOCATION}/selinux"
+              PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.' + ext_map[env.OS])}"
+              SRC_PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
+              BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
+              AWS_PATH = "${FLAVOR.toLowerCase()}/${OS}/${utils.getArchForOs(OS, 'noarch')}"
+              SRC_AWS_PATH = "${FLAVOR.toLowerCase()}/src"
+            }
+
+            stages {
+              stage("Upload Policy") {
+                steps {
+                  withAWS(role: 'ide-build', region: 'us-east-1') {
+                    retry(5) {
+                      script {
+                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage("Upload Source") {
+                when {
+                  environment name: 'OS', value: selinux_src_base
+                }
+
+                steps {
+                  withAWS(role: 'ide-build', region: 'us-east-1') {
+                    retry(5) {
+                      script {
+                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${SRC_PACKAGE_FILE}", "${SRC_AWS_PATH}/"
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage("Publish") {
+                environment {
+                  GITHUB_LOGIN = credentials('posit-jenkins')
+                  DAILIES_PATH = "${PRODUCT}/${OS}-${utils.getArchForOs(OS, ARCH)}"
+                }
+
+                steps {
+                  dir("${PACKAGE_DIR}") {
+                    script {
+                      // publish build to dailies page
+                      echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
+                      utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                      utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+
+                      if (OS == selinux_src_base) {
+                        // public source tarball to dailies page
+                        echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
+                        utils.publishToDailiesSite SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                        utils.optionalPublishToDailies SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage ("Update Daily Build Redirects") {
+                environment {
+                  RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem')
+                }
+
+                steps {
+                  script {
+                    utils.updateDailyRedirects "${AWS_PATH}/${PACKAGE_FILE}"
+                    utils.updateDailyRedirects "${SRC_AWS_PATH}/${SRC_PACKAGE_FILE}"
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        post {
+          always {
+            deleteDir()
+          }
+        }
+      }
+    }
+
     stage('Trigger Testing Jobs') {
       agent { label 'linux' }
 
-      // Skip for hourly builds, non-published builds, and branches that don't 
+      // Skip for hourly builds, non-published builds, and branches that don't
       // have corresponding automation branches
       when {
         allOf {

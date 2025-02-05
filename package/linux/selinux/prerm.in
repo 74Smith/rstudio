@@ -1,0 +1,19 @@
+#!/bin/bash
+if ${CHECK_UNINSTALL_CONDITION}; then
+   semodule -n -r workbench
+
+   # Because we created some folders during installation, remove them
+   # here if they're empty in order to clean up after ourselves.
+   rmdir --ignore-fail-on-non-empty ${CMAKE_INSTALL_PREFIX}
+   rmdir --ignore-fail-on-non-empty /etc/rstudio
+   rmdir --ignore-fail-on-non-empty /var/run/rstudio-server
+   rmdir --ignore-fail-on-non-empty /var/lock/rstudio-server /var/lock/rstudio-launcher /var/lock/rserver
+   rmdir --ignore-fail-on-non-empty /var/log/rstudio
+   rmdir --ignore-fail-on-non-empty /var/lib/rstudio-server /var/lib/rstudio-launcher
+
+   if /usr/sbin/selinuxenabled; then
+     /usr/sbin/load_policy
+   fi
+fi
+
+[ -f ${SELINUX_DEVEL_PATH}/workbench/workbench_filecon.sh ] && bash ${SELINUX_DEVEL_PATH}/workbench/workbench_filecon.sh

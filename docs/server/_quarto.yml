@@ -135,6 +135,7 @@ website:
           - access_and_security/secure_sockets.qmd
           - access_and_security/cookies.qmd
           - access_and_security/server_permissions.qmd
+          - access_and_security/selinux_configuration.qmd
           - access_and_security/running_with_a_proxy.qmd
           - access_and_security/outgoing_proxies.qmd
           - text: "PAM Sessions & Kerberos"
@@ -398,5 +399,5 @@ quarto-tiers:
     url: /license_management/license_management.html#product-tiers
   Preview:
     title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
-    url: 
+    url:
 

@@ -1,0 +1,37 @@
+--- policy/modules/system/sysnetwork.te
++++ policy/modules/system/sysnetwork.te
+@@ -181,14 +181,14 @@
+ 	init_search_units(dhcpc_t)
+ ')
+
+-optional_policy(`
+-	tunable_policy(`dhcpc_manage_samba',`
+-        	samba_manage_var_files(dhcpc_t)
+-		init_exec_script_files(dhcpc_t)
+-		init_get_system_status(dhcpc_t)
+-		samba_restart(dhcpc_t)
+-	')
+-')
++#optional_policy(`
++#	tunable_policy(`dhcpc_manage_samba',`
++#        	samba_manage_var_files(dhcpc_t)
++#		init_exec_script_files(dhcpc_t)
++#		init_get_system_status(dhcpc_t)
++#		samba_restart(dhcpc_t)
++#	')
++#')
+
+ optional_policy(`
+ 	avahi_domtrans(dhcpc_t)
+
+--- policy/modules/system/userdomain.if
++++ policy/modules/system/userdomain.if
+@@ -1200,7 +1200,7 @@
+	')
+
+	optional_policy(`
+-		netutils_run_ping_cond($1_t, $1_r)
++#		netutils_run_ping_cond($1_t, $1_r)
+		netutils_run_traceroute_cond($1_t, $1_r)
+	')
+

@@ -2,10 +2,10 @@
 
 # RStudio Docker Compilation Helper
 #
-# The purpose of this script is to make it easy to compile under Docker on 
+# The purpose of this script is to make it easy to compile under Docker on
 # a development machine, so it's easy to iterate when making platform-specific
 # changes or configuration changes.
-# 
+#
 # The syntax is as follows:
 #
 #     docker-compile.sh IMAGE-NAME FLAVOR-NAME [VERSION]
@@ -15,10 +15,10 @@
 # version is the number to assign to the resulting build.
 #
 # For example:
-# 
+#
 #     docker-compile.sh rhel8 electron 1.2.345
 #
-# will produce an RPM of RStudio Electron from the RHEL8 container, 
+# will produce an RPM of RStudio Electron from the RHEL8 container,
 # with build version 1.2.345, in your package/linux/ directory.
 #
 # For convenience, this script will build the required image if it doesn't
@@ -28,8 +28,8 @@
 # configuration, then use this script to test a build under the new config.
 #
 # By default, the script will build packages that match the architecture of the
-# host machine -- i.e. you will get AMD64 builds or ARM64 builds depending on 
-# your processor's architecture. To force a mismatch, set the environment 
+# host machine -- i.e. you will get AMD64 builds or ARM64 builds depending on
+# your processor's architecture. To force a mismatch, set the environment
 # variable CONTAINER_ARCH to "amd64" or "arm64".
 #
 # To produce a debug build, set the environment variable CMAKE_BUILD_TYPE to
@@ -176,7 +176,7 @@ CMD="${CMD} $ENV /src/package/linux/make-package ${FLAVOR^} ${PACKAGE} clean &&"
 
 # output the name of the built package (will be captured later)
 CMD="${CMD} echo build-${FLAVOR^}-${PACKAGE}/*.${PACKAGE,,} &&"
-CMD="${CMD} ls build-${FLAVOR^}-${PACKAGE}${FLAVOR_SUFFIX}/*.${PACKAGE,,}"
+CMD="${CMD} ls build-${FLAVOR^}-${PACKAGE}${FLAVOR_SUFFIX}/**/*.${PACKAGE,,}"
 
 echo "Running build command:"
 echo "${CMD}"

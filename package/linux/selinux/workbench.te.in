@@ -1,0 +1,308 @@
+policy_module(workbench, 1.0.0)
+
+########################################
+#
+# Feature Detection
+#
+
+# If building from source, comment or uncomment the defines below based on which
+# interfaces your base policy has defined. The defaults included in the sample
+# policy are based on the Red Hat Enterprise Linux 9 base policy.
+#
+# If your base policy is significantly customized away from the RHEL base policy
+# or the SELinux Reference Policy, you may need to make additional changes in
+# this file and/or in workbench.if to accommodate the customizations.
+
+# These interfaces are unique to the RHEL policy.
+has_interface(`has_rootfs',`files_mounton_rootfs');
+has_interface(`has_hostnamed_config',`systemd_hostnamed_read_config');
+has_interface(`has_userdom_admin',`userdom_manage_admin_files');
+has_interface(`has_gconf',`gnome_read_generic_data_home_files');
+has_interface(`has_manage_usr',`files_manage_usr_dirs');
+has_interface(`has_auth_read_passwd',`auth_read_passwd');
+has_interface(`has_read_proc',`kernel_read_proc_files');
+has_interface(`has_exec_systemctl',`systemd_exec_systemctl');
+has_interface(`has_refpolicy_syslog',`logging_read_syslog_pid');
+# This interface was introduced to the RHEL policy in RHEL9.
+has_interface(`has_jboss',`corenet_tcp_bind_jboss_debug_port');
+
+# These interfaces are available in the Debian policy starting in Ubuntu 20.
+has_interface(`has_xdg_config',`xdg_read_config_files');
+has_interface(`has_xdg_data',`xdg_manage_data');
+has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
+has_interface(`has_systemd_journal',`systemd_read_journal_files');
+has_interface(`has_use_passwd_agent',`systemd_use_passwd_agent');
+
+# These interfaces are available in the Debian policy starting in Ubuntu 22 / Debian 12.
+has_interface(`has_runtime',`files_runtime_file');
+has_interface(`has_selinux_status',`selinux_use_status_page');
+has_interface(`has_watch',`xdg_watch_data_files');
+has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
+has_interface(`has_run_passwd_agent',`systemd_run_passwd_agent');
+
+########################################
+#
+# Declarations
+#
+
+# External types imported into scope from other policies
+require {
+  type unconfined_t;
+  type lib_t;
+  type var_run_t;
+  type var_lib_t;
+  type var_log_t;
+  type var_lock_t;
+  type proc_t;
+  type proc_net_t;
+  type root_t;
+  type semanage_t;
+  type shell_exec_t;
+  type sshd_t;
+  type system_dbusd_t;
+  role sysadm_r;
+  role unconfined_r;
+  class passwd rootok;
+}
+
+## workbench_domain
+# This attribute is applied to runtime domains for Workbench processes:
+# - workbench_t
+# - workbench_worker_t
+# - workbench_server_t
+attribute workbench_domain;
+
+## workbench_file
+# This attribute is applied to all non-executable file types defined
+# for Workbench:
+# - workbench_file_t
+# - workbench_lock_t
+# - workbench_runtime_t
+# - workbench_exec_t
+# - workbench_server_exec_t
+# - workbench_worker_exec_t
+# - workbench_initrc_t
+attribute workbench_file;
+
+## workbench_server_t
+# This domain type is for the main services. These processes are
+# launched as daemons and have the broadest permissions.
+## workbench_server_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_server_t domain.
+workbench_domain_type(workbench_server)
+
+## workbench_t
+# This domain type is for sessions launched by the main services.
+# These processes are the middleman between workbench_server_t and
+# workbench_t.
+## workbench_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_t domain.
+workbench_domain_type(workbench)
+
+## workbench_worker_t
+# This domain type is intended to be the most restrictive context,
+# where code can run as an unprivileged user. Because it has fewer
+# permissions, it can be allowed to run generated code out of RAM.
+# However, it is currently broader than intended: The domain
+# transitions into workbench_worker_t before changing users and
+# dropping permissions.
+## workbench_worker_exec_t
+# Executing a file of this type can transition a process into the
+# workbench_t domain.
+workbench_domain_type(workbench_worker)
+
+## workbench_initrc_t
+# A file type that is the primary entrypoint into the Workbench domains.
+# Only these files can be directly run by init or from a shell prompt.
+# The created process transitions into the workbench_server_t domain.
+workbench_shared_file_type(workbench_initrc_t)
+files_type(workbench_initrc_t)
+
+## workbench_file_t
+# A general-purpose file type that all Workbench domains have
+# permission to manage.
+workbench_shared_file_type(workbench_file_t)
+files_type(workbench_file_t)
+
+## workbench_runtime_t
+# Runtime files such as sockets and pid files that can only be
+# managed by workbench_server_t but can be accessed by other
+# Workbench domains as well as init.
+workbench_file_type(workbench_runtime_t)
+ifdef(`has_runtime',
+  `files_runtime_file(workbench_runtime_t)',
+  `files_pid_file(workbench_runtime_t)'
+)
+
+## workbench_lock_t
+# Lock files that can only be managed by workbench_server_t,
+# but init is permitted to clean them up if necessary.
+workbench_file_type(workbench_lock_t)
+files_lock_file(workbench_lock_t)
+
+########################################
+#
+# local policies
+#
+
+# Apply common features to domains
+workbench_common_read(workbench_t)
+workbench_common(workbench_server_t)
+workbench_named_filetrans(unconfined_t)
+
+# The rstudio-server script is an entry point; allow init and unconstrained users to use it
+domain_entry_file(workbench_server_t, workbench_initrc_t)
+workbench_server_domtrans_from(init_t)
+workbench_domtrans_from(unconfined_t)
+unconfined_domtrans_to(workbench_server_t, workbench_initrc_t)
+role_transition unconfined_r workbench_file system_r;
+
+# Apply a more restrictive set to worker processes but let them JIT
+workbench_common_read(workbench_worker_t)
+workbench_user_home(workbench_worker_t)
+ifdef(`has_gconf',`
+  gnome_manage_cache_home_dir(workbench_worker_t)
+  gnome_map_generic_cache_files(workbench_worker_t)
+')
+allow workbench_worker_t self:capability { chown setgid fowner fsetid dac_override dac_read_search net_admin }; # XXX: how can we avoid needing this in the worker?
+allow workbench_worker_t self:process { execmem getcap getsched setsched signal getpgid setpgid };
+allow workbench_worker_t workbench_domain:process { sigkill signal };
+allow workbench_worker_t workbench_file_t:file { mmap_exec_file_perms execute_no_trans };
+allow workbench_worker_t workbench_worker_exec_t:file { execute execute_no_trans getattr open read map unlink };
+term_create_pty(workbench_worker_t, user_devpts_t)
+term_use_unallocated_ttys(workbench_worker_t)
+files_manage_usr_files(workbench_worker_t) # too broad, do not like this
+
+# sessions can fork and manage signals
+allow workbench_t self:process { fork signal_perms };
+
+# server can drop perms, nice itself, kill workers, and invoke systemctl
+allow workbench_server_t self:capability { sys_admin net_admin };
+selinux_get_fs_mount(workbench_server_t)
+seutil_read_config(workbench_server_t)
+ifdef(`has_selinux_status',`selinux_use_status_page(workbench_server_t)')
+allow workbench_server_t self:process { setcap setsched };
+allow workbench_server_t workbench_domain:capability { kill sys_ptrace sys_resource };
+allow workbench_server_t workbench_domain:process { sigkill signal };
+init_stream_connect(workbench_server_t)
+init_dbus_chat(workbench_server_t)
+optional_policy(`
+  require {
+    type systemd_unit_t;
+    class service all_service_perms;
+  }
+  allow workbench_server_t systemd_unit_t:service { all_service_perms };
+')
+ifdef(`has_exec_systemctl',`
+  systemd_exec_systemctl(workbench_server_t)
+  systemd_config_generic_services(workbench_server_t)
+  init_reload_services(workbench_server_t)
+',`
+  ifdef(`has_list_unit_dirs',`
+    init_list_unit_dirs(workbench_server_t)
+  ',`
+    init_search_units(workbench_server_t)
+  ')
+')
+
+# sessions and worker can talk to init; init can launch server processes
+workbench_sock_file(workbench_t, init_t)
+workbench_sock_file(workbench_worker_t, init_t)
+ifdef(`has_exec_systemctl',`
+  systemd_start_systemd_services(workbench_server_t)
+')
+
+# server can validate passwords (XXX: and workers)
+ifdef(`has_auth_read_passwd',`
+  auth_read_passwd(workbench_server_t)
+  auth_read_passwd(workbench_worker_t)
+')
+auth_read_shadow(workbench_server_t)
+auth_read_shadow(workbench_worker_t)
+auth_domtrans_chk_passwd(workbench_server_t)
+auth_domtrans_chk_passwd(workbench_worker_t)
+ifdef(`has_use_passwd_agent',`systemd_use_passwd_agent(workbench_server_t)')
+ifdef(`has_run_passwd_agent',`systemd_run_passwd_agent(workbench_server_t, sysadm_r)')
+
+# server can modify files in /usr and /var
+files_manage_usr_files(workbench_server_t)
+ifdef(`has_manage_usr',
+  `files_manage_usr_dirs(workbench_server_t)',
+  `files_rw_usr_dirs(workbench_server_t)'
+)
+ifdef(`has_runtime',`
+  files_runtime_filetrans(workbench_server_t, workbench_runtime_t, file, "rserver-http.pid")
+  files_runtime_filetrans(workbench_server_t, workbench_runtime_t, file, "rstudio-server.pid")
+',`
+  files_pid_filetrans(workbench_server_t, workbench_runtime_t, file, "rserver-http.pid")
+  files_pid_filetrans(workbench_server_t, workbench_runtime_t, file, "rstudio-server.pid")
+')
+allow workbench_server_t workbench_runtime_t:file manage_file_perms;
+allow workbench_server_t workbench_runtime_t:dir manage_dir_perms;
+allow workbench_server_t workbench_lock_t:file manage_file_perms;
+allow workbench_server_t workbench_lock_t:dir manage_dir_perms;
+allow workbench_server_t { var_run_t var_lock_t }:dir { setattr }; # XXX: should not be necessary, bootstrapping issue?
+allow workbench_server_t root_t:dir { create };
+
+# server can bind port HTTP/debug ports and look at networking info
+allow workbench_server_t self:capability { net_admin };
+corenet_tcp_bind_http_port(workbench_server_t)
+ifdef(`has_jboss',`corenet_tcp_bind_jboss_debug_port(workbench_server_t)')
+allow workbench_server_t proc_net_t:{ file lnk_file } { open read getattr };
+
+# server can use the audit log (should it also be workbench_t?)
+logging_send_audit_msgs(workbench_server_t)
+ifdef(`has_refpolicy_syslog',`
+  logging_systemctl_audit(workbench_server_t)
+  logging_systemctl_syslogd(workbench_server_t)
+')
+
+# allow system-level tools to manage Workbench files/sockets
+allow unconfined_t workbench_initrc_t:file { execute execute_no_trans };
+allow unconfined_t workbench_initrc_t:lnk_file { read };
+allow unconfined_t workbench_file:sock_file { create setattr };
+allow semanage_t workbench_file:dir search_dir_perms;
+allow system_dbusd_t workbench_file:dir search_dir_perms;
+allow system_dbusd_t workbench_file_t:file read_file_perms;
+allow system_dbusd_t workbench_exec_t:file read_file_perms;
+dbus_system_bus_client(workbench_t)
+
+# sshd needs to be able to read admin/user tokens owned by workbench
+# workbench needs to be able to connect over ssh-forwarded sockets
+allow sshd_t { workbench_file_t workbench_exec_t }:file { open read getattr map execute };
+allow sshd_t workbench_file_t:dir search_dir_perms;
+allow workbench_domain sshd_t:fifo_file { rw_fifo_file_perms };
+
+# In RHEL8 the netlink_selinux_socket permission is required.
+# It is not clear why.
+allow workbench_server_t self:netlink_selinux_socket { create bind };
+
+# allow dpkg to update file contexts
+optional_policy(`
+  require {
+    type dpkg_t;
+    type dpkg_script_t;
+  }
+  allow dpkg_t workbench_file:fifo_file { manage_fifo_file_perms relabelfrom relabelto };
+  allow dpkg_t workbench_file:sock_file { manage_sock_file_perms relabelfrom relabelto };
+  allow dpkg_t workbench_file:lnk_file { manage_lnk_file_perms relabelfrom relabelto };
+  allow dpkg_t workbench_file:file { manage_file_perms relabelfrom relabelto };
+  allow dpkg_t workbench_file:dir { manage_dir_perms relabelfrom relabelto };
+  allow dpkg_script_t workbench_initrc_t:file { entrypoint };
+  workbench_server_domtrans_from(dpkg_script_t)
+')
+
+# allow rpm to start the server
+optional_policy(`
+  require {
+    type rpm_script_t;
+  }
+  workbench_server_domtrans_from(rpm_script_t)
+')
+
+# Silence audit messages about things we do not need permission for
+dontaudit workbench_server_t { daemon -workbench_domain }:file { getattr open };
+dontaudit workbench_server_t { daemon -workbench_domain }:dir { search };
+dontaudit workbench_server_t workbench_domain:process { noatsecure }; # do not allow environment sanitation to be disabled

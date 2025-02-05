@@ -32,6 +32,11 @@ PREV_WD=$(pwd)
 ulimit -n 2048
 
 function help() {
+    if [ -n "$HAS_SELINUX" ]; then
+      SELINUX_PROMPT='"Selinux", '
+    else
+      SELINUX_PROMPT=""
+    fi
     cat <<EOF
 usage: make-package target package [clean]
 
@@ -44,7 +49,7 @@ Examples
 
 Positional Arguments
   target -- build target
-    One of "Electron" or "Server"
+    One of ${SELINUX_PROMPT}"Electron" or "Server"
 
   package
     One of "DEB" or "RPM"
@@ -64,10 +69,10 @@ install-npm-packages() {
    fi
 }
 
-# For a full package build the package.json file gets modified with the 
-# desired build version and product name, and the build-info.ts source 
+# For a full package build the package.json file gets modified with the
+# desired build version and product name, and the build-info.ts source
 # file gets modified with details on the build (date, git-commit, etc).
-# We try to put these back to their original state at the end of the 
+# We try to put these back to their original state at the end of the
 # package build.
 PACKAGE_VERSION_SET=0
 set-version () {
@@ -75,7 +80,7 @@ set-version () {
       pushd ${ELECTRON_SOURCE_DIR}
       echo "ensure node-gyp installed for node ${RSTUDIO_NODE_VERSION}"
       ${NPX} node-gyp install ${RSTUDIO_NODE_VERSION}
-      
+
       install-npm-packages
 
       # Set package.json info
@@ -106,12 +111,72 @@ on-exit () {
    restore-package-version
 }
 
+build-selinux () {
+  local OUTPUT_PATH
+  cd ${PKG_DIR}/selinux
+
+  if [ "$CLEAN" == "clean" ]; then
+    rm -rf CMakeCache.txt CMakeFiles rpmbuild selinux-policy-*.rpm selinux-policy-src
+    rm -rf CPack*.cmake workbench.fc postinst postrm Makefile tmp active build final
+  fi
+  if [ -e $SOURCE_DIR ]; then
+    rm -rf $SOURCE_DIR
+  fi
+
+  cmake -DCMAKE_INSTALL_PREFIX="/usr/lib/rstudio-server" .
+  if ! cpack --verbose --debug -G "$PACKAGE_TARGET"; then
+    cat _CPack_Packages/Linux/$PACKAGE_TARGET/PreinstallOutput.log
+    exit 1
+  fi
+
+  OUTPUT_PATH="${PACKAGE_DIR}/${BUILD_DIR}/selinux"
+  mkdir -p $OUTPUT_PATH
+  ls -d rstudio-workbench-selinux-*
+  if [ "$PACKAGE_TARGET" == "RPM" ]; then
+    mv rstudio-workbench-selinux-*.rpm $OUTPUT_PATH/
+  else
+    mv rstudio-workbench-selinux-*.deb $OUTPUT_PATH/
+  fi
+
+  mkdir -p rstudio-workbench-selinux-src
+  cp workbench.fc workbench.if workbench.te rstudio-workbench-selinux-src/
+  tar czf $OUTPUT_PATH/rstudio-workbench-selinux-src.tar.gz rstudio-workbench-selinux-src
+  if [ -n "$RSTUDIO_VERSION_FULL" ]; then
+    mv $OUTPUT_PATH/rstudio-workbench-selinux-src.tar.gz $OUTPUT_PATH/rstudio-workbench-selinux-$RSTUDIO_VERSION_FULL-src.tar.gz
+  fi
+}
+
 trap on-exit EXIT
 
 PACKAGE_DIR=`pwd`
 RSTUDIO_TARGET=$1
 PACKAGE_TARGET=$2
 CLEAN=$3
+
+if test -z "$BUILD_DIR"
+then
+   # set build type( if necessary) and build dir
+   if test -z "$CMAKE_BUILD_TYPE"
+   then
+      CMAKE_BUILD_TYPE=RelWithDebInfo
+      BUILD_DIR=build-$RSTUDIO_TARGET-$PACKAGE_TARGET
+   else
+      BUILD_DIR=build-$RSTUDIO_TARGET-$PACKAGE_TARGET-$CMAKE_BUILD_TYPE
+   fi
+fi
+
+if [ -f "${PKG_DIR}/selinux/CMakeLists.txt" ] && ! command -v zypper > /dev/null; then
+  HAS_SELINUX="1"
+else
+  HAS_SELINUX=""
+fi
+
+if [ "$RSTUDIO_TARGET" == "Selinux" ] && [ -n "$HAS_SELINUX" ]
+then
+  # Build only the SELinux policy package
+  build-selinux
+  exit 0
+fi
 
 if [ "$RSTUDIO_TARGET" != "Desktop" ] && [ "$RSTUDIO_TARGET" != "Electron" ] && [ "$RSTUDIO_TARGET" != "Server" ]
 then
@@ -132,18 +197,6 @@ else
    GWT_MAIN_MODULE=RStudioServer
 fi
 export GWT_MAIN_MODULE
-
-if test -z "$BUILD_DIR"
-then
-   # set build type( if necessary) and build dir
-   if test -z "$CMAKE_BUILD_TYPE"
-   then
-      CMAKE_BUILD_TYPE=RelWithDebInfo
-      BUILD_DIR=build-$RSTUDIO_TARGET-$PACKAGE_TARGET
-   else
-      BUILD_DIR=build-$RSTUDIO_TARGET-$PACKAGE_TARGET-$CMAKE_BUILD_TYPE
-   fi
-fi
 
 # make build directory absolute
 BUILD_DIR=$(readlink -f "$BUILD_DIR")
@@ -212,7 +265,6 @@ fi
 
 echo "Building and packing with CMake Generator: $CMAKE_GENERATOR"
 
-PKG_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 echo $PKG_DIR
 
 GWT_BUILD="yes"
@@ -243,7 +295,7 @@ fi
 # if SCCACHE_ENABLED environment variable is set, use sccache
 if [ -n "$SCCACHE_ENABLED" ]; then
     echo "Using sccache"
-   
+
     if [ -n "$AWS_ACCESS_KEY_ID" ] || [ $(aws sts get-caller-identity --query "Account" --profile ${AWS_PROFILE:-sso}) -eq 14 ]; then
         echo "AWS credentials valid, using S3 build cache"
         export SCCACHE_BUCKET="rstudio-build-cache"
@@ -274,4 +326,3 @@ fi
 
 cpack --verbose --debug -G "$PACKAGE_TARGET"
 cd "$PREV_WD"
-
