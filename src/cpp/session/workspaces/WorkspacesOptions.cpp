@@ -191,7 +191,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
 
-   vscodeUserDataDir_ = FilePath::resolveAliasedPath(vscodeUserDataDir, userHomePath_);
+   // expand $USER if present in path
+   core::system::Options environment;
+   core::system::setenv(&environment, "USER", core::system::username());
+   core::system::setenv(&environment, "HOME", userHomePath_.getAbsolutePath());
+   std::string vscodeUserDataDirExpanded = core::system::expandEnvVars(environment, vscodeUserDataDir);
+
+   vscodeUserDataDir_ = FilePath::resolveAliasedPath(vscodeUserDataDirExpanded, userHomePath_);
    positronUserDataDir_ = FilePath::resolveAliasedPath(positronUserDataDir, userHomePath_);
 
    // return status
