@@ -1,0 +1,262 @@
+def utils
+
+def ext_map =
+[
+  'focal':      'deb',
+  'jammy':      'deb',
+  'rhel8':      'rpm',
+  'rhel9':      'rpm',
+]
+
+def package_os =
+[
+  'focal':      'Ubuntu Focal',
+  'jammy':      'Ubuntu Jammy',
+  'rhel8':      'RHEL 8',
+  'rhel9':      'RHEL 9',
+]
+
+// All platforms can generate a source package, and the only difference is in the
+// define()s at the top of workbench.te, which should be customized by the user.
+// If you change this, also change the comment in package/linux/selinux/workbench.te.in
+def selinux_src_base = 'rhel9'
+
+pipeline {
+  agent none
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(
+      logRotator(
+        artifactDaysToKeepStr: '',
+        artifactNumToKeepStr: '',
+        daysToKeepStr: '',
+        numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'COMMIT_HASH' , defaultValue: '')
+    booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
+    booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
+    booleanParam(name: 'FORCE_BUILD_BINARIES', defaultValue: false, description: 'Force build binaries even if there are no changes, and even if they have already been built previously')
+    string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
+    string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+  }
+
+  environment {
+    RSTUDIO_VERSION = ""
+    RSTUDIO_VERSION_MAJOR = ""
+    RSTUDIO_VERSION_MINOR = ""
+    RSTUDIO_VERSION_PATCH = ""
+    RSTUDIO_VERSION_SUFFIX = ""
+    RSTUDIO_VERSION_FLOWER = ""
+    RSTUDIO_VERSION_FILENAME = ""
+    ENV = ""
+    IS_PRO = false
+    AWS_ACCOUNT_ID = '749683154838'
+  }
+
+  stages {
+    stage('Initialize') {
+      agent { label 'linux' }
+
+      stages {
+        stage('Load Utils') {
+          steps {
+            script {
+              utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
+            }
+          }
+        }
+
+        stage("Checkout") {
+          when { expression { params.COMMIT_HASH != '' } }
+
+          steps {
+            echo "Commit_hash value: ${params.COMMIT_HASH}"
+            checkout([$class: 'GitSCM',
+                      branches: [[name: "${params.COMMIT_HASH}"]],
+                      extensions: [],
+                      userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
+          }
+        }
+
+        stage('Versioning') {
+          steps {
+            script {
+              (RSTUDIO_VERSION,
+                RSTUDIO_VERSION_MAJOR,
+                RSTUDIO_VERSION_MINOR,
+                RSTUDIO_VERSION_PATCH,
+                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(!params.DAILY)
+              RSTUDIO_VERSION_FLOWER = utils.getFlower()
+              IS_PRO = RSTUDIO_VERSION_SUFFIX.contains('pro')
+              RSTUDIO_VERSION_FILENAME = utils.getVersionFilename(RSTUDIO_VERSION) // Define here for use later in utils.rebuildCheck()
+
+              // Set up environment for builds.
+              ENV = utils.getBuildEnv(!params.DAILY)
+            }
+
+            buildName "${RSTUDIO_VERSION}"
+            archiveArtifacts artifacts: 'version/RELEASE', followSymlinks: false
+          }
+        }
+      }
+    }
+
+    stage('SELinux Packages') {
+      when {
+        // SELinux is only relevant for server builds.
+        // While there's no concrete reason why arm64 couldn't build the
+        // SELinux package, the package is noarch so it would be redundant.
+        expression {
+          return (
+            IS_PRO &&
+            FLAVOR == 'Server' &&
+            ARCH == 'x86_64' &&
+            utils.shouldBuild(params.DAILY, IS_PRO)
+          )
+        }
+      }
+
+      matrix {
+        axes {
+          axis {
+            name 'OS'
+            values 'focal', 'jammy', 'rhel8', 'rhel9'
+          }
+        }
+
+        stages {
+          stage('Build, Sign, and Upload') {
+            environment {
+              AWS_BUCKET="rstudio-ide-build"
+              PRODUCT="${utils.getProductName()}"
+              BUILD_LOCATION = "build-Selinux-${ext_map[env.OS].toUpperCase()}"
+              CODESIGN_KEY = credentials('gpg-codesign-private-key-2027')
+              CODESIGN_PASS = credentials('gpg-codesign-passphrase')
+              PKG_EXTENSION = "${ext_map[env.OS]}"
+              PACKAGE_DIR = "package/linux/${BUILD_LOCATION}"
+              PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.' + ext_map[env.OS])}"
+              SRC_PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
+              BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
+              AWS_PATH = "selinux/${OS}/${utils.getArchForOs(OS, 'noarch')}"
+              SRC_AWS_PATH = "selinux/multi/src"
+            }
+
+            agent {
+              docker {
+                image "jenkins/ide:${utils.getDockerTag()}"
+                registryCredentialsId 'ecr:us-east-1:aws-build-role'
+                registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+                label "${utils.getAgentLabel(ARCH)}"
+              }
+            }
+
+            stages {
+              stage('Build and Sign Policy Package') {
+                steps {
+                  dir('package/linux') {
+                    withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
+                      sh "PACKAGE_OS='${package_os[env.OS]}' ${ENV} ./make-package Selinux ${ext_map[env.OS].toUpperCase()} clean"
+                    }
+                    sh '../../docker/jenkins/sign-release.sh ${BUILD_LOCATION}/rstudio-workbench-selinux*.${PKG_EXTENSION} ${CODESIGN_KEY} ${CODESIGN_PASS}'
+                  }
+                }
+              }
+
+              stage('Upload Policy Package') {
+                when {
+                  expression { return params.PUBLISH }
+                }
+
+                steps {
+                  withAWS(role: 'ide-build', region: 'us-east-1') {
+                    retry(5) {
+                      script {
+                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage("Upload Source") {
+                when {
+                  expression { return params.PUBLISH }
+                  environment name: 'OS', value: selinux_src_base
+                }
+
+                steps {
+                  withAWS(role: 'ide-build', region: 'us-east-1') {
+                    retry(5) {
+                      script {
+                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${SRC_PACKAGE_FILE}", "${SRC_AWS_PATH}/"
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage("Publish") {
+                environment {
+                  GITHUB_LOGIN = credentials('posit-jenkins')
+                  DAILIES_PATH = "${PRODUCT}/${OS}-${utils.getArchForOs(OS, ARCH)}"
+                }
+
+                steps {
+                  dir("${PACKAGE_DIR}") {
+                    script {
+                      // publish build to dailies page
+                      echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
+                      utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                      utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+
+                      if (OS == selinux_src_base) {
+                        // public source tarball to dailies page
+                        echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
+                        utils.publishToDailiesSite SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                        utils.optionalPublishToDailies SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                      }
+                    }
+                  }
+                }
+              }
+
+              stage ("Update Daily Build Redirects") {
+                environment {
+                  RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem')
+                }
+
+                steps {
+                  script {
+                    utils.updateDailyRedirects "${AWS_PATH}/${PACKAGE_FILE}"
+                    utils.updateDailyRedirects "${SRC_AWS_PATH}/${SRC_PACKAGE_FILE}"
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        post {
+          always {
+            deleteDir()
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      node('linux') {
+        deleteDir()
+        sendNotifications slack_channel: SLACK_CHANNEL
+      }
+    }
+  }
+}
+
