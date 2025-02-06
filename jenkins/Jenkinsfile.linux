@@ -429,7 +429,7 @@ pipeline {
 
     stage('Build SELinux Packages') {
       when {
-        environment { IS_PRO = true }
+        environment name: 'IS_PRO', value: 'true'
         expression { return utils.shouldBuild(params.DAILY, IS_PRO) }
       }
 
