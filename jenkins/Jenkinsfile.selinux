@@ -40,8 +40,8 @@ pipeline {
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
     booleanParam(name: 'FORCE_BUILD_BINARIES', defaultValue: false, description: 'Force build binaries even if there are no changes, and even if they have already been built previously')
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
-    choice(name: 'ARCH_FILTER', defaultValue: 'x86_64', choices: ['x86_64'], description: 'Pattern to limit builds by matching ARCH')
-    choice(name: 'FLAVOR_FILTER', defaultValue: 'selinux', choices: ['selinux'], description: 'Pattern to limit builds by matching FLAVOR')
+    choice(name: 'ARCH_FILTER', choices: ['x86_64'], description: 'Pattern to limit builds by matching ARCH')
+    choice(name: 'FLAVOR_FILTER', choices: ['selinux'], description: 'Pattern to limit builds by matching FLAVOR')
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
   }
 
