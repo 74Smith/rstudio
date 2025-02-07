@@ -84,8 +84,6 @@ fi
 # escape backslashes in arguments to pass safely to bash below
 JUPYTER_ARGS="$${EMPTY}{@//\\/\\\\}"
 
-XDG_DATA_HOME=$(eval echo $XDG_DATA_HOME)
-
 USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
 
 # Allow individual users to enable session diagnostics to their local log directory

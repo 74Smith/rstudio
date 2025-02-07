@@ -74,7 +74,7 @@ then
       mkdir $ext_dir
    fi
 
-   if [ -z "$evaled_vscode_args" ]; then
+   if [ -z "$evaluated_vscode_args" ]; then
       evaled_vscode_args=$(grep "^[ \t]*args" $configFile | sed 's/.*\(args=\)\(.*\).*/\2/')
    fi
 else
