@@ -82,8 +82,15 @@ fi
 
 # session arguments
 # escape backslashes in arguments to pass safely to bash below
-VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
+# escape twice as we are using eval
+VSCODE_ARGS="$${EMPTY}{@//\\/\\\\\\\\}"
+# eval variables like $USER that might be in --user-data-dir
+VSCODE_ARGS=$(eval "echo $VSCODE_ARGS")
+
 RS_VSCODE_USER_EXT=$${EMPTY}{RS_VSCODE_USER_EXT:-0}
+
+# eval variables like $USER in XDG_DATA_HOME
+XDG_DATA_HOME=$(eval echo $XDG_DATA_HOME)
 
 USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
 
@@ -103,7 +110,13 @@ if [[ -f "$USER_DIAG_CONFIG" ]] ; then
       if [[ "$VSCODE_EXEC_COMMAND" =~ .*pwb-code-server* ]] ; then
          LOG_PATTERN="--log"
          LOG_ARG="--log trace"
-         LOG_DIR="$HOME/.vscode-server/data/logs"
+         # extract the --user-data-dir argument from VSCODE_ARGS
+         USER_DATA_DIR=$(echo $VSCODE_ARGS | grep -oP -- '--user-data-dir \K[^ ]*')
+         if [[ -n "$USER_DATA_DIR" ]] ; then
+            LOG_DIR="$USER_DATA_DIR/data/logs"
+         else
+            LOG_DIR="$HOME/.vscode-server/data/logs"
+         fi
       fi
 
       if [[ ! "$VSCODE_ARGS" =~ .*"$LOG_PATTERN".* ]] ; then 
