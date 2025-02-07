@@ -40,8 +40,8 @@ pipeline {
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
     booleanParam(name: 'FORCE_BUILD_BINARIES', defaultValue: false, description: 'Force build binaries even if there are no changes, and even if they have already been built previously')
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
-    string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
-    string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
+    choice(name: 'ARCH_FILTER', defaultValue: 'x86_64', choices: ['x86_64'], description: 'Pattern to limit builds by matching ARCH')
+    choice(name: 'FLAVOR_FILTER', defaultValue: 'selinux', choices: ['selinux'], description: 'Pattern to limit builds by matching FLAVOR')
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
   }
 
@@ -107,21 +107,24 @@ pipeline {
     }
 
     stage('SELinux Packages') {
-      when {
-        // SELinux is only relevant for server builds.
+
+      environment {
         // While there's no concrete reason why arm64 couldn't build the
         // SELinux package, the package is noarch so it would be redundant.
-        expression {
-          return (
-            IS_PRO &&
-            FLAVOR == 'Server' &&
-            ARCH == 'x86_64' &&
-            utils.shouldBuild(params.DAILY, IS_PRO)
-          )
-        }
+        ARCH = "x86_64"
+        FLAVOR = "selinux"
       }
 
       matrix {
+        when {
+          expression {
+            return (
+              IS_PRO &&
+              utils.shouldBuild(params.DAILY, IS_PRO)
+            )
+          }
+        }
+
         axes {
           axis {
             name 'OS'
@@ -133,7 +136,6 @@ pipeline {
           stage('Build, Sign, and Upload') {
             environment {
               AWS_BUCKET="rstudio-ide-build"
-              PRODUCT="${utils.getProductName()}"
               BUILD_LOCATION = "build-Selinux-${ext_map[env.OS].toUpperCase()}"
               CODESIGN_KEY = credentials('gpg-codesign-private-key-2027')
               CODESIGN_PASS = credentials('gpg-codesign-passphrase')
@@ -203,7 +205,7 @@ pipeline {
               stage("Publish") {
                 environment {
                   GITHUB_LOGIN = credentials('posit-jenkins')
-                  DAILIES_PATH = "${PRODUCT}/${OS}-${utils.getArchForOs(OS, ARCH)}"
+                  DAILIES_PATH = "selinux/${OS}-${utils.getArchForOs(OS, ARCH)}"
                 }
 
                 steps {

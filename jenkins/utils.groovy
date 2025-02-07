@@ -301,6 +301,11 @@ def getAgentLabel(String arch) {
   return 'linux-4x && x86_64'
 }
 
+def isFlavorAProServerProduct() {
+  serverProducts = ["Server", "selinux", "session", "monitor"]
+  return serverProducts.contains(env.FLAVOR)
+}
+
 // Use a function to keep the pipeline length down.
 def shouldBuild(boolean isDaily, boolean isPro) {
   def matchesFilter = ((params.OS_FILTER == env.OS ||  params.OS_FILTER == 'all') &&
@@ -311,8 +316,8 @@ def shouldBuild(boolean isDaily, boolean isPro) {
   def inHourlySubset = true
   if (!isDaily) {
     if (isPro) {
-      // build an x86_64 rhel8 and jammy WB, x86_64 rhel9 QT RDP, and an arm64 jammy Electron RDP
-      inHourlySubset = ((env.OS == 'rhel8' && env.ARCH == 'x86_64' && env.FLAVOR == 'Server') ||
+      // build a set of x86_64 rhel8 server products and an arm64 jammy Electron RDP
+      inHourlySubset = ((env.OS == 'rhel8' && env.ARCH == 'x86_64' && env.FLAVOR == isFlavorAProServerProduct()) ||
         (env.OS == 'jammy' && env.ARCH == 'arm64' && env.FLAVOR == 'Electron'))
     } else {
       // build an arm64 rhel9 Electron and an x86_64 focal Server
