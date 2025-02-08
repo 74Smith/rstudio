@@ -176,19 +176,16 @@ Although we do not recommend disabling HSTS, you can disable it by setting `ssl-
 
 ### Configure SSL
 
-To configure SSL, add the following to the `/etc/rstudio/rserver.conf` file:
+- To configure SSL, update the `/etc/rstudio/rserver.conf` file. For example:
 
-- `ssl-enabled=1`
-- the SSL certificate location
-- the SSL certificate key
-
-For example:
-
-```{.ini filename="/etc/rstudio/rserver.conf"}
-ssl-enabled=1
-ssl-certificate=/var/certs/your_domain_name.crt
-ssl-certificate-key=/var/certs/your_domain_name.key  
-```
+  ```{.ini filename="/etc/rstudio/rserver.conf"}
+  ssl-enabled=1  # <1>
+  ssl-certificate=/var/certs/your_domain_name.crt #<2>
+  ssl-certificate-key=/var/certs/your_domain_name.key #<3>
+  ```
+  1. Enable SSL
+  2. Add the SSL certificate location
+  3. Add the SSL certificate key
 
 Encode the .crt file in PEM format:
 
