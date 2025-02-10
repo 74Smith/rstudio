@@ -303,11 +303,12 @@ def getAgentLabel(String arch) {
 
 def isFlavorAProServerProduct() {
   serverProducts = ["Server", "selinux", "session", "monitor"]
-  return serverProducts.contains(env.FLAVOR)
+  return serverProducts.contains(env.FLAVOR.toString())
 }
 
 // Use a function to keep the pipeline length down.
 def shouldBuild(boolean isDaily, boolean isPro) {
+  echo "Checking if we should build ${env.FLAVOR} on ${env.OS}-${env.ARCH}"
   def matchesFilter = ((params.OS_FILTER == env.OS ||  params.OS_FILTER == 'all') &&
     (params.ARCH_FILTER == env.ARCH ||  params.ARCH_FILTER == 'all') &&
     (params.FLAVOR_FILTER == env.FLAVOR ||  params.FLAVOR_FILTER == 'all'))
@@ -316,8 +317,9 @@ def shouldBuild(boolean isDaily, boolean isPro) {
   def inHourlySubset = true
   if (!isDaily) {
     if (isPro) {
-      // build a set of x86_64 rhel8 server products and an arm64 jammy Electron RDP
-      inHourlySubset = ((env.OS == 'rhel8' && env.ARCH == 'x86_64' && env.FLAVOR == isFlavorAProServerProduct()) ||
+      // build a set of x86_64 rhel9 + ubuntu22/24 server products and an arm64 jammy Electron RDP
+      inHourlySubset = ((env.OS == 'rhel9' && env.ARCH == 'x86_64' && isFlavorAProServerProduct()) ||
+        (env.OS == 'jammy' && env.ARCH == 'x86_64' && isFlavorAProServerProduct()) ||
         (env.OS == 'jammy' && env.ARCH == 'arm64' && env.FLAVOR == 'Electron'))
     } else {
       // build an arm64 rhel9 Electron and an x86_64 focal Server

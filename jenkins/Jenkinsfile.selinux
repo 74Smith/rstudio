@@ -22,7 +22,7 @@ def package_os =
 def selinux_src_base = 'rhel9'
 
 pipeline {
-  agent none
+  agent { label 'linux' }
 
   options {
     disableConcurrentBuilds()
@@ -60,8 +60,6 @@ pipeline {
 
   stages {
     stage('Initialize') {
-      agent { label 'linux' }
-
       stages {
         stage('Load Utils') {
           steps {
@@ -136,16 +134,10 @@ pipeline {
           stage('Build, Sign, and Upload') {
             environment {
               AWS_BUCKET="rstudio-ide-build"
-              BUILD_LOCATION = "build-Selinux-${ext_map[env.OS].toUpperCase()}"
+              BUILD_LOCATION = "build-Selinux-${ext_map[env.OS].toUpperCase()}/selinux"
               CODESIGN_KEY = credentials('gpg-codesign-private-key-2027')
               CODESIGN_PASS = credentials('gpg-codesign-passphrase')
               PKG_EXTENSION = "${ext_map[env.OS]}"
-              PACKAGE_DIR = "package/linux/${BUILD_LOCATION}"
-              PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.' + ext_map[env.OS])}"
-              SRC_PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
-              BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
-              AWS_PATH = "selinux/${OS}/${utils.getArchForOs(OS, 'noarch')}"
-              SRC_AWS_PATH = "selinux/multi/src"
             }
 
             agent {
@@ -169,73 +161,87 @@ pipeline {
                 }
               }
 
-              stage('Upload Policy Package') {
-                when {
-                  expression { return params.PUBLISH }
-                }
+              stage('Upload') {
+                when { expression { return params.PUBLISH } }
 
-                steps {
-                  withAWS(role: 'ide-build', region: 'us-east-1') {
-                    retry(5) {
-                      script {
-                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
-                      }
-                    }
-                  }
-                }
-              }
-
-              stage("Upload Source") {
-                when {
-                  expression { return params.PUBLISH }
-                  environment name: 'OS', value: selinux_src_base
-                }
-
-                steps {
-                  withAWS(role: 'ide-build', region: 'us-east-1') {
-                    retry(5) {
-                      script {
-                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${SRC_PACKAGE_FILE}", "${SRC_AWS_PATH}/"
-                      }
-                    }
-                  }
-                }
-              }
-
-              stage("Publish") {
                 environment {
-                  GITHUB_LOGIN = credentials('posit-jenkins')
-                  DAILIES_PATH = "selinux/${OS}-${utils.getArchForOs(OS, ARCH)}"
+                  PACKAGE_DIR = "package/linux/${BUILD_LOCATION}"
+                  PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.' + ext_map[env.OS])}"
+                  BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
+                  AWS_PATH = "selinux/${OS}/${utils.getArchForOs(OS, 'noarch')}"
                 }
 
-                steps {
-                  dir("${PACKAGE_DIR}") {
-                    script {
-                      // publish build to dailies page
-                      echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
-                      utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
-                      utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                stages {
+                  stage('Upload Policy Package') {
 
-                      if (OS == selinux_src_base) {
-                        // public source tarball to dailies page
-                        echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
-                        utils.publishToDailiesSite SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
-                        utils.optionalPublishToDailies SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                    steps {
+                      withAWS(role: 'ide-build', region: 'us-east-1') {
+                        retry(5) {
+                          script {
+                            utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                          }
+                        }
                       }
                     }
                   }
-                }
-              }
 
-              stage ("Update Daily Build Redirects") {
-                environment {
-                  RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem')
-                }
+                  stage("Upload Source") {
+                    environment {
+                      SRC_PACKAGE_FILE = "${utils.renameFile(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
+                      SRC_AWS_PATH = "selinux/multi/src"
+                    }
 
-                steps {
-                  script {
-                    utils.updateDailyRedirects "${AWS_PATH}/${PACKAGE_FILE}"
-                    utils.updateDailyRedirects "${SRC_AWS_PATH}/${SRC_PACKAGE_FILE}"
+                    when {
+                      environment name: 'OS', value: selinux_src_base
+                    }
+
+                    steps {
+                      withAWS(role: 'ide-build', region: 'us-east-1') {
+                        retry(5) {
+                          script {
+                            utils.uploadPackageToS3 "${PACKAGE_DIR}/${SRC_PACKAGE_FILE}", "${SRC_AWS_PATH}/"
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  stage("Publish") {
+                    environment {
+                      GITHUB_LOGIN = credentials('posit-jenkins')
+                      DAILIES_PATH = "selinux/${OS}-${utils.getArchForOs(OS, ARCH)}"
+                    }
+
+                    steps {
+                      dir("${PACKAGE_DIR}") {
+                        script {
+                          // publish build to dailies page
+                          echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
+                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+                          utils.optionalPublishToDailies PACKAGE_FILE, DAILIES_PATH, AWS_PATH
+
+                          if (OS == selinux_src_base) {
+                            // public source tarball to dailies page
+                            echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
+                            utils.publishToDailiesSite SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                            utils.optionalPublishToDailies SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  stage ("Update Daily Build Redirects") {
+                    environment {
+                      RSTUDIO_ORG_PEM = credentials('www-rstudio-org-pem')
+                    }
+
+                    steps {
+                      script {
+                        utils.updateDailyRedirects "${AWS_PATH}/${PACKAGE_FILE}"
+                        utils.updateDailyRedirects "${SRC_AWS_PATH}/${SRC_PACKAGE_FILE}"
+                      }
+                    }
                   }
                 }
               }
