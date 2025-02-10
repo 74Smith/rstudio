@@ -273,6 +273,14 @@ def getDockerTag() {
 }
 
 /**
+  * Resolve the wildcards to find a file on the filesystem
+  */
+def resolveFilename(String dir, String match) {
+  def file = sh(script: "basename `ls ${dir}/${match}`", returnStdout: true).trim()
+  return file
+}
+
+/**
   * Rename the file on the filesystem
   */
 def renameFile(String dir, String match) {
