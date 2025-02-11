@@ -54,9 +54,10 @@ echo "Building policy tree..."
 
 if grep -q 'CODENAME=focal' /etc/os-release; then
   # Work around bugs in Focal's standard policy
-
   patch -u -p0 -i $DESTDIR/selinux-focal.patch
-	chmod o+x support/gentemplates.sh
+fi
+if [[ -f support/gentemplates.sh ]]; then
+  chmod o+x support/gentemplates.sh
 fi
 
 $MAKE validate
