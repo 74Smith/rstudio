@@ -18,6 +18,7 @@ has_interface(`has_rootfs',`files_mounton_rootfs');
 has_interface(`has_hostnamed_config',`systemd_hostnamed_read_config');
 has_interface(`has_userdom_admin',`userdom_manage_admin_files');
 has_interface(`has_gconf',`gnome_read_generic_data_home_files');
+has_interface(`has_gnome_cache',`gnome_map_generic_cache_files');
 has_interface(`has_manage_usr',`files_manage_usr_dirs');
 has_interface(`has_auth_read_passwd',`auth_read_passwd');
 has_interface(`has_read_proc',`kernel_read_proc_files');
@@ -162,10 +163,8 @@ role_transition unconfined_r workbench_file system_r;
 # Apply a more restrictive set to worker processes but let them JIT
 workbench_common_read(workbench_worker_t)
 workbench_user_home(workbench_worker_t)
-ifdef(`has_gconf',`
-  gnome_manage_cache_home_dir(workbench_worker_t)
-  gnome_map_generic_cache_files(workbench_worker_t)
-')
+ifdef(`has_gconf',`gnome_manage_cache_home_dir(workbench_worker_t)')
+ifdef(`has_gnome_cache',`gnome_map_generic_cache_files(workbench_worker_t)')
 allow workbench_worker_t self:capability { chown setgid fowner fsetid dac_override dac_read_search net_admin }; # XXX: how can we avoid needing this in the worker?
 allow workbench_worker_t self:process { execmem getcap getsched setsched signal getpgid setpgid };
 allow workbench_worker_t workbench_domain:process { sigkill signal };
