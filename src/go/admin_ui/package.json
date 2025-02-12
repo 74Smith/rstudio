@@ -1,0 +1,17 @@
+{
+  "name": "admin_ui",
+  "version": "1.0.0",
+  "description": "admin ui for Posit Workbench",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx dev.ts",
+    "build": "go build -ldflags \"-s -w\" -v -trimpath -buildmode=pie -tags=prod && cd web && npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.10",
+    "tsx": "^4.19.2"
+  }
+}
