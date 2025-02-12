@@ -170,6 +170,7 @@ pipeline {
                   BUILD_TYPE = "sh(script: 'cat version/BUILDTYPE', returnStdout: true).trim().toLowerCase()"
                   AWS_PATH = "selinux/${OS}/${utils.getArchForOs(OS, 'noarch')}"
                   SRC_AWS_PATH = "selinux/multi/src"
+                  SRC_PACKAGE_FILE = "${utils.resolveFilename(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
                 }
 
                 stages {
@@ -187,9 +188,6 @@ pipeline {
                   }
 
                   stage("Upload Source") {
-                    environment {
-                      SRC_PACKAGE_FILE = "${utils.resolveFilename(PACKAGE_DIR, 'rstudio-workbench-selinux*.tar.gz')}"
-                    }
 
                     when {
                       environment name: 'OS', value: selinux_src_base
