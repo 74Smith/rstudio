@@ -14,6 +14,8 @@
 ### Fixed
 #### RStudio
 
+- Fixed an issue where execution of notebook chunks could fail if the `http_proxy` environment variable was set. (#15530)
+- Fixed an issue where RStudio could hang when attempting to stage large folders from the Git pane on Windows. (#13222)
 - Fixed an issue where RStudio could crash when attempting to clear plots while a new plot was being drawn. (#11856)
 - Fixed an issue where the R startup banner was printed twice in rare cases. (#6907)
 - Fixed an issue where RStudio Server could hang when navigating the Open File dialog to a directory with many (> 100,000) files. (#15441)
@@ -22,7 +24,8 @@
 - Fixed an issue where building with a newer version of Boost (e.g. Boost 1.86.0) would fail. (#15625)
 - Fixed an issue where opening multiple copies of RStudio Desktop installed in different locations would cause RStudio to try to open itself as a script. (#15554)
 - Fixed an issue where printing 0-row data.frames containing an 'hms' column from an R Markdown chunk could cause an unexpected error. (#15459)
+- Fixed an issue where the Resources page in the Help pane was not legible with dark themes. (#10855)
 
 #### Posit Workbench
--
+- Fixed an issue where uploading a file to a directory containing an '&' character could fail. (#6830)
 
