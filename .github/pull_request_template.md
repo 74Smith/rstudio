@@ -19,9 +19,12 @@
 
 > Specify which documentation has been added or modified and why (User Guide? Admin Guide?). If no documentation was added for a new feature, indicate why. If documentation was added in a separate PR, link the PR here.
 
+### NEWS PR
+
+> If this is a new feature or fixes or enhances existing behaviour, link a NEWS PR here. If no NEWS PR is needed, indicate why.
+
 ### Checklist
 
-- [ ] If this PR adds a new feature, or fixes a bug in a previously released version, it includes an entry in `NEWS.md`
 - [ ] If this PR adds or changes UI, the updated UI meets [accessibility standards](https://github.com/rstudio/rstudio/wiki/Accessibility)
 - [ ] A reviewer is assigned to this PR (if unsure who to assign, check Area Owners list)
 - [ ] This PR passes all local unit tests
