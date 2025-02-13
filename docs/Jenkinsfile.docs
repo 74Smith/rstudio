@@ -183,23 +183,16 @@ pipeline {
             when {
               expression { return params.PUBLISH }
             }
-            
-            environment {
-              ROOT_FOLDER="s3://${DOCS_S3_BUCKET}/${docVars[FLAVOR]['uploadDst']}"
-              VERSION_FOLDER="${ROOT_FOLDER}/${DOCS_VERSION}"
-              REVISION_FOLDER="${VERSION_FOLDER}/${docVars[FLAVOR]['revision']}"
-            }
-
             steps {
               script {
                 withAWS(role: 'ide-build') {
-                  s3Upload file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}"
-                  sh "aws s3 sync ${REVISION_FOLDER} ${VERSION_FOLDER} --dryrun --delete"
+                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}")
                 }
               
                 if (params.RELEASE) {
                   withAWS(role: 'ide-build') {
-                    sh "aws s3 sync ${REVISION_FOLDER} ${ROOT_FOLDER} --dryrun --delete"
+                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}")
                   }
                 }
               }
