@@ -10,7 +10,6 @@
     "build": "go build -ldflags \"-s -w\" -v -trimpath -buildmode=pie -tags=prod && cd web && npm run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
     "@types/node": "^22.10.10",
     "tsx": "^4.19.2"
   }

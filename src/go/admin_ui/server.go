@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -13,6 +14,10 @@ import (
 func static() {
 	// index.html is in there, so this works as intended
 	http.Handle("/", http.FileServer(http.Dir("web/dist")))
+
+	http.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "pong")
+	})
 }
 
 func Serve() {
