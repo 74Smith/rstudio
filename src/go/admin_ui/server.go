@@ -2,7 +2,12 @@ package main
 
 import (
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
+	"path"
+
+	"github.com/rstudio/rstudio-pro/src/go/slogger"
 )
 
 func static() {
@@ -11,8 +16,10 @@ func static() {
 }
 
 func Serve() {
+	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
+	slog.SetDefault(lgr)
 	static()
 	addr := "0.0.0.0:3031"
-	log.Printf("Admin service started at %s\n", addr)
+	slog.Debug("Admin service started", "address", addr)
 	log.Fatal(http.ListenAndServe(addr, nil))
 }

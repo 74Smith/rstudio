@@ -43,6 +43,7 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
+#include "admin_ui/AdminUi.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
 #include "external_apps/ServerAppRoles.hpp"
 #include "snowflake/ServerSnowflakeAuth.hpp"
@@ -349,6 +350,7 @@ Error initialize()
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
       (server::admin::initialize)
+      (server::admin_ui::initialize)
       (server::monitor::initialize)
       (server::nginx::initialize)
       (server::auth::api::initialize)
@@ -438,7 +440,8 @@ std::set<std::string> interruptProcs()
       "workbench-user-service",
       "rserver-openid",
       "rserver-saml",
-      "rworkspaces"
+      "rworkspaces",
+      "workbench-admin",
    };
    return interruptProcs;
 }

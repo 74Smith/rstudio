@@ -493,6 +493,13 @@
             "type": "string",
             "defaultValue": "",
             "description": "Scripts that should be run when a session stops."
+         },
+         {
+            "name": {"constant": "kWorkbenchAdminPath", "value": "workbench-admin-path"},
+            "type": "string",
+            "defaultValue": "bin/workbench-admin",
+            "isHidden": true,
+            "description": "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located."
          }
       ],
       "www": [

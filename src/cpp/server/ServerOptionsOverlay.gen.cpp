@@ -262,7 +262,10 @@ void Options::addOverlayOptions(
       "Scripts that should be run when a session starts.")
       (kSessionHooksStop,
       value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
-      "Scripts that should be run when a session stops.");
+      "Scripts that should be run when a session stops.")
+      (kWorkbenchAdminPath,
+      value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.");
 
    pWww->add_options()
       (kSslEnabled,

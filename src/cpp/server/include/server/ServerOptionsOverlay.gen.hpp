@@ -107,6 +107,7 @@
 #define kSessionHooksPath                            "session-hooks-path"
 #define kSessionHooksStart                           "session-hooks-start"
 #define kSessionHooksStop                            "session-hooks-stop"
+#define kWorkbenchAdminPath                          "workbench-admin-path"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"
