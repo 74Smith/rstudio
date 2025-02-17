@@ -510,7 +510,7 @@ Error launchSession(const std::string& cluster,
       extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
 
    r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
-   std::vector<std::string> args = session_launcher::getJobLauncherArgs();
+   std::vector<std::string> args = session_launcher::getJobLauncherArgs(launchParams);
 
    error = job_launcher::launchSession(profile, args, launchParams, std::string(), s_launcherClient,
     [workItem, cluster, &error, &ppJob](const http::Response& response) mutable

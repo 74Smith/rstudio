@@ -53,6 +53,8 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <server_core/ServerLicense.hpp>
+
 #define kSessionSslCertAuthorityKey "session-ssl-cert-authority-key"
 #define kMinUserProvisioningUid 1000
 
@@ -680,12 +682,12 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // as it could be sniffed over the network
       if (getServerBoolOption(kAuthPamSessionsEnabled) &&
           getServerBoolOption(kAuthPamSessionsUsePassword) &&
-          !getServerBoolOption(kLauncherUseSsl))
+          !getServerBoolOption(kLauncherUseSsl) && !job_launcher::isLauncherLocal())
       {
          osWarnings <<
            "The " << std::string(kAuthPamSessionsEnabled) << " option"
            " cannot be used without the " << std::string(kLauncherUseSsl) <<
-           " option in order to protect user passwords when forwarding them while using Launcher sessions. Disabling PAM sessions." << std::endl;
+           " option or a launcher-address that's on the same node. This protects encrypted user passwords required to start a PAM session that does not allow root impersonation. Disabling PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
       }
    }
@@ -862,8 +864,6 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerSessionReaperPath]);
    resolvePath(installPath_,
                &overlayOptions_[kPwbSupervisorPath]);
-   resolvePath(installPath_,
-               &overlayOptions_[kWorkbenchAdminPath]);
 }
 
 std::string Options::gwtPrefix() const
@@ -952,6 +952,14 @@ std::string getDefaultInitContainerImageTag()
    }
    return tag;
 }
+
+bool usePamSessions()
+{
+   return getServerBoolOption(kAuthPamSessionsEnabled) &&
+          server_core::license::isProfessionalEdition();
+}
+
+
 
 } // namespace server
 } // namespace rstudio

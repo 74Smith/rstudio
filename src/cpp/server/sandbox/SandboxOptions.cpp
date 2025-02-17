@@ -50,7 +50,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether to require the default Password: prompt before sending password via PAM")
          ("unprivileged,u",
           bool_switch(&unprivileged_),
-          "name of PAM profile (optional)")
+          "Run in unprivileged mode.")
          ("userns",
           bool_switch(&userns_),
           "Create a user namespace")

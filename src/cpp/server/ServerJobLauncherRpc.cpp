@@ -3297,6 +3297,18 @@ bool hasOnlyLocalClusterType()
    return onlyLocal;
 }
 
+bool isLocalCluster(const std::string& name)
+{
+   std::string clusterType;
+   Error error = getTypeForClusterName(name, clusterType);
+   if (error)
+   {
+      error.addProperty("description", "Cluster type not found in cache for isLocalCluster");
+      LOG_ERROR(error);
+   }
+   return !error && clusterType == "Local";
+}
+
 std::vector<std::string> getPluginTypes()
 {
    s_clusterCacheMutex.lock();

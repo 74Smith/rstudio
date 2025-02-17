@@ -30,6 +30,8 @@ bool hasOnlyLocalClusterType();
 
 std::vector<std::string> getPluginTypes();
 
+bool isLocalCluster(const std::string& clusterName);
+
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         core::json::JsonRpcRequest* pOutRequest = nullptr);
 

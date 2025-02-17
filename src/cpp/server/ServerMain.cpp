@@ -40,6 +40,7 @@
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/ProxyUtils.hpp>
+#include <core/http/SocketProxy.hpp>
 
 #include <core/gwt/GwtLogHandler.hpp>
 #include <core/gwt/GwtFileHandler.hpp>
@@ -47,6 +48,7 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/http/LocalhostAsyncClient.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -482,11 +484,15 @@ Error waitForSignals()
          // pull out pids matching our process names
          std::vector<pid_t> pids;
          for (auto&& procInfo : procInfos)
+         {
             if (interruptProcs.count(procInfo.exe))
             {
                LOG_DEBUG_MESSAGE("Sending SIGTERM to child: " + procInfo.exe + " (" + std::to_string(procInfo.pid) + ")");
                pids.push_back(procInfo.pid);
             }
+            else
+               LOG_DEBUG_MESSAGE("Not terminating rserver child process: " + procInfo.exe);
+         }
          
          // signal those processes
          error = core::system::sendSignalToSpecifiedChildProcesses(pids, SIGTERM);
@@ -704,11 +710,11 @@ int main(int argc, char * const argv[])
       Options& options = server::options();
       ProgramStatus status = options.read(argc, argv, osWarnings);
       std::string optionsWarnings = osWarnings.str();
+      if (!optionsWarnings.empty())
+         program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+
       if ( status.exit() )
       {
-         if (!optionsWarnings.empty())
-            program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
-
          return status.exitCode();
       }
       

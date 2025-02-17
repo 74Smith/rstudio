@@ -25,6 +25,7 @@
 
 #include "job_launcher/Job.hpp"
 #include "job_launcher/LauncherClient.hpp"
+#include "ServerJobLauncherParams.hpp"
 
 typedef boost::function<void()> StaleEndpointHandler;
 
@@ -56,8 +57,6 @@ namespace server {
 namespace job_launcher {
 
 extern const char * kRSessionPortRegex;
-
-struct LaunchParameters;
 
 // which type of job to apply launcher collections to
 enum class JobTypeScope
@@ -189,6 +188,8 @@ core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob
 
 std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob);
 
+core::Error getLaunchParameters(const core::json::JsonRpcRequest& jsonRequest, LaunchParameters* pLaunchParams);
+
 void initializeClusterCache(const std::string& username);
 
 // creates a new launcher client
@@ -202,6 +203,7 @@ void addRpcEnvVars(const std::string& username,
                    core::system::Options& env);
 
 core::Error initialize();
+
 
 } // namespace job_launcher
 } // namespace server
