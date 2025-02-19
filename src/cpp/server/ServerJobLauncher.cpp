@@ -1999,7 +1999,7 @@ void constructJob(const std::string& sessionUrl,
    // in the local launcher case, privs have been dropped at that point and they are needed
    // for some PAM steps, like auth with rootok, mounting a file system. This must
    // match the condition in getJobLauncherArgs that removes the pam options to rserver-launcher.
-   if (usePamSessions() && rpc::isLocalCluster(cluster))
+   if (usePamSessions() && rpc::isLocalClusterName(cluster))
    {
       using namespace rstudio::job_launcher::impls; // for JobConfig
       pJob->config.push_back(JobConfig("pamProfile", std::string(), server::getServerStringOption(kAuthPamSessionsProfile)));

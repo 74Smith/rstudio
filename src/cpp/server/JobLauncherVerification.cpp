@@ -35,6 +35,7 @@
 #include <session/SessionConstants.hpp>
 
 #include "ServerJobLauncher.hpp"
+#include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerSessionLauncher.hpp"
 
@@ -128,7 +129,7 @@ Error checkClusterType(const std::string& clustersConfig,
          }
          else
          {
-            if (!boost::algorithm::equals(clusterType, "Local"))
+            if (!job_launcher::rpc::isLocalClusterType(clusterType))
             {
                Error error;
                if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
