@@ -1,12 +1,14 @@
-import { useState } from "react"
+import {useState} from "react"
 import "./App.css"
-import { Button } from "@/components/ui/button"
+import {Button} from "@/components/ui/button"
+import {ClientProvider} from "./client_provider"
+import {ConfigWorkarea} from "@/config_workarea/ConfigWorkarea"
 
 function App() {
   const [count, setCount] = useState(0)
 
   return (
-    <>
+    <ClientProvider>
       <div>
         <Button
           onClick={() => {
@@ -19,7 +21,8 @@ function App() {
           Edit <code>src/App.tsx</code> and save to test HMR
         </p>
       </div>
-    </>
+      <ConfigWorkarea />
+    </ClientProvider>
   )
 }
 
