@@ -25,3 +25,7 @@ Testing with vitest. Tests are colocated in separate files in the same folder as
 ```sh
 npm run test
 ```
+
+## Routing
+
+Routing is performed using [React Router](https://reactrouter.com/home) as a library.

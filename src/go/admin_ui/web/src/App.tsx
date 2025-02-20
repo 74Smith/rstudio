@@ -1,29 +1,19 @@
-import {useState} from "react"
+import { ConfigWorkarea } from "@/config_workarea/ConfigWorkarea"
 import "./App.css"
-import {Button} from "@/components/ui/button"
-import {ClientProvider} from "./client_provider"
-import {ConfigWorkarea} from "@/config_workarea/ConfigWorkarea"
+import { ClientProvider } from "./client_provider"
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export function App() {
   return (
     <ClientProvider>
-      <div>
-        <Button
-          onClick={() => {
-            setCount((count) => count + 1)
-          }}
-        >
-          the count is {count}
-        </Button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
+      <div className="flex min-h-screen flex-col">
+        <header className="bg-background/95 supports-[backdrop-filter]:bg-background sticky top-0 w-full border-b backdrop-blur">
+          Workbench Admin UI
+        </header>
+        <main className="flex-1">
+          <ConfigWorkarea />
+        </main>
+        <footer />
       </div>
-      <ConfigWorkarea />
     </ClientProvider>
   )
 }
-
-export default App
