@@ -24,7 +24,10 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }]
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      // https://typescript-eslint.io/rules/require-await/
+      "require-await": "off",
+      "@typescript-eslint/require-await": "off"
     }
   },
 

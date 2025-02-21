@@ -1,16 +1,7 @@
-import { type Config, type SectionSchema } from "@/lib/api"
-import { Deferred } from "@/lib/deferred"
 import { Evt } from "@/lib/evt"
-
-interface ConfigViewState {
-  selectedSection: string
-}
-
-function createConfigViewState(): ConfigViewState {
-  return {
-    selectedSection: ""
-  }
-}
+import { MOCK_SCHEMA } from "@/lib/mocks"
+import { DataStore } from "@/lib/store"
+import { StoreApi } from "zustand"
 
 interface ConfigClientEvents {
   error: (error: Error) => void
@@ -18,19 +9,25 @@ interface ConfigClientEvents {
 }
 
 export class ConfigClient extends Evt<ConfigClientEvents> {
-  schema = new Deferred<SectionSchema>()
-  values = new Deferred<Config>()
+  store: StoreApi<DataStore>
 
-  // used for preserving user's view state in local or session storage
-  // keeps track of various user view choices
-  viewState = createConfigViewState()
+  constructor(store: StoreApi<DataStore>) {
+    super()
+    this.store = store
+  }
 
   async init() {
     // TODO: fetch schema and values
     this.fire("init")
   }
 
-  async fetchSchema() {}
+  async fetchSchema() {
+    // TODO: replace mock by fetching values from the API
+    this.store.getState().setSchema(MOCK_SCHEMA)
+    return MOCK_SCHEMA
+  }
 
-  async fecthValues() {}
+  async fecthValues() {
+    // TODO perform fetch
+  }
 }

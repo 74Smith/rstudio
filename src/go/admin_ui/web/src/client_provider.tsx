@@ -1,5 +1,6 @@
 import { Client } from "@/lib/client"
 import { JSX, PropsWithChildren, createContext, useContext } from "react"
+import { store } from "./lib/store"
 
 declare global {
   interface Window {
@@ -7,7 +8,7 @@ declare global {
   }
 }
 
-const client = new Client()
+const client = new Client(store)
 if (import.meta.env.DEV) {
   window.client = client
 }

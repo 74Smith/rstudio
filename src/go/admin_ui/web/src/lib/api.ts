@@ -45,7 +45,6 @@ export type FieldSchemaType =
   | "boolean"
   | "int"
   | "float"
-   
   | "path"
   | "uri"
   | "enum"
