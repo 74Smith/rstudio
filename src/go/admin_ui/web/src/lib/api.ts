@@ -72,3 +72,17 @@ export interface Section {
 }
 
 export type Config = Record<string, Section>
+
+export interface ValueError {
+  level: "error" | "warning" | "info"
+  message: string
+}
+
+export function sortErrors(errors: ValueError[]) {
+  const levels = new Map<string, number>([
+    ["error", 0],
+    ["warning", 1],
+    ["info", 2]
+  ])
+  return errors.sort((a, b) => levels.get(a.level)! - levels.get(b.level)!)
+}
