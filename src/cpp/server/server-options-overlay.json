@@ -1194,6 +1194,13 @@
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
          },
          {
+            "name": {"constant": "kUserProvisioningMkHomeDir", "value": "user-provisioning-make-homedir"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Create user home directories from `/etc/skel` directly, rather than relying on PAM."
+         },
+         {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,

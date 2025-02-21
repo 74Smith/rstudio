@@ -197,6 +197,7 @@
 #define kUserProvisioningEnabled                     "user-provisioning-enabled"
 #define kUserServiceProfiling                        "user-service-profiling"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
+#define kUserProvisioningMkHomeDir                   "user-provisioning-make-homedir"
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
 #define kUserProvisioningRegisterOnFirstLogin        "user-provisioning-register-on-first-login"
 #define kAllowRefreshSnowflakeRoles                  "allow-refresh-snowflake-roles"
