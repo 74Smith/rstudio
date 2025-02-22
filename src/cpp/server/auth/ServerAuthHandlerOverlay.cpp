@@ -530,7 +530,7 @@ database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
          .withInput(username);
 }
 
-Error lockUser(boost::asio::io_service& ioService,
+Error lockUser(boost::asio::io_context& ioContext,
                const std::string& username,
                bool force)
 {
@@ -590,7 +590,7 @@ Error lockUser(boost::asio::io_service& ioService,
    return Success();
 }
 
-Error unlockUser(boost::asio::io_service& ioService,
+Error unlockUser(boost::asio::io_context& ioContext,
                  const std::string& username,
                  bool force)
 {
@@ -806,7 +806,7 @@ Error deleteUser(boost::asio::io_service& ioService,
 }
 
 
-Error setAdmin(rstudio_boost::asio::io_service &ioService,
+Error setAdmin(boost::asio::io_context& ioContext,
                const std::string& username,
                bool isAdmin)
 {
@@ -858,9 +858,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    return connection->execute(query);
 }
 
-
-
-OverlayResult addUser(boost::asio::io_service& ioService,
+OverlayResult addUser(boost::asio::io_context& ioContext,
                       const std::string& username,
                       bool isAdmin)
 {

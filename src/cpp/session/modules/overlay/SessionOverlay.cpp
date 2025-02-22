@@ -139,7 +139,7 @@ int verifyInstallation()
    return EXIT_SUCCESS;
 }
 
-void initMonitorClient(boost::asio::io_service& ioService)
+void initMonitorClient(boost::asio::io_context& ioContext)
 {
    // construct the HTTP path to rserver
    // we will send all traffic directly to it, which will proxy through to the local
