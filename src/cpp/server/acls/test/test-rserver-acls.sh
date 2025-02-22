@@ -13,11 +13,11 @@ BASE=/tmp/test-acls
 mkdir -p $BASE
 chmod 777 $BASE
 
-USR1=jvroom
+USR1=jeff
 USR1_UID=$(id -u $USR1)
-USR2=jjv
+USR2=at
 USR2_UID=$(id -u $USR2)
-USR3=muser1
+USR3=maria
 USR3_UID=$(id -u $USR3)
 
 
