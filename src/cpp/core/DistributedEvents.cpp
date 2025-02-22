@@ -137,7 +137,7 @@ Error emitDistributedEvent(const std::string& targetType,
                                 kDistributedEventsEndpoint, event, &result);
 }
 
-void emitDistributedEventAsync(boost::asio::io_service& ioService,
+void emitDistributedEventAsync(boost::asio::io_context& ioContext,
                                const std::string& targetType,
                                const std::string& target,
                                const DistributedEvent& distEvt,
@@ -150,7 +150,7 @@ void emitDistributedEventAsync(boost::asio::io_service& ioService,
 
    json::Value result;
    FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
-   core::socket_rpc::invokeRpcAsync(ioService, socketPath,
+   core::socket_rpc::invokeRpcAsync(ioContext, socketPath,
                                     kDistributedEventsEndpoint, event, onResult, onError);
 }
 #endif

@@ -54,19 +54,19 @@ class NodeStatusCollector :
          public boost::enable_shared_from_this<NodeStatusCollector>
 {
 public:
-   static void start(boost::asio::io_service& ioService,
+   static void start(boost::asio::io_context& ioContext,
                      NodeStatusHandler handler,
                      bool excludeMissingCheckIn)
    {
       boost::shared_ptr<NodeStatusCollector> pCollector(
-                                new NodeStatusCollector(ioService, handler, excludeMissingCheckIn));
+                                new NodeStatusCollector(ioContext, handler, excludeMissingCheckIn));
       pCollector->tryNextNode();
    }
 private:
-   NodeStatusCollector(boost::asio::io_service& ioService,
+   NodeStatusCollector(boost::asio::io_context& ioContext,
                        NodeStatusHandler handler,
                        bool excludeMissingCheckIn)
-      : ioService_(ioService), handler_(handler)
+      : ioContext_(ioContext), handler_(handler)
    {
       nodes_ = config().onlineNodes(excludeMissingCheckIn);
    }
@@ -87,7 +87,7 @@ private:
 
          LOG_DEBUG_MESSAGE("- Checking node status for: " + node.toString());
 
-         sendRequest(ioService_,
+         sendRequest(ioContext_,
                      node,
                      request,
                      core::http::Headers(),
@@ -229,7 +229,7 @@ private:
 
 private:
    std::vector<NodeStatus> nodeStatus_;
-   boost::asio::io_service& ioService_;
+   boost::asio::io_context& ioContext_;
    std::vector<Node> nodes_;
    NodeStatusHandler handler_;
 };
@@ -337,9 +337,9 @@ void handleJsonStatus(std::vector<NodeStatus> nodeStatusList,
 } // anonymous namespace
 
 
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
+void nodeStatus(boost::asio::io_context& ioContext, NodeStatusHandler handler, bool excludeMissedCheckIn)
 {
-   NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
+   NodeStatusCollector::start(ioContext, handler, excludeMissedCheckIn);
 }
 
 bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
@@ -396,7 +396,7 @@ void handleNodeStatusRequest(const http::Request& request,
 void handleStatusRequest(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
-   nodeStatus(ptrConnection->ioService(),
+   nodeStatus(ptrConnection->ioContext(),
               boost::bind(handleStatus, _1, ptrConnection));
 }
 
@@ -416,7 +416,7 @@ void handleStatusJsonRequest(
    }
    else
    {
-      nodeStatus(ptrConnection->ioService(),
+      nodeStatus(ptrConnection->ioContext(),
                  boost::bind(handleJsonStatus, _1, ptrConnection));
    }
 }

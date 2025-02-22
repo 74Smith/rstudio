@@ -56,7 +56,7 @@ core::http::Header viaHeader(const core::http::Request& request);
 Node connectionRoute(
             boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
-void sendRequest(boost::asio::io_service& ioService,
+void sendRequest(boost::asio::io_context& ioContext,
                  const Node& node,
                  const rstudio::core::http::Request& request,
                  const rstudio::core::http::Headers & extraHeaders,

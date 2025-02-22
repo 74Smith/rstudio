@@ -50,7 +50,7 @@ void responseAccumulator(
 
 } // anonymous namespace
 
-void broadcastRequest(boost::asio::io_service &ioService,
+void broadcastRequest(boost::asio::io_context &ioContext,
                       const http::Request &request,
                       const http::ErrorHandler &errorHandler)
 {
@@ -70,7 +70,7 @@ void broadcastRequest(boost::asio::io_service &ioService,
       nodeRequest.assign(request);
       nodeRequest.setHost(node.toString());
 
-      sendRequest(ioService,
+      sendRequest(ioContext,
                   node,
                   nodeRequest,
                   core::http::Headers(),

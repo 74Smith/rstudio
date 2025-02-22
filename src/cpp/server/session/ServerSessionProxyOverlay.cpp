@@ -158,7 +158,7 @@ public:
    {
       if (clientHandler_)
       {
-         pConnection_->ioService().post(boost::bind(clientHandler_, pClient));
+         boost::asio::post(pConnection_->ioContext(), boost::bind(clientHandler_, pClient));
          clientHandler_ = ClientHandler();
       }
    }
@@ -580,7 +580,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       // is kept open so the websocket traffic can flow
       if (endpoint.protocol == "https")
       {
-         pClient.reset(new server_core::http::LocalhostAsyncClientSsl(pContext->connection()->ioService(),
+         pClient.reset(new server_core::http::LocalhostAsyncClientSsl(pContext->connection()->ioContext(),
                                                                       endpoint.host,
                                                                       endpoint.port,
                                                                       server::getServerBoolOption(kSessionSslVerifyCerts),
@@ -591,7 +591,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       }
       else
       {
-         pClient.reset(new server_core::http::LocalhostAsyncClient(pContext->connection()->ioService(),
+         pClient.reset(new server_core::http::LocalhostAsyncClient(pContext->connection()->ioContext(),
                                                                    endpoint.host,
                                                                    endpoint.port,
                                                                    timeoutDuration));
@@ -601,7 +601,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
    {
       if (endpoint.protocol == "https")
       {
-         pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioService(),
+         pClient.reset(new http::TcpIpAsyncClientSsl(pContext->connection()->ioContext(),
                                                      endpoint.host,
                                                      endpoint.port,
                                                      server::getServerBoolOption(kSessionSslVerifyCerts),
@@ -612,7 +612,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
       }
       else
       {
-         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioService(),
+         pClient.reset(new http::TcpIpAsyncClient(pContext->connection()->ioContext(),
                                                   endpoint.host,
                                                   endpoint.port,
                                                   timeoutDuration));
@@ -930,7 +930,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    if (retry)
    {
       ExponentialBackoffPtr exponentialBackoff =
-            boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+            boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                    boost::posix_time::milliseconds(100),
                                                    boost::posix_time::milliseconds(5000),
                                                    retryProxyEndpoints);
@@ -1202,7 +1202,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
 
    ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                 boost::posix_time::milliseconds(200),
                                                 boost::posix_time::seconds(getServerIntOption(kLauncherSessionsProxyTimeoutSeconds, 25)),
                                                 fetchEndpoints);
@@ -1560,7 +1560,7 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
    // not show up for ~5 secs on node 2 so this will eliminate errors in that case, adding a little delay when there really
    // is no job.
    ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(500),
                                                 boost::posix_time::seconds(getServerIntOption(kLauncherSessionsProxyTimeoutSeconds, 25)),
                                                 fetchSessionJobInfo);
@@ -2166,7 +2166,7 @@ bool proxyLocalhostRequest(
           if (isSessionSslEnabled(context.scope.isVSCode()))
           {
              LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
-             pClient.reset(new server_core::http::LocalhostAsyncClientSsl(ptrConnection->ioService(),
+             pClient.reset(new server_core::http::LocalhostAsyncClientSsl(ptrConnection->ioContext(),
                                                                           sessionEndpoint.host,
                                                                           proxyPort,
                                                                           server::getServerBoolOption(kSessionSslVerifyCerts),
@@ -2178,7 +2178,7 @@ bool proxyLocalhostRequest(
           else
           {
              LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
-             pClient.reset(new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
+             pClient.reset(new server_core::http::LocalhostAsyncClient(ptrConnection->ioContext(),
                                                                        sessionEndpoint.host,
                                                                        proxyPort,
                                                                        timeoutDuration));

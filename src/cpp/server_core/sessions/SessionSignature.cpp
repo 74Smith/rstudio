@@ -134,7 +134,7 @@ Error verifyRequestSignature(const std::string& rsaPublicKey,
    // prevents replay attacks.
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
    boost::posix_time::time_duration timeDelta = now - http::util::parseHttpDate(date);
-   if (abs(timeDelta.total_seconds()) > 900)
+   if (std::abs(timeDelta.total_seconds()) > 900)
    {
       return systemError(boost::system::errc::permission_denied,
                         "Received stale message with date " + date,

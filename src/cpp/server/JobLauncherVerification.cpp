@@ -50,7 +50,7 @@ namespace {
 typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> LauncherClient;
 
 LauncherClient s_launcherClient;
-boost::asio::io_service s_ioService;
+boost::asio::io_context s_ioContext;
 boost::shared_ptr<boost::thread> s_serverThread;
 core::system::User s_userInfo;
 
@@ -76,24 +76,19 @@ void stopServerThread()
    s_serverThread->join();
 }
 
-boost::shared_ptr<boost::asio::io_service::work> createJobLauncherWork()
-{
-   return boost::shared_ptr<boost::asio::io_service::work>(
-            new boost::asio::io_service::work(s_ioService));
-}
-
-void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& pWork)
+template <typename ExecutionGuard>
+void doJobLauncherOperations(ExecutionGuard& guard)
 {
    // free this work item
    // it should still be captured by any asynchronous callbacks, but freeing it here
    // prevents the main thread from keeping a strong reference to it and thus blocking forever
-   pWork.reset();
+   guard.reset();
 
-   // run io_service until the work item is destroyed (callbacks are completed)
-   s_ioService.run();
+   // run io_context until the work item is destroyed (callbacks are completed)
+   s_ioContext.run();
 
-   // io_service must be reset before being run again
-   s_ioService.reset();
+   // io_context must be reset before being run again
+   s_ioContext.restart();
 }
 
 Error checkClusterType(const std::string& clustersConfig,
@@ -149,7 +144,7 @@ Error checkClusterType(const std::string& clustersConfig,
 Error ensureServerUserIsLauncherAdmin()
 {
    std::cout << "Ensuring server-user is a Job Launcher admin..." << std::endl;
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    Error error = Success();
    s_launcherClient->getUser(options().serverUser(),
@@ -191,7 +186,7 @@ Error fetchClusters(std::set<std::string>* pClusters,
    Error error = Success();
 
    std::cout << "Getting list of Job Launcher clusters..." << std::endl;
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    s_launcherClient->getInfo(getServerStringOption(kVerifyInstallationUserOption),
     [workItem, &error, &pClusters, &pContainerClusters](const json::Object& info) mutable
@@ -490,7 +485,7 @@ Error launchSession(const std::string& cluster,
       !context.scope.isPositron();
 
    Error error = Success();
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    // for test jobs, we will not use any constraints or resource limits
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints;
@@ -572,8 +567,7 @@ Error launchAdhocJob(const std::string& cluster,
                      rstudio::job_launcher::impls::JobPtr* ppJob)
 {
    Error error = Success();
-   auto workItem = createJobLauncherWork();
-
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    rstudio::job_launcher::impls::Job job;
    job.exe = "/bin/bash";
@@ -628,7 +622,7 @@ Error launchAdhocJob(const std::string& cluster,
 Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    std::cout << "Waiting for job to run..." << std::endl;
 
@@ -678,7 +672,7 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 Error waitForExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    std::cout << "Waiting for job to run..." << std::endl;
 
@@ -759,7 +753,7 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
                         bool isSession)
 {
    Error error = Success();
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    boost::optional<int> exitCode;
    error = s_launcherClient->getJobState(pJob->id, {"exitCode"}, pJob->user,
@@ -805,7 +799,7 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
 
 std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    std::cout << "Fetching job output..." << std::endl;
 
@@ -857,7 +851,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
                    const std::string& strMatch,
                    std::string* pOutput)
 {
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    std::cout << "Fetching job output..." << std::endl;
 
@@ -917,7 +911,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
 
 void killExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
-   auto workItem = createJobLauncherWork();
+   auto workItem = boost::asio::make_work_guard(s_ioContext);
 
    s_launcherClient->commandJob(pJob->id, pJob->user, rstudio::job_launcher::client::JobOperationKill,
     [workItem]()
@@ -1330,7 +1324,7 @@ Error verifyAdhocJobs(const std::set<std::string>& adhocClusters,
 Error initialize()
 {
    // create a new launcher client to service async requests
-   s_launcherClient = job_launcher::createLauncherClient(s_ioService);
+   s_launcherClient = job_launcher::createLauncherClient(s_ioContext);
 
    // cache user information for the job launcher user
    std::string username = getServerStringOption(kVerifyInstallationUserOption);

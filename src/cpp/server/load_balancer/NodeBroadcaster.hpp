@@ -19,7 +19,7 @@
 #include <vector>
 
 #include <boost/function.hpp>
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 
 #include <core/http/AsyncClient.hpp>
 
@@ -37,7 +37,7 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-void broadcastRequest(boost::asio::io_service& ioService,
+void broadcastRequest(boost::asio::io_context& ioContext,
                       const core::http::Request& request,
                       const core::http::ErrorHandler& errorHandler);
 

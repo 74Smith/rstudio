@@ -53,7 +53,7 @@ void syncLoadBalancerState()
 
    // since this synchronization is best effort, we do not retry indefinitely
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(5000),
                                                 30,
@@ -74,7 +74,7 @@ void monitorLauncher()
       {
          // keep trying to reconnect on error
          if (!pBackoff->next())
-            server::server()->ioService().post(monitorLauncher);
+            boost::asio::post(server::server()->ioContext(), monitorLauncher);
       };
 
       auto onConnect = [=]()
@@ -94,7 +94,7 @@ void monitorLauncher()
 
             // status stream ended - reconnect
             if (!pBackoff->next())
-               server::server()->ioService().post(monitorLauncher);
+               boost::asio::post(server::server()->ioContext(), monitorLauncher);
 
             return false;
          }
@@ -111,7 +111,7 @@ void monitorLauncher()
       {
          log::logErrorAsInfo(error);
          if (!pBackoff->next())
-            server::server()->ioService().post(monitorLauncher);
+            boost::asio::post(server::server()->ioContext(), monitorLauncher);
       }
    };
 
@@ -119,7 +119,7 @@ void monitorLauncher()
    // if we use up the maximum amount of retries (which is possible with a 32 bit counter)
    // then we will simply reinvoke this function to begin again
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(5000),
                                                 std::numeric_limits<unsigned int>::max() - 1,

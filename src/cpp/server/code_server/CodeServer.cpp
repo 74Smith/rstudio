@@ -57,12 +57,12 @@ void sendGetRequestToWorkspaces(const std::string& username, const std::string& 
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(server::server()->ioService(), streamPath));
+    new core::http::LocalStreamAsyncClient(server::server()->ioContext(), streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("GET");
    sessionRequest.setUri(url);
 
-   pClient->setConnectionRetryProfile(server::session_proxy::sessionRetryProfile(server::server()->ioService(), context));
+   pClient->setConnectionRetryProfile(server::session_proxy::sessionRetryProfile(server::server()->ioContext(), context));
 
    // there's no handler for individual chunks so close the connection once we're done
    sessionRequest.setHeader("Connection", "close");

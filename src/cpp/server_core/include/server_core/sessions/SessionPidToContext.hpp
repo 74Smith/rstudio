@@ -202,7 +202,7 @@ inline core::FilePath streamPathForPid(const std::string& username,
 inline void sendMethodToSession(
    const core::FilePath& streamPath,
    const std::string& baseUri,
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& method,
    const core::json::Value& params,
    core::http::ResponseHandler responseHandler,
@@ -223,7 +223,7 @@ inline void sendMethodToSession(
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(ioService, streamPath));
+    new core::http::LocalStreamAsyncClient(ioContext, streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("POST");
    sessionRequest.setUri(baseUri + method);
@@ -264,7 +264,7 @@ inline void sendMethodToSession(
 }
 
 inline void sendMethodToLocalServer(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& method,
    const core::json::Value& params,
    const std::string& rpcSecret,
@@ -279,12 +279,12 @@ inline void sendMethodToLocalServer(
    core::FilePath streamPath(core::system::getenv(kServerLocalSocketPathEnvVar));
 
    std::string url = "/";
-   sendMethodToSession(streamPath, url, ioService, method, params,
+   sendMethodToSession(streamPath, url, ioContext, method, params,
                        responseHandler, errorHandler, chunkHandler, rpcSecret);
 }
 
 inline void sendMethodToSession(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& username,
    const std::string& method,
    const core::json::Value& params,
@@ -301,12 +301,12 @@ inline void sendMethodToSession(
       return;
    }
 
-   sendMethodToSession(streamPath, "/rpc/", ioService, method, params,
+   sendMethodToSession(streamPath, "/rpc/", ioContext, method, params,
                        responseHandler, errorHandler, chunkHandler);
 }
 
 inline void sendMethodToLauncherSession(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& sessionId,
    const std::string& username,
    const std::string& method,
@@ -328,7 +328,7 @@ inline void sendMethodToLauncherSession(
    core::FilePath streamPath(core::system::getenv(kServerLocalSocketPathEnvVar));
 
    std::string url = "/job_launcher_session_rpc/" + username + "/" + sessionId + "/";
-   sendMethodToSession(streamPath, url, ioService, method, params,
+   sendMethodToSession(streamPath, url, ioContext, method, params,
                        responseHandler, errorHandler, chunkHandler, rpcSecret);
 }
 

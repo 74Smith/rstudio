@@ -16,7 +16,7 @@
 #ifndef SERVER_WORKSPACES_WORKSPACES_HPP
 #define SERVER_WORKSPACES_WORKSPACES_HPP
 
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/http/AsyncClient.hpp>
 
@@ -33,7 +33,7 @@ namespace workspaces {
 core::Error initialize();
 
 void sendMethodToWorkspaces(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& username,
    const std::string& method,
    const core::json::Value& params,

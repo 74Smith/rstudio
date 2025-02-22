@@ -585,7 +585,7 @@ Error lockUser(boost::asio::io_context& ioContext,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }
@@ -658,7 +658,7 @@ Error unlockUser(boost::asio::io_context& ioContext,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }
@@ -709,7 +709,7 @@ bool isUserLocked(bool lockedColumn)
    return lockedColumn;
 }
 
-Error deleteUser(boost::asio::io_service& ioService,
+Error deleteUser(boost::asio::io_context& ioContext,
                  const std::string& username,
                  const bool force) {
    // If SCIM provisioning is enabled, we only allow it if JIT is enabled
@@ -800,7 +800,7 @@ Error deleteUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }

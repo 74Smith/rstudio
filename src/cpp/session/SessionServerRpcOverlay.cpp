@@ -104,7 +104,7 @@ void invokeServerRpcAsync(
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on host " + 
          serverAddress + ":" + tcpPort);
-      return socket_rpc::invokeRpcAsync(ioService,
+      return socket_rpc::invokeRpcAsync(ioContext,
                                         serverAddress,
                                         tcpPort,
                                         false, // no SSL
@@ -122,7 +122,7 @@ void invokeServerRpcAsync(
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on URL " + 
          serverAddress +
          (verifySslCerts ? "" : " without SSL validation"));
-      return socket_rpc::invokeRpcAsync(ioService,
+      return socket_rpc::invokeRpcAsync(ioContext,
                                         url.hostname(),
                                         url.portStr(),
                                         url.protocol() == "https",

@@ -221,7 +221,7 @@ void onSessionExit(int exitCode,
                                                        pid, exitCode).toJson());
 
    distributed_events::emitDistributedEventAsync(
-      s_pLauncherServer->ioService(),
+      s_pLauncherServer->ioContext(),
       kDistEvtTargetWorkspacesEvent,
       pProfile->context.username,
       distEvent,
@@ -254,7 +254,7 @@ void onSessionExit(int exitCode,
    }
 
    distributed_events::emitDistributedEventAsync(
-      s_pLauncherServer->ioService(),
+      s_pLauncherServer->ioContext(),
       kDistEvtTargetServer,
       kDistEvtTargetSession,
       core::DistributedEvent(
@@ -554,7 +554,7 @@ Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
                                                        pProfile->context.scope.id(),
                                                        SessionStatusEvent::Status::Starting,
                                                        pid, -1).toJson());
-   distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
+   distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioContext(), kDistEvtTargetWorkspacesEvent,
                                                   pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
 
    // Track when the session began if we haven't already.
@@ -958,7 +958,7 @@ int main(int argc, char * const argv[])
          // register async log handler
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
-                                          s_pLauncherServer->ioService());
+                                          s_pLauncherServer->ioContext());
          core::log::addLogDestination(
             monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, kProgramIdentity));
 

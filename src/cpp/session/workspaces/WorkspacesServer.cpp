@@ -755,7 +755,7 @@ Server::Server()
    : httpServer_("RStudio Workspaces",
                  std::string(),
                  core::FileMode::ALL_READ_WRITE),
-     terminationSignalSet_(httpServer_.ioService())
+     terminationSignalSet_(httpServer_.ioContext())
 {
    // wait for termination signals
    addTerminationSignal(SIGINT);
@@ -873,7 +873,7 @@ Error Server::run(boost::function<void()> onBeforeStop)
    {
       return error;
    }
-   httpServer_.ioService().run();
+   httpServer_.ioContext().run();
 
    return Success();
 }

@@ -155,7 +155,7 @@ ProxyFilter s_proxyFilter;
 ProxyRequestFilter s_proxyRequestFilter;
 
 Error launchSessionRecovery(
-      boost::asio::io_service& io_service,
+      boost::asio::io_context& io_context,
       const http::Request& request,
       bool firstAttempt,
       const r_util::SessionContext& context)
@@ -202,7 +202,7 @@ Error launchSessionRecovery(
 
       core::system::Options environment;
       core::json::JsonRpcRequest jsonRequest;
-      return sessionManager().launchSession(io_service,
+      return sessionManager().launchSession(io_context,
             context, jsonRequest, request, launched, environment);
    }
    else
@@ -217,7 +217,7 @@ Error launchSessionRecovery(
       bool firstAttempt,
       const r_util::SessionContext& context)
 {
-   return launchSessionRecovery(ptrConnection->ioService(), request, firstAttempt, context);
+   return launchSessionRecovery(ptrConnection->ioContext(), request, firstAttempt, context);
 }
 
 void invokeRequestFilter(http::Request* pRequest)
@@ -928,7 +928,7 @@ http::ConnectionRetryProfile sessionRetryProfile(
 }
 
 http::ConnectionRetryProfile sessionRetryProfile(
-      boost::asio::io_service& io_service,
+      boost::asio::io_context& io_context,
       const r_util::SessionContext& context)
 {
    server::Options& options = server::options();
@@ -936,14 +936,14 @@ http::ConnectionRetryProfile sessionRetryProfile(
    retryProfile.retryInterval = boost::posix_time::milliseconds(25);
    retryProfile.maxWait = boost::posix_time::seconds(options.rsessionProxyMaxWaitSeconds());
 
-   // Explicitly cast launchSessionRecovery() to the overload that uses boost::asio::io_service
+   // Explicitly cast launchSessionRecovery() to the overload that uses boost::asio::io_context
    // This terrifying syntax just helps boost::bind disambiguate the two overloads
    retryProfile.recoveryFunction = boost::bind(static_cast<Error(*)(
-                                               boost::asio::io_service&, 
+                                               boost::asio::io_context&, 
                                                const http::Request&, 
                                                bool, 
                                                const r_util::SessionContext&)>(launchSessionRecovery),
-                                               boost::ref(io_service), _1, _2, context);
+                                               boost::ref(io_context), _1, _2, context);
    return retryProfile;
 }
 

@@ -47,11 +47,11 @@ namespace {
 class TcpIpProxyAsyncClient : public core::http::TcpIpAsyncClient
 {
 public:
-   TcpIpProxyAsyncClient(boost::asio::io_service& ioService,
+   TcpIpProxyAsyncClient(boost::asio::io_context& ioContext,
                          const std::string& address,
                          const std::string& port,
                          const boost::posix_time::time_duration& connectionTimeout)
-      : core::http::TcpIpAsyncClient(ioService, address, port, connectionTimeout)
+      : core::http::TcpIpAsyncClient(ioContext, address, port, connectionTimeout)
    {
    }
 
@@ -78,12 +78,12 @@ private:
 class TcpIpProxyAsyncClientSsl : public core::http::TcpIpAsyncClientSsl
 {
 public:
-   TcpIpProxyAsyncClientSsl(boost::asio::io_service& ioService,
+   TcpIpProxyAsyncClientSsl(boost::asio::io_context& ioContext,
                             const std::string& address,
                             const std::string& port,
                             bool verifySslCerts,
                             const boost::posix_time::time_duration& connectionTimeout)
-      : core::http::TcpIpAsyncClientSsl(ioService, address, port, verifySslCerts, "", connectionTimeout)
+      : core::http::TcpIpAsyncClientSsl(ioContext, address, port, verifySslCerts, "", connectionTimeout)
    {
    }
 
@@ -179,7 +179,7 @@ Node connectionRoute(
    }
 }
 
-void sendRequest(boost::asio::io_service& ioService,
+void sendRequest(boost::asio::io_context& ioContext,
                  const Node& node,
                  const core::http::Request& request,
                  const core::http::Headers & extraHeaders,
@@ -192,13 +192,13 @@ void sendRequest(boost::asio::io_service& ioService,
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-         new TcpIpProxyAsyncClientSsl(ioService, node.host, node.port, config().verifySslCerts(), connectionTimeout));
+         new TcpIpProxyAsyncClientSsl(ioContext, node.host, node.port, config().verifySslCerts(), connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection, clientHandler);
    }
    else
    {
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
-         new TcpIpProxyAsyncClient(ioService, node.host, node.port, connectionTimeout));
+         new TcpIpProxyAsyncClient(ioContext, node.host, node.port, connectionTimeout));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler,pClientConnection, clientHandler);
    }
 }

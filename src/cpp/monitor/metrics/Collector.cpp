@@ -15,16 +15,17 @@
 #include <cmath>
 #include <numeric>
 
+#include <boost/asio.hpp>
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
-#include <core/Log.hpp>
-#include <core/Thread.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
-#include <core/FileSerializer.hpp>
 
+#include <core/Log.hpp>
+#include <core/Thread.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Resources.hpp>
 
@@ -292,7 +293,7 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
    multiMetricHandler(swapmemMetric);
 }
 
-void collectRSessionMetrics(boost::asio::io_service& ioService,
+void collectRSessionMetrics(boost::asio::io_context& ioContext,
                             const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler)
 {
@@ -303,7 +304,7 @@ void collectRSessionMetrics(boost::asio::io_service& ioService,
    // if we perform this on the main thread we will stall all incoming requests,
    // which can be disastrous because the session process blocks until calls to
    // log_console_action return a response
-   core::thread::safeLaunchThread([&ioService, metricHandler, multiMetricHandler]()
+   core::thread::safeLaunchThread([&ioContext, metricHandler, multiMetricHandler]()
    {
       ProcessesByUser processesByUser = getProcessesByUser("rsession");
 
@@ -369,7 +370,10 @@ void collectRSessionMetrics(boost::asio::io_service& ioService,
 
          // handle the metric on the main thread - we do this because
          // metric writing is NOT thread-safe
-         ioService.post([=](){ multiMetricHandler(memMetric); });
+         boost::asio::post(ioContext, [=]()
+         {
+            multiMetricHandler(memMetric);
+         });
       }
 
       // report total number of sessions
@@ -378,7 +382,10 @@ void collectRSessionMetrics(boost::asio::io_service& ioService,
 
       // handle the metric on the main thread - we do this because
       // metric writing is NOT thread-safe
-      ioService.post([=](){ metricHandler(sessionsMetric); });
+      boost::asio::post(ioContext, [=]()
+      {
+         metricHandler(sessionsMetric);
+      });
    });
 }
 

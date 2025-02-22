@@ -171,7 +171,7 @@ void forwardProxyHeaders(const http::Request& fromRequest, http::Request& toRequ
    }
 }
 
-void redirectToLastProjectOpened(boost::asio::io_service& ioService,
+void redirectToLastProjectOpened(boost::asio::io_context& ioContext,
                                  const http::Request& request,
                                  http::RequestFilterContinuation continuation)
 {
@@ -184,7 +184,7 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
 
    // create async client for the main server url
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ioService, serverLocalSocketPath()));
+    new http::LocalStreamAsyncClient(ioContext, serverLocalSocketPath()));
 
    // build URI
    r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
@@ -235,7 +235,7 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
 
 
 void sessionContextRequestFilter(
-            boost::asio::io_service& ioService,
+            boost::asio::io_context& ioContext,
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
@@ -254,7 +254,7 @@ void sessionContextRequestFilter(
       }
       else
       {
-         redirectToLastProjectOpened(ioService, *pRequest, continuation);
+         redirectToLastProjectOpened(ioContext, *pRequest, continuation);
       }
    }
    else if (path == kServerHomepagePath || path == kServerHomepagePath "/")

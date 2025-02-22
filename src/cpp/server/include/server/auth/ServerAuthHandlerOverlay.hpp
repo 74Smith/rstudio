@@ -84,7 +84,7 @@ OverlayResult addUser(boost::asio::io_context& ioContext,
                       bool isAdmin = false);
 
 
-core::Error deleteUser(boost::asio::io_service& ioService,
+core::Error deleteUser(boost::asio::io_context& ioContext,
                        const std::string& username,
                        bool force = false);
 

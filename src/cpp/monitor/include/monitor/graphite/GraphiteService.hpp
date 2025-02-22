@@ -12,7 +12,7 @@
 #include <sstream>
 
 #include <boost/noncopyable.hpp>
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/host_name.hpp>
 
 namespace rstudio {
@@ -55,7 +55,7 @@ private:
    std::string port_;
    std::string clientId_;
    std::string hostname_;
-   boost::asio::io_service ioService_;
+   boost::asio::io_context ioContext_;
    std::ostringstream pendingMetrics_;
 };
 

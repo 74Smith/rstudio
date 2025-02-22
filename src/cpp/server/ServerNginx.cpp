@@ -94,7 +94,7 @@ bool validateRule(const std::string& rule)
       else
       {
          boost::system::error_code ec;
-         boost::asio::ip::address::from_string(ipAddress, ec);
+         boost::asio::ip::make_address(ipAddress, ec);
          return !ec;
       }
    }

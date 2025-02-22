@@ -155,7 +155,7 @@ void initMonitorClient(boost::asio::io_context& ioContext)
       // though the data is not likely to reach its destination
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        core::system::getenv(kRstudioRpcCookieEnvVar),
-                                       ioService,
+                                       ioContext,
                                        false);
    }
    else
@@ -172,7 +172,7 @@ void initMonitorClient(boost::asio::io_context& ioContext)
                                           false,
                                           "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          ioService);
+                                          ioContext);
       }
       else
       {
@@ -183,7 +183,7 @@ void initMonitorClient(boost::asio::io_context& ioContext)
                                           options().getOverlayOption(kRServerVerifySslCerts) == "1",
                                           url.path() + "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          ioService);
+                                          ioContext);
       }
    }
 }

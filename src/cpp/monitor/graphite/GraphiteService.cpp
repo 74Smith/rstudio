@@ -37,8 +37,8 @@ class GraphiteConnection :
    boost::noncopyable, public boost::enable_shared_from_this<GraphiteConnection>
 {
 public:
-   GraphiteConnection(boost::asio::io_service& ioService)
-      : ioService_(ioService), socket_(ioService)
+   GraphiteConnection(boost::asio::io_context& ioContext)
+      : ioContext_(ioContext), socket_(ioContext)
    {
    }
 
@@ -51,7 +51,7 @@ public:
 
       // connect to graphite
       boost::shared_ptr<http::TcpIpAsyncConnector> pConnector(
-                     new http::TcpIpAsyncConnector(ioService_, &socket_));
+                     new http::TcpIpAsyncConnector(ioContext_, &socket_));
       pConnector->connect(
                      address,
                      port,
@@ -85,7 +85,7 @@ private:
    }
 
 private:
-   boost::asio::io_service& ioService_;
+   boost::asio::io_context& ioContext_;
    boost::asio::ip::tcp::socket socket_;
    std::string metrics_;
 };
@@ -113,8 +113,8 @@ void GraphiteService::poll()
 {
    writePendingMetrics();
 
-   ioService_.poll();
-   ioService_.reset();
+   ioContext_.poll();
+   ioContext_.restart();
 }
 
 void GraphiteService::enqueMetric(const metrics::Metric& metric)
@@ -144,7 +144,7 @@ void GraphiteService::writePendingMetrics()
    if (!metrics.empty())
    {
       boost::shared_ptr<GraphiteConnection> pConnection(
-                                       new GraphiteConnection(ioService_));
+                                       new GraphiteConnection(ioContext_));
       pConnection->writeMetrics(address_, port_, metrics);
    }
 }

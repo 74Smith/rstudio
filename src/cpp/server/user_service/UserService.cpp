@@ -183,7 +183,7 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
        new http::LocalStreamAsyncClient(
-           ptrConnection->ioService(),
+           ptrConnection->ioContext(),
            serverTmpDir().completeChildPath(kUserServiceSocket)));
 
    http::Request userServiceRequest;

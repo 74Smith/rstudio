@@ -180,7 +180,7 @@ void proxyAdminRequest(
 
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(), adminSocketPath()));
+    new http::LocalStreamAsyncClient(ptrConnection->ioContext(), adminSocketPath()));
 
    // assign request and set extra header with username & su status
    pClient->request().assign(ptrConnection->request());

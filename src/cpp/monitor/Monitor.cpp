@@ -615,7 +615,7 @@ Error run(const std::string& socketPath,
    if (rstudioSessionMetrics)
    {
       server.addPeriodicWork(boost::bind(
-                                collectRSessionMetrics, boost::ref(server.ioService()),
+                                collectRSessionMetrics, boost::ref(server.ioContext()),
                                 recordMetric, recordMultiMetric),
                              boost::posix_time::seconds(60),
                              false);

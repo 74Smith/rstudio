@@ -249,7 +249,7 @@ std::vector<std::string> getLauncherArgs(bool usePam)
    return args;
 }
 
-Error jobLauncherSessionLaunch(boost::asio::io_service& ioService,
+Error jobLauncherSessionLaunch(boost::asio::io_context& ioContext,
                                const r_util::SessionLaunchProfile& profile,
                                const json::JsonRpcRequest& jsonRequest,
                                const http::Request& request,
@@ -575,7 +575,7 @@ void getAllUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 }
 
 void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                  const boost::function<Error(boost::asio::io_service&, const std::string&, bool)>& func)
+                  const boost::function<Error(boost::asio::io_context&, const std::string&, bool)>& func)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
@@ -601,7 +601,7 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    json::JsonRpcResponse response;
    json::Object result;
 
-   error = func(server()->ioService(), username, force);
+   error = func(server()->ioContext(), username, force);
    if (error)
    {
       LOG_ERROR(error);
@@ -614,7 +614,7 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
 }
 
 void doAdminAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                   const boost::function<Error(boost::asio::io_service&, const std::string&, bool)>& func)
+                   const boost::function<Error(boost::asio::io_context&, const std::string&, bool)>& func)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
@@ -640,7 +640,7 @@ void doAdminAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    json::JsonRpcResponse response;
    json::Object result;
 
-   error = func(server()->ioService(), username, isAdmin);
+   error = func(server()->ioContext(), username, isAdmin);
    if (error)
    {
       LOG_ERROR(error);
@@ -707,8 +707,8 @@ void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    // we have to run this asynchronously on a main server thread since the stopNode
    // code synchronously sends a distributed event - without post(), the call to stopNode
    // will hang because of some weird interactions with handler threads (the thread we
-   // are currently in, servicing an RPC request) and executing io_service::run()
-   server()->ioService().post([pConnection]()
+   // are currently in, servicing an RPC request) and executing io_context::run()
+   boost::asio::post(server()->ioContext(), [pConnection]()
    {
       load_balancer::stopNode();
 
@@ -769,7 +769,7 @@ void deleteNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       UidType serverUserUid,
-      boost::asio::io_service& ioService,
+      boost::asio::io_context& ioContext,
       const r_util::SessionLaunchProfile& profile,
       const json::JsonRpcRequest& jsonRequest,
       const http::Request& request,
@@ -786,13 +786,13 @@ Error enqueueSessionLaunch(
       pRequest->assign(request);
 
       getLauncherSessionLimit(profile.context.username,
-       [&ioService, modifiedProfile, jsonRequest, pRequest, onLaunch, onError]
+       [&ioContext, modifiedProfile, jsonRequest, pRequest, onLaunch, onError]
        (bool licenseLimitedSession, bool softLimitReached) mutable
        {
           if (softLimitReached)
              applyLicenseWarning(modifiedProfile);
 
-          Error error = jobLauncherSessionLaunch(ioService, modifiedProfile, jsonRequest, *pRequest,
+          Error error = jobLauncherSessionLaunch(ioContext, modifiedProfile, jsonRequest, *pRequest,
                                                  licenseLimitedSession, onLaunch, onError);
           if (error)
              onError(error);
@@ -834,7 +834,7 @@ Error enqueueSessionLaunch(
 
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ioService, 
+    new http::LocalStreamAsyncClient(ioContext, 
          launcherSocketPath(),
          false, // log to stderr
          serverUserUid));

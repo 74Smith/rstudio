@@ -39,7 +39,7 @@ public:
           boost::function<void()> onSIGCHILD);
    core::Error init();
    core::Error run();
-   boost::asio::io_service& ioService();
+   boost::asio::io_context& ioContext();
 
 private:
    void waitForSigChild();

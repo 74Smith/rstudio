@@ -1018,7 +1018,7 @@ void stopSession(bool killSession,
          // but invoking this helper method is easier and reduces code duplication
          // as opposed to just invoking forwardRpcToSession ourselves
          server_core::sessions::sendMethodToLauncherSession(
-                  pConnection->ioService(),
+                  pConnection->ioContext(),
                   sessionId,
                   requestUsername,
                   "abort",
@@ -1227,7 +1227,7 @@ void suspendAllSessions(const std::string& username,
           // note: this call is rerouted through this module
           // but it reduces boilerplate
           server_core::sessions::sendMethodToLauncherSession(
-                   pConnection->ioService(),
+                   pConnection->ioContext(),
                    sessionId,
                    requestUsername,
                    "suspend_session",
@@ -2377,7 +2377,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2506,7 +2506,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2739,7 +2739,7 @@ void doStartJobOutputStream(const std::string& username,
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pConnection->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2869,7 +2869,7 @@ void startJobResourceUtilizationStream(const std::string& username,
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pConnection->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2925,7 +2925,7 @@ void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
 {
    // create connection to local monitor socket
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(pConnection->ioService(),
+       new core::http::LocalStreamAsyncClient(pConnection->ioContext(),
                                               monitorSocketPath(),
                                               true));
 
@@ -3172,7 +3172,7 @@ void sendLaunchSession(const std::string& username,
 
    // launch the session!
    bool launched;
-   Error launchError = sessionManager().launchSession(pConnection->ioService(),
+   Error launchError = sessionManager().launchSession(pConnection->ioContext(),
          context, jsonRequest, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
 
    if (launchError)
@@ -3212,7 +3212,7 @@ void sendLaunchSession(const std::string& username,
             bool launched;
 
             // Retry the launch now that we know it's not pending
-            Error launchError = sessionManager().launchSession(pConnection->ioService(),
+            Error launchError = sessionManager().launchSession(pConnection->ioContext(),
                                                                context, jsonRequest, pConnection->request(),
                                                                launched, extractedEnvironment, onLaunch, onError);
 

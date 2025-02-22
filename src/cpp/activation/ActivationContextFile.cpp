@@ -23,7 +23,7 @@
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/make_shared.hpp>
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/asio/signal_set.hpp>
 
 #include <core/DateTime.hpp>
@@ -315,9 +315,10 @@ int ActivationContextFile::acquireLease(bool /*verbose*/)
    result().emitSignedJson(statusJson);
 
    // run an IO service forever (acquire-lease doesn't return)
-   boost::asio::io_service service;
-   boost::asio::io_service::work work(service);
-   service.run();
+   boost::asio::io_context context;
+   auto guard = boost::asio::make_work_guard(context);
+   context.run();
+
    return EXIT_SUCCESS;
 }
 
