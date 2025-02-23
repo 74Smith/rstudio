@@ -76,8 +76,8 @@ void stopServerThread()
    s_serverThread->join();
 }
 
-template <typename ExecutionGuard>
-void doJobLauncherOperations(ExecutionGuard& guard)
+template <typename T>
+void doJobLauncherOperations(boost::asio::executor_work_guard<T>& guard)
 {
    // free this work item
    // it should still be captured by any asynchronous callbacks, but freeing it here

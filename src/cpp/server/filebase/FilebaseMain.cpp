@@ -64,7 +64,7 @@ std::map<
    websocketpp::connection_hdl,
    json::Array,
    std::owner_less<websocketpp::connection_hdl>
-> hdlDisconnect;
+> s_hdlDisconnect;
 
 // a set of known event listeners (path and key) on the given connection handle
 // (for cleanup when connection closes)
@@ -261,21 +261,21 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
       else if (op == "on_disconnect")
       {
          // ensure we have a set of disconnect operations for this connection
-         auto it = hdlDisconnect.find(hdl);
-         if (it == hdlDisconnect.end())
+         auto it = s_hdlDisconnect.find(hdl);
+         if (it == s_hdlDisconnect.end())
          {
-            hdlDisconnect[hdl] = json::Array();
+            s_hdlDisconnect[hdl] = json::Array();
          }
 
          // add the given operation
-         hdlDisconnect[hdl].push_back(data["payload"]);
+         s_hdlDisconnect[hdl].push_back(data["payload"]);
       }
       else if (op == "cancel_disconnect") 
       {
          std::string path = data["path"].getString();
          std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-               hdlDisconnect.find(hdl);
-         if (it != hdlDisconnect.end())
+               s_hdlDisconnect.find(hdl);
+         if (it != s_hdlDisconnect.end())
          {
             // allocate new array of operations
             json::Array newOps;
@@ -303,7 +303,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
             }
 
             // replace array of operations
-            hdlDisconnect[hdl] = newOps;
+            s_hdlDisconnect[hdl] = newOps;
          }
       }
    }
@@ -352,8 +352,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 
       // when the connection closes, play the queue of operations if we have one
       std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-            hdlDisconnect.find(hdl);
-      if (it != hdlDisconnect.end())
+            s_hdlDisconnect.find(hdl);
+      if (it != s_hdlDisconnect.end())
       {
          for (json::Array::Iterator opIt = it->second.begin();
               opIt != it->second.end();
@@ -361,7 +361,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          {
             performOperation(s, hdl, (*opIt).getObject(), NULL);
          }
-         hdlDisconnect.erase(it);
+         s_hdlDisconnect.erase(it);
       }
 
       // when the connection closes, remove all event listeners associated with

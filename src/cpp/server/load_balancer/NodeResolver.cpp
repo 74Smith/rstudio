@@ -174,7 +174,7 @@ Error resolveIpv4(Node* pNode, const std::string& logDesc)
    tcp::resolver resolver(ioContext);
 
    boost::system::error_code ec;
-   auto results = resolver.resolve(pNode->host, pNode->port, ec);
+   auto results = resolver.resolve(tcp::v4(), pNode->host, pNode->port, ec);
    if (ec)
    {
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
