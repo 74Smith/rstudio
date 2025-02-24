@@ -79,7 +79,7 @@ void stopServerThread()
 
 boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork()
 {
-   return boost::make_shared<ExecutorWorkGuard>(s_ioContext);
+   return boost::make_shared<ExecutorWorkGuard>(s_ioContext.get_executor());
 }
 
 void doJobLauncherOperations(boost::shared_ptr<ExecutorWorkGuard>& pWork)
