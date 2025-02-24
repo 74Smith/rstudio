@@ -44,6 +44,7 @@ namespace session_proxy {
 namespace overlay {
 
 using namespace core;
+using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
 
 namespace {
 
@@ -76,13 +77,18 @@ void stopServerThread()
    s_serverThread->join();
 }
 
-template <typename T>
-void doJobLauncherOperations(boost::asio::executor_work_guard<T>& guard)
+boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork()
 {
-   // free this work item
+   return boost::make_shared<ExecutorWorkGuard>(s_ioContext.get_executor());
+}
+
+void doJobLauncherOperations(boost::shared_ptr<ExecutorWorkGuard>& pWork)
+{
+   // reset pointer to execution work guard
+   //
    // it should still be captured by any asynchronous callbacks, but freeing it here
    // prevents the main thread from keeping a strong reference to it and thus blocking forever
-   guard.reset();
+   pWork.reset();
 
    // run io_context until the work item is destroyed (callbacks are completed)
    s_ioContext.run();
@@ -144,7 +150,7 @@ Error checkClusterType(const std::string& clustersConfig,
 Error ensureServerUserIsLauncherAdmin()
 {
    std::cout << "Ensuring server-user is a Job Launcher admin..." << std::endl;
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    Error error = Success();
    s_launcherClient->getUser(options().serverUser(),
@@ -186,7 +192,7 @@ Error fetchClusters(std::set<std::string>* pClusters,
    Error error = Success();
 
    std::cout << "Getting list of Job Launcher clusters..." << std::endl;
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    s_launcherClient->getInfo(getServerStringOption(kVerifyInstallationUserOption),
     [workItem, &error, &pClusters, &pContainerClusters](const json::Object& info) mutable
@@ -485,7 +491,7 @@ Error launchSession(const std::string& cluster,
       !context.scope.isPositron();
 
    Error error = Success();
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    // for test jobs, we will not use any constraints or resource limits
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints;
@@ -567,7 +573,8 @@ Error launchAdhocJob(const std::string& cluster,
                      rstudio::job_launcher::impls::JobPtr* ppJob)
 {
    Error error = Success();
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
+
 
    rstudio::job_launcher::impls::Job job;
    job.exe = "/bin/bash";
@@ -622,7 +629,7 @@ Error launchAdhocJob(const std::string& cluster,
 Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    std::cout << "Waiting for job to run..." << std::endl;
 
@@ -672,7 +679,7 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 Error waitForExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    std::cout << "Waiting for job to run..." << std::endl;
 
@@ -753,7 +760,7 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
                         bool isSession)
 {
    Error error = Success();
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    boost::optional<int> exitCode;
    error = s_launcherClient->getJobState(pJob->id, {"exitCode"}, pJob->user,
@@ -799,7 +806,7 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
 
 std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    std::cout << "Fetching job output..." << std::endl;
 
@@ -851,7 +858,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
                    const std::string& strMatch,
                    std::string* pOutput)
 {
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    std::cout << "Fetching job output..." << std::endl;
 
@@ -911,7 +918,7 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
 
 void killExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
-   auto workItem = boost::asio::make_work_guard(s_ioContext);
+   auto workItem = createJobLauncherWork();
 
    s_launcherClient->commandJob(pJob->id, pJob->user, rstudio::job_launcher::client::JobOperationKill,
     [workItem]()
