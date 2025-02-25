@@ -618,7 +618,7 @@ cat <<- EOF
 Diagnostics report has been generated: ${OUTPUT_FILE}
 
 Please note that the diagnostics report may contain sensitive data.
-You may wish to sanitize data that you feel is sensitive, but please us know if you have done so.
+You may wish to sanitize data that you feel is sensitive, but please let us know if you have done so.
 
 EOF
 
