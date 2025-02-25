@@ -13,6 +13,8 @@
  *
  */
 
+#include "ServerAdmin.hpp"
+
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
@@ -160,13 +162,8 @@ void proxyAdminRequest(
          const std::string& userIdentifier,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
-   // map to local username
-   std::string username = auth::handler::userIdentifierToLocalUsername(
-                                                             userIdentifier);
-
-   // validate that user belongs to an admin group
-   bool isAdminSu = isAdminSuperuser(username);
-   if (!isAdminSu && !isAdminRegular(username))
+   const auto adminUserResult = validateAdminRequest(userIdentifier);
+   if (!adminUserResult)
    {
       showErrorPage(userIdentifier,
                     "Unauthorized",
@@ -177,6 +174,7 @@ void proxyAdminRequest(
       ptrConnection->writeResponse();
       return;
    }
+   const auto adminUser = adminUserResult.get();
 
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
@@ -184,11 +182,7 @@ void proxyAdminRequest(
 
    // assign request and set extra header with username & su status
    pClient->request().assign(ptrConnection->request());
-   pClient->request().setHeader(kAdminUsernameHeader, username);
-   pClient->request().setHeader(kAdminSuperuserHeader, isAdminSu ? "1" : "0");
-   pClient->request().setHeader(
-           kAdminLoginAsUserHeader,
-           (isAdminSu && auth::handler::canSetSignInCookies()) ? "1" : "0");
+   setAdminUserProxyHeaders(adminUser, pClient);
 
    // execute
    pClient->execute(
@@ -472,6 +466,34 @@ void handleAdminDisabled(const std::string& username,
 }
 
 } // anonymous namespace
+
+boost::optional<AdminUser> validateAdminRequest(
+    const std::string& userIdentifier)
+{
+   // map to local username
+   std::string username = auth::handler::userIdentifierToLocalUsername(
+      userIdentifier);
+
+   // validate that user belongs to an admin group
+   const auto isSuperuser = isAdminSuperuser(username);
+   if (isAdminRegular(username) || isSuperuser)
+   {
+      return AdminUser{username, isSuperuser};
+   };
+   return boost::none;
+}
+
+void setAdminUserProxyHeaders(
+   const AdminUser& adminUser,
+   boost::shared_ptr<core::http::IAsyncClient> ptrClient)
+{
+   // assign request and set extra header with username & su status
+   ptrClient->request().setHeader(kAdminUsernameHeader, adminUser.username);
+   ptrClient->request().setHeader(kAdminSuperuserHeader, adminUser.isSuperuser ? "1" : "0");
+   ptrClient->request().setHeader(
+       kAdminLoginAsUserHeader,
+       (adminUser.isSuperuser && auth::handler::canSetSignInCookies()) ? "1" : "0");
+}
 
 Error initialize()
 {

@@ -20,13 +20,11 @@ namespace rstudio {
 namespace core {
 class Error;
 }
-namespace server {
-namespace admin_ui {
+namespace server::admin_ui {
 
 core::Error initialize();
 
-} // namespace admin_ui
-} // namespace server
+} // namespace server::admin_ui
 } // namespace rstudio
 
 #endif // ADMIN_UI_HPP

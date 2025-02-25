@@ -2,29 +2,69 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
-	"path"
-
-	"github.com/rstudio/rstudio-pro/src/go/slogger"
+	"os/user"
+	"strconv"
 )
 
 func static() {
+	slog.Debug("Serving static files")
 	// index.html is in there, so this works as intended
 	http.Handle("/", http.FileServer(http.Dir("web/dist")))
 
-	http.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "pong")
+	http.HandleFunc("/api/config/v1/whoami", func(w http.ResponseWriter, r *http.Request) {
+		// get username from X-RStudio-Admin-Username header
+		username := r.Header.Get("X-RStudio-Admin-Username")
+		// write username to response
+		fmt.Fprintf(w, "Hello %s!", username)
 	})
 }
 
-func Serve() {
-	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
-	slog.SetDefault(lgr)
+func Serve() error {
+
 	static()
-	addr := "0.0.0.0:3031"
-	slog.Debug("Admin service started", "address", addr)
-	log.Fatal(http.ListenAndServe(addr, nil))
+	socketPath := os.Getenv("WORKBENCH_ADMIN_SOCKET_PATH")
+	serverUser := os.Getenv("WORKBENCH_SERVICE_USER")
+	if socketPath != "" {
+		_ = os.Remove(socketPath)
+		slog.Debug("Listening on unix socket", "socketPath", socketPath)
+		l, err := net.Listen("unix", socketPath)
+		if err != nil {
+			return err
+		}
+		// make sure the socket is read/writable by the server user
+		if serverUser == "" {
+			return fmt.Errorf("WORKBENCH_SERVICE_USER is not set")
+		}
+		user, err := user.Lookup(serverUser)
+		if err != nil {
+			return err
+		}
+		uid, err := strconv.Atoi(user.Uid)
+		if err != nil {
+			return err
+		}
+		gid, err := strconv.Atoi(user.Gid)
+		if err != nil {
+			return err
+		}
+		err = os.Chown(socketPath, uid, gid)
+		if err != nil {
+			return err
+		}
+		err = os.Chmod(socketPath, 0660)
+		if err != nil {
+			return err
+		}
+		defer os.Remove(socketPath)
+		defer l.Close()
+		return http.Serve(l, nil)
+	} else {
+		addr := "localhost:3031"
+		slog.Debug("Admin service started", "address", addr)
+		return http.ListenAndServe(addr, nil)
+	}
 }
