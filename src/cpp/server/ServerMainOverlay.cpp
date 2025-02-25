@@ -44,6 +44,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "admin_ui/AdminUi.hpp"
+#include "audited_jobs/AuditDetailsStore.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
 #include "external_apps/ServerAppRoles.hpp"
 #include "snowflake/ServerSnowflakeAuth.hpp"
@@ -377,6 +378,7 @@ Error initialize()
       (databricks::initialize)
       (snowflake::initialize)
       (external_apps::initialize)
+      (audited_jobs::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }

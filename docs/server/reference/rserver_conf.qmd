@@ -568,6 +568,14 @@ Scripts that should be run when a session stops.
 Type: string  
 Default: `<empty string>  `
   
+#### **audited-jobs-storage-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to the directory where audited job data is stored.  
+  
+Type: string  
+Default: `/var/lib/rstudio-server/shared-storage/audited-jobs  `
+  
 
 ### *www* Settings
 

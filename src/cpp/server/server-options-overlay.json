@@ -500,6 +500,12 @@
             "defaultValue": "bin/workbench-admin",
             "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located."
+         },
+         {
+            "name": {"constant": "kAuditedJobsStoragePath", "value": "audited-jobs-storage-path"},
+            "type": "string",
+            "defaultValue": "/var/lib/rstudio-server/shared-storage/audited-jobs",
+            "description": "Specifies the path to the directory where audited job data is stored."
          }
       ],
       "www": [

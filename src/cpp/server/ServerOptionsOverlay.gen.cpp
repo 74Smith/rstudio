@@ -265,7 +265,10 @@ void Options::addOverlayOptions(
       "Scripts that should be run when a session stops.")
       (kWorkbenchAdminPath,
       value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
-      "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.");
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
+      (kAuditedJobsStoragePath,
+      value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
+      "Specifies the path to the directory where audited job data is stored.");
 
    pWww->add_options()
       (kSslEnabled,
