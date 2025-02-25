@@ -1671,6 +1671,13 @@ void loadCranRepos(const std::string& repos,
 // provide definition methods for rsession::module_context
 namespace rstudio {
 namespace session {
+
+void controlledExit(int status)
+{
+   rCleanup(status == 0);
+   exitEarly(status);
+}
+
 namespace module_context {
 
 Error registerRBrowseUrlHandler(const RBrowseUrlHandler& handler)
