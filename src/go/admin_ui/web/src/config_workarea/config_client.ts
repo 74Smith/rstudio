@@ -1,6 +1,7 @@
 import { Evt } from "@/lib/evt"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { DataStore } from "@/lib/store"
+import { atomizeChangeset, diff } from "json-diff-ts"
 import { StoreApi } from "zustand"
 
 interface ConfigClientEvents {
@@ -29,5 +30,11 @@ export class ConfigClient extends Evt<ConfigClientEvents> {
 
   async fecthValues() {
     // TODO perform fetch
+  }
+
+  changes() {
+    const { values, draftValues } = this.store.getState()
+
+    return atomizeChangeset(diff(values, draftValues, {}))
   }
 }
