@@ -56,9 +56,13 @@ public:
    core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();
+   bool hasGroupPermission(AclPermission permission);
+   core::Error addPermission(boost::shared_ptr<AclEntry> pEntry, AclPermission permission);
 
    nfs4_acl* acl() const;
 private:
+   void removeDeniedPermission(const std::string& who, AclPermission);
+
    std::string principalType_;
    std::string domain_;
    core::FilePath path_;

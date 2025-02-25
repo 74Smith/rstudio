@@ -69,6 +69,8 @@ public:
    virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
    virtual core::Error removeEntry(AclEntry &entry) = 0;
    virtual core::Error apply() = 0;
+   virtual bool hasGroupPermission(AclPermission permission) = 0;
+   virtual core::Error addPermission(boost::shared_ptr<AclEntry> pEntry, AclPermission permission) = 0;
 };
 
 // Represents a provider that can extract an ACL from a file

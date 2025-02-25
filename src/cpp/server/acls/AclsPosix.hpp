@@ -54,12 +54,16 @@ public:
    core::Error getEntries(AclEntryList *pEntryList);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();
+   bool hasGroupPermission(AclPermission permission);
+   core::Error addPermission(boost::shared_ptr<AclEntry> pEntry, AclPermission permission);
 
    acl_t acl() const;
 private:
    core::FilePath path_;
    acl_t acl_;
    bool setDefault_ = false; // True if any of the acl entries ask to also set the default acls
+   acl_permset_t groupPerms_;  // group::.. line to retrieve the group mask
+   bool groupPermsSet_ = false;
 };
 
 class PosixAclProvider : public AclProvider
