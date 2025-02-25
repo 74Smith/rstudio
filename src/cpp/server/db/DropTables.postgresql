@@ -1,6 +1,7 @@
 /* Removes all tables from the PostgreSQL DB. Used in migrating. */
 
 /* Drop in reverse order of creation. */
+DROP TABLE IF EXISTS audited_jobs;
 DROP TABLE IF EXISTS vscode_session_state
 DROP TABLE IF EXISTS vscode_state
 DROP TABLE IF EXISTS node;

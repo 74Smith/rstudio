@@ -1,0 +1,72 @@
+/*
+ * AuditedJob.hpp
+ *
+ * Copyright (C) 2025 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <shared_core/json/Json.hpp>
+
+#ifndef AUDITED_JOB_HPP
+#define AUDITED_JOB_HPP
+   
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace audited_jobs {
+
+enum AuditedJobStatus
+{
+   PENDING, // The default status of a new job. This is pending until the job is finished in launcher.
+   COMPLETED, // When the job is finished in launcher - and the files are ported over - the job ends up in this status.
+};
+
+inline std::string statusToString(AuditedJobStatus status)
+{
+   switch (status)
+   {
+      case AuditedJobStatus::PENDING:
+          return "pending";
+      case AuditedJobStatus::COMPLETED:
+          return "completed";
+   }
+   return std::string();
+}
+
+inline core::Result<AuditedJobStatus> stringToStatus(const std::string& statusStr)
+{
+   if (statusStr == "pending")
+   {
+      return AuditedJobStatus::PENDING;
+   }
+   else if (statusStr == "completed")
+   {
+      return AuditedJobStatus::COMPLETED;
+   } 
+   return Unexpected(systemError(boost::system::errc::invalid_argument, "Invalid AuditedJobStatus string: " + statusStr, ERROR_LOCATION));
+}
+
+struct AuditedJob {
+   const std::string id;
+   const AuditedJobStatus status;
+   const int userId;
+   const std::string launcherJobId;
+   const boost::optional<std::string> launcherData;
+   const boost::optional<std::string> storageUri;
+   boost::posix_time::ptime createdTime;
+};
+
+}
+}
+}
+
+#endif // AUDITED_JOB_HPP

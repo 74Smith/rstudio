@@ -88,6 +88,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
+   audited_jobs/AuditedJobStore.cpp
    admin_ui/AdminUi.cpp
    audited_jobs/AuditDetailsStore.cpp
    audited_jobs/OutputFileStorage.cpp
@@ -514,6 +515,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      user_service/UserServiceProcessOptionsTests.cpp
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
+     audited_jobs/AuditedJobStoreTests.cpp
      vscode/VSCodeTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )
