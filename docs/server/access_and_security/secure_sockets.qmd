@@ -12,7 +12,7 @@ toc-expand: 2
 
 ## Overview
 
-If your Posit Workbench installation is running on a public network, then configuring it to use SSL (Secure Sockets Layer) encryption is strongly recommended. A secure installation of Workbench encrypts network traffic using SSL. SSL doesn't come preconfigured since it requires certificates signed by a Certificate Authority (CA) trusted by all parties. 
+If your Posit Workbench installation is running on a public network, it is best practice to secure your network. To increase security, configure Workbench to encrypt traffic using Transport Layer Security (TLS), also known as Secure Sockets Layer (SSL). SSL doesn't come preconfigured since it requires certificates signed by a Certificate Authority (CA) that is trusted by all parties.
 
 Generally, enable SSL by adding the following to the `/etc/rstudio/rserver.conf` file:
 
@@ -30,19 +30,19 @@ For local sessions, data is transmitted to sessions securely from Workbench to t
 
 #### Job Launcher sessions
 
-On the other hand, when Workbench connects to a Job Launcher session, where sessions can live on a separate host, it uses SSL connections to encrypt traffic over the network, by default. 
+Since Job Launcher sessions can live on a separate host, Workbench uses SSL connections by default to encrypt traffic over the network.
 
 Workbench auto-provisions the required SSL certificates, creating one for each job. These certificates are accessible only to Workbench and the session user. The certificates are temporarily stored in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
 
 ::: {.callout-important}
-Although session SSL is enabled by default, it's important for data security to explicitly configure SSL for  Workbench and the Job Launcher when it's enabled.
+By default, the system enables session SSL, but for data security, explicitly configure SSL for Workbench and the Job Launcher when enabling it.
 :::
 
 ### Certificate management
 
 Although auto-generated certificates are easy to use, they may not adhere to security policies that require use of certificates explicitly created using a different process. 
 
-In that case, it is also possible to manually create your own session SSL certificates and configure Workbench to use them. 
+In that case, configure Workbench to use externally created session SSL certificates.
 
 #### Manually create SSL certificates { #manually-create-ssl-certs}
 
