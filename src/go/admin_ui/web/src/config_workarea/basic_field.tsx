@@ -88,7 +88,7 @@ export function BasicField({
   }
 
   const sortedErrors = sortErrors(errors)
-  const firstError = sortedErrors?.[0]
+  const firstError = sortedErrors.at(0)
   const errorBorder = firstError ? errorBorders[firstError.level] : ""
   const errorBg = firstError ? errorBackgrounds[firstError.level] : ""
 
@@ -115,11 +115,13 @@ export function BasicField({
               id={id}
               name={name}
               value={value}
-              onChange={(e) => handleOnChange(e.target.value)}
+              onChange={(e) => {
+                handleOnChange(e.target.value)
+              }}
               onKeyDown={type !== "string" ? handleKeyDown : undefined}
               disabled={locked}
               className={`peer ${errorBorder ? "" : "group-hover:border-input"} ${errorBorder}`}
-              aria-role={type === "string" ? "textbox" : "spinbutton"}
+              role={type === "string" ? "textbox" : "spinbutton"}
             />
             <div
               className={cn(

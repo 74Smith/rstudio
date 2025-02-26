@@ -34,7 +34,7 @@ export const Icon = React.forwardRef<SVGSVGElement, IconProps & VariantProps<typ
   ({ w = 32, h = 32, size, className, url, gid, ...props }, ref) => {
     return (
       <svg
-        viewBox={`0 0 ${w} ${h}`}
+        viewBox={`0 0 ${w.toString(10)} ${h.toString(10)}`}
         ref={ref}
         role="presentation"
         className={cn(iconVariants({ size: size, className }))}

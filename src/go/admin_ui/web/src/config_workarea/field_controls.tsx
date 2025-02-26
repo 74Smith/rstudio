@@ -32,7 +32,7 @@ export function FieldControls({
         <div className="size-9" />
       ) : (
         <Toggle
-          disabled={!(enableClear ?? true)}
+          disabled={!enableClear}
           pressed={isClearing}
           aria-label="Clear field"
           className="not-disabled:group-hover:opacity-100 data-[state=on]:bg-destructive data-[state=on]:text-destructive-foreground group-has-focus:opacity-100 size-9 opacity-20 disabled:opacity-20 data-[state=on]:opacity-100"
@@ -45,7 +45,7 @@ export function FieldControls({
         <div className="size-9" />
       ) : (
         <Button
-          disabled={!(enableUndo ?? true)}
+          disabled={!enableUndo}
           aria-label="Reset changes"
           variant="ghost"
           className="not-disabled:group-hover:opacity-100 group-has-focus:opacity-100 size-9 opacity-20 disabled:opacity-20"

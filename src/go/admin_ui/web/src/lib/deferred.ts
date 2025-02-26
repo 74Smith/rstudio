@@ -9,6 +9,8 @@ export class Deferred<T, E = unknown> implements PromiseLike<T> {
 
   then<TResult1 = T, TResult2 = E>(
     onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
+    // this is required to match the PromiseLike interface
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null
   ): PromiseLike<TResult1 | TResult2> {
     return this.promise.then(onfulfilled).catch(onrejected)

@@ -1,25 +1,13 @@
-import { Evt } from "@/lib/evt"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { DataStore } from "@/lib/store"
 import { atomizeChangeset, diff } from "json-diff-ts"
 import { StoreApi } from "zustand"
 
-interface ConfigClientEvents {
-  error: (error: Error) => void
-  init: () => void
-}
-
-export class ConfigClient extends Evt<ConfigClientEvents> {
+export class ConfigClient {
   store: StoreApi<DataStore>
 
   constructor(store: StoreApi<DataStore>) {
-    super()
     this.store = store
-  }
-
-  async init() {
-    // TODO: fetch schema and values
-    this.fire("init")
   }
 
   async fetchSchema() {

@@ -16,7 +16,7 @@ export interface ConfigSchema {
 
 export interface SourceSchema {
   type: string
-  path: string
+  value: string
 }
 
 // Type of autocomplete for the field
@@ -32,7 +32,7 @@ export interface AutoComplete {
 export interface SectionSchema {
   name: string
   key: string // If multi-valued, the key defined in the schema is a placeholder
-  source: SourceSchema[]
+  source?: SourceSchema[]
   description?: string
   sections?: SectionSchema[]
   autoComplete?: AutoComplete
@@ -55,11 +55,11 @@ export type FieldSchemaValue = string | boolean | number | string[] | null
 export interface FieldSchema {
   name: string
   description: string
-  locked: boolean
-  source: SourceSchema[]
-  autoComplete?: AutoComplete
   type: FieldSchemaType
   default: FieldSchemaValue
+  locked?: boolean
+  source?: SourceSchema[]
+  autoComplete?: AutoComplete
 }
 
 export interface Field {
@@ -71,7 +71,7 @@ export interface Section {
   [key: string]: Field | Section | null // pass in null to delete a section (if allowed)
 }
 
-export type Config = Record<string, Section>
+export type Config = Section
 
 export interface ValueError {
   level: "error" | "warning" | "info"
@@ -79,10 +79,10 @@ export interface ValueError {
 }
 
 export function sortErrors(errors: ValueError[]) {
-  const levels = new Map<string, number>([
+  const levels = new Map<ValueError["level"], number>([
     ["error", 0],
     ["warning", 1],
     ["info", 2]
   ])
-  return errors.sort((a, b) => levels.get(a.level)! - levels.get(b.level)!)
+  return errors.sort((a, b) => (levels.get(a.level) ?? 0) - (levels.get(b.level) ?? 0))
 }

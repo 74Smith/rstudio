@@ -12,13 +12,15 @@ export interface SpinnerButtonsProps extends React.HTMLAttributes<HTMLDivElement
 
 export function SpinnerButtons({ onIncrement, className, controls, ...props }: SpinnerButtonsProps) {
   return (
-    <div className={cn("flex flex-col justify-center", className)}>
+    <div {...props} className={cn("flex flex-col justify-center", className)}>
       <Button
         className="flex-1 p-0"
         size="icon"
         variant="ghost"
         tabIndex={-1}
-        onClick={() => onIncrement(1)}
+        onClick={() => {
+          onIncrement(1)
+        }}
         aria-controls={controls}
       >
         <Icon url={chev_lg} gid="chevron" size="xsm" className="translate-y-1/6" />
@@ -28,7 +30,9 @@ export function SpinnerButtons({ onIncrement, className, controls, ...props }: S
         size="icon"
         variant="ghost"
         tabIndex={-1}
-        onClick={() => onIncrement(-1)}
+        onClick={() => {
+          onIncrement(-1)
+        }}
         aria-controls={controls}
       >
         <Icon url={chev_lg} gid="chevron" size="xsm" className="-translate-y-1/6 rotate-180" />
