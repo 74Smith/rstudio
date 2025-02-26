@@ -59,21 +59,15 @@ CODE_SERVER_DIR=pwb-code-server
 # choose which architecture to install
 if [[ $(uname -m) == "aarch64" ]]; then
    ARCH=arm64
+   ARCH_ABRV=${ARCH}
 else
    ARCH=x86_64
+   ARCH_ABRV=x64
 fi
 
 install-code-server
 
-
 section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
-
-# first, check if we're on a platform that supports positron
-# positron is only supported on X86 ubuntu 22 and rhel9
-if [[ $ARCH == "arm64" ]]; then
-  echo "Positron is not available for arm64 architecture, skipping installation"
-  exit 0
-fi
 
 FLAVOR="$1"
 PLATFORMS="jammy rhel9"
@@ -90,7 +84,7 @@ POSITRON_VERSION=2025.03.0-97
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
-POSITRON_URL="https://cdn.posit.co/positron/prereleases/pwb/${ARCH}/positron-workbench-linux-x64-${POSITRON_VERSION}.tar.gz"
+POSITRON_URL="https://cdn.posit.co/positron/prereleases/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"
 
 curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
 mkdir -p "${POSITRON_DIR}"

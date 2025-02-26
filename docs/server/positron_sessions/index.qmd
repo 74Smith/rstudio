@@ -19,7 +19,7 @@ The following must be configured correctly before Positron sessions can be launc
 
 #### Limitations
 
-Supported x86-64 Linux distributions:
+Supported Linux distributions:
 
 - RHEL 9
 - Ubuntu Linux 22 and 24
