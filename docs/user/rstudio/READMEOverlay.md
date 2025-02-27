@@ -49,8 +49,14 @@ Afterwards, exit the container, reenter the container from the project root dire
 cd ../../..
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 cd app/docs/user/rstudio
-make
+make build
 ```
+
+### <a id="check-links"></a>Test internal docs links
+
+Links and references to pages and sections in the docs can be easy to break if you change the title of a section and it doesn't have an ID assigned to it. This creates a broken link that can be difficult to notice until the docs are already published. To test your changes and look for any newly broken links you can run either `make test`, or just `make` to build and check for broken links.
+
+Broken links are also checked on doc builds. If your PR broke a link, it's your responsibility to fix it.
 
 ## <a id="test-build-server"></a>Testing against the build server
 

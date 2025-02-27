@@ -36,9 +36,21 @@ configure_file(build-site.sh.in ${CMAKE_CURRENT_SOURCE_DIR}/build-site.sh)
 configure_file(_variables.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_variables.yml)
 
 # build site
-add_custom_target(build_site ALL)
+add_custom_target(build ALL)
 add_custom_command(
-   TARGET build_site
+   TARGET build
    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
    COMMAND ./build-site.sh ${CPACK_PACKAGE_VERSION})
 
+# Test target to look for broken internal docs links
+add_custom_target(check_links
+   COMMAND ${CMAKE_COMMAND} -E echo "Checking doc build for broken links..."
+   COMMAND ../../test/check-links.sh
+   WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+   DEPENDS build
+)
+
+# Create a generic test target to run any and all tests
+add_custom_target(test ALL
+   DEPENDS check_links
+)

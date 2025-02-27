@@ -1,0 +1,11 @@
+CheckDoctype: false
+CheckExternal: false
+CheckMailto: false
+DirectoryPath: "_site"
+IgnoreAltMissing: true
+IgnoreEmptyHref: true
+IgnoreInternalEmptyHash: true
+IgnoreURLs:
+- "linux.die.net"
+- "support.posit.co/hc/en-us"
+- "support.rstudio.com/hc/en-us"

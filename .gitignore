@@ -60,3 +60,5 @@ dependencies/common/pwb-code-server/
 
 venv/
 .venv/
+
+docs/**/tmp
