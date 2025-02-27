@@ -46,8 +46,9 @@ In that case, configure Workbench to use externally created session SSL certific
 
 #### Manually create SSL certificates { #manually-create-ssl-certs}
 
-To enable this option, set the path names for the session to find and use the `private key.pem` and `public cert.pem` files. These files must be accessible to the session user and can make user of environment variables such as `USER` and `HOME`. 
+To enable this option, set the path for the session to private and public certificate files, which must be stored in the PEM format. These files must be accessible to the session user and can make use of the environment variables `${USER}` and `${HOME}`. 
 
+To manually create SSL certificates, 
 For example:
 
 ``` {.ini}
@@ -56,10 +57,10 @@ session-ssl-cert=/home/${USER}/cert.pem
 session-ssl-cert-key=/home/${USER}/key.pem
 ```
 
-Workbench verifies the certificate's common name, and/or alternative subject names. When sessions may run on multiple hosts, (if using load balancing, Slurm, or Kubernetes) a wildcard ip-address pattern, or DNS pattern is required in the certificate so it's valid for all of the session hosts.
+Workbench verifies the session host against the certificate's common name (CN) and subject alternative name (SAN) fields. When using load balancing, Slurm, or Kubernetes, the certificate must be valid for all session hosts. Therefore, wildcard IP addresses and domain names are supported.
 
-::: {.callout-caution}
-When creating your own certificates for session SSL, the private key for these certificates is available to the session user. They are not maintained with the level of secrecy required for a public website, accessed over a public domain. Be careful not to create session certificates using public host names or ip-addresses that could give session users the ability to impersonate or monitor traffic for a public website using the same host name.
+::: {.callout-important}
+When creating your own certificates for session SSL, the private key for the certificates is available to the session user. They are not maintained with the level of secrecy required for a public website that is accessed via public domain. Do not create session certificates using public host names or IP addresses that could give session users the ability to impersonate or monitor traffic for a public website using the same host name.
 :::
 
 #### Disable certificate verification { #disable-verification}
@@ -68,7 +69,7 @@ When creating your own certificates for session SSL, the private key for these c
 It is strongly recommended to leave certificate verification enabled when using Workbench in production. 
 :::
 
-Debugging or development purposes may require you to disable certificate verification for session SSL connections.
+Debugging or development may require you to disable certificate verification for session SSL connections.
 
 - To disable certificate verification for session SSL connections, disable `session-ssl-verify-certs`:
 
@@ -79,14 +80,14 @@ Debugging or development purposes may require you to disable certificate verific
 
 #### Manually provision certificates { #manual-provisioning}
 
-- If you are manually provisioning certificates using an authority not trusted by Openssl, configure it with:
+- If you are externally provisioning certificates using an authority that is not trusted by your server's CA trust list, add the signing certificate to Workbench using:
 
   ``` {.ini}
   # /etc/rstudio/rserver.conf
   session-ssl-cert-authority=/etc/ssl/certs/sessionRootCert.pem
   ```
 
-  This path is accessed only by the Workbench server, not the session, and cannot use environment variables from the session user's environment.
+  This path is not accessed by the session, only by the Workbench server. It cannot use environment variables from the session user's environment.
 
 #### SSL for private secure networks
 
@@ -124,7 +125,7 @@ Configure the list of supported protocols via the `ssl-protocols` option.
 
 Not all protocols may be available on your system:
 
-- TLS 1.1 and 1.2 require OpenSSL 1.0.1
+- TLS 1.1 and 1.2, require OpenSSL 1.0.1
 - TLS 1.3 requires OpenSSL 1.1.1 built with TLS 1.3 support
 
 ### SSL ports
@@ -200,7 +201,7 @@ Encode the .crt file in PEM format:
   ::: {.callout-note appearance="simple" collapse="true"}
   ## Certificates in alternate formats, such as DER or PKCS
 
-  For alternate formats, such as DER or PKCS, use the `openssl` CLI tool to convert it to PEM:
+  For alternate formats, such as DER or  PKCS#12, use the `openssl` CLI tool to convert it to PEM:
 
   ``` {.ini}
   openssl x509 -inform DER -outform PEM -text -in your_domain_name.der -out your_domain_name.crt
