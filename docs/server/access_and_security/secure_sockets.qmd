@@ -32,7 +32,7 @@ For local sessions, data is transmitted to sessions securely from Workbench to t
 
 Since Job Launcher sessions can live on a separate host, Workbench uses SSL connections by default to encrypt traffic over the network.
 
-Workbench auto-provisions the required SSL certificates, creating one for each job. These certificates are accessible only to Workbench and the session user. The certificates are temporarily stored in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
+Workbench auto-provisions the required SSL certificates, creating one for each user. These certificates are accessible only to Workbench and the session user. The certificates are temporarily stored in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
 
 ::: {.callout-important}
 By default, the system enables session SSL, but for data security, explicitly configure SSL for Workbench and the Job Launcher when enabling it.
@@ -125,7 +125,7 @@ Configure the list of supported protocols via the `ssl-protocols` option.
 
 Not all protocols may be available on your system:
 
-- TLS 1.1 and 1.2, require OpenSSL 1.0.1
+- TLS 1.1 and 1.2, require OpenSSL 1.0.1 (or higher)
 - TLS 1.3 requires OpenSSL 1.1.1 built with TLS 1.3 support
 
 ### SSL ports
