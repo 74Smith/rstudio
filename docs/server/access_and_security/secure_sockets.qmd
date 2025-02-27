@@ -48,8 +48,7 @@ In that case, configure Workbench to use externally created session SSL certific
 
 To enable this option, set the path for the session to private and public certificate files, which must be stored in the PEM format. These files must be accessible to the session user and can make use of the environment variables `${USER}` and `${HOME}`. 
 
-To manually create SSL certificates, 
-For example:
+To manually create SSL certificates, for example:
 
 ``` {.ini}
 # /etc/rstudio/rserver.conf
