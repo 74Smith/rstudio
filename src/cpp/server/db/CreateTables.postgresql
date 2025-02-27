@@ -500,8 +500,6 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');
-
 -- Stores information about audited job state
 CREATE TABLE audited_jobs (
    -- UUID which is the PK of the table
@@ -531,4 +529,4 @@ CREATE TABLE audited_jobs (
 -- Index for quickly searching for a user's audited jobs
 CREATE INDEX users_audited_job_index ON audited_jobs(user_id);
 
-UPDATE schema_version SET current_version = '20250219173521255093503', release_name = 'Mariposa Orchid';
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250219173521255093503', 'Mariposa Orchid');

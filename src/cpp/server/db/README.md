@@ -20,6 +20,14 @@ This will generate a file like `20200226141952248123456_AddNewTable.sql`. To gen
 
 You should not generate both a `.sql` and specific database extension types for the same migration. In this case, both migrations would be run, but this is nonsensical. You should either generate one `.sql` migration for the generic case, or one migration for each specific targeted database, not both.
 
+### CreatedTabes.(postgres/sqlite)
+
+The created tables script also needs to be updated. The last line of the file should insert the final migration version and product version into schema_version.
+
+`INSERT INTO schema_version (current_version, release_name) VALUES ('20250219173521255093503', 'Mariposa Orchid')`
+
+Older versions of this `schema_version` should be removed.
+
 ### Dev Schema Updates
 
 In order to run any new schemas, you simply need to restart `rstudio-server` to ensure that any unapplied schemas are applied. Note that there is currently no way to rollback successful schema updates, so you are responsible for backing up your existing data if that is important to you.
