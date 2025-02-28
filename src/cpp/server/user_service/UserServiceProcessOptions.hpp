@@ -27,6 +27,7 @@ static constexpr const char* kUserServiceSocketPathEnvVar =
     "WORKBENCH_USER_SERVICE_SOCKET_PATH";
 static constexpr const char* kUserServiceHomeDirRootEnvVar =
     "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
+static constexpr const char* kMkHomeDirEnvVar = "WORKBENCH_MKHOMEDIR";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =

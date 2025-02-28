@@ -609,6 +609,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
+      (kUserProvisioningMkHomeDir,
+      value<std::string>(&overlayOptions_[kUserProvisioningMkHomeDir])->default_value("0"),
+      "Create user home directories from `/etc/skel` directly, rather than relying on PAM.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
       "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must be greater than or equal to 1000.")
