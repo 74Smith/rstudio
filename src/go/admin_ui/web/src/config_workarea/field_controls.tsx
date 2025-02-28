@@ -4,6 +4,7 @@ import { Toggle } from "@/components/ui/toggle"
 
 import icon_x from "@/icons/x.svg?no-inline"
 import undo from "@/icons/undo.svg?no-inline"
+import { cn } from "@/lib/utils"
 
 export interface FieldControlsProps {
   showUndo?: boolean
@@ -11,9 +12,9 @@ export interface FieldControlsProps {
   onUndo?: () => void
 
   showClear?: boolean
-  isClearing?: boolean
   enableClear?: boolean
-  onMarkClear?: (clear: boolean) => void
+  onMarkClear?: () => void
+  markCleared?: boolean
 }
 
 export function FieldControls({
@@ -24,22 +25,25 @@ export function FieldControls({
   showClear = true,
   enableClear = true,
   onMarkClear,
-  isClearing
+  markCleared
 }: FieldControlsProps) {
   return (
     <>
       {!showClear ? (
         <div className="size-9" />
       ) : (
-        <Toggle
+        <Button
           disabled={!enableClear}
-          pressed={isClearing}
+          variant="ghost"
           aria-label="Clear field"
-          className="not-disabled:group-hover:opacity-100 data-[state=on]:bg-destructive data-[state=on]:text-destructive-foreground group-has-focus:opacity-100 size-9 opacity-20 disabled:opacity-20 data-[state=on]:opacity-100"
-          onPressedChange={onMarkClear}
+          className={cn(
+            "not-disabled:group-hover:opacity-100 group-has-focus:opacity-100 size-9 opacity-20 disabled:opacity-20",
+            markCleared && "bg-destructive text-destructive-foreground hover:bg-destructive/80 opacity-100"
+          )}
+          onClick={onMarkClear}
         >
           <Icon url={icon_x} gid="x" />
-        </Toggle>
+        </Button>
       )}
       {!showUndo ? (
         <div className="size-9" />

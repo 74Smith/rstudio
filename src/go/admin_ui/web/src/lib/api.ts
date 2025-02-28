@@ -50,7 +50,7 @@ export type FieldSchemaType =
   | "enum"
   | "string-list"
   | "complex"
-export type FieldSchemaValue = string | boolean | number | string[] | null
+export type FieldSchemaValue = string | boolean | number | string[] | null | undefined
 
 export interface FieldSchema {
   name: string
@@ -78,11 +78,12 @@ export interface ValueError {
   message: string
 }
 
+const levels = {
+  error: 0,
+  warning: 1,
+  info: 2
+} as const
+
 export function sortErrors(errors: ValueError[]) {
-  const levels = new Map<ValueError["level"], number>([
-    ["error", 0],
-    ["warning", 1],
-    ["info", 2]
-  ])
-  return errors.sort((a, b) => (levels.get(a.level) ?? 0) - (levels.get(b.level) ?? 0))
+  return errors.toSorted((a, b) => levels[a.level] - levels[b.level])
 }
