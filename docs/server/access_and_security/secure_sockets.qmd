@@ -183,8 +183,8 @@ Although we do not recommend disabling HSTS, you can disable it by setting `ssl-
   ssl-certificate-key=/var/certs/your_domain_name.key #<3>
   ```
   1. Enable SSL
-  2. Add the SSL certificate location
-  3. Add the SSL certificate key
+  1. Add the SSL certificate location
+  1. Add the SSL certificate key
 
 Encode the .crt file in PEM format:
 
@@ -197,7 +197,7 @@ Encode the .crt file in PEM format:
 - And, the contents of the file should be base64-encoded data.
 
   ::: {.callout-note appearance="simple" collapse="true"}
-  ## Certificates in alternate formats, such as DER or PKCS
+  ## Certificates in alternate formats, such as DER or PKCS#12
 
   For alternate formats, such as DER or PKCS#12, use the `openssl` CLI tool to convert it to PEM:
 
