@@ -18,6 +18,7 @@ import { BooleanInput } from "./boolean_input"
 import { NumberInput } from "./number_input"
 
 import lock from "@/icons/lock.svg?no-inline"
+import { StringListInput } from "./string_list_input"
 
 export interface FieldWrapperProps extends FieldControlsProps {
   name: string
@@ -59,12 +60,18 @@ export function FieldWrapper({
       <div
         className={cn(
           locked && "opacity-50",
-          "group col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid items-center gap-1"
+          "group col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid gap-1"
         )}
       >
         <div className={`${changed ? "bg-changed" : "bg-transparent"} ml-1 h-full w-[3px]`} />
-        <Label htmlFor={id}>{name}</Label>
-        {locked ? <Icon url={lock} gid="lock" /> : <div className="min-w-6 justify-self-center text-center">=</div>}
+        <Label className="leading-9" htmlFor={id}>
+          {name}
+        </Label>
+        {locked ? (
+          <Icon url={lock} gid="lock" />
+        ) : (
+          <div className="min-w-6 justify-self-center text-center leading-9">=</div>
+        )}
         <div
           className={cn(
             errorBg,
@@ -123,6 +130,15 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
             className={cn("absolute right-0 self-center", errorBorder)}
             id={id}
             value={field.value as boolean | undefined}
+            onChange={onChange}
+            disabled={disableInput ?? schema.locked}
+          />
+        )
+      case "string-list":
+        return (
+          <StringListInput
+            id={id}
+            value={field.value as string[]}
             onChange={onChange}
             disabled={disableInput ?? schema.locked}
           />

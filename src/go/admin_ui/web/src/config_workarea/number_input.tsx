@@ -58,8 +58,8 @@ export function NumberInput({ id, type, value, onChange, className, ...props }: 
         role="spinbutton"
         {...props}
       />
-      <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
-        <SpinnerButtons controls={id} onIncrement={handleOnIncrement} className="pointer-events-auto flex-1" />
+      <div className="absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
+        <SpinnerButtons controls={id} onIncrement={handleOnIncrement} className="flex-1" />
       </div>
     </div>
   )

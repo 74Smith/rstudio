@@ -6,6 +6,7 @@ export function ConfigWorkarea() {
   const [f1, setF1] = useState<FieldSchemaValue>("")
   const [f2, setF2] = useState<FieldSchemaValue>("")
   const [f3, setF3] = useState<FieldSchemaValue>()
+  const [f4, setF4] = useState<FieldSchemaValue>([])
 
   return (
     <div>
@@ -51,9 +52,21 @@ export function ConfigWorkarea() {
             version: "1",
             value: f3
           }}
-          onChange={(val) => {
-            setF3(val === "unset" ? undefined : val === "checked" ? true : false)
+          onChange={setF3}
+        />
+        <Field
+          schema={{
+            default: "",
+            description: "This is a boolean",
+            name: "String List",
+            type: "string-list",
+            locked: false
           }}
+          value={{
+            version: "1",
+            value: f4
+          }}
+          onChange={setF4}
         />
       </div>
     </div>

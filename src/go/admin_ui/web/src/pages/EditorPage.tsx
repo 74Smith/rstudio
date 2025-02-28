@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/sidebar"
-import { BasicField } from "@/config_workarea/basic_field"
-import { ConfigSchema, Field, FieldSchema, SectionSchema } from "@/lib/api"
+import { Field } from "@/config_workarea/field"
+import { ConfigSchema, Field as ConfigField, FieldSchema, SectionSchema } from "@/lib/api"
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
 import { useConfigQuery, useSchemaQuery } from "@/lib/queries"
 import { useDataStore } from "@/lib/store"
@@ -13,15 +13,14 @@ function FieldEditor({
   schema,
   onChange
 }: {
-  field: Field
+  field: ConfigField
   schema: FieldSchema
-  onChange: (value: Field) => void
+  onChange: (value: ConfigField) => void
 }) {
   return (
-    <BasicField
-      type={schema.type}
-      value={field.value?.toString() ?? ""}
-      name={schema.name}
+    <Field
+      schema={schema}
+      value={field}
       onChange={(e) => {
         onChange({ ...field, value: e })
       }}
@@ -41,9 +40,9 @@ function SectionEditor({
   parent: string[]
 }) {
   return (
-    <div>
+    <div className="col-span-full">
       <div>{schema.multiValued ? parent[parent.length - 1] : schema.name}</div>
-      <div className="pl-4">
+      <div className="grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)] gap-1 pl-4">
         {config.map(([key, value]) => {
           // The value is a Section if it is an Array.
           if (Array.isArray(value)) {
@@ -130,8 +129,8 @@ function ConfigEditor({
         return (
           <SectionEditor
             key={key}
-            config={section}
-            schema={sectionSchema}
+            config={section as ConfigNode[]}
+            schema={sectionSchema as SectionSchema}
             parent={filter}
             onChange={(s) => {
               onChange(

@@ -10,7 +10,9 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground"
+        outline: "border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground",
+        fieldControl:
+          "not-disabled:group-hover:opacity-100 group-has-focus-visible:opacity-100 size-9 opacity-20 disabled:opacity-20 data-[state=on]:opacity-100"
       },
       size: {
         default: "h-9 px-2 min-w-9",
