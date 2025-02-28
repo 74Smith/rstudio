@@ -1,9 +1,0 @@
----
-title: "Set Up SSL"
-aliases:
-  - /hardening.html#set-up-ssl
----
-
-{{< tier Workbench >}}
-
-This content has moved to the [Secure Sockets (SSL)](../access_and_security/secure_sockets.html#set-up-ssl) section in an effort to provide a more comprehensive user experience.

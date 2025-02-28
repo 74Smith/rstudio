@@ -257,7 +257,7 @@ website:
           - text: "Overview"
             href: hardening/hardening.qmd
           - text: "Set Up SSL"
-            href: hardening/set_up_ssl.qmd
+            href: access_and_security/secure_sockets.qmd
           - hardening/encryption.qmd
           - hardening/browser_security.qmd
           - hardening/r_session_security.qmd

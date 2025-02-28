@@ -4,6 +4,7 @@ aliases:
   - /access-and-security.html#secure-sockets-ssl
   - /access-and-security.html#ssl-ports
   - /hardening.html#set-up-ssl
+  - /hardening/set_up_ssl.qmd
 toc-depth: 4
 toc-expand: 2
 ---
