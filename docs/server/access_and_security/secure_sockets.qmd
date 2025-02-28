@@ -32,7 +32,7 @@ For local sessions, data is transmitted to sessions securely from Workbench to t
 
 Since Job Launcher sessions can live on a separate host, Workbench uses SSL connections by default to encrypt traffic over the network.
 
-Workbench auto-provisions the required SSL certificates, creating one for each user. These certificates are accessible only to Workbench and the session user. The certificates are temporarily stored in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per user SSL certificates, while still offering secure connections.
+Workbench auto-provisions the required SSL certificates, creating one for each user. These certificates are accessible only to Workbench and the session user. The certificates are temporarily stored in a scratch area inside of the user's home directory on the session node. The server only trusts this certificate when making the connection. Using these auto-provisioned certificates eliminates the need to manage per-user SSL certificates, while still offering secure connections.
 
 ::: {.callout-important}
 By default, the system enables session SSL, but for data security, explicitly configure SSL for Workbench and the Job Launcher when enabling it.
@@ -46,9 +46,8 @@ In that case, configure Workbench to use externally created session SSL certific
 
 #### Manually create SSL certificates { #manually-create-ssl-certs}
 
-To enable this option, set the path for the session to private and public certificate files, which must be stored in the PEM format. These files must be accessible to the session user and can make use of the environment variables `${USER}` and `${HOME}`. 
 
-To manually create SSL certificates, for example:
+To manually create you own SSL certificates and configure Workbench to use them, the SSL session needs to point to the location of the public certificate and private key (both stored in the PEM format). These files must be accessible to the session user. Additionally, the paths can make use of the environment variables `${USER}` and `${HOME}`. For example:
 
 ``` {.ini}
 # /etc/rstudio/rserver.conf
@@ -104,7 +103,7 @@ You can eliminate the overhead involved with session SSL for a private, secure n
 
 ### Supported SSL protocols { #ssl-protcols}
 
-By default, Workbench supports th following protocols for SSL:
+By default, Workbench supports the following protocols for SSL:
 
 - TLSv1
 - TLSv1.1
@@ -125,11 +124,11 @@ Configure the list of supported protocols via the `ssl-protocols` option.
 Not all protocols may be available on your system:
 
 - TLS 1.1 and 1.2, require OpenSSL 1.0.1 (or higher)
-- TLS 1.3 requires OpenSSL 1.1.1 built with TLS 1.3 support
+- TLS 1.3 requires OpenSSL 1.1.1 (or higher) built with TLS 1.3 support
 
 ### SSL ports
 
-When Posit Workbench is configured to use SSL, the default behavior with respect to ports is:
+When Workbench is configured to use SSL, the default behavior with respect to ports is:
 
 - SSL is bound to port 443 (enabling access using the standard https protocol within the browser)
 - The server also listens on port 80 and redirects all requests to port 443 (allowing users to specify the domain without the https protocol and be automatically redirected to the secure port)
@@ -200,7 +199,7 @@ Encode the .crt file in PEM format:
   ::: {.callout-note appearance="simple" collapse="true"}
   ## Certificates in alternate formats, such as DER or PKCS
 
-  For alternate formats, such as DER or  PKCS#12, use the `openssl` CLI tool to convert it to PEM:
+  For alternate formats, such as DER or PKCS#12, use the `openssl` CLI tool to convert it to PEM:
 
   ``` {.ini}
   openssl x509 -inform DER -outform PEM -text -in your_domain_name.der -out your_domain_name.crt
@@ -231,25 +230,25 @@ When using an existing load balancing environment and enabling or disabling SSL,
 
 #### Use SSL for web users
 
-If your configuration of Workbench is accessed directly by end users, see the [SSL configuration](#ssl-configuration) section (above), which describes how you can ensure that HTTPS is used when Workbench is accessed via a web browser. Consider that this doesn't apply if you are terminating SSL upstream. For example, when you are using nginx or Apache in front of Workbench (as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd)) and handling SSL there.
+If your configuration of Workbench is accessed directly by end users, see the [SSL configuration](#ssl-configuration) section (above), which describes how you can ensure that HTTPS is used when Workbench is accessed via a web browser. This doesn't apply if you are terminating SSL upstream, for example, when you are using nginx or Apache in front of Workbench (as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd)) and handling SSL there.
 
 #### Use SSL for the Job Launcher
 
-- Ensure that communication with the Job Launcher is encrypted by setting `launcher-use-ssl=1` as follows:
+Ensure that communication with the Job Launcher is encrypted by setting `launcher-use-ssl=1` as follows:
 
-  ```{.ini filename="/etc/rstudio/rserver.conf"}
-  launcher-use-ssl=1
-  ```
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-use-ssl=1
+```
 
 Additional configuration for the Job Launcher is required to make it possible to connect to it over SSL. See [Job Launcher Configuration](../job_launcher/configuration.qmd#job-launcher-configuration) for details. 
 
-- Example Launcher configuration:
+Example Launcher configuration:
 
-  ```{.ini filename="/etc/rstudio/launcher.conf"}
-  enable-ssl=1
-  certificate-file=/var/certs/your_domain_name.crt
-  certificate-key-file=/var/certs/your_domain_name.key  
-  ```
+```{.ini filename="/etc/rstudio/launcher.conf"}
+enable-ssl=1
+certificate-file=/var/certs/your_domain_name.crt
+certificate-key-file=/var/certs/your_domain_name.key  
+```
 
 #### Restrict TLS versions
 
