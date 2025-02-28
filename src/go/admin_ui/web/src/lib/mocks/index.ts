@@ -1,4 +1,4 @@
-import { ConfigSchema } from "../api"
+import { Config, ConfigSchema } from "../api"
 
 export const MOCK_SCHEMA: ConfigSchema = {
   name: "Workbench Configuration",
@@ -7,6 +7,14 @@ export const MOCK_SCHEMA: ConfigSchema = {
     {
       name: "Distributed Workloads",
       key: "distributedWorkloads",
+      fields: [
+        {
+          name: "allow-custom-resources",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        }
+      ],
       sections: [
         {
           name: "Local",
@@ -94,4 +102,121 @@ export const MOCK_SCHEMA: ConfigSchema = {
       ]
     }
   ]
+}
+
+export const MOCK_VALUES: Config = {
+  workbench: {
+    distributedWorkloads: {
+      "allow-custom-resources": {
+        version: "versionfoo",
+        value: true
+      },
+      local: {
+        resourceLimits: {
+          "*": {
+            "allow-custom-resources": {
+              version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+              value: false
+            },
+            "default-cpus": {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 0.0
+            },
+            "default-mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 0.0
+            },
+            "max-cpus": {
+              version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+              value: 0.0
+            },
+            "max-mem-mb": {
+              version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+              value: 0.0
+            }
+          },
+          "@posit-power-users": {
+            "allow-custom-resources": {
+              version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+              value: true
+            },
+            "default-cpus": {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 1.0
+            },
+            "default-mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 1024.0
+            },
+            "max-cpus": {
+              version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+              value: 2.0
+            },
+            "max-mem-mb": {
+              version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+              value: 2048.0
+            },
+            "resource-profiles": {
+              version: "342e9fa3092a471368cfeb4354ad339a906df5aecb6325dc1cf4d21f71bc9759", // pragma: allowlist secret
+              value: ["medium", "large"]
+            }
+          }
+        },
+        resourceProfiles: {
+          medium: {
+            name: {
+              // pragma: allowlist secret
+              version: "19579449a0dadb88961e8bdd2f43385e541e043013b9217fd008210d4bba97ca", // pragma: allowlist secret
+              value: "Medium"
+            },
+            cpus: {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 2.0
+            },
+            "mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 2048.0
+            }
+          },
+          large: {
+            name: {
+              version: "19579449a0dadb88961e8bdd2f43385e541e043013b9217fd008210d4bba97ca", // pragma: allowlist secret
+              value: "Large"
+            },
+            cpus: {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 4.0
+            },
+            "mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 4096.0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+export const MOCK_RESOURCE_LIMIT = {
+  "allow-custom-resources": {
+    version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+    value: false
+  },
+  "default-cpus": {
+    version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+    value: 0.0
+  },
+  "default-mem-mb": {
+    version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+    value: 0.0
+  },
+  "max-cpus": {
+    version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+    value: 0.0
+  },
+  "max-mem-mb": {
+    version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+    value: 0.0
+  }
 }

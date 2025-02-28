@@ -1,37 +1,86 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { Config, Field, Section } from "./api"
+import { Config, Field, FieldSchema, Section, SectionSchema } from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-function flattenSection(store: Map<string, Field>, parent: string, section: Section) {
-  Object.entries(section).forEach(([k, value]) => {
-    const key = [parent, k].join(".")
-    if (value === null) {
-      store.delete(key)
-      return
-    }
+export type ConfigNode = [string, Field | ConfigNode[]]
 
-    if (typeof value === "object") {
-      if ("version" in value && "value" in value) {
-        store.set(key, value as Field)
-      } else {
-        flattenSection(store, key, value)
+export function mapSection(section: Section): ConfigNode[] {
+  return Object.entries(section)
+    .map(([key, bar]): ConfigNode | null => {
+      if (bar === null) {
+        return null
       }
-    } else {
-      store.set(key, { version: null, value })
-    }
+
+      // If field
+      if (Object.keys(bar).includes("value") && Object.keys(bar).includes("version")) {
+        return [key, bar as Field]
+      }
+
+      // If section
+      return [key, mapSection(bar as Section)]
+    })
+    .filter((x) => x !== null)
+}
+
+export function mapConfig(config: Config): ConfigNode[] {
+  return Object.entries(config).map(([key, section]) => {
+    return [key, mapSection(section)]
   })
 }
 
-export function flattenValues(config: Config) {
-  const store = new Map<string, Field>()
+export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] {
+  const key = keys[0] // Get the first key in the path
 
-  Object.entries(config).forEach(([key, section]) => {
-    flattenSection(store, key, section)
-  })
+  // Iterate through the data looking for a matching key
+  for (const item of data) {
+    if (Array.isArray(item)) {
+      const currentKey = item[0] // The key at the current level
 
-  return store
+      // If the current key matches the first key in the path, proceed further
+      if (currentKey === key) {
+        if (keys.length === 1) {
+          // If we have reached the last key in the path, return the value
+          return [item]
+        } else {
+          // If there are more keys, recursively search in the nested structure
+          return findConfig(item[1] as ConfigNode[], keys.slice(1))
+        }
+      }
+    }
+  }
+
+  return [] // If no match is found
+}
+
+export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {
+  const key = keys[0] // Get the first key in the path
+
+  // Check if the current data matches the first key
+  if (data.key === key || data.name === key) {
+    if (keys.length === 1) {
+      // If this is the last key in the path, return the current data
+      return data
+    } else {
+      if (data.fields) {
+        for (const field of data.fields) {
+          const result = findSchemaNode(field, keys.slice(1))
+          if (result) return result
+        }
+      }
+
+      // Otherwise, search the sections recursively
+      if (data.sections) {
+        for (const section of data.sections) {
+          const result = findSchemaNode(section, keys.slice(1))
+          if (result) return result
+        }
+      }
+    }
+  }
+
+  return undefined
 }

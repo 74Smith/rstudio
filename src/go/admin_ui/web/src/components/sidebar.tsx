@@ -10,17 +10,17 @@ interface SidebarProps {
 /**
  * Returns whether the given key is active in the editor.
  */
-const useIsActiveEditorKey = (key: string) => {
+const useIsActiveEditorKey = (key: string[]) => {
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
   // Use this value to know this is the actively selected key.
-  return location.pathname === "/editor" && searchParams.get("key") === key
+  return location.pathname === "/editor" && searchParams.get("key") === key.join(".")
 }
 
-function SidebarSection({ parentKey, section }: { parentKey: string; section: SectionSchema }) {
+function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; section: SectionSchema }) {
   // Reconstruct key for this node.
-  const key = [parentKey, section.key].join(".")
+  const key = parentKey.concat(section.key)
 
   const isActive = useIsActiveEditorKey(key)
   const isDirty = useIsDirty(key)
@@ -30,7 +30,7 @@ function SidebarSection({ parentKey, section }: { parentKey: string; section: Se
     <>
       <div>
         <Link
-          to={`/editor?key=${key}`}
+          to={`/editor?key=${key.join(".")}`}
           onDoubleClick={() => {
             setDirty(key, !isDirty)
           }}
@@ -53,7 +53,7 @@ export function Sidebar({ schema }: SidebarProps) {
   return (
     <div>
       {schema.sections.map((section) => (
-        <SidebarSection key={section.key} section={section} parentKey={schema.key} />
+        <SidebarSection key={section.key} section={section} parentKey={[schema.key]} />
       ))}
     </div>
   )

@@ -1,5 +1,6 @@
-import { MOCK_SCHEMA } from "@/lib/mocks"
+import { MOCK_SCHEMA, MOCK_VALUES } from "@/lib/mocks"
 import { DataStore } from "@/lib/store"
+import { mapConfig } from "@/lib/utils"
 import { atomizeChangeset, diff } from "json-diff-ts"
 import { StoreApi } from "zustand"
 
@@ -18,11 +19,12 @@ export class ConfigClient {
 
   async fecthValues() {
     // TODO perform fetch
+    this.store.getState().setConfig(MOCK_VALUES)
+    return MOCK_VALUES
   }
 
-  changes() {
-    const { values, draftValues } = this.store.getState()
-
-    return atomizeChangeset(diff(values, draftValues, {}))
+  getChanges() {
+    const { config, lastFetchedConfig } = this.store.getState()
+    return atomizeChangeset(diff(config, mapConfig(lastFetchedConfig), {}))
   }
 }

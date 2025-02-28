@@ -2,7 +2,7 @@ import { useClient } from "@/client_provider"
 import { useQuery } from "@tanstack/react-query"
 
 /**
- * React query to fetch the Configuration Schema.
+ * Hook to fetch Config schemas. Will only execute once.
  */
 export const useSchemaQuery = () => {
   const client = useClient()
@@ -11,6 +11,24 @@ export const useSchemaQuery = () => {
     queryKey: ["schema"],
     queryFn: () => {
       return client.configClient.fetchSchema()
-    }
+    },
+    staleTime: Infinity,
+    gcTime: Infinity
+  })
+}
+
+/**
+ * Hook to fetch Config values. Will only execute once.
+ */
+export const useConfigQuery = () => {
+  const client = useClient()
+
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: () => {
+      return client.configClient.fecthValues()
+    },
+    staleTime: Infinity,
+    gcTime: Infinity
   })
 }
