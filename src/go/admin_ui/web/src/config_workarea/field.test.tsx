@@ -1,52 +1,71 @@
-import { expect, describe, test } from "vitest"
-import { FieldWrapper } from "./field"
+import { expect, test, vitest } from "vitest"
+import { Field } from "./field"
 import { render } from "@testing-library/react"
 import { userEvent } from "@testing-library/user-event"
-import { StringInput } from "./string_input"
 
-describe("Field wrapper", () => {
-  test("smoke test", () => {
-    render(
-      <FieldWrapper name={"Test"}>
-        <div />
-      </FieldWrapper>
-    )
-  })
+test("smoke test", () => {
+  render(
+    <Field
+      schema={{
+        name: "Test",
+        default: "",
+        description: "Test description",
+        type: "string"
+      }}
+      value={{
+        value: "",
+        version: "0"
+      }}
+    />
+  )
+})
 
-  test("generates id and applies to both label and input", () => {
-    const output = render(
-      <FieldWrapper name="Test">
-        <StringInput />
-      </FieldWrapper>
-    )
+test("generates id and applies to both label and input", () => {
+  const output = render(
+    <Field
+      schema={{
+        name: "Test",
+        default: "",
+        description: "Test description",
+        type: "string"
+      }}
+      value={{
+        value: "",
+        version: "0"
+      }}
+    />
+  )
 
-    const label = output.container.querySelector<HTMLLabelElement>("label")
-    const input = output.container.querySelector<HTMLInputElement>("input")
+  const label = output.container.querySelector<HTMLLabelElement>("label")
+  const input = output.container.querySelector<HTMLInputElement>("input")
 
-    expect(label?.htmlFor).toBe(input?.id)
-  })
+  expect(label?.htmlFor).toBe(input?.id)
+})
 
-  test("field responds to changes", async () => {
-    let changedValue = ""
-    const output = render(
-      <FieldWrapper name="Test">
-        <StringInput
-          onChange={(e) => {
-            changedValue = e
-          }}
-        />
-      </FieldWrapper>
-    )
+test("field forwards changes", async () => {
+  const onChange = vitest.fn()
+  const output = render(
+    <Field
+      schema={{
+        name: "Test",
+        default: "",
+        description: "Test description",
+        type: "string"
+      }}
+      value={{
+        value: "",
+        version: "0"
+      }}
+      onChange={onChange}
+    />
+  )
 
-    const input = output.container.querySelector<HTMLInputElement>("input")
-    if (!input) {
-      throw new Error("Input not found")
-    }
+  const input = await output.findByLabelText("Test")
 
-    const value = "This is a test value"
-    await userEvent.type(input, value)
+  const value = "This is a test value"
+  await userEvent.type(input, value)
 
-    expect(input.value).toBe(value)
-    expect(changedValue).toBe(value)
-  })
+  for (const [index, char] of Array.from(value).entries()) {
+    expect(onChange).toHaveBeenNthCalledWith(index + 1, char)
+  }
 })
