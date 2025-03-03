@@ -1,0 +1,5 @@
+---
+title: "Set Up SSL"
+---
+
+To provide an improved user experience, we've moved and consolidated the SSL documentation into a single section: [Secure Sockets (SSL) - Set up SSL](access_and_security/secure_sockets.html#set-up-ssl).
