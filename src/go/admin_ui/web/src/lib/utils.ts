@@ -8,6 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 
 export type ConfigNode = [string, Field | ConfigNode[]]
 
+/**
+ * Maps a `Section` to a `ConfigNode[]`
+ */
 export function mapSection(section: Section): ConfigNode[] {
   return Object.entries(section)
     .map(([key, bar]): ConfigNode | null => {
@@ -26,13 +29,38 @@ export function mapSection(section: Section): ConfigNode[] {
     .filter((x) => x !== null)
 }
 
+/**
+ * Maps a `Config` value to `ConfigNode[]`.
+ *
+ * `ConfigNode[]` is the data structure we use to manage the draft state of the
+ * `Config`. `ConfigNode[]` mimics the underlying data structure like
+ * Map<string, ConfigNode>, that is it is an array of tuples [string, Field |
+ * ConfigNode[]].
+ *
+ * This transformation is necessary for two reasons: 1) it allows for consistent
+ * ordering. 2) allows for duplicate keys. This is necessary because some keys
+ * are user generated, such as the multiValues sections. When setting the names
+ * for those sections, we must allow users to enter a state where there are key
+ * collisions, e.g. there may be a group1 and without this feature it would be
+ * difficult to type group10.
+ *
+ * Config types are really just a Record<string, Section> so we just map to
+ * mapSection.
+ */
 export function mapConfig(config: Config): ConfigNode[] {
   return Object.entries(config).map(([key, section]) => {
     return [key, mapSection(section)]
   })
 }
 
-export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] {
+/**
+ * Find the "slice" of the `ConfigNode[]` given a path of keys.
+ */
+export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode | undefined {
+  if (keys.length === 0) {
+    return data
+  }
+
   const key = keys[0] // Get the first key in the path
 
   // Iterate through the data looking for a matching key
@@ -44,7 +72,7 @@ export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] {
       if (currentKey === key) {
         if (keys.length === 1) {
           // If we have reached the last key in the path, return the value
-          return [item]
+          return item
         } else {
           // If there are more keys, recursively search in the nested structure
           return findConfig(item[1] as ConfigNode[], keys.slice(1))
@@ -53,7 +81,34 @@ export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] {
     }
   }
 
-  return [] // If no match is found
+  return undefined // If no match is found
+}
+
+export function findSchema(schema: SectionSchema, keys: string[]) {
+  // If no filter, just return the schema
+  if (keys.length === 0) {
+    return schema
+  }
+
+  const key = keys[0] // Get the first key in the path
+
+  if (keys.length === 1) {
+    const field = schema.fields?.find((f) => f.name === key)
+    if (field) {
+      return field
+    }
+  }
+
+  const section = schema.sections?.find((s) => s.key === key)
+  if (section) {
+    if (keys.length === 1) {
+      return section
+    } else {
+      return findSchema(section, keys.slice(1))
+    }
+  }
+
+  return
 }
 
 export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {

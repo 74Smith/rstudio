@@ -5,11 +5,29 @@ export const MOCK_SCHEMA: ConfigSchema = {
   key: "workbench",
   sections: [
     {
+      name: "New section",
+      key: "newSection",
+      fields: [
+        {
+          name: "allow-custom-resources3",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        }
+      ]
+    },
+    {
       name: "Distributed Workloads",
       key: "distributedWorkloads",
       fields: [
         {
           name: "allow-custom-resources",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        },
+        {
+          name: "allow-custom-resources2",
           type: "boolean",
           default: false,
           description: "Whether jobs can use the custom resource profile."

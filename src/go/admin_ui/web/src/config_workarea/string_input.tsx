@@ -20,7 +20,7 @@ export function StringInput({ name, id, value, onChange, disabled, className, ..
         type="text"
         id={id}
         name={name}
-        value={value}
+        value={value ?? ""}
         onChange={(e) => {
           handleOnChange(e.target.value)
         }}

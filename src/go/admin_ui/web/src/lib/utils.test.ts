@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
-import { cn, ConfigNode, findConfig, findSchemaNode, mapConfig } from "./utils"
-import { Config } from "./api"
+import { cn, ConfigNode, findConfig, findSchema, findSchemaNode, mapConfig } from "./utils"
+import { Config, ConfigSchema, FieldSchema, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 
 test("cn() takes an array of strings", () => {
@@ -62,20 +62,20 @@ test("mapConfig()", () => {
   ])
 })
 
-test("findConfig", () => {
+test("findConfig with 1 field", () => {
   const config: ConfigNode[] = [["foo", { value: "1", version: "b" }]]
-  expect(findConfig(config, ["foo"])).toEqual([["foo", { value: "1", version: "b" }]])
+  expect(findConfig(config, ["foo"])).toEqual(["foo", { value: "1", version: "b" }])
 })
 
-test("findConfig", () => {
+test("findConfig with 2 fields", () => {
   const config: ConfigNode[] = [
     ["foo", { value: "1", version: "a" }],
     ["bar", { value: "2", version: "b" }]
   ]
-  expect(findConfig(config, ["bar"])).toEqual([["bar", { value: "2", version: "b" }]])
+  expect(findConfig(config, ["bar"])).toEqual(["bar", { value: "2", version: "b" }])
 })
 
-test("findConfig", () => {
+test("findConfig with a section with 2 fields", () => {
   const config: ConfigNode[] = [
     [
       "general",
@@ -85,13 +85,17 @@ test("findConfig", () => {
       ]
     ]
   ]
-  expect(findConfig(config, ["bar"])).toEqual([])
+  expect(findConfig(config, ["bar"])).toBeUndefined()
 
   const foo = ["foo", { value: "1", version: "a" }]
-  expect(findConfig(config, ["general", "foo"])).toEqual([foo])
+  expect(findConfig(config, ["general", "foo"])).toEqual(foo)
 })
 
-test("findConfig", () => {
+test("findConfig returns an empty array if not found", () => {
+  expect(findConfig([], ["foo"])).toBeUndefined()
+})
+
+test("findConfig with a nested section", () => {
   const config: ConfigNode[] = [
     [
       "general",
@@ -106,37 +110,63 @@ test("findConfig", () => {
       ]
     ]
   ]
-  expect(findConfig(config, ["bar"])).toEqual([])
+  expect(findConfig(config, ["bar"])).toBeUndefined()
 
-  expect(findConfig(config, ["general", "focus", "foo"])).toEqual([["foo", { value: "1", version: "a" }]])
+  expect(findConfig(config, ["general", "focus", "foo"])).toEqual(["foo", { value: "1", version: "a" }])
 
   expect(findConfig(config, ["general", "focus"])).toEqual([
+    "focus",
     [
-      "focus",
-      [
-        ["foo", { value: "1", version: "a" }],
-        ["bar", { value: "2", version: "b" }]
-      ]
+      ["foo", { value: "1", version: "a" }],
+      ["bar", { value: "2", version: "b" }]
     ]
   ])
 })
 
 test("findConfig with the mocks, missing workbench prefix", () => {
-  expect(findConfig(mapConfig(MOCK_VALUES), ["distributedWorkloads", "local", "resourceProfiles"])).toEqual([])
+  expect(findConfig(mapConfig(MOCK_VALUES), ["distributedWorkloads", "local", "resourceProfiles"])).toBeUndefined()
+})
+
+test("findSchema can find a schema given its path", () => {
+  const BAR_SCHEMA: FieldSchema = {
+    name: "name",
+    type: "string",
+    default: 0,
+    description: "Des"
+  }
+
+  const FOO_SCHEMA: SectionSchema = {
+    name: "Foo",
+    key: "foo",
+    fields: [BAR_SCHEMA]
+  }
+
+  const schema: ConfigSchema = {
+    name: "Test Schema",
+    key: "test",
+    sections: [FOO_SCHEMA]
+  }
+
+  expect(findSchemaNode(schema, ["test", "foo"])).toEqual(FOO_SCHEMA)
 })
 
 test("findSchema", () => {
+  const schema = findSchema(MOCK_SCHEMA, ["distributedWorkloads"])
+  expect(schema).not.toBeUndefined()
+})
+
+test("findSchemaNode using the mock schema", () => {
   const schema = MOCK_SCHEMA
 
   const s = findSchemaNode(schema, ["workbench", "distributedWorkloads"])
 
-  expect(s).toEqual(MOCK_SCHEMA.sections[0])
+  expect(s).toEqual(MOCK_SCHEMA.sections[1])
 
   expect(findSchemaNode(schema, ["workbench", "distributedWorkloads", "local", "resourceLimits"])).toEqual(
-    MOCK_SCHEMA.sections[0].sections[0].sections[0]
+    MOCK_SCHEMA.sections[1].sections[0].sections[0]
   )
 
   expect(
     findSchemaNode(schema, ["workbench", "distributedWorkloads", "local", "resourceLimits", "allow-custom-resources"])
-  ).toEqual(MOCK_SCHEMA.sections[0].sections[0].sections[0].fields[0])
+  ).toEqual(MOCK_SCHEMA.sections[1].sections[0].sections[0].fields[0])
 })

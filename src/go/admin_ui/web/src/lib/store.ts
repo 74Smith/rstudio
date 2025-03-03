@@ -42,13 +42,13 @@ export const store = createStore<DataStore>((set) => ({
     set((state) => {
       const config = produce(state.config, (draft: ConfigNode[]) => {
         const configs = findConfig(draft, path)
-        if (configs.length > 0) {
+        if (configs !== undefined) {
           // First match
-          const node = configs[0]
+          const node = configs[1]
           // If the value is an array, it's a Section.
           // So we can just push the new one on
-          if (Array.isArray(node[1])) {
-            node[1].push([key, mapSection(value)])
+          if (Array.isArray(node)) {
+            node.push([key, mapSection(value)])
           }
         }
       })
@@ -62,13 +62,13 @@ export const store = createStore<DataStore>((set) => ({
         // Given the path, find the Config tree,
         const configs = findConfig(draft, path)
         // It can return multiple nodes, check that we found one
-        if (configs.length > 0) {
+        if (configs !== undefined) {
           // First match
-          const node = configs[0]
+          const node = configs[1]
           // If the value is an array, it's a section.
           // Otherwise, it's a leaf Field.
-          if (!Array.isArray(node[1])) {
-            node[1].value = value
+          if (!Array.isArray(node)) {
+            node.value = value
           }
         }
       })
@@ -82,13 +82,13 @@ export const store = createStore<DataStore>((set) => ({
         // Given the path, find the Config tree,
         const configs = findConfig(draft, path)
         // It can return multiple nodes, check that we found one
-        if (configs.length > 0) {
+        if (configs !== undefined) {
           // First match
-          const node = configs[0]
+          const node = configs[1]
           // If the value is an array, it's a section.
           // Otherwise, it's a leaf Field.
-          if (!Array.isArray(node[1])) {
-            node[1].value = null
+          if (!Array.isArray(node)) {
+            node.value = null
           }
         }
       })
@@ -101,15 +101,14 @@ export const store = createStore<DataStore>((set) => ({
         // Find the parent
         const parentPath = path.slice(0, path.length - 1)
         const configs = findConfig(draft, parentPath)
-        if (configs.length > 0) {
+        if (configs !== undefined) {
           // First match
-          const node = configs[0]
+          const node = configs[1]
           // If the value is an Array, it's a Section.
-          const value = node[1]
-          if (Array.isArray(value)) {
-            const index = value.findIndex((x) => x[0] === path[path.length - 1])
+          if (Array.isArray(node)) {
+            const index = node.findIndex((x) => x[0] === path[path.length - 1])
             if (index !== -1) {
-              value.splice(index, 1)
+              node.splice(index, 1)
             }
           }
         }
