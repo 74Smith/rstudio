@@ -3,6 +3,8 @@ title: "Secure Sockets (SSL)"
 aliases:
   - /access-and-security.html#secure-sockets-ssl
   - /access-and-security.html#ssl-ports
+  - /hardening.html#set-up-ssl
+  - /hardening/set_up_ssl.qmd
 toc-depth: 4
 toc-expand: 2
 ---
@@ -274,3 +276,7 @@ This ensures that the browser can't connect via HTTP to the domain running  Work
 
 Workbench has built-in SSL and HTTPS controls, as described in this section. However, much of the same advice applies if you are securing an installation of the Open Source edition of RStudio Server. You can run RStudio Server behind a reverse proxy, such as Nginx, and perform SSL termination upstream.
 
+
+### Additional resources
+
+For a complete list of rserver.conf configuration options, please see the [Workbench Administration Guide Appendix](../reference/rserver_conf.qmd).
