@@ -60,7 +60,11 @@ Filebase s_base;
 boost::recursive_mutex s_baseMutex;
 
 // a set of operations to perform when the connection handle disconnects
-std::map<websocketpp::connection_hdl, json::Array> hdlDisconnect;
+std::map<
+   websocketpp::connection_hdl,
+   json::Array,
+   std::owner_less<websocketpp::connection_hdl>
+> s_hdlDisconnect;
 
 // a set of known event listeners (path and key) on the given connection handle
 // (for cleanup when connection closes)
@@ -69,7 +73,12 @@ struct hdlListener {
    std::string key;
    std::string path;
 };
-std::map<websocketpp::connection_hdl, std::vector<hdlListener> > s_hdlListeners;
+
+std::map<
+   websocketpp::connection_hdl,
+   std::vector<hdlListener>,
+   std::owner_less<websocketpp::connection_hdl>
+> s_hdlListeners;
 
 // the current logging level
 enum LogLevel
@@ -89,8 +98,8 @@ int s_leaveSeconds = 10;
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
 int s_activeClients = 0;
-boost::asio::io_service s_ioService;
-boost::asio::deadline_timer s_shutdownTimer(s_ioService);
+boost::asio::io_context s_ioContext;
+boost::asio::deadline_timer s_shutdownTimer(s_ioContext);
 
 void onServerTimeout(boost::system::error_code ec)
 {
@@ -228,8 +237,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
             {
                // check to see if we're tracking listeners for this connection
                // already
-               std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
-                     ::iterator it = s_hdlListeners.find(hdl);
+               auto it = s_hdlListeners.find(hdl);
                if (it == s_hdlListeners.end())
                {
                   s_hdlListeners[hdl] = std::vector<hdlListener>();
@@ -253,22 +261,21 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
       else if (op == "on_disconnect")
       {
          // ensure we have a set of disconnect operations for this connection
-         std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-               hdlDisconnect.find(hdl);
-         if (it == hdlDisconnect.end())
+         auto it = s_hdlDisconnect.find(hdl);
+         if (it == s_hdlDisconnect.end())
          {
-            hdlDisconnect[hdl] = json::Array();
+            s_hdlDisconnect[hdl] = json::Array();
          }
 
          // add the given operation
-         hdlDisconnect[hdl].push_back(data["payload"]);
+         s_hdlDisconnect[hdl].push_back(data["payload"]);
       }
       else if (op == "cancel_disconnect") 
       {
          std::string path = data["path"].getString();
          std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-               hdlDisconnect.find(hdl);
-         if (it != hdlDisconnect.end())
+               s_hdlDisconnect.find(hdl);
+         if (it != s_hdlDisconnect.end())
          {
             // allocate new array of operations
             json::Array newOps;
@@ -296,7 +303,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
             }
 
             // replace array of operations
-            hdlDisconnect[hdl] = newOps;
+            s_hdlDisconnect[hdl] = newOps;
          }
       }
    }
@@ -345,8 +352,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 
       // when the connection closes, play the queue of operations if we have one
       std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-            hdlDisconnect.find(hdl);
-      if (it != hdlDisconnect.end())
+            s_hdlDisconnect.find(hdl);
+      if (it != s_hdlDisconnect.end())
       {
          for (json::Array::Iterator opIt = it->second.begin();
               opIt != it->second.end();
@@ -354,7 +361,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          {
             performOperation(s, hdl, (*opIt).getObject(), NULL);
          }
-         hdlDisconnect.erase(it);
+         s_hdlDisconnect.erase(it);
       }
 
       // when the connection closes, remove all event listeners associated with
@@ -691,13 +698,13 @@ int main(int argc, char** argv)
       
       // initialize file locks
       FileLock::initialize();
-      FileLock::refreshPeriodically(s_ioService);
+      FileLock::refreshPeriodically(s_ioContext);
 
       // wait for the shutdown timer on a separate thread, and keep it alive
       // indefinitely (so we can start/stop the timer at any time; otherwise
-      // io_service::run() exits when it runs out of async work)
-      boost::asio::io_service::work work(s_ioService);
-      boost::thread bt(boost::bind(&boost::asio::io_service::run, &s_ioService));
+      // io_context::run() exits when it runs out of async work)
+      auto guard = boost::asio::make_work_guard(s_ioContext);
+      boost::thread bt(boost::bind(&boost::asio::io_context::run, &s_ioContext));
 
       std::cout << "Listening for clients on port " << port << "." << std::endl;
 

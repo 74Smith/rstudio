@@ -113,7 +113,7 @@ Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid,
 
    BOOST_FOREACH(const AclPermission& permission, permissions)
    {
-      pAclEntry->addPermission(permission);
+      pAcl->addPermission(pAclEntry, permission);
    }
 
    return Success();
@@ -380,6 +380,11 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          break;
       }
 
+      if (checkGroupPerms && !pAcl->hasGroupPermission(AclExecute))
+      {
+         checkGroupPerms = false;
+         LOG_DEBUG_MESSAGE("Missing group permissions for primary group - not checking group perms");
+      }
 
       // walk through each sub-dir and read the ACLs to discover the set of 
       // users who need access
@@ -493,7 +498,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          {
             // user has some permissions in this folder--grant them 
             // execute permissions too
-            pAclEntry->addPermission(AclExecute);
+            pAcl->addPermission(pAclEntry, AclExecute);
             existingUsers.insert(uid);
          }
       }
@@ -535,6 +540,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
 
    return Success();
 }
+
 
 bool canModifyAcl(const AclProvider& provider, uid_t requestUid, const FilePath& path)
 {

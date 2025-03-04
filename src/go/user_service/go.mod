@@ -11,6 +11,7 @@ require (
 	github.com/rstudio/rstudio-pro/src/go/slogger v0.0.0
 	github.com/spf13/cobra v1.4.0
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c
+	kernel.org/pub/linux/libs/security/libcap/cap v1.2.73
 )
 
 require (
@@ -29,6 +30,7 @@ require (
 	golang.org/x/sys v0.29.0 // indirect
 	golang.org/x/term v0.28.0 // indirect
 	golang.org/x/text v0.14.0 // indirect
+	kernel.org/pub/linux/libs/security/libcap/psx v1.2.73 // indirect
 )
 
 replace github.com/imulab/go-scim/pkg/v2 => github.com/posit-dev/go-scim/pkg/v2 v2.2.1-0.20230928161400-0d164afa78da

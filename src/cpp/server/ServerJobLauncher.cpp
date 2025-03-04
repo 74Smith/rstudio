@@ -1011,7 +1011,7 @@ void ensureServerUserIsLauncherAdmin()
    };
 
    ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(500),
                                                 boost::posix_time::milliseconds(5000),
                                                 25, // approximately 2 minutes
@@ -2737,19 +2737,19 @@ bool launcherJobsEnabled(unsigned checkFlags)
 }
 
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
-createLauncherClient(boost::asio::io_service& ioService)
+createLauncherClient(boost::asio::io_context& ioContext)
 {
    const std::string& port = getServerStringOption(kLauncherPort);
    if (port.empty())
    {
       return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
-               ioService,
+               ioContext,
                getServerStringOption(kLauncherAddress));
    }
    else
    {
       return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
-               ioService,
+               ioContext,
                getServerStringOption(kLauncherAddress),
                port,
                getServerBoolOption(kLauncherUseSsl),
@@ -2870,7 +2870,7 @@ Error initialize()
       return error;
 
    // initialize global client used by other server modules
-   s_launcherClient = createLauncherClient(server::server()->ioService());
+   s_launcherClient = createLauncherClient(server::server()->ioContext());
    error = s_launcherClient->initialize();
    if (error)
       return error;

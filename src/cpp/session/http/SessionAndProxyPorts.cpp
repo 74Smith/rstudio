@@ -29,7 +29,7 @@ inline bool portInUse(unsigned short port)
 {
    using namespace boost::asio::ip;
 
-   boost::asio::io_service svc;
+   boost::asio::io_context svc;
    tcp::acceptor a(svc);
 
    boost::system::error_code ec;

@@ -197,7 +197,7 @@ void existingSessionFailed(
                context);
 
    // discover the current status of all of the nodes
-   nodeStatus(ptrConnection->ioService(),
+   nodeStatus(ptrConnection->ioContext(),
               boost::bind(handleNodeStatus, context, ptrConnection, pRequest, _1),
               true /* excludeMissedCheckIn */);
 }
@@ -471,7 +471,7 @@ json::Object nodeAsJson(const Node& node)
    return obj;
 }
 
-void loadBalancerRequestFilter(boost::asio::io_service& ioService,
+void loadBalancerRequestFilter(boost::asio::io_context& ioContext,
                                http::Request* pRequest,
                                http::RequestFilterContinuation continuation)
 {
@@ -630,7 +630,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
    // the same (and causes an error if we include it, even with a valiud cookie) for other servers in the cluster
    pRequest->removeHeader(kServerRpcSecretHeader);
 
-   sendRequest(server::server()->ioService(),
+   sendRequest(server::server()->ioContext(),
                jobNode,
                *pRequest,
                headers,
@@ -788,7 +788,7 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
    boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
    pRequest->assign(ptrConnection->request());
 
-   nodeStatus(ptrConnection->ioService(),
+   nodeStatus(ptrConnection->ioContext(),
               boost::bind(handleNodeStatus, context, ptrConnection, pRequest, _1),
               true /* excludeMissingCheckIn */);
 

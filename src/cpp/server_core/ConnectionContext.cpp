@@ -49,7 +49,7 @@ void ConnectionContext::setConnectionClosedCallback(boost::function<void(void)> 
    // attempt to read from the socket
    // at this point the client should not be transferring anymore data,
    // but we'll just keep reading (and discarding) the data until we get conn close errors
-   boost::asio::mutable_buffers_1 buffer(readBuff_, 1);
+   boost::asio::mutable_buffer buffer(readBuff_, 1);
    connection_->asyncReadSome(buffer, boost::bind(&ConnectionContext::onRead,
                                                   shared_from_this(), _1, _2));
 }
@@ -59,7 +59,7 @@ void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
    if (!ec)
    {
       // keep reading until there is a problem
-      boost::asio::mutable_buffers_1 buffer(readBuff_, 1);
+      boost::asio::mutable_buffer buffer(readBuff_, 1);
       connection_->asyncReadSome(buffer, boost::bind(&ConnectionContext::onRead,
                                                      shared_from_this(), _1, _2));
       return;

@@ -148,7 +148,7 @@ int main(int argc, char * const argv[])
       // register log handler
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
-                                       server().ioService());
+                                       server().ioContext());
       core::log::addLogDestination(
          monitor::client().createLogDestination(core::system::generateShortenedUuid(), core::log::LogLevel::WARN, options.programIdentity()));
 

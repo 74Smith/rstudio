@@ -199,7 +199,7 @@ void handleGoogleAccessTokenResponse(
       // request the user's email
       std::string host = "www.googleapis.com";
       boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
-        new http::TcpIpAsyncClientSsl(pConn->ioService(), host, "https", true));
+        new http::TcpIpAsyncClientSsl(pConn->ioContext(), host, "https", true));
       http::Request& request = pClient->request();
       request.setMethod("GET");
       request.setUri("/oauth2/v1/userinfo?alt=json");
@@ -238,7 +238,7 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
       // create async ssl client
       std::string host = "accounts.google.com";
       boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
-        new http::TcpIpAsyncClientSsl(pConn->ioService(), host, "https",true));
+        new http::TcpIpAsyncClientSsl(pConn->ioContext(), host, "https",true));
 
       // prepare http request to google
       http::Request& tokenRequest = pClient->request();

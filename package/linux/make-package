@@ -123,7 +123,7 @@ build-selinux () {
     rm -rf $SOURCE_DIR
   fi
 
-  cmake -DCMAKE_INSTALL_PREFIX="/usr/lib/rstudio-server" .
+  cmake -DCMAKE_INSTALL_PREFIX="/usr/lib/rstudio-server" -DCPACK_PACKAGE_VERSION=$RSTUDIO_VERSION_FULL .
   if ! cpack --verbose --debug -G "$PACKAGE_TARGET"; then
     cat _CPack_Packages/Linux/$PACKAGE_TARGET/PreinstallOutput.log
     exit 1
@@ -170,6 +170,15 @@ if [ -f "${PKG_DIR}/selinux/CMakeLists.txt" ] && ! command -v zypper > /dev/null
 else
   HAS_SELINUX=""
 fi
+
+# build RStudio version suffix
+RSTUDIO_VERSION_ARRAY=(
+   "${RSTUDIO_VERSION_MAJOR-99}"
+   "${RSTUDIO_VERSION_MINOR-9}"
+   "${RSTUDIO_VERSION_PATCH-9}"
+)
+
+RSTUDIO_VERSION_FULL=$(IFS="."; echo "${RSTUDIO_VERSION_ARRAY[*]}")"${RSTUDIO_VERSION_SUFFIX}"
 
 if [ "$RSTUDIO_TARGET" == "Selinux" ] && [ -n "$HAS_SELINUX" ]
 then
@@ -238,15 +247,6 @@ find-program NPX npx \
 # put node on the path
 NODE_PATH=$(dirname "${NODE}")
 PATH="${NODE_PATH}:${PATH}"
-
-# build RStudio version suffix
-RSTUDIO_VERSION_ARRAY=(
-   "${RSTUDIO_VERSION_MAJOR-99}"
-   "${RSTUDIO_VERSION_MINOR-9}"
-   "${RSTUDIO_VERSION_PATCH-9}"
-)
-
-RSTUDIO_VERSION_FULL=$(IFS="."; echo "${RSTUDIO_VERSION_ARRAY[*]}")"${RSTUDIO_VERSION_SUFFIX}"
 
 # put version into package.json
 set-version ${RSTUDIO_VERSION_FULL} rstudio

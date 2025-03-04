@@ -237,7 +237,7 @@ void proxyOpenIdRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection, 
 {
    // create async client
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(),
+    new http::LocalStreamAsyncClient(ptrConnection->ioContext(),
        serverTmpDir().completeChildPath(kServerOpenIdSocket)));
 
    pClient->request().assign(ptrConnection->request());

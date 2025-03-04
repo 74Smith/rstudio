@@ -1369,7 +1369,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
       }
 
       server_core::sessions::sendMethodToLocalServer(
-               pConnection->ioService(),
+               pConnection->ioContext(),
                "job_launcher_rpc/shutdown_session",
                params,
                options().rpcSharedSecret(),
@@ -1399,7 +1399,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
       }
 
       server_core::sessions::sendMethodToLocalServer(
-               pConnection->ioService(),
+               pConnection->ioContext(),
                "job_launcher_rpc/kill_session",
                params,
                options().rpcSharedSecret(),
@@ -1434,7 +1434,7 @@ Error doLauncherSessionOperation(const std::string& sessionId,
 
       if (!wrongState)
          server_core::sessions::sendMethodToLauncherSession(
-                  pConnection->ioService(),
+                  pConnection->ioContext(),
                   sessionId,
                   username,
                   "suspend_session",
@@ -1486,7 +1486,7 @@ Error doSessionOperation(const std::string& sessionId,
          }
 
          server_core::sessions::sendMethodToSession(
-                  pConnection->ioService(),
+                  pConnection->ioContext(),
                   username,
                   "abort",
                   params,
@@ -1543,7 +1543,7 @@ Error doSessionOperation(const std::string& sessionId,
 
          if (!wrongState)
             server_core::sessions::sendMethodToSession(
-                     pConnection->ioService(),
+                     pConnection->ioContext(),
                      username,
                      "suspend_session",
                      params,

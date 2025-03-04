@@ -1,7 +1,7 @@
 def utils
 
 def labelForOS = [
-  'focal':     'linux',
+  'focal':      'linux',
   'jammy':      'linux',
   'rhel8':      'linux',
   'rhel9':      'linux',
@@ -11,6 +11,9 @@ def labelForOS = [
   'windows':    'windows',
   'macos':      'macos'
 ]
+
+def selinuxOSFilter = ['rhel8', 'rhel9', 'focal', 'jammy', 'all']
+def selinuxArchFilter = ['x86_64', 'all']
 
 pipeline {
   agent none
@@ -24,7 +27,7 @@ pipeline {
         daysToKeepStr: '',
         numToKeepStr: '100'))
   }
-  
+
   parameters {
     booleanParam name: 'DAILY', defaultValue: true, description: 'Builds daily/nightly builds if true; builds hourly builds if false.'
     booleanParam name: 'PUBLISH', defaultValue: true, description: 'Publish the build to S3 and sentry.'
@@ -35,7 +38,7 @@ pipeline {
     string name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.', trim: true
   }
-  
+
   environment {
     RSTUDIO_VERSION = ""
     RSTUDIO_VERSION_MAJOR = ""
@@ -56,11 +59,11 @@ pipeline {
           label 'linux'
         }
       }
-      
+
       steps {
         script {
           utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
-          
+
           // Get the current commit
           COMMIT_HASH = sh returnStdout: true, script: 'git rev-parse HEAD'
 
@@ -78,7 +81,7 @@ pipeline {
         buildName "${RSTUDIO_VERSION}"
       }
     }
-      
+
     stage('Rebuild Docker Images') {
       matrix {
         when {
@@ -98,7 +101,7 @@ pipeline {
             not {
               allOf {
                 equals expected: 'monitor', actual: env.imageType;
-                expression { return !env.IS_PRO }  
+                expression { return !env.IS_PRO }
               }
             }
           }
@@ -201,14 +204,14 @@ pipeline {
               label 'linux'
             }
           }
-          
+
           environment {
             SENTRY_API_KEY = credentials('ide-sentry-api-key')
           }
 
           when { expression { return params.PUBLISH && params.DAILY } }
 
-          steps { 
+          steps {
             echo "Creating a sentry release for version ${RSTUDIO_VERSION}"
 
             // Install sentry
@@ -283,6 +286,26 @@ pipeline {
                     string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}"),
                     booleanParam(name: "DAILY", value: params.DAILY),
                     booleanParam(name: "PUBLISH", value: params.PUBLISH)
+                  ]
+          }
+        }
+
+        stage ("Build SELinux") {
+          when {
+            expression { return selinuxOSFilter.contains(params.OS_FILTER) }
+            expression { return selinuxArchFilter.contains(params.ARCH_FILTER) }
+          }
+
+          steps {
+            build wait: false,
+                  job: "${JOB_ROOT}/selinux-pipeline/${env.BUILD_BRANCH}",
+                  parameters: [
+                    gitParameter(name: "COMMIT_HASH", value: "${COMMIT_HASH}"),
+                    booleanParam(name: "DAILY", value: params.DAILY),
+                    booleanParam(name: "PUBLISH", value: params.PUBLISH),
+                    booleanParam(name: "FORCE_BUILD_BINARIES", value: params.FORCE_BUILD_BINARIES),
+                    string(name: "OS_FILTER", value: params.OS_FILTER),
+                    string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}")
                   ]
           }
         }

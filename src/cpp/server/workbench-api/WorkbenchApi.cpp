@@ -71,7 +71,7 @@ void sendRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrC
    LOG_DEBUG_MESSAGE("Start proxy to rworkspaces method: " + methodName + ": " + ptrConnection->request().debugInfo());
 
    server::workspaces::sendMethodToWorkspaces(
-                  ptrConnection->ioService(),
+                  ptrConnection->ioContext(),
                   username,
                   methodName,
                   forwardParams,
@@ -95,7 +95,7 @@ void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnecti
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioContext(), streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("POST");
    sessionRequest.setUri(uri);
@@ -125,7 +125,7 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioContext(), streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("GET");
    sessionRequest.setUri(uri);

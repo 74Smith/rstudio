@@ -1492,4 +1492,94 @@ public interface StudioClientApplicationConstants extends com.google.gwt.i18n.cl
     @DefaultMessage("This will cause RStudio to immediately crash. You may lose work. Trigger crash?")
     @Key("reallyCrashMessage")
     String reallyCrashMessage();
+
+    /**
+     * Translated "Session memory limit exceeded. Restart required."
+     *
+     * @return translated "Session memory limit exceeded. Restart required."
+     */
+    @DefaultMessage("Session memory limit exceeded. Restart required.")
+    @Key("memoryLimitExceededCaption")
+    String memoryLimitExceededCaption();
+
+    /**
+     * Translated "Memory Limit Exceeded. Save files and restart session.\n\nSession may be aborted if system runs low on memory."
+     *
+     * @return translated "Memory Limit Exceeded. Save files and restart session.\n\nSession may be aborted if system runs low on memory."
+     */
+    @DefaultMessage("Memory Limit Exceeded. Save files and restart session.\n\nSession may be aborted if system runs low on memory.")
+    @Key("memoryLimitExceededMessage")
+    String memoryLimitExceededMessage();
+
+    /**
+     * Translated "Memory limit has been exceeded. The IDE session has been terminated."
+     *
+     * @return translated "Memory limit has been exceeded. The IDE session has been terminated."
+     */
+    @DefaultMessage("Memory limit has been exceeded. The IDE session has been terminated.")
+    @Key("memoryLimitAbortedMessage")
+    String memoryLimitAbortedMessage();
+
+    /**
+     * Translated "Approaching session memory limit."
+     *
+     * @return translated "Approaching session memory limit."
+     */
+    @DefaultMessage("Approaching session memory limit.")
+    @Key("approachingMemoryLimit")
+    String approachingMemoryLimit();
+
+    /**
+     * Translated "Over session memory limit."
+     *
+     * @return translated "Over session memory limit."
+     */
+    @DefaultMessage("Over session memory limit.")
+    @Key("overMemoryLimit")
+    String overMemoryLimit();
+
+    /*
+     * Translated "Posit Workbench Login Required".
+     *
+     * @return translated "Posit Workbench Login Required"
+     */
+    @DefaultMessage("Posit Workbench Login Required")
+    @Key("workbenchLoginRequired")
+    String workbenchLoginRequired();
+
+    /**
+     * Translated "RStudio Server Login Required".
+     *
+     * @return translated "RStudio Server Login Required"
+     */
+    @DefaultMessage("RStudio Server Login Required")
+    @Key("serverLoginRequired")
+    String serverLoginRequired();
+
+    /**
+     * Translated "Login expired or signed out from another window.\nSelect 'Login' for a new login tab. Return here to resume session.".
+     *
+     * @return translated "Login expired or signed out from another window.\nSelect 'Login' for a new login tab. Return here to resume session."
+     */
+    @DefaultMessage("Login expired or signed out from another window.\nSelect ''Login'' for a new login tab. Return here to resume session.")
+    @Key("workbenchLoginRequiredMessage")
+    String workbenchLoginRequiredMessage();
+
+    /**
+     * Translated "Login expired or signed out from another window.\nSelect 'Login' for a new login tab.".
+     *
+     * @return translated "Login expired or signed out from another window.\nSelect 'Login' for a new login tab."
+     */
+    @DefaultMessage("Login expired or signed out from another window.\nSelect ''Login'' for a new login tab.")
+    @Key("serverLoginRequiredMessage")
+    String serverLoginRequiredMessage();
+
+    /**
+     * Translated "Login".
+     *
+     * @return translated "Login"
+     */
+    @DefaultMessage("Login")
+    @Key("loginButton")
+    String loginButton();
 }

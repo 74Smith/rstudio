@@ -17,7 +17,7 @@
 
 // required to avoid Win64 winsock order of include
 // compilation problem
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/scope_exit.hpp>
 
 #ifndef _WIN32
@@ -29,12 +29,8 @@
 
 #include <string>
 #include <vector>
-#include <queue>
-#include <map>
-#include <algorithm>
 #include <cstdlib>
 #include <csignal>
-#include <limits>
 
 #include <boost/shared_ptr.hpp>
 #include <boost/function.hpp>
@@ -59,6 +55,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/ProxyUtils.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/UriHandler.hpp>
@@ -88,6 +85,7 @@
 #include <r/ROptions.hpp>
 #include <r/RSexp.hpp>
 #include <r/RUtil.hpp>
+#include <r/session/RGraphics.hpp>
 #include <r/session/RSession.hpp>
 #include <r/session/RSessionState.hpp>
 #include <r/session/RClientState.hpp>
@@ -1064,25 +1062,43 @@ bool rLocator(double* x, double* y)
       return false;
 
    // see if we got a point
-   if ((request.params.getSize() > 0) && !request.params[0].isNull())
-   {
-      // read the x and y
-      Error error = json::readObjectParam(request.params, 0,
-                                          "x", x,
-                                          "y", y);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return false;
-      }
+   bool isEmpty =
+         request.params.getSize() == 0 ||
+         request.params[0].isNull();
 
-      // return true
-      return true;
+   if (isEmpty)
+      return false;
+
+   // read the x and y
+   Error error = json::readObjectParam(
+            request.params, 0,
+            "x", x,
+            "y", y);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   using namespace rstudio::r::session::graphics::device;
+   DeviceType device = activeDeviceType();
+
+   if (device == DeviceTypeQuartz)
+   {
+      auto ratio = (72.0 / 96.0);
+      *x *= ratio;
+      *y *= ratio;
    }
    else
    {
-      return false;
+      auto ratio = devicePixelRatio();
+      *x *= ratio;
+      *y *= ratio;
    }
+
+   return true;
+
 }
 
 void rShowFile(const std::string& title, const FilePath& filePath, bool del)
@@ -1655,6 +1671,13 @@ void loadCranRepos(const std::string& repos,
 // provide definition methods for rsession::module_context
 namespace rstudio {
 namespace session {
+
+void controlledExit(int status)
+{
+   rCleanup(status == 0);
+   exitEarly(status);
+}
+
 namespace module_context {
 
 Error registerRBrowseUrlHandler(const RBrowseUrlHandler& handler)
@@ -1881,18 +1904,18 @@ Error ensureLibRSoValid()
    return Success();
 }
 
-// io_service for performing monitor work on the thread
-boost::asio::io_service s_monitorIoService;
+// io_context for performing monitor work on the thread
+boost::asio::io_context s_monitorIoContext;
 
 void monitorWorkerThreadFunc()
 {
-   boost::asio::io_service::work work(s_monitorIoService);
-   s_monitorIoService.run();
+   auto guard = boost::asio::make_work_guard(s_monitorIoContext);
+   s_monitorIoContext.run();
 }
 
 void stopMonitorWorkerThread()
 {
-   s_monitorIoService.stop();
+   s_monitorIoContext.stop();
 }
 
 void initMonitorClient()
@@ -1901,11 +1924,11 @@ void initMonitorClient()
    {
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options().monitorSharedSecret(),
-                                       s_monitorIoService);
+                                       s_monitorIoContext);
    }
    else
    {
-      modules::overlay::initMonitorClient(s_monitorIoService);
+      modules::overlay::initMonitorClient(s_monitorIoContext);
    }
 
    // start the monitor work thread
@@ -2248,7 +2271,10 @@ int main(int argc, char * const argv[])
       if (desktopMode)
       {
          // do the same for port number, for rpostback in rdesktop configs
-         core::system::setenv(kRSessionPortNumber, options.wwwPort());
+         std::string port = options.wwwPort();
+         auto rule = core::http::createNoProxyRule("127.0.0.1", port);
+         core::http::proxyUtils().addNoProxyRule(std::move(rule));
+         core::system::setenv(kRSessionPortNumber, port);
       }
 
       // provide session stream for postback in server mode
@@ -2262,7 +2288,10 @@ int main(int argc, char * const argv[])
       // set the standalone port if we are running in standalone mode
       if (options.standalone())
       {
-         core::system::setenv(kRSessionStandalonePortNumber, options.wwwPort());
+         std::string port = options.wwwPort();
+         auto rule = core::http::createNoProxyRule("127.0.0.1", port);
+         core::http::proxyUtils().addNoProxyRule(std::move(rule));
+         core::system::setenv(kRSessionStandalonePortNumber, port);
       }
 
       // ensure we aren't being started as a low (privileged) account

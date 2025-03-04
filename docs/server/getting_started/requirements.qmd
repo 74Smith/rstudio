@@ -20,7 +20,7 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 - RHEL 8 and 9
 - Ubuntu Linux 20, 22, and 24
 - Debian Linux 11 and 12
-- SUSE Linux 15 SP5 / openSUSE 15.5
+- SUSE Linux 15 SP6 / openSUSE 15.6
 
 
 #### Linux systems and root privileges

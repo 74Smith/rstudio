@@ -85,7 +85,7 @@ int verifyInstallation()
    return EXIT_SUCCESS;
 }
    
-void initMonitorClient(boost::asio::io_service& ioService)
+void initMonitorClient(boost::asio::io_context& ioContext)
 {
 }
 

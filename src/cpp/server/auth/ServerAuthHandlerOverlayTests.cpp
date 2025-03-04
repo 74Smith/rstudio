@@ -113,18 +113,18 @@ class TestFixture {
 
 TEST_CASE_METHOD(TestFixture, "falure - cannot delete a user that doesn't exist")
 {
-   boost::asio::io_service ioService;
+   boost::asio::io_context ioContext;
 
-   REQUIRE(deleteUser(ioService, "abc", true));
+   REQUIRE(deleteUser(ioContext, "abc", true));
 }
 
 TEST_CASE_METHOD(TestFixture, "success - can delete a locked user")
 {
    std::string lockedUser = "lockeduser";
    addUser(lockedUser, 1);
-   boost::asio::io_service ioService;
+   boost::asio::io_context ioContext;
 
-   REQUIRE_FALSE(deleteUser(ioService, lockedUser, true));
+   REQUIRE_FALSE(deleteUser(ioContext, lockedUser, true));
 
    REQUIRE_FALSE(userExists(lockedUser));
 }  
@@ -133,9 +133,9 @@ TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
 {
    std::string unlockedUser = "unlockeduser";
    addUser(unlockedUser);
-   boost::asio::io_service ioService;
+   boost::asio::io_context ioContext;
 
-   REQUIRE(deleteUser(ioService, unlockedUser, true));
+   REQUIRE(deleteUser(ioContext, unlockedUser, true));
 
    REQUIRE(userExists(unlockedUser));
 } 

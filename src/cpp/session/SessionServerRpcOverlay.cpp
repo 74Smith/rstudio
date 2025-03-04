@@ -23,7 +23,7 @@
 
 #include <session/SessionOptionsOverlay.hpp>
 
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 
 using namespace rstudio::core;
 
@@ -86,7 +86,7 @@ Error invokeServerRpc(
 }
 
 void invokeServerRpcAsync(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& endpoint,
    const json::Object& request,
    const socket_rpc::RpcResultHandler& onResult,
@@ -104,7 +104,7 @@ void invokeServerRpcAsync(
       std::string tcpPort = options().getOverlayOption(kRServerTcpPort);
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on host " + 
          serverAddress + ":" + tcpPort);
-      return socket_rpc::invokeRpcAsync(ioService,
+      return socket_rpc::invokeRpcAsync(ioContext,
                                         serverAddress,
                                         tcpPort,
                                         false, // no SSL
@@ -122,7 +122,7 @@ void invokeServerRpcAsync(
       LOG_DEBUG_MESSAGE("Invoking async rserver RPC '" + endpoint + "' on URL " + 
          serverAddress +
          (verifySslCerts ? "" : " without SSL validation"));
-      return socket_rpc::invokeRpcAsync(ioService,
+      return socket_rpc::invokeRpcAsync(ioContext,
                                         url.hostname(),
                                         url.portStr(),
                                         url.protocol() == "https",

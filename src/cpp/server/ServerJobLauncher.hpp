@@ -195,7 +195,7 @@ void initializeClusterCache(const std::string& username);
 // in most cases, you should simply use the existing static launcher client
 // which can be retrieved by invoking launcherClient()
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
-createLauncherClient(boost::asio::io_service& ioService);
+createLauncherClient(boost::asio::io_context& ioContext);
 
 void addRpcEnvVars(const std::string& username,
                    const boost::posix_time::time_duration& validDuration,

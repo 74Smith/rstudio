@@ -196,7 +196,7 @@ void sendMonitorRequestImpl(const SyncClient& client,
    }
 }
 
-void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
+void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
                                  const std::string& metricsSocket,
                                  const std::string& auth,
                                  bool useSharedSecret,
@@ -207,14 +207,14 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
 {
    FilePath streamPath(metricsSocket);
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(ioService, streamPath, true));
+       new core::http::LocalStreamAsyncClient(ioContext, streamPath, true));
 
    createMonitorRequest(auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
 }
 
-void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
+void sendMonitorRequestAsyncImpl(boost::asio::io_context& ioContext,
                                  const std::string& tcpAddress,
                                  const std::string& tcpPort,
                                  bool useSsl,
@@ -228,9 +228,9 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
 {
    boost::shared_ptr<core::http::IAsyncClient> pClient;
    if (useSsl)
-       pClient.reset(new core::http::TcpIpAsyncClientSsl(ioService, tcpAddress, tcpPort, verifySslCerts));
+       pClient.reset(new core::http::TcpIpAsyncClientSsl(ioContext, tcpAddress, tcpPort, verifySslCerts));
    else
-      pClient.reset(new core::http::TcpIpAsyncClient(ioService, tcpAddress, tcpPort));
+      pClient.reset(new core::http::TcpIpAsyncClient(ioContext, tcpAddress, tcpPort));
 
    createMonitorRequest(tcpAddress, auth, useSharedSecret, uri, bodyJson, &(pClient->request()));
 
@@ -244,7 +244,7 @@ void sendMonitorRequestAsyncImpl(const AsyncClient& client,
 {
    if (client.tcpAddress().empty())
    {
-      sendMonitorRequestAsyncImpl(client.ioService(),
+      sendMonitorRequestAsyncImpl(client.ioContext(),
                                   client.metricsSocket(),
                                   client.auth(),
                                   client.useSharedSecret(),
@@ -254,7 +254,7 @@ void sendMonitorRequestAsyncImpl(const AsyncClient& client,
    }
    else
    {
-      sendMonitorRequestAsyncImpl(client.ioService(),
+      sendMonitorRequestAsyncImpl(client.ioContext(),
                                   client.tcpAddress(),
                                   client.tcpPort(),
                                   client.useSsl(),
@@ -312,7 +312,7 @@ void sendMetricsAsyncImpl(const AsyncClient& client,
 {
    if (client.tcpAddress().empty())
    {
-      sendMonitorRequestAsyncImpl(client.ioService(),
+      sendMonitorRequestAsyncImpl(client.ioContext(),
                                   client.metricsSocket(),
                                   client.auth(),
                                   client.useSharedSecret(),
@@ -321,7 +321,7 @@ void sendMetricsAsyncImpl(const AsyncClient& client,
    }
    else
    {
-      sendMonitorRequestAsyncImpl(client.ioService(),
+      sendMonitorRequestAsyncImpl(client.ioContext(),
                                   client.tcpAddress(),
                                   client.tcpPort(),
                                   client.useSsl(),

@@ -1,0 +1,240 @@
+import { Config, ConfigSchema } from "../api"
+
+export const MOCK_SCHEMA: ConfigSchema = {
+  name: "Workbench Configuration",
+  key: "workbench",
+  sections: [
+    {
+      name: "New section",
+      key: "newSection",
+      fields: [
+        {
+          name: "allow-custom-resources3",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        }
+      ]
+    },
+    {
+      name: "Distributed Workloads",
+      key: "distributedWorkloads",
+      fields: [
+        {
+          name: "allow-custom-resources",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        },
+        {
+          name: "allow-custom-resources2",
+          type: "boolean",
+          default: false,
+          description: "Whether jobs can use the custom resource profile."
+        }
+      ],
+      sections: [
+        {
+          name: "Local",
+          key: "local",
+          sections: [
+            {
+              name: "Resource Limits",
+              key: "resourceLimits",
+              multiValued: true,
+              autoCompleteType: "uri",
+              autoCompleteValue: "/completions/workbench/distributedWorkloads/resourceLimits",
+              fields: [
+                {
+                  name: "allow-custom-resources",
+                  type: "boolean",
+                  default: false,
+                  description: "Whether jobs can use the custom resource profile."
+                },
+                {
+                  name: "default-cpus",
+                  type: "float",
+                  default: 0.0,
+                  description:
+                    "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
+                },
+                {
+                  name: "default-mem-mb",
+                  type: "float",
+                  default: 0.0,
+                  description:
+                    "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
+                },
+                {
+                  name: "max-cpus",
+                  type: "float",
+                  default: 0.0,
+                  description:
+                    "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
+                },
+                {
+                  name: "max-mem-mb",
+                  type: "float",
+                  default: 0.0,
+                  description:
+                    "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
+                },
+                {
+                  name: "resource-profiles",
+                  type: "string-list",
+                  autoCompleteType: "key",
+                  autoCompleteValue: "workbench.distributedWorkloads.local.resourceProfiles",
+                  description: "Available resource profiles",
+                  default: ["foo"]
+                }
+              ]
+            },
+            {
+              name: "Resource Profiles",
+              key: "resourceProfiles",
+              multiValued: true,
+              fields: [
+                {
+                  name: "name",
+                  type: "string",
+                  description:
+                    "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
+                  default: ""
+                },
+                {
+                  name: "cpus",
+                  type: "float",
+                  description: "The CPU limit.",
+                  default: 0.0
+                },
+                {
+                  name: "mem-mb",
+                  type: "float",
+                  description: "The memory limit, in megabytes.",
+                  default: 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+export const MOCK_VALUES: Config = {
+  workbench: {
+    distributedWorkloads: {
+      "allow-custom-resources": {
+        version: "versionfoo",
+        value: true
+      },
+      local: {
+        resourceLimits: {
+          "*": {
+            "allow-custom-resources": {
+              version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+              value: false
+            },
+            "default-cpus": {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 0.0
+            },
+            "default-mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 0.0
+            },
+            "max-cpus": {
+              version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+              value: 0.0
+            },
+            "max-mem-mb": {
+              version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+              value: 0.0
+            }
+          },
+          "@posit-power-users": {
+            "allow-custom-resources": {
+              version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+              value: true
+            },
+            "default-cpus": {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 1.0
+            },
+            "default-mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 1024.0
+            },
+            "max-cpus": {
+              version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+              value: 2.0
+            },
+            "max-mem-mb": {
+              version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+              value: 2048.0
+            },
+            "resource-profiles": {
+              version: "342e9fa3092a471368cfeb4354ad339a906df5aecb6325dc1cf4d21f71bc9759", // pragma: allowlist secret
+              value: ["medium", "large"]
+            }
+          }
+        },
+        resourceProfiles: {
+          medium: {
+            name: {
+              // pragma: allowlist secret
+              version: "19579449a0dadb88961e8bdd2f43385e541e043013b9217fd008210d4bba97ca", // pragma: allowlist secret
+              value: "Medium"
+            },
+            cpus: {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 2.0
+            },
+            "mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 2048.0
+            }
+          },
+          large: {
+            name: {
+              version: "19579449a0dadb88961e8bdd2f43385e541e043013b9217fd008210d4bba97ca", // pragma: allowlist secret
+              value: "Large"
+            },
+            cpus: {
+              version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+              value: 4.0
+            },
+            "mem-mb": {
+              version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+              value: 4096.0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+export const MOCK_RESOURCE_LIMIT = {
+  "allow-custom-resources": {
+    version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
+    value: false
+  },
+  "default-cpus": {
+    version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
+    value: 0.0
+  },
+  "default-mem-mb": {
+    version: "0e74b1bc00609b9cd7ca37861a4971301fe469217ed215cd32d9809feccdd256", // pragma: allowlist secret
+    value: 0.0
+  },
+  "max-cpus": {
+    version: "1671814ed3e95d6cd222a1d88b19023adca615a2ef67e6cf14d3958dc66e594d", // pragma: allowlist secret
+    value: 0.0
+  },
+  "max-mem-mb": {
+    version: "17c5b9f3684dd5776102d9af29c4ad7d32e3b987e2358014328b12c7d39b1778", // pragma: allowlist secret
+    value: 0.0
+  }
+}

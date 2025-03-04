@@ -41,13 +41,6 @@ def product_map =  [
                          install:   'rstudio-workbench/bin']
 ]
 
-// Use a function to keep the pipeline length down.
-def matrixFilter() {
-  return ((params.OS_FILTER == env.OS ||  params.OS_FILTER == 'all') &&
-    (params.ARCH_FILTER == env.ARCH ||  params.ARCH_FILTER == 'all') &&
-    (params.PRODUCT_FILTER == env.PRODUCT ||  params.PRODUCT_FILTER == 'all'))
-}
-
 def dockerTag() {
   return "pro-${env.OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
@@ -69,6 +62,7 @@ pipeline {
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    choice(name: 'FLAVOR_FILTER', choices: ['monitor'], description: 'Pattern to limit builds by matching FLAVOR')
     string(name: 'PRODUCT_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching PRODUCT')
     booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
@@ -134,8 +128,20 @@ pipeline {
     }
 
     stage('Build Matrix') {
+
+      environment {
+        FLAVOR = "monitor"
+      }
+
       matrix {
-        when { expression { return matrixFilter() } }
+        when {
+          expression {
+            return (
+              IS_PRO &&
+              utils.shouldBuild(params.DAILY, IS_PRO)
+            )
+          }
+        }
 
         axes {
           axis {

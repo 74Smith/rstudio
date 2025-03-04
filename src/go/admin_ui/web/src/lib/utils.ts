@@ -1,0 +1,141 @@
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+import { Config, Field, FieldSchema, Section, SectionSchema } from "./api"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+export type ConfigNode = [string, Field | ConfigNode[]]
+
+/**
+ * Maps a `Section` to a `ConfigNode[]`
+ */
+export function mapSection(section: Section): ConfigNode[] {
+  return Object.entries(section)
+    .map(([key, bar]): ConfigNode | null => {
+      if (bar === null) {
+        return null
+      }
+
+      // If field
+      if (Object.keys(bar).includes("value") && Object.keys(bar).includes("version")) {
+        return [key, bar as Field]
+      }
+
+      // If section
+      return [key, mapSection(bar as Section)]
+    })
+    .filter((x) => x !== null)
+}
+
+/**
+ * Maps a `Config` value to `ConfigNode[]`.
+ *
+ * `ConfigNode[]` is the data structure we use to manage the draft state of the
+ * `Config`. `ConfigNode[]` mimics the underlying data structure like
+ * Map<string, ConfigNode>, that is it is an array of tuples [string, Field |
+ * ConfigNode[]].
+ *
+ * This transformation is necessary for two reasons: 1) it allows for consistent
+ * ordering. 2) allows for duplicate keys. This is necessary because some keys
+ * are user generated, such as the multiValues sections. When setting the names
+ * for those sections, we must allow users to enter a state where there are key
+ * collisions, e.g. there may be a group1 and without this feature it would be
+ * difficult to type group10.
+ *
+ * Config types are really just a Record<string, Section> so we just map to
+ * mapSection.
+ */
+export function mapConfig(config: Config): ConfigNode[] {
+  return Object.entries(config).map(([key, section]) => {
+    return [key, mapSection(section)]
+  })
+}
+
+/**
+ * Find the "slice" of the `ConfigNode[]` given a path of keys.
+ */
+export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode | undefined {
+  if (keys.length === 0) {
+    return data
+  }
+
+  const key = keys[0] // Get the first key in the path
+
+  // Iterate through the data looking for a matching key
+  for (const item of data) {
+    if (Array.isArray(item)) {
+      const currentKey = item[0] // The key at the current level
+
+      // If the current key matches the first key in the path, proceed further
+      if (currentKey === key) {
+        if (keys.length === 1) {
+          // If we have reached the last key in the path, return the value
+          return item
+        } else {
+          // If there are more keys, recursively search in the nested structure
+          return findConfig(item[1] as ConfigNode[], keys.slice(1))
+        }
+      }
+    }
+  }
+
+  return undefined // If no match is found
+}
+
+export function findSchema(schema: SectionSchema, keys: string[]) {
+  // If no filter, just return the schema
+  if (keys.length === 0) {
+    return schema
+  }
+
+  const key = keys[0] // Get the first key in the path
+
+  if (keys.length === 1) {
+    const field = schema.fields?.find((f) => f.name === key)
+    if (field) {
+      return field
+    }
+  }
+
+  const section = schema.sections?.find((s) => s.key === key)
+  if (section) {
+    if (keys.length === 1) {
+      return section
+    } else {
+      return findSchema(section, keys.slice(1))
+    }
+  }
+
+  return
+}
+
+export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {
+  const key = keys[0] // Get the first key in the path
+
+  // Check if the current data matches the first key
+  if (data.key === key || data.name === key) {
+    if (keys.length === 1) {
+      // If this is the last key in the path, return the current data
+      return data
+    } else {
+      if (data.fields) {
+        for (const field of data.fields) {
+          const result = findSchemaNode(field, keys.slice(1))
+          if (result) return result
+        }
+      }
+
+      // Otherwise, search the sections recursively
+      if (data.sections) {
+        for (const section of data.sections) {
+          const result = findSchemaNode(section, keys.slice(1))
+          if (result) return result
+        }
+      }
+    }
+  }
+
+  return undefined
+}

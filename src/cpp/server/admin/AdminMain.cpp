@@ -275,7 +275,7 @@ int main(int argc, char * const argv[])
       using namespace rstudio;
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options.monitorSharedSecret(),
-                                       s_pHttpServer->ioService());
+                                       s_pHttpServer->ioContext());
       rstudio::core::log::addLogDestination(
          monitor::client().createLogDestination(
             core::system::generateShortenedUuid(),

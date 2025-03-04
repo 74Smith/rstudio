@@ -418,4 +418,34 @@ CREATE TABLE positron_state(
    FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');
+/* Stores information about audited job state */
+CREATE TABLE audited_jobs(
+   /* uuid which is the PK of the table */
+   id TEXT PRIMARY KEY,
+
+   /* Job status */
+   status text NOT NULL DEFAULT 'pending',
+
+   /* User identifier. */
+   user_id integer NOT NULL,
+
+   /* Job ID that was provided by launcher. Note this is not guaranteed to be unique because slurm can recycle IDs. */
+   launcher_job_id text NOT NULL,
+
+   /* Final JSON representation of this job according to launcher. */
+   launcher_data text,
+
+   /* Where files associated with this jobs are store */
+   storage_uri text,
+
+   /* When the job record was created. */
+   created text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+
+);
+
+/* Index for quickly searching for a users audited jobs.  */
+CREATE INDEX users_audited_job_index ON audited_jobs(user_id);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250219173521255093503', 'Mariposa Orchid');

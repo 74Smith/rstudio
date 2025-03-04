@@ -70,6 +70,11 @@ Error UserServiceProcessOptions::configure(
    environment_.push_back(
        std::make_pair(kUserServiceHomeDirRootEnvVar, homeDirRoot));
 
+   if (getServerBoolOption(kUserProvisioningMkHomeDir))
+   {
+      environment_.push_back(std::make_pair(kMkHomeDirEnvVar, "1"));
+   }
+
    auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
    environment_.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
 

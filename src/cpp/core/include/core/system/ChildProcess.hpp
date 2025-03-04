@@ -19,6 +19,7 @@
 #include <shared_core/Error.hpp>
 
 #include <core/Log.hpp>
+#include <core/Thread.hpp>
 #include <core/system/Process.hpp>
 
 namespace rstudio {
@@ -161,18 +162,10 @@ public:
       if (pResult == nullptr)
          return Success();
 
-      // read standard out if we didn't have a previous problem
-      if (!error)
-         error = readStdOut(&(pResult->stdOut));
-
-      // read standard error if we didn't have a previous problem
-      if (!error)
-         error = readStdErr(&(pResult->stdErr));
-
       // wait on exit and get exit status. note we always need to do this
       // even if we called terminate due to an earlier error (so we always
       // reap the child)
-      Error waitError = waitForExit(&(pResult->exitStatus));
+      Error waitError = waitForExit(pResult);
       if (waitError)
       {
          if (!error)
@@ -188,7 +181,7 @@ public:
 private:
    Error readStdOut(std::string* pOutput);
    Error readStdErr(std::string* pOutput);
-   Error waitForExit(int* pExitStatus);
+   Error waitForExit(ProcessResult* pResult);
 };
 
 

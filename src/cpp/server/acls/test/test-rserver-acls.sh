@@ -8,20 +8,22 @@ if [ "$USER" != "root" ] ; then
 fi	
 
 BASE=/tmp/test-acls
+# For NFS4 environment, run a load balanced env with nfs4 and use this dir
+#BASE=/mnt/home/jeff/test-acls
 mkdir -p $BASE
 chmod 777 $BASE
 
 USR1=jeff
 USR1_UID=$(id -u $USR1)
-USR2=rstudio
+USR2=at
 USR2_UID=$(id -u $USR2)
-USR3=rstudio2
+USR3=maria
 USR3_UID=$(id -u $USR3)
 
 
 # Only needed if using using nfs4 and principal_type username
 NFS4DOMAIN=us-west-2.compute.internal
-PRINCIPAL_TYPE=username
+PRINCIPAL_TYPE=uid
 
 # group all users are in
 #SHARED_GROUP=rstudio-users
@@ -90,6 +92,11 @@ elif [ "$DIR_MODE" == "3" ] ; then
 elif [ "$DIR_MODE" == "4" ] ; then
    chmod 771 $BASE
    chgrp ${UNSHARED_GROUP} $BASE
+# Group has --- perms, causing conflict when acls add to lstat's group perms
+# that include acl x perms
+elif [ "$DIR_MODE" == "5" ] ; then
+   chmod 700 $BASE
+   chgrp ${SHARED_GROUP} $BASE
 # Root has other perms - --x acls needed 
 else
    chmod 755 $BASE
@@ -157,9 +164,14 @@ addAclsForUser()
 {
    usr_uid=$1
    proj_dir=$2
-   proj_usr=$3
+   proj_users="\"$3\""
+   if [ "$4" != "" ] ; then
+     proj_users="${proj_users},\"$4\""
+   fi
+   echo "Using $proj_users"
+
    /usr/lib/rstudio-server/bin/rserver-acls $usr_uid $BASE << EOF
-{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":["${proj_usr}"]}
+{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":[${proj_users}]}
 EOF
 }
 
@@ -183,7 +195,7 @@ EOF
 
 reportError()
 {
-   echo "----- TEST FAILED -----: "	 
+   echo "----- TEST FAILED: $testName with DIR_MODE: $DIR_MODE -----: "	 
    echo $1 
    exit -1
 }
@@ -252,6 +264,7 @@ testProjFileAclsForUser()
 
 test1()
 {
+   testName="test1"
    local proj_dir=${BASE}/${USR1}-dir1
    newProjDir ${proj_dir} $USR1
 
@@ -268,6 +281,7 @@ test1()
 # test with a parent project directory adding and removing acls
 test2()
 {
+   testName="test2"
    local parent_dir="${BASE}/${USR1}-parent1"
    newDir ${parent_dir} $USR1
 
@@ -307,6 +321,7 @@ test2()
 # test with a parent700(rwx------)/subdir(rwxrwxrwx)/ project directory adding and removing acls
 test3()
 {
+   testName="test3"
    local parent_dir="${BASE}/${USR1}-parent700"
    newDir ${parent_dir} $USR1
 
@@ -348,6 +363,7 @@ test3()
 # test with a parent711(rwx--x--x)/subdir711(rwx--x--x)/ project directory adding and removing acls
 test4()
 {
+   testName="test4"
    local parent_dir="${BASE}/${USR1}-parent711"
    new711Dir ${parent_dir} $USR1
 
@@ -387,6 +403,7 @@ test4()
 
 test5()
 {
+   testName="test5"
    local proj_dir=${BASE}/${USR1}-dir5
    local upload_file_name=test-upload-file
    local upload_file_path=${proj_dir}/test-upload-file
@@ -410,8 +427,51 @@ test5()
    testProjFileAclsForUser $proj_dir test-upload-file $USR1
 }
 
+test6()
+{
+   testName="test6"
+   local proj_dir=${BASE}/${USR1}-dir1
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR3
+
+   printAcls $proj_dir
+   printAcls $BASE
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR3
+   testNoProjAclsForUser $proj_dir $USR2
+}
+
+test7()
+{
+   testName="test7"
+   local proj_dir=${BASE}/${USR1}-dir1
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2 $USR3
+
+   printAcls $proj_dir
+   printAcls $BASE
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR2
+   testProjAclsForUser $proj_dir $USR3
+}
+
 invalid1()
 {
+   testName="invalid1"
    local invalid_dir=/tmp/acl-project-invalid1
    local invalid_file=/tmp/acl-project-invalid1/invalid-acl-file
 
@@ -441,6 +501,7 @@ invalid1()
 
 invalid2()
 {
+   testName="invalid2"
    local invalid_dir=/tmp/acl-project-invalid2
    local invalid_file=/tmp/acl-project-invalid2/invalid-acl-file
 
@@ -473,6 +534,8 @@ test2
 test3
 test4
 test5
+test6
+test7
 
 invalid1
 invalid2

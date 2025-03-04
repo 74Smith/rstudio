@@ -105,7 +105,7 @@ public:
 
 private:
    void rootPathRequestFilter(
-            boost::asio::io_service& ioService,
+            boost::asio::io_context& ioContext,
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
    {
@@ -130,7 +130,7 @@ private:
 
       // create async tcp/ip client and assign request
       boost::shared_ptr<http::IAsyncClient> pClient(
-         new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), "localhost", proxyPort));
+         new server_core::http::LocalhostAsyncClient(ptrConnection->ioContext(), "localhost", proxyPort));
       pClient->request().assign(request);
 
       // update the host for the request

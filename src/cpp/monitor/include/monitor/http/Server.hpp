@@ -63,7 +63,7 @@ public:
    // run the server (doesn't return)
    core::Error run();
 
-   boost::asio::io_service& ioService() { return httpServer_.ioService(); }
+   boost::asio::io_context& ioContext() { return httpServer_.ioContext(); }
 
 private:
 

@@ -149,9 +149,9 @@ Error getDefaultHost(const Cluster& cluster,
 
    for (const core::system::posix::IpAddress& ip : addresses)
    {
-      boost::system::error_code ec;
+      // TODO: Do we need to pass and check 'ec' here?
       boost::asio::ip::address address =
-          boost::asio::ip::address::from_string(ip.Address);
+          boost::asio::ip::make_address(ip.Address);
       if (address.is_v4() && !address.is_loopback() && !address.is_multicast())
       {
          *pHost = ip.Address;
@@ -170,11 +170,11 @@ Error getDefaultHost(const Cluster& cluster,
 Error resolveIpv4(Node* pNode, const std::string& logDesc)
 {
    using namespace boost::asio::ip;
-   boost::asio::io_service ioService;
-   tcp::resolver resolver(ioService);
-   tcp::resolver::query query(tcp::v4(), pNode->host, pNode->port);
+   boost::asio::io_context ioContext;
+   tcp::resolver resolver(ioContext);
+
    boost::system::error_code ec;
-   tcp::resolver::iterator it = resolver.resolve(query, ec);
+   auto results = resolver.resolve(tcp::v4(), pNode->host, pNode->port, ec);
    if (ec)
    {
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
@@ -189,14 +189,18 @@ Error resolveIpv4(Node* pNode, const std::string& logDesc)
    else
    {
       std::vector<Error> errorList;
-      while (it != tcp::resolver::iterator())
+      bool first = true;
+
+      for (auto&& it : results)
       {
-         boost::system::error_code ec;
-         bool first = true;
-         std::string endpointAddress = it->endpoint().address().to_string(ec);
-         if (ec)
+         std::string endpointAddress;
+         try
          {
-            Error error = Error(ec, ERROR_LOCATION);
+            endpointAddress = it.endpoint().address().to_string();
+         }
+         catch (boost::system::system_error& err)
+         {
+            Error error = Error(err.code(), ERROR_LOCATION);
             error.addProperty("host", pNode->host);
             error.addProperty("port", pNode->port);
             if (first)
@@ -205,9 +209,11 @@ Error resolveIpv4(Node* pNode, const std::string& logDesc)
                error.addProperty("description", logDesc);
             }
             errorList.push_back(error);
+            continue;
          }
-         else if (!it->endpoint().address().is_loopback() &&
-                  !it->endpoint().address().is_multicast())
+
+         if (!it.endpoint().address().is_loopback() &&
+             !it.endpoint().address().is_multicast())
          {
             LOG_DEBUG_MESSAGE("Resolved load-balanced host '" + pNode->host +
                               "' to '" + endpointAddress + "'");
@@ -225,10 +231,9 @@ Error resolveIpv4(Node* pNode, const std::string& logDesc)
             }
             return Success();
          }
-         ++it;
       }
 
-      for (auto it : errorList)
+      for (auto&& it : errorList)
       {
          LOG_ERROR(it);
       }

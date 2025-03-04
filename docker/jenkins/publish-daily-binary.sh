@@ -45,7 +45,7 @@ fi
 
 # sanity check a URL component to fail faster if the URL is not in the format
 # we expect
-if [ "$FLAVOR" != "server" ] && [ "$FLAVOR" != "electron" ]; then
+if [ "$FLAVOR" != "server" ] && [ "$FLAVOR" != "electron" ] && [ "$FLAVOR" != "selinux" ]; then
     echo "Unsupported flavor '$FLAVOR' (expected 'electron' or 'server')"
     exit 1
 fi
@@ -117,4 +117,3 @@ fi
 # clean up
 rm -f $HTACCESS
 rm -f $HTACCESS.bak
-

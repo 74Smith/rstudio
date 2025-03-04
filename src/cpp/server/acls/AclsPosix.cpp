@@ -96,6 +96,7 @@ Error PosixAclEntry::removePermission(AclPermission permission)
    return Success();
 }
 
+
 Error PosixAclEntry::getUid(uid_t* pUid)
 {
    uid_t* pEntryUid = static_cast<uid_t*>(::acl_get_qualifier(entry_));
@@ -132,16 +133,29 @@ PosixAcl::~PosixAcl()
 Error PosixAcl::getEntries(AclEntryList *pEntryList)
 {
    acl_entry_t entry = { 0 };
+
    int ok = ::acl_get_entry(acl_, ACL_FIRST_ENTRY, &entry);
    while (ok == 1)
    {
       acl_tag_t entryTag;
 
-      // we only care about user entries
-      if (::acl_get_tag_type(entry, &entryTag) == 0 &&
-          entryTag == ACL_USER)
+      if (::acl_get_tag_type(entry, &entryTag) == 0)
       {
-         pEntryList->push_back(boost::make_shared<PosixAclEntry>(entry, false));
+          // specific user entries like: user::xyz:---
+          if (entryTag == ACL_USER)
+          {
+             pEntryList->push_back(boost::make_shared<PosixAclEntry>(entry, false));
+          }
+          // the group acl like: group:---
+          else if (entryTag == ACL_GROUP_OBJ)
+          {
+             if (acl_get_permset(entry, &groupPerms_) == 0) {
+                groupPermsSet_ = true;
+                LOG_DEBUG_MESSAGE("Found group permset in acl");
+             }
+             else
+                LOG_ERROR_MESSAGE("Error getting permset from group obj");
+          }
       }
 
       // move on to next ACL entry
@@ -193,6 +207,19 @@ Error PosixAcl::apply()
       return systemError(errno, ERROR_LOCATION);
 
    return Success();
+}
+
+bool PosixAcl::hasGroupPermission(AclPermission permission)
+{
+   if (!groupPermsSet_)
+     return false;
+
+   return ::acl_get_perm(groupPerms_, PosixAclPermission(permission));
+}
+
+Error PosixAcl::addPermission(boost::shared_ptr<AclEntry> pEntry, AclPermission permission)
+{
+   return pEntry->addPermission(permission);
 }
 
 acl_t PosixAcl::acl() const

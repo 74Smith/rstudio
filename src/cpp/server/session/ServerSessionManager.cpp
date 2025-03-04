@@ -45,6 +45,16 @@
 using namespace rstudio::core;
 using namespace boost::placeholders;
 
+#if defined(__SANITIZE_THREAD__)
+# define HAS_THREAD_SANITIZER
+#endif
+
+#if defined(__has_feature)
+# if __has_feature(thread_sanitizer)
+#  define HAS_THREAD_SANITIZER
+# endif
+#endif
+
 namespace rstudio {
 namespace server {
 
@@ -279,7 +289,7 @@ SessionManager::SessionManager()
                                            this, _1, _2);
 }
 
-Error SessionManager::launchSession(boost::asio::io_service& ioService,
+Error SessionManager::launchSession(boost::asio::io_context& ioContext,
                                     const r_util::SessionContext& context,
                                     const json::JsonRpcRequest& jsonRequest,
                                     const http::Request& request,
@@ -347,7 +357,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    }
 
    // launch the session
-   Error error = sessionLaunchFunction_(ioService, profile, jsonRequest, request, onLaunch, onError);
+   Error error = sessionLaunchFunction_(ioContext, profile, jsonRequest, request, onLaunch, onError);
    if (error)
    {
       removePendingLaunch(context, false, "error during launch: " + error.asString());
@@ -378,7 +388,7 @@ void setProcessConfigFilter(const core::system::ProcessConfigFilter& filter)
 // default session launcher -- does the launch then tracks the pid
 // for later reaping
 Error SessionManager::launchAndTrackSession(
-                           boost::asio::io_service&,
+                           boost::asio::io_context&,
                            const core::r_util::SessionLaunchProfile& profile)
 {
    // if we are root then assume the identity of the user
@@ -406,9 +416,7 @@ Error SessionManager::launchAndTrackSession(
             rLibPath.getAbsolutePath());
 #endif
 
-#if defined(__has_feature)
-# if __has_feature(thread_sanitizer)
-
+#ifdef HAS_THREAD_SANITIZER
    // the thread sanitizer will cause the session to hang if output
    // if written to stdout or stderr, so redirect to a file instead
    std::string tsanOptions = core::system::getenv("TSAN_OPTIONS");
@@ -422,9 +430,8 @@ Error SessionManager::launchAndTrackSession(
        &config.environment,
        "TSAN_OPTIONS",
        tsanOptions);
-
-# endif
 #endif
+
 
    // launch the session
    PidType pid = 0;

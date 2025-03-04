@@ -262,7 +262,13 @@ void Options::addOverlayOptions(
       "Scripts that should be run when a session starts.")
       (kSessionHooksStop,
       value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
-      "Scripts that should be run when a session stops.");
+      "Scripts that should be run when a session stops.")
+      (kWorkbenchAdminPath,
+      value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
+      "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
+      (kAuditedJobsStoragePath,
+      value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
+      "Specifies the path to the directory where audited job data is stored.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -603,6 +609,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
+      (kUserProvisioningMkHomeDir,
+      value<std::string>(&overlayOptions_[kUserProvisioningMkHomeDir])->default_value("0"),
+      "Create user home directories from `/etc/skel` directly, rather than relying on PAM.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
       "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must be greater than or equal to 1000.")

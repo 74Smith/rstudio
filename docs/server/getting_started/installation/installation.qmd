@@ -79,7 +79,7 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
   sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
   ```
 
-  ## SUSE 15 SP5 / openSUSE 15.5
+  ## SUSE 15 SP6 / openSUSE 15.6
   ```bash
   curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
   sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm

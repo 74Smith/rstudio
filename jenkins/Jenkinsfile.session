@@ -17,6 +17,7 @@ pipeline {
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    choice(name: 'FLAVOR_FILTER', choices: ['session'], description: 'Pattern to limit builds by matching FLAVOR')
     booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
     string(name: 'COMMIT_HASH' , defaultValue: '')
@@ -81,17 +82,18 @@ pipeline {
     }
 
     stage('Build Matrix') {
+
+      environment {
+        FLAVOR = "session"
+      }
+
       matrix {
         when {
-          allOf {
-            anyOf {
-              equals expected: params.OS_FILTER, actual: env.OS;
-              equals expected: params.OS_FILTER, actual: 'all'
-            }
-            anyOf {
-              equals expected: params.ARCH_FILTER, actual: env.ARCH;
-              equals expected: params.ARCH_FILTER, actual: 'all'
-            }
+          expression {
+            return (
+              IS_PRO &&
+              utils.shouldBuild(params.DAILY, IS_PRO)
+            )
           }
         }
 
@@ -221,6 +223,9 @@ pipeline {
     }
     
     stage('Trigger Session Omniponents Build') {
+      // Only build session-omniponents if we are building a daily build, since we need the full
+      // compliment of session packages to build the session-omniponents package.
+      when { expression { return params.DAILY } }
       steps {
         build wait: false,
         job: "IDE/Pro-Builds/Platforms/session-omniponents/${env.BRANCH_NAME.replace('/', '%2F')}",
