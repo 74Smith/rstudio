@@ -12,6 +12,10 @@ Posit Workbench allows you to launch Jupyter sessions from the home page via the
 
 Workbench supports JupyterLab 4 and Jupyter Notebook Classic sessions.
 
-::: callout-note
-Before Jupyter sessions can be launched, the Job Launcher must be setup correctly. For more information, see the [Job Launcher](../job_launcher/job_launcher.qmd) section.
-:::
+
+## Requirments
+
+Before Jupyter sessions can be launcher, do the following:
+
+- Job Launcher: Set up the Job Launcher. For more information, see the [Job Launcher](../job_launcher/job_launcher.qmd) section.
+- Install Jupyter: Install and integrate Jupyter with Workbench. See the [Integrations - Install Jupyter](../integration/jupyter.qmd) documentation for additional information.
