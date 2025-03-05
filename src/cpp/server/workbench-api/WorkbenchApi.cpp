@@ -47,9 +47,11 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
-      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));;
+      uri_handlers::add(kApiPrefix + kMethodLaunchAuditedJob, boost::bind(handleLaunchAuditedJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopJob, boost::bind(handleStopJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodStopAuditedJob, boost::bind(handleStopAuditedJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));

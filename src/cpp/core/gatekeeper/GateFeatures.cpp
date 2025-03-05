@@ -38,6 +38,8 @@ Feature getFeatureForString(const std::string& feature)
       return Monitoring;
    if (feature == kFeatureOffHostExecution)
       return OffHostExecution;
+   if (feature == kFeatureAuditedJobs)
+      return Audited_Jobs;
 
    LOG_DEBUG_MESSAGE("Unknown Feature string requested: " + feature);
    return Unknown;

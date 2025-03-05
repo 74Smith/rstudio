@@ -286,7 +286,7 @@ void setActiveUserSessionCount(int count)
       s_pActiveUserSessions->Set((double) count);
 }
 
-void workbenchJobLaunch(const std::string& jobType)
+void workbenchJobLaunch(const std::string& jobType, const bool isAudited)
 {
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
       return;
@@ -295,7 +295,8 @@ void workbenchJobLaunch(const std::string& jobType)
       return;
 
    prometheus::Labels labels = {
-      {"type", jobType}
+      {"type", jobType},
+      {"audited", isAudited ? "true" : "false"}
    };
    s_pJobsLaunched->Add(labels).Increment();
 }

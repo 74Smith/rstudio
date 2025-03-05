@@ -28,6 +28,7 @@ namespace server {
 namespace audited_jobs {
 
 int TEST_USER_ID = 1;
+std::string TEST_USER_NAME = "test-user";
 
 boost::shared_ptr<IConnection> getTestDatabaseConnection()
 {
@@ -55,8 +56,9 @@ Error addTestUser() {
 
    Query insertQuery = connection->query(
       "INSERT INTO licensed_users (id, user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:id, 'test-user', 1, 0, '', 0, '', 'test-user', 'test-user', '', '')")
-      .withInput(TEST_USER_ID);
+      "VALUES (:id, :testUserName, 1, false, '', false, '', 'test-user', 'test-user', '', '')")
+      .withInput(TEST_USER_ID)
+      .withInput(TEST_USER_NAME);
    
    Error error = connection->execute(insertQuery);
    if (error)
@@ -88,7 +90,7 @@ TEST_CASE("AuditedJobStore tests - createJob creates a job successfully")
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_ID);
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {  
       fmt::print(result.error().getLocation().asString());
@@ -118,7 +120,7 @@ TEST_CASE("AuditedJobStore tests - deleteJob deletes the job successfully")
 
    std::string launcherJobId = "launcher-job-1";
 
-   core::Result<AuditedJob> result = store.createJob(launcherJobId, TEST_USER_ID);
+   core::Result<AuditedJob> result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -164,7 +166,7 @@ TEST_CASE("AuditedJobStore tests - getJobById returns the correct job")
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_ID);
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -228,7 +230,7 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs does not return jobs for other 
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_ID);
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -247,7 +249,7 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs returns jobs for the correct us
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_ID);
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -268,7 +270,7 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    std::string launcherJobId1 = "launcher-job-1";
    std::string launcherJobId2 = "launcher-job-2";
 
-   auto result1 = store.createJob(launcherJobId1, TEST_USER_ID);
+   auto result1 = store.createJob(launcherJobId1, TEST_USER_NAME);
    if (!result1)
    {
       FAIL(result1.error().asString());
@@ -281,7 +283,7 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
       "UPDATE audited_jobs SET created = datetime('now', '-5 day') WHERE id = :id" :
       "UPDATE audited_jobs SET created = CURRENT_TIMESTAMP - INTERVAL '5 day' WHERE id = :id";
    
-   auto result2 = store.createJob(launcherJobId2, TEST_USER_ID);
+   auto result2 = store.createJob(launcherJobId2, TEST_USER_NAME);
    if (!result2)
    {
       FAIL(result2.error().asString());
@@ -326,7 +328,7 @@ TEST_CASE("AuditedJobStore tests - updateJob successful job works")
    
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_ID);
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
    if (!result)
    {
       FAIL(result.error().asString());

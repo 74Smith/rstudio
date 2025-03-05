@@ -106,6 +106,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    gatekeeper/FeatureGating.cpp
    gatekeeper/Gatekeeper.cpp
    gatekeeper/feature_gates/FeatureGate.cpp
+   gatekeeper/feature_gates/AuditedJobsGate.cpp
    gatekeeper/feature_gates/AuditRConsoleGate.cpp
    gatekeeper/feature_gates/AuditRSessionsGate.cpp
    gatekeeper/feature_gates/DatabricksGate.cpp
@@ -164,7 +165,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
    workbench-api/LaunchJobApi.cpp
+   workbench-api/LaunchAuditedJobApi.cpp
    workbench-api/StopSessionApi.cpp
+   workbench-api/StopAuditedJobApi.cpp
    workbench-api/StopJobApi.cpp
    workbench-api/GetJobOutputApi.cpp
    workbench-api/GetUsersApi.cpp

@@ -36,10 +36,10 @@ public:
     * @brief Creates a new job in the database
     *
     * @param launcherJobId The id of the job in the launcher
-    * @param userId The id of the user who created the job
+    * @param userName The username of the user who created the job
     * @return A Result containing the created job
    */
-   virtual core::Result<AuditedJob> createJob(std::string& launcherJobId, int& userId);
+   virtual core::Result<AuditedJob> createJob(const std::string& launcherJobId, const std::string& userName);
  
    /**
     * @brief Updates a job in the database
@@ -94,6 +94,8 @@ public:
 private:
    core::database::DatabaseConnectionFactory getConnection_;
 };
+
+AuditedJobStore& auditedJobStore();
 
 } // namespace audited_job
 } // namespace server

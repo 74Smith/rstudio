@@ -576,6 +576,14 @@ Specifies the path to the directory where audited job data is stored.
 Type: string  
 Default: `/var/lib/rstudio-server/shared-storage/audited-jobs  `
   
+#### **audited-jobs** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable support for audited jobs.  
+  
+Type: bool  
+Default: `0  `
+  
 
 ### *www* Settings
 

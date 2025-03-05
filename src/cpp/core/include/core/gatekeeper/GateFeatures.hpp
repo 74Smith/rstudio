@@ -30,9 +30,11 @@ namespace gatekeeper {
 #define kFeatureLoadBalancing         "load-balancing"
 #define kFeatureMonitor               "monitor"
 #define kFeatureOffHostExecution      "off-host-execution"
+#define kFeatureAuditedJobs           "audited-jobs"
 
 enum Feature
 {
+   Audited_Jobs,
    Auditing_RConsole,
    Auditing_RSessions,
    Databricks,

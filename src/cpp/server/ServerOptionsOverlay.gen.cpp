@@ -268,7 +268,10 @@ void Options::addOverlayOptions(
       "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
       (kAuditedJobsStoragePath,
       value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
-      "Specifies the path to the directory where audited job data is stored.");
+      "Specifies the path to the directory where audited job data is stored.")
+      (kAuditedJobs,
+      value<std::string>(&overlayOptions_[kAuditedJobs])->default_value("0"),
+      "Indicates whether or not to enable support for audited jobs.");
 
    pWww->add_options()
       (kSslEnabled,

@@ -506,6 +506,12 @@
             "type": "string",
             "defaultValue": "/var/lib/rstudio-server/shared-storage/audited-jobs",
             "description": "Specifies the path to the directory where audited job data is stored."
+         },
+         {
+            "name": {"constant": "kAuditedJobs", "value": "audited-jobs"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable support for audited jobs."
          }
       ],
       "www": [

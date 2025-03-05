@@ -20,6 +20,7 @@
 #include <core/DateTime.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/RegexUtils.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -147,7 +148,7 @@ core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobById(const std:
    return job;
 }
 
-core::Result<AuditedJob> AuditedJobStore::createJob(std::string& launcherJobId, int& userId)
+core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& launcherJobId, const std::string& userName)
 {
    const auto connection = getConnection_();
    if (!connection) 
@@ -163,8 +164,21 @@ core::Result<AuditedJob> AuditedJobStore::createJob(std::string& launcherJobId, 
       return Unexpected(pendingStatus.error());
    }
 
+   // query the database to get back the user id for the username supplied
+   int userId;
+   std::string selectSQL = "SELECT id FROM licensed_users WHERE user_name = :username";
+   database::Query query = connection->query(selectSQL)
+      .withInput(userName)
+      .withOutput<int>(userId);
+
+   Error error = connection->execute(query);
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
    std::string uuid = core::system::generateUuid();
-   database::Query query = connection->query(
+   query = connection->query(
        "INSERT INTO audited_jobs (id, launcher_job_id, user_id, status) "
        "VALUES (:id, :launcherJobId, :userId, :status);")
         .withInput(uuid)
@@ -172,7 +186,7 @@ core::Result<AuditedJob> AuditedJobStore::createJob(std::string& launcherJobId, 
         .withInput(userId)
         .withInput(pendingStatus.value());
 
-   Error error = connection->execute(query);
+   error = connection->execute(query);
    if (error)
    {
       return Unexpected(error);
@@ -191,6 +205,7 @@ core::Result<AuditedJob> AuditedJobStore::createJob(std::string& launcherJobId, 
    } 
    else
    {
+      LOG_DEBUG_MESSAGE("Added job to audit store: " + uuid);
       return jobResultBack.value().value();
    }
 }
@@ -254,6 +269,8 @@ core::Result<AuditedJob> AuditedJobStore::updateJob(std::string id, std::string 
       storageUri,
       originalJob.createdTime
    };
+
+   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to status: " + statusStr);
    return finalJob;
 }
 
@@ -283,6 +300,8 @@ core::Error AuditedJobStore::deleteJob(const std::string id)
          ERROR_LOCATION);
    }
 
+   LOG_DEBUG_MESSAGE("Deleted job from audit store: " + id);
+   
    return Success();
 }
 
@@ -362,6 +381,14 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int day
    }
 
    return jobs;
+}
+
+AuditedJobStore& auditedJobStore()
+{
+   static const auto getConnection = []()
+   { return server_core::database::getConnection(); };
+   static AuditedJobStore store(getConnection);
+   return store;
 }
 
 } // namespace audited_jobs

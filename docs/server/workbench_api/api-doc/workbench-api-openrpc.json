@@ -118,7 +118,6 @@
       "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.",
       "description": "```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
-
       "params": [
         {
           "name": "job",
@@ -155,6 +154,82 @@
           {
             "result": {
               "job": {
+                "id": "...",
+                "cluster": "Local",
+                "name": "JobTest.R",
+                "user": "jvroom",
+                "queues": [],
+                "workingDirectory": "",
+                "host": "localhost",
+                "status": "Pending",
+                "pid": 729383,
+                "command": "",
+                "exe": "/bin/bash",
+                "stdoutFile": "",
+                "stderrFile": "",
+                "stdin": "",
+                "args": [
+                   "-c",
+                   "R -f /tmp/JobTest.R"
+                ],
+                "environment": [],
+                "placementConstraints": [],
+                "lastUpdateTime": "2024-10-01T20:49:32.294130Z",
+                "submissionTime": "2024-10-01T20:49:32.294014Z",
+                "exposedPorts": [],
+                "mounts": [],
+                "config": [],
+                "resourceLimits": [],
+                "tags": [],
+                "metadata": {},
+                "resourceProfile": "custom"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "launch_audited_job",
+      "summary": "Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.",
+      "description": "```bash\nPOST /api/launch_audited_job {\n   \"method\": \"launch_audited_job\",\n   \"kwparams\": {\n      \"audited_job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "audited_job",
+          "required": true,
+          "summary": "An object that provides the initial properties for the audited job: name, exe, args, cluster, and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin API token to impersonate another user. If the user property is not set, the user from the API token is used.",
+          "schema": {
+            "type": "object",
+             "additionalProperties": {
+               "$ref": "#/components/schemas/WorkbenchAuditedJob"
+             }
+          }
+        },
+        {
+          "name": "apply_config_settings",
+          "required": false,
+          "summary": "Set this to false to bypass launcher mounts and other global settings normally applied to all jobs",
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "summary": "Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g., status, process id, the host for the job, and timestamps).",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "job": {
+              "type": "object",
+              "summary": "The [WorkbenchAuditedJob](#workbenchjob) with audited_job_id and status fields populated"
+            }
+          }
+        },
+        "examples": [
+          {
+            "result": {
+              "audited_job": {
                 "id": "...",
                 "cluster": "Local",
                 "name": "JobTest.R",
@@ -550,6 +625,37 @@
       }
     },
     {
+      "name": "stop_audited_job",
+      "summary": "Stops a workbench audited job given the audited job_id. Use an admin or super-admin API token with write access to stop a job on behalf of another user.",
+      "description": "```bash\nPOST /api/stop_audited_job {\n   \"method\": \"stop_job\",\n   \"kwparams\": {\n      \"audited_job_id\": \"id1\"\n      \"force_quit\" : false\n   }\n}\n```",
+      "paramStructure": "by-name",
+
+      "params": [
+        { 
+          "name": "audited_job_id",
+          "required": true,
+          "summary": "The individual audited job id of the job to stop.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "force_quit",
+          "required": false,
+          "summary": "With force_quit is true, the kill signal is used instead of terminate (i.e. `kill -9 <pid>` instead of `kill <pid>`).",
+          "schema": {
+             "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "summary": "On success, returns with an HTTP 200 return code and an empty result message.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    {
       "name": "version",
       "summary": "Returns a JSON object with version information including a list of enabled features.",
       "description": "```bash\nGET /api/version\n```",
@@ -770,6 +876,45 @@
                }
              },
              "id": { "type": "string", "summary": "The job's id, returned from the launch_job API." },
+             "container": { "type": "string" },
+             "host": { "type": "string" },
+             "group": { "type": "string" },
+             "status": { "type": "string" },
+             "statusMessage": { "type": "string" },
+             "statusCode": { "type": "string" },
+             "pid": { "type": "number" },
+             "exitCode": { "type": "number" },
+             "stdoutFile": { "type": "string" },
+             "stderrFile": { "type": "string" },
+             "submissionTime": { "type": "string" },
+             "lastUpdateTime": { "type": "string" }
+         }
+      },
+      "WorkbenchAuditedJob": {
+         "summary": "The metadata workbench manages for a given audited job.",
+         "properties": {
+             "name": { "type": "string", "summary": "Required job's name." },
+             "cluster": { "type": "string", "summary": "The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes" },
+             "exe": { "type": "string", "summary": "The executable on the session node to run" },
+             "args": { "type": "array", "summary": "List of string arguments to provide to the exe.", "items": { "type": "string"} },
+             "command": { "type": "string", "summary": "An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`)." },
+             "working_directory": { "type": "string", "summary": "Provides the initial working directory for the job." },
+
+             "user": { "type": "string", "summary": "The username of the job's owner" },
+
+             "queues": {
+               "type": "array",
+               "items": {
+                 "type": "string"
+               }
+             },
+             "tags": {
+               "type": "array",
+               "items": {
+                 "type": "string"
+               }
+             },
+             "id": { "type": "string", "summary": "The audited jobs id." },
              "container": { "type": "string" },
              "host": { "type": "string" },
              "group": { "type": "string" },

@@ -51,6 +51,8 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
+#include "./audited_jobs/AuditedJobStore.hpp"
+#include "./audited_jobs/AuditedJob.hpp"
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -107,6 +109,8 @@ static constexpr const char* kEnvironmentVariableRegex = "[a-zA-Z_][a-zA-Z0-9_]*
 static constexpr const char* kShellSeperatorCharacter = ":";
 static constexpr const char* kShellSeperatorCharacterRegex = "[:]";
 
+// audited job
+static constexpr const char* kAuditedJobTag = "pwb-audited-job";
 
 // Tracks DistEvtStream requests
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
@@ -1780,7 +1784,8 @@ void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
                const json::Object& job,
                bool applyConfigSettings,
-               bool jsonRpcResponse)
+               bool jsonRpcResponse, 
+               bool isAudited = false)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1797,12 +1802,31 @@ void submitJob(const std::string& username,
    addRpcEnvVars(username, boost::posix_time::time_duration(24 * 7, 0, 0, 0),
                  pJob->environment);
 
+   if (isAudited)
+   {
+      pJob->tags.push_back(std::string(kAuditedJobTag) + ":true");
+   } else {
+      pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
+   }
+
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
       {
          onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
          return;
+      }
+
+      json::Object jobResult = pJob->toJson();
+      if (isAudited) {
+         core::Result<rstudio::server::audited_jobs::AuditedJob> auditedJobDatabaseResult = rstudio::server::audited_jobs::auditedJobStore().createJob(pJob->id, username);
+         if (!auditedJobDatabaseResult)
+         {
+            onError(auditedJobDatabaseResult.error());
+            return;
+         }
+         // audited jobs use and internal id, not the job id from launcher
+         jobResult["id"] = auditedJobDatabaseResult.value().id;
       }
 
       // Note: we can't use hasTag() here because the tags include the name of
@@ -1816,18 +1840,27 @@ void submitJob(const std::string& username,
             break;
          }
       }
-      metrics::workbenchJobLaunch(jobType);
+      metrics::workbenchJobLaunch(jobType, isAudited);
 
       if (jsonRpcResponse)
       {
          json::Object result;
-         result["job"] = pJob->toJson();
+         if (isAudited) {
+            result["audited_job"] = jobResult;
+         } else {
+            result["job"] = jobResult;
+         }
          json::setJsonRpcResult(result, &pConnection->response());
       }
       else
       {
          json::JsonRpcResponse response;
-         response.setField("job", pJob->toJson());
+
+         if (isAudited) {
+            response.setField("audited_job", jobResult);
+         } else {
+            response.setField("job", jobResult);
+         }
          response.setResult(true);
          json::setJsonRpcResponse(response, &pConnection->response());
       }
@@ -3066,9 +3099,10 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 void submitJobFromApi(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
                       const json::Object& job,
-                      bool applyConfigSettings)
+                      bool applyConfigSettings,
+                      bool isAudited)
 {
-   submitJob(username, pConnection, job, applyConfigSettings, true);
+   submitJob(username, pConnection, job, applyConfigSettings, true, isAudited);
 }
 
 void stopJobFromApi(const std::string& username,
