@@ -124,7 +124,8 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
 @media (max-width: 800px) {
   .doc-buttons {
       display: list-item !important;
-
+  }
+}
 
 /* Listings */
 
