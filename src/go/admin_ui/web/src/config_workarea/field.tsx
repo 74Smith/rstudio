@@ -5,7 +5,7 @@ import {
   FieldSchema,
   Field as ConfigField,
   sortErrors,
-  type ValueError,
+  type ValidationError,
   FieldSchemaType,
   FieldSchemaValue
 } from "@/lib/api"
@@ -25,7 +25,7 @@ export interface FieldWrapperProps extends FieldControlsProps {
   locked?: boolean
   changed?: boolean
   id?: string
-  errors?: ValueError[]
+  errors?: ValidationError[]
   children?: React.ReactNode
 }
 
@@ -99,7 +99,7 @@ export interface FieldProps extends FieldControlsProps {
   value: ConfigField
   disableInput?: boolean
   changed?: boolean
-  errors?: ValueError[]
+  errors?: ValidationError[]
   onChange?: InputProps<FieldSchemaValue>["onChange"]
 }
 

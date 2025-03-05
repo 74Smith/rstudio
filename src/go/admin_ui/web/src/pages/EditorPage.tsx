@@ -2,7 +2,7 @@ import { Sidebar } from "@/components/sidebar"
 import { Field } from "@/config_workarea/field"
 import { Field as ConfigField, ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
-import { useConfigQuery, useSchemaQuery } from "@/lib/queries"
+import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
 import { useDataStore } from "@/lib/store"
 import { ConfigNode, findConfig, findSchema } from "@/lib/utils"
 import { produce } from "immer"
@@ -11,17 +11,22 @@ import { useSearchParams } from "react-router"
 function FieldEditor({
   field,
   schema,
+  parent,
   onChange
 }: {
   field: ConfigField
   schema: FieldSchema
+  parent: string[]
   onChange: (value: ConfigField) => void
 }) {
+  const { setDirty } = useDataStore()
+
   return (
     <Field
       schema={schema}
       value={field}
       onChange={(e) => {
+        setDirty(parent.concat(schema.name), true)
         onChange({ ...field, value: e })
       }}
     />
@@ -42,16 +47,17 @@ function SectionEditor({
   if (schema.multiValued) {
     return (
       <>
-        {config.map(([key, value], index) => {
+        {config[1].map((item, index) => {
+          const [key, value] = item
           return (
             <SectionEditor
               key={index}
-              config={value as ConfigNode[]} // multi-valued schemas are always sections
+              config={item as ConfigNode[]} // multi-valued schemas are always sections
               schema={{ ...schema, multiValued: false, name: key }}
-              parent={parent}
+              parent={parent.concat(key)}
               onChange={(newSection) => {
                 onChange(
-                  config.map((c) => {
+                  config[1].map((c) => {
                     // Update only this section
                     if (c[0] === key) {
                       return [key, newSection]
@@ -75,7 +81,7 @@ function SectionEditor({
           const key = fieldSchema.name
 
           // TODO: Should this falllback to the default here? If not multi-valued, probably. If multi-valued, probably not.
-          let value = config.find((c) => c[0] === key)?.[1] as ConfigField | undefined
+          let value = config[1]?.find((c) => c[0] === key)?.[1] as ConfigField | undefined
 
           let stub = false
           if (!value) {
@@ -88,16 +94,17 @@ function SectionEditor({
               key={key}
               field={value}
               schema={fieldSchema}
+              parent={parent}
               onChange={(newField) => {
                 if (stub) {
-                  const newConfig = [...config]
+                  const newConfig = [...config[1]]
                   newConfig.push([key, newField])
                   onChange(newConfig)
                   return
                 }
 
                 onChange(
-                  config.map((c) => {
+                  config[1].map((c) => {
                     // Update only this field
                     if (c[0] === key) {
                       return [key, newField]
@@ -112,11 +119,12 @@ function SectionEditor({
 
         {schema.sections?.map((sectionSchema, index) => {
           const key = sectionSchema.key
-          let value = config.find((c) => c[0] === key)?.[1] as ConfigNode[] | undefined
+          let value = config[1]?.find((c) => c[0] === key) as ConfigNode[] | undefined
+
           let stub = false
           if (!value) {
             stub = true
-            value = []
+            value = [key, []]
           }
 
           return (
@@ -127,13 +135,13 @@ function SectionEditor({
               parent={parent.concat(key)}
               onChange={(newSection) => {
                 if (stub) {
-                  const newConfig = [...config]
+                  const newConfig = [...config[1]]
                   newConfig.push([key, newSection])
                   onChange(newConfig)
                   return
                 }
                 onChange(
-                  config.map((c) => {
+                  config[1].map((c) => {
                     // Update only this section
                     if (c[0] === key) {
                       return [key, newSection]
@@ -161,13 +169,17 @@ export function ConfigEditor({
   schema: ConfigSchema
   filter: string[]
 }) {
-  // If Config cannot be found, fallback to an empty [].
-  const config = findConfig(configProp, filter)?.[1] ?? []
-
+  // If Config cannot be found, fallback to an empty section.
+  const config = findConfig(configProp, filter) ?? [filter.slice(1), []]
   const schema = findSchema(schemaProp, filter.slice(1)) as SectionSchema | undefined
   if (!schema) {
     console.log("ConfigEditor: no schema")
     return // TODO
+  }
+
+  // We cannot slice to a single field
+  if (!Array.isArray(config)) {
+    return
   }
 
   return (
@@ -183,11 +195,11 @@ export function ConfigEditor({
             // This section will drill down the Config and create new values that do not exist
             let node = draft
             filter.forEach((key) => {
-              let newNode = node.find((node) => node[0] === key)
+              let newNode = node.find((node) => node[0] === key)?.[1]
               if (!newNode) {
                 const newNewNode: ConfigNode = [key, []]
                 newNode = newNewNode
-                node[1].unshift(newNewNode)
+                node.unshift(newNewNode)
               }
 
               node = newNode
@@ -213,6 +225,20 @@ export function EditorPage() {
   const { isPending, isError } = useSchemaQuery()
   const { isPending: configIsPending } = useConfigQuery()
   const { schema, config } = useDataStore()
+  const {
+    mutate: save,
+    isError: isSaveError,
+    isPending: isSavePending,
+    isSuccess: isSaveSuccess,
+    reset: resetSave
+  } = useSaveConfig()
+  const {
+    mutate: validate,
+    isError: isValidateError,
+    isPending: isValidatePending,
+    isSuccess: isValidateSuccess,
+    reset: resetValidate
+  } = useValidateConfig()
 
   const { updateValue, insertSection, clearValue, removeSection, setNodes } = useDataStore()
 
@@ -274,6 +300,54 @@ export function EditorPage() {
             }}
           >
             Click me to add a new Resource Limit named "@posit-super-users"
+          </div>
+          <div
+            onClick={() => {
+              // Disable while pending
+              if (isSavePending) {
+                return
+              }
+
+              // Click to reset after success or failure. Actual implementation will be dependent on the UX.
+              if (isSaveError || isSaveSuccess) {
+                resetSave()
+                return
+              }
+
+              save()
+            }}
+          >
+            {isSavePending
+              ? "Saving..."
+              : isSaveSuccess
+                ? "Saved! Click to reset."
+                : isSaveError
+                  ? `Something went wrong. Click to reset.`
+                  : "Save"}
+          </div>
+          <div
+            onClick={() => {
+              // Disable while pending
+              if (isValidatePending) {
+                return
+              }
+
+              // Click to reset after success or failure. Actual implementation will be dependent on the UX.
+              if (isValidateError || isValidateSuccess) {
+                resetValidate()
+                return
+              }
+
+              validate()
+            }}
+          >
+            {isValidatePending
+              ? "Validating..."
+              : isValidateSuccess
+                ? "Valid! Click to reset."
+                : isValidateError
+                  ? `Not Valid! Click to reset`
+                  : "Validate"}
           </div>
         </form>
       </div>

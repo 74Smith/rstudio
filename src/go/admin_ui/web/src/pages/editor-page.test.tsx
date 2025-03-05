@@ -4,7 +4,7 @@ import { render } from "@testing-library/react"
 import { expect, test } from "vitest"
 import { ConfigEditor } from "./EditorPage"
 
-test("EditorPage", async () => {
+test("EditorPage filters", () => {
   const HELLO_SCHEMA: FieldSchema = {
     name: "hello-world",
     type: "string",

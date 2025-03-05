@@ -1,15 +1,18 @@
-import { test, describe, expect } from "vitest"
-import { type ValueError, sortErrors } from "./api"
+import { http, HttpResponse } from "msw"
+import { setupServer } from "msw/node"
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
+import { ApiClient, BadRequestError, HttpError, sortErrors, ValidationError } from "./api"
+import { MOCK_ERRORS, MOCK_VALUES } from "./mocks"
 
 describe("error sorting", () => {
   test("empty array", () => {
-    const errors: ValueError[] = []
+    const errors: ValidationError[] = []
     const sorted = sortErrors(errors)
     expect(sorted).toEqual([])
   })
 
   test("singular value array", () => {
-    const errors: ValueError[] = [
+    const errors: ValidationError[] = [
       {
         level: "error",
         message: "this is an error"
@@ -20,7 +23,7 @@ describe("error sorting", () => {
   })
 
   test("already in order array", () => {
-    const errors: ValueError[] = [
+    const errors: ValidationError[] = [
       {
         level: "error",
         message: "this is an error"
@@ -39,7 +42,7 @@ describe("error sorting", () => {
   })
 
   test("unsorted array", () => {
-    const errors: ValueError[] = [
+    const errors: ValidationError[] = [
       {
         level: "warning",
         message: "this is a warning"
@@ -59,5 +62,106 @@ describe("error sorting", () => {
     ]
     const sorted = sortErrors(errors)
     expect(sorted).toEqual([errors[1], errors[3], errors[0], errors[2]])
+  })
+})
+
+describe("validateConfig", () => {
+  const server = setupServer()
+  const client = new ApiClient()
+
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("on 400 error", async () => {
+    server.use(
+      http.post("/api/v1/validate", () => {
+        return HttpResponse.json(MOCK_ERRORS, { status: 400 })
+      })
+    )
+
+    await expect(async () => {
+      await client.validateConfig({ workbench: {} })
+    }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
+  })
+
+  test("on 500 error", async () => {
+    server.use(
+      http.post("/api/v1/validate", () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(async () => {
+      await client.validateConfig({ workbench: {} })
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("on success", async () => {
+    // Mock API call to passthrough the given Config
+    server.use(
+      http.post("/api/v1/validate", () => {
+        return HttpResponse.json(MOCK_VALUES)
+      })
+    )
+
+    await client.validateConfig(MOCK_VALUES)
+  })
+})
+
+describe("saveConfig", () => {
+  const server = setupServer()
+  const client = new ApiClient()
+
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("on 400 error", async () => {
+    server.use(
+      http.put("/api/v1/values", () => {
+        return HttpResponse.json(MOCK_ERRORS, { status: 400 })
+      })
+    )
+
+    await expect(async () => {
+      await client.saveConfig({ workbench: {} })
+    }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
+  })
+
+  test("on 500 error", async () => {
+    server.use(
+      http.put("/api/v1/values", () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(async () => {
+      await client.saveConfig({ workbench: {} })
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("on success", async () => {
+    // Mock API call to passthrough the given Config
+    server.use(
+      http.put("/api/v1/values", () => {
+        return HttpResponse.json(MOCK_VALUES)
+      })
+    )
+
+    const response = await client.saveConfig(MOCK_VALUES)
+    expect(response).toEqual(MOCK_VALUES)
   })
 })

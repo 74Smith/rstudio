@@ -1,5 +1,6 @@
 import { useClient } from "@/client_provider"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { Config, HttpError } from "./api"
 
 /**
  * Hook to fetch Config schemas. Will only execute once.
@@ -30,5 +31,31 @@ export const useConfigQuery = () => {
     },
     staleTime: Infinity,
     gcTime: Infinity
+  })
+}
+
+/**
+ * Hook to save the current draft Config values.
+ */
+export const useSaveConfig = () => {
+  const client = useClient()
+
+  return useMutation<Config, HttpError>({
+    mutationFn: async () => {
+      return await client.configClient.saveValues()
+    }
+  })
+}
+
+/**
+ * Hook to validate the current draft Config values.
+ */
+export const useValidateConfig = () => {
+  const client = useClient()
+
+  return useMutation<unknown, HttpError>({
+    mutationFn: async () => {
+      await client.configClient.validateValues()
+    }
   })
 }

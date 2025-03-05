@@ -1,6 +1,7 @@
+import { ApiClient } from "@/lib/api"
 import { Client } from "@/lib/client"
+import { store } from "@/lib/store"
 import { JSX, PropsWithChildren, createContext, useContext } from "react"
-import { store } from "./lib/store"
 
 declare global {
   interface Window {
@@ -8,7 +9,8 @@ declare global {
   }
 }
 
-const client = new Client(store)
+const apiClient = new ApiClient()
+const client = new Client(apiClient, store)
 if (import.meta.env.DEV) {
   window.client = client
 }

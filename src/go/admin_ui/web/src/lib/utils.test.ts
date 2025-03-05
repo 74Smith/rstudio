@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
-import { cn, ConfigNode, findConfig, findSchema, findSchemaNode, mapConfig } from "./utils"
 import { Config, ConfigSchema, FieldSchema, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
+import { cn, ConfigNode, findConfig, findSchema, findSchemaNode, mapConfig, mapConfigToRequestBody } from "./utils"
 
 test("cn() takes an array of strings", () => {
   expect(cn(["foo", "bar"])).toBe("foo bar")
@@ -91,6 +91,17 @@ test("findConfig with a section with 2 fields", () => {
   expect(findConfig(config, ["general", "foo"])).toEqual(foo)
 })
 
+test("findConfig with an empty filter returns entire Config", () => {
+  const config: ConfigNode[] = [
+    ["foo", { value: "1", version: "a" }],
+    ["bar", { value: "2", version: "b" }]
+  ]
+  expect(findConfig(config, [])).toEqual([
+    ["foo", { value: "1", version: "a" }],
+    ["bar", { value: "2", version: "b" }]
+  ])
+})
+
 test("findConfig returns an empty array if not found", () => {
   expect(findConfig([], ["foo"])).toBeUndefined()
 })
@@ -169,4 +180,96 @@ test("findSchemaNode using the mock schema", () => {
   expect(
     findSchemaNode(schema, ["workbench", "distributedWorkloads", "local", "resourceLimits", "allow-custom-resources"])
   ).toEqual(MOCK_SCHEMA.sections[1].sections[0].sections[0].fields[0])
+})
+
+test("mapConfigToRequestBody with a Config", () => {
+  const dirtyKeys = [["foo", "bar"]]
+  const nodes: ConfigNode[] = [
+    ["foo", [["bar", { value: "bar", version: "1234" }]]],
+    [
+      "ping",
+      [
+        ["bar", { value: "bar", version: "1234" }],
+        ["titleist", [["pong", { value: "ping", version: "1234" }]]]
+      ]
+    ]
+  ]
+
+  const config = mapConfigToRequestBody(nodes, dirtyKeys)
+
+  expect(config).toEqual({
+    foo: {
+      bar: {
+        value: "bar",
+        version: "1234"
+      }
+    }
+  })
+})
+
+test("mapConfigToRequestBody", () => {
+  const dirtyKeys = [
+    ["foo", "bar"],
+    ["foo", "baz"],
+    ["foo", "buz"],
+    ["foo", "ping", "pong"]
+  ]
+  const config: Config = {
+    foo: {
+      bar: {
+        // Field with a value
+        value: "baz",
+        version: "1234"
+      },
+      baz: {
+        // New field (no version)
+        value: "baz",
+        version: null
+      },
+      buz: {
+        // Deleting a field (version present, no value)
+        value: null,
+        version: "1234"
+      },
+      ping: {
+        pong: {
+          // TODO: new field with no value. Should this be stripped?
+          value: null,
+          version: null
+        }
+      }
+    }
+  }
+
+  expect(mapConfigToRequestBody(mapConfig(config), dirtyKeys)).toEqual({
+    foo: {
+      bar: {
+        // Field with a value
+        value: "baz",
+        version: "1234"
+      },
+      baz: {
+        // New field (no version)
+        value: "baz",
+        version: null
+      },
+      buz: {
+        // Deleting a field (version present, no value)
+        value: null,
+        version: "1234"
+      }
+    }
+  })
+})
+
+test("mapConfigToRequestBody with no nodes", () => {
+  expect(mapConfigToRequestBody([], [])).toEqual({})
+})
+
+test("mapConfigToRequestBody round-trip", () => {
+  // Config -> ConfigNode[] -> Config
+  const config = MOCK_VALUES // Config
+  const configNodes = mapConfig(config) // ConfigNode[]
+  const end = mapConfigToRequestBody(configNodes, []) // Config
+  expect(end).toEqual({})
 })

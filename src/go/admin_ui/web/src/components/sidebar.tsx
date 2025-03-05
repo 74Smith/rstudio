@@ -24,16 +24,12 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
 
   const isActive = useIsActiveEditorKey(key)
   const isDirty = useIsDirty(key)
-  const { setDirty } = useDataStore()
 
   return (
     <>
       <div>
         <Link
           to={`/editor?key=${key.join(".")}`}
-          onDoubleClick={() => {
-            setDirty(key, !isDirty)
-          }}
           className={cn(isActive && "font-bold", isDirty && "border-l-2 border-green-500 pl-1")}
         >
           {section.name}

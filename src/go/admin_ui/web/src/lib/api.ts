@@ -1,11 +1,13 @@
+import { fullURL } from "./urls"
+
 export const API_PREFIX = "/api/v1/"
 
-export const ApiPaths = ["auth/login", "config/schema", "config/values"] as const
+export const ApiPaths = ["validate", "values"] as const
 
 export type ApiPath = (typeof ApiPaths)[number]
 
 export function API(path: ApiPath) {
-  return `${API_PREFIX}${path}`
+  return fullURL(`${API_PREFIX}${path}`)
 }
 
 export interface ConfigSchema {
@@ -73,10 +75,18 @@ export interface Section {
 
 export type Config = Record<string, Section>
 
-export interface ValueError {
+export interface ValidationError {
   level: "error" | "warning" | "info"
   message: string
 }
+type FieldError = Field & {
+  // the value property is the field value that caused the error
+  errors: ValidationError[]
+}
+interface SectionError {
+  [key: string]: FieldError | SectionError
+}
+export type ValidationResult = Record<string, SectionError>
 
 const levels = {
   error: 0,
@@ -84,6 +94,98 @@ const levels = {
   info: 2
 } as const
 
-export function sortErrors(errors: ValueError[]) {
+export function sortErrors(errors: ValidationError[]) {
   return errors.toSorted((a, b) => levels[a.level] - levels[b.level])
+}
+
+export class HttpError extends Error {
+  status = 500
+  details?: unknown
+
+  constructor(details?: unknown) {
+    super("Http error")
+    this.name = "HttpError"
+    this.details = details
+  }
+}
+
+export class BadRequestError extends HttpError {
+  status = 400
+  details?: unknown
+
+  constructor(details?: unknown) {
+    super("Bad request")
+    this.name = "BadRequestError"
+    this.details = details
+  }
+}
+
+export class ApiClient {
+  /**
+   * API call to validate the Config
+   *
+   * @param config
+   * @returns the new Config
+   * @throws
+   */
+  async validateConfig(config: Config): Promise<void> {
+    try {
+      const response = await fetch(API("validate"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(config)
+      })
+
+      // On success, persist results
+      if (response.ok) {
+        return
+      }
+
+      const json = (await response.json()) as ValidationResult
+      throw new BadRequestError(json)
+    } catch (e) {
+      if (e instanceof HttpError) {
+        throw e
+      }
+
+      throw new HttpError()
+    }
+  }
+
+  /**
+   * API call to save the Config
+   *
+   * @param config
+   * @returns the new Config
+   * @throws
+   */
+  async saveConfig(config: Config): Promise<Config> {
+    try {
+      const response = await fetch(API("values"), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(config)
+      })
+
+      // On success, persist results
+      const json = (await response.json()) as Config
+      if (response.ok) {
+        return json
+      } else if (response.status >= 400 && response.status < 500) {
+        throw new BadRequestError(json)
+      } else {
+        throw new HttpError(json)
+      }
+    } catch (e) {
+      if (e instanceof HttpError) {
+        throw e
+      }
+
+      throw new HttpError()
+    }
+  }
 }

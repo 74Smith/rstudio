@@ -1,8 +1,8 @@
-import { sortErrors, type ValueError } from "@/lib/api"
+import { sortErrors, type ValidationError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 export interface ErrorsProps extends React.HTMLAttributes<HTMLDivElement> {
-  errors: ValueError[]
+  errors: ValidationError[]
 }
 
 const errorColors = {

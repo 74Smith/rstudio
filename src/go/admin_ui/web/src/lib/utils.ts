@@ -56,7 +56,7 @@ export function mapConfig(config: Config): ConfigNode[] {
 /**
  * Find the "slice" of the `ConfigNode[]` given a path of keys.
  */
-export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode | undefined {
+export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] | ConfigNode | undefined {
   if (keys.length === 0) {
     return data
   }
@@ -138,4 +138,35 @@ export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSche
   }
 
   return undefined
+}
+
+export function mapConfigToRequestBody(nodes: ConfigNode[], dirtyKeys: string[][], parent: string[] = []): Config {
+  const result: Record<string, Section | Field> = {}
+
+  nodes.forEach((node) => {
+    const [key, value] = node
+
+    if (!Array.isArray(value)) {
+      // If it's a field, we pass it through without the dirty attribute
+      const serializedKey = parent.concat(key).join(".")
+      if (dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
+        // Skip `null` values if the version is also `null`. These are Fields
+        // that the UI have initially set, thus clearing them makes no sense.
+        if (value.version === null && value.value === null) {
+          return
+        }
+        result[key] = value
+      }
+    } else {
+      // If it's a section, continue to recursively map
+      const mappedValue = mapConfigToRequestBody(value, dirtyKeys, parent.concat(key))
+
+      // Only include it in the result if it isn't empty
+      if (Object.keys(mappedValue).length !== 0) {
+        result[key] = { ...mappedValue }
+      }
+    }
+  })
+
+  return result
 }

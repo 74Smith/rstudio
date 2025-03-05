@@ -33,7 +33,7 @@ export const store = createStore<DataStore>((set) => ({
     set(() => ({ schema }))
   },
   setConfig: (config: Config) => {
-    set(() => ({ config: mapConfig(config), lastFetchedConfig: { ...config } }))
+    set(() => ({ config: mapConfig(config), lastFetchedConfig: { ...config }, dirtyKeys: [] }))
   },
   setNodes: (config: ConfigNode[]) => {
     set(() => ({ config }))
@@ -135,5 +135,8 @@ export const useDataStore = () => {
  */
 export function useIsDirty(key: string[]) {
   const { dirtyKeys } = useDataStore()
-  return dirtyKeys.map((x) => x.join(".")).includes(key.join("."))
+
+  // Use a serialized key because string[] will may not pass equality check
+  const serializedKey = key.join(".")
+  return dirtyKeys.map((x) => x.join(".")).some((x) => x.startsWith(serializedKey))
 }
