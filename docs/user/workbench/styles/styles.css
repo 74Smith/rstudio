@@ -80,7 +80,6 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
 /* dual nav styles end */
 
 /* Docs "buttons"  - quarto styles */
-
 .doc-buttons {
   border-bottom: none!important;
   list-style-type: none;
@@ -97,6 +96,7 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
   font-weight: 600 !important;
   background-color: #ffffff;
   border-radius: 10px;
+  z-index: 10;
 }
 
 .doc-icons .nav-link {
@@ -121,7 +121,7 @@ ul.navbar-nav.navbar-nav-scroll.me-auto {
 }
 
 
-@media (max-width: 800px) {
+@media (max-width: 850px) {
   .doc-buttons {
       display: list-item !important;
   }
