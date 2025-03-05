@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -75,15 +76,22 @@ func ReadLaunchProfile(r io.Reader, getEnv func(string) string) (*LaunchProfile,
 	// Unlike rserver-launcher, we set $HOME early for variable expansion.
 	//
 	// Unfortunately, the Local Launcher plugin doesn't set $HOME, so we
-	// have to look it up. This means we'll need to compile with an eye to
-	// NSS working correctly.
+	// have to look it up. With CGO disabled we won't get NSS users, either,
+	// so we fall back to calling getent as a last resort.
+	var homeDir string
 	if getEnv("HOME") != "" {
-		p.Config.Env["HOME"] = getEnv("HOME")
+		homeDir = getEnv("HOME")
 	}
-	if p.Config.Env["HOME"] == "" || os.Getuid() == 0 {
+	if homeDir == "" || os.Getuid() == 0 {
+		// Swallow errors, this is best effort.
 		if u, err := user.Lookup(p.Context.Username); err == nil {
-			p.Config.Env["HOME"] = u.HomeDir
+			homeDir = u.HomeDir
+		} else {
+			homeDir, _ = getentHomeDir(p.Context.Username)
 		}
+	}
+	if homeDir != "" {
+		p.Config.Env["HOME"] = homeDir
 	}
 	return p, nil
 }
@@ -211,4 +219,24 @@ func expandAndResolve(s string, env map[string]string) string {
 	return os.Expand(s, func(k string) string {
 		return env[k]
 	})
+}
+
+// getentHomeDir will call out to the getent program to get a user's home
+// directory on Linux. This is useful when CGO is disabled but we still need to
+// know about NSS-backed users.
+func getentHomeDir(username string) (string, error) {
+	if runtime.GOOS != "linux" {
+		return "", nil
+	}
+	out, err := exec.Command("getent", "passwd", username).Output()
+	if err != nil {
+		return "", fmt.Errorf("failed to getent for user %q: %w",
+			username, err)
+	}
+	// Example output: "test:x:1000:1000:Test User,,,:/home/test:/bin/bash"
+	f := strings.SplitN(strings.TrimSpace(string(out)), ":", 10)
+	for len(f) < 5 {
+		return "", fmt.Errorf("malformed getent output: %q", string(out))
+	}
+	return f[5], nil
 }

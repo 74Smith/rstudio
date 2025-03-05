@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -86,6 +87,23 @@ func TestProfileHomedirLookup(t *testing.T) {
 	}
 	if d := cmp.Diff(expected, parsed); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestNSSHomedirLookup(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("no getent on non-Linux platforms")
+	}
+	u, _ := user.Current()
+	output, err := getentHomeDir(u.Username)
+	if err != nil {
+		t.Errorf("expected no error, got: %v", err)
+	}
+	if d := cmp.Diff(u.HomeDir, output); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+	if _, err := getentHomeDir("doesnotexist"); err == nil {
+		t.Errorf("expected an error, got none")
 	}
 }
 
