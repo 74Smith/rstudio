@@ -67,6 +67,7 @@ download_htmltest() {
 htmltest_binary=$(realpath "$script_dir/bin/"$os"_"$arch"/htmltest")
 if [ ! -f "$htmltest_binary" ]; then
     download_htmltest
+    htmltest_binary=$(realpath "$script_dir/bin/"$os"_"$arch"/htmltest")
 fi
 
 # .htmltest.yml config file order of preference:
