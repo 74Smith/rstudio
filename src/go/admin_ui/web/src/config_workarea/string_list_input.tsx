@@ -19,12 +19,15 @@ export function StringListInput({
   onChange,
   disabled,
   className,
+  schema,
   ...props
 }: InputElementProps<string[]>) {
   const [focusLast, setFocusLast] = useState(false)
 
   const values = useMemo(() => {
-    if (!propValues || propValues.length === 0) {
+    if (!propValues) {
+      return (schema?.default as string[] | undefined) ?? [""]
+    } else if (propValues.length === 0) {
       return [""]
     }
     return propValues

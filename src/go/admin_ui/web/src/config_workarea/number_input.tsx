@@ -13,7 +13,7 @@ function sanitize(input: string, type?: FieldSchemaType) {
   }
 }
 
-export function NumberInput({ id, type, value, onChange, className, ...props }: InputElementProps) {
+export function NumberInput({ id, type, value, onChange, className, schema, ...props }: InputElementProps) {
   const handleOnChange = (value: string) => {
     const sanitized = sanitize(value, type)
     onChange?.(sanitized)
@@ -49,11 +49,12 @@ export function NumberInput({ id, type, value, onChange, className, ...props }: 
       <Input
         id={id}
         type="text"
-        value={value}
+        value={value === undefined ? undefined : (value ?? "")}
         onChange={(e) => {
           handleOnChange(e.target.value)
         }}
         onKeyDown={handleKeyDown}
+        placeholder={(schema?.default as string | undefined) ?? ""}
         className={cn("group-hover:border-input peer", className)}
         role="spinbutton"
         {...props}

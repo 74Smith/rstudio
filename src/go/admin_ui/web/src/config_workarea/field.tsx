@@ -116,6 +116,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
       case "int":
         return (
           <NumberInput
+            schema={schema}
             className={errorBorder}
             id={id}
             type={type}
@@ -127,6 +128,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
       case "boolean":
         return (
           <BooleanInput
+            schema={schema}
             className={cn("absolute right-0 self-center", errorBorder)}
             id={id}
             value={field.value as boolean | undefined}
@@ -137,15 +139,18 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
       case "string-list":
         return (
           <StringListInput
+            schema={schema}
             id={id}
             value={field.value as string[]}
             onChange={onChange}
             disabled={disableInput ?? schema.locked}
           />
         )
+      case "string":
       default:
         return (
           <StringInput
+            schema={schema}
             className={errorBorder}
             id={id}
             value={field.value as string | undefined}

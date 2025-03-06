@@ -8,12 +8,12 @@ export function BooleanInput({
   onChange,
   disabled,
   className
-}: InputElementProps<boolean | undefined>) {
+}: InputElementProps<boolean | null | undefined>) {
   return (
     <SwitchTri
       id={id}
       name={name}
-      checked={value}
+      checked={value === null ? undefined : value}
       onCheckedChange={onChange}
       disabled={disabled}
       className={className}

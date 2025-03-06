@@ -8,7 +8,7 @@ function sanitize(input: string) {
   return input.replace(/[\n\r]/g, "")
 }
 
-export function StringInput({ name, id, value, onChange, disabled, className, ...props }: InputElementProps) {
+export function StringInput({ name, id, value, onChange, disabled, className, schema, ...props }: InputElementProps) {
   const handleOnChange = (value: string) => {
     const sanitized = sanitize(value)
     onChange?.(sanitized)
@@ -20,10 +20,11 @@ export function StringInput({ name, id, value, onChange, disabled, className, ..
         type="text"
         id={id}
         name={name}
-        value={value ?? ""}
+        value={value === undefined ? undefined : (value ?? "")}
         onChange={(e) => {
           handleOnChange(e.target.value)
         }}
+        placeholder={(schema?.default as string | undefined) ?? ""}
         disabled={disabled}
         className={cn("group-hover:border-input peer", className)}
         role="textbox"

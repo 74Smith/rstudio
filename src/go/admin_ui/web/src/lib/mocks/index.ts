@@ -13,7 +13,10 @@ export const MOCK_SCHEMA: ConfigSchema = {
           type: "boolean",
           default: false,
           description: "Whether jobs can use the custom resource profile."
-        }
+        },
+        { name: "foo", type: "string", default: "Hello, world!", description: "No idea" },
+        { name: "bar", type: "int", default: 42, description: "no ideas" },
+        { name: "baz", type: "string-list", default: ["ping", "pong"], description: "No idea" }
       ]
     },
     {
@@ -132,6 +135,11 @@ export const MOCK_SCHEMA: ConfigSchema = {
 
 export const MOCK_VALUES: Config = {
   workbench: {
+    newSection: {
+      foo: { value: "Goodbye, world!", version: "1234" },
+      bar: { value: 42, version: "1234" },
+      baz: { value: ["1", "2"], version: "1234" }
+    },
     distributedWorkloads: {
       "allow-custom-resources": {
         version: "versionfoo",

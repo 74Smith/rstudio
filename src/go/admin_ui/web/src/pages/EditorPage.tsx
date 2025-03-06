@@ -3,8 +3,8 @@ import { Field } from "@/config_workarea/field"
 import { Field as ConfigField, ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
 import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
-import { useDataStore } from "@/lib/store"
-import { ConfigNode, findConfig, findSchema } from "@/lib/utils"
+import { useDataStore, useIsDirty } from "@/lib/store"
+import { ConfigNode, findConfig, findSchema, mapConfig } from "@/lib/utils"
 import { produce } from "immer"
 import { useSearchParams } from "react-router"
 
@@ -17,16 +17,34 @@ function FieldEditor({
   field: ConfigField
   schema: FieldSchema
   parent: string[]
-  onChange: (value: ConfigField) => void
+  onChange: (value?: ConfigField) => void
 }) {
-  const { setDirty } = useDataStore()
+  const key = parent.concat(schema.name)
+  const { setDirty, lastFetchedConfig } = useDataStore()
+  const isDirty = useIsDirty(key)
 
   return (
     <Field
       schema={schema}
       value={field}
+      changed={isDirty}
+      onMarkClear={() => {
+        setDirty(key, true)
+        onChange({ ...field, value: null })
+      }}
+      onUndo={() => {
+        const node = findConfig(mapConfig(lastFetchedConfig), key)
+        const value = node?.[1]
+        if (value) {
+          setDirty(key, false)
+          onChange(value)
+        } else {
+          setDirty(key, false)
+          onChange({ value: null, version: null })
+        }
+      }}
       onChange={(e) => {
-        setDirty(parent.concat(schema.name), true)
+        setDirty(key, true)
         onChange({ ...field, value: e })
       }}
     />
@@ -86,7 +104,7 @@ function SectionEditor({
           let stub = false
           if (!value) {
             stub = true
-            value = { version: null, value: fieldSchema.default }
+            value = { version: null, value: null }
           }
 
           return (
