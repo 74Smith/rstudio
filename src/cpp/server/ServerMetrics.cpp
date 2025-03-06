@@ -198,7 +198,7 @@ std::string editorFromSessionContextEditor(const std::string& sessionEditor)
    return sessionEditor;
 }
 
-void sessionLaunch(const std::string& sessionEditor)
+void sessionLaunch(const std::string& sessionEditor, const std::string & guid)
 {
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
       return;
@@ -207,7 +207,8 @@ void sessionLaunch(const std::string& sessionEditor)
       return;
 
    prometheus::Labels labels = {
-      {"type", sessionEditor}
+      {"type", sessionEditor},
+      {"user_guid", guid}
    };
    s_pSessionsLaunched->Add(labels).Increment();
 }

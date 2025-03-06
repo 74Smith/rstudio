@@ -22,6 +22,7 @@
 #include <core/http/Util.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/System.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -963,6 +964,8 @@ const std::map<std::string, int>& SchemaVersion::versionMap()
             versions["Chocolate Cosmos"] = 9;
             versions["Cranberry Hisbiscus"] = 10;
             versions["Cranberry Hibiscus"] = 10;
+            versions["Kousa Dogwood"] = 11;
+            versions["Mariposa Orchid"] = 12;
          }
       }
       END_LOCK_MUTEX
@@ -1278,7 +1281,6 @@ Error SchemaUpdater::updateToVersion(const SchemaVersion& maxVersion)
 
    for (const std::pair<SchemaVersion, FilePath>& migrationFile : files)
    {
-
       // Is the migration file from an update that predates the current version?
       // If so, skip it
       if(migrationFile.first <= currentVersion)
@@ -1319,8 +1321,37 @@ Error SchemaUpdater::updateToVersion(const SchemaVersion& maxVersion)
          return error;
 
    }
-
    transaction.commit();
+
+   // Issue-6766 - 20250306145452441755838_Mariposa-Orchid We have made licensed_user.guid without a NOT NULL constraint due to the 
+   // scenario where a customer downgrades. When a customer downgrades, the schema stays the same, but the code would no longer insert
+   // the guid value. Therefore, we default to NULL and must update guids programatically for existing users rather than via SQL. 
+   // We could have done this via a trigger, but that would require extending SQLite to generate guids.
+   if( currentVersion < SchemaVersion("20250306145452441755838", "Mariposa Orchid") )
+   {
+      std::vector<int> userIds(12); // Soci doesn't allow 0 size vectors, but resizes them to the output size
+      Query query = connection_->query("SELECT id FROM licensed_users WHERE guid IS NULL").withOutput(userIds);
+      Error error = connection_->execute(query);
+      if (error)
+         return error;
+
+      std::vector<std::string> guids(userIds.size());
+      std::generate(guids.begin(), guids.end(), [](){return core::system::generateUuid();});
+
+      for(size_t index = 0; index < userIds.size(); ++ index)
+      {
+         // We add the 'AND guid IS NULL' here to protect against other nodes and threads.
+         // If they updated the guid, we don't want to override them, as they might be storing the value
+         // We, ourselves, don't care, because we aren't storing the value
+         query = connection_->query("UPDATE licensed_users SET guid = :guid WHERE id = :id AND guid IS NULL")
+            .withInput(guids[index], "guid")
+            .withInput(userIds[index], "id");
+         error = connection_->execute(query);
+         if (error)
+            return error;
+      }
+   }
+
    return Success();
 }
 

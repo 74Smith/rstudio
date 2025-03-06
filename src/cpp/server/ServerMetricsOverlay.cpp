@@ -26,6 +26,7 @@
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/ServerDatabase.hpp>
 
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthHandlerOverlay.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerScheduler.hpp>
@@ -140,25 +141,43 @@ public:
       {
          // Without Launcher, we have more limited information: we only support R
          // sessions, and we only know how many are actually running.
-
-         std::vector<server_core::sessions::SessionInfo> info;
-         core::Error error = server_core::sessions::getActiveSessions(&info);
+         std::vector<server_core::sessions::SessionInfo> sessionInfos;
+         core::Error error = server_core::sessions::getActiveSessions(&sessionInfos);
          if (error)
          {
             LOG_ERROR(error);
             return true; // retry later
          }
 
-         prometheus::Labels labels = {
-            {"cluster", "none"},
-            {"status", "Running"},
-            {"type", "rstudio-pro"},
-         };
          LOCK_MUTEX(mutex_)
          {
-            sessions_.clear();
-            sessions_[labels] = info.size();
-            if (info.size() > 0)
+            for(const auto& sessionInfo : sessionInfos)
+            {
+               // Get the user's guid
+               std::string guid;
+               namespace ah = auth::handler;
+               boost::shared_ptr<ah::UserSession> userSession = ah::UserSession::getOrCreateUserSession(sessionInfo.username);
+               if (userSession)
+               {
+                  guid = userSession->guid();
+               }
+               else
+               {
+                  LOG_ERROR_MESSAGE( "Unable to create user session for: '" + sessionInfo.username + "' No statistics recorded for session status gauge.");
+                  continue;
+               }
+
+               prometheus::Labels labels = {
+                  {"cluster", "none"},
+                  {"status", "Running"},
+                  {"type", "rstudio-pro"},
+                  {"user_guid", guid}
+               };
+
+               sessions_[labels] += 1;
+            }
+
+            if (sessionInfos.size() > 0)
             {
                seen_ = std::time(NULL);
             }

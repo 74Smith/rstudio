@@ -1,0 +1,142 @@
+CREATE TABLE licensed_users_copy AS SELECT * FROM licensed_users;
+DROP TABLE IF EXISTS licensed_users;
+CREATE TABLE licensed_users(
+   user_name text NOT NULL,
+
+   /* Always false column, to keep the order the same as in Workbench */
+   locked boolean NOT NULL DEFAULT 0,
+
+   /* The date time when the user last signed in */
+   last_sign_in text NOT NULL,
+
+   /* Always false column, to keep the order the same as in Workbench */
+   is_admin boolean NOT NULL DEFAULT 0,
+
+   /* The Posix/Operating-System-Level ID of the user */
+   user_id integer NOT NULL DEFAULT -1,
+
+   /* One or more AWS roles for the user, if any */
+   aws_role_arn text,
+
+   /* An AWS role session name for the user, if any */
+   aws_role_session_name text,
+
+   /* A security token for the user */
+   id_token text,
+
+   /* An optional refresh token, for offline access */
+   refresh_token text,
+
+   /* The time after which the security token expires */
+   token_expiry text,
+
+   /* Auto incrementing ID for each user for internal FK relationships. */
+   id integer PRIMARY KEY,
+
+   /* Creation time for the user */
+   created TEXT,
+
+   /* The last time this user record was modified */
+   last_modified TEXT,
+
+   /* A version field to support the SCIM spec */
+   version TEXT,
+
+   /* The email for the user */
+   email TEXT,
+
+   /* The display name for the user */
+   display_name TEXT,
+
+   /* The POSIX-compatible name for the user */
+   posix_name TEXT,
+
+   /* The /etc/shadow entry for the user */
+   shadow TEXT,
+
+   /* The home directory for the user */
+   homedir TEXT,
+
+   /* The active status of the user */
+   active BOOLEAN NOT NULL DEFAULT 1,
+   
+   /* Identifier that can be obtained without auth in order to refer back to user data that requires auth to obtained */
+   guid VARCHAR(36) UNIQUE DEFAULT NULL
+);
+
+INSERT INTO licensed_users (
+    user_name,
+	locked,
+	last_sign_in,
+	is_admin,
+	user_id,
+	aws_role_arn,
+	aws_role_session_name,
+	id_token,
+	refresh_token,
+	token_expiry,
+	id,
+	created,
+	last_modified,
+	version,
+	email,
+	display_name,
+	posix_name,
+	shadow,
+	homedir,
+	active
+)
+SELECT user_name,
+	locked,
+	last_sign_in,
+	is_admin,
+	user_id,
+	aws_role_arn,
+	aws_role_session_name,
+	id_token,
+	refresh_token,
+	token_expiry,
+	id,
+	created,
+	last_modified,
+	version,
+	email,
+	display_name,
+	posix_name,
+	shadow,
+	homedir,
+	active
+FROM licensed_users_copy;
+
+DROP TABLE licensed_users_copy;
+
+/* Stores information about audited job state */
+CREATE TABLE IF NOT EXISTS audited_jobs(
+   /* uuid which is the PK of the table */
+   id TEXT PRIMARY KEY,
+
+   /* Job status */
+   status text NOT NULL DEFAULT 'pending',
+
+   /* User identifier. */
+   user_id integer NOT NULL,
+
+   /* Job ID that was provided by launcher. Note this is not guaranteed to be unique because slurm can recycle IDs. */
+   launcher_job_id text NOT NULL,
+
+   /* Final JSON representation of this job according to launcher. */
+   launcher_data text,
+
+   /* Where files associated with this jobs are store */
+   storage_uri text,
+
+   /* When the job record was created. */
+   created text NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+/* Index for quickly searching for a users audited jobs.  */
+CREATE INDEX IF NOT EXISTS users_audited_job_index ON audited_jobs(user_id);
+
+UPDATE schema_version SET current_version = '20250306145452441755838', release_name = 'Mariposa Orchid';

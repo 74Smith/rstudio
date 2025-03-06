@@ -15,9 +15,11 @@
 
 #include "ServerJobLauncher.hpp"
 
+#include <string>
 
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/collection/LruCache.hpp>
 #include <core/ExponentialBackoff.hpp>
@@ -60,6 +62,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerPasswordManager.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
@@ -85,6 +88,7 @@
 #include "openid_auth/TokenStore.hpp"
 #include "ServerMetrics.hpp"
 #include "server-config.h"
+
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -2386,7 +2390,17 @@ Error launchSession(r_util::SessionLaunchProfile profile,
          responseHandler(resp);
          if (resp.statusCode() == 200)
          {
-            metrics::sessionLaunch(editor);
+            namespace ah = auth::handler;
+            boost::shared_ptr<ah::UserSession> userSession = ah::UserSession::getOrCreateUserSession(profile.context.username);
+            if (userSession)
+            {
+               std::string guid(userSession->guid());
+               metrics::sessionLaunch(editor, guid);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE( "Unable to create user session for: '" + profile.context.username + "' No statistics recorded for session launch.");
+            }
          }
       };
 

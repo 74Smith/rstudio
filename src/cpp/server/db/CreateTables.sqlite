@@ -110,7 +110,10 @@ CREATE TABLE licensed_users(
    homedir TEXT,
 
    /* The active status of the user */
-   active BOOLEAN NOT NULL DEFAULT 1
+   active BOOLEAN NOT NULL DEFAULT 1,
+
+   /* Identifier that can be obtained without auth in order to refer back to user data that requires auth to obtained */
+   guid VARCHAR(36) DEFAULT NULL
 );
 
 /* Automatically set the created, last_modified, and version columns when a user

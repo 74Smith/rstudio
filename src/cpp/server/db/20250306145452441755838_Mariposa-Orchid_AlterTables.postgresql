@@ -1,3 +1,13 @@
+/* postgres has a uuid type, but the database abstraction "soci" that we use does not handle it (at least not in my attempts).
+   There is also special syntax for casting back and forth to/from strings that would go into the SQL, making how we create statements
+   different between SQLite and Postgres. Therefore, we shall use a VARCHAR(36) type. */
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS guid VARCHAR(36) DEFAULT NULL;
+
+/* Postgres is allergic to "create if not exists" */
+ALTER TABLE licensed_users DROP CONSTRAINT IF EXISTS licensed_users_unique_guid;
+ALTER TABLE licensed_users ADD CONSTRAINT licensed_users_unique_guid UNIQUE(guid);
+
 -- Stores information about audited job state
 CREATE TABLE IF NOT EXISTS audited_jobs (
    -- UUID which is the PK of the table
@@ -27,4 +37,4 @@ CREATE TABLE IF NOT EXISTS audited_jobs (
 -- Index for quickly searching for a user's audited jobs
 CREATE INDEX IF NOT EXISTS users_audited_job_index ON audited_jobs(user_id);
 
-UPDATE schema_version SET current_version = '20250219173521255093503', release_name = 'Mariposa Orchid';
+UPDATE schema_version SET current_version = '20250306145452441755838', release_name = 'Mariposa Orchid';

@@ -120,9 +120,14 @@ CREATE TABLE licensed_users(
    /* The active status of the user */
    active BOOLEAN NOT NULL DEFAULT '1',
 
+   /* Identifier that can be obtained without auth in order to refer back to user data that requires auth to obtained */
+      postgres has a uuid type, but the database abstraction "soci" that we use does not handle it (at least not in my attempts).
+      There is also special syntax for casting back and forth to/from strings that would go into the SQL, making how we create statements
+      different between SQLite and Postgres. Therefore, we shall use a VARCHAR(36) type. */
+   guid VARCHAR(36) UNIQUE DEFAULT NULL
+
    /* Add Primary Key */
    PRIMARY KEY(id)
-
 );
 
 /* Automatically update the last_modified and version columns if and only if

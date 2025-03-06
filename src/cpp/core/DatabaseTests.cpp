@@ -574,6 +574,69 @@ TEST_CASE("Database", "[.database]")
       CHECK(connectionStr == "host='[fd9a:3b89:ca91:43a2:0:0:0:0]' port='2345' user='joe' dbname='rstudio-test'");
       CHECK(password == "12345");
    }
+
+   test_that("withOutput when used with multiple rows, selects from the first")
+   {
+      boost::shared_ptr<IConnection> connection;
+      REQUIRE_FALSE(connect(sqliteConnectionOptions(), &connection));
+
+      Query query = connection->query("create table MultiRowTest(id int, text varchar(255))");
+      REQUIRE_FALSE(connection->execute(query));
+
+      int id = 1;
+      std::string text = "stuff";
+
+      query = connection->query("insert into MultiRowTest(id, text) values(:id, :text)")
+            .withInput(id)
+            .withInput(text);
+      REQUIRE_FALSE(connection->execute(query));
+
+      id = 2;
+      text = "stuff";
+      query = connection->query("insert into MultiRowTest(id, text) values(:id, :text)")
+            .withInput(id)
+            .withInput(text);
+      REQUIRE_FALSE(connection->execute(query));
+
+      int rowId;
+      std::string rowText;
+      query = connection->query("select id, text from MultiRowTest where text = (:text)")
+            .withInput(text)
+            .withOutput(rowId)
+            .withOutput(rowText);
+
+      bool dataReturned = false;
+      REQUIRE_FALSE(connection->execute(query, &dataReturned));
+      REQUIRE(dataReturned);
+      REQUIRE(rowId == 1);
+   }
+
+   test_that("withOutput returns an error when value is null")
+   {
+      boost::shared_ptr<IConnection> connection;
+      REQUIRE_FALSE(connect(sqliteConnectionOptions(), &connection));
+
+      Query query = connection->query("create table NullValueTest(id int, text varchar(255))");
+      REQUIRE_FALSE(connection->execute(query));
+
+      int id = 1;
+      query = connection->query("insert into NullValueTest(id, text) values(:id, null)")
+            .withInput(id);
+      REQUIRE_FALSE(connection->execute(query));
+
+      int rowId;
+      std::string rowText = "stuff";
+      query = connection->query("select id, text from NullValueTest where id = (:id)")
+            .withInput(id)
+            .withOutput(rowId)
+            .withOutput(rowText);
+
+      bool dataReturned = false;
+      Error error = connection->execute(query, &dataReturned);
+      
+      // The query fails with error for selecting a null value without a null indicator
+      REQUIRE(error != Success());
+   }
 }
 
 } // namespace tests

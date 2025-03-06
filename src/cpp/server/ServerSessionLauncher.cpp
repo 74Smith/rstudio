@@ -15,8 +15,12 @@
 
 #include "ServerSessionLauncher.hpp"
 
+#include <string>
 #include <queue>
+
 #include <boost/date_time/c_local_time_adjustor.hpp>
+#include <boost/function.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/Thread.hpp>
 #include <server_core/SecureDictionary.hpp>
@@ -41,7 +45,6 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
-
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
@@ -60,11 +63,14 @@
 #include <session/SessionOptionsOverlay.hpp>
 
 #include "../load_balancer/LoadBalancer.hpp"
-#include "ServerUserProfiles.hpp"
 #include "ServerActivation.hpp"
-#include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerMetrics.hpp"
+#include "ServerPAMAuth.hpp"
+#include "ServerUserProfiles.hpp"
+
 #include "job_launcher/Job.hpp"
+
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -776,6 +782,9 @@ Error enqueueSessionLaunch(
       const http::ResponseHandler& onLaunch,
       const http::ErrorHandler& onError)
 {
+   // This function is not always called to launch an rsession. It can be called to launch "rworkspaces" which
+   // does not launch an editor. The profile.executablePath can be checked to determine which is occuring.
+
    r_util::SessionLaunchProfile modifiedProfile = profile;
 
    // short circuit - if we are in Job Launcher mode and this is a request to launch an actual session
@@ -832,6 +841,35 @@ Error enqueueSessionLaunch(
       return error;
    }
 
+   // Wrap the response handler function objects so we can perform metrics after the async launch completes
+   http::ResponseHandler onLaunchDoMetrics = [onLaunch, licenseLimitedSession, profile](const rstudio::core::http::Response& response)
+   {
+      if (onLaunch)
+      { 
+         onLaunch(response);
+      }
+      else
+      {
+         handleLaunchResponse(licenseLimitedSession, profile.context.username, response);
+      }
+
+      if (response.statusCode() == 200 && profile.executablePath.find("rsession") != std::string::npos)
+      {
+         // Report metrics
+         namespace ah = auth::handler;
+         boost::shared_ptr<ah::UserSession> userSession = ah::UserSession::getOrCreateUserSession(profile.context.username);
+         if (userSession)
+         {
+            std::string guid(userSession->guid());
+            metrics::sessionLaunch(metrics::kEditorRStudio, guid);
+         }
+         else
+         {
+            LOG_ERROR_MESSAGE( "Unable to create user session for: '" + profile.context.username + "' No statistics recorded for session launch.");
+         }
+      }
+   };
+
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ioContext, 
@@ -844,8 +882,7 @@ Error enqueueSessionLaunch(
    req.setBody(profileStr);
    req.addHeader(http::Header(kLauncherSharedSecretHeader, 
             ptrSecrets->get(kLauncherSharedSecretEnvVar)));
-   pClient->execute(onLaunch ? onLaunch :
-                               boost::bind(handleLaunchResponse, licenseLimitedSession, profile.context.username, _1),
+   pClient->execute(boost::bind(onLaunchDoMetrics, _1),
                     onError ? onError :
                               boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1));
 
