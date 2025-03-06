@@ -361,6 +361,8 @@ format:
     format-links: false
     lightbox: true
     css: styles/styles.css
+    grid: 
+      sidebar-width: 350px
 
 version-badge:
   version: 1.4
