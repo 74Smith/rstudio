@@ -26,6 +26,13 @@ namespace code_server {
 
 bool checkSessionTimeouts(const boost::posix_time::minutes& timeout, const code_server::Product product);
 
+/**
+ * Call [vscode|positron]::sendHeartbeatIfEnabled() instead of this function
+ */
+core::Error insertSessionHeartbeat(const std::string& sessionId,
+                                   const std::string& username,
+                                   code_server::Product product);
+
 core::Error sessionPassword(const std::string& sessionId,
                             const std::string& username,
                             std::string* pPassword);

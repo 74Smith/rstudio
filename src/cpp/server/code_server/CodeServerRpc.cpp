@@ -85,22 +85,7 @@ void handleHeartbeatRpcImpl(const std::string& username,
 
    LOG_DEBUG_MESSAGE("Handling " + productName(product) + " RPC for user: " + username + "/" + rpcUsername + " and ID " + sessionId);
 
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   
-   boost::shared_ptr<database::IConnection> dbConnection;
-   error = code_server::getConnection(&dbConnection, productName(product) + " write user_last_seen", product);
-   bool wroteState = false;
-   if (!error)
-   {
-      Transaction transaction(dbConnection);
-      error = code_server::insertOrUpdateLastTimeSeen(username, sessionId, now, dbConnection, product);
-      transaction.commit();
-      if (!error)
-      {
-         wroteState = true;
-      }
-   }
-   if (!wroteState)
+   if (recordHeartbeatForSession(sessionId, username, product) != Success())
    {
       pConnection->response().setError(http::status::InternalServerError, error.getMessage());
       LOG_ERROR(error);
@@ -271,6 +256,22 @@ void handleWriteStateRpc(const std::string& username,
    handleWriteStateRpcImpl(username, pConnection);
    pConnection->writeResponse();
    LOG_DEBUG_MESSAGE("Finished handling write state RPC for user: " + username);
+}
+
+Error recordHeartbeatForSession(const std::string& sessionId,
+                                const std::string& username,
+                                code_server::Product product)
+{
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   
+   boost::shared_ptr<database::IConnection> dbConnection;
+   Error error = code_server::getConnection(&dbConnection, productName(product) + " write user_last_seen", product);
+   if (!error)
+   {
+      error = code_server::insertOrUpdateLastTimeSeen(username, sessionId, now, dbConnection, product);
+   }
+
+   return error;
 }
 
 } // namespace code_server

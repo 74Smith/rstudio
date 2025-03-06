@@ -164,6 +164,27 @@ bool checkSessionTimeouts(const boost::posix_time::minutes& timeout, const code_
    return true; // Should periodic command continue
 }
 
+/**
+ * While this can be called directly, prefer to call the sendHeartbeatIfEnabled()
+ * methods from the vscode and positron namespaces. Those functions will check 
+ * the config files to determine if recording heartbeats is even necessary.
+ */
+Error insertSessionHeartbeat(const std::string& sessionId,
+                             const std::string& username,
+                             code_server::Product product)
+{
+   Error error = code_server::recordHeartbeatForSession(sessionId, username, product);
+   if (error)
+   {
+      error.addOrUpdateProperty("description", "Failed to set monitoring for " + username + "'s " + productName(product) + " session (" + sessionId + ")");
+      LOG_ERROR(error);
+   }
+
+   LOG_DEBUG_MESSAGE("Monitoring " + username + "'s " + productName(product) + " session (" + sessionId + ") for heartbeats");
+
+   return Success();
+}
+
 Error sessionPassword(const std::string& sessionId,
                       const std::string& username,
                       std::string* pPassword)

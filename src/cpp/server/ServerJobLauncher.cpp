@@ -2373,6 +2373,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       // Track successful session launches, by editor.
       std::string editor = metrics::kEditorRStudio;
+      code_server::Product product = code_server::Product::UNKNOWN;
       if (job.hasTag(kLauncherJupyterSessionTag))
       {
          editor = metrics::kEditorJupyter;
@@ -2380,10 +2381,12 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       else if (job.hasTag(kLauncherVSCodeSessionTag))
       {
          editor = metrics::kEditorVSCode;
+         product = code_server::Product::VSCode;
       }
       else if (job.hasTag(kLauncherPositronSessionTag))
       {
          editor = metrics::kEditorPositron;
+         product = code_server::Product::Positron;
       }
       const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
       {
@@ -2400,6 +2403,15 @@ Error launchSession(r_util::SessionLaunchProfile profile,
             else
             {
                LOG_ERROR_MESSAGE( "Unable to create user session for: '" + profile.context.username + "' No statistics recorded for session launch.");
+            }
+
+            if (product == code_server::Product::VSCode)
+            {
+               vscode::sendHeartbeatIfEnabled(profile.context.scope.sessionId(), profile.context.username);
+            }
+            else if (product == code_server::Product::Positron)
+            {
+               positron::sendHeartbeatIfEnabled(profile.context.scope.sessionId(), profile.context.username);
             }
          }
       };
