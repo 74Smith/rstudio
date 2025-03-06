@@ -140,7 +140,17 @@ export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSche
   return undefined
 }
 
-export function mapConfigToRequestBody(nodes: ConfigNode[], dirtyKeys: string[][], parent: string[] = []): Config {
+/**
+ * Transform the ConfigNode[] type to a Config type.
+ *
+ * The transformation will only include nodes that are marked in the `dirtyKeys`
+ * parameter. If no `dirtyKeys` parameter is given, all values are included.
+ *
+ * The transformation also strips `null` values with `null` versions. These are
+ * fields that have been added by the UI and later removed. They are not needed
+ * in the API request bodies.
+ */
+export function mapConfigToRequestBody(nodes: ConfigNode[], dirtyKeys?: string[][], parent: string[] = []): Config {
   const result: Record<string, Section | Field> = {}
 
   nodes.forEach((node) => {
@@ -149,7 +159,7 @@ export function mapConfigToRequestBody(nodes: ConfigNode[], dirtyKeys: string[][
     if (!Array.isArray(value)) {
       // If it's a field, we pass it through without the dirty attribute
       const serializedKey = parent.concat(key).join(".")
-      if (dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
+      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
         // Skip `null` values if the version is also `null`. These are Fields
         // that the UI have initially set, thus clearing them makes no sense.
         if (value.version === null && value.value === null) {

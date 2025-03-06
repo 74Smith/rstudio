@@ -21,8 +21,8 @@ export class ConfigClient {
   }
 
   async fecthValues() {
-    // TODO perform fetch
-    this.store.getState().setConfig(MOCK_VALUES)
+    const body = await this.apiClient.fetchConfig()
+    this.store.getState().setConfig(body)
     return MOCK_VALUES
   }
 
@@ -32,12 +32,12 @@ export class ConfigClient {
 
     // Perform API call
     const body = mapConfigToRequestBody(config, dirtyKeys)
-    const response = await this.apiClient.saveConfig(body)
+    await this.apiClient.saveConfig(body)
 
-    // Update state
-    this.store.getState().setConfig(response)
-
-    return response
+    // On success, assume the Config is valid.
+    const latestConfig = mapConfigToRequestBody(config, undefined)
+    this.store.getState().setConfig(latestConfig)
+    return latestConfig
   }
 
   async validateValues() {

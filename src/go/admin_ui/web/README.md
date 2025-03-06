@@ -14,6 +14,16 @@ For development, do not `npm run dev` in this directory. Instead, change to the 
 
 The app assumes a back end server is running on `http://0.0.0.0:3031` during development.
 
+## Mock Backend Server
+
+There is a mock backend server at `src/lib/mocks/server.ts`. It will respond to the basic APIs, but not maintain any state. You can start it by running:
+
+```
+npm run mockbackend
+```
+
+It will listen on `http://0.0.0.0:3031`, just like the assumed real backend.
+
 ## Linting
 
 We use eslint and prettier.

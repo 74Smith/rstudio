@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
-import { ApiClient, BadRequestError, HttpError, sortErrors, ValidationError } from "./api"
+import { API, ApiClient, BadRequestError, HttpError, sortErrors, ValidationError } from "./api"
 import { MOCK_ERRORS, MOCK_VALUES } from "./mocks"
 
 describe("error sorting", () => {
@@ -65,6 +65,45 @@ describe("error sorting", () => {
   })
 })
 
+describe("fetchConfig", () => {
+  const server = setupServer()
+  const client = new ApiClient()
+
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("on 500 error", async () => {
+    server.use(
+      http.get(API("values"), () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(async () => {
+      await client.fetchConfig()
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("on success", async () => {
+    // Mock API call to passthrough the given Config
+    server.use(
+      http.get(API("values"), () => {
+        return HttpResponse.json(MOCK_VALUES)
+      })
+    )
+
+    const response = await client.fetchConfig()
+    expect(response).toEqual(MOCK_VALUES)
+  })
+})
+
 describe("validateConfig", () => {
   const server = setupServer()
   const client = new ApiClient()
@@ -81,7 +120,7 @@ describe("validateConfig", () => {
 
   test("on 400 error", async () => {
     server.use(
-      http.post("/api/v1/validate", () => {
+      http.post(API("validate"), () => {
         return HttpResponse.json(MOCK_ERRORS, { status: 400 })
       })
     )
@@ -93,7 +132,7 @@ describe("validateConfig", () => {
 
   test("on 500 error", async () => {
     server.use(
-      http.post("/api/v1/validate", () => {
+      http.post(API("validate"), () => {
         return HttpResponse.error()
       })
     )
@@ -106,7 +145,7 @@ describe("validateConfig", () => {
   test("on success", async () => {
     // Mock API call to passthrough the given Config
     server.use(
-      http.post("/api/v1/validate", () => {
+      http.post(API("validate"), () => {
         return HttpResponse.json(MOCK_VALUES)
       })
     )
@@ -131,7 +170,7 @@ describe("saveConfig", () => {
 
   test("on 400 error", async () => {
     server.use(
-      http.put("/api/v1/values", () => {
+      http.put(API("values"), () => {
         return HttpResponse.json(MOCK_ERRORS, { status: 400 })
       })
     )
@@ -143,7 +182,7 @@ describe("saveConfig", () => {
 
   test("on 500 error", async () => {
     server.use(
-      http.put("/api/v1/values", () => {
+      http.put(API("values"), () => {
         return HttpResponse.error()
       })
     )
@@ -156,7 +195,7 @@ describe("saveConfig", () => {
   test("on success", async () => {
     // Mock API call to passthrough the given Config
     server.use(
-      http.put("/api/v1/values", () => {
+      http.put(API("values"), () => {
         return HttpResponse.json(MOCK_VALUES)
       })
     )

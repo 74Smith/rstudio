@@ -1,5 +1,3 @@
-import { fullURL } from "./urls"
-
 export const API_PREFIX = "/api/v1/"
 
 export const ApiPaths = ["validate", "values"] as const
@@ -7,7 +5,7 @@ export const ApiPaths = ["validate", "values"] as const
 export type ApiPath = (typeof ApiPaths)[number]
 
 export function API(path: ApiPath) {
-  return fullURL(`${API_PREFIX}${path}`)
+  return `${API_PREFIX}${path}`
 }
 
 export interface ConfigSchema {
@@ -121,6 +119,26 @@ export class BadRequestError extends HttpError {
 }
 
 export class ApiClient {
+  /**
+   * API call to fetch the Config
+   */
+  async fetchConfig(): Promise<Config> {
+    try {
+      const response = await fetch(API("values"), {
+        method: "GET"
+      })
+
+      const json = (await response.json()) as Config
+      return json
+    } catch (e) {
+      if (e instanceof HttpError) {
+        throw e
+      }
+
+      throw new HttpError()
+    }
+  }
+
   /**
    * API call to validate the Config
    *
