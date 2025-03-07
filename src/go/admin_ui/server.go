@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/user"
 	"strconv"
+	"github.com/julienschmidt/httprouter"
 )
 
 func static() {
@@ -23,9 +24,24 @@ func static() {
 	})
 }
 
-func Serve() error {
+func newRouter(base string) (*httprouter.Router, error) {
+	router := httprouter.New()
+	router.SaveMatchedRoutePath = true
 
+	router.GET(base + "/values", GetValues)
+	router.POST(base + "/values", SetValues)
+	router.POST(base + "/validate", ValidateValues)
+	router.POST(base + "/reload", ReloadConfig)
+
+	return router, nil
+}
+
+func Serve() error {
 	static()
+	router, err := newRouter("/api/config/v1")
+	if err != nil {
+		return err
+	}
 	socketPath := os.Getenv("WORKBENCH_ADMIN_SOCKET_PATH")
 	serverUser := os.Getenv("WORKBENCH_SERVICE_USER")
 	if socketPath != "" {
@@ -61,10 +77,10 @@ func Serve() error {
 		}
 		defer os.Remove(socketPath)
 		defer l.Close()
-		return http.Serve(l, nil)
+		return http.Serve(l, router)
 	} else {
 		addr := "localhost:3031"
 		slog.Debug("Admin service started", "address", addr)
-		return http.ListenAndServe(addr, nil)
+		return http.ListenAndServe(addr, router)
 	}
 }
