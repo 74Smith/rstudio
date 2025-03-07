@@ -1,17 +1,22 @@
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
-import { Config, ConfigSchema, FieldSchemaValue, Section } from "./api"
+import { Config, ConfigSchema, FieldSchemaValue, Section, ServerStatus } from "./api"
 import { ConfigNode, findConfig, mapConfig, mapSection } from "./utils"
 import { produce } from "immer"
 
-export interface DataStore {
+interface DataStoreProperties {
   schema: ConfigSchema
   config: ConfigNode[]
+  serverStatus: ServerStatus
   lastFetchedConfig: Config
   dirtyKeys: string[][]
+}
+
+export interface DataStore extends DataStoreProperties {
   setSchema: (schema: ConfigSchema) => void
   setConfig: (config: Config) => void
   setNodes: (config: ConfigNode[]) => void
+  setServerStatus: (serverStatus: Partial<ServerStatus>) => void
   insertSection: (path: string[], key: string, value: Section) => void
   updateValue: (key: string[], value: FieldSchemaValue) => void
   clearValue: (key: string[]) => void
@@ -20,15 +25,16 @@ export interface DataStore {
   reset: () => void
 }
 
-const DEFAULT_SCHEMA = {
+const DEFAULT_STATE: DataStoreProperties = {
   schema: { key: "initial", name: "Workbench Configuration", sections: [] },
   config: [],
   lastFetchedConfig: {},
-  dirtyKeys: []
+  dirtyKeys: [],
+  serverStatus: { workbench: "active", launcher: "active" }
 }
 
 export const store = createStore<DataStore>((set) => ({
-  ...DEFAULT_SCHEMA,
+  ...DEFAULT_STATE,
   setSchema: (schema: ConfigSchema) => {
     set(() => ({ schema }))
   },
@@ -121,8 +127,14 @@ export const store = createStore<DataStore>((set) => ({
       dirtyKeys: isDirty ? [key, ...state.dirtyKeys] : state.dirtyKeys.filter((x) => x.join(".") !== key.join("."))
     }))
   },
+  setServerStatus: (serverStatus: Partial<ServerStatus>) => {
+    set((state) => {
+      const newStatus = { ...state.serverStatus, ...serverStatus }
+      return { ...state, serverStatus: newStatus }
+    })
+  },
   reset: () => {
-    set(DEFAULT_SCHEMA)
+    set(DEFAULT_STATE)
   }
 }))
 

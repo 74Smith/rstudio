@@ -27,7 +27,7 @@ export const useConfigQuery = () => {
   return useQuery({
     queryKey: ["config"],
     queryFn: () => {
-      return client.configClient.fecthValues()
+      return client.configClient.fetchValues()
     },
     staleTime: Infinity,
     gcTime: Infinity
@@ -56,6 +56,17 @@ export const useValidateConfig = () => {
   return useMutation<unknown, HttpError>({
     mutationFn: async () => {
       await client.configClient.validateValues()
+    }
+  })
+}
+
+export const useStatusQuery = () => {
+  const client = useClient()
+
+  return useQuery({
+    queryKey: ["status"],
+    queryFn: () => {
+      return client.configClient.fetchStatus()
     }
   })
 }

@@ -27,7 +27,9 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       // https://typescript-eslint.io/rules/require-await/
       "require-await": "off",
-      "@typescript-eslint/require-await": "off"
+      "no-floating-promises": "off",
+      "@typescript-eslint/require-await": "off",
+      "@typescript-eslint/no-floating-promises": "off"
     }
   },
 

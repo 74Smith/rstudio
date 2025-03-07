@@ -1,6 +1,6 @@
 const API_PREFIX = "/api/v1/"
 
-export type ApiPaths = ["schema", "validate", "values"]
+export type ApiPaths = ["schema", "validate", "values", "status"]
 
 export type ApiPath = ApiPaths[number]
 
@@ -86,6 +86,12 @@ interface SectionError {
 }
 export type ValidationResult = Record<string, SectionError>
 
+export type ProcessStatus = "active" | "inactive" | "error"
+export interface ServerStatus {
+  workbench: ProcessStatus
+  launcher: ProcessStatus
+}
+
 const levels = {
   error: 0,
   warning: 1,
@@ -124,9 +130,7 @@ export class ApiClient {
    */
   async fetchSchema(): Promise<ConfigSchema> {
     try {
-      const response = await fetch(API("schema"), {
-        method: "GET"
-      })
+      const response = await fetch(API("schema"))
 
       const json = (await response.json()) as ConfigSchema
       return json
@@ -144,11 +148,27 @@ export class ApiClient {
    */
   async fetchConfig(): Promise<Config> {
     try {
-      const response = await fetch(API("values"), {
-        method: "GET"
-      })
+      const response = await fetch(API("values"))
 
       const json = (await response.json()) as Config
+      return json
+    } catch (e) {
+      if (e instanceof HttpError) {
+        throw e
+      }
+
+      throw new HttpError()
+    }
+  }
+
+  /**
+   * API call to fetch the Config
+   */
+  async fetchStatus(): Promise<ServerStatus> {
+    try {
+      const response = await fetch(API("status"))
+
+      const json = (await response.json()) as ServerStatus
       return json
     } catch (e) {
       if (e instanceof HttpError) {

@@ -19,9 +19,15 @@ export class ConfigClient {
     return schema
   }
 
-  async fecthValues() {
+  async fetchValues() {
     const body = await this.apiClient.fetchConfig()
     this.store.getState().setConfig(body)
+    return body
+  }
+
+  async fetchStatus() {
+    const body = await this.apiClient.fetchStatus()
+    this.store.getState().setServerStatus(body)
     return body
   }
 
@@ -51,5 +57,15 @@ export class ConfigClient {
   getChanges() {
     const { config, lastFetchedConfig } = this.store.getState()
     return atomizeChangeset(diff(config, mapConfig(lastFetchedConfig), {}))
+  }
+
+  async previewChanges() {
+    // TODO: get changes and set UI to preview mode
+    console.log(this.getChanges())
+  }
+
+  async reloadServer() {
+    // TODO: call reload server
+    console.log("reload server")
   }
 }

@@ -18,12 +18,7 @@ test("sanitizes input from \\r and \\n", async () => {
   const value = "he\nll\ro"
   await userEvent.type(input, value)
 
-  for (const [index, char] of Array.from(value)
-    .filter((c) => /[^\r\n]/.test(c))
-    .entries()) {
-    expect(onChange).not.toHaveBeenNthCalledWith(index, char)
-  }
-
+  expect(onChange).toHaveBeenLastCalledWith(value.replace(/[\r\n]/g, ""))
   expect(onChange).not.toHaveBeenCalledWith("\n")
   expect(onChange).not.toHaveBeenCalledWith("\r")
 })

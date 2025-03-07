@@ -17,8 +17,8 @@ if (import.meta.env.DEV) {
 
 export const ClientContext = createContext(client)
 
-export const ClientProvider = (props: PropsWithChildren): JSX.Element => {
-  return <ClientContext.Provider value={client}>{props.children}</ClientContext.Provider>
+export const ClientProvider = ({ value, children }: PropsWithChildren<{ value?: Client }>): JSX.Element => {
+  return <ClientContext.Provider value={value ?? client}>{children}</ClientContext.Provider>
 }
 
 export function useClient() {

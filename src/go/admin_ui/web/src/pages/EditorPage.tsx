@@ -1,8 +1,9 @@
 import { Sidebar } from "@/components/sidebar"
 import { Field } from "@/config_workarea/field"
+import { MainToolbar } from "@/config_workarea/main_toolbar"
 import { Field as ConfigField, ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
-import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
+import { useConfigQuery, useStatusQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
 import { useDataStore, useIsDirty } from "@/lib/store"
 import { ConfigNode, findConfig, findSchemaNode, mapConfig } from "@/lib/utils"
 import { produce } from "immer"
@@ -242,6 +243,7 @@ export function EditorPage() {
 
   const { isPending, isError } = useSchemaQuery()
   const { isPending: configIsPending } = useConfigQuery()
+  const { isPending: statusIsPending } = useStatusQuery()
   const { schema, config } = useDataStore()
   const {
     mutate: save,
@@ -269,9 +271,22 @@ export function EditorPage() {
   }
 
   return (
-    <div className="flex flex-row">
-      <Sidebar schema={schema} />
-      <div className="flex-1">
+    <div
+      className="absolute inset-0 gap-1"
+      style={{
+        display: "grid",
+        gridTemplateAreas: `"sidebar main-toolbar" "sidebar main-content"`,
+        gridTemplateColumns: "max-content 1fr",
+        gridTemplateRows: "max-content 1fr"
+      }}
+    >
+      <div style={{ gridArea: "sidebar" }}>
+        <Sidebar schema={schema} />
+      </div>
+      <div style={{ gridArea: "main-toolbar" }}>
+        <MainToolbar pending={statusIsPending} />
+      </div>
+      <div className="overflow-auto" style={{ gridArea: "main-content" }}>
         <ConfigEditor
           config={config}
           schema={schema}

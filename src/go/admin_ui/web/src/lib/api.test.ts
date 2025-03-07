@@ -92,7 +92,7 @@ describe("fetchSchema", () => {
   })
 
   test("on success", async () => {
-    // Mock API call to passthrough the given Schema
+    // Mock API call to passthrough the given Config
     server.use(
       http.get(API("schema"), () => {
         return HttpResponse.json(MOCK_SCHEMA)
