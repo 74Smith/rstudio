@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
-import { Toggle } from "@/components/ui/toggle"
 
-import icon_x from "@/icons/x.svg?no-inline"
 import undo from "@/icons/undo.svg?no-inline"
+import icon_x from "@/icons/x.svg?no-inline"
 import { cn } from "@/lib/utils"
 
 export interface FieldControlsProps {

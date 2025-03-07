@@ -84,33 +84,6 @@ export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] | C
   return undefined // If no match is found
 }
 
-export function findSchema(schema: SectionSchema, keys: string[]) {
-  // If no filter, just return the schema
-  if (keys.length === 0) {
-    return schema
-  }
-
-  const key = keys[0] // Get the first key in the path
-
-  if (keys.length === 1) {
-    const field = schema.fields?.find((f) => f.name === key)
-    if (field) {
-      return field
-    }
-  }
-
-  const section = schema.sections?.find((s) => s.key === key)
-  if (section) {
-    if (keys.length === 1) {
-      return section
-    } else {
-      return findSchema(section, keys.slice(1))
-    }
-  }
-
-  return
-}
-
 export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {
   const key = keys[0] // Get the first key in the path
 

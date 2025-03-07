@@ -1,8 +1,8 @@
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
-import { API, ApiClient, BadRequestError, HttpError, sortErrors, ValidationError } from "./api"
-import { MOCK_ERRORS, MOCK_VALUES } from "./mocks"
+import { API, ApiClient, type ApiPath, BadRequestError, HttpError, sortErrors, ValidationError } from "./api"
+import { MOCK_ERRORS, MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 
 describe("error sorting", () => {
   test("empty array", () => {
@@ -62,6 +62,45 @@ describe("error sorting", () => {
     ]
     const sorted = sortErrors(errors)
     expect(sorted).toEqual([errors[1], errors[3], errors[0], errors[2]])
+  })
+})
+
+describe("fetchSchema", () => {
+  const server = setupServer()
+  const client = new ApiClient()
+
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("on 500 error", async () => {
+    server.use(
+      http.get(API("schema"), () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(async () => {
+      await client.fetchSchema()
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("on success", async () => {
+    // Mock API call to passthrough the given Schema
+    server.use(
+      http.get(API("schema"), () => {
+        return HttpResponse.json(MOCK_SCHEMA)
+      })
+    )
+
+    const response = await client.fetchSchema()
+    expect(response).toEqual(MOCK_SCHEMA)
   })
 })
 
@@ -202,5 +241,15 @@ describe("saveConfig", () => {
 
     const response = await client.saveConfig(MOCK_VALUES)
     expect(response).toEqual(MOCK_VALUES)
+  })
+})
+
+describe("API()", () => {
+  test.each([
+    { path: "schema", url: "/api/v1/schema" },
+    { path: "validate", url: "/api/v1/validate" },
+    { path: "values", url: "/api/v1/values" }
+  ])("$path resolves to $url", ({ path, url }) => {
+    expect(API(path as ApiPath)).toEqual(url)
   })
 })

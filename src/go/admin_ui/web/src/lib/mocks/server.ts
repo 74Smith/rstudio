@@ -1,9 +1,12 @@
 import { http, HttpResponse } from "msw"
 import { createMiddleware } from "@mswjs/http-middleware"
 import express from "express"
-import { MOCK_VALUES } from "."
+import { MOCK_SCHEMA, MOCK_VALUES } from "."
 
 const handlers = [
+  http.get("api/v1/schema", () => {
+    return HttpResponse.json(MOCK_SCHEMA)
+  }),
   http.get("api/v1/values", () => {
     return HttpResponse.json(MOCK_VALUES)
   }),

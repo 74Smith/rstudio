@@ -4,7 +4,7 @@ import { Field as ConfigField, ConfigSchema, FieldSchema, SectionSchema } from "
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
 import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
 import { useDataStore, useIsDirty } from "@/lib/store"
-import { ConfigNode, findConfig, findSchema, mapConfig } from "@/lib/utils"
+import { ConfigNode, findConfig, findSchemaNode, mapConfig } from "@/lib/utils"
 import { produce } from "immer"
 import { useSearchParams } from "react-router"
 
@@ -66,7 +66,7 @@ function SectionEditor({
     return (
       <>
         {config[1].map((item, index) => {
-          const [key, value] = item
+          const [key] = item
           return (
             <SectionEditor
               key={index}
@@ -189,10 +189,10 @@ export function ConfigEditor({
 }) {
   // If Config cannot be found, fallback to an empty section.
   const config = findConfig(configProp, filter) ?? [filter.slice(1), []]
-  const schema = findSchema(schemaProp, filter.slice(1)) as SectionSchema | undefined
+  const schema = findSchemaNode(schemaProp, filter) as SectionSchema | undefined
   if (!schema) {
     console.log("ConfigEditor: no schema")
-    return // TODO
+    return
   }
 
   // We cannot slice to a single field

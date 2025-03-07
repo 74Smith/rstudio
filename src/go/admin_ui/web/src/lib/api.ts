@@ -1,8 +1,8 @@
-export const API_PREFIX = "/api/v1/"
+const API_PREFIX = "/api/v1/"
 
-export const ApiPaths = ["validate", "values"] as const
+export type ApiPaths = ["schema", "validate", "values"]
 
-export type ApiPath = (typeof ApiPaths)[number]
+export type ApiPath = ApiPaths[number]
 
 export function API(path: ApiPath) {
   return `${API_PREFIX}${path}`
@@ -119,6 +119,26 @@ export class BadRequestError extends HttpError {
 }
 
 export class ApiClient {
+  /**
+   * API call to fetch the Schema
+   */
+  async fetchSchema(): Promise<ConfigSchema> {
+    try {
+      const response = await fetch(API("schema"), {
+        method: "GET"
+      })
+
+      const json = (await response.json()) as ConfigSchema
+      return json
+    } catch (e) {
+      if (e instanceof HttpError) {
+        throw e
+      }
+
+      throw new HttpError()
+    }
+  }
+
   /**
    * API call to fetch the Config
    */

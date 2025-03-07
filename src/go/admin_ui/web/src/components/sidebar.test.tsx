@@ -3,6 +3,7 @@ import { render } from "@testing-library/react"
 import { createRoutesStub } from "react-router"
 import { describe, expect, test } from "vitest"
 import { Sidebar } from "./sidebar"
+import { ConfigSchema } from "@/lib/api"
 
 describe("sidebar", () => {
   test.each([
@@ -25,5 +26,39 @@ describe("sidebar", () => {
     const { getByText } = render(<Stub />)
 
     expect(getByText(text).getAttribute("href")).toEqual(href)
+  })
+
+  test("the sidebar does not render deeper than a multi-value section", () => {
+    const WRAPPER = () => {
+      const schema: ConfigSchema = {
+        name: "Schema",
+        key: "main",
+        sections: [
+          {
+            name: "Foo",
+            key: "foo",
+            multiValued: true,
+            sections: [
+              {
+                name: "Bar",
+                key: "bar"
+              }
+            ]
+          }
+        ]
+      }
+      return <Sidebar schema={schema} />
+    }
+
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: WRAPPER
+      }
+    ])
+    const { queryByText } = render(<Stub />)
+
+    expect(queryByText("Foo")).not.toBeNull()
+    expect(queryByText("Bar")).toBeNull()
   })
 })

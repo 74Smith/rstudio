@@ -1,5 +1,4 @@
 import { ApiClient } from "@/lib/api"
-import { MOCK_SCHEMA, MOCK_VALUES } from "@/lib/mocks"
 import { DataStore } from "@/lib/store"
 import { mapConfig, mapConfigToRequestBody } from "@/lib/utils"
 import { atomizeChangeset, diff } from "json-diff-ts"
@@ -15,15 +14,15 @@ export class ConfigClient {
   }
 
   async fetchSchema() {
-    // TODO: replace mock by fetching values from the API
-    this.store.getState().setSchema(MOCK_SCHEMA)
-    return MOCK_SCHEMA
+    const schema = await this.apiClient.fetchSchema()
+    this.store.getState().setSchema(schema)
+    return schema
   }
 
   async fecthValues() {
     const body = await this.apiClient.fetchConfig()
     this.store.getState().setConfig(body)
-    return MOCK_VALUES
+    return body
   }
 
   async saveValues() {

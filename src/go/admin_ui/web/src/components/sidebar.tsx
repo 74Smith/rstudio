@@ -1,5 +1,5 @@
 import { ConfigSchema, SectionSchema } from "@/lib/api"
-import { useDataStore, useIsDirty } from "@/lib/store"
+import { useIsDirty } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { Link, useLocation, useSearchParams } from "react-router"
 
@@ -35,9 +35,11 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
           {section.name}
         </Link>
       </div>
-      <div className="pl-4">
-        {section.sections?.map((s) => <SidebarSection section={s} key={s.key} parentKey={key} />)}
-      </div>
+      {!section.multiValued && (
+        <div className="pl-4">
+          {section.sections?.map((s) => <SidebarSection section={s} key={s.key} parentKey={key} />)}
+        </div>
+      )}
     </>
   )
 }

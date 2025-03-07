@@ -1,4 +1,5 @@
-import { ApiClient, BadRequestError, Config } from "@/lib/api"
+import { API, ApiClient, BadRequestError, Config, HttpError } from "@/lib/api"
+import { MOCK_SCHEMA } from "@/lib/mocks"
 import { store } from "@/lib/store"
 import { ConfigNode, mapConfig } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
@@ -30,6 +31,103 @@ test("getChanges() returns no changes if the values and draftValues are identica
   store.setState({ config, lastFetchedConfig })
 
   expect(client.getChanges()).toEqual([])
+})
+
+describe("fetchSchema", () => {
+  const server = setupServer()
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("onError", async () => {
+    server.use(
+      http.get(API("schema"), () => {
+        return HttpResponse.error()
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+    await expect(async () => {
+      await client.fetchSchema()
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("onSuccess", async () => {
+    server.use(
+      http.get(API("schema"), () => {
+        return HttpResponse.json(MOCK_SCHEMA)
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+
+    // Perform API call
+    const schema = await client.fetchSchema()
+    expect(schema).toEqual(MOCK_SCHEMA)
+
+    // Schema is persisted
+    expect(store.getState().schema).toEqual(MOCK_SCHEMA)
+  })
+})
+
+describe("fetchValues", () => {
+  const server = setupServer()
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("onError", async () => {
+    server.use(
+      http.get(API("values"), () => {
+        return HttpResponse.error()
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+    await expect(async () => {
+      await client.fecthValues()
+    }).rejects.toThrowError(new HttpError())
+  })
+
+  test("onSuccess", async () => {
+    const config = { foo: { bar: { value: "baz", version: "buz" } } }
+
+    server.use(
+      http.get(API("values"), () => {
+        return HttpResponse.json(config)
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+
+    // Perform API call
+    const schema = await client.fecthValues()
+    expect(schema).toEqual(config)
+
+    // Config is persisted
+    expect(store.getState().lastFetchedConfig).toEqual(config)
+    expect(store.getState().config).toEqual([["foo", [["bar", { value: "baz", version: "buz" }]]]])
+  })
 })
 
 describe("saveValues", () => {
@@ -123,5 +221,97 @@ describe("saveValues", () => {
 
     // Dirty keys are reset
     expect(client.store.getState().dirtyKeys).toEqual([])
+  })
+})
+
+describe("validateValues", () => {
+  const server = setupServer()
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("onError", async () => {
+    const mockErrorResponse = {
+      workbench: {
+        foo: {
+          value: "bar",
+          version: "baz",
+          errors: [
+            {
+              level: "error",
+              message: "Invalid value."
+            }
+          ]
+        }
+      }
+    }
+    server.use(
+      http.post(API("validate"), () => {
+        return HttpResponse.json(mockErrorResponse, { status: 400 })
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
+    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+
+    store.getState().setConfig(config)
+
+    expect(store.getState().lastFetchedConfig).toEqual(config)
+    expect(store.getState().config).toEqual(draft)
+
+    // ConfigClient.validateValues() fails
+    await expect(async () => {
+      await client.validateValues()
+    }).rejects.toThrowError(new BadRequestError(mockErrorResponse))
+
+    // The Config and Draft are not updated
+    expect(client.store.getState().lastFetchedConfig).toEqual(config)
+    expect(client.store.getState().config).toEqual(draft)
+    expect(client.store.getState().dirtyKeys).toEqual([])
+  })
+
+  test("onSuccess", async () => {
+    server.use(
+      http.post("/api/v1/validate", () => {
+        return HttpResponse.json({ workbench: { foo: { value: "buz", version: "baz" } } })
+      })
+    )
+
+    // Setup
+    const apiClient = new ApiClient()
+    const client = new ConfigClient(apiClient, store)
+    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
+    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+
+    store.getState().setConfig(config)
+    expect(store.getState().lastFetchedConfig).toEqual(config)
+    expect(store.getState().config).toEqual(draft)
+
+    // Mutate the draft
+    const dirtyDraft: ConfigNode[] = [["workbench", [["foo", { value: "buz", version: "baz" }]]]]
+    store.getState().setNodes(dirtyDraft)
+    store.getState().setDirty(["workbench", "foo"], true)
+    expect(store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
+
+    // Draft is updated, but not the latest Config
+    expect(store.getState().lastFetchedConfig).toEqual(config)
+    expect(store.getState().config).toEqual(dirtyDraft)
+
+    // ConfigClient.validate() succeeds
+    await expect(client.validateValues()).resolves.toBeUndefined()
+
+    // The store remains the same
+    expect(store.getState().lastFetchedConfig).toEqual(config)
+    expect(store.getState().config).toEqual(dirtyDraft)
+    expect(client.store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
   })
 })

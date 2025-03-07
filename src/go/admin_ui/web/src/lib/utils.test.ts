@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { Config, ConfigSchema, FieldSchema, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
-import { cn, ConfigNode, findConfig, findSchema, findSchemaNode, mapConfig, mapConfigToRequestBody } from "./utils"
+import { cn, ConfigNode, findConfig, findSchemaNode, mapConfig, mapConfigToRequestBody } from "./utils"
 
 test("cn() takes an array of strings", () => {
   expect(cn(["foo", "bar"])).toBe("foo bar")
@@ -159,11 +159,6 @@ test("findSchema can find a schema given its path", () => {
   }
 
   expect(findSchemaNode(schema, ["test", "foo"])).toEqual(FOO_SCHEMA)
-})
-
-test("findSchema", () => {
-  const schema = findSchema(MOCK_SCHEMA, ["distributedWorkloads"])
-  expect(schema).not.toBeUndefined()
 })
 
 test("findSchemaNode using the mock schema", () => {
