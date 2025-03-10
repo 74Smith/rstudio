@@ -27,7 +27,10 @@
 
 #ifndef __APPLE__
 #include <pwd.h>
+#include <shadow.h>
 #include <grp.h>
+#include <crypt.h>
+#include <shared_core/system/Crypto.hpp>
 #endif
 
 using namespace rstudio::core;
@@ -45,11 +48,16 @@ namespace {
 } // anonymous namespace
 
 
+// Creates a user by appending an entry the /etc/passwd file. If a password is provided,
+// adds an entry to /etc/shadow as well. Requires root privileges.
+// Designed to be used as part of the init for a docker container or other confined system where the user does not
+// exist and where this is only called by one thread at a time.
 Error createUser(const std::string& username,
                  uint32_t uid,
                  uint32_t gid,
                  const std::string& homeDir,
-                 const std::string& shell)
+                 const std::string& shell,
+                 const std::string& passwd)
 {
    Error error = Success();
    struct passwd* pwd = getpwent();
@@ -99,8 +107,63 @@ Error createUser(const std::string& username,
          ERROR_LOCATION);
    }
 
-
    fclose(pPwdFile);
+
+   if (error)
+     return error;
+
+   if (!passwd.empty())
+   {
+
+      char *hashedPassword;
+      std::string saltStr;
+
+      std::vector<unsigned char> saltVec;
+      Error error = core::system::crypto::random(16, saltVec);
+      if (error)
+         return error;
+
+      error = core::system::crypto::base64Encode(saltVec, saltStr);
+      if (error)
+         return error;
+
+      // Hash the new password using $6 = SHA512. NOTE: the returned value points to static memory so this is not threadsafe!
+      hashedPassword = crypt(const_cast<char*>(passwd.c_str()), std::string("$6$" + saltStr + "$").c_str());
+      if (hashedPassword == NULL)
+         return systemError(boost::system::errc::io_error, "Encryption failed for updating /etc/shadow", ERROR_LOCATION);
+
+      FILE* pShadowFile = fopen("/etc/shadow", "a");
+      if (pShadowFile == nullptr)
+         return systemError(boost::system::errc::no_such_file_or_directory, "Failed to open /etc/shadow for createUser", ERROR_LOCATION);
+
+      struct spwd shadowEntry;
+      shadowEntry.sp_namp = const_cast<char*>(username.c_str());
+      shadowEntry.sp_pwdp = strdup(hashedPassword);
+      shadowEntry.sp_lstchg = -1;
+      shadowEntry.sp_min = -1;
+      shadowEntry.sp_max = -1;
+      shadowEntry.sp_warn = -1;
+      shadowEntry.sp_inact = -1;
+      shadowEntry.sp_expire = -1;
+      shadowEntry.sp_flag = 0;
+
+      // Write the new entry to the shadow file
+      if (putspent(&shadowEntry, pShadowFile) != 0)
+      {
+         int localErrno = errno;
+         error = systemError(
+            boost::system::errc::io_error,
+            "Failed to write to /etc/shadow with error: (" +
+               std::to_string(localErrno) +
+               ") " +
+               strerror(localErrno),
+            ERROR_LOCATION);
+      }
+
+      free(shadowEntry.sp_pwdp);
+
+      fclose(pShadowFile);
+   }
    return error;
 }
 
