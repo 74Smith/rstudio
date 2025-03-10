@@ -1,8 +1,8 @@
 import { Input } from "@/components/ui/input"
-import { Icon } from "@/components/ui/icon"
-import pencil from "@/icons/pencil.svg?no-inline"
 import { cn } from "@/lib/utils"
 import { InputElementProps } from "./input"
+
+import { Pencil } from "@/icons/pencil"
 
 function sanitize(input: string) {
   return input.replace(/[\n\r]/g, "")
@@ -31,7 +31,7 @@ export function StringInput({ name, id, value, onChange, disabled, className, sc
         {...props}
       />
       <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
-        <Icon url={pencil} gid="pencil" className="fill-current stroke-none" />
+        <Pencil />
       </div>
     </div>
   )

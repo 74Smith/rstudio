@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react"
 import { Input } from "@/components/ui/input"
-import { Icon } from "@/components/ui/icon"
 import { cn } from "@/lib/utils"
 import { InputElementProps } from "./input"
 
-import minus from "@/icons/minus.svg?no-inline"
-import plus from "@/icons/plus.svg?no-inline"
+import { Minus } from "@/icons/minus"
+import { Plus } from "@/icons/plus"
 import { Button } from "@/components/ui/button"
 
 function sanitize(input: string) {
@@ -70,27 +69,29 @@ export function StringListInput({
           {values.length > 1 && (
             <Button
               variant="fieldControl"
+              size="icon"
               aria-label={`Remove item ${(index + 1).toString()}`}
-              className="absolute right-0 top-0 size-9 opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100"
+              className="absolute right-0 top-0 opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100"
               disabled={disabled}
               onClick={() => {
                 handleOnRemove(index)
               }}
             >
-              <Icon url={minus} gid="minus" />
+              <Minus />
             </Button>
           )}
         </div>
       ))}
       <Button
         variant="fieldControl"
+        size="icon"
         aria-label="Add item"
         disabled={disabled}
         onClick={() => {
           handleOnAdd()
         }}
       >
-        <Icon url={plus} gid="plus" />
+        <Plus />
       </Button>
       <div />
     </div>

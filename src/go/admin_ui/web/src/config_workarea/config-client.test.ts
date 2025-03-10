@@ -80,7 +80,7 @@ describe("fetchSchema", () => {
   })
 })
 
-describe("fetchValues", () => {
+describe("fetchConfig", () => {
   const server = setupServer()
   beforeAll(() => {
     server.listen()
@@ -103,7 +103,7 @@ describe("fetchValues", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
     await expect(async () => {
-      await client.fecthValues()
+      await client.fetchValues()
     }).rejects.toThrowError(new HttpError())
   })
 
@@ -121,7 +121,7 @@ describe("fetchValues", () => {
     const client = new ConfigClient(apiClient, store)
 
     // Perform API call
-    const schema = await client.fecthValues()
+    const schema = await client.fetchValues()
     expect(schema).toEqual(config)
 
     // Config is persisted

@@ -1,6 +1,5 @@
 import { Label } from "@/components/ui/label"
 import { FieldControls, type FieldControlsProps } from "./field_controls"
-import { Icon } from "@/components/ui/icon"
 import {
   FieldSchema,
   Field as ConfigField,
@@ -16,13 +15,13 @@ import { InputProps } from "./input"
 import { StringInput } from "./string_input"
 import { BooleanInput } from "./boolean_input"
 import { NumberInput } from "./number_input"
-
-import lock from "@/icons/lock.svg?no-inline"
 import { StringListInput } from "./string_list_input"
+import { SchemaInfo, SchemaInfoProps } from "./schema_info"
 
-export interface FieldWrapperProps extends FieldControlsProps {
-  name: string
-  locked?: boolean
+import { Lock } from "@/icons/lock"
+
+export interface FieldWrapperProps extends FieldControlsProps, SchemaInfoProps {
+  schema: FieldSchema
   changed?: boolean
   id?: string
   errors?: ValidationError[]
@@ -42,12 +41,12 @@ const errorBackgrounds = {
 }
 
 export function FieldWrapper({
-  name,
+  schema,
   id,
-  locked = false,
   changed = false,
   errors = [],
   children,
+  onSetToDefault,
   ...props
 }: FieldWrapperProps) {
   const input = Children.only(children)
@@ -59,18 +58,20 @@ export function FieldWrapper({
     <>
       <div
         className={cn(
-          locked && "opacity-50",
+          schema.locked && "opacity-50",
           "group col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid gap-1"
         )}
       >
         <div className={`${changed ? "bg-changed" : "bg-transparent"} ml-1 h-full w-[3px]`} />
         <Label className="leading-9" htmlFor={id}>
-          {name}
+          {schema.name}
         </Label>
-        {locked ? (
-          <Icon url={lock} gid="lock" />
+        {schema.locked ? (
+          <Lock />
         ) : (
-          <div className="min-w-6 justify-self-center text-center leading-9">=</div>
+          <div className="flex min-w-6 gap-1 justify-self-center text-center leading-9">
+            <SchemaInfo schema={schema} onSetToDefault={onSetToDefault} />=
+          </div>
         )}
         <div
           className={cn(
@@ -81,7 +82,7 @@ export function FieldWrapper({
           {input ?? <div />}
           <Errors errors={errors} />
         </div>
-        {locked ? (
+        {schema.locked ? (
           <>
             <div className="size-9" />
             <div className="size-9" />
@@ -161,8 +162,22 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
     }
   }
 
+  const handleOnSetToDefault = (value: FieldSchemaValue) => {
+    if (typeof value === "undefined" || value === null) {
+      return
+    }
+    onChange?.(value)
+  }
+
   return (
-    <FieldWrapper {...props} id={id} changed={changed} locked={schema.locked} name={schema.name} errors={sortedErrors}>
+    <FieldWrapper
+      {...props}
+      id={id}
+      onSetToDefault={handleOnSetToDefault}
+      changed={changed}
+      schema={schema}
+      errors={sortedErrors}
+    >
       {selectInput(schema.type)}
     </FieldWrapper>
   )
