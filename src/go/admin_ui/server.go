@@ -28,6 +28,7 @@ func newRouter(base string) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
+	router.GET(base + "/schema", GetSchema)
 	router.GET(base + "/values", GetValues)
 	router.POST(base + "/values", SetValues)
 	router.POST(base + "/validate", ValidateValues)
