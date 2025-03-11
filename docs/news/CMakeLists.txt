@@ -11,9 +11,9 @@ project (Doc)
 string(TIMESTAMP TODAY "%m-%d-%Y")
 
 # build news
-add_custom_target(build_news ALL)
+add_custom_target(build ALL)
 add_custom_command(
-   TARGET build_news
+   TARGET build
    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
    COMMAND ./build-news.sh)
 
