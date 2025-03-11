@@ -13,22 +13,25 @@
  *
  */
 
-#include"AdminUi.hpp"
+#include "AdminUi.hpp"
 
 #include "../ServerAdmin.hpp"
+#include "../load_balancer/LoadBalancer.hpp"
 
 #include <core/LogOptions.hpp>
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/system/Xdg.hpp>
+#include <core/system/Container.hpp>
 
 #include <shared_core/Error.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
+#include <server/ServerProcessMonitor.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerProcessMonitor.hpp>
 
 using namespace rstudio::core;
 
@@ -42,6 +45,14 @@ static constexpr const char* kWorkbenchServiceUserEnvVar =
 static constexpr const char* kAdminServiceSocket = "workbench-admin.socket";
 static constexpr const char* kAdminApiConfigUri = "/api/config";
 
+static constexpr std::array kSupportedConfigFiles{
+    "launcher.kubernetes.profiles.conf",
+    "launcher.kubernetes.resources.conf",
+    "launcher.slurm.profiles.conf",
+    "launcher.slurm.resources.conf",
+    "launcher.local.profiles.conf",
+    "launcher.local.resources.conf"};
+
 void registerWorkbenchAdminProcess()
 {
    core::system::Options env;
@@ -53,12 +64,10 @@ void registerWorkbenchAdminProcess()
 
    const auto serverUser = options().serverUser();
 
-   env.emplace_back(
-       kWorkbenchServiceUserEnvVar, serverUser);
+   env.emplace_back(kWorkbenchServiceUserEnvVar, serverUser);
 
    FilePath workbenchAdminPath = getServerPathOption(kWorkbenchAdminPath);
-   processMonitor().registerProcess(
-       workbenchAdminPath, {}, env, true);
+   processMonitor().registerProcess(workbenchAdminPath, {}, env, true);
 }
 
 void proxyAdminApiRequest(
@@ -80,7 +89,6 @@ void proxyAdminApiRequest(
            ptrConnection->ioContext(),
            serverTmpDir().completeChildPath(kAdminServiceSocket)));
 
-
    pClient->request().assign(ptrConnection->request());
    admin::setAdminUserProxyHeaders(adminUser, pClient);
 
@@ -91,13 +99,74 @@ void proxyAdminApiRequest(
    const auto handleError = [](const Error& error) { LOG_ERROR(error); };
    pClient->execute(handleResponse, handleError);
 }
+
+bool shouldEnableAdminUi()
+{
+   bool shouldEnable = true;
+   if (load_balancer::isLoadBalanced())
+   {
+      LOG_INFO_MESSAGE(
+          "Admin UI is not currently supported in load-balanced configurations.");
+      shouldEnable = false;
+   }
+
+   for (const auto configFile : kSupportedConfigFiles)
+   {
+      const auto configPath = core::system::xdg::systemConfigFile(configFile);
+      if (configPath.exists())
+      {
+         bool isWriteable;
+         if (const auto error = configPath.isWriteable(isWriteable))
+         {
+            LOG_INFO_MESSAGE("Admin UI is not available, error checking write "
+                             "permissions for config file: " +
+                             error.getMessage());
+            shouldEnable = false;
+         }
+         else if (!isWriteable)
+         {
+            LOG_INFO_MESSAGE(
+                "Admin UI is not available, the configuration file " +
+                configPath.getAbsolutePath() + " is read-only.");
+            shouldEnable = false;
+         }
+      }
+   }
+   if (core::system::container::isRunningInContainer())
+   {
+      LOG_INFO_MESSAGE(
+          "Admin UI is not currently supported in containerized "
+          "configurations.");
+          shouldEnable = false;
+   }
+   return shouldEnable;
+}
 } // anonymous namespace
 
 Error initialize()
 {
-   uri_handlers::add(kAdminApiConfigUri,
-                      auth::secureAsyncHttpHandler(proxyAdminApiRequest, true, true, false));
-   registerWorkbenchAdminProcess();
+   if (!shouldEnableAdminUi() && !getServerBoolOption(kForceAdminUiEnabled))
+   {
+      LOG_INFO_MESSAGE("Disabling Admin UI.");
+      uri_handlers::add(
+          kAdminApiConfigUri,
+          [](
+              boost::shared_ptr<http::AsyncConnection> ptrConnection)
+          {
+             ptrConnection->response().setStatusCode(http::status::NotFound);
+             ptrConnection->response().setBody(
+                 "Admin UI is disabled. Consult the Posit Workbench server "
+                 "logs for more information.");
+             ptrConnection->writeResponse();
+          });
+   }
+   else
+   {
+      uri_handlers::add(kAdminApiConfigUri,
+                        auth::secureAsyncHttpHandler(
+                            proxyAdminApiRequest, true, true, false));
+      registerWorkbenchAdminProcess();
+   }
    return Success();
 }
 

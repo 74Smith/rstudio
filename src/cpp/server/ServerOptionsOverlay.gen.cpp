@@ -271,7 +271,10 @@ void Options::addOverlayOptions(
       "Specifies the path to the directory where audited job data is stored.")
       (kAuditedJobs,
       value<std::string>(&overlayOptions_[kAuditedJobs])->default_value("0"),
-      "Indicates whether or not to enable support for audited jobs.");
+      "Indicates whether or not to enable support for audited jobs.")
+      (kForceAdminUiEnabled,
+      value<std::string>(&overlayOptions_[kForceAdminUiEnabled])->default_value("0"),
+      "Dev-only option to force the admin UI to be enabled.");
 
    pWww->add_options()
       (kSslEnabled,

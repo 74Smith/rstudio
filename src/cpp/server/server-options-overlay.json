@@ -512,6 +512,13 @@
             "type": "bool",
             "defaultValue": false,
             "description": "Indicates whether or not to enable support for audited jobs."
+         },
+         {
+            "name": {"constant": "kForceAdminUiEnabled", "value": "force-admin-ui-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Dev-only option to force the admin UI to be enabled.",
+            "isHidden": true
          }
       ],
       "www": [
