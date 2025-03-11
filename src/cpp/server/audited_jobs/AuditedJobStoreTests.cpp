@@ -56,7 +56,7 @@ Error addTestUser() {
 
    Query insertQuery = connection->query(
       "INSERT INTO licensed_users (id, user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:id, :testUserName, 1, false, '', false, '', 'test-user', 'test-user', '', '')")
+      "VALUES (:id, :testUserName, 1, 0, '', 0, '', 'test-user', 'test-user', '', '')")
       .withInput(TEST_USER_ID)
       .withInput(TEST_USER_NAME);
    
