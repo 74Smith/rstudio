@@ -1,12 +1,12 @@
+import { produce } from "immer"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 import { Config, ConfigSchema, FieldSchemaValue, Section, ServerStatus } from "./api"
-import { ConfigNode, findConfig, mapConfig, mapSection } from "./utils"
-import { produce } from "immer"
+import { DraftConfig, findDraft, mapConfig, mapSection } from "./utils"
 
 interface DataStoreProperties {
   schema: ConfigSchema
-  config: ConfigNode[]
+  config: DraftConfig
   serverStatus: ServerStatus
   lastFetchedConfig: Config
   dirtyKeys: string[][]
@@ -15,7 +15,7 @@ interface DataStoreProperties {
 export interface DataStore extends DataStoreProperties {
   setSchema: (schema: ConfigSchema) => void
   setConfig: (config: Config) => void
-  setNodes: (config: ConfigNode[]) => void
+  setDraft: (config: DraftConfig) => void
   setServerStatus: (serverStatus: Partial<ServerStatus>) => void
   insertSection: (path: string[], key: string, value: Section) => void
   updateValue: (key: string[], value: FieldSchemaValue) => void
@@ -41,13 +41,13 @@ export const store = createStore<DataStore>((set) => ({
   setConfig: (config: Config) => {
     set(() => ({ config: mapConfig(config), lastFetchedConfig: { ...config }, dirtyKeys: [] }))
   },
-  setNodes: (config: ConfigNode[]) => {
+  setDraft: (config: DraftConfig) => {
     set(() => ({ config }))
   },
   insertSection: (path: string[], key: string, value: Section) => {
     set((state) => {
-      const config = produce(state.config, (draft: ConfigNode[]) => {
-        const configs = findConfig(draft, path)
+      const config = produce(state.config, (draft: DraftConfig) => {
+        const configs = findDraft(draft, path)
         if (configs !== undefined) {
           // First match
           const node = configs[1]
@@ -64,9 +64,9 @@ export const store = createStore<DataStore>((set) => ({
   updateValue: (path: string[], value: FieldSchemaValue) => {
     set((state) => {
       // Use immer so we can do deep mutation in-place.
-      const config = produce(state.config, (draft: ConfigNode[]) => {
+      const config = produce(state.config, (draft: DraftConfig) => {
         // Given the path, find the Config tree,
-        const configs = findConfig(draft, path)
+        const configs = findDraft(draft, path)
         // It can return multiple nodes, check that we found one
         if (configs !== undefined) {
           // First match
@@ -84,9 +84,9 @@ export const store = createStore<DataStore>((set) => ({
   clearValue(path: string[]) {
     set((state) => {
       // Use immer so we can do deep mutation in-place.
-      const config = produce(state.config, (draft: ConfigNode[]) => {
+      const config = produce(state.config, (draft: DraftConfig) => {
         // Given the path, find the Config tree,
-        const configs = findConfig(draft, path)
+        const configs = findDraft(draft, path)
         // It can return multiple nodes, check that we found one
         if (configs !== undefined) {
           // First match
@@ -103,10 +103,10 @@ export const store = createStore<DataStore>((set) => ({
   },
   removeSection(path: string[]) {
     set((state) => {
-      const config = produce(state.config, (draft: ConfigNode[]) => {
+      const config = produce(state.config, (draft: DraftConfig) => {
         // Find the parent
         const parentPath = path.slice(0, path.length - 1)
-        const configs = findConfig(draft, parentPath)
+        const configs = findDraft(draft, parentPath)
         if (configs !== undefined) {
           // First match
           const node = configs[1]

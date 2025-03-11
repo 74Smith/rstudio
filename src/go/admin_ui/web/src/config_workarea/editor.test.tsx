@@ -1,8 +1,8 @@
+import { ConfigEditor } from "@/config_workarea/editor"
 import { ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
-import { ConfigNode } from "@/lib/utils"
+import { DraftConfig } from "@/lib/utils"
 import { render } from "@testing-library/react"
 import { expect, test } from "vitest"
-import { ConfigEditor } from "./EditorPage"
 
 test("EditorPage filters", () => {
   const HELLO_SCHEMA: FieldSchema = {
@@ -43,7 +43,7 @@ test("EditorPage filters", () => {
     sections: [FOO_SECTION, BAR_SECTION]
   }
 
-  const config: ConfigNode[] = [
+  const config: DraftConfig = [
     [
       "workbench",
       [

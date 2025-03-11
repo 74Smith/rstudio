@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
-import { Config, ConfigSchema, FieldSchema, SectionSchema } from "./api"
+import { Config, ConfigSchema, FieldSchema, Section, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
-import { cn, ConfigNode, findConfig, findSchemaNode, mapConfig, mapConfigToRequestBody } from "./utils"
+import { cn, DraftConfig, findDraft, findSchemaNode, mapConfig, mapConfigToRequestBody, mapSection } from "./utils"
 
 test("cn() takes an array of strings", () => {
   expect(cn(["foo", "bar"])).toBe("foo bar")
@@ -13,6 +13,13 @@ test("cn() takes a simple string", () => {
 
 test("cn() takes a simple string with extra whitespace", () => {
   expect(cn("foo       bar")).toBe("foo bar")
+})
+
+test("mapSection()", () => {
+  const section: Section = {
+    foo: { value: "bar", version: "baz" }
+  }
+  expect(mapSection(section)).toEqual([["foo", { value: "bar", version: "baz" }]])
 })
 
 test("mapConfig()", () => {
@@ -62,21 +69,21 @@ test("mapConfig()", () => {
   ])
 })
 
-test("findConfig with 1 field", () => {
-  const config: ConfigNode[] = [["foo", { value: "1", version: "b" }]]
-  expect(findConfig(config, ["foo"])).toEqual(["foo", { value: "1", version: "b" }])
+test("findDraft with 1 field", () => {
+  const config: DraftConfig = [["foo", { value: "1", version: "b" }]]
+  expect(findDraft(config, ["foo"])).toEqual(["foo", { value: "1", version: "b" }])
 })
 
-test("findConfig with 2 fields", () => {
-  const config: ConfigNode[] = [
+test("findDraft with 2 fields", () => {
+  const config: DraftConfig = [
     ["foo", { value: "1", version: "a" }],
     ["bar", { value: "2", version: "b" }]
   ]
-  expect(findConfig(config, ["bar"])).toEqual(["bar", { value: "2", version: "b" }])
+  expect(findDraft(config, ["bar"])).toEqual(["bar", { value: "2", version: "b" }])
 })
 
-test("findConfig with a section with 2 fields", () => {
-  const config: ConfigNode[] = [
+test("findDraft with a section with 2 fields", () => {
+  const config: DraftConfig = [
     [
       "general",
       [
@@ -85,29 +92,29 @@ test("findConfig with a section with 2 fields", () => {
       ]
     ]
   ]
-  expect(findConfig(config, ["bar"])).toBeUndefined()
+  expect(findDraft(config, ["bar"])).toBeUndefined()
 
   const foo = ["foo", { value: "1", version: "a" }]
-  expect(findConfig(config, ["general", "foo"])).toEqual(foo)
+  expect(findDraft(config, ["general", "foo"])).toEqual(foo)
 })
 
-test("findConfig with an empty filter returns entire Config", () => {
-  const config: ConfigNode[] = [
+test("findDraft with an empty filter returns entire Config", () => {
+  const config: DraftConfig = [
     ["foo", { value: "1", version: "a" }],
     ["bar", { value: "2", version: "b" }]
   ]
-  expect(findConfig(config, [])).toEqual([
+  expect(findDraft(config, [])).toEqual([
     ["foo", { value: "1", version: "a" }],
     ["bar", { value: "2", version: "b" }]
   ])
 })
 
-test("findConfig returns an empty array if not found", () => {
-  expect(findConfig([], ["foo"])).toBeUndefined()
+test("findDraft returns an empty array if not found", () => {
+  expect(findDraft([], ["foo"])).toBeUndefined()
 })
 
-test("findConfig with a nested section", () => {
-  const config: ConfigNode[] = [
+test("findDraft with a nested section", () => {
+  const config: DraftConfig = [
     [
       "general",
       [
@@ -121,11 +128,11 @@ test("findConfig with a nested section", () => {
       ]
     ]
   ]
-  expect(findConfig(config, ["bar"])).toBeUndefined()
+  expect(findDraft(config, ["bar"])).toBeUndefined()
 
-  expect(findConfig(config, ["general", "focus", "foo"])).toEqual(["foo", { value: "1", version: "a" }])
+  expect(findDraft(config, ["general", "focus", "foo"])).toEqual(["foo", { value: "1", version: "a" }])
 
-  expect(findConfig(config, ["general", "focus"])).toEqual([
+  expect(findDraft(config, ["general", "focus"])).toEqual([
     "focus",
     [
       ["foo", { value: "1", version: "a" }],
@@ -134,8 +141,8 @@ test("findConfig with a nested section", () => {
   ])
 })
 
-test("findConfig with the mocks, missing workbench prefix", () => {
-  expect(findConfig(mapConfig(MOCK_VALUES), ["distributedWorkloads", "local", "resourceProfiles"])).toBeUndefined()
+test("findDraft with the mocks, missing workbench prefix", () => {
+  expect(findDraft(mapConfig(MOCK_VALUES), ["distributedWorkloads", "local", "resourceProfiles"])).toBeUndefined()
 })
 
 test("findSchema can find a schema given its path", () => {
@@ -179,7 +186,7 @@ test("findSchemaNode using the mock schema", () => {
 
 test("mapConfigToRequestBody with a Config", () => {
   const dirtyKeys = [["foo", "bar"]]
-  const nodes: ConfigNode[] = [
+  const nodes: DraftConfig = [
     ["foo", [["bar", { value: "bar", version: "1234" }]]],
     [
       "ping",
@@ -262,9 +269,9 @@ test("mapConfigToRequestBody with no nodes", () => {
 })
 
 test("mapConfigToRequestBody round-trip", () => {
-  // Config -> ConfigNode[] -> Config
+  // Config -> DraftConfig -> Config
   const config = MOCK_VALUES // Config
-  const configNodes = mapConfig(config) // ConfigNode[]
-  const end = mapConfigToRequestBody(configNodes, []) // Config
+  const draft = mapConfig(config) // DraftConfig
+  const end = mapConfigToRequestBody(draft, []) // Config
   expect(end).toEqual({})
 })

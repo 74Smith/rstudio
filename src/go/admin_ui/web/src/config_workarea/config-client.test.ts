@@ -1,7 +1,7 @@
 import { API, ApiClient, BadRequestError, Config, HttpError } from "@/lib/api"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { store } from "@/lib/store"
-import { ConfigNode, mapConfig } from "@/lib/utils"
+import { DraftConfig, mapConfig } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
@@ -167,7 +167,7 @@ describe("saveValues", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
     const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+    const draft: DraftConfig = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
 
     store.getState().setConfig(config)
 
@@ -196,7 +196,7 @@ describe("saveValues", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
     const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+    const draft: DraftConfig = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
 
     store.getState().setConfig(config)
     expect(store.getState().lastFetchedConfig).toEqual(config)
@@ -204,8 +204,8 @@ describe("saveValues", () => {
 
     // Mutate the draft
     const dirtyConfig: Config = { workbench: { foo: { value: "buz", version: "baz" } } }
-    const dirtyDraft: ConfigNode[] = [["workbench", [["foo", { value: "buz", version: "baz" }]]]]
-    store.getState().setNodes(dirtyDraft)
+    const dirtyDraft: DraftConfig = [["workbench", [["foo", { value: "buz", version: "baz" }]]]]
+    store.getState().setDraft(dirtyDraft)
     store.getState().setDirty(["workbench", "foo"], true)
 
     // Draft is updated, but not the latest Config
@@ -261,7 +261,7 @@ describe("validateValues", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
     const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+    const draft: DraftConfig = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
 
     store.getState().setConfig(config)
 
@@ -290,15 +290,15 @@ describe("validateValues", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
     const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: ConfigNode[] = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
+    const draft: DraftConfig = [["workbench", [["foo", { value: "bar", version: "baz" }]]]]
 
     store.getState().setConfig(config)
     expect(store.getState().lastFetchedConfig).toEqual(config)
     expect(store.getState().config).toEqual(draft)
 
     // Mutate the draft
-    const dirtyDraft: ConfigNode[] = [["workbench", [["foo", { value: "buz", version: "baz" }]]]]
-    store.getState().setNodes(dirtyDraft)
+    const dirtyDraft: DraftConfig = [["workbench", [["foo", { value: "buz", version: "baz" }]]]]
+    store.getState().setDraft(dirtyDraft)
     store.getState().setDirty(["workbench", "foo"], true)
     expect(store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
 

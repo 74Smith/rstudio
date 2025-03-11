@@ -6,36 +6,41 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export type ConfigNode = [string, Field | ConfigNode[]]
+export type DraftField = [string, Field | null]
+export type DraftSection = [string, (DraftField | DraftSection | null)[]]
+export type DraftConfig = DraftSection[]
 
 /**
- * Maps a `Section` to a `ConfigNode[]`
+ * Maps a `Section` to a `(DraftField | DraftSection)[]`
+ *
+ * Note that this function does not know the current Section's key, so it can
+ * only map its children.
  */
-export function mapSection(section: Section): ConfigNode[] {
+export function mapSection(section: Section): (DraftField | DraftSection)[] {
   return Object.entries(section)
-    .map(([key, bar]): ConfigNode | null => {
-      if (bar === null) {
+    .map(([key, item]): DraftSection | DraftField | null => {
+      if (item === null) {
         return null
       }
 
       // If field
-      if (Object.keys(bar).includes("value") && Object.keys(bar).includes("version")) {
-        return [key, bar as Field]
+      if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
+        return [key, item as Field]
       }
 
       // If section
-      return [key, mapSection(bar as Section)]
+      return [key, mapSection(item as Section)]
     })
     .filter((x) => x !== null)
 }
 
 /**
- * Maps a `Config` value to `ConfigNode[]`.
+ * Maps a `Config` value to `DraftConfig`.
  *
- * `ConfigNode[]` is the data structure we use to manage the draft state of the
- * `Config`. `ConfigNode[]` mimics the underlying data structure like
- * Map<string, ConfigNode>, that is it is an array of tuples [string, Field |
- * ConfigNode[]].
+ * `DraftConfig` is the data structure we use to manage the draft state of the
+ * `Config`. `DraftConfig` mimics the underlying data structure like
+ * Map<string, DraftSection>, that is it is an array of tuples [string, Field |
+ * DraftConfig].
  *
  * This transformation is necessary for two reasons: 1) it allows for consistent
  * ordering. 2) allows for duplicate keys. This is necessary because some keys
@@ -47,16 +52,31 @@ export function mapSection(section: Section): ConfigNode[] {
  * Config types are really just a Record<string, Section> so we just map to
  * mapSection.
  */
-export function mapConfig(config: Config): ConfigNode[] {
+export function mapConfig(config: Config): DraftConfig {
+  // TODO: is DraftConfig[] return type right?
   return Object.entries(config).map(([key, section]) => {
     return [key, mapSection(section)]
   })
 }
 
+export function findDraftSection(data: DraftConfig, keys: string[]): DraftSection | undefined {
+  const section = findDraft(data, keys)
+  if (section && Array.isArray(section[1])) {
+    return section as DraftSection
+  }
+}
+
+export function findDraftField(data: DraftConfig, keys: string[]): DraftField | undefined {
+  const section = findDraft(data, keys)
+  if (section && !Array.isArray(section[1])) {
+    return section as DraftField
+  }
+}
+
 /**
- * Find the "slice" of the `ConfigNode[]` given a path of keys.
+ * Find the "slice" of the `DraftConfig` given a path of keys.
  */
-export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] | ConfigNode | undefined {
+export function findDraft(data: DraftConfig, keys: string[]): DraftConfig | DraftSection | DraftField | undefined {
   if (keys.length === 0) {
     return data
   }
@@ -75,7 +95,7 @@ export function findConfig(data: ConfigNode[], keys: string[]): ConfigNode[] | C
           return item
         } else {
           // If there are more keys, recursively search in the nested structure
-          return findConfig(item[1] as ConfigNode[], keys.slice(1))
+          return findDraft(item[1], keys.slice(1))
         }
       }
     }
@@ -114,7 +134,7 @@ export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSche
 }
 
 /**
- * Transform the ConfigNode[] type to a Config type.
+ * Transform the DraftConfig type to a Config type.
  *
  * The transformation will only include nodes that are marked in the `dirtyKeys`
  * parameter. If no `dirtyKeys` parameter is given, all values are included.
@@ -123,7 +143,7 @@ export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSche
  * fields that have been added by the UI and later removed. They are not needed
  * in the API request bodies.
  */
-export function mapConfigToRequestBody(nodes: ConfigNode[], dirtyKeys?: string[][], parent: string[] = []): Config {
+export function mapConfigToRequestBody(nodes: DraftConfig, dirtyKeys?: string[][], parent: string[] = []): Config {
   const result: Record<string, Section | Field> = {}
 
   nodes.forEach((node) => {
