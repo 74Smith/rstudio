@@ -1,13 +1,13 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { Config, Field, FieldSchema, FieldSchemaType, FieldSchemaValue, Section, SectionSchema } from "./api"
+import { Config, Field, FieldSchema, Section, SectionSchema } from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
 export type DraftField = [string, Field | null]
-export type DraftSection = [string, (DraftField | DraftSection | null)[]]
+export type DraftSection = [string, (DraftField | DraftSection)[] | null]
 export type DraftConfig = DraftSection[]
 
 /**
@@ -59,17 +59,33 @@ export function mapConfig(config: Config): DraftConfig {
   })
 }
 
-export function findDraftSection(data: DraftConfig, keys: string[]): DraftSection | undefined {
+function isDraftSection(section?: DraftSection | DraftField | DraftConfig): section is DraftSection {
+  if (section && (section[1] === null || Array.isArray(section[1]))) {
+    return true
+  }
+
+  return false
+}
+
+function isDraftField(field?: DraftSection | DraftField | DraftConfig): field is DraftField {
+  if (field && (field[1] === null || !isDraftSection(field))) {
+    return true
+  }
+
+  return false
+}
+
+export function findDraftSection(data: DraftConfig, keys: string[]) {
   const section = findDraft(data, keys)
-  if (section && Array.isArray(section[1])) {
-    return section as DraftSection
+  if (isDraftSection(section)) {
+    return section
   }
 }
 
-export function findDraftField(data: DraftConfig, keys: string[]): DraftField | undefined {
-  const section = findDraft(data, keys)
-  if (section && !Array.isArray(section[1])) {
-    return section as DraftField
+export function findDraftField(data: DraftConfig, keys: string[]) {
+  const field = findDraft(data, keys)
+  if (isDraftField(field)) {
+    return field
   }
 }
 
@@ -148,19 +164,26 @@ export function mapConfigToRequestBody(nodes: DraftConfig, dirtyKeys?: string[][
 
   nodes.forEach((node) => {
     const [key, value] = node
+    const serializedKey = parent.concat(key).join(".")
 
     if (!Array.isArray(value)) {
       // If it's a field, we pass it through without the dirty attribute
-      const serializedKey = parent.concat(key).join(".")
+
       if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
         // Skip `null` values if the version is also `null`. These are Fields
         // that the UI have initially set, thus clearing them makes no sense.
-        if (value.version === null && value.value === null) {
+        if (value && value.version === null && value.value === null) {
           return
         }
         result[key] = value
       }
     } else {
+      // Dirty sections (newly added or renamed sections) are passed in as-is
+      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
+        result[key] = value
+        return
+      }
+
       // If it's a section, continue to recursively map
       const mappedValue = mapConfigToRequestBody(value, dirtyKeys, parent.concat(key))
 
