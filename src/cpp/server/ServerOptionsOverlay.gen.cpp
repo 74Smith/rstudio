@@ -269,6 +269,9 @@ void Options::addOverlayOptions(
       (kAuditedJobsStoragePath,
       value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
       "Specifies the path to the directory where audited job data is stored.")
+      (kAuditedJobsLogLimit,
+      value<std::string>(&overlayOptions_[kAuditedJobsLogLimit])->default_value("10000"),
+      "Specifies the maximum number of audit log entries to keep.")
       (kAuditedJobs,
       value<std::string>(&overlayOptions_[kAuditedJobs])->default_value("0"),
       "Indicates whether or not to enable support for audited jobs.")

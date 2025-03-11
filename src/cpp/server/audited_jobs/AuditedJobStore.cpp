@@ -21,6 +21,7 @@
 #include <shared_core/json/Json.hpp>
 #include <core/RegexUtils.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -148,6 +149,67 @@ core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobById(const std:
    return job;
 }
 
+core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobByLauncherJobId(const std::string& launcherJobId)
+{
+   std::string key;
+   std::string statusStr;
+   std::string outputLauncherJobId;   
+   int userId;
+   std::string createdString;
+   boost::optional<std::string> launcherDataStr;
+   boost::optional<std::string> storageUri;
+
+   const auto connection = getConnection_();
+   if (!connection)
+   {
+      return Unexpected(
+         systemError(boost::system::errc::resource_unavailable_try_again,
+                     "Failed to get database connection",
+                     ERROR_LOCATION));
+   }
+
+
+   std::string selectSQL = BASE_SELECT + " WHERE launcher_job_id = :launcherJobId";
+   Query query = connection->query(selectSQL)
+      .withOutput(key)
+      .withOutput(statusStr)
+      .withOutput(userId)
+      .withOutput(outputLauncherJobId)
+      .withOutput(launcherDataStr)
+      .withOutput(storageUri)
+      .withOutput(createdString)
+      .withInput(launcherJobId);
+
+   Error error = connection->execute(query);
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
+   if (key.empty())
+   {
+      return boost::none;
+   }
+
+   auto status = stringToStatus(statusStr);
+   if (!status)
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument,
+         "Invalid AuditedJobStatus string: " + statusStr,
+         ERROR_LOCATION));
+   }
+
+   boost::posix_time::ptime created;
+   if (!date_time::parseUtcTimeFromIso8601String(createdString, &created))
+   { 
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "Invalid created time: " + createdString, ERROR_LOCATION));
+   }
+
+   boost::optional<AuditedJob> job = AuditedJob{key, status.value(), userId, outputLauncherJobId, launcherDataStr, storageUri, created};
+   return job;
+}
+
+
 core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& launcherJobId, const std::string& userName)
 {
    const auto connection = getConnection_();
@@ -166,9 +228,9 @@ core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& launcherJ
 
    // query the database to get back the user id for the username supplied
    int userId;
-   std::string selectSQL = "SELECT id FROM licensed_users WHERE user_name = :username";
+   std::string selectSQL = "SELECT id FROM licensed_users WHERE user_name = :username OR posix_name = :username";
    database::Query query = connection->query(selectSQL)
-      .withInput(userName)
+      .withInput(userName, "username")
       .withOutput<int>(userId);
 
    Error error = connection->execute(query);
@@ -210,7 +272,7 @@ core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& launcherJ
    }
 }
 
-core::Result<AuditedJob> AuditedJobStore::updateJob(std::string id, std::string launcherData, AuditedJobStatus status, std::string storageUri)
+core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id, std::string launcherData, std::string storageUri, bool optimisticLockByStatus)
 {
    core::Result<boost::optional<AuditedJob>> jobResult = getJobById(id);
    if (!jobResult)
@@ -237,20 +299,33 @@ core::Result<AuditedJob> AuditedJobStore::updateJob(std::string id, std::string 
       return Unexpected(systemError(boost::system::errc::invalid_argument, "Invalid storage uri: " + storageUri, ERROR_LOCATION));
    }
 
+   std::string pendingString = statusToString(AuditedJobStatus::PENDING);
+   std::string completedString = statusToString(AuditedJobStatus::COMPLETED);
 
-   const char* updateSQL = R"(
-      UPDATE audited_jobs
-      SET status = :status, launcher_data = :launcherData, storage_uri = :storageUri
-      WHERE id = :id;
-   )";
+   const char* updateSQL;
+   if (optimisticLockByStatus) {
+      updateSQL = R"(
+         UPDATE audited_jobs
+         SET status = :status, launcher_data = :launcherData, storage_uri = :storageUri
+         WHERE id = :id AND status = :pendingStatus;
+      )";
+   } else {
+      updateSQL = R"(
+         UPDATE audited_jobs
+         SET status = :status, launcher_data = :launcherData, storage_uri = :storageUri
+         WHERE id = :id;
+      )";
+   }
 
-   std::string statusStr = statusToString(status);
-
-   auto query = connection->query(updateSQL)
-      .withInput(statusStr)
+   database::Query query = connection->query(updateSQL)
+      .withInput(completedString)
       .withInput(launcherData)
       .withInput(storageUri)
       .withInput(id);
+
+   if (optimisticLockByStatus) {
+      query.withInput(pendingString);
+   }
 
    Error error = connection->execute(query);
    if (error)
@@ -258,11 +333,21 @@ core::Result<AuditedJob> AuditedJobStore::updateJob(std::string id, std::string 
       return Unexpected(error);
    }
 
-   AuditedJob originalJob = maybeJob.value();
+   if (optimisticLockByStatus) {
+      int affectedRows = query.getAffectedRows();
+      if (affectedRows == 0) {
+         Error error = systemError(boost::system::errc::resource_unavailable_try_again,
+            "Failed to update job " + id + " due to optimistic lock",
+            ERROR_LOCATION);
+         error.addProperty("already_locked", "true");
+         return Unexpected(error);
+      }
+   }
 
+   AuditedJob originalJob = maybeJob.value();
    struct AuditedJob finalJob = {
       originalJob.id,
-      status,
+      AuditedJobStatus::COMPLETED,
       originalJob.userId,
       originalJob.launcherJobId,
       launcherData,
@@ -270,7 +355,7 @@ core::Result<AuditedJob> AuditedJobStore::updateJob(std::string id, std::string 
       originalJob.createdTime
    };
 
-   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to status: " + statusStr);
+   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to completed.");
    return finalJob;
 }
 
@@ -382,6 +467,7 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int day
 
    return jobs;
 }
+
 
 AuditedJobStore& auditedJobStore()
 {

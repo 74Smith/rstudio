@@ -508,6 +508,12 @@
             "description": "Specifies the path to the directory where audited job data is stored."
          },
          {
+            "name": {"constant": "kAuditedJobsLogLimit", "value": "audited-jobs-log-limit"},
+            "type": "int",
+            "defaultValue": 10000,
+            "description": "Specifies the maximum number of audit log entries to keep."
+         },
+         {
             "name": {"constant": "kAuditedJobs", "value": "audited-jobs"},
             "type": "bool",
             "defaultValue": false,

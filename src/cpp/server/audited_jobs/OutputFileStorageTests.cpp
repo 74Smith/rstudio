@@ -48,9 +48,8 @@ test_context("Audited Job Output File Storage Tests")
       error = system::User::getCurrentUser(currUser);
       expect_false(error);
       std::string expectedOwner = currUser.getUsername();
-      std::string jobId = "job1";
       OutputFileStorage storage(expectedOwner);
-      auto result = storage.getJobOutput(jobId, outputName, uri.getAbsolutePath());
+      auto result = storage.getJobOutput(outputName, uri.getAbsolutePath());
       expect_true(result);
       expect_equal(result.value(), output);
 
@@ -59,7 +58,6 @@ test_context("Audited Job Output File Storage Tests")
 
    test_that("Get job output from non-existent file")
    {
-      std::string jobId = "job1";
       std::string outputName = "output1";
       std::string uri = "/path/to/fake/dir";
 
@@ -68,7 +66,7 @@ test_context("Audited Job Output File Storage Tests")
       expect_false(error);
       std::string expectedOwner = currUser.getUsername();
       OutputFileStorage storage(expectedOwner);
-      auto result = storage.getJobOutput(jobId, outputName, uri);
+      auto result = storage.getJobOutput(outputName, uri);
       expect_false(result);
       expect_equal(result.error().getCode(), boost::system::errc::no_such_file_or_directory);
    }
@@ -85,12 +83,10 @@ test_context("Audited Job Output File Storage Tests")
       error = system::User::getCurrentUser(currUser);
       expect_false(error);
       std::string expectedOwner = currUser.getUsername();
-      std::string jobId = "job1";
       std::string outputName = "output1";
       std::string output = "output data";
       OutputFileStorage storage(expectedOwner);
-      error = storage.storeJobOutput(jobId,
-                                     outputName,
+      error = storage.storeJobOutput(outputName,
                                      uri.getAbsolutePath(),
                                      output);
       expect_false(error);
@@ -135,10 +131,8 @@ test_context("Audited Job Output File Storage Tests")
       error = system::User::getCurrentUser(currUser);
       expect_false(error);
       std::string expectedOwner = currUser.getUsername();
-      std::string jobId = "job1";
       OutputFileStorage storage(expectedOwner);
-      error = storage.storeJobOutput(jobId,
-                                     outputName,
+      error = storage.storeJobOutput(outputName,
                                      uri.getAbsolutePath(),
                                      output);
       expect_true(error);

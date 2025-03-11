@@ -30,8 +30,7 @@ OutputFileStorage::OutputFileStorage(std::string owner)
 {
 }
 
-core::Result<std::string> OutputFileStorage::getJobOutput(const std::string& jobId,
-                                                          const std::string name,
+core::Result<std::string> OutputFileStorage::getJobOutput(const std::string name,
                                                           const std::string uri) const
 {
    FilePath outputPath = FilePath(uri).completePath(name);
@@ -52,8 +51,7 @@ core::Result<std::string> OutputFileStorage::getJobOutput(const std::string& job
    return output;
 }
 
-core::Error OutputFileStorage::storeJobOutput(const std::string& jobId,
-                                              const std::string& name,
+core::Error OutputFileStorage::storeJobOutput(const std::string& name,
                                               const std::string& uri,
                                               const std::string& output) const
 {

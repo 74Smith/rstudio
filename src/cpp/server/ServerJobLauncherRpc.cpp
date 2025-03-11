@@ -109,8 +109,6 @@ static constexpr const char* kEnvironmentVariableRegex = "[a-zA-Z_][a-zA-Z0-9_]*
 static constexpr const char* kShellSeperatorCharacter = ":";
 static constexpr const char* kShellSeperatorCharacterRegex = "[:]";
 
-// audited job
-static constexpr const char* kAuditedJobTag = "pwb-audited-job";
 
 // Tracks DistEvtStream requests
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
@@ -1804,9 +1802,9 @@ void submitJob(const std::string& username,
 
    if (isAudited)
    {
-      pJob->tags.push_back(std::string(kAuditedJobTag) + ":true");
+      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":true");
    } else {
-      pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
+      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":false");
    }
 
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)

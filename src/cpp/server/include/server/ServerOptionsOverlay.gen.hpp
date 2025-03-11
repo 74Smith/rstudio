@@ -109,6 +109,7 @@
 #define kSessionHooksStop                            "session-hooks-stop"
 #define kWorkbenchAdminPath                          "workbench-admin-path"
 #define kAuditedJobsStoragePath                      "audited-jobs-storage-path"
+#define kAuditedJobsLogLimit                         "audited-jobs-log-limit"
 #define kAuditedJobs                                 "audited-jobs"
 #define kForceAdminUiEnabled                         "force-admin-ui-enabled"
 #define kSslEnabled                                  "ssl-enabled"

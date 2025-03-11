@@ -321,7 +321,7 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns no jobs correctly")
    REQUIRE(jobs.size() == 0);
 }
 
-TEST_CASE("AuditedJobStore tests - updateJob successful job works")
+TEST_CASE("AuditedJobStore tests - completeJob successful job works")
 {
    setupDb();
    AuditedJobStore store(getTestDatabaseConnection);
@@ -337,7 +337,7 @@ TEST_CASE("AuditedJobStore tests - updateJob successful job works")
    auto job = result.value();
    std::string launcherData = "{\"key\": \"value\"}";
    std::string storageUri = "file:///tmp/test";
-   auto updateResult = store.updateJob(job.id, launcherData, AuditedJobStatus::COMPLETED, storageUri);
+   auto updateResult = store.completeJob(job.id, launcherData, storageUri);
    if (!updateResult)
    {
       FAIL(updateResult.error().asString());
@@ -351,14 +351,44 @@ TEST_CASE("AuditedJobStore tests - updateJob successful job works")
    REQUIRE(updatedJob.storageUri.value() == "file:///tmp/test");
 }
 
-TEST_CASE("AuditedJobStore tests - updateJob with invalid job id fails")
+TEST_CASE("AuditedJobStore tests - completeJob successful job works with optimistic locking")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+   
+   std::string launcherJobId = "launcher-job-1";
+
+   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto job = result.value();
+   std::string launcherData = "{\"key\": \"value\"}";
+   std::string storageUri = "file:///tmp/test";
+   auto updateResult = store.completeJob(job.id, launcherData, storageUri, true);
+   if (!updateResult)
+   {
+      FAIL(updateResult.error().asString());
+   }
+
+   auto updatedJob = updateResult.value();
+   REQUIRE(updatedJob.status == AuditedJobStatus::COMPLETED);
+   REQUIRE(updatedJob.launcherData.has_value());
+   REQUIRE(updatedJob.launcherData.value() == "{\"key\": \"value\"}");
+   REQUIRE(updatedJob.storageUri.has_value());
+   REQUIRE(updatedJob.storageUri.value() == "file:///tmp/test");
+}
+
+TEST_CASE("AuditedJobStore tests - completeJob with invalid job id fails")
 {
    setupDb();
    AuditedJobStore store(getTestDatabaseConnection);
 
    std::string launcherData = "{\"key\": \"value\"}";
    std::string storageUri = "file:///tmp/test";
-   auto updateResult = store.updateJob("invalid-id", launcherData, AuditedJobStatus::COMPLETED, storageUri);
+   auto updateResult = store.completeJob("invalid-id", launcherData, storageUri);
    REQUIRE_FALSE(updateResult);
 }
 

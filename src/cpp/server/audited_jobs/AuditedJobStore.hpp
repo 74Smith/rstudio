@@ -29,6 +29,9 @@ namespace rstudio {
 namespace server {
 namespace audited_jobs {
 
+// audited job
+static constexpr const char* kAuditedJobTag = "pwb-audited-job";
+
 class AuditedJobStore 
 {
 public:
@@ -42,14 +45,15 @@ public:
    virtual core::Result<AuditedJob> createJob(const std::string& launcherJobId, const std::string& userName);
  
    /**
-    * @brief Updates a job in the database
+    * @brief Sets a job in the database to completed.
     *
     * @param id The id of the job to update
     * @param launcherData The data to update the job with
-    * @param status The new status of the job.
+    * @param storageUri The uri of the storage location for the job
+    * @param optimisticLockByStatus Whether to use optimistic locking by status
     * @return A Result containing the updated job
    */
-   virtual core::Result<AuditedJob> updateJob(std::string id, std::string launcherData, AuditedJobStatus status, std::string storageUri);
+   virtual core::Result<AuditedJob> completeJob(std::string id, std::string launcherData, std::string storageUri, bool optimisticLockByStatus = false);
 
    /**
     * @brief Deletes a job from the database
@@ -82,6 +86,16 @@ public:
     * @return A Result containing the job
    */
    virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id);
+
+
+   /**
+    * @brief Gets a job by its launcher job id
+    *
+    * @param launcherJobId The job id returned by launcher.
+    * @return A Result containing the job
+   */
+   virtual core::Result<boost::optional<AuditedJob>> getJobByLauncherJobId(const std::string& launcherJobId);
+
 
    /**
     * @brief Constructs a AuditedJobStore

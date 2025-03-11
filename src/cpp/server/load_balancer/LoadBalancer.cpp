@@ -1009,6 +1009,10 @@ void handleDistributedEvent(const DistributedEvent& event)
 
 Error initialize()
 {
+   // maintain a persistent connection with Launcher to resync node state and retrieve audited jobs
+   // quickly if it restarts for whatever reason
+   monitorLauncher();
+   
    if (!isLoadBalanced())
    {
       LOG_INFO_MESSAGE("Load balancing disabled");
@@ -1093,9 +1097,6 @@ Error initialize()
             true
          )));
 
-         // maintain a persistent connection with Launcher to resync node state
-         // quickly if it restarts for whatever reason
-         monitorLauncher();
       }
    }
 

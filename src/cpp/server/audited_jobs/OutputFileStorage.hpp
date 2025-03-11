@@ -38,27 +38,23 @@ class OutputFileStorage : public IOutputStorage
    /**
     * @brief Retrieves the output identified by name from the provided uri.
     *
-    * @param jobId The unique identifier of the job.
     * @param name The name associated with the job output, in this case the filename.
     * @param uri The URI where the job output is stored, in this cast the filepath string.
     * @return A Result object containing the job output as a string, or an error.
     */
-   virtual core::Result<std::string> getJobOutput(const std::string& jobId,
-                                                  const std::string name,
+   virtual core::Result<std::string> getJobOutput(const std::string name,
                                                   const std::string uri) const override;
 
    
    /**
     * @brief Stores the output of a job to a file named name at the specified uri.
     * 
-    * @param jobId The unique identifier of the job.
     * @param name The name of the job output, in this case the filename.
     * @param uri The URI where the job output is stored, in this case a filepath string.
     * @param output The actual output data of the job.
     * @return core::Error indicating success or failure of the operation.
     */
-   virtual core::Error storeJobOutput(const std::string& jobId,
-                                      const std::string& name,
+   virtual core::Error storeJobOutput(const std::string& name,
                                       const std::string& uri,
                                       const std::string& output) const override;
    

@@ -31,11 +31,10 @@ namespace audited_jobs {
 namespace {
 
 static constexpr const char* kScriptOutputPath = "audit_data/script_output";
-static constexpr const char* kEnvOutputPath = "audit_data/environment";
+static constexpr const char* kEnvironmentOutputPath = "audit_data/environment";
 static constexpr const char* kChecksum = "checksum.txt";
 static constexpr const char* kEnvSummary= "summary.txt";
-static constexpr const char* kJobOutput = "stdout.out";
-static constexpr const char* kJobErrOutput = "stderr.out";
+static constexpr const char* kJobOutput = "job.out";
 
 core::FilePath s_auditDetailsUri;
 
@@ -104,7 +103,7 @@ core::Error isValid()
          );
       }
 
-      if (fileMode != core::FileMode::USER_READ_WRITE)
+      if (fileMode != core::FileMode::USER_READ_WRITE_EXECUTE)
       {
          return systemError(
             boost::system::errc::not_supported,
@@ -137,7 +136,7 @@ core::Error isValid()
             ERROR_LOCATION
          );
       }
-      error = s_auditDetailsUri.changeFileMode(core::FileMode::USER_READ_WRITE);
+      error = s_auditDetailsUri.changeFileMode(core::FileMode::USER_READ_WRITE_EXECUTE);
       if (error)
       {
          return systemError(
@@ -154,87 +153,78 @@ core::Error isValid()
 
 } // anonymous namespace
 
-core::Result<AuditDetails> getAuditDetails(const std::string& jobId)
+core::Result<AuditDetails> getAuditDetails(const std::string& rootJobPath)
 {
-   core::FilePath uri = s_auditDetailsUri.completePath(jobId + kScriptOutputPath);
-   auto result = s_fileStorage.getJobOutput(jobId, kChecksum, uri.getAbsolutePath());
+   core::FilePath scriptOutputPath = core::FilePath(rootJobPath).completePath(kScriptOutputPath);
+   core::FilePath envOutputPath = core::FilePath(rootJobPath).completePath(kEnvironmentOutputPath);
+
+   auto result = s_fileStorage.getJobOutput(kChecksum, envOutputPath.getAbsolutePath());
    if (!result)
    {
       return Unexpected(result.error());
    }
    std::string checksum = result.value();
 
-   uri = s_auditDetailsUri.completePath(jobId + kEnvOutputPath);
-   result = s_fileStorage.getJobOutput(jobId, kEnvSummary, uri.getAbsolutePath());
+   result = s_fileStorage.getJobOutput(kEnvSummary, envOutputPath.getAbsolutePath());
    if (!result)
    {
       return Unexpected(result.error());
    }
    std::string envSummary = result.value();
 
-   uri = s_auditDetailsUri.completePath(jobId);
-   result = s_fileStorage.getJobOutput(jobId, kJobOutput, uri.getAbsolutePath());
+   result = s_fileStorage.getJobOutput(kJobOutput, scriptOutputPath.getAbsolutePath());
    if (!result)
    {
       return Unexpected(result.error());
    }
    std::string jobOutput = result.value();
 
-   result = s_fileStorage.getJobOutput(jobId, kJobErrOutput, uri.getAbsolutePath());
-   if (!result)
-   {
-      return Unexpected(result.error());
-   }
-   std::string jobOutputErr = result.value();
-
-   return AuditDetails{jobId, jobOutput, jobOutputErr, checksum, envSummary};
+   return AuditDetails{jobOutput, checksum, envSummary};
 }
 
-core::Error storeAuditDetails(const std::string& jobId,
+core::Error storeAuditDetails(const std::string& rootJobPath,
                               const AuditDetails details)
 {
-   core::FilePath uri = s_auditDetailsUri.completePath(jobId + kScriptOutputPath);
-   core::Error error = uri.ensureDirectory();
+   core::FilePath rootJobFilePath = core::FilePath(rootJobPath);
+   core::Error error = rootJobFilePath.ensureDirectory();
    if (error)
       return error;
 
-   error = s_fileStorage.storeJobOutput(jobId,
-                                        kChecksum,
-                                        details.checksum,
-                                        uri.getAbsolutePath());
+   core::FilePath scriptOutputPath = core::FilePath(rootJobPath).completePath(kScriptOutputPath);
+   error = scriptOutputPath.ensureDirectory();
    if (error)
       return error;
 
-   uri = s_auditDetailsUri.completePath(jobId + kEnvOutputPath);
-   error = uri.ensureDirectory();
+   core::FilePath envOutputPath = core::FilePath(rootJobPath).completePath(kEnvironmentOutputPath);
+   error = envOutputPath.ensureDirectory();
    if (error)
       return error;
 
-   error = s_fileStorage.storeJobOutput(jobId,
-                                        kEnvSummary,
-                                        details.environmentSummary,
-                                        uri.getAbsolutePath());
-   if (error)
-      return error;
+   if (details.checksum != "")
+   {
+      error = s_fileStorage.storeJobOutput(kChecksum,
+                                           envOutputPath.getAbsolutePath(),
+                                           details.checksum);
+      if (error)
+         return error;
+   }
 
-   uri = s_auditDetailsUri.completePath(jobId);
-   error = uri.ensureDirectory();
-   if (error)
-      return error;
+   if (details.environmentSummary != "")
+   {
+      error = s_fileStorage.storeJobOutput(kEnvSummary,
+                                           envOutputPath.getAbsolutePath(),
+                                           details.environmentSummary);
+      if (error)
+         return error;
+   }
 
-   error = s_fileStorage.storeJobOutput(jobId,
-                                        kJobOutput,
-                                        details.jobOutput,
-                                        uri.getAbsolutePath());
-   if (error)
-      return error;
-
-   error = s_fileStorage.storeJobOutput(jobId,
-                                        kJobErrOutput,
-                                        details.jobOutputErr,
-                                        uri.getAbsolutePath());
-   if (error)
-      return error;
+   if (details.jobOutput != "") {
+      error = s_fileStorage.storeJobOutput(kJobOutput,
+                                           scriptOutputPath.getAbsolutePath(),
+                                           details.jobOutput);
+      if (error)
+         return error;
+   }
 
    return core::Success();
 }
@@ -272,6 +262,11 @@ core::Error initialize()
                      s_auditDetailsUri.getAbsolutePath());
    
    return Success();
+}
+
+
+std::string getDefaultJobAuditDetailsPath(const std::string& jobId){
+   return s_auditDetailsUri.completePath(jobId).getAbsolutePath();
 }
 
 } // namespace audited_jobs

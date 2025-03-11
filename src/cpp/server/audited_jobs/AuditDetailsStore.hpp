@@ -23,16 +23,14 @@ namespace server {
 namespace audited_jobs {
  
 struct AuditDetails {
-   const std::string jobId;
    const std::string jobOutput;
-   const std::string jobOutputErr;
    const std::string checksum;
    const std::string environmentSummary;
 
    bool operator==(const AuditDetails& other) const
    {
-      return jobId == other.jobId && jobOutput == other.jobOutput &&
-             jobOutputErr == other.jobOutputErr && checksum == other.checksum &&
+      return jobOutput == other.jobOutput &&
+             checksum == other.checksum &&
              environmentSummary == other.environmentSummary;
    }
  };
@@ -40,21 +38,30 @@ struct AuditDetails {
 /**
  * @brief Retrieves the audit details for a given job.
  * 
- * @param jobId The identifier of the job for which to retrieve audit details.
+ * @param rootJobPath Path to where the job is stored on disk.
  * @return core::Result<AuditDetails> A result object containing the audit details
  * of the specified job, or an error if the details could not be retrieved.
  */
-core::Result<AuditDetails> getAuditDetails(const std::string& jobId);
+core::Result<AuditDetails> getAuditDetails(const std::string& rootJobPath);
 
 /**
  * @brief Stores the audit details for a given job.
  * 
- * @param jobId The unique identifier of the job.
+ * @param rootJobPath Path to where the job is stored on disk.
  * @param details The audit details to be stored.
  * @return core::Error indicating the success or failure of the operation.
  */
-core::Error storeAuditDetails(const std::string& jobId,
+core::Error storeAuditDetails(const std::string& rootJobPath,
                               const AuditDetails details);
+
+/**
+   * @brief Retrieves the default path to the audit details file for a given job.
+   * 
+   * @param jobId The ID of the job for which the audit details path is to be retrieved.
+   * @return std::string The path to the root 
+   */
+
+std::string getDefaultJobAuditDetailsPath(const std::string& jobId);
 
 /**
  * @brief Initializes the AuditDetailsStore.
