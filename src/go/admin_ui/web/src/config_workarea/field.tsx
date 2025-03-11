@@ -130,7 +130,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
         return (
           <BooleanInput
             schema={schema}
-            className={cn("absolute right-0 self-center", errorBorder)}
+            className={cn("absolute left-2 self-center", errorBorder)}
             id={id}
             value={field.value as boolean | undefined}
             onChange={onChange}

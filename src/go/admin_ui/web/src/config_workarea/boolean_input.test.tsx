@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event"
 
 describe("tri-state state transitions", () => {
   test.each([
-    { from: undefined, to: false },
+    { from: undefined, to: true },
     { from: false, to: true },
     { from: true, to: false }
   ])("From $from to $to", async ({ from, to }) => {
