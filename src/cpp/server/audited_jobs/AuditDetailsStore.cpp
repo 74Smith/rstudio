@@ -18,9 +18,12 @@
 #include <shared_core/FilePath.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <core/PeriodicCommand.hpp>
+#include <server/ServerScheduler.hpp>
 
 #include "AuditDetailsStore.hpp"
 #include "OutputFileStorage.hpp"
+#include "AuditedJobStore.hpp"
 
 using namespace rstudio::core;
 
@@ -229,6 +232,83 @@ core::Error storeAuditDetails(const std::string& rootJobPath,
    return core::Success();
 }
 
+core::Error deleteAuditDetails(const std::string& rootJobPath) {
+   core::FilePath uri = s_auditDetailsUri.completePath(rootJobPath);
+   core::Error error = uri.removeIfExists();
+   if (error)
+      return error;
+
+   LOG_DEBUG_MESSAGE("Deleted audit details for job: " + rootJobPath);
+
+   return core::Success();
+}
+
+bool deleteOldAuditedJobs()
+{
+   if (getServerBoolOption(kAuditedJobs) == false)
+   {
+      LOG_DEBUG_MESSAGE("Delete Old Audited Job - disabled stopping monitoring old audited jobs.");
+      return false;
+   } else {
+      LOG_DEBUG_MESSAGE("Delete Old Audited Job - deleting old audited jobs.");
+   }
+
+   int daysOld = getServerIntOption(kAuditedJobsDeletionExpiry, 90);
+   core::Result<std::vector<AuditedJob>> oldAuditedJobs = auditedJobStore().listDeletableJobs(daysOld);
+   if (!oldAuditedJobs)
+   {
+      Error error = oldAuditedJobs.error();
+      error.addProperty("description", "Failed to list deletable audited jobs.");
+      LOG_ERROR(error);
+      return true;
+   }
+
+   if (oldAuditedJobs.value().empty())
+   {
+      LOG_DEBUG_MESSAGE("Delete Old Audited Job - No old audited jobs to delete.");
+   } else {
+      LOG_DEBUG_MESSAGE("Delete Old Audited Job - Deleting " + std::to_string(oldAuditedJobs.value().size()) + " old audited jobs.");
+   }
+
+   for (const AuditedJob& job : oldAuditedJobs.value())
+   {
+      // this isn't done with locking but it's probably fine - both calls succeed if the deletion has 
+      // already happened.
+      core::Error error = auditedJobStore().deleteJob(job.id);
+      if (error)
+      {
+         error.addProperty("description", "Failed to delete audited job " + job.id);
+         LOG_ERROR(error);
+      }
+
+      if (!job.storageUri)
+      {
+         LOG_DEBUG_MESSAGE("Delete Old Audited Job - No storage for job " + job.id + " skipping cleaning up file system.");
+         continue;
+      }
+
+      std::string storageUri = job.storageUri.value();
+      std::string filePath;
+      const std::string filePrefix = "file://";
+      if (storageUri.compare(0, filePrefix.length(), filePrefix) == 0)
+      {
+         filePath = storageUri.substr(filePrefix.length());
+      } else {
+         filePath = storageUri;
+      }
+
+      error = deleteAuditDetails(filePath);
+      if (error)
+      {
+         error.addProperty("description", "Failed to delete audited job output " + job.storageUri.value());
+         LOG_ERROR(error);
+      }
+
+   }
+
+   return true;
+}
+
 core::Error initialize()
 {
    // cache server user information
@@ -261,6 +341,13 @@ core::Error initialize()
    LOG_DEBUG_MESSAGE("Audited jobs initialized with storage location: " +
                      s_auditDetailsUri.getAbsolutePath());
    
+
+   int secondBetweenRuns = getServerIntOption(kAuditedJobsDeletionFrequency, 3600);
+   // schedule backgroun job to delete old audited jobs
+   scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+      new PeriodicCommand(boost::posix_time::seconds(secondBetweenRuns),
+                          boost::bind(deleteOldAuditedJobs),
+                          false)));
    return Success();
 }
 

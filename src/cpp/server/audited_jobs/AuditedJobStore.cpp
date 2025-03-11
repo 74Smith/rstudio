@@ -468,7 +468,6 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int day
    return jobs;
 }
 
-
 AuditedJobStore& auditedJobStore()
 {
    static const auto getConnection = []()

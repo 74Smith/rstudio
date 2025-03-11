@@ -592,6 +592,14 @@ Indicates whether or not to enable support for audited jobs.
 Type: bool  
 Default: `0  `
   
+#### **audited-jobs-deletion-expiry** 
+{{< tier Workbench >}}
+  
+Number of days before completed audited jobs are deleted.  
+  
+Type: int  
+Default: `90  `
+  
 
 ### *www* Settings
 

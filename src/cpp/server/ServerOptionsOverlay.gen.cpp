@@ -277,7 +277,13 @@ void Options::addOverlayOptions(
       "Indicates whether or not to enable support for audited jobs.")
       (kForceAdminUiEnabled,
       value<std::string>(&overlayOptions_[kForceAdminUiEnabled])->default_value("0"),
-      "Dev-only option to force the admin UI to be enabled.");
+      "Dev-only option to force the admin UI to be enabled.")
+      (kAuditedJobsDeletionExpiry,
+      value<std::string>(&overlayOptions_[kAuditedJobsDeletionExpiry])->default_value("90"),
+      "Number of days before completed audited jobs are deleted.")
+      (kAuditedJobsDeletionFrequency,
+      value<std::string>(&overlayOptions_[kAuditedJobsDeletionFrequency])->default_value("3600"),
+      "Seconds between job deletion job runs.");
 
    pWww->add_options()
       (kSslEnabled,

@@ -111,6 +111,8 @@
 #define kAuditedJobsStoragePath                      "audited-jobs-storage-path"
 #define kAuditedJobsLogLimit                         "audited-jobs-log-limit"
 #define kAuditedJobs                                 "audited-jobs"
+#define kAuditedJobsDeletionExpiry                   "audited-jobs-deletion-expiry"
+#define kAuditedJobsDeletionFrequency                "audited-jobs-deletion-frequency"
 #define kForceAdminUiEnabled                         "force-admin-ui-enabled"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"

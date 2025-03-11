@@ -64,6 +64,14 @@ core::Error storeAuditDetails(const std::string& rootJobPath,
 std::string getDefaultJobAuditDetailsPath(const std::string& jobId);
 
 /**
+ * @brief Deletes the audit details for a given job.
+ *
+ * @param rootJobPath The root path of the job for which to delete audit details.
+ * @return core::Error indicating the success or failure of the operation.
+ */
+core::Error deleteAuditDetails(const std::string& rootJobPath);
+
+/**
  * @brief Initializes the AuditDetailsStore.
  * 
  * This function sets up the necessary resources and state for the 

@@ -520,6 +520,19 @@
             "description": "Indicates whether or not to enable support for audited jobs."
          },
          {
+            "name": {"constant": "kAuditedJobsDeletionExpiry", "value": "audited-jobs-deletion-expiry"},
+            "type": "int",
+            "defaultValue": 90,
+            "description": "Number of days before completed audited jobs are deleted."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDeletionFrequency", "value": "audited-jobs-deletion-frequency"},
+            "type": "int",
+            "defaultValue": 3600,
+            "isHidden": true,
+            "description": "Seconds between job deletion job runs."
+         },
+         {
             "name": {"constant": "kForceAdminUiEnabled", "value": "force-admin-ui-enabled"},
             "type": "bool",
             "defaultValue": false,
