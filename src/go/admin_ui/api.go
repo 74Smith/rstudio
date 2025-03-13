@@ -7,11 +7,24 @@ import (
 	"github.com/julienschmidt/httprouter"
 )
 
+//go:embed schema.json
+var schemaJson []byte
+
 //go:embed values-sample.json
 var sampleValues []byte
 
 func validate() error {
 	return nil
+}
+
+func GetSchema(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+	res.Header().Set("Content-Type", "application/json")
+
+	if _, err := res.Write(schemaJson); err != nil {
+		slog.Error("Error writing response", "method", req.Method,
+			"path", params.MatchedRoutePath(), "error", err)
+		return
+	}
 }
 
 func GetValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {

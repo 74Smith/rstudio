@@ -7,27 +7,43 @@ import (
 	"net/http"
 	"os"
 	"os/user"
+	"path/filepath"
 	"strconv"
 	"github.com/julienschmidt/httprouter"
 )
 
-func static() {
-	slog.Debug("Serving static files")
-	// index.html is in there, so this works as intended
-	http.Handle("/", http.FileServer(http.Dir("web/dist")))
+func addStatic(router *httprouter.Router) error {
+	webroot, err := os.Executable()
+	if err != nil {
+		return err
+	}
 
-	http.HandleFunc("/api/config/v1/whoami", func(w http.ResponseWriter, r *http.Request) {
+	webroot, err = filepath.EvalSymlinks(webroot)
+	if err != nil {
+		return err
+	}
+
+	webroot = filepath.Join(filepath.Dir(webroot), "web", "dist")
+	slog.Debug("Serving static files from " + webroot)
+
+	// If there's nothing registered for the URL, check to see if there's a static file.
+	router.NotFound = http.FileServer(http.Dir(webroot))
+
+	router.GET("/api/config/v1/whoami", func(w http.ResponseWriter, r *http.Request, params httprouter.Params) {
 		// get username from X-RStudio-Admin-Username header
 		username := r.Header.Get("X-RStudio-Admin-Username")
 		// write username to response
 		fmt.Fprintf(w, "Hello %s!", username)
 	})
+
+	return nil
 }
 
 func newRouter(base string) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
+	router.GET(base + "/schema", GetSchema)
 	router.GET(base + "/values", GetValues)
 	router.POST(base + "/values", SetValues)
 	router.POST(base + "/validate", ValidateValues)
@@ -37,11 +53,16 @@ func newRouter(base string) (*httprouter.Router, error) {
 }
 
 func Serve() error {
-	static()
 	router, err := newRouter("/api/config/v1")
 	if err != nil {
 		return err
 	}
+
+	err = addStatic(router)
+	if err != nil {
+		return err
+	}
+
 	socketPath := os.Getenv("WORKBENCH_ADMIN_SOCKET_PATH")
 	serverUser := os.Getenv("WORKBENCH_SERVICE_USER")
 	if socketPath != "" {
