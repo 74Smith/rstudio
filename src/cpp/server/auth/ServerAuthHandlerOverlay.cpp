@@ -506,8 +506,8 @@ std::string getOverlayUserColumns()
 void addOverlayUserValues(core::database::Row& row, json::Object& user)
 {
    boost::posix_time::ptime createdTime;
-   std::string createdStr = row.get<std::string>(5);
-   std::string email = row.get<std::string>(6);
+   std::string createdStr = row.get<std::string>("created");
+   std::string email = row.get<std::string>("email");
    if (!date_time::parseUtcTimeFromIso8601String(createdStr, &createdTime))
    {
       LOG_WARNING_MESSAGE("Failed to parsed database created value: " + createdStr);
