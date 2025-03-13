@@ -23,7 +23,13 @@ func addStatic(router *httprouter.Router) error {
 		return err
 	}
 
-	webroot = filepath.Join(filepath.Dir(webroot), "web", "dist")
+	webroot = filepath.Dir(webroot)
+	wwwAdminUi := filepath.Join(filepath.Dir(webroot), "www-admin-ui")
+	if _, err := os.Stat(wwwAdminUi); err == nil {
+		webroot = wwwAdminUi
+	} else {
+		webroot = filepath.Join(webroot, "web", "dist")
+	}
 	slog.Debug("Serving static files from " + webroot)
 
 	// If there's nothing registered for the URL, check to see if there's a static file.
