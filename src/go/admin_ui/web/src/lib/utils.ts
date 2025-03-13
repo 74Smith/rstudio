@@ -6,8 +6,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export type DraftField = [string, Field | null]
-export type DraftSection = [string, (DraftField | DraftSection)[] | null]
+export interface DraftField {
+  type: "field"
+  key: string
+  value: Field | null
+}
+export interface DraftSection {
+  type: "section"
+  key: string
+  value: (DraftField | DraftSection)[] | null
+}
 export type DraftConfig = DraftSection[]
 
 /**
@@ -25,11 +33,11 @@ export function mapSection(section: Section): (DraftField | DraftSection)[] {
 
       // If field
       if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
-        return [key, item as Field]
+        return { type: "field", key, value: item as Field }
       }
 
       // If section
-      return [key, mapSection(item as Section)]
+      return { type: "section", key, value: mapSection(item as Section) }
     })
     .filter((x) => x !== null)
 }
@@ -53,71 +61,121 @@ export function mapSection(section: Section): (DraftField | DraftSection)[] {
  * mapSection.
  */
 export function mapConfig(config: Config): DraftConfig {
-  // TODO: is DraftConfig[] return type right?
   return Object.entries(config).map(([key, section]) => {
-    return [key, mapSection(section)]
+    return { type: "section", key, value: mapSection(section) }
   })
 }
 
-function isDraftSection(section?: DraftSection | DraftField | DraftConfig): section is DraftSection {
-  if (section && (section[1] === null || Array.isArray(section[1]))) {
+export function isDraftSection(section?: DraftSection | DraftField | DraftConfig): section is DraftSection {
+  if (!section || Array.isArray(section)) {
+    return false
+  }
+
+  return section.type === "section"
+}
+
+export function isDraftField(field?: DraftSection | DraftField | DraftConfig): field is DraftField {
+  if (!field || Array.isArray(field)) {
+    return false
+  }
+
+  return field.type === "field"
+}
+
+export function isDraftConfig(config?: DraftSection | DraftField | DraftConfig): config is DraftConfig {
+  if (config && Array.isArray(config)) {
     return true
   }
 
   return false
 }
 
-function isDraftField(field?: DraftSection | DraftField | DraftConfig): field is DraftField {
-  if (field && (field[1] === null || !isDraftSection(field))) {
-    return true
-  }
-
-  return false
-}
-
-export function findDraftSection(data: DraftConfig, keys: string[]) {
-  const section = findDraft(data, keys)
-  if (isDraftSection(section)) {
-    return section
-  }
-}
-
-export function findDraftField(data: DraftConfig, keys: string[]) {
+export function findDraftField(data: DraftConfig | DraftField | DraftSection, keys: string[]) {
   const field = findDraft(data, keys)
   if (isDraftField(field)) {
     return field
   }
 }
 
+export function findDraftSection(data: DraftConfig | DraftField | DraftSection, keys: string[]) {
+  const section = findDraft(data, keys)
+  if (isDraftSection(section)) {
+    return section
+  }
+}
+
 /**
  * Find the "slice" of the `DraftConfig` given a path of keys.
  */
-export function findDraft(data: DraftConfig, keys: string[]): DraftConfig | DraftSection | DraftField | undefined {
+export function findDraft(
+  config: DraftConfig | DraftField | DraftSection,
+  keys: string[]
+): DraftConfig | DraftSection | DraftField | undefined {
   if (keys.length === 0) {
-    return data
+    return config
   }
 
-  const key = keys[0] // Get the first key in the path
+  // Field
+  if (isDraftField(config)) {
+    if (keys.length === 1 && keys[0] === config.key) {
+      return config
+    }
+  }
 
-  // Iterate through the data looking for a matching key
-  for (const item of data) {
-    if (Array.isArray(item)) {
-      const currentKey = item[0] // The key at the current level
+  // Section
+  if (isDraftSection(config)) {
+    return findDraftInSection(config, keys)
+  }
 
-      // If the current key matches the first key in the path, proceed further
-      if (currentKey === key) {
-        if (keys.length === 1) {
-          // If we have reached the last key in the path, return the value
-          return item
-        } else {
-          // If there are more keys, recursively search in the nested structure
-          return findDraft(item[1], keys.slice(1))
-        }
+  // Config
+  if (isDraftConfig(config)) {
+    for (const section of config) {
+      const { value } = section
+
+      if (!value) {
+        continue
+      }
+
+      const found = findDraftInSection(section, keys)
+      if (found) {
+        return found
       }
     }
   }
 
   return undefined // If no match is found
+}
+
+function findDraftInSection(
+  section: DraftSection | DraftField,
+  keys: string[]
+): DraftConfig | DraftSection | DraftField | undefined {
+  if (keys.length === 0) {
+    console.log("here", section, keys)
+    return section
+  }
+
+  // Check if the section is a match
+  const key = keys[0]
+  if (keys.length === 1) {
+    return key === section.key ? section : undefined
+  }
+
+  // If it's not a Section, it would have matched already.
+  if (!isDraftSection(section)) {
+    return
+  }
+
+  if (section.value) {
+    for (const item of section.value) {
+      const found = findDraftInSection(item, keys.slice(1))
+      if (found) {
+        return found
+      }
+    }
+  }
+
+  return
 }
 
 export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {
@@ -159,16 +217,19 @@ export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSche
  * fields that have been added by the UI and later removed. They are not needed
  * in the API request bodies.
  */
-export function mapConfigToRequestBody(nodes: DraftConfig, dirtyKeys?: string[][], parent: string[] = []): Config {
-  const result: Record<string, Section | Field> = {}
+export function mapDraftConfigToRequestBody(
+  config: (DraftSection | DraftField)[],
+  dirtyKeys?: string[][],
+  parent: string[] = []
+): Config {
+  const result: Record<string, Section | Field | null> = {}
 
-  nodes.forEach((node) => {
-    const [key, value] = node
+  config.forEach((section) => {
+    const { key } = section
     const serializedKey = parent.concat(key).join(".")
 
-    if (!Array.isArray(value)) {
-      // If it's a field, we pass it through without the dirty attribute
-
+    if (isDraftField(section)) {
+      const value = section.value
       if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
         // Skip `null` values if the version is also `null`. These are Fields
         // that the UI have initially set, thus clearing them makes no sense.
@@ -177,19 +238,29 @@ export function mapConfigToRequestBody(nodes: DraftConfig, dirtyKeys?: string[][
         }
         result[key] = value
       }
-    } else {
+    } else if (isDraftSection(section)) {
+      const value = section.value
+
+      // Handle nulls
+      if (value === null) {
+        result[key] = null
+        return
+      }
+
       // Dirty sections (newly added or renamed sections) are passed in as-is
       if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
-        result[key] = value
+        // Note that the dirtyKeys parameter is undefined
+        result[key] = mapDraftConfigToRequestBody(value, undefined, parent.concat(key))
         return
       }
 
       // If it's a section, continue to recursively map
-      const mappedValue = mapConfigToRequestBody(value, dirtyKeys, parent.concat(key))
+      const mappedValue = mapDraftConfigToRequestBody(value, dirtyKeys, parent.concat(key))
 
       // Only include it in the result if it isn't empty
       if (Object.keys(mappedValue).length !== 0) {
         result[key] = { ...mappedValue }
+        return
       }
     }
   })

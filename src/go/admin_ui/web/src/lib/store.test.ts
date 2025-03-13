@@ -1,6 +1,7 @@
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
 import { store } from "@/lib/store"
 import { beforeEach, expect, test } from "vitest"
+import { DraftField, DraftSection } from "./utils"
 
 // Reset store between each test. This is important because the store is a
 // singleton and we need to make sure that each test starts with a clean state.
@@ -30,33 +31,22 @@ test("setConfig sets both `config` and `lastFetchedConfig`", () => {
   expect(store.getState().lastFetchedConfig).toEqual(config)
 
   // config stores a "draft" copy in a different format
-  expect(store.getState().config).toEqual([["foo", [["bar", { value: "baz", version: "buz" }]]]])
+  expect(store.getState().config).toEqual([
+    {
+      type: "section",
+      key: "foo",
+      value: [{ type: "field", key: "bar", value: { value: "baz", version: "buz" } }]
+    }
+  ])
 })
 
 test("variety of config mutations", () => {
   // Setup the values and draftValues to be identical.
+  const bar: DraftField = { type: "field", key: "bar", value: { value: "abc", version: "1234" } }
+  const ping: DraftField = { type: "field", key: "ping", value: { value: "pong", version: "5678" } }
+  const foo: DraftSection = { type: "section", key: "foo", value: [bar, ping] }
   store.setState({
-    config: [
-      [
-        "foo",
-        [
-          [
-            "bar",
-            {
-              version: "1234",
-              value: "abc"
-            }
-          ],
-          [
-            "ping",
-            {
-              version: "5678",
-              value: "pong"
-            }
-          ]
-        ]
-      ]
-    ],
+    config: [foo],
     lastFetchedConfig: {
       foo: {
         bar: {
@@ -73,126 +63,78 @@ test("variety of config mutations", () => {
 
   // Perform update
   store.getState().updateValue(["foo", "bar"], "xyz")
+  const updatedBar = { type: "field", key: "bar", value: { value: "xyz", version: "1234" } }
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: "pong"
-          }
-        ]
-      ]
-    ]
+    {
+      type: "section",
+      key: "foo",
+      value: [updatedBar, ping]
+    }
   ])
 
   // Updates to a section are ignored.
   store.getState().updateValue(["foo"], "foo")
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: "pong"
-          }
-        ]
-      ]
-    ]
+    {
+      type: "section",
+      key: "foo",
+      value: [updatedBar, ping]
+    }
   ])
 
   // Perform insert
   store.getState().insertSection(["foo"], "baz", { ping: { value: "pong", version: "1234" } })
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: "pong"
-          }
-        ],
-        ["baz", [["ping", { value: "pong", version: "1234" }]]]
+    {
+      type: "section",
+      key: "foo",
+      value: [
+        updatedBar,
+        ping,
+        {
+          type: "section",
+          key: "baz",
+          value: [{ type: "field", key: "ping", value: { value: "pong", version: "1234" } }]
+        }
       ]
-    ]
+    }
   ])
 
   // Perform removal of an already existing value
   store.getState().clearValue(["foo", "ping"])
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: null
-          }
-        ],
-        ["baz", [["ping", { value: "pong", version: "1234" }]]]
+    {
+      type: "section",
+      key: "foo",
+      value: [
+        updatedBar,
+        { type: "field", key: "ping", value: null },
+        {
+          type: "section",
+          key: "baz",
+          value: [{ type: "field", key: "ping", value: { value: "pong", version: "1234" } }]
+        }
       ]
-    ]
+    }
   ])
 
   // Perform an insert and removal
   store.getState().insertSection(["foo"], "remove", MOCK_RESOURCE_LIMIT)
   store.getState().removeSection(["foo", "remove"])
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: null
-          }
-        ],
-        ["baz", [["ping", { value: "pong", version: "1234" }]]]
+    {
+      type: "section",
+      key: "foo",
+      value: [
+        updatedBar,
+        { type: "field", key: "ping", value: null },
+        {
+          type: "section",
+          key: "baz",
+          value: [{ type: "field", key: "ping", value: { value: "pong", version: "1234" } }]
+        }
       ]
-    ]
+    }
   ])
 
   // Try to remove a key that doesn't exist
@@ -201,26 +143,19 @@ test("variety of config mutations", () => {
 
   // Check that the new state is correct
   expect(store.getState().config).toEqual([
-    [
-      "foo",
-      [
-        [
-          "bar",
-          {
-            version: "1234",
-            value: "xyz"
-          }
-        ],
-        [
-          "ping",
-          {
-            version: "5678",
-            value: null
-          }
-        ],
-        ["baz", [["ping", { value: "pong", version: "1234" }]]]
+    {
+      type: "section",
+      key: "foo",
+      value: [
+        updatedBar,
+        { type: "field", key: "ping", value: null },
+        {
+          type: "section",
+          key: "baz",
+          value: [{ type: "field", key: "ping", value: { value: "pong", version: "1234" } }]
+        }
       ]
-    ]
+    }
   ])
 
   // lastFetchedConfig should remain unchanged

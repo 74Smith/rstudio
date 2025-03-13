@@ -2,7 +2,17 @@ import { produce } from "immer"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 import { Config, ConfigSchema, FieldSchemaValue, Section, ServerStatus } from "./api"
-import { DraftConfig, findDraft, mapConfig, mapSection } from "./utils"
+import {
+  DraftConfig,
+  DraftSection,
+  findDraft,
+  findDraftField,
+  isDraftConfig,
+  isDraftField,
+  isDraftSection,
+  mapConfig,
+  mapSection
+} from "./utils"
 
 interface DataStoreProperties {
   schema: ConfigSchema
@@ -47,14 +57,17 @@ export const store = createStore<DataStore>((set) => ({
   insertSection: (path: string[], key: string, value: Section) => {
     set((state) => {
       const config = produce(state.config, (draft: DraftConfig) => {
-        const configs = findDraft(draft, path)
-        if (configs !== undefined) {
-          // First match
-          const node = configs[1]
-          // If the value is an array, it's a Section.
-          // So we can just push the new one on
-          if (Array.isArray(node)) {
-            node.push([key, mapSection(value)])
+        const node = findDraft(draft, path)
+        if (node) {
+          const newSection: DraftSection = { type: "section", key, value: mapSection(value) }
+          if (isDraftConfig(node)) {
+            node.push(newSection)
+          } else if (isDraftSection(node)) {
+            if (node.value) {
+              node.value.push(newSection)
+            } else {
+              node.value = [newSection]
+            }
           }
         }
       })
@@ -66,15 +79,12 @@ export const store = createStore<DataStore>((set) => ({
       // Use immer so we can do deep mutation in-place.
       const config = produce(state.config, (draft: DraftConfig) => {
         // Given the path, find the Config tree,
-        const configs = findDraft(draft, path)
-        // It can return multiple nodes, check that we found one
-        if (configs !== undefined) {
-          // First match
-          const node = configs[1]
-          // If the value is an array, it's a section.
-          // Otherwise, it's a leaf Field.
-          if (!Array.isArray(node)) {
-            node.value = value
+        const field = findDraftField(draft, path)
+        if (field) {
+          if (field.value) {
+            field.value.value = value
+          } else {
+            field.value = { value, version: null }
           }
         }
       })
@@ -86,14 +96,10 @@ export const store = createStore<DataStore>((set) => ({
       // Use immer so we can do deep mutation in-place.
       const config = produce(state.config, (draft: DraftConfig) => {
         // Given the path, find the Config tree,
-        const configs = findDraft(draft, path)
+        const node = findDraft(draft, path)
         // It can return multiple nodes, check that we found one
-        if (configs !== undefined) {
-          // First match
-          const node = configs[1]
-          // If the value is an array, it's a section.
-          // Otherwise, it's a leaf Field.
-          if (!Array.isArray(node)) {
+        if (node) {
+          if (isDraftField(node) || isDraftSection(node)) {
             node.value = null
           }
         }
@@ -106,15 +112,12 @@ export const store = createStore<DataStore>((set) => ({
       const config = produce(state.config, (draft: DraftConfig) => {
         // Find the parent
         const parentPath = path.slice(0, path.length - 1)
-        const configs = findDraft(draft, parentPath)
-        if (configs !== undefined) {
-          // First match
-          const node = configs[1]
-          // If the value is an Array, it's a Section.
-          if (Array.isArray(node)) {
-            const index = node.findIndex((x) => x[0] === path[path.length - 1])
+        const parent = findDraft(draft, parentPath)
+        if (parent) {
+          if (isDraftSection(parent) && parent.value) {
+            const index = parent.value.findIndex((x) => x.key === path[path.length - 1])
             if (index !== -1) {
-              node.splice(index, 1)
+              parent.value.splice(index, 1)
             }
           }
         }

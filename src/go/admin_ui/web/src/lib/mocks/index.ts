@@ -136,6 +136,7 @@ export const MOCK_SCHEMA: ConfigSchema = {
 export const MOCK_VALUES: Config = {
   workbench: {
     newSection: {
+      "allow-custom-resources3-no-value": { value: false, version: "1" },
       foo: { value: "Goodbye, world!", version: "1234" },
       bar: { value: 42, version: "1234" },
       baz: { value: ["1", "2"], version: "1234" }

@@ -1,6 +1,6 @@
 import { ApiClient } from "@/lib/api"
 import { DataStore } from "@/lib/store"
-import { mapConfig, mapConfigToRequestBody } from "@/lib/utils"
+import { mapConfig, mapDraftConfigToRequestBody } from "@/lib/utils"
 import { atomizeChangeset, diff } from "json-diff-ts"
 import { StoreApi } from "zustand"
 
@@ -36,12 +36,13 @@ export class ConfigClient {
     const { config, dirtyKeys } = this.store.getState()
 
     // Perform API call
-    const body = mapConfigToRequestBody(config, dirtyKeys)
+    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
     await this.apiClient.saveConfig(body)
 
     // On success, assume the Config is valid.
-    const latestConfig = mapConfigToRequestBody(config, undefined)
+    const latestConfig = mapDraftConfigToRequestBody(config, undefined)
     this.store.getState().setConfig(latestConfig)
+
     return latestConfig
   }
 
@@ -50,7 +51,7 @@ export class ConfigClient {
     const { config, dirtyKeys } = this.store.getState()
 
     // Perform API call
-    const body = mapConfigToRequestBody(config, dirtyKeys)
+    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
     await this.apiClient.validateConfig(body)
   }
 
