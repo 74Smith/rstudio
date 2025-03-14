@@ -68,13 +68,10 @@ export default {
       this.$emit('confirm', this.selectedFilePath);
     },
     updateSelectedFilePath(files: FileList | null) {
-      if (files && files[0]) {
+      if (files && files[0])
         this.selectedFilePath = (window as any).api.getFilePath(files[0]);
-        return;
-      }
-      else {
+      else
         this.selectedFilePath = '';
-      }
 
       nextTick(() => {
         if (this.isPathProvided) {
