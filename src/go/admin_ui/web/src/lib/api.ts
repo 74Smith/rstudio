@@ -52,11 +52,16 @@ export type FieldSchemaType =
   | "complex"
 export type FieldSchemaValue = string | boolean | number | string[] | null | undefined
 
+export interface FieldConstraints {
+  required?: boolean
+}
+
 export interface FieldSchema {
   name: string
   description: string
   type: FieldSchemaType
   default: FieldSchemaValue
+  constraints?: FieldConstraints
   locked?: boolean
   source?: SourceSchema[]
   autoComplete?: AutoComplete

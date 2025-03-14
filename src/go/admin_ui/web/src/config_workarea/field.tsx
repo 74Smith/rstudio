@@ -1,24 +1,18 @@
-import { Label } from "@/components/ui/label"
-import { FieldControls, type FieldControlsProps } from "./field_controls"
-import {
-  FieldSchema,
-  Field as ConfigField,
-  sortErrors,
-  type ValidationError,
-  FieldSchemaType,
-  FieldSchemaValue
-} from "@/lib/api"
 import { Errors } from "@/components/ui/errors"
-import { cn } from "@/lib/utils"
+import { Label } from "@/components/ui/label"
+import { FieldSchema, FieldSchemaType, FieldSchemaValue, sortErrors, type ValidationError } from "@/lib/api"
+import { cn, DraftField } from "@/lib/utils"
 import { Children, useMemo } from "react"
-import { InputProps } from "./input"
-import { StringInput } from "./string_input"
 import { BooleanInput } from "./boolean_input"
+import { FieldControls, type FieldControlsProps } from "./field_controls"
+import { InputProps } from "./input"
 import { NumberInput } from "./number_input"
-import { StringListInput } from "./string_list_input"
 import { SchemaInfo, SchemaInfoProps } from "./schema_info"
+import { StringInput } from "./string_input"
+import { StringListInput } from "./string_list_input"
 
 import { Lock } from "@/icons/lock"
+import { applyAndValidate } from "@/lib/validations"
 
 export interface FieldWrapperProps extends FieldControlsProps, SchemaInfoProps {
   schema: FieldSchema
@@ -76,7 +70,7 @@ export function FieldWrapper({
         <div
           className={cn(
             errorBg,
-            "relative col-start-4 row-span-full grid grid-cols-subgrid grid-rows-subgrid rounded-md"
+            "relative col-start-4 row-span-full grid grid-cols-subgrid grid-rows-subgrid items-center rounded-md"
           )}
         >
           {input ?? <div />}
@@ -97,19 +91,32 @@ export function FieldWrapper({
 
 export interface FieldProps extends FieldControlsProps {
   schema: FieldSchema
-  value: ConfigField
+  value: DraftField
   disableInput?: boolean
   changed?: boolean
   errors?: ValidationError[]
-  onChange?: InputProps<FieldSchemaValue>["onChange"]
+  onChange?: InputProps<DraftField>["onChange"]
 }
 
-export function Field({ schema, value: field, changed, disableInput, onChange, errors = [], ...props }: FieldProps) {
+export function Field({
+  schema,
+  value: field,
+  changed,
+  disableInput,
+  onChange: onChangeProp,
+  errors = field.errors ?? [],
+  ...props
+}: FieldProps) {
   const id = useMemo(() => `${schema.name}-${Math.random().toString(16).slice(2)}`, [schema])
 
   const sortedErrors = sortErrors(errors)
   const errorLevel = sortedErrors.at(0)?.level
   const errorBorder = errorLevel ? errorBorders[errorLevel] : ""
+
+  const onChange = (value: FieldSchemaValue) => {
+    const newField = applyAndValidate(field, schema, value)
+    onChangeProp?.(newField)
+  }
 
   const selectInput = (type: FieldSchemaType) => {
     switch (type) {
@@ -121,7 +128,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
             className={errorBorder}
             id={id}
             type={type}
-            value={field.value as string | undefined}
+            value={field.value as number | undefined}
             onChange={onChange}
             disabled={disableInput ?? schema.locked}
           />
@@ -130,7 +137,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
         return (
           <BooleanInput
             schema={schema}
-            className={cn("absolute left-2 self-center", errorBorder)}
+            className={cn("ml-3", errorBorder)}
             id={id}
             value={field.value as boolean | undefined}
             onChange={onChange}
@@ -142,7 +149,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
           <StringListInput
             schema={schema}
             id={id}
-            value={field.value as string[]}
+            value={field.value as string[] | undefined}
             onChange={onChange}
             disabled={disableInput ?? schema.locked}
           />
@@ -166,7 +173,7 @@ export function Field({ schema, value: field, changed, disableInput, onChange, e
     if (typeof value === "undefined" || value === null) {
       return
     }
-    onChange?.(value)
+    onChange(value)
   }
 
   return (

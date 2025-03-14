@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field as FieldComponent } from "@/config_workarea/field"
 import { ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
@@ -13,9 +14,9 @@ import {
   isDraftField,
   isDraftSection
 } from "@/lib/utils"
+import { applyAndValidate } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
-import { Button } from "@/components/ui/button"
 
 function FieldEditor({
   field,
@@ -38,23 +39,26 @@ function FieldEditor({
       value={field}
       changed={isDirty}
       onMarkClear={() => {
+        // Mark dirty
         setDirty(key, true)
-        onChange({ ...field, value: null, remove: true })
+        onChange(applyAndValidate(field, schema, null))
       }}
       onUndo={() => {
+        // Mark clean
+        setDirty(key, false)
+
+        // Apply the oldField value or fallback to null
         const oldField = findDraftField(lastFetchedConfig, key)
-        if (oldField) {
-          setDirty(key, false)
-          onChange(oldField)
-        } else {
-          setDirty(key, false)
-          onChange({ type: "field", key: schema.name, value: null, version: null })
-        }
+        onChange(applyAndValidate(field, schema, oldField?.value ?? null))
       }}
       onChange={(e) => {
+        // Mark dirty
         setDirty(key, true)
-        console.log("=", { ...field, value: e, remove: false })
-        onChange({ ...field, value: e, remove: false })
+
+        // TODO: this value is always defined, but this callback signature matches the FieldInput props.
+        if (e) {
+          onChange(e)
+        }
       }}
     />
   )

@@ -12,11 +12,43 @@ export const MOCK_SCHEMA: ConfigSchema = {
           name: "allow-custom-resources3-no-value",
           type: "boolean",
           default: false,
+          constraints: { required: true },
           description: "Whether jobs can use the custom resource profile."
         },
-        { name: "foo", type: "string", default: "Hello, world!", description: "No idea" },
-        { name: "bar", type: "int", default: 42, description: "no ideas" },
-        { name: "baz", type: "string-list", default: ["ping", "pong"], description: "No idea" }
+        {
+          name: "foo",
+          type: "string",
+          default: "Hello, world!",
+          description: "No idea",
+          constraints: { required: true }
+        },
+        {
+          name: "bar",
+          type: "int",
+          default: 42,
+          description: "no ideas",
+          constraints: {
+            required: true
+          }
+        },
+        {
+          name: "bar (float)",
+          type: "float",
+          default: 42.1,
+          description: "no ideas",
+          constraints: {
+            required: true
+          }
+        },
+        {
+          name: "baz",
+          type: "string-list",
+          default: undefined,
+          description: "No idea",
+          constraints: {
+            required: true
+          }
+        }
       ]
     },
     {

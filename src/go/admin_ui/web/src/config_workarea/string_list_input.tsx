@@ -25,7 +25,7 @@ export function StringListInput({
 
   const values = useMemo(() => {
     if (!propValues) {
-      return (schema?.default as string[] | undefined) ?? [""]
+      return (schema.default as string[] | undefined) ?? [""]
     } else if (propValues.length === 0) {
       return [""]
     }

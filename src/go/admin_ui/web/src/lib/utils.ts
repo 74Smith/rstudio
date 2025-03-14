@@ -1,6 +1,15 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { Config, Field, FieldSchema, FieldSchemaType, FieldSchemaValue, Section, SectionSchema } from "./api"
+import {
+  Config,
+  Field,
+  FieldSchema,
+  FieldSchemaType,
+  FieldSchemaValue,
+  Section,
+  SectionSchema,
+  ValidationError
+} from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -13,6 +22,7 @@ export interface DraftNode {
   remove?: boolean
   rename?: string
   value: FieldSchemaValue | DraftNode[]
+  errors?: ValidationError[]
 }
 
 export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {

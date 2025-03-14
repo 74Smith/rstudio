@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils"
 import { SpinnerButtons } from "@/components/ui/spinner_buttons"
 import type { FieldSchemaType } from "@/lib/api"
 import type { InputElementProps } from "./input"
+import { useEffect, useState } from "react"
 
-function sanitize(input: string, type?: FieldSchemaType) {
+function sanitize(input: string, type: FieldSchemaType) {
   switch (type) {
     case "int":
       return input.replace(/[^0-9-]/g, "").trim()
@@ -13,25 +14,67 @@ function sanitize(input: string, type?: FieldSchemaType) {
   }
 }
 
-export function NumberInput({ id, type, value, onChange, className, schema, ...props }: InputElementProps) {
-  const handleOnChange = (value: string) => {
-    const sanitized = sanitize(value, type)
-    onChange?.(sanitized)
+function deserialize(value: string, type: FieldSchemaType): number | null {
+  const newValue = type === "int" ? parseInt(value, 10) : parseFloat(value)
+  if (isNaN(newValue)) {
+    return null
+  } else {
+    return newValue
+  }
+}
+
+function serialize(value?: number | null) {
+  return value?.toString() ?? ""
+}
+
+export function NumberInput({
+  id,
+  value: valueProp,
+  onChange,
+  className,
+  schema,
+  type = schema.type,
+  ...props
+}: InputElementProps<number | null>) {
+  if (type != schema.type) {
+    console.warn(`<NumberInput /> type (${type}) and schema type (${schema.type}) are different.`)
+  }
+  const [value, setVal] = useState<string>(serialize(valueProp))
+
+  // When the `value` prop changes, update the component if it substantially
+  // changes the value.
+  useEffect(() => {
+    const current = deserialize(value, type)
+    if (current !== valueProp) {
+      setVal(serialize(valueProp))
+    }
+  }, [valueProp, type])
+
+  const handleOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value
+    // Sanitize input and update internal state.
+    const sanitized = sanitize(newValue, type)
+    setVal(sanitized)
+
+    // Propagate change
+    const deserialized = deserialize(newValue, type)
+    onChange?.(deserialized)
   }
 
   const handleOnIncrement = (delta: number) => {
-    // this should work even if the current value is empty, but "init" to zero on first input
-    if (typeof value === "undefined" || !value) {
-      onChange?.("0")
+    // Noop if there is no `onChange` prop
+    if (!onChange) {
       return
     }
 
-    // always parse float to handle both ints and floats
-    const num = parseFloat(value) || 0
-    const adjusted = num + delta
-    // round to int if type is integer, otherwise keep the "original" float value
-    const newValue = type === "int" ? Math.round(adjusted).toString() : adjusted.toString()
-    onChange?.(newValue)
+    // If the current value is null, default to 0
+    const current = deserialize(value, type) ?? 0
+
+    // Increment
+    const adjusted = current + delta
+
+    // Perform callback
+    onChange(adjusted)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -49,12 +92,10 @@ export function NumberInput({ id, type, value, onChange, className, schema, ...p
       <Input
         id={id}
         type="text"
-        value={value === undefined ? undefined : (value ?? "")}
-        onChange={(e) => {
-          handleOnChange(e.target.value)
-        }}
+        value={value}
+        onChange={handleOnChange}
         onKeyDown={handleKeyDown}
-        placeholder={(schema?.default as string | undefined) ?? ""}
+        placeholder={(schema.default as string | undefined) ?? ""}
         className={cn("group-hover:border-input peer", className)}
         role="spinbutton"
         {...props}
