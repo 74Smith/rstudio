@@ -1,0 +1,15 @@
+---
+title: Install Jupyter
+---
+
+If you plan to use Jupyter Sessions, install and configure Jupyter with Posit Workbench first.
+
+Use the procedures applicable to your environment:
+
+- [Single server](jupyter-standalone.qmd)
+- [Multiple servers - HA Cluster](jupyter-ha.qmd)
+- [Slurm](jupyter-slurm.qmd)
+- [Kubernetes](jupyter-kubernetes.qmd)
+
+
+Once you complete the installation, navigate to the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) documentation.
