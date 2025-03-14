@@ -13,7 +13,7 @@
  *
  */
 
-import { app, contextBridge, ipcRenderer } from 'electron';
+import { app, contextBridge, ipcRenderer, webUtils } from 'electron';
 import { getDesktopBridge } from '../../../renderer/desktop-bridge';
 import { getDesktopLoggerBridge } from '../../../renderer/logger-bridge';
 import { LicenseState } from '../../../core/activation/license-state';
@@ -46,3 +46,8 @@ contextBridge.exposeInMainWorld('appIsPackaged', () => {
   return app.isPackaged;
 });
 contextBridge.exposeInMainWorld('licenseDialogCallbacks', callbacks);
+contextBridge.exposeInMainWorld('api', {
+  getFilePath: (file: File) => {
+    return webUtils.getPathForFile(file);
+  }
+});
