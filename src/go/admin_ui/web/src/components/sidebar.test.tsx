@@ -56,9 +56,10 @@ describe("sidebar", () => {
         Component: WRAPPER
       }
     ])
-    const { queryByText } = render(<Stub />)
+    const { queryByText, debug } = render(<Stub />)
+    debug()
 
-    expect(queryByText("Foo")).not.toBeNull()
+    expect(queryByText("Foo")).toBeNull()
     expect(queryByText("Bar")).toBeNull()
   })
 })

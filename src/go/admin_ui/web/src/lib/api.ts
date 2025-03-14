@@ -71,7 +71,7 @@ export interface Section {
   [key: string]: Field | Section | null // pass in null to delete a section (if allowed)
 }
 
-export type Config = Record<string, Section>
+export type Config = Section
 
 export interface ValidationError {
   level: "error" | "warning" | "info"

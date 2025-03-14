@@ -25,6 +25,8 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
   const isActive = useIsActiveEditorKey(key)
   const isDirty = useIsDirty(key)
 
+  const sections = section.sections?.filter((s) => !s.multiValued) ?? []
+
   return (
     <>
       <div>
@@ -35,9 +37,11 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
           {section.name}
         </Link>
       </div>
-      {!section.multiValued && (
+      {sections.length > 0 && (
         <div className="pl-4">
-          {section.sections?.map((s) => <SidebarSection section={s} key={s.key} parentKey={key} />)}
+          {sections.map((s) => (
+            <SidebarSection section={s} key={s.key} parentKey={key} />
+          ))}
         </div>
       )}
     </>
@@ -45,12 +49,13 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
 }
 
 /**
- * Sidebar navigation is generated programatically given the ConfigSchema.
+ * Sidebar navigation is generated programmatically given the ConfigSchema.
  */
 export function Sidebar({ schema }: SidebarProps) {
+  const sections = schema.sections.filter((s) => !s.multiValued)
   return (
     <div>
-      {schema.sections.map((section) => (
+      {sections.map((section) => (
         <SidebarSection key={section.key} section={section} parentKey={[schema.key]} />
       ))}
     </div>

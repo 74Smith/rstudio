@@ -43,27 +43,25 @@ test("EditorPage filters", () => {
     sections: [FOO_SECTION, BAR_SECTION]
   }
 
-  const config: DraftConfig = [
-    {
-      type: "section",
-      key: "workbench",
-      value: [
-        {
-          type: "section",
-          key: "foo",
-          value: [
-            { type: "field", key: "hello-world", value: { value: "baz", version: "buz" } },
-            { type: "field", key: "goodbye-world", value: { value: "1", version: "2" } }
-          ]
-        },
-        {
-          type: "section",
-          key: "bar",
-          value: [{ type: "field", key: "ping", value: { value: "pong", version: "1234" } }]
-        }
-      ]
-    }
-  ]
+  const config: DraftConfig = {
+    type: "section",
+    key: "workbench",
+    value: [
+      {
+        type: "section",
+        key: "foo",
+        value: [
+          { type: "field", key: "hello-world", value: "baz", version: "buz" },
+          { type: "field", key: "goodbye-world", value: "1", version: "2" }
+        ]
+      },
+      {
+        type: "section",
+        key: "bar",
+        value: [{ type: "field", key: "ping", value: "pong", version: "1234" }]
+      }
+    ]
+  }
   const onChange = () => void 0
 
   const { rerender, getByLabelText } = render(

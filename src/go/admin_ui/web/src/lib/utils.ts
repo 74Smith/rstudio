@@ -1,22 +1,31 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { Config, Field, FieldSchema, Section, SectionSchema } from "./api"
+import { Config, Field, FieldSchema, FieldSchemaType, FieldSchemaValue, Section, SectionSchema } from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export interface DraftField {
+export interface DraftNode {
+  type: "field" | "section"
+  key: string
+  version?: string | null
+  remove?: boolean
+  rename?: string
+  value: FieldSchemaValue | DraftNode[]
+}
+
+export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
   type: "field"
-  key: string
-  value: Field | null
+  value: FieldSchemaValue
+  version: Field["version"]
 }
-export interface DraftSection {
-  type: "section"
-  key: string
-  value: (DraftField | DraftSection)[] | null
+export type DraftSection = Omit<DraftNode, "type" | "value"> & { type: "section"; value: DraftNode[] }
+export type DraftConfig = DraftNode
+
+function filterNull<T>(x: T | null): x is T {
+  return x !== null
 }
-export type DraftConfig = DraftSection[]
 
 /**
  * Maps a `Section` to a `(DraftField | DraftSection)[]`
@@ -24,22 +33,23 @@ export type DraftConfig = DraftSection[]
  * Note that this function does not know the current Section's key, so it can
  * only map its children.
  */
-export function mapSection(section: Section): (DraftField | DraftSection)[] {
+export function mapSection(section: Section): DraftConfig[] {
   return Object.entries(section)
-    .map(([key, item]): DraftSection | DraftField | null => {
+    .map(([key, item]): DraftNode | null => {
       if (item === null) {
         return null
       }
 
       // If field
       if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
-        return { type: "field", key, value: item as Field }
+        const field = item as Field
+        return { type: "field", key, ...field }
       }
 
       // If section
       return { type: "section", key, value: mapSection(item as Section) }
     })
-    .filter((x) => x !== null)
+    .filter(filterNull)
 }
 
 /**
@@ -66,38 +76,30 @@ export function mapConfig(config: Config): DraftConfig {
   })
 }
 
-export function isDraftSection(section?: DraftSection | DraftField | DraftConfig): section is DraftSection {
-  if (!section || Array.isArray(section)) {
+export function isDraftSection(section?: DraftNode): section is DraftSection {
+  if (!section) {
     return false
   }
 
   return section.type === "section"
 }
 
-export function isDraftField(field?: DraftSection | DraftField | DraftConfig): field is DraftField {
-  if (!field || Array.isArray(field)) {
+export function isDraftField(field?: DraftNode): field is DraftField {
+  if (!field) {
     return false
   }
 
   return field.type === "field"
 }
 
-export function isDraftConfig(config?: DraftSection | DraftField | DraftConfig): config is DraftConfig {
-  if (config && Array.isArray(config)) {
-    return true
-  }
-
-  return false
-}
-
-export function findDraftField(data: DraftConfig | DraftField | DraftSection, keys: string[]) {
+export function findDraftField(data: DraftNode, keys: string[]) {
   const field = findDraft(data, keys)
   if (isDraftField(field)) {
     return field
   }
 }
 
-export function findDraftSection(data: DraftConfig | DraftField | DraftSection, keys: string[]) {
+export function findDraftSection(data: DraftNode, keys: string[]) {
   const section = findDraft(data, keys)
   if (isDraftSection(section)) {
     return section
@@ -105,106 +107,80 @@ export function findDraftSection(data: DraftConfig | DraftField | DraftSection, 
 }
 
 /**
- * Find the "slice" of the `DraftConfig` given a path of keys.
+ * Find target node from a root draftNode given a path of keys.
  */
-export function findDraft(
-  config: DraftConfig | DraftField | DraftSection,
-  keys: string[]
-): DraftConfig | DraftSection | DraftField | undefined {
-  if (keys.length === 0) {
+export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefined {
+  if (keys.length === 1 && keys[0] === config.key) {
     return config
   }
 
-  // Field
-  if (isDraftField(config)) {
-    if (keys.length === 1 && keys[0] === config.key) {
-      return config
-    }
+  if (keys[0] !== config.key) {
+    return
   }
 
   // Section
   if (isDraftSection(config)) {
-    return findDraftInSection(config, keys)
-  }
-
-  // Config
-  if (isDraftConfig(config)) {
-    for (const section of config) {
-      const { value } = section
-
-      if (!value) {
-        continue
-      }
-
-      const found = findDraftInSection(section, keys)
+    for (const item of config.value) {
+      const found = findDraft(item, keys.slice(1))
       if (found) {
         return found
       }
     }
   }
-
-  return undefined // If no match is found
 }
 
-function findDraftInSection(
-  section: DraftSection | DraftField,
+export function schemaNodeIsSection(node?: SectionSchema | FieldSchema): node is SectionSchema {
+  if (!node) {
+    return false
+  }
+  return "sections" in node || "fields" in node
+}
+
+export function schemaNodeIsField(node?: SectionSchema | FieldSchema): node is FieldSchema {
+  if (!node) {
+    return false
+  }
+  return "type" in node
+}
+
+function schemaNodeKey(node: SectionSchema | FieldSchema): string {
+  if (schemaNodeIsSection(node)) {
+    return node.key
+  }
+  return node.name
+}
+
+function multiValued(node: SectionSchema | FieldSchema): boolean {
+  if (schemaNodeIsSection(node)) {
+    return node.multiValued ?? false
+  }
+  return false
+}
+
+export function findSchemaNode(
+  data: SectionSchema | FieldSchema,
   keys: string[]
-): DraftConfig | DraftSection | DraftField | undefined {
-  if (keys.length === 0) {
-    console.log("here", section, keys)
-    return section
+): SectionSchema | FieldSchema | undefined {
+  if (keys.length === 1 && keys[0] === schemaNodeKey(data)) {
+    return data
   }
 
-  // Check if the section is a match
-  const key = keys[0]
-  if (keys.length === 1) {
-    return key === section.key ? section : undefined
-  }
-
-  // If it's not a Section, it would have matched already.
-  if (!isDraftSection(section)) {
+  if (!multiValued(data) && keys[0] !== schemaNodeKey(data)) {
     return
   }
 
-  if (section.value) {
-    for (const item of section.value) {
-      const found = findDraftInSection(item, keys.slice(1))
+  if (!schemaNodeIsSection(data)) {
+    return
+  }
+
+  if (data.sections?.length || data.fields?.length) {
+    for (const item of [...(data.sections ?? []), ...(data.fields ?? [])]) {
+      const found = findSchemaNode(item, keys.slice(1))
       if (found) {
         return found
       }
     }
   }
-
-  return
-}
-
-export function findSchemaNode(data: SectionSchema, keys: string[]): SectionSchema | FieldSchema | undefined {
-  const key = keys[0] // Get the first key in the path
-
-  // Check if the current data matches the first key
-  if (data.key === key || data.name === key) {
-    if (keys.length === 1) {
-      // If this is the last key in the path, return the current data
-      return data
-    } else {
-      if (data.fields) {
-        for (const field of data.fields) {
-          const result = findSchemaNode(field, keys.slice(1))
-          if (result) return result
-        }
-      }
-
-      // Otherwise, search the sections recursively
-      if (data.sections) {
-        for (const section of data.sections) {
-          const result = findSchemaNode(section, keys.slice(1))
-          if (result) return result
-        }
-      }
-    }
-  }
-
-  return undefined
 }
 
 /**
@@ -265,5 +241,106 @@ export function mapDraftConfigToRequestBody(
     }
   })
 
+  return result
+}
+
+export function samePath(a: string[], b: string[]) {
+  return a.join(".") === b.join(".")
+}
+
+// decorative use only
+export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValue): string {
+  if (typeof value === "undefined" || value === null) {
+    return "Unset"
+  }
+
+  switch (type) {
+    case "float": {
+      const str = (value as number).toString()
+      if (!str.includes(".")) {
+        return `${str}.0`
+      }
+      return str
+    }
+    case "int":
+      return Math.floor(value as number).toString()
+    case "boolean":
+      return (value as boolean) ? "On" : "Off"
+    case "string-list": {
+      const result = (value as string[]).join(", ")
+      return result ? result : "Unset"
+    }
+    default:
+      return value ? (value as string) : "Unset"
+  }
+}
+
+export interface DiffAction {
+  key: string
+  action: "add" | "remove" | "update" | "rename"
+  type?: FieldSchemaType
+  description?: string
+}
+
+export function diffNodes(
+  source: DraftConfig | undefined,
+  target: DraftConfig,
+  targetSchema?: FieldSchema
+): DiffAction[] {
+  if (!source) {
+    if (target.remove) {
+      console.warn("Trying to remove a non-existing node")
+      return []
+    }
+    return [
+      {
+        key: target.key,
+        action: "add",
+        type: targetSchema?.type,
+        description: `${target.key} will be added`
+      }
+    ]
+  }
+
+  // If the types are different, we can't compare them
+  if (source.type !== target.type) {
+    return []
+  }
+
+  // this applies to any config node
+  if (target.remove) {
+    return [
+      {
+        key: target.key,
+        action: "remove",
+        type: targetSchema?.type,
+        description: `${target.key} will be cleared`
+      }
+    ]
+  }
+
+  const result: DiffAction[] = []
+
+  const sourceName = source.rename ?? source.key
+  const targetName = target.rename ?? target.key
+  if (sourceName !== targetName) {
+    result.push({
+      key: source.key,
+      action: "rename",
+      type: targetSchema?.type,
+      description: `"${source.key}" will be renamed to "${target.key}"`
+    })
+  }
+
+  if (isDraftField(source) && isDraftField(target)) {
+    if (source.value !== target.value) {
+      result.push({
+        key: source.key,
+        action: "update",
+        type: targetSchema?.type,
+        description: `${source.key} will be updated to ${fieldValueToString(targetSchema?.type ?? "string", target.value)}`
+      })
+    }
+  }
   return result
 }

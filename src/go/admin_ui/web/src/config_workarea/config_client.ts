@@ -1,7 +1,15 @@
 import { ApiClient } from "@/lib/api"
 import { DataStore } from "@/lib/store"
-import { mapConfig, mapDraftConfigToRequestBody } from "@/lib/utils"
-import { atomizeChangeset, diff } from "json-diff-ts"
+import {
+  DraftConfig,
+  DiffAction,
+  diffNodes,
+  findDraft,
+  isDraftField,
+  mapDraftConfigToRequestBody,
+  findSchemaNode,
+  schemaNodeIsField
+} from "@/lib/utils"
 import { StoreApi } from "zustand"
 
 export class ConfigClient {
@@ -56,13 +64,35 @@ export class ConfigClient {
   }
 
   getChanges() {
-    const { config, lastFetchedConfig } = this.store.getState()
-    return atomizeChangeset(diff(config, mapConfig(lastFetchedConfig), {}))
-  }
+    const { config: draft, lastFetchedConfig, schema, dirtyKeys } = this.store.getState()
 
-  async previewChanges() {
-    // TODO: get changes and set UI to preview mode
-    console.log(this.getChanges())
+    const diffs = new Map<string, { actions: DiffAction[]; source?: DraftConfig; target: DraftConfig }[]>()
+
+    for (const key of dirtyKeys) {
+      const schemaNode = findSchemaNode(schema, key)
+      const source = findDraft(lastFetchedConfig, key)
+      const target = findDraft(draft, key)
+      if (target === undefined) {
+        continue
+      }
+      const actions = diffNodes(source, target, schemaNodeIsField(schemaNode) ? schemaNode : undefined)
+      if (!actions.length) {
+        continue
+      }
+      for (const action of actions) {
+        action.key = key.join(".")
+      }
+      // group fields by parent
+      let targetKey = key.join(".")
+      if (isDraftField(target)) {
+        targetKey = key.slice(0, -1).join(".")
+      }
+      const existing = diffs.get(targetKey) ?? []
+      existing.push({ actions, source, target })
+      diffs.set(targetKey, existing)
+    }
+
+    return diffs
   }
 
   async reloadServer() {

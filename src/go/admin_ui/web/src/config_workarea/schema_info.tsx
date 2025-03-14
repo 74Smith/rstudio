@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { FieldSchema, FieldSchemaType, FieldSchemaValue } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import { FieldSchema, FieldSchemaValue } from "@/lib/api"
+import { cn, fieldValueToString } from "@/lib/utils"
 
 import { Info } from "@/icons/info"
 import { SaveTo } from "@/icons/save_to"
@@ -9,33 +9,6 @@ import { SaveTo } from "@/icons/save_to"
 export interface SchemaInfoProps {
   schema: FieldSchema
   onSetToDefault?: (value: FieldSchemaValue) => void
-}
-
-// decorative use only
-export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValue): string {
-  if (typeof value === "undefined" || value === null) {
-    return "Unset"
-  }
-
-  switch (type) {
-    case "float": {
-      const str = (value as number).toString()
-      if (!str.includes(".")) {
-        return `${str}.0`
-      }
-      return str
-    }
-    case "int":
-      return Math.floor(value as number).toString()
-    case "boolean":
-      return (value as boolean) ? "On" : "Off"
-    case "string-list": {
-      const result = (value as string[]).join(", ")
-      return result ? result : "Unset"
-    }
-    default:
-      return value ? (value as string) : "Unset"
-  }
 }
 
 export function SchemaInfo({ schema, onSetToDefault }: SchemaInfoProps) {

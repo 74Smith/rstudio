@@ -5,14 +5,17 @@ import { useDataStore, useIsDirty } from "@/lib/store"
 import {
   DraftConfig,
   DraftField,
+  DraftNode,
   DraftSection,
   findDraftField,
   findDraftSection,
   findSchemaNode,
-  mapConfig
+  isDraftField,
+  isDraftSection
 } from "@/lib/utils"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
+import { Button } from "@/components/ui/button"
 
 function FieldEditor({
   field,
@@ -25,42 +28,50 @@ function FieldEditor({
   parent: string[]
   onChange: (field: DraftField) => void
 }) {
-  const key = parent.concat(schema.name)
+  const key = [...parent, schema.name]
   const { setDirty, lastFetchedConfig } = useDataStore()
   const isDirty = useIsDirty(key)
-
-  const value = field.value
-
-  if (!value) {
-    return
-  }
 
   return (
     <FieldComponent
       schema={schema}
-      value={value}
+      value={field}
       changed={isDirty}
       onMarkClear={() => {
         setDirty(key, true)
-        onChange({ ...field, value: { ...value, value: null } })
+        onChange({ ...field, value: null, remove: true })
       }}
       onUndo={() => {
-        const oldField = findDraftField(mapConfig(lastFetchedConfig), key)
+        const oldField = findDraftField(lastFetchedConfig, key)
         if (oldField) {
           setDirty(key, false)
           onChange(oldField)
         } else {
           setDirty(key, false)
-          onChange({ type: "field", key: schema.name, value: { value: null, version: null } })
+          onChange({ type: "field", key: schema.name, value: null, version: null })
         }
       }}
       onChange={(e) => {
         setDirty(key, true)
-        console.log("=", { ...field, value: { ...value, value: e } })
-        onChange({ ...field, value: { ...value, value: e } })
+        console.log("=", { ...field, value: e, remove: false })
+        onChange({ ...field, value: e, remove: false })
       }}
     />
   )
+}
+
+function findFieldInItems(items: DraftNode[], key: string) {
+  const found = items.find((item) => item.key === key)
+  if (isDraftField(found)) {
+    return found
+  }
+}
+
+function findSectionInItems(items: DraftNode[], key: string) {
+  const found = items.find((item) => item.key === key)
+  if (isDraftSection(found)) {
+    return found
+  }
 }
 
 function SectionEditor({
@@ -79,66 +90,62 @@ function SectionEditor({
   editableName?: boolean
   showControls?: boolean
 }) {
-  const items = config.value ?? []
+  const items = config.value
+  const currentPath = [...parent, schema.key]
   const { setDirty, lastFetchedConfig } = useDataStore()
-
-  if (schema.multiValued) {
-    return <MultiValueSectionEditor config={config} schema={schema} parent={parent} onChange={onChange} />
-  }
 
   return (
     <div className="col-span-full">
-      <div className="flex items-center justify-between bg-gray-100">
+      <div className="grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 bg-gray-100">
         {editableName ? (
           <Input
             type="text"
             value={config.key}
             onChange={(e) => {
               // TODO: Implement rename functionality
-              setDirty(parent.concat(e.target.value), true)
-              setDirty(parent.concat(schema.key), true)
-              onChange({ ...config, key: e.target.value }, parent.concat(schema.key))
+              setDirty([...parent, e.target.value], true)
+              setDirty(currentPath, true)
+              onChange({ ...config, key: e.target.value }, currentPath)
             }}
           />
         ) : (
-          schema.name
+          <span className="p-2">{schema.name}</span>
         )}
-        <div>
-          {showControls && (
-            <FieldControls
-              onUndo={() => {
-                console.log("onUndo")
-                const key = parent.concat(schema.key)
-                const section = findDraftSection(mapConfig(lastFetchedConfig), key)
-                if (section) {
-                  setDirty(key, true)
-                  onChange(section)
-                } else {
-                  console.warn("Node not found")
-                }
-              }}
-              onMarkClear={() => {
-                console.log("onMarkClear")
-                const key = parent.concat(schema.key)
-                setDirty(key, true)
-                onChange({ type: "section", key: schema.key, value: null })
-              }}
-            />
-          )}
-        </div>
+        {showControls && (
+          <FieldControls
+            showClear={!!schema.fields}
+            onUndo={() => {
+              console.log("onUndo")
+              const key = currentPath
+              const section = findDraftSection(lastFetchedConfig, key)
+              if (section) {
+                setDirty(key, false)
+                onChange(section)
+              } else {
+                console.warn("Node not found")
+              }
+            }}
+            onMarkClear={() => {
+              console.log("onMarkClear")
+              const key = currentPath
+              setDirty(key, true)
+              onChange({ ...config, remove: true })
+            }}
+          />
+        )}
       </div>
       <div className="grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)] gap-1 pl-4">
         {schema.fields?.map((fieldSchema) => {
           const key = fieldSchema.name
 
           // Find the Field
-          let value: DraftField | undefined = items.find((c) => c.key === key)
+          let value = findFieldInItems(items, key)
 
           // Fallback to a stub
           let stub = false
           if (!value) {
             stub = true
-            value = { type: "field", key, value: { version: null, value: null } }
+            value = { type: "field", key, version: null, value: null }
           }
 
           return (
@@ -146,7 +153,7 @@ function SectionEditor({
               key={key}
               field={value}
               schema={fieldSchema}
-              parent={parent.concat(schema.key)}
+              parent={currentPath}
               onChange={(newField) => {
                 console.log("onChange: ", newField)
                 if (stub) {
@@ -172,8 +179,20 @@ function SectionEditor({
         })}
 
         {schema.sections?.map((sectionSchema, index) => {
+          if (sectionSchema.multiValued) {
+            return (
+              <MultiValueSectionEditor
+                key={index}
+                config={config}
+                schema={sectionSchema}
+                parent={currentPath}
+                onChange={onChange}
+              />
+            )
+          }
+
           const key = sectionSchema.key
-          let value: DraftSection | undefined = items.find((c) => c.key === key)
+          let value = findSectionInItems(items, key)
 
           let stub = false
           if (!value) {
@@ -186,7 +205,7 @@ function SectionEditor({
               key={index}
               config={value}
               schema={sectionSchema}
-              parent={parent.concat(schema.key)}
+              parent={currentPath}
               onChange={(newSection, deleteKey) => {
                 if (stub) {
                   const newConfig = [...items]
@@ -232,22 +251,10 @@ function MultiValueSectionEditor({
   parent: string[]
 }) {
   const { setDirty } = useDataStore()
-  const sections = config.value ?? []
+  const sections = config.value
 
   return (
     <>
-      <div>{schema.name}</div>
-      <div
-        onClick={() => {
-          console.log("onAdd")
-          const newSections = [...sections]
-          newSections.unshift({ type: "section", key: "", value: [] })
-          setDirty(parent.concat(schema.key), true)
-          onChange({ ...config, value: newSections })
-        }}
-      >
-        Add New
-      </div>
       {sections.map((item, index) => {
         const { key, value } = item
 
@@ -258,12 +265,13 @@ function MultiValueSectionEditor({
 
         return (
           <SectionEditor
+            key={index}
             editableName
             showControls
             // key={[item[0], index].join(".")} // index isn't good enough because we are adding to the array
             config={item as DraftSection} // multi-valued schemas are always sections
             schema={{ ...schema, multiValued: false, name: key, key }}
-            parent={parent.concat(schema.key)}
+            parent={[...parent]}
             onChange={(newSection, deleteKey) => {
               onChange(
                 {
@@ -282,6 +290,17 @@ function MultiValueSectionEditor({
           />
         )
       })}
+      <Button
+        onClick={() => {
+          console.log("onAdd")
+          const newSections = [...sections]
+          newSections.push({ type: "section", key: "", value: [] })
+          setDirty([...parent, schema.key], true)
+          onChange({ ...config, value: newSections })
+        }}
+      >
+        Add New {schema.name}
+      </Button>
     </>
   )
 }
@@ -319,16 +338,18 @@ export function ConfigEditor({
           produce(configProp, (draft: DraftConfig) => {
             // This section will drill down the Config and create new values that do not exist
 
-            let node: (DraftField | DraftSection)[] = draft
+            let node = draft
             filter.forEach((key) => {
-              let newNode = node.find((node) => node.key === key)?.value
-              if (!newNode) {
-                const newNewNode: DraftSection = { type: "section", key, value: [] }
-                newNode = [newNewNode]
-                node.unshift(newNewNode)
+              if (!isDraftSection(node)) {
+                return
+              }
+              let found = node.value.find((node) => node.key === key)
+              if (!found) {
+                found = { type: "section", key, value: [] }
+                node.value.push(found)
               }
 
-              node = newNode
+              node = found
             })
 
             // Find the slice
@@ -342,21 +363,15 @@ export function ConfigEditor({
             if (deleteKey) {
               const deleteParentKey = [...deleteKey]
               const deleteKeyName = deleteParentKey.pop()
-              if (!deleteKeyName) {
-                return
-              }
               const parent = findDraftSection(draft, deleteParentKey)
               if (!parent) {
                 return
               }
 
               const parentItems = parent.value
-              if (!parentItems) {
-                return
-              }
 
               // Only delete the section if it is persisted
-              const lastFetched = findDraftSection(mapConfig(lastFetchedConfig), deleteKey)
+              const lastFetched = findDraftSection(lastFetchedConfig, deleteKey)
               if (lastFetched) {
                 // TODO: Hard-coding the delete key to a Section, but theoretically it could be a Field. Currently we only use delete keys for Sections though.
                 parentItems.push({ type: "section", key: deleteKeyName, value: null })
