@@ -47,9 +47,11 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
-      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));;
+      uri_handlers::add(kApiPrefix + kMethodLaunchAuditedJob, boost::bind(handleLaunchAuditedJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopSession, boost::bind(handleStopSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodStopJob, boost::bind(handleStopJobRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodStopAuditedJob, boost::bind(handleStopAuditedJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
@@ -71,7 +73,7 @@ void sendRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> ptrC
    LOG_DEBUG_MESSAGE("Start proxy to rworkspaces method: " + methodName + ": " + ptrConnection->request().debugInfo());
 
    server::workspaces::sendMethodToWorkspaces(
-                  ptrConnection->ioService(),
+                  ptrConnection->ioContext(),
                   username,
                   methodName,
                   forwardParams,
@@ -95,7 +97,7 @@ void sendJsonPostRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnecti
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioContext(), streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("POST");
    sessionRequest.setUri(uri);
@@ -125,7 +127,7 @@ void sendGetRequestToWorkspaces(boost::shared_ptr<core::http::AsyncConnection> p
 
    // send http request asynchronously to the session
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-    new core::http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+    new core::http::LocalStreamAsyncClient(ptrConnection->ioContext(), streamPath));
    core::http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("GET");
    sessionRequest.setUri(uri);

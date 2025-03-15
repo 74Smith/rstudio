@@ -152,7 +152,7 @@ core::Error emitDistributedEvent(const std::string& targetType,
                                  const std::string& target,
                                  const DistributedEvent& distEvt);
 
-void emitDistributedEventAsync(boost::asio::io_service& ioService,
+void emitDistributedEventAsync(boost::asio::io_context& ioContext,
                                const std::string& targetType,
                                const std::string& target,
                                const DistributedEvent& distEvt,

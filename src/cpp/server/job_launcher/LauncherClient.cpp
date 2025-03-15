@@ -112,21 +112,21 @@ bool handleNotFoundResponse(const std::string& jobId,
 
 } // anonymous namespace
 
-LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
+LauncherClient::LauncherClient(boost::asio::io_context& ioContext_,
                                const std::string& unixSocketAddress) :
-   ioService_(ioService_),
+   ioContext_(ioContext_),
    address_(unixSocketAddress),
    socketType_(UnixSocket),
    verifySslCerts_(false)
 {
 }
 
-LauncherClient::LauncherClient(boost::asio::io_service& ioService_,
+LauncherClient::LauncherClient(boost::asio::io_context& ioContext_,
                                const std::string& tcpAddress,
                                const std::string& port,
                                bool useSsl,
                                bool verifySslCerts) :
-   ioService_(ioService_),
+   ioContext_(ioContext_),
    address_(tcpAddress),
    port_(port),
    socketType_(useSsl ? SslSocket : TcpSocket),
@@ -727,13 +727,13 @@ void LauncherClient::sendRequestToEndpoints(const boost::shared_ptr<SessionEndpo
    boost::shared_ptr<http::IAsyncClient> pClient;
    if (endpoint.protocol == "https")
    {
-      pClient.reset(new http::TcpIpAsyncClientSsl(ioService_, endpoint.host, endpoint.port,
+      pClient.reset(new http::TcpIpAsyncClientSsl(ioContext_, endpoint.host, endpoint.port,
                                                   verifyCerts,
                                                   sessionSslCert,
                                                   timeoutDuration, "", verifyAddress));
    }
    else
-      pClient.reset(new http::TcpIpAsyncClient(ioService_, endpoint.host, endpoint.port, timeoutDuration));
+      pClient.reset(new http::TcpIpAsyncClient(ioContext_, endpoint.host, endpoint.port, timeoutDuration));
 
    pClient->request().assign(*pRequest);
 
@@ -1133,11 +1133,11 @@ void LauncherClient::handleGetJobNetworkResponse(const http::Response& response,
    std::sort(ipAddresses.begin(), ipAddresses.end(), [](const std::string& ip1, const std::string& ip2)
    {
       boost::system::error_code err;
-      boost::asio::ip::address addr = boost::asio::ip::address::from_string(ip1, err);
+      boost::asio::ip::address addr = boost::asio::ip::make_address(ip1, err);
       if (err)
          return false; // put invalid IPs at the back (shouldn't happen)
 
-      boost::asio::ip::address addr2 = boost::asio::ip::address::from_string(ip2, err);
+      boost::asio::ip::address addr2 = boost::asio::ip::make_address(ip2, err);
       if (err)
          return true; // put invalid IPs at the back
 
@@ -1519,19 +1519,19 @@ boost::shared_ptr<http::IAsyncClient> LauncherClient::launcherClient()
    {
       FilePath socketPath(address_);
       return boost::shared_ptr<http::IAsyncClient>(
-               new http::LocalStreamAsyncClient(ioService_, socketPath));
+               new http::LocalStreamAsyncClient(ioContext_, socketPath));
    }
    else
    {
       if (socketType_ == TcpSocket)
       {
          return boost::shared_ptr<http::IAsyncClient>(
-                  new http::TcpIpAsyncClient(ioService_, address_, port_.get()));
+                  new http::TcpIpAsyncClient(ioContext_, address_, port_.get()));
       }
       else
       {
          return boost::shared_ptr<http::IAsyncClient>(
-                  new http::TcpIpAsyncClientSsl(ioService_, address_, port_.get(), verifySslCerts_));
+                  new http::TcpIpAsyncClientSsl(ioContext_, address_, port_.get(), verifySslCerts_));
       }
    }
 }

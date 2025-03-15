@@ -165,6 +165,7 @@
 
 #define kDefaultNodePath           "bin/node"
 #define kDefaultQuartoPath         "bin/quarto"
+#define kDefaultCopilotPath        "bin/copilot-language-server"
 #define kDefaultRsclangPath        "bin/rsclang"
 
 #ifdef _WIN32
@@ -196,6 +197,7 @@ const char * const kPing = "ping";
 #define SESSION_EXIT_SCOPE_INVALID_PROJECT    SESSION_EXIT_CODE_OFFSET + 2
 #define SESSION_EXIT_SCOPE_MISSING_PROJECT    SESSION_EXIT_CODE_OFFSET + 3
 #define SESSION_EXIT_INVALID_RPC_CONFIG       SESSION_EXIT_CODE_OFFSET + 4
+#define SESSION_EXIT_EXCEEDED_MEMORY_LIMIT    SESSION_EXIT_CODE_OFFSET + 5
 
 #endif // SESSION_CONSTANTS_HPP
 

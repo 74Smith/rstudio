@@ -155,7 +155,7 @@ ProxyFilter s_proxyFilter;
 ProxyRequestFilter s_proxyRequestFilter;
 
 Error launchSessionRecovery(
-      boost::asio::io_service& io_service,
+      boost::asio::io_context& io_context,
       const http::Request& request,
       bool firstAttempt,
       const r_util::SessionContext& context)
@@ -202,11 +202,13 @@ Error launchSessionRecovery(
 
       core::system::Options environment;
       core::json::JsonRpcRequest jsonRequest;
-      return sessionManager().launchSession(io_service,
+      return sessionManager().launchSession(io_context,
             context, jsonRequest, request, launched, environment);
    }
    else
+   {
       return Success();
+   }
 }
 
 Error launchSessionRecovery(
@@ -215,7 +217,7 @@ Error launchSessionRecovery(
       bool firstAttempt,
       const r_util::SessionContext& context)
 {
-   return launchSessionRecovery(ptrConnection->ioService(), request, firstAttempt, context);
+   return launchSessionRecovery(ptrConnection->ioContext(), request, firstAttempt, context);
 }
 
 void invokeRequestFilter(http::Request* pRequest)
@@ -826,7 +828,7 @@ void proxyRequest(
    // if the user is available on the system pass in the uid for validation to ensure
    // that we only connect to the socket if it was created by the user
    boost::shared_ptr<http::IAsyncClient> pClient(new http::LocalStreamAsyncClient(
-                                                    ptrConnection->ioService(),
+                                                    ptrConnection->ioContext(),
                                                     streamPath, false, validateUid));
 
    // setup retry context
@@ -848,7 +850,9 @@ void proxyRequest(
    {
       // invoke the client handler on the threadpool - we cannot do this
       // from this thread because that will cause ordering issues for the caller
-      ptrConnection->ioService().post(boost::bind(clientHandler, pClient));
+      boost::asio::post(
+               ptrConnection->ioContext(),
+               boost::bind(clientHandler, pClient));
    }
 }
 
@@ -924,7 +928,7 @@ http::ConnectionRetryProfile sessionRetryProfile(
 }
 
 http::ConnectionRetryProfile sessionRetryProfile(
-      boost::asio::io_service& io_service,
+      boost::asio::io_context& io_context,
       const r_util::SessionContext& context)
 {
    server::Options& options = server::options();
@@ -932,14 +936,14 @@ http::ConnectionRetryProfile sessionRetryProfile(
    retryProfile.retryInterval = boost::posix_time::milliseconds(25);
    retryProfile.maxWait = boost::posix_time::seconds(options.rsessionProxyMaxWaitSeconds());
 
-   // Explicitly cast launchSessionRecovery() to the overload that uses boost::asio::io_service
+   // Explicitly cast launchSessionRecovery() to the overload that uses boost::asio::io_context
    // This terrifying syntax just helps boost::bind disambiguate the two overloads
    retryProfile.recoveryFunction = boost::bind(static_cast<Error(*)(
-                                               boost::asio::io_service&, 
+                                               boost::asio::io_context&, 
                                                const http::Request&, 
                                                bool, 
                                                const r_util::SessionContext&)>(launchSessionRecovery),
-                                               boost::ref(io_service), _1, _2, context);
+                                               boost::ref(io_context), _1, _2, context);
    return retryProfile;
 }
 
@@ -1303,7 +1307,7 @@ void proxyLocalhostRequest(
 
    // create async tcp/ip client and assign request
    boost::shared_ptr<http::IAsyncClient> pClient(
-      new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(), address, port));
+      new server_core::http::LocalhostAsyncClient(ptrConnection->ioContext(), address, port));
    // Ensure async operations on both the browser->rserver and rserver->backend run on the same thread. 
    pClient->setStrand(&ptrConnection->getStrand());
    pClient->request().assign(request);

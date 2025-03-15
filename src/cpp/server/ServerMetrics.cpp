@@ -198,7 +198,7 @@ std::string editorFromSessionContextEditor(const std::string& sessionEditor)
    return sessionEditor;
 }
 
-void sessionLaunch(const std::string& sessionEditor)
+void sessionLaunch(const std::string& sessionEditor, const std::string & guid)
 {
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
       return;
@@ -207,7 +207,8 @@ void sessionLaunch(const std::string& sessionEditor)
       return;
 
    prometheus::Labels labels = {
-      {"type", sessionEditor}
+      {"type", sessionEditor},
+      {"user_guid", guid}
    };
    s_pSessionsLaunched->Add(labels).Increment();
 }
@@ -286,7 +287,7 @@ void setActiveUserSessionCount(int count)
       s_pActiveUserSessions->Set((double) count);
 }
 
-void workbenchJobLaunch(const std::string& jobType)
+void workbenchJobLaunch(const std::string& jobType, const bool isAudited)
 {
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
       return;
@@ -295,7 +296,8 @@ void workbenchJobLaunch(const std::string& jobType)
       return;
 
    prometheus::Labels labels = {
-      {"type", jobType}
+      {"type", jobType},
+      {"audited", isAudited ? "true" : "false"}
    };
    s_pJobsLaunched->Add(labels).Increment();
 }

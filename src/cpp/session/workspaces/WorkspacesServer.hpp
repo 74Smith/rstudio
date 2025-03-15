@@ -56,7 +56,7 @@ public:
    core::Error run(
        boost::function<void()> onBeforeStop = boost::function<void()>());
 
-   boost::asio::io_service& ioService() { return httpServer_.ioService(); }
+   boost::asio::io_context& ioContext() { return httpServer_.ioContext(); }
 
    bool stopping();
 

@@ -342,7 +342,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    resolvePath(resourcePath_, &mathjaxPath_);
    resolvePandocPath(resourcePath_, &pandocPath_);
    resolveQuartoPath(resourcePath_, &quartoPath_);
-   resolveNodePath(resourcePath_, &nodePath_);
+   resolveCopilotPath(resourcePath_, &copilotPath_);
 
    // rsclang
    if (libclangPath_ != kDefaultRsclangPath)
@@ -635,11 +635,6 @@ namespace {
 FilePath macBinaryPath(const FilePath& resourcePath,
                        const std::string& stem)
 {
-   // otherwise, look in default Qt location
-   FilePath qtPath = resourcePath.getParent().completePath("MacOS").completePath(stem);
-   if (qtPath.exists())
-      return qtPath;
-
    FilePath electronPath =
          resourcePath.completePath("bin").completePath(stem);
    if (electronPath.exists())
@@ -700,12 +695,12 @@ void Options::resolveQuartoPath(const FilePath& resourcePath,
    }
 }
 
-void Options::resolveNodePath(const FilePath& resourcePath,
-                              std::string* pPath)
+void Options::resolveCopilotPath(const FilePath& resourcePath,
+                                 std::string* pPath)
 {
-   if (*pPath == kDefaultNodePath && programMode() == kSessionProgramModeDesktop)
+   if (*pPath == kDefaultCopilotPath && programMode() == kSessionProgramModeDesktop)
    {
-      FilePath path = macBinaryPath(resourcePath, "node");
+      FilePath path = macBinaryPath(resourcePath, "copilot-language-server");
       *pPath = path.getAbsolutePath();
    }
    else
@@ -753,16 +748,9 @@ void Options::resolveQuartoPath(const FilePath& resourcePath,
    resolvePath(resourcePath, pPath);
 }
 
-void Options::resolveNodePath(const FilePath& resourcePath,
-                              std::string* pPath)
+void Options::resolveCopilotPath(const FilePath& resourcePath, std::string* pPath)
 {
-#if defined(__linux__) && !defined(RSTUDIO_PACKAGE_BUILD)
-   // node version should match RSTUDIO_INSTALLED_NODE_VERSION
-   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/20.15.1-patched");
-   resolvePath(dependenciesPath, pPath);
-#else
    resolvePath(resourcePath, pPath);
-#endif
 }
 
 void Options::resolveRsclangPath(const FilePath& resourcePath,

@@ -17,13 +17,33 @@ Posit Workbench allows users to:
 - Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
 - Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
 
-Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between five different IDEs:
+Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between five different IDEs to integrate with Workbench, and the following buttons link to the applicable documentation:
 
-1. [RStudio Pro](https://docs.posit.co/ide/server-pro/user/rstudio-pro/getting-started/)
-2. [Positron Pro](https://docs.posit.co/ide/server-pro/user/positron/getting-started/)
-3. [VS Code](https://code.visualstudio.com)
-4. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
-5. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
+```{=html}
+
+<ul class="doc-buttons">
+  <li class="doc-icons">
+    <a class="nav-link" href="positron_sessions/index.qmd">
+      <img src="images/positron-logo.png" style="width:55px; margin: 26px;"fig-alt="Positron Pro logo" >Positron Pro
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="rstudio_pro_sessions/index.qmd">
+      <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="vscode_sessions/vs_code_sessions.qmd">
+      <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo"><br>VS Code
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="jupyter_sessions/jupyter_sessions.qmd">
+      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter" ><br>JupyterLab / Jupyter Notebook
+    </a>
+  </li>
+</ul>
+```
 
 ### About this guide
 

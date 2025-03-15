@@ -19,6 +19,7 @@ RUN dnf install -y \
     pango-devel \
     patchelf \
     postgresql-devel \
+    R \
     sqlite-devel \
     sudo \
     wget \

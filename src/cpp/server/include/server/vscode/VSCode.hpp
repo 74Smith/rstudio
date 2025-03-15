@@ -114,6 +114,7 @@ std::string vscodeCookieName();
 core::Error setSessionFolder(const std::string& sessionId, const std::string& folderUri);
 core::Error getSessionFolder(const std::string& sessionId, std::string* pFolderUri);
 core::Error clearSessionState(const std::string sessionId);
+core::Error sendHeartbeatIfEnabled(const std::string& sessionId, const std::string& username);
 
 core::Error initialize();
 

@@ -18,12 +18,12 @@ package cmd
 import (
 	"log/slog"
 
-	"github.com/rstudio/rstudio-pro/src/go/common"
+	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
 	"github.com/spf13/cobra"
 )
 
 func NewRootCommand() *cobra.Command {
-	dbOpts := common.NewDBOptions()
+	dbOpts := store.NewOptions()
 	cmd := &cobra.Command{
 		Use:   "workbench-user-serivce",
 		Short: "A SCIM v2-compliant user provisioning API for Workbench",

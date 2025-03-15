@@ -120,9 +120,14 @@ CREATE TABLE licensed_users(
    /* The active status of the user */
    active BOOLEAN NOT NULL DEFAULT '1',
 
+   /* Identifier that can be obtained without auth in order to refer back to user data that requires auth to obtained
+      postgres has a uuid type, but the database abstraction "soci" that we use does not handle it (at least not in my attempts).
+      There is also special syntax for casting back and forth to/from strings that would go into the SQL, making how we create statements
+      different between SQLite and Postgres. Therefore, we shall use a VARCHAR(36) type. */
+   guid VARCHAR(36) UNIQUE DEFAULT NULL,
+
    /* Add Primary Key */
    PRIMARY KEY(id)
-
 );
 
 /* Automatically update the last_modified and version columns if and only if
@@ -500,4 +505,33 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20241120222658115595872', 'Kousa Dogwood');
+-- Stores information about audited job state
+CREATE TABLE audited_jobs (
+   -- UUID which is the PK of the table
+   id UUID PRIMARY KEY,
+
+   -- Job status
+   status TEXT NOT NULL DEFAULT 'pending',
+
+   -- User identifier
+   user_id INTEGER NOT NULL,
+
+   -- Job ID that was provided by launcher. Note this is not guaranteed to be unique because slurm can recycle IDs.
+   launcher_job_id TEXT NOT NULL,
+
+   -- Final JSON representation of this job according to launcher
+   launcher_data TEXT,
+
+   -- Where files associated with this jobs are stored
+   storage_uri TEXT,
+
+   -- When the job record was created
+   created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+-- Index for quickly searching for a user's audited jobs
+CREATE INDEX users_audited_job_index ON audited_jobs(user_id);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250306145452441755838', 'Mariposa Orchid');

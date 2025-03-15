@@ -53,6 +53,13 @@ func main() {
 		}()
 	}
 
+	if os.Getenv("WORKBENCH_MKHOMEDIR") == "1" {
+		if err := raisePrivileges(lgr); err != nil {
+			lgr.Error("Error raising privileges", "error", err)
+			os.Unsetenv("WORKBENCH_MKHOMEDIR")
+		}
+	}
+
 	if err := cmd.NewRootCommand().Execute(); err != nil {
 		os.Exit(1)
 	}

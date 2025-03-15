@@ -93,6 +93,8 @@ import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.prefs.model.UserState;
 import org.rstudio.studio.client.workbench.prefs.model.WebDialogCookie;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
+import org.rstudio.studio.client.workbench.views.environment.events.MemoryUsageChangedEvent;
+import org.rstudio.studio.client.workbench.views.environment.model.MemoryUsage;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Document;
@@ -192,6 +194,7 @@ public class Application implements ApplicationEventHandlers
       events.addHandler(AriaLiveStatusEvent.TYPE, this);
       events.addHandler(ClipboardActionEvent.TYPE, this);
       events.addHandler(RunAutomationEvent.TYPE, this);
+      events.addHandler(MemoryUsageChangedEvent.TYPE, this);
       
       // register for uncaught exceptions
       uncaughtExHandler.register();
@@ -643,8 +646,17 @@ public class Application implements ApplicationEventHandlers
    @Override
    public void onSessionSerialization(SessionSerializationEvent event)
    {
-      switch(event.getAction().getType())
+      switch (event.getAction().getType())
       {
+      
+      case SessionSerializationAction.SAVE_DEFAULT_WORKSPACE:
+         view_.showSerializationProgress(
+                          constants_.savingWorkspaceImageMessage() + getSuffix(event),
+                          true, // modal, inputs will fall dead anyway
+                          0,    // show immediately
+                          0);   // no timeout
+         break;
+         
       case SessionSerializationAction.LOAD_DEFAULT_WORKSPACE:
          view_.showSerializationProgress(
                          constants_.loadingWorkspaceMessage() + getSuffix(event),
@@ -653,37 +665,34 @@ public class Application implements ApplicationEventHandlers
                                 // this will always be at workbench startup
                          0);    // no timeout
          break;
-      case SessionSerializationAction.SAVE_DEFAULT_WORKSPACE:
-         view_.showSerializationProgress(
-                          constants_.savingWorkspaceImageMessage() + getSuffix(event),
-                          true, // modal, inputs will fall dead anyway
-                          0,    // show immediately
-                          0);   // no timeout
-         break;
+         
       case SessionSerializationAction.SUSPEND_SESSION:
          events_.fireEvent(new ApplicationTutorialEvent(ApplicationTutorialEvent.SESSION_SUSPEND));
          view_.showSerializationProgress(
                           constants_.backingUpRSessionMessage(),
                           true,    // modal, inputs will fall dead anyway
-                          0,       // show immediately
+                          2000,    // don't show for quick suspends
                           60000);  // timeout after 60 seconds. this is done
                                    // in case the user suspends or loses
                                    // connectivity during the backup (in which
                                    // case the 'completed' event dies with
                                    // server and is never received by the client
          break;
+         
       case SessionSerializationAction.RESUME_SESSION:
          view_.showSerializationProgress(
-                          constants_.backingUpRSessionMessage(),
+                          constants_.restoringRSessionMessage(),
                           false, // non-modal, appears to user as std latency
                           2000,  // don't show this for reasonable restore time
                                  // (happens inline while using a running
                                  // workbench so be more conservative)
                           0);    // no timeout
          break;
+         
       case SessionSerializationAction.COMPLETED:
          view_.hideSerializationProgress();
          break;
+         
       }
    }
 
@@ -733,6 +742,36 @@ public class Application implements ApplicationEventHandlers
    public void onServerUnavailable(ServerUnavailableEvent event)
    {
       view_.hideSerializationProgress();
+   }
+
+   @Override
+   public void onMemoryUsageChanged(MemoryUsageChangedEvent event)
+   {
+      MemoryUsage usage = event.getMemoryUsage();
+
+      if (usage.overLimit())
+      {
+         if (usage.abort())
+         {
+            Debug.log("Aborted session due to memory limit: " + usage.statusMessage());
+            cleanupWorkbench();
+         }
+         else
+            Debug.log("Displaying error due to memory limit: " + usage.statusMessage());
+
+         if (usage.abort() || !memoryUsageErrorShown_)
+         {
+            memoryUsageErrorShown_ = true;
+            view_.showMemoryLimitExceeded(usage.multiLineStatusMessage(), usage.abort());
+         }
+         // Display or update the warning message as well
+         view_.showMemoryLimitWarning(usage.statusMessage(), memoryUsageWarned_, true);
+      }
+      else if (usage.limitWarning())
+      {
+         view_.showMemoryLimitWarning(usage.statusMessage(), memoryUsageWarned_, false);
+         memoryUsageWarned_ = true;
+      }
    }
 
    @Override
@@ -1335,6 +1374,8 @@ public class Application implements ApplicationEventHandlers
          clientStateUpdaterInstance_.suspend();
          clientStateUpdaterInstance_ = null;
       }
+      memoryUsageWarned_ = false;
+      memoryUsageErrorShown_ = false;
    }
 
    private void navigateToSignIn()
@@ -1457,4 +1498,6 @@ public class Application implements ApplicationEventHandlers
    private ClientStateUpdater clientStateUpdaterInstance_;
    private RootLayoutPanel rootPanel_;
    private static final StudioClientApplicationConstants constants_ = GWT.create(StudioClientApplicationConstants.class);
+   private boolean memoryUsageWarned_ = false;
+   private boolean memoryUsageErrorShown_ = false;
 }

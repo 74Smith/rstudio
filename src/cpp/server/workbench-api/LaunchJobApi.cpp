@@ -89,7 +89,7 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
       ptrConnection->writeResponse();
    }
 
-   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, job, applyConfigSettings);
+   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, job, applyConfigSettings, false /* audit */);
 }
 
 } // namespace api

@@ -221,8 +221,8 @@ pipeline {
                           if (OS == selinux_src_base) {
                             // public source tarball to dailies page
                             echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${SRC_AWS_PATH}/${SRC_PACKAGE_FILE} to dailies site"
-                            utils.publishToDailiesSite SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
-                            utils.optionalPublishToDailies SRC_PACKAGE_FILE, DAILIES_PATH, SRC_AWS_PATH
+                            utils.publishToDailiesSite SRC_PACKAGE_FILE, "selinux/src", SRC_AWS_PATH
+                            utils.optionalPublishToDailies SRC_PACKAGE_FILE, "selinux/src", SRC_AWS_PATH
                           }
                         }
                       }

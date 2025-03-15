@@ -111,8 +111,82 @@ boost::recursive_mutex s_mutex;
 // global auth handler
 Handler s_handler;
 
-void updateCredentialsNotSupported(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+/*
+* Utility function that gets or creates a GUID, from/in the db, for the given user
+*
+* Because this function selects from and updates the database non atomicly, the rowsAffected out-param needs to be checked before
+* the return value is taken. If zero rows were affected, then another node or thread has created a different guid concurrently and
+* this function will need to be called a second time to get that value. -1 rowsAffected indicates an error occurred. 1 indicates 
+* success.
+*/
+std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> connection, 
+                                 const std::string & username,
+                                 int * rowsAffected)
+{
+   if (rowsAffected == nullptr)
+   {
+      Error error = systemError(boost::system::errc::invalid_argument, "rowsAffected pointer param is nullptr", ERROR_LOCATION);
+      LOG_ERROR(error);
+      return "";
+   }
+
+   RECURSIVE_LOCK_MUTEX(s_mutex)
+   {
+      Query query = connection->query("SELECT guid FROM licensed_users WHERE user_name = :un OR posix_name = :un").withInput(username, "un");
+
+      Rowset rows;
+      Error error = connection->execute(query, rows);
+      if (error)
+      {
+         LOG_ERROR(error);
+         *rowsAffected = -1;
+         return "";
+      }
+
+      int numRows = query.getAffectedRows();
+      if (numRows == 0)
+      {
+         LOG_ERROR_MESSAGE("No user found in database for: " + username);
+         *rowsAffected = -1;
+         return "";
+      }
+      else if (numRows > 1)
+      {
+         LOG_ERROR_MESSAGE("Multiple users found in database for: " + username);
+         *rowsAffected = -1;
+         return "";
+      }
+
+      std::string guid = rows.begin()->get<std::string>("guid", "");
+
+      if (!guid.empty())
+      {
+         *rowsAffected = 1;
+         return guid;
+      }
+
+      guid = core::system::generateUuid();
+      query = connection->query("UPDATE licensed_users SET guid = :guid WHERE user_name = :un AND guid IS NULL")
+            .withInput(guid)
+            .withInput(username);
+
+      error = connection->execute(query);
+      if (error)
+      {
+         LOG_ERROR(error);
+         *rowsAffected = -1;
+         return "";
+      }
+
+      *rowsAffected = query.getAffectedRows();
+      return guid;
+   }
+   END_LOCK_MUTEX
+
+   return ""; // not reached
+};
+
+void updateCredentialsNotSupported(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // alias response
    http::Response* pResponse = &(pConnection->response());
@@ -436,7 +510,7 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
                           bool* pExists)
 {
    LOG_DEBUG_MESSAGE("User db query start: " + user.getUsername());
-   
+
    *pLocked = true;
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
@@ -512,11 +586,11 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    return Success();
 }
 
-Error addUser(boost::asio::io_service& ioService,
+Error addUser(boost::asio::io_context& ioContext,
               const std::string& username,
               bool isAdmin)
 {
-   const auto result = overlay::addUser(ioService, username, isAdmin);
+   const auto result = overlay::addUser(ioContext, username, isAdmin);
    Error overlayError;
    bool wasHandled;
    std::tie(overlayError, wasHandled) = result;
@@ -590,7 +664,7 @@ json::Array getAllUsers()
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
    Query query = connection->query("SELECT " + usernameColName +
-                                   ", locked, last_sign_in, is_admin, user_id" +
+                                   ", locked, last_sign_in, is_admin, user_id, guid" +
                                    overlay::getOverlayUserColumns() +
                                    " FROM licensed_users");
 
@@ -607,13 +681,14 @@ json::Array getAllUsers()
    for (RowsetIterator it = rows.begin(); it != rows.end(); ++it)
    {
       Row& row = *it;
-      std::string username = row.get<std::string>(0);
-      bool locked = static_cast<bool>(row.get<int>(1));
-      std::string lastSignin = row.get<std::string>(2);
-      bool isAdmin = static_cast<bool>(row.get<int>(3));
+      std::string username = row.get<std::string>(usernameColName);
+      bool locked = static_cast<bool>(row.get<int>("locked"));
+      std::string lastSignin = row.get<std::string>("last_sign_in");
+      bool isAdmin = static_cast<bool>(row.get<int>("is_admin"));
       // Using int here to handle -1 in the db. Just return that in the JSON rather than
       // throwing an exception.
-      int uidInt = row.get<int>(4);
+      int uidInt = row.get<int>("user_id");
+      std::string guid = row.get<std::string>("guid", "");
 
       std::string status;
       if (locked)
@@ -631,6 +706,34 @@ json::Array getAllUsers()
       user["isAdmin"] = false;
       user["uid"] = uidInt;
       user["lastSignIn"] = lastSignin;
+
+      if (!guid.empty())
+      {
+         user["guid"] = guid;
+      }
+      else
+      {
+         // Attempt to generate the guid and put it in the db
+         int rowsAffected = -1;
+         guid = selectOrGenerateGuid(connection, username, &rowsAffected);
+         if (rowsAffected == 0)
+         {
+            guid = selectOrGenerateGuid(connection, username, &rowsAffected);
+            if (rowsAffected == 0)
+            {
+               LOG_ERROR_MESSAGE("Unable to update guid for " + username + " in database");
+            }
+         }
+
+         if( rowsAffected == 1)
+         {
+            user["guid"] = guid;
+         }
+         else
+         {
+            user["guid"] = json::Value();
+         }
+      }
 
       overlay::addOverlayUserValues(row, user);
 
@@ -827,7 +930,7 @@ Error isUserLicensed(const system::User& user,
          *pLicensed = false;
          return Success();
       }
-      
+
       error = addUserToDatabase(connection, user, isAdmin);
       if (error)
          return error;
@@ -925,6 +1028,50 @@ void ensureDatabaseUser(const std::string& username)
    }
 }
 
+UserSession::UserSession(const std::string& username) 
+   : username_(username)
+   , numConnections_(0)
+{
+   updateLastActiveTime();
+   lastCookieRefreshTime_ = lastActiveTime();
+   lastSocketActiveTime_ = lastActiveTime();
+}
+
+const std::string UserSession::guid()
+{
+   RECURSIVE_LOCK_MUTEX(s_mutex)
+   {
+      if( !guid_.empty() )
+      {
+         return guid_;
+      }
+
+      // Obtain the guid from the db
+      boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+      int rowsAffected = -1;
+      std::string guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
+      if (rowsAffected == 0)
+      {
+         guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
+         if (rowsAffected == 0)
+         {
+            LOG_ERROR_MESSAGE("Unable to update guid for " + username_ + " in database");
+         }
+      }
+
+      // If an error occured or we failed to update the guid, guid will be an empty string
+      if( rowsAffected == 1)
+      {
+         guid_ = guid;
+      }
+
+      return guid_;
+   }
+   END_LOCK_MUTEX
+
+   return ""; // not reached
+}
+
 boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string& username)
 {
    boost::shared_ptr<UserSession> pUserSession;
@@ -941,7 +1088,7 @@ boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string&
       }
       else
       {
-         pUserSession = boost::make_shared<UserSession>(username);
+         pUserSession = boost::shared_ptr<UserSession>(new UserSession(username));
          s_userSessions[username] = pUserSession;
 
          LOG_DEBUG_MESSAGE("Created new UserSession for: " + username + " (total: " + std::to_string(s_userSessions.size()) + ")");

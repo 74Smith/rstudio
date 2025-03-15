@@ -260,7 +260,7 @@ openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -no
 
 ## Unsupported SAML options
 
-Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
+Workbench supports at least a subset of SAML called [Interoperable SAML](https://kantarainitiative.github.io/SAMLprofiles/saml2int.html).
 Notably, certain functionalities are currently absent:
 
 - Single Logout

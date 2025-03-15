@@ -370,7 +370,7 @@ private:
    friend ModelRequestManager& modelRequestManager();
    ModelRequestManager()
       : lastUpdate_(0),
-        timer_(boost::asio::deadline_timer(workspaces::server().ioService()))
+        timer_(boost::asio::deadline_timer(workspaces::server().ioContext()))
    {
       // monitor filesystem changes (any changes force fulfillment of all
       // pending requests)
@@ -590,7 +590,7 @@ private:
          params["fields"] = json::toJsonArray(fields);
 
          server_core::sessions::sendMethodToLocalServer(
-            requestsInProcess_[0]->ioService(),
+            requestsInProcess_[0]->ioContext(),
             "job_launcher_rpc/get_jobs",
             params,
             options().rpcSharedSecret(),

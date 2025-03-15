@@ -60,7 +60,8 @@ void sendLaunchSession(const std::string& username,
 void submitJobFromApi(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
                       const core::json::Object& job,
-                      bool applyConfigSettings);
+                      bool applyConfigSettings,
+                      bool isAudited);
 
 void stopJobFromApi(const std::string& username,
                     const std::string& jobId,

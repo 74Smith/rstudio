@@ -24,17 +24,59 @@
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <../audited_jobs/AuditDetailsStore.hpp>
+#include <../audited_jobs/AuditedJob.hpp>
+#include <../audited_jobs/AuditedJobStore.hpp>
+
 #include "Config.hpp"
 #include "LoadBalancer.hpp"
 #include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
+using namespace rstudio::server;
+using namespace rstudio::server::audited_jobs;
 
 namespace rstudio {
 namespace server {
 namespace load_balancer {
 
+using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
+
+
 namespace {
+
+boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork(boost::asio::io_context& pContext)
+{
+   return boost::make_shared<ExecutorWorkGuard>(pContext.get_executor());
+}
+
+void doJobLauncherOperations(boost::asio::io_context& pContext, boost::shared_ptr<ExecutorWorkGuard>& pWork, int timeoutSeconds = 30)
+{
+   // Create a deadline timer with the specified timeout
+   boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(timeoutSeconds));
+
+   // Set up the timer to cancel the io_context if it expires
+   timer.async_wait([&timeoutSeconds, &pContext](const boost::system::error_code& ec)
+   {
+      if (!ec)
+      {
+         LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(timeoutSeconds) + " seconds");
+         pContext.stop();
+      }
+   });
+
+   // reset pointer to execution work guard
+   //
+   // it should still be captured by any asynchronous callbacks, but freeing it here
+   // prevents the main thread from keeping a strong reference to it and thus blocking forever
+   pWork.reset();
+
+   // run io_context until the work item is destroyed (callbacks are completed)
+   pContext.run();
+
+   // io_context must be reset before being run again
+   pContext.restart();
+}
 
 void syncLoadBalancerState()
 {
@@ -53,7 +95,7 @@ void syncLoadBalancerState()
 
    // since this synchronization is best effort, we do not retry indefinitely
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(5000),
                                                 30,
@@ -61,20 +103,153 @@ void syncLoadBalancerState()
    pBackoff->next();
 }
 
+core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
+{
+   if (jobStatusMessage.isEmpty()) {
+      // don't pass me an empty object
+      return systemError(boost::system::errc::bad_message,
+         "Job status message is empty",
+         ERROR_LOCATION);
+   }
+
+   std::string jobStatus;
+   std::string jobId;
+
+   Error error = json::getOptionalParam(jobStatusMessage, "status", std::string(), &jobStatus);
+   error = json::getOptionalParam(jobStatusMessage, "id", std::string(), &jobId);
+
+   if (error)
+   {
+      return error;
+   }
+
+   if (jobStatus == "Finished") {
+
+      job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), [jobId](const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job) {
+         // check tags to see if the job is an audited job - if not, skip
+         std::string tagName = std::string(kAuditedJobTag) + ":true";
+         if (!job->hasTag(tagName)) {
+            LOG_DEBUG_MESSAGE("Job " + jobId + " is not an audited job, skipping message.");
+            return false;
+         }
+   
+         // check if the audited_job record has already been completed
+         core::Result<boost::optional<AuditedJob>> auditedJobResult = auditedJobStore().getJobByLauncherJobId(jobId);
+         if (!auditedJobResult) {
+            Error error = auditedJobResult.error();
+            error.addProperty("description", "Error retrieving job " + jobId);
+            LOG_ERROR(error);
+            return false;
+         }
+   
+         boost::optional<AuditedJob> maybeAuditedJob = auditedJobResult.value();
+         if (!maybeAuditedJob) {
+            LOG_ERROR_MESSAGE("Audited job " + jobId + " not found in audited jobs table.");
+            return false;
+         }
+
+         AuditedJob auditedJob = maybeAuditedJob.value();
+         if (auditedJob.status == audited_jobs::AuditedJobStatus::COMPLETED) {
+            LOG_DEBUG_MESSAGE("Job " + jobId + " has already been completed skipping message.");
+            return false;
+         }
+
+
+         std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
+         std::string finalJobState = job->toJson().write();
+         std::string localStorageUri = "file://" + storagePath;
+
+         // this could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
+         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id, finalJobState, localStorageUri, true);
+         if (!auditedJobUpdateResult)
+         {
+            Error error = auditedJobUpdateResult.error();
+            if (error.getProperty("already_locked") == "true") {
+               LOG_DEBUG_MESSAGE("Job " + jobId + " already locked by another instance.");
+               return false;
+            } else {
+               error.addProperty("description", "Could not update job " + jobId + " to completed state");
+               LOG_ERROR(error);
+               return false;
+            }
+         }
+
+         // setup a workitem to fetch the job output
+         boost::asio::io_context pContext;
+         auto workItem = createJobLauncherWork(pContext);
+         Error fetchOutputError;
+         std::string jobOutput = "";
+         int logCount = 0;
+         int maxLogCount = getServerIntOption(kAuditedJobsLogLimit, 300);
+         job_launcher::launcherClient()->getJobOutput(jobId, options().serverUser(), [workItem, &logCount, &jobOutput, &maxLogCount, &jobId](const json::Object& outputObj) {
+
+            LOG_DEBUG_MESSAGE("Received job output for " + outputObj.write());
+
+            if (outputObj.isEmpty()) {
+               return false;
+            }
+
+            std::string output = outputObj.write();
+            jobOutput += output + "\n";
+            
+            // keep track of the number of log lines processed so far and exit if you exceed it.
+            logCount += std::count(output.begin(), output.end(), '\n');
+            if (logCount >= maxLogCount) {
+               LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+               return false;
+            }
+
+            return true;
+         },
+         [workItem, &fetchOutputError](const Error& error) {
+            fetchOutputError = error;
+            LOG_ERROR(error);
+         });
+
+         // block until all getJobOutput finish execution - or we timeout.
+         doJobLauncherOperations(pContext, workItem);
+
+         if (fetchOutputError) {
+            fetchOutputError.addProperty("description", "Could not fetch job output for job " + jobId);
+            LOG_ERROR(fetchOutputError);
+            return false;
+         }
+
+         AuditDetails auditDetails {jobOutput, "", ""};
+         Error error = storeAuditDetails(storagePath, auditDetails);
+         if (error) {
+            error.addProperty("description", "Could not store audit details for job " + jobId);
+            LOG_ERROR(error);
+            return false;
+         }
+
+         return true;
+
+      }, [](const core::Error& error) {
+         LOG_WARNING_MESSAGE("Could not get job state from Launcher: " + error.getMessage());
+      });
+   } else {
+      LOG_DEBUG_MESSAGE("Job message status is " + jobStatus + " skipping.");
+   }
+   return Success();
+}
+
 } // anonymous namespace
 
 void monitorLauncher()
 {
-   if (!job_launcher::launcherSessionsEnabled(false))
+   if (!job_launcher::launcherSessionsEnabled(false)) {
+      LOG_DEBUG_MESSAGE("Launcher sessions are not enabled - not monitoring Launcher");
       return;
-
+   }
+      
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
       auto onError = [=](const Error& error)
       {
          // keep trying to reconnect on error
          if (!pBackoff->next())
-            server::server()->ioService().post(monitorLauncher);
+            boost::asio::post(server::server()->ioContext(), monitorLauncher);
       };
 
       auto onConnect = [=]()
@@ -94,11 +269,13 @@ void monitorLauncher()
 
             // status stream ended - reconnect
             if (!pBackoff->next())
-               server::server()->ioService().post(monitorLauncher);
+               boost::asio::post(server::server()->ioContext(), monitorLauncher);
 
             return false;
          }
 
+         LOG_DEBUG_MESSAGE("Global status monitor - job status change: " + jobStatus.writeFormatted());
+         handleJobStatusMessage(jobStatus);
          return true;
       };
 
@@ -111,7 +288,7 @@ void monitorLauncher()
       {
          log::logErrorAsInfo(error);
          if (!pBackoff->next())
-            server::server()->ioService().post(monitorLauncher);
+            boost::asio::post(server::server()->ioContext(), monitorLauncher);
       }
    };
 
@@ -119,7 +296,7 @@ void monitorLauncher()
    // if we use up the maximum amount of retries (which is possible with a 32 bit counter)
    // then we will simply reinvoke this function to begin again
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(5000),
                                                 std::numeric_limits<unsigned int>::max() - 1,
@@ -130,8 +307,10 @@ void monitorLauncher()
 void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess,
                                        const http::ErrorHandler& onError)
 {
-   if (!config().launcherBalancingEnabled() || !job_launcher::launcherSessionsEnabled(false))
+   if (!config().launcherBalancingEnabled() || !job_launcher::launcherSessionsEnabled(false)) {
+      LOG_DEBUG_MESSAGE("Launcher load balancing is not enabled - not syncing node state with Launcher");
       return;
+   }
 
    // Only send the online nodes to the job launcher so it's not using stale nodes, encurring overhead
    // and so there's a clear signal when a node has gone away so it can cull active jobs

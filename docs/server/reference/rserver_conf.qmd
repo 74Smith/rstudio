@@ -568,6 +568,38 @@ Scripts that should be run when a session stops.
 Type: string  
 Default: `<empty string>  `
   
+#### **audited-jobs-storage-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to the directory where audited job data is stored.  
+  
+Type: string  
+Default: `/var/lib/rstudio-server/shared-storage/audited-jobs  `
+  
+#### **audited-jobs-log-limit** 
+{{< tier Workbench >}}
+  
+Specifies the maximum number of audit log entries to keep.  
+  
+Type: int  
+Default: `10000  `
+  
+#### **audited-jobs** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable support for audited jobs.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **audited-jobs-deletion-expiry** 
+{{< tier Workbench >}}
+  
+Number of days before completed audited jobs are deleted.  
+  
+Type: int  
+Default: `90  `
+  
 
 ### *www* Settings
 

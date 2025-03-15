@@ -36,6 +36,7 @@ The `licensed_users` table tracks the last sign in time of every user of Posit W
 | posix_name            | Text            |     Yes     | The POSIX-compatible name of the user.                                     |
 | shadow^‡^             | Text            |     Yes     | The shadow file entry for the user.                                        |
 | homedir^‡^            | Text            |     Yes     | The home directory of the user.                                            |
+| guid                  | Text            |     Yes     | Identifier that can be obtained without auth to refer to the user.          |
 
 <!-- Using Unicode 0x2005 em space for nicer formatting -->
 

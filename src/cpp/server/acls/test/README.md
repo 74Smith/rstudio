@@ -13,9 +13,14 @@ For testing the rserver-acls program, used by rserver to reassign file system ac
 
 * Must run as root
 * Must support nfs3/posix acls to use the -3 option and nfs4 to use the -4 option
-* Must ensure test-rserver-acls.sh variables for USR1, USR2, and USR3, and groups are set appropriately
-* Run an a node with rstudio-server installed for access to rserver-acls and the config files
+* When using nfs4, run an environment that supports the fuzzbucket variable NFS_VERSION=4 (e.g. LoadBalancerUbuntu)
+* Set a the BASE to /mnt/home/jeff/test-acls
+* Must ensure test-rserver-acls.sh variables for USR1, USR2, and USR3, and groups are set appropriately, i.e. valid users,
+all members of the SHARED_GROUP.
+* Run on a node with rstudio-server installed for access to rserver-acls and the config files
 
 :: Diagnostics
+
+Enable debug logging in logging.conf with `[*]` and `log-level=debug`.
 
 Look in /var/log/rstudio/rstudio-server/rserver-acls.log for details of what rserver-acls did on each run.

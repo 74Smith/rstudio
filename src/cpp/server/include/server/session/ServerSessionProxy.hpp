@@ -132,7 +132,7 @@ core::http::ConnectionRetryProfile sessionRetryProfile(
       const core::r_util::SessionContext& context);
       
 core::http::ConnectionRetryProfile sessionRetryProfile(
-      boost::asio::io_service& io_service,
+      boost::asio::io_context& io_context,
       const core::r_util::SessionContext& context);
 
 } // namespace session_proxy

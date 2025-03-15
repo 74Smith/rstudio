@@ -506,8 +506,8 @@ std::string getOverlayUserColumns()
 void addOverlayUserValues(core::database::Row& row, json::Object& user)
 {
    boost::posix_time::ptime createdTime;
-   std::string createdStr = row.get<std::string>(5);
-   std::string email = row.get<std::string>(6);
+   std::string createdStr = row.get<std::string>("created");
+   std::string email = row.get<std::string>("email");
    if (!date_time::parseUtcTimeFromIso8601String(createdStr, &createdTime))
    {
       LOG_WARNING_MESSAGE("Failed to parsed database created value: " + createdStr);
@@ -530,7 +530,7 @@ database::Query addUsernameCheckToQuery(database::DatabaseConnection connection,
          .withInput(username);
 }
 
-Error lockUser(boost::asio::io_service& ioService,
+Error lockUser(boost::asio::io_context& ioContext,
                const std::string& username,
                bool force)
 {
@@ -585,12 +585,12 @@ Error lockUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }
 
-Error unlockUser(boost::asio::io_service& ioService,
+Error unlockUser(boost::asio::io_context& ioContext,
                  const std::string& username,
                  bool force)
 {
@@ -658,7 +658,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }
@@ -709,7 +709,7 @@ bool isUserLocked(bool lockedColumn)
    return lockedColumn;
 }
 
-Error deleteUser(boost::asio::io_service& ioService,
+Error deleteUser(boost::asio::io_context& ioContext,
                  const std::string& username,
                  const bool force) {
    // If SCIM provisioning is enabled, we only allow it if JIT is enabled
@@ -800,13 +800,13 @@ Error deleteUser(boost::asio::io_service& ioService,
    // this has to be posted or for some reason, this distributed event
    // connection will block the thread (some weird interaction between
    // the handler this is running on and the blocking http sender)
-   ioService.post(syncNamedUsersState);
+   boost::asio::post(ioContext, syncNamedUsersState);
 
    return Success();
 }
 
 
-Error setAdmin(rstudio_boost::asio::io_service &ioService,
+Error setAdmin(boost::asio::io_context& ioContext,
                const std::string& username,
                bool isAdmin)
 {
@@ -858,9 +858,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    return connection->execute(query);
 }
 
-
-
-OverlayResult addUser(boost::asio::io_service& ioService,
+OverlayResult addUser(boost::asio::io_context& ioContext,
                       const std::string& username,
                       bool isAdmin)
 {

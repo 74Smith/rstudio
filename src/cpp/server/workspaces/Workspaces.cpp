@@ -192,7 +192,7 @@ void sendSessionStatusUpdate(const std::string& username, const std::string& ses
 
    // send the session status event to rworkspaces
    server::workspaces::sendMethodToWorkspaces(
-            server::server()->ioService(),
+            server::server()->ioContext(),
             username,
             kWorkspacesSessionStatusUpdateMethod,
             params,
@@ -303,7 +303,7 @@ Error initialize()
 }
 
 void sendMethodToWorkspaces(
-   boost::asio::io_service& ioService,
+   boost::asio::io_context& ioContext,
    const std::string& username,
    const std::string& method,
    const core::json::Value& params,
@@ -318,7 +318,7 @@ void sendMethodToWorkspaces(
    std::string streamFile = r_util::sessionContextFile(context);
    FilePath streamPath = server_core::sessions::local_streams::streamPath(streamFile);
 
-   server_core::sessions::sendMethodToSession(streamPath, "/workspaces/rpc/", ioService, method, params,
+   server_core::sessions::sendMethodToSession(streamPath, "/workspaces/rpc/", ioContext, method, params,
                        responseHandler, errorHandler, chunkHandler, std::string(), retryProfile);
 }
 

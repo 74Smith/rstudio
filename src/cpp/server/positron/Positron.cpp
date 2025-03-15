@@ -49,7 +49,7 @@ namespace rstudio {
 namespace server {
 namespace positron {
 
-const std::string PositronVersion::DEFAULT_VERSION = "2025.01.1-12";
+const std::string PositronVersion::DEFAULT_VERSION = "2025.03.0-116";
 namespace errc {
 
 enum errc_t
@@ -473,6 +473,15 @@ Error clearSessionState(const std::string& sessionId)
 bool isPositron(const std::string& type) 
 {
    return boost::iequals(type, "positron");
+}
+
+Error sendHeartbeatIfEnabled(const std::string& sessionId,
+   const std::string& username)
+{
+   if (options().sessionTimeoutKillHours() > 0.0)
+      return code_server::insertSessionHeartbeat(sessionId, username, code_server::Product::Positron);
+
+   return Success();
 }
 
 Error initialize()

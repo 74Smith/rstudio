@@ -139,7 +139,7 @@ int verifyInstallation()
    return EXIT_SUCCESS;
 }
 
-void initMonitorClient(boost::asio::io_service& ioService)
+void initMonitorClient(boost::asio::io_context& ioContext)
 {
    // construct the HTTP path to rserver
    // we will send all traffic directly to it, which will proxy through to the local
@@ -155,7 +155,7 @@ void initMonitorClient(boost::asio::io_service& ioService)
       // though the data is not likely to reach its destination
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        core::system::getenv(kRstudioRpcCookieEnvVar),
-                                       ioService,
+                                       ioContext,
                                        false);
    }
    else
@@ -172,7 +172,7 @@ void initMonitorClient(boost::asio::io_service& ioService)
                                           false,
                                           "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          ioService);
+                                          ioContext);
       }
       else
       {
@@ -183,7 +183,7 @@ void initMonitorClient(boost::asio::io_service& ioService)
                                           options().getOverlayOption(kRServerVerifySslCerts) == "1",
                                           url.path() + "/monitor",
                                           core::system::getenv(kRstudioRpcCookieEnvVar),
-                                          ioService);
+                                          ioContext);
       }
    }
 }

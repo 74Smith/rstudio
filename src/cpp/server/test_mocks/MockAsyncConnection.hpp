@@ -1,7 +1,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 
 namespace rstudio {
 namespace server {
@@ -19,7 +19,7 @@ class MockAsyncConnection : public core::http::AsyncConnection
 
    bool writeReponseCalled{false};
 
-   virtual boost::asio::io_service& ioService() override { return ioService_; }
+   virtual boost::asio::io_context& ioContext() override { return ioContext_; }
 
    virtual const core::http::Request& request() const override
    {
@@ -50,11 +50,11 @@ class MockAsyncConnection : public core::http::AsyncConnection
    virtual const std::string& handlerPrefix() const override { return empty_; }
    virtual void setHandlerPrefix(const std::string& prefix) override {}
 
-   virtual void asyncReadSome(boost::asio::mutable_buffers_1 buffers,
+   virtual void asyncReadSome(boost::asio::mutable_buffer buffers,
                               Handler handler) override
    {
    }
-   virtual void asyncWrite(const boost::asio::const_buffers_1& buffer,
+   virtual void asyncWrite(const boost::asio::const_buffer& buffer,
                            Handler handler) override
    {
    }
@@ -69,7 +69,7 @@ class MockAsyncConnection : public core::http::AsyncConnection
  private:
    core::http::Request request_;
    core::http::Response response_;
-   boost::asio::io_service ioService_;
+   boost::asio::io_context ioContext_;
    std::string empty_;
    boost::asio::io_context::strand* pStrand_;
 };

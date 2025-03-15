@@ -16,7 +16,7 @@
 #ifndef LAUNCHER_CLIENT_HPP
 #define LAUNCHER_CLIENT_HPP
 
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/regex.hpp>
 
 #include <core/http/AsyncClient.hpp>
@@ -163,10 +163,10 @@ typedef boost::shared_ptr<StreamHandle> StreamHandlePtr;
 class LauncherClient : public boost::enable_shared_from_this<LauncherClient>
 {
 public:
-   LauncherClient(boost::asio::io_service& ioService_,
+   LauncherClient(boost::asio::io_context& ioContext_,
                   const std::string& unixSocketAddress);
 
-   LauncherClient(boost::asio::io_service& ioService_,
+   LauncherClient(boost::asio::io_context& ioContext_,
                   const std::string& tcpAddress,
                   const std::string& port,
                   bool useSsl,
@@ -378,7 +378,7 @@ private:
       SslSocket
    };
 
-   boost::asio::io_service& ioService_;
+   boost::asio::io_context& ioContext_;
 
    std::string address_;
    boost::optional<std::string> port_;

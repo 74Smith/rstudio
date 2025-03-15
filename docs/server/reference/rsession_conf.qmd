@@ -341,7 +341,7 @@ Indicates whether or not to allow running jobs via the Launcher.
   
 Type: bool  
 Default: `1  `
-  
+
 
 ### *r* Settings
 

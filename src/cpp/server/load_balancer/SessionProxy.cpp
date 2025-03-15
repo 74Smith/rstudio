@@ -178,7 +178,7 @@ void SessionProxy::tryNextNode()
 
          handledBy_ = node;
 
-         sendRequest(ptrConnection_->ioService(),
+         sendRequest(ptrConnection_->ioContext(),
                      node,
                      *pRequest_,
                      headers,

@@ -295,7 +295,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
          // send the session status event to rworkspaces
          server::workspaces::sendMethodToWorkspaces(
-                  pConnection->ioService(),
+                  pConnection->ioContext(),
                   systemUsername,
                   kWorkspacesSessionStatusEventMethod,
                   params,
@@ -382,7 +382,7 @@ Error forwardWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
             // send abort method asynchronously
             server_core::sessions::sendMethodToSession(
-                     pConnection->ioService(),
+                     pConnection->ioContext(),
                      username,
                      "abort",
                      params,
@@ -408,7 +408,7 @@ Error forwardWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
             // send suspend method asynchronously
             server_core::sessions::sendMethodToSession(
-                     pConnection->ioService(),
+                     pConnection->ioContext(),
                      username,
                      "suspend_session",
                      params,
@@ -468,7 +468,7 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
                                 const std::string& targetType,
                                 const std::string& originSessionId)
 {
-   boost::asio::io_service& ioService = pConnection->ioService();
+   boost::asio::io_context& ioContext = pConnection->ioContext();
    boost::shared_ptr<http::Request> pRequest(new http::Request());
    pRequest->assign(request);
    pRequest->setUri(kDistributedEventsEndpoint);
@@ -478,7 +478,7 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
    // be limited to a particular user's subset
    std::string serverUser = options().serverUser();
    Error error = job_launcher::launcherClient()->getJobs({}, {"Running"}, {target}, serverUser,
-    [&ioService, originSessionId, pRequest](const std::vector<rstudio::job_launcher::impls::JobPtr>& pJobs)
+    [&ioContext, originSessionId, pRequest](const std::vector<rstudio::job_launcher::impls::JobPtr>& pJobs)
     {
        for (const rstudio::job_launcher::impls::JobPtr& pJob : pJobs)
        {
@@ -542,7 +542,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
                                bool fromSelf = false,
                                bool* launcherHandled = nullptr)
 {
-   boost::asio::io_service& ioService = pConnection->ioService();
+   boost::asio::io_context& ioContext = pConnection->ioContext();
 
    // parse the event definition
    json::Value reqVal;
@@ -637,7 +637,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
 
       // create async client
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-       new http::LocalStreamAsyncClient(ioService, streamPath));
+       new http::LocalStreamAsyncClient(ioContext, streamPath));
 
       // assign request (rewrite URI into session space)
       pClient->request().assign(request);
@@ -758,7 +758,7 @@ void eventRequestHandler(
          // efficiently--e.g. when broadcasting a request to a session we could
          // try the nodes in order and stop when we reach the right one instead
          // of always sending it to every node
-         load_balancer::broadcastRequest(pConnection->ioService(), req,
+         load_balancer::broadcastRequest(pConnection->ioContext(), req,
                                          handleError);
       }
    }

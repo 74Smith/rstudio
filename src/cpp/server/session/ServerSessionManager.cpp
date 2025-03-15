@@ -12,12 +12,12 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-
-#include <core/CrashHandler.hpp>
-
-#include <server/session/ServerSessionManager.hpp>
+#include <string>
 
 #include <boost/format.hpp>
+#include <boost/shared_ptr.hpp>
+
+#include <core/CrashHandler.hpp>
 
 #include <shared_core/SafeConvert.hpp>
 
@@ -35,7 +35,9 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerErrorCategory.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 #include "../ServerREnvironment.hpp"
 #include "../ServerMetrics.hpp"
@@ -289,7 +291,7 @@ SessionManager::SessionManager()
                                            this, _1, _2);
 }
 
-Error SessionManager::launchSession(boost::asio::io_service& ioService,
+Error SessionManager::launchSession(boost::asio::io_context& ioContext,
                                     const r_util::SessionContext& context,
                                     const json::JsonRpcRequest& jsonRequest,
                                     const http::Request& request,
@@ -357,7 +359,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    }
 
    // launch the session
-   Error error = sessionLaunchFunction_(ioService, profile, jsonRequest, request, onLaunch, onError);
+   Error error = sessionLaunchFunction_(ioContext, profile, jsonRequest, request, onLaunch, onError);
    if (error)
    {
       removePendingLaunch(context, false, "error during launch: " + error.asString());
@@ -388,7 +390,7 @@ void setProcessConfigFilter(const core::system::ProcessConfigFilter& filter)
 // default session launcher -- does the launch then tracks the pid
 // for later reaping
 Error SessionManager::launchAndTrackSession(
-                           boost::asio::io_service&,
+                           boost::asio::io_context&,
                            const core::r_util::SessionLaunchProfile& profile)
 {
    // if we are root then assume the identity of the user
@@ -450,7 +452,18 @@ Error SessionManager::launchAndTrackSession(
 
    LOG_DEBUG_MESSAGE("Launched session process for user: " + runAsUser + ": " + profile.executablePath +
                      " pid: " + safe_convert::numberToString(pid));
-   metrics::sessionLaunch(metrics::kEditorRStudio);
+
+   namespace ah = auth::handler;
+   boost::shared_ptr<ah::UserSession> userSession = ah::UserSession::getOrCreateUserSession(profile.context.username);
+   if (userSession)
+   {
+      std::string guid(userSession->guid());
+      metrics::sessionLaunch(metrics::kEditorRStudio, guid);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE( "Unable to create user session for: '" + profile.context.username + "' No statistics recorded for session launch.");
+   }
 
    // track it for subsequent reaping
    processTracker_.addProcess(pid, boost::bind(onProcessExit,

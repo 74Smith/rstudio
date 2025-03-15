@@ -498,6 +498,15 @@ bool isVsCode(const std::string& type)
    return boost::iequals(type, "vscode") || boost::iequals(type, "vs code");
 }
 
+Error sendHeartbeatIfEnabled(const std::string& sessionId,
+   const std::string& username)
+{
+   if (options().sessionTimeoutKillHours() > 0.0)
+      return code_server::insertSessionHeartbeat(sessionId, username, code_server::Product::VSCode);
+
+   return Success();
+}
+
 Error initialize()
 {
    ProgramStatus status = vscode::options().read();

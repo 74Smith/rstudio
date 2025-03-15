@@ -163,6 +163,97 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 
 
+### Method launch_audited_job
+
+Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.
+
+```bash
+POST /api/launch_audited_job {
+   "method": "launch_audited_job",
+   "kwparams": {
+      "audited_job": {
+         "cluster": "Local",
+         "name": "Job Test",
+         "exe": "/bin/bash",
+         "args": ["-c", "R -f JobTest.R"]
+      }
+   }
+}
+```
+
+
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| audited_job (required) | object                                | An object that provides the initial properties for the audited job: name, exe, args, cluster, and working_directory. Optional initial properties include environment, tags, container_image, resource_limits, queues, and placement_constraints. The user property in the job can be used with a super-admin API token to impersonate another user. If the user property is not set, the user from the API token is used. |
+| apply_config_settings  | boolean                               | Set this to false to bypass launcher mounts and other global settings normally applied to all jobs |
+
+
+#### Result
+
+Returns a result object with a `job` property containing the [WorkbenchJob](#workbenchjob). The returned job has all fields populated, both the initial values provided and those that reflect the state of the running job (e.g., status, process id, the host for the job, and timestamps).
+
+
+
+
+   
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| job              | object               | The [WorkbenchAuditedJob](#workbenchjob) with audited_job_id and status fields populated |
+
+
+
+#### Example results:
+   
+```json
+{
+  "result": {
+    "result": {
+      "audited_job": {
+        "id": "...",
+        "cluster": "Local",
+        "name": "JobTest.R",
+        "user": "jvroom",
+        "queues": [],
+        "workingDirectory": "",
+        "host": "localhost",
+        "status": "Pending",
+        "pid": 729383,
+        "command": "",
+        "exe": "/bin/bash",
+        "stdoutFile": "",
+        "stderrFile": "",
+        "stdin": "",
+        "args": [
+          "-c",
+          "R -f /tmp/JobTest.R"
+        ],
+        "environment": [],
+        "placementConstraints": [],
+        "lastUpdateTime": "2024-10-01T20:49:32.294130Z",
+        "submissionTime": "2024-10-01T20:49:32.294014Z",
+        "exposedPorts": [],
+        "mounts": [],
+        "config": [],
+        "resourceLimits": [],
+        "tags": [],
+        "metadata": {},
+        "resourceProfile": "custom"
+      }
+    }
+  }
+}
+```
+
+
+
+
+
+
 ### Method get_session
 
 Returns session and job information for a given user. An admin or super-admin API token is required to retrieve a session for a user other the API token's owner.
@@ -545,6 +636,43 @@ On success, returns with an HTTP 200 return code and an empty result message.
 
 
 
+### Method stop_audited_job
+
+Stops a workbench audited job given the audited job_id. Use an admin or super-admin API token with write access to stop a job on behalf of another user.
+
+```bash
+POST /api/stop_audited_job {
+   "method": "stop_job",
+   "kwparams": {
+      "audited_job_id": "id1"
+      "force_quit" : false
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| audited_job_id (required) | string                                | The individual audited job id of the job to stop. |
+| force_quit             | boolean                               | With force_quit is true, the kill signal is used instead of terminate (i.e. `kill -9 <pid>` instead of `kill <pid>`). |
+
+
+#### Result
+
+On success, returns with an HTTP 200 return code and an empty result message.
+
+
+
+
+   
+
+
+
+
+
 ### Method version
 
 Returns a JSON object with version information including a list of enabled features.
@@ -747,6 +875,42 @@ The metadata workbench manages for a given session.
 | queues           | array of string      |  |
 | tags             | array of string      |  |
 | id               | string               | The job's id, returned from the launch_job API. |
+| container        | string               |  |
+| host             | string               |  |
+| group            | string               |  |
+| status           | string               |  |
+| statusMessage    | string               |  |
+| statusCode       | string               |  |
+| pid              | number               |  |
+| exitCode         | number               |  |
+| stdoutFile       | string               |  |
+| stderrFile       | string               |  |
+| submissionTime   | string               |  |
+| lastUpdateTime   | string               |  |
+
+
+
+
+#### WorkbenchAuditedJob
+
+The metadata workbench manages for a given audited job.
+
+
+
+##### Properties
+
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| name             | string               | Required job's name. |
+| cluster          | string               | The name of the compute environment to run the job - e.g. Local, Slurm, Kubernetes |
+| exe              | string               | The executable on the session node to run |
+| args             | array of string      | List of string arguments to provide to the exe. |
+| command          | string               | An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`). |
+| working_directory | string               | Provides the initial working directory for the job. |
+| user             | string               | The username of the job's owner |
+| queues           | array of string      |  |
+| tags             | array of string      |  |
+| id               | string               | The audited jobs id. |
 | container        | string               |  |
 | host             | string               |  |
 | group            | string               |  |

@@ -14,7 +14,9 @@ const buttonVariants = cva(
         outline: "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline"
+        link: "text-primary underline-offset-4 hover:underline",
+        fieldControl:
+          "not-disabled:group-hover:opacity-100 hover:bg-accent group-has-focus-visible:opacity-100 opacity-20 disabled:opacity-20"
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

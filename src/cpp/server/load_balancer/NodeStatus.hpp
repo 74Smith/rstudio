@@ -19,7 +19,7 @@
 #include <vector>
 
 #include <boost/function.hpp>
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 
 #include <core/http/AsyncConnection.hpp>
 
@@ -43,7 +43,7 @@ namespace load_balancer {
 
 typedef boost::function<void(std::vector<NodeStatus>)> NodeStatusHandler;
 
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn = false);
+void nodeStatus(boost::asio::io_context& ioContext, NodeStatusHandler handler, bool excludeMissedCheckIn = false);
 
 void handleNodeStatusRequest(const core::http::Request& request,
                              core::http::Response* pResponse);

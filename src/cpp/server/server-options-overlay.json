@@ -500,6 +500,44 @@
             "defaultValue": "bin/workbench-admin",
             "isHidden": true,
             "description": "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located."
+         },
+         {
+            "name": {"constant": "kAuditedJobsStoragePath", "value": "audited-jobs-storage-path"},
+            "type": "string",
+            "defaultValue": "/var/lib/rstudio-server/shared-storage/audited-jobs",
+            "description": "Specifies the path to the directory where audited job data is stored."
+         },
+         {
+            "name": {"constant": "kAuditedJobsLogLimit", "value": "audited-jobs-log-limit"},
+            "type": "int",
+            "defaultValue": 10000,
+            "description": "Specifies the maximum number of audit log entries to keep."
+         },
+         {
+            "name": {"constant": "kAuditedJobs", "value": "audited-jobs"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable support for audited jobs."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDeletionExpiry", "value": "audited-jobs-deletion-expiry"},
+            "type": "int",
+            "defaultValue": 90,
+            "description": "Number of days before completed audited jobs are deleted."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDeletionFrequency", "value": "audited-jobs-deletion-frequency"},
+            "type": "int",
+            "defaultValue": 3600,
+            "isHidden": true,
+            "description": "Seconds between job deletion job runs."
+         },
+         {
+            "name": {"constant": "kForceAdminUiEnabled", "value": "force-admin-ui-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Dev-only option to force the admin UI to be enabled.",
+            "isHidden": true
          }
       ],
       "www": [
@@ -1186,6 +1224,13 @@
             "type": "string",
             "defaultValue": "/home",
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
+         },
+         {
+            "name": {"constant": "kUserProvisioningMkHomeDir", "value": "user-provisioning-make-homedir"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Create user home directories from `/etc/skel` directly, rather than relying on PAM."
          },
          {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},

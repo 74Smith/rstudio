@@ -36,8 +36,10 @@ namespace api {
 const std::string kMethodGetSession = "get_session";
 const std::string kMethodLaunchSession = "launch_session";
 const std::string kMethodLaunchJob = "launch_job";
+const std::string kMethodLaunchAuditedJob = "launch_audited_job";
 const std::string kMethodStopSession = "stop_session";
 const std::string kMethodStopJob = "stop_job";
+const std::string kMethodStopAuditedJob = "stop_audited_job";
 const std::string kMethodGetJobOutput = "get_job_output";
 const std::string kMethodVersion = "version";
 const std::string kMethodGetComputeEnvs = "get_compute_envs";
@@ -79,8 +81,10 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
 void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleStopSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleStopJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);

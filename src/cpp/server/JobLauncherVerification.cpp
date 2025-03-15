@@ -45,13 +45,14 @@ namespace session_proxy {
 namespace overlay {
 
 using namespace core;
+using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
 
 namespace {
 
 typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> LauncherClient;
 
 LauncherClient s_launcherClient;
-boost::asio::io_service s_ioService;
+boost::asio::io_context s_ioContext;
 boost::shared_ptr<boost::thread> s_serverThread;
 core::system::User s_userInfo;
 
@@ -77,24 +78,24 @@ void stopServerThread()
    s_serverThread->join();
 }
 
-boost::shared_ptr<boost::asio::io_service::work> createJobLauncherWork()
+boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork()
 {
-   return boost::shared_ptr<boost::asio::io_service::work>(
-            new boost::asio::io_service::work(s_ioService));
+   return boost::make_shared<ExecutorWorkGuard>(s_ioContext.get_executor());
 }
 
-void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& pWork)
+void doJobLauncherOperations(boost::shared_ptr<ExecutorWorkGuard>& pWork)
 {
-   // free this work item
+   // reset pointer to execution work guard
+   //
    // it should still be captured by any asynchronous callbacks, but freeing it here
    // prevents the main thread from keeping a strong reference to it and thus blocking forever
    pWork.reset();
 
-   // run io_service until the work item is destroyed (callbacks are completed)
-   s_ioService.run();
+   // run io_context until the work item is destroyed (callbacks are completed)
+   s_ioContext.run();
 
-   // io_service must be reset before being run again
-   s_ioService.reset();
+   // io_context must be reset before being run again
+   s_ioContext.restart();
 }
 
 Error checkClusterType(const std::string& clustersConfig,
@@ -1331,7 +1332,7 @@ Error verifyAdhocJobs(const std::set<std::string>& adhocClusters,
 Error initialize()
 {
    // create a new launcher client to service async requests
-   s_launcherClient = job_launcher::createLauncherClient(s_ioService);
+   s_launcherClient = job_launcher::createLauncherClient(s_ioContext);
 
    // cache user information for the job launcher user
    std::string username = getServerStringOption(kVerifyInstallationUserOption);

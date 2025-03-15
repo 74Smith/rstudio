@@ -17,7 +17,7 @@
 
 // required to avoid Win64 winsock order of include
 // compilation problem
-#include <boost/asio/io_service.hpp>
+#include <boost/asio/io_context.hpp>
 #include <boost/scope_exit.hpp>
 
 #ifndef _WIN32
@@ -1671,6 +1671,13 @@ void loadCranRepos(const std::string& repos,
 // provide definition methods for rsession::module_context
 namespace rstudio {
 namespace session {
+
+void controlledExit(int status)
+{
+   rCleanup(status == 0);
+   exitEarly(status);
+}
+
 namespace module_context {
 
 Error registerRBrowseUrlHandler(const RBrowseUrlHandler& handler)
@@ -1897,18 +1904,18 @@ Error ensureLibRSoValid()
    return Success();
 }
 
-// io_service for performing monitor work on the thread
-boost::asio::io_service s_monitorIoService;
+// io_context for performing monitor work on the thread
+boost::asio::io_context s_monitorIoContext;
 
 void monitorWorkerThreadFunc()
 {
-   boost::asio::io_service::work work(s_monitorIoService);
-   s_monitorIoService.run();
+   auto guard = boost::asio::make_work_guard(s_monitorIoContext);
+   s_monitorIoContext.run();
 }
 
 void stopMonitorWorkerThread()
 {
-   s_monitorIoService.stop();
+   s_monitorIoContext.stop();
 }
 
 void initMonitorClient()
@@ -1917,11 +1924,11 @@ void initMonitorClient()
    {
       monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                        options().monitorSharedSecret(),
-                                       s_monitorIoService);
+                                       s_monitorIoContext);
    }
    else
    {
-      modules::overlay::initMonitorClient(s_monitorIoService);
+      modules::overlay::initMonitorClient(s_monitorIoContext);
    }
 
    // start the monitor work thread

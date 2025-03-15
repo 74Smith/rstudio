@@ -256,8 +256,6 @@ website:
         contents:
           - text: "Overview"
             href: hardening/hardening.qmd
-          - text: "Set Up SSL"
-            href: hardening/set_up_ssl.qmd
           - hardening/encryption.qmd
           - hardening/browser_security.qmd
           - hardening/r_session_security.qmd
@@ -282,7 +280,8 @@ website:
               - text: "Integrating with Kubernetes"
                 href: integration/launcher-kubernetes.qmd
               - integration/launcher-slurm.qmd
-          - section: "Jupyter"
+          - text: "Jupyter"
+            href: integration/jupyter.qmd
             contents:
               - text: "Single Server"
                 href: integration/jupyter-standalone.qmd
@@ -363,6 +362,8 @@ format:
     format-links: false
     lightbox: true
     css: styles/styles.css
+    grid: 
+      sidebar-width: 350px
 
 version-badge:
   version: 1.4

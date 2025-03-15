@@ -58,7 +58,7 @@ boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider();
 
 std::string editorFromSessionContextEditor(const std::string& editor);
 
-void sessionLaunch(const std::string& editor);
+void sessionLaunch(const std::string& editor, const std::string & guid);
 
 void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 
@@ -69,7 +69,7 @@ void sessionExit(const std::string& editor, const std::string& state,
 
 void setActiveUserSessionCount(int count);
 
-void workbenchJobLaunch(const std::string& jobType);
+void workbenchJobLaunch(const std::string& jobType, bool isAudited);
 
 core::Error initialize();
 
@@ -82,4 +82,3 @@ core::Error initialize();
 } // namespace rstudio
 
 #endif // SERVER_METRICS_HPP
-

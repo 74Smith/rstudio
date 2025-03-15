@@ -88,7 +88,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
+   audited_jobs/AuditedJobStore.cpp
    admin_ui/AdminUi.cpp
+   audited_jobs/AuditDetailsStore.cpp
+   audited_jobs/OutputFileStorage.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp
@@ -103,6 +106,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    gatekeeper/FeatureGating.cpp
    gatekeeper/Gatekeeper.cpp
    gatekeeper/feature_gates/FeatureGate.cpp
+   gatekeeper/feature_gates/AuditedJobsGate.cpp
    gatekeeper/feature_gates/AuditRConsoleGate.cpp
    gatekeeper/feature_gates/AuditRSessionsGate.cpp
    gatekeeper/feature_gates/DatabricksGate.cpp
@@ -161,7 +165,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
    workbench-api/LaunchJobApi.cpp
+   workbench-api/LaunchAuditedJobApi.cpp
    workbench-api/StopSessionApi.cpp
+   workbench-api/StopAuditedJobApi.cpp
    workbench-api/StopJobApi.cpp
    workbench-api/GetJobOutputApi.cpp
    workbench-api/GetUsersApi.cpp
@@ -381,12 +387,6 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_SYSTEMD_PROFILE_REDHAT}
            DESTINATION ${RSERVER_SYSTEMD_DIR})
 
-   # install node
-   install(
-      DIRECTORY "${RSTUDIO_DEPENDENCIES_DIR}/common/node/${RSTUDIO_INSTALLED_NODE_VERSION}-patched/"
-      DESTINATION "${RSTUDIO_INSTALL_BIN}/node"
-      USE_SOURCE_PERMISSIONS)
-
    # install default rserver.conf file
    set(RSERVER_RSERVER_CONF_FILE "${RSERVER_CONF_DIR}/rserver.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSERVER_CONF_FILE}
@@ -494,6 +494,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationOverlayTests.cpp
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
+     audited_jobs/OutputFileStorageTests.cpp
      auth/ServerLoginStateStoreTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp
@@ -511,6 +512,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      user_service/UserServiceProcessOptionsTests.cpp
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
+     audited_jobs/AuditedJobStoreTests.cpp
      vscode/VSCodeTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )

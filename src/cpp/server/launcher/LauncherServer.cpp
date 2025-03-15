@@ -62,7 +62,7 @@ Server::Server(
       boost::function<void()> onSIGCHILD) :
         httpServer_("RStudio Launcher", std::string(), 
                     core::FileMode::USER_READ_WRITE),
-        signalSet_(httpServer_.ioService(), SIGCHLD),
+        signalSet_(httpServer_.ioContext(), SIGCHLD),
         onLaunch_(onLaunch),
         onSIGCHILD_(onSIGCHILD)
 {
@@ -155,9 +155,9 @@ Error Server::run()
    return httpServer_.runSingleThreaded();
 }
 
-boost::asio::io_service& Server::ioService() 
+boost::asio::io_context& Server::ioContext() 
 { 
-   return httpServer_.ioService();
+   return httpServer_.ioContext();
 }
 
 } // namespace rstudio

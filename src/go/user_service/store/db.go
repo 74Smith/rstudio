@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"regexp"
 	"strconv"
 	"time"
@@ -188,15 +189,33 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 	return resource, nav.Replace(location).Error()
 }
 
+type Options struct {
+	common.DBOptions
+	MkHomeDir bool
+}
+
+func NewOptions() *Options {
+	return &Options{
+		DBOptions: *common.NewDBOptions(),
+		MkHomeDir: false,
+	}
+}
+
+func (o *Options) ReadOptionsFromEnv() error {
+	o.MkHomeDir = os.Getenv("WORKBENCH_MKHOMEDIR") == "1"
+	return o.DBOptions.ReadOptionsFromEnv()
+}
+
 type UserStore struct {
 	db                 *sql.DB
 	provider           string
 	username           string
 	queryResourceCache *ResourceCache
 	dbUpdateListener   *DbUpdateListener
+	mkhomedir          bool
 }
 
-func NewUserDB(o *common.DBOptions) (*UserStore, error) {
+func NewUserDB(o *Options) (*UserStore, error) {
 	var err error
 	var conn *sql.DB
 	var listener *DbUpdateListener
@@ -231,8 +250,16 @@ func NewUserDB(o *common.DBOptions) (*UserStore, error) {
 	store.username = o.Username
 	store.queryResourceCache = NewResourceCache()
 	store.dbUpdateListener = listener
-
+	store.mkhomedir = o.MkHomeDir
 	return store, nil
+}
+
+func NewInMemoryUserDB() (*UserStore, error) {
+	opt := &Options{
+		DBOptions: common.DBOptions{Provider: "memory"},
+		MkHomeDir: false,
+	}
+	return NewUserDB(opt)
 }
 
 // Raw returns a pointer to the underlying SQL database.
@@ -372,7 +399,13 @@ RETURNING id`,
 			return translateInsertError(err)
 		}
 	}
-
+	if s.mkhomedir {
+		err = CreateHomeDirectory(u.HomeDirectory, int(u.UserID),
+			int(u.UserID))
+		if err != nil {
+			return err
+		}
+	}
 	err = tx.Commit()
 	if err != nil {
 		return translateInsertError(err)
@@ -599,6 +632,13 @@ WHERE
 		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err
+	}
+	if s.mkhomedir && update.HomeDirectory != current.HomeDirectory {
+		err = RenameHomeDirectory(current.HomeDirectory,
+			update.HomeDirectory)
+		if err != nil {
+			return err
+		}
 	}
 	if err = tx.Commit(); err != nil {
 		return err

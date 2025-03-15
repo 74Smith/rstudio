@@ -51,6 +51,8 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
+#include "./audited_jobs/AuditedJobStore.hpp"
+#include "./audited_jobs/AuditedJob.hpp"
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -1018,7 +1020,7 @@ void stopSession(bool killSession,
          // but invoking this helper method is easier and reduces code duplication
          // as opposed to just invoking forwardRpcToSession ourselves
          server_core::sessions::sendMethodToLauncherSession(
-                  pConnection->ioService(),
+                  pConnection->ioContext(),
                   sessionId,
                   requestUsername,
                   "abort",
@@ -1227,7 +1229,7 @@ void suspendAllSessions(const std::string& username,
           // note: this call is rerouted through this module
           // but it reduces boilerplate
           server_core::sessions::sendMethodToLauncherSession(
-                   pConnection->ioService(),
+                   pConnection->ioContext(),
                    sessionId,
                    requestUsername,
                    "suspend_session",
@@ -1780,7 +1782,8 @@ void submitJob(const std::string& username,
                boost::shared_ptr<core::http::AsyncConnection> pConnection,
                const json::Object& job,
                bool applyConfigSettings,
-               bool jsonRpcResponse)
+               bool jsonRpcResponse, 
+               bool isAudited = false)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
@@ -1797,12 +1800,31 @@ void submitJob(const std::string& username,
    addRpcEnvVars(username, boost::posix_time::time_duration(24 * 7, 0, 0, 0),
                  pJob->environment);
 
+   if (isAudited)
+   {
+      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":true");
+   } else {
+      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":false");
+   }
+
    rstudio::job_launcher::client::GetJobCompletionHandler onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
       if (!pJob)
       {
          onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
          return;
+      }
+
+      json::Object jobResult = pJob->toJson();
+      if (isAudited) {
+         core::Result<rstudio::server::audited_jobs::AuditedJob> auditedJobDatabaseResult = rstudio::server::audited_jobs::auditedJobStore().createJob(pJob->id, username);
+         if (!auditedJobDatabaseResult)
+         {
+            onError(auditedJobDatabaseResult.error());
+            return;
+         }
+         // audited jobs use and internal id, not the job id from launcher
+         jobResult["id"] = auditedJobDatabaseResult.value().id;
       }
 
       // Note: we can't use hasTag() here because the tags include the name of
@@ -1816,18 +1838,27 @@ void submitJob(const std::string& username,
             break;
          }
       }
-      metrics::workbenchJobLaunch(jobType);
+      metrics::workbenchJobLaunch(jobType, isAudited);
 
       if (jsonRpcResponse)
       {
          json::Object result;
-         result["job"] = pJob->toJson();
+         if (isAudited) {
+            result["audited_job"] = jobResult;
+         } else {
+            result["job"] = jobResult;
+         }
          json::setJsonRpcResult(result, &pConnection->response());
       }
       else
       {
          json::JsonRpcResponse response;
-         response.setField("job", pJob->toJson());
+
+         if (isAudited) {
+            response.setField("audited_job", jobResult);
+         } else {
+            response.setField("job", jobResult);
+         }
          response.setResult(true);
          json::setJsonRpcResponse(response, &pConnection->response());
       }
@@ -2377,7 +2408,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2506,7 +2537,7 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
+         boost::make_shared<ExponentialBackoff>(pContext->connection()->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2739,7 +2770,7 @@ void doStartJobOutputStream(const std::string& username,
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pConnection->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2869,7 +2900,7 @@ void startJobResourceUtilizationStream(const std::string& username,
 
    // create an exponential backoff timer for restarting the streaming operation
    ExponentialBackoffPtr pBackoff =
-         boost::make_shared<ExponentialBackoff>(pConnection->ioService(),
+         boost::make_shared<ExponentialBackoff>(pConnection->ioContext(),
                                                 boost::posix_time::milliseconds(100),
                                                 boost::posix_time::milliseconds(10000),
                                                 startStream);
@@ -2925,7 +2956,7 @@ void proxyMonitorRequest(boost::shared_ptr<core::http::AsyncConnection> pConnect
 {
    // create connection to local monitor socket
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(pConnection->ioService(),
+       new core::http::LocalStreamAsyncClient(pConnection->ioContext(),
                                               monitorSocketPath(),
                                               true));
 
@@ -3066,9 +3097,10 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
 void submitJobFromApi(const std::string& username,
                       boost::shared_ptr<core::http::AsyncConnection> pConnection,
                       const json::Object& job,
-                      bool applyConfigSettings)
+                      bool applyConfigSettings,
+                      bool isAudited)
 {
-   submitJob(username, pConnection, job, applyConfigSettings, true);
+   submitJob(username, pConnection, job, applyConfigSettings, true, isAudited);
 }
 
 void stopJobFromApi(const std::string& username,
@@ -3172,7 +3204,7 @@ void sendLaunchSession(const std::string& username,
 
    // launch the session!
    bool launched;
-   Error launchError = sessionManager().launchSession(pConnection->ioService(),
+   Error launchError = sessionManager().launchSession(pConnection->ioContext(),
          context, jsonRequest, pConnection->request(), launched, extractedEnvironment, onLaunch, onError, openFile);
 
    if (launchError)
@@ -3212,7 +3244,7 @@ void sendLaunchSession(const std::string& username,
             bool launched;
 
             // Retry the launch now that we know it's not pending
-            Error launchError = sessionManager().launchSession(pConnection->ioService(),
+            Error launchError = sessionManager().launchSession(pConnection->ioContext(),
                                                                context, jsonRequest, pConnection->request(),
                                                                launched, extractedEnvironment, onLaunch, onError);
 

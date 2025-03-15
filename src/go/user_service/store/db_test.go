@@ -573,7 +573,7 @@ func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
 }
 
 func TestUserStore(t *testing.T) {
-	db, err := NewUserDB(&common.DBOptions{Provider: "memory"})
+	db, err := NewInMemoryUserDB()
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
 	}
@@ -598,8 +598,7 @@ func TestUserStore(t *testing.T) {
 	check.TestingT(t)
 }
 
-func testPostgresConfig() *common.DBOptions {
-
+func testPostgresConfig() *Options {
 	host := os.Getenv("RSTUDIO_TEST_DB_HOST")
 	if host == "" {
 		host = "localhost"
@@ -616,13 +615,76 @@ func testPostgresConfig() *common.DBOptions {
 	if pass == "" {
 		pass = "postgres"
 	}
+	return &Options{
+		DBOptions: common.DBOptions{
+			Provider:      "postgresql",
+			Database:      db,
+			Username:      user,
+			ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
+			ReadPass:      common.None,
+			Password:      pass,
+		},
+		MkHomeDir: false,
+	}
+}
 
-	return &common.DBOptions{
-		Provider:      "postgresql",
-		Database:      db,
-		Username:      user,
-		ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
-		ReadPass:      common.None,
-		Password:      pass,
+func TestUserStoreHomeDirectories(t *testing.T) {
+	opt := &Options{
+		DBOptions: common.DBOptions{Provider: "memory"},
+		MkHomeDir: true,
+	}
+	db, err := NewUserDB(opt)
+	if err != nil {
+		t.Fatalf("failed to set up sqlite database: %v", err)
+	}
+	if err = db.Bootstrap(); err != nil {
+		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	}
+	// Confirm that Insert() fails on invalid home directories.
+	sampleUser := getSampleUser()
+	sampleUser.HomeDirectory = "relative/path"
+	err = db.Insert(context.TODO(), sampleUser.MustResource())
+	if err == nil {
+		t.Errorf("expected an error, got none")
+	}
+	// Confirm that Insert() creates home directories.
+	sampleUser = getSampleUser()
+	sampleUser.UserID = int64(os.Getuid())
+	sampleUser.HomeDirectory = t.TempDir() + "/test.user"
+	resource := sampleUser.MustResource()
+	err = db.Insert(context.TODO(), resource)
+	if err != nil {
+		t.Errorf("expected no error, got: %v", err)
+	}
+	if _, err = os.Stat(sampleUser.HomeDirectory); err != nil {
+		t.Errorf("expected no error, got: %v", err)
+	}
+	// Confirm that Replace() can rename home directories.
+	replacement := resource.Clone()
+	newHome := t.TempDir() + "/moved"
+	err = replaceValueAt(replacement, newHome,
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User",
+		"homeDirectory")
+	if err != nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
+	err = db.Replace(context.TODO(), resource, replacement)
+	if err != nil {
+		t.Errorf("expected no error, got: %v", err)
+	}
+	if _, err = os.Stat(newHome); err != nil {
+		t.Errorf("expected no error, got: %v", err)
+	}
+	// Unless, of course, that new name is invalid (say, it already exists).
+	invalid := replacement.Clone()
+	err = replaceValueAt(invalid, t.TempDir(),
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User",
+		"homeDirectory")
+	err = db.Replace(context.TODO(), replacement, invalid)
+	if err == nil {
+		t.Errorf("expected an error, got none")
+	}
+	if _, err = os.Stat(newHome); err != nil {
+		t.Errorf("expected no error, got: %v", err)
 	}
 }

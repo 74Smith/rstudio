@@ -38,7 +38,8 @@ namespace acls {
 
 namespace {
 
-int Nfs4AclPermission(AclPermission permission)
+// Use this for updating the access_mask to add a permission
+int Nfs4AclPermissionWrite(AclPermission permission)
 {
    switch(permission)
    {
@@ -49,6 +50,22 @@ int Nfs4AclPermission(AclPermission permission)
       default:
       case AclExecute:
          return NFS4_ACE_GENERIC_EXECUTE;
+   }
+}
+
+// Use this for testing if a permission exists. It won't include
+// the synchronize and other bits that can provide a false positive.
+int Nfs4AclPermissionRead(AclPermission permission)
+{
+   switch(permission)
+   {
+      case AclRead:
+         return NFS4_ACE_READ_DATA;
+      case AclWrite:
+         return NFS4_ACE_WRITE_DATA;
+      default:
+      case AclExecute:
+         return NFS4_ACE_EXECUTE;
    }
 }
 
@@ -72,19 +89,20 @@ Nfs4AclEntry::~Nfs4AclEntry()
 
 Error Nfs4AclEntry::hasPermission(AclPermission permission, bool* pPresent)
 {
-   *pPresent = Nfs4AclPermission(permission) & entry_->access_mask;
+   *pPresent = Nfs4AclPermissionRead(permission) & entry_->access_mask;
    return Success();
 }
 
+
 Error Nfs4AclEntry::addPermission(AclPermission permission)
 {
-   entry_->access_mask |= Nfs4AclPermission(permission);
+   entry_->access_mask |= Nfs4AclPermissionWrite(permission);
    return Success();
 }
 
 Error Nfs4AclEntry::removePermission(AclPermission permission)
 {
-   entry_->access_mask &= ~Nfs4AclPermission(permission);
+   entry_->access_mask &= ~Nfs4AclPermissionWrite(permission);
    return Success();
 }
 
@@ -159,7 +177,7 @@ Nfs4Acl::~Nfs4Acl()
 
 Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
 {
-   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);  
+   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);
    while (pAce)
    {
       // we manage only entries which allow access to named users; ignore
@@ -173,6 +191,57 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
       pAce = ::nfs4_get_next_ace(&pAce);
    }
    return Success();
+}
+
+// In my testing group permissions were not reliable using nfs4 so disabling
+// this optimization. There's work to ensure the name servers can map the group
+// ids apparently? It should just mean extra acls so that's a better failure mode
+// than inaccessible files.
+bool Nfs4Acl::hasGroupPermission(AclPermission perm)
+{
+   return false;
+   // Look for the group mask: A:g:GROUP@rtncy.. to see the native permission for
+   // the group.
+/*
+   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);
+   while (pAce)
+   {
+      if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_GROUP)
+      {
+         return Nfs4AclPermissionRead(perm) & pAce->access_mask;
+      }
+      pAce = ::nfs4_get_next_ace(&pAce);
+   }
+   return false;
+*/
+}
+
+Error Nfs4Acl::addPermission(boost::shared_ptr<AclEntry> pEntry, AclPermission permission)
+{
+   Error error = pEntry->addPermission(permission);
+
+   boost::shared_ptr<Nfs4AclEntry> nfs4AclEntry = boost::dynamic_pointer_cast<Nfs4AclEntry>(pEntry);
+   removeDeniedPermission(nfs4AclEntry->ace()->who, permission);
+   return error;
+}
+
+// The D::<uid>::rwaD perms get added automatically when we add
+// an opposite A::<uid>::xtcy so if later adding back a permisions for
+// a user, need to remove them from any DENIED acl that exists for this user.
+void Nfs4Acl::removeDeniedPermission(const std::string& who, AclPermission permission)
+{
+   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);
+   while (pAce)
+   {
+      if (pAce->type == NFS4_ACE_ACCESS_DENIED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_NAMED && pAce->who == who)
+      {
+         pAce->access_mask &= ~Nfs4AclPermissionWrite(permission);
+         break;
+      }
+      pAce = ::nfs4_get_next_ace(&pAce);
+   }
 }
 
 Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault)

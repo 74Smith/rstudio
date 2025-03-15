@@ -1,6 +1,356 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import {
+  Config,
+  Field,
+  FieldSchema,
+  FieldSchemaType,
+  FieldSchemaValue,
+  Section,
+  SectionSchema,
+  ValidationError
+} from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+export interface DraftNode {
+  type: "field" | "section"
+  key: string
+  version?: string | null
+  remove?: boolean
+  rename?: string
+  value: FieldSchemaValue | DraftNode[]
+  errors?: ValidationError[]
+}
+
+export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
+  type: "field"
+  value: FieldSchemaValue
+  version: Field["version"]
+}
+export type DraftSection = Omit<DraftNode, "type" | "value"> & { type: "section"; value: DraftNode[] }
+export type DraftConfig = DraftNode
+
+function filterNull<T>(x: T | null): x is T {
+  return x !== null
+}
+
+/**
+ * Maps a `Section` to a `(DraftField | DraftSection)[]`
+ *
+ * Note that this function does not know the current Section's key, so it can
+ * only map its children.
+ */
+export function mapSection(section: Section): DraftConfig[] {
+  return Object.entries(section)
+    .map(([key, item]): DraftNode | null => {
+      if (item === null) {
+        return null
+      }
+
+      // If field
+      if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
+        const field = item as Field
+        return { type: "field", key, ...field }
+      }
+
+      // If section
+      return { type: "section", key, value: mapSection(item as Section) }
+    })
+    .filter(filterNull)
+}
+
+/**
+ * Maps a `Config` value to `DraftConfig`.
+ *
+ * `DraftConfig` is the data structure we use to manage the draft state of the
+ * `Config`. `DraftConfig` mimics the underlying data structure like
+ * Map<string, DraftSection>, that is it is an array of tuples [string, Field |
+ * DraftConfig].
+ *
+ * This transformation is necessary for two reasons: 1) it allows for consistent
+ * ordering. 2) allows for duplicate keys. This is necessary because some keys
+ * are user generated, such as the multiValues sections. When setting the names
+ * for those sections, we must allow users to enter a state where there are key
+ * collisions, e.g. there may be a group1 and without this feature it would be
+ * difficult to type group10.
+ *
+ * Config types are really just a Record<string, Section> so we just map to
+ * mapSection.
+ */
+export function mapConfig(config: Config): DraftConfig {
+  return Object.entries(config).map(([key, section]) => {
+    return { type: "section", key, value: mapSection(section) }
+  })
+}
+
+export function isDraftSection(section?: DraftNode): section is DraftSection {
+  if (!section) {
+    return false
+  }
+
+  return section.type === "section"
+}
+
+export function isDraftField(field?: DraftNode): field is DraftField {
+  if (!field) {
+    return false
+  }
+
+  return field.type === "field"
+}
+
+export function findDraftField(data: DraftNode, keys: string[]) {
+  const field = findDraft(data, keys)
+  if (isDraftField(field)) {
+    return field
+  }
+}
+
+export function findDraftSection(data: DraftNode, keys: string[]) {
+  const section = findDraft(data, keys)
+  if (isDraftSection(section)) {
+    return section
+  }
+}
+
+/**
+ * Find target node from a root draftNode given a path of keys.
+ */
+export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefined {
+  if (keys.length === 1 && keys[0] === config.key) {
+    return config
+  }
+
+  if (keys[0] !== config.key) {
+    return
+  }
+
+  // Section
+  if (isDraftSection(config)) {
+    for (const item of config.value) {
+      const found = findDraft(item, keys.slice(1))
+      if (found) {
+        return found
+      }
+    }
+  }
+}
+
+export function schemaNodeIsSection(node?: SectionSchema | FieldSchema): node is SectionSchema {
+  if (!node) {
+    return false
+  }
+  return "sections" in node || "fields" in node
+}
+
+export function schemaNodeIsField(node?: SectionSchema | FieldSchema): node is FieldSchema {
+  if (!node) {
+    return false
+  }
+  return "type" in node
+}
+
+function schemaNodeKey(node: SectionSchema | FieldSchema): string {
+  if (schemaNodeIsSection(node)) {
+    return node.key
+  }
+  return node.name
+}
+
+function multiValued(node: SectionSchema | FieldSchema): boolean {
+  if (schemaNodeIsSection(node)) {
+    return node.multiValued ?? false
+  }
+  return false
+}
+
+export function findSchemaNode(
+  data: SectionSchema | FieldSchema,
+  keys: string[]
+): SectionSchema | FieldSchema | undefined {
+  if (keys.length === 1 && keys[0] === schemaNodeKey(data)) {
+    return data
+  }
+
+  if (!multiValued(data) && keys[0] !== schemaNodeKey(data)) {
+    return
+  }
+
+  if (!schemaNodeIsSection(data)) {
+    return
+  }
+
+  if (data.sections?.length || data.fields?.length) {
+    for (const item of [...(data.sections ?? []), ...(data.fields ?? [])]) {
+      const found = findSchemaNode(item, keys.slice(1))
+      if (found) {
+        return found
+      }
+    }
+  }
+}
+
+/**
+ * Transform the DraftConfig type to a Config type.
+ *
+ * The transformation will only include nodes that are marked in the `dirtyKeys`
+ * parameter. If no `dirtyKeys` parameter is given, all values are included.
+ *
+ * The transformation also strips `null` values with `null` versions. These are
+ * fields that have been added by the UI and later removed. They are not needed
+ * in the API request bodies.
+ */
+export function mapDraftConfigToRequestBody(
+  config: (DraftSection | DraftField)[],
+  dirtyKeys?: string[][],
+  parent: string[] = []
+): Config {
+  const result: Record<string, Section | Field | null> = {}
+
+  config.forEach((section) => {
+    const { key } = section
+    const serializedKey = parent.concat(key).join(".")
+
+    if (isDraftField(section)) {
+      const value = section.value
+      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
+        // Skip `null` values if the version is also `null`. These are Fields
+        // that the UI have initially set, thus clearing them makes no sense.
+        if (value && value.version === null && value.value === null) {
+          return
+        }
+        result[key] = value
+      }
+    } else if (isDraftSection(section)) {
+      const value = section.value
+
+      // Handle nulls
+      if (value === null) {
+        result[key] = null
+        return
+      }
+
+      // Dirty sections (newly added or renamed sections) are passed in as-is
+      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
+        // Note that the dirtyKeys parameter is undefined
+        result[key] = mapDraftConfigToRequestBody(value, undefined, parent.concat(key))
+        return
+      }
+
+      // If it's a section, continue to recursively map
+      const mappedValue = mapDraftConfigToRequestBody(value, dirtyKeys, parent.concat(key))
+
+      // Only include it in the result if it isn't empty
+      if (Object.keys(mappedValue).length !== 0) {
+        result[key] = { ...mappedValue }
+        return
+      }
+    }
+  })
+
+  return result
+}
+
+export function samePath(a: string[], b: string[]) {
+  return a.join(".") === b.join(".")
+}
+
+// decorative use only
+export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValue): string {
+  if (typeof value === "undefined" || value === null) {
+    return "Unset"
+  }
+
+  switch (type) {
+    case "float": {
+      const str = (value as number).toString()
+      if (!str.includes(".")) {
+        return `${str}.0`
+      }
+      return str
+    }
+    case "int":
+      return Math.floor(value as number).toString()
+    case "boolean":
+      return (value as boolean) ? "On" : "Off"
+    case "string-list": {
+      const result = (value as string[]).join(", ")
+      return result ? result : "Unset"
+    }
+    default:
+      return value ? (value as string) : "Unset"
+  }
+}
+
+export interface DiffAction {
+  key: string
+  action: "add" | "remove" | "update" | "rename"
+  type?: FieldSchemaType
+  description?: string
+}
+
+export function diffNodes(
+  source: DraftConfig | undefined,
+  target: DraftConfig,
+  targetSchema?: FieldSchema
+): DiffAction[] {
+  if (!source) {
+    if (target.remove) {
+      console.warn("Trying to remove a non-existing node")
+      return []
+    }
+    return [
+      {
+        key: target.key,
+        action: "add",
+        type: targetSchema?.type,
+        description: `${target.key} will be added`
+      }
+    ]
+  }
+
+  // If the types are different, we can't compare them
+  if (source.type !== target.type) {
+    return []
+  }
+
+  // this applies to any config node
+  if (target.remove) {
+    return [
+      {
+        key: target.key,
+        action: "remove",
+        type: targetSchema?.type,
+        description: `${target.key} will be cleared`
+      }
+    ]
+  }
+
+  const result: DiffAction[] = []
+
+  const sourceName = source.rename ?? source.key
+  const targetName = target.rename ?? target.key
+  if (sourceName !== targetName) {
+    result.push({
+      key: source.key,
+      action: "rename",
+      type: targetSchema?.type,
+      description: `"${source.key}" will be renamed to "${target.key}"`
+    })
+  }
+
+  if (isDraftField(source) && isDraftField(target)) {
+    if (source.value !== target.value) {
+      result.push({
+        key: source.key,
+        action: "update",
+        type: targetSchema?.type,
+        description: `${source.key} will be updated to ${fieldValueToString(targetSchema?.type ?? "string", target.value)}`
+      })
+    }
+  }
+  return result
 }

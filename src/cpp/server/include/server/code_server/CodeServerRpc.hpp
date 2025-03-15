@@ -35,6 +35,10 @@ void handleGetHeartbeatRpc(const std::string& username,
 void handleWriteStateRpc(const std::string& username,
                          boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
+core::Error recordHeartbeatForSession(const std::string& sessionId,
+                                const std::string& username,
+                                code_server::Product product);
+
 } // namespace code_server
 } // namespace server
 } // namespace rstudio

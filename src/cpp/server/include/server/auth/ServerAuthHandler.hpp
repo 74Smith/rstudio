@@ -100,7 +100,12 @@ struct Handler
 
 /*
  * The UserSession class currently is stored one instance per username and represents a valid login to a given
- * rserver. It's main role now is to allow a websocket socket connection to remain open, even after the user's session
+ * rserver. 
+ * 
+ * This information is cached. It's lifetime does not necessarily correspond 1:1 with the user logging in and out, 
+ * but rather, an instance of this class may be created and filled out as it is needed.
+ * 
+ * It's main role now is to allow a websocket socket connection to remain open, even after the user's session
  * cookie has expired, or more specifically the user's session cookie that was present when the websocket was created.
  * When auth-timeout-minutes is non-zero, session cookies are allocated with the expiration time of the session and so
  * need to be refreshed periodically to keep the session alive as long as the user interacts with it. A client such
@@ -112,14 +117,6 @@ struct Handler
 class UserSession
 {
    public:
-      UserSession(const std::string& username) :
-        username_(username), numConnections_(0)
-      {
-         updateLastActiveTime();
-         lastCookieRefreshTime_ = lastActiveTime();
-         lastSocketActiveTime_ = lastActiveTime();
-      }
-
       /* Tracks the set of cookies that have been replaced due to refreshAuth, so we can revoke all of them when the user signs out */
       void addSessionCookie(const std::string& cookie)
       {
@@ -131,6 +128,7 @@ class UserSession
       boost::posix_time::ptime lastCookieRefreshTime() { return lastCookieRefreshTime_; }
       boost::posix_time::ptime lastSocketActiveTime() { return lastSocketActiveTime_; }
       std::string username() { return username_; }
+      const std::string guid();
       /* The number of currently open socket connections */
       const int numConnections() { return numConnections_; }
       void setNumConnections(const int val) 
@@ -151,6 +149,11 @@ class UserSession
       static void insertSessionCookie(const std::string& username, const std::string& cookie);
 
    private:
+      /** 
+      * Use UserSession::getOrCreateUserSession
+      */
+      UserSession(const std::string& username);
+
       void invalidateSessionCookies();
       static void addToUserSessionConnection(const std::string& username, const int val);
       void updateLastActiveTime();
@@ -159,6 +162,7 @@ class UserSession
       void updateSocketLastActiveTime();
 
       std::string username_;
+      std::string guid_;   // Empty string until UserSession::GetGuid is called
       boost::posix_time::ptime lastCookieRefreshTime_;
       boost::posix_time::ptime lastActiveTime_; 
       boost::posix_time::ptime lastSocketActiveTime_; 
@@ -215,7 +219,7 @@ core::Error initialize();
 bool isCookieRevoked(const std::string& cookie);
 
 // User functions
-core::Error addUser(boost::asio::io_service& ioService, const std::string& username, bool isAdmin = false);
+core::Error addUser(boost::asio::io_context& ioContext, const std::string& username, bool isAdmin = false);
 core::json::Array getAllUsers();
 core::Error getUserFromDatabase(const boost::shared_ptr<core::database::IConnection>& connection,
                                 const core::system::User& user,

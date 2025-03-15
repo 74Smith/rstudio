@@ -15,9 +15,11 @@
 
 #include "ServerJobLauncher.hpp"
 
+#include <string>
 
 #include <boost/algorithm/hex.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/collection/LruCache.hpp>
 #include <core/ExponentialBackoff.hpp>
@@ -60,6 +62,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerPasswordManager.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
@@ -85,6 +88,7 @@
 #include "openid_auth/TokenStore.hpp"
 #include "ServerMetrics.hpp"
 #include "server-config.h"
+
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1011,7 +1015,7 @@ void ensureServerUserIsLauncherAdmin()
    };
 
    ExponentialBackoffPtr exponentialBackoff =
-         boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
+         boost::make_shared<ExponentialBackoff>(server::server()->ioContext(),
                                                 boost::posix_time::milliseconds(500),
                                                 boost::posix_time::milliseconds(5000),
                                                 25, // approximately 2 minutes
@@ -2394,6 +2398,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       // Track successful session launches, by editor.
       std::string editor = metrics::kEditorRStudio;
+      code_server::Product product = code_server::Product::UNKNOWN;
       if (job.hasTag(kLauncherJupyterSessionTag))
       {
          editor = metrics::kEditorJupyter;
@@ -2401,17 +2406,38 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       else if (job.hasTag(kLauncherVSCodeSessionTag))
       {
          editor = metrics::kEditorVSCode;
+         product = code_server::Product::VSCode;
       }
       else if (job.hasTag(kLauncherPositronSessionTag))
       {
          editor = metrics::kEditorPositron;
+         product = code_server::Product::Positron;
       }
       const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
       {
          responseHandler(resp);
          if (resp.statusCode() == 200)
          {
-            metrics::sessionLaunch(editor);
+            namespace ah = auth::handler;
+            boost::shared_ptr<ah::UserSession> userSession = ah::UserSession::getOrCreateUserSession(profile.context.username);
+            if (userSession)
+            {
+               std::string guid(userSession->guid());
+               metrics::sessionLaunch(editor, guid);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE( "Unable to create user session for: '" + profile.context.username + "' No statistics recorded for session launch.");
+            }
+
+            if (product == code_server::Product::VSCode)
+            {
+               vscode::sendHeartbeatIfEnabled(profile.context.scope.sessionId(), profile.context.username);
+            }
+            else if (product == code_server::Product::Positron)
+            {
+               positron::sendHeartbeatIfEnabled(profile.context.scope.sessionId(), profile.context.username);
+            }
          }
       };
 
@@ -2764,19 +2790,19 @@ bool launcherJobsEnabled(unsigned checkFlags)
 }
 
 boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
-createLauncherClient(boost::asio::io_service& ioService)
+createLauncherClient(boost::asio::io_context& ioContext)
 {
    const std::string& port = getServerStringOption(kLauncherPort);
    if (port.empty())
    {
       return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
-               ioService,
+               ioContext,
                getServerStringOption(kLauncherAddress));
    }
    else
    {
       return boost::make_shared<rstudio::job_launcher::client::LauncherClient>(
-               ioService,
+               ioContext,
                getServerStringOption(kLauncherAddress),
                port,
                getServerBoolOption(kLauncherUseSsl),
@@ -2897,7 +2923,7 @@ Error initialize()
       return error;
 
    // initialize global client used by other server modules
-   s_launcherClient = createLauncherClient(server::server()->ioService());
+   s_launcherClient = createLauncherClient(server::server()->ioContext());
    error = s_launcherClient->initialize();
    if (error)
       return error;

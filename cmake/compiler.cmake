@@ -22,6 +22,9 @@ set(RSTUDIO_CMAKE_COMPILER_INCLUDED YES)
 # require position independent code for CMake targets
 set(CMAKE_POSITION_INDEPENDENT_CODE Yes)
 
+# use C++17
+set(CMAKE_CXX_STANDARD 17)
+
 # use clang on osx
 if(APPLE)
 
@@ -35,11 +38,10 @@ if(APPLE)
 
 endif()
 
-# require C++11 (or C++14 for MSVC)
 if(MSVC)
 
-  # use C++14 (MSVC doesn't support C++11)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /std:c++14")
+  # keep some deprecated tools around
+  add_definitions(-D_HAS_AUTO_PTR_ETC=1 -D_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1)
 
   # disable C4800 warning; this is very noisy, rarely useful, and was completely removed
   # in Visual Studio 2017 (we're currently using VS 2015).
@@ -105,13 +107,14 @@ if(MSVC)
    add_definitions(-DR_LEGACY_RCOMPLEX)
 
 else()
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x")
+
   # Use --as-needed when RSTUDIO_CONFIG_MONITOR_ONLY
   if(RSTUDIO_CONFIG_MONITOR_ONLY)
       foreach(TYPE EXE MODULE SHARED)
         set(CMAKE_${TYPE}_LINKER_FLAGS "${CMAKE_${TYPE}_LINKER_FLAGS} -Wl,--as-needed -Wl,--no-undefined -Wl,--no-allow-shlib-undefined")
       endforeach()
   endif()
+
 endif()
 
 if(NOT DEFINED WINDRES)
