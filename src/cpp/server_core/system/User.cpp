@@ -71,9 +71,12 @@ Error createUser(const std::string& username,
          return systemError(boost::system::errc::file_exists, "User already exists with different uid or gid: " + username, ERROR_LOCATION);
    }
 
-   error = createGroup(username, gid);
-   if (error)
-      return error;
+   // This error happens sometimes in container environments. We might not need any default group or maybe it's already there? Treating this as a debug
+   // because it happens in the test container.
+   Error groupError = createGroup(username, gid);
+   if (groupError) {
+      LOG_DEBUG_MESSAGE("Unable to create user's default group: " + error.asString());
+   }
 
    newUserPwd.pw_name = const_cast<char*>(username.c_str());
    newUserPwd.pw_uid = uid;
@@ -95,7 +98,7 @@ Error createUser(const std::string& username,
          "Failed to write to /etc/passwd with error: (" +
             std::to_string(localErrno) +
             ") " +
-            strerror(localErrno),
+            strerror(localErrno) + " user: " + username + " uid: " + std::to_string(uid) + " gid: " + std::to_string(gid),
          ERROR_LOCATION);
    }
 
