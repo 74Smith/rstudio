@@ -1,8 +1,9 @@
 import { useClient } from "@/client_provider"
 import { Button } from "@/components/ui/button"
 import { ProcessStatus } from "@/lib/api"
-import { useDataStore } from "@/lib/store"
-import { cn } from "@/lib/utils"
+import { useAnyDirtyNodes, useDataStore, useIsDirty } from "@/lib/store"
+import { cn, traverse } from "@/lib/utils"
+import { useMemo } from "react"
 
 const statusColors: Record<ProcessStatus, string> = {
   active: "bg-green-500 border-green-700 border-1",
@@ -26,8 +27,10 @@ export interface MainToolbarProps {
 export function MainToolbar({ pending, previewingChanges = false, onPreview, onClosePreview }: MainToolbarProps) {
   const client = useClient().configClient
 
-  const { dirtyKeys, serverStatus } = useDataStore()
-  const anyChanges = dirtyKeys.length > 0
+  const { serverStatus } = useDataStore()
+
+  // Find all the dirty nodes
+  const isDirty = useAnyDirtyNodes()
   const { launcher: launcherStatus } = serverStatus
 
   const handleOnReload = () => {
@@ -41,12 +44,12 @@ export function MainToolbar({ pending, previewingChanges = false, onPreview, onC
           <Button variant="default" onClick={onClosePreview} aria-label="back to editor">
             Back
           </Button>
-          <Button variant="secondary" onClick={handleOnReload} disabled={!anyChanges} aria-label="reload server">
+          <Button variant="secondary" onClick={handleOnReload} disabled={!isDirty} aria-label="reload server">
             Reload
           </Button>
         </>
       ) : (
-        <Button variant="default" onClick={onPreview} disabled={!anyChanges} aria-label="preview changes">
+        <Button variant="default" onClick={onPreview} disabled={!isDirty} aria-label="preview changes">
           Preview Changes
         </Button>
       )}

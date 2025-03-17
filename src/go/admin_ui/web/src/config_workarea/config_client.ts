@@ -29,7 +29,8 @@ export class ConfigClient {
 
   async fetchValues() {
     const body = await this.apiClient.fetchConfig()
-    this.store.getState().setConfig(body)
+    const schema = this.store.getState().schema
+    this.store.getState().setConfig(body, schema)
     return body
   }
 
@@ -41,31 +42,31 @@ export class ConfigClient {
 
   async saveValues() {
     // Get draft
-    const { config, dirtyKeys } = this.store.getState()
+    const { config } = this.store.getState()
 
-    // Perform API call
-    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
+    const body = mapDraftConfigToRequestBody(config, [])
     await this.apiClient.saveConfig(body)
 
     // On success, assume the Config is valid.
     const latestConfig = mapDraftConfigToRequestBody(config, undefined)
-    this.store.getState().setConfig(latestConfig)
+    this.store.getState().setConfig(latestConfig, schema)
 
     return latestConfig
   }
 
   async validateValues() {
     // Get draft
-    const { config, dirtyKeys } = this.store.getState()
+    const { config } = this.store.getState()
 
     // Perform API call
-    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
+    const body = mapDraftConfigToRequestBody(config, [])
     await this.apiClient.validateConfig(body)
   }
 
   getChanges() {
-    const { config: draft, lastFetchedConfig, schema, dirtyKeys } = this.store.getState()
+    const { config: draft, lastFetchedConfig, schema } = this.store.getState()
 
+    const dirtyKeys = []
     const diffs = new Map<string, { actions: DiffAction[]; source?: DraftConfig; target: DraftConfig }[]>()
 
     for (const key of dirtyKeys) {

@@ -21,7 +21,17 @@ const validators: Record<FieldSchemaType, Record<string, ZodType> | undefined> =
   complex: {}
 }
 
-export function applyAndValidate(field: DraftField, schema: FieldSchema, value: FieldSchemaValue): DraftField {
+interface ApplyAndValidateOptions {
+  remove?: boolean
+  dirty?: boolean
+}
+
+export function applyAndValidate(
+  field: DraftField,
+  schema: FieldSchema,
+  value: FieldSchemaValue,
+  options: ApplyAndValidateOptions = {}
+): DraftField {
   const errors: ValidationError[] = []
   Object.entries(schema.constraints ?? {}).forEach(([key, enabled]) => {
     if (enabled) {
@@ -38,7 +48,8 @@ export function applyAndValidate(field: DraftField, schema: FieldSchema, value: 
   return {
     ...field,
     errors: errors.length > 0 ? errors : undefined,
-    remove: value === null ? true : false,
+    dirty: options.dirty === true ? true : false,
+    remove: options.remove === true ? true : false,
     value
   }
 }

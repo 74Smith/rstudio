@@ -1,7 +1,7 @@
-import { API, ApiClient, BadRequestError, Config, HttpError } from "@/lib/api"
+import { API, ApiClient, BadRequestError, Config, HttpError, SectionSchema } from "@/lib/api"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { store } from "@/lib/store"
-import { DraftConfig, DraftField, mapConfig } from "@/lib/utils"
+import { DraftConfig, DraftField } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
@@ -17,6 +17,11 @@ test("getChanges() returns no changes if the values and draftValues are identica
   const apiClient = new ApiClient()
   const client = new ConfigClient(apiClient, store)
 
+  const schema: SectionSchema = {
+    key: "foo",
+    name: "Foo Section",
+    fields: [{ name: "bar", type: "string", default: "", description: "A string." }]
+  }
   const lastFetchedConfig: Config = {
     foo: {
       bar: {
@@ -26,9 +31,7 @@ test("getChanges() returns no changes if the values and draftValues are identica
     }
   }
 
-  const config = mapConfig(lastFetchedConfig)
-
-  store.setState({ config, lastFetchedConfig })
+  store.getState().setConfig(lastFetchedConfig, schema)
 
   expect(client.getChanges()).toEqual(new Map())
 })
@@ -190,7 +193,7 @@ describe.skip("saveValues", () => {
     // The Config and Draft are not updated
     expect(client.store.getState().lastFetchedConfig).toEqual(config)
     expect(client.store.getState().config).toEqual(draft)
-    expect(client.store.getState().dirtyKeys).toEqual([])
+    // expect(client.store.getState().dirtyKeys).toEqual([])
   })
 
   test("onSuccess", async () => {
@@ -241,7 +244,7 @@ describe.skip("saveValues", () => {
     expect(client.store.getState().config).toEqual(dirtyDraft)
 
     // Dirty keys are reset
-    expect(client.store.getState().dirtyKeys).toEqual([])
+    // expect(client.store.getState().dirtyKeys).toEqual([])
   })
 })
 
@@ -298,7 +301,7 @@ describe.skip("validateValues", () => {
     // The Config and Draft are not updated
     expect(client.store.getState().lastFetchedConfig).toEqual(config)
     expect(client.store.getState().config).toEqual(draft)
-    expect(client.store.getState().dirtyKeys).toEqual([])
+    // expect(client.store.getState().dirtyKeys).toEqual([])
   })
 
   test("onSuccess", async () => {
@@ -330,7 +333,7 @@ describe.skip("validateValues", () => {
 
     store.getState().setDraft(dirtyDraft)
     store.getState().setDirty(["workbench", "foo"], true)
-    expect(store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
+    // expect(store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
 
     // Draft is updated, but not the latest Config
     expect(store.getState().lastFetchedConfig).toEqual(config)
@@ -342,6 +345,6 @@ describe.skip("validateValues", () => {
     // The store remains the same
     expect(store.getState().lastFetchedConfig).toEqual(config)
     expect(store.getState().config).toEqual(dirtyDraft)
-    expect(client.store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
+    // expect(client.store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
   })
 })

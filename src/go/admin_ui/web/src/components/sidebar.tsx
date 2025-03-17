@@ -1,5 +1,5 @@
 import { ConfigSchema, SectionSchema } from "@/lib/api"
-import { useIsDirty } from "@/lib/store"
+import { useAnyDirtyNodes, useIsSectionDirty } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { Link, useLocation, useSearchParams } from "react-router"
 
@@ -23,7 +23,7 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
   const key = parentKey.concat(section.key)
 
   const isActive = useIsActiveEditorKey(key)
-  const isDirty = useIsDirty(key)
+  const isDirty = useIsSectionDirty(section)
 
   const sections = section.sections?.filter((s) => !s.multiValued) ?? []
 

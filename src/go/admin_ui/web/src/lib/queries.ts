@@ -1,6 +1,7 @@
 import { useClient } from "@/client_provider"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Config, HttpError } from "./api"
+import { useDataStore } from "./store"
 
 /**
  * Hook to fetch Config schemas. Will only execute once.
@@ -23,12 +24,14 @@ export const useSchemaQuery = () => {
  */
 export const useConfigQuery = () => {
   const client = useClient()
+  const { schema } = useDataStore()
 
   return useQuery({
     queryKey: ["config"],
     queryFn: () => {
       return client.configClient.fetchValues()
     },
+    enabled: schema.key !== "initial",
     staleTime: Infinity,
     gcTime: Infinity
   })

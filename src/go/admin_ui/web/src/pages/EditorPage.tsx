@@ -12,7 +12,7 @@ export function EditorPage() {
   const previewingChanges = searchParams.get("preview") === "true"
 
   const { isPending, isError } = useSchemaQuery()
-  const { isPending: configIsPending } = useConfigQuery()
+  const { isPending: configIsPending, isError: configIsError, error: configError } = useConfigQuery()
   const { isPending: statusIsPending } = useStatusQuery()
   const { schema, config, setDraft } = useDataStore()
 
@@ -26,12 +26,17 @@ export function EditorPage() {
     navigate(-1)
   }
 
-  if (configIsPending || isPending) {
-    return <div>Loading...</div>
+  if (isError || configIsError) {
+    return (
+      <>
+        <div>Error!</div>
+        <div>{JSON.stringify(configError)}</div>
+      </>
+    )
   }
 
-  if (isError) {
-    return <div>Error!</div>
+  if (configIsPending || isPending) {
+    return <div>Loading...</div>
   }
 
   return (

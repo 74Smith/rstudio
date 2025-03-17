@@ -6,6 +6,7 @@ import { store } from "@/lib/store.ts"
 import { ClientProvider } from "@/client_provider.tsx"
 import { ApiClient } from "@/lib/api.ts"
 import userEvent from "@testing-library/user-event"
+import { buildSection } from "@/lib/utils.ts"
 
 beforeEach(() => {
   store.getState().reset()
@@ -27,7 +28,7 @@ test("buttons disabled when no changes", () => {
 
 test("buttons enabled when there are changes", () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDirty(["test"], true)
+  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
 
   const output = render(
     <ClientProvider value={client}>
@@ -42,7 +43,7 @@ test("buttons enabled when there are changes", () => {
 
 test("preview button toggles preview mode", async () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDirty(["test"], true)
+  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
 
   const onPreview = vitest.fn()
 
@@ -60,7 +61,7 @@ test("preview button toggles preview mode", async () => {
 
 test("preview mode shows back and reload buttons", async () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDirty(["test"], true)
+  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
 
   const onClose = vitest.fn()
 

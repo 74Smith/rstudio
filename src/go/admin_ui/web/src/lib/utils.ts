@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { v4 as uuidv4 } from "uuid"
 import {
   Config,
   Field,
@@ -16,25 +17,49 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export interface DraftNode {
+  cid: string
   type: "field" | "section"
   key: string
   version?: string | null
   remove?: boolean
   rename?: string
+  dirty?: boolean
+  schema: FieldSchema | SectionSchema
   value: FieldSchemaValue | DraftNode[]
   errors?: ValidationError[]
 }
 
 export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
   type: "field"
+  schema: FieldSchema
   value: FieldSchemaValue
   version: Field["version"]
 }
-export type DraftSection = Omit<DraftNode, "type" | "value"> & { type: "section"; value: DraftNode[] }
+export type DraftSection = Omit<DraftNode, "type" | "value"> & {
+  type: "section"
+  schema: SectionSchema
+  value: DraftNode[]
+}
 export type DraftConfig = DraftNode
 
 function filterNull<T>(x: T | null): x is T {
   return x !== null
+}
+
+export function buildField(value: Omit<DraftField, "cid" | "type">): DraftField {
+  return {
+    ...value,
+    cid: uuidv4(),
+    type: "field"
+  }
+}
+
+export function buildSection(value: Omit<DraftSection, "cid" | "type">): DraftSection {
+  return {
+    ...value,
+    cid: uuidv4(),
+    type: "section"
+  }
 }
 
 /**
@@ -43,46 +68,42 @@ function filterNull<T>(x: T | null): x is T {
  * Note that this function does not know the current Section's key, so it can
  * only map its children.
  */
-export function mapSection(section: Section): DraftConfig[] {
-  return Object.entries(section)
-    .map(([key, item]): DraftNode | null => {
-      if (item === null) {
-        return null
-      }
+export function mapSection(section: Section, schema: SectionSchema, key?: string): DraftSection {
+  return buildSection({
+    key: key ?? schema.key,
+    schema,
+    value: Object.entries(section[schema.key] ?? section)
+      .map(([key, item]): DraftNode | null => {
+        if (item === null) {
+          return null
+        }
 
-      // If field
-      if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
-        const field = item as Field
-        return { type: "field", key, ...field }
-      }
+        // If field
+        if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
+          const field = item as Field
+          const fieldSchema = schema.fields?.find((s) => s.name === key)
+          if (!fieldSchema) {
+            // return null
+            throw new Error(`FieldSchema not found: ${key}`)
+          }
+          return buildField({ key, ...field, schema: fieldSchema })
+        }
 
-      // If section
-      return { type: "section", key, value: mapSection(item as Section) }
-    })
-    .filter(filterNull)
-}
+        // If section
+        let sectionSchema = schema.sections?.find((s) => s.key === key)
 
-/**
- * Maps a `Config` value to `DraftConfig`.
- *
- * `DraftConfig` is the data structure we use to manage the draft state of the
- * `Config`. `DraftConfig` mimics the underlying data structure like
- * Map<string, DraftSection>, that is it is an array of tuples [string, Field |
- * DraftConfig].
- *
- * This transformation is necessary for two reasons: 1) it allows for consistent
- * ordering. 2) allows for duplicate keys. This is necessary because some keys
- * are user generated, such as the multiValues sections. When setting the names
- * for those sections, we must allow users to enter a state where there are key
- * collisions, e.g. there may be a group1 and without this feature it would be
- * difficult to type group10.
- *
- * Config types are really just a Record<string, Section> so we just map to
- * mapSection.
- */
-export function mapConfig(config: Config): DraftConfig {
-  return Object.entries(config).map(([key, section]) => {
-    return { type: "section", key, value: mapSection(section) }
+        if (!sectionSchema) {
+          sectionSchema = schema.sections?.find((s) => s.multiValued)
+        }
+
+        if (!sectionSchema) {
+          // return null
+          throw new Error(`SectionSchema not found: ${key}`)
+        }
+
+        return mapSection(item as Section, sectionSchema, key)
+      })
+      .filter(filterNull)
   })
 }
 
@@ -307,7 +328,7 @@ export function diffNodes(
         key: target.key,
         action: "add",
         type: targetSchema?.type,
-        description: `${target.key} will be added`
+        description: `${target.rename ?? target.key} will be added`
       }
     ]
   }
@@ -338,7 +359,7 @@ export function diffNodes(
       key: source.key,
       action: "rename",
       type: targetSchema?.type,
-      description: `"${source.key}" will be renamed to "${target.key}"`
+      description: `"${sourceName}" will be renamed to "${targetName}"`
     })
   }
 
@@ -353,4 +374,21 @@ export function diffNodes(
     }
   }
   return result
+}
+
+export function traverse(config: DraftNode, predicate: (node: DraftNode) => boolean): DraftNode[] {
+  const results: DraftNode[] = []
+
+  if (predicate(config)) {
+    results.push(config)
+  }
+
+  if (isDraftSection(config)) {
+    config.value.forEach((section) => {
+      const r = traverse(section, predicate)
+      results.push(...r)
+    })
+  }
+
+  return results
 }

@@ -2,16 +2,19 @@ import { expect, test, describe } from "vitest"
 import { Config, ConfigSchema, FieldSchema, Section, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 import {
+  buildField,
+  buildSection,
   cn,
   DraftConfig,
   DraftField,
+  DraftNode,
   DraftSection,
   fieldValueToString,
   findDraft,
   findSchemaNode,
-  mapConfig,
   mapDraftConfigToRequestBody,
-  mapSection
+  mapSection,
+  traverse
 } from "./utils"
 
 test("cn() takes an array of strings", () => {
@@ -27,13 +30,143 @@ test("cn() takes a simple string with extra whitespace", () => {
 })
 
 test("mapSection() with a simple Section", () => {
-  const section: Section = {
-    foo: { value: "bar", version: "baz" }
+  const schema: SectionSchema = {
+    key: "root",
+    name: "Root Config",
+    fields: [{ type: "string", default: "", description: "Foo String", name: "foo" }]
   }
-  expect(mapSection(section)).toEqual([{ type: "field", key: "foo", value: "bar", version: "baz" }])
+  const section: Section = {
+    root: { foo: { value: "bar", version: "baz" } }
+  }
+  expect(mapSection(section, schema)).toMatchObject({
+    cid: expect.any(String) as string,
+    key: "root",
+    type: "section",
+    value: [
+      {
+        cid: expect.any(String) as string,
+        type: "field",
+        value: "bar",
+        version: "baz"
+      }
+    ]
+  })
 })
 
-test("mapConfig()", () => {
+test("mapSection() with a section in a section", () => {
+  const schema: SectionSchema = {
+    key: "root",
+    name: "Root Config",
+    sections: [
+      {
+        key: "foo",
+        name: "Foo Section",
+        fields: [{ name: "bar", type: "string", default: "", description: "Foo String" }]
+      }
+    ]
+  }
+  const section: Section = {
+    root: { foo: { bar: { value: "baz", version: "buz" } } }
+  }
+
+  expect(mapSection(section, schema)).toMatchObject({
+    cid: expect.any(String) as string,
+    key: "root",
+    type: "section",
+    value: [
+      {
+        cid: expect.any(String) as string,
+        type: "section",
+        key: "foo",
+        value: [
+          {
+            cid: expect.any(String) as string,
+            type: "field",
+            value: "baz",
+            version: "buz"
+          }
+        ]
+      }
+    ]
+  })
+})
+
+test("mapSection() with a multivalued section in a section", () => {
+  const schema: SectionSchema = {
+    key: "root",
+    name: "Root Config",
+    sections: [
+      {
+        key: "profiles",
+        name: "Profiles Section",
+        sections: [
+          {
+            key: "",
+            name: "Profile",
+            multiValued: true,
+            fields: [{ type: "string", default: "", description: "Foo String", name: "bar" }]
+          }
+        ]
+      }
+    ]
+  }
+  const section: Section = {
+    root: {
+      profiles: {
+        example1: { bar: { value: "bar", version: "baz" } },
+        example2: { bar: { value: "bar", version: "baz" } }
+      }
+    }
+  }
+
+  expect(mapSection(section, schema)).toMatchObject({
+    cid: expect.any(String) as string,
+    type: "section",
+    key: "root",
+    value: [
+      {
+        cid: expect.any(String) as string,
+        key: "profiles",
+        schema: expect.anything(),
+        type: "section",
+        value: [
+          {
+            cid: expect.any(String) as string,
+            schema: expect.anything(),
+            type: "section",
+            key: "example1",
+            value: [
+              {
+                cid: expect.any(String) as string,
+                schema: expect.anything(),
+                type: "field",
+                value: "bar",
+                version: "baz"
+              }
+            ]
+          },
+          {
+            cid: expect.any(String) as string,
+            schema: expect.anything(),
+            type: "section",
+            key: "example2",
+            value: [
+              {
+                cid: expect.any(String) as string,
+                schema: expect.anything(),
+                type: "field",
+                value: "bar",
+                version: "baz"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  })
+})
+
+test("mapSection() with a complex Config", () => {
   const config: Config = {
     workbench: {
       foo: {
@@ -48,43 +181,105 @@ test("mapConfig()", () => {
         "@posit-super-user": {
           cpus: { value: 5, version: "0x1234" },
           mem: { value: 1024, version: "0x1234" }
-        },
-        ping: {
-          pong: { value: 0, version: "0x1234" }
         }
       }
     }
   }
 
-  expect(mapConfig(config)).toEqual([
-    {
-      type: "section",
-      key: "workbench",
-      value: [
-        { type: "field", key: "foo", value: "foobar", version: "0x1234" },
-        { type: "field", key: "bar", value: "bazbuz", version: "0x1234" },
-        {
-          type: "section",
-          key: "profiles",
-          value: [
-            {
-              type: "section",
-              key: "@posit-super-user",
-              value: [
-                { type: "field", key: "cpus", value: 5, version: "0x1234" },
-                { type: "field", key: "mem", value: 1024, version: "0x1234" }
-              ]
-            },
-            {
-              type: "section",
-              key: "ping",
-              value: [{ type: "field", key: "pong", value: 0, version: "0x1234" }]
-            }
-          ]
-        }
-      ]
-    }
-  ])
+  // const pongSchema: FieldSchema = {
+  //   name: "pong",
+  //   description: "Ying to my yang",
+  //   type: "int",
+  //   default: 0
+  // }
+  // const pingSchema: SectionSchema = {
+  //   name: "Ping Schema",
+  //   key: "ping",
+  //   fields: [pongSchema]
+  // }
+
+  const cpusSchema: FieldSchema = { name: "cpus", description: "Number of cpus", type: "float", default: 0 }
+  const memSchema: FieldSchema = { name: "mem", description: "Amount of memory", type: "float", default: 0 }
+
+  const profileSchema: SectionSchema = {
+    name: "Profile Schema",
+    key: "",
+    multiValued: true,
+    fields: [cpusSchema, memSchema]
+  }
+
+  const profilesSchema: SectionSchema = {
+    name: "Profiles Section",
+    key: "profiles",
+    sections: [profileSchema]
+  }
+
+  const fooSchema: FieldSchema = { name: "foo", description: "Foo Description", type: "float", default: 0 }
+  const barSchema: FieldSchema = { name: "bar", description: "Bar Description", type: "float", default: 0 }
+
+  const schema: SectionSchema = {
+    name: "Workbench Configuration",
+    key: "workbench",
+    fields: [fooSchema, barSchema],
+    sections: [profilesSchema]
+  }
+
+  expect(mapSection(config, schema)).toMatchObject({
+    cid: expect.any(String) as string,
+    type: "section",
+    key: "workbench",
+    schema: schema,
+    value: [
+      {
+        schema: fooSchema,
+        cid: expect.any(String) as string,
+        type: "field",
+        key: "foo",
+        value: "foobar",
+        version: "0x1234"
+      },
+      {
+        schema: barSchema,
+        cid: expect.any(String) as string,
+        type: "field",
+        key: "bar",
+        value: "bazbuz",
+        version: "0x1234"
+      },
+      {
+        schema: profilesSchema,
+        cid: expect.any(String) as string,
+        type: "section",
+        key: "profiles",
+        value: [
+          {
+            schema: profileSchema,
+            cid: expect.any(String) as string,
+            type: "section",
+            key: "@posit-super-user",
+            value: [
+              {
+                schema: cpusSchema,
+                cid: expect.any(String) as string,
+                type: "field",
+                key: "cpus",
+                value: 5,
+                version: "0x1234"
+              },
+              {
+                schema: memSchema,
+                cid: expect.any(String) as string,
+                type: "field",
+                key: "mem",
+                value: 1024,
+                version: "0x1234"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  })
 })
 
 describe("findDraft tests", () => {
@@ -347,4 +542,47 @@ describe("descriptive printing function outputs", () => {
   test(`int value, zero shouldn't be "Unset"`, () => {
     expect(fieldValueToString("int", 0)).toBe("0")
   })
+})
+
+test("traverse can find all dirty nodes", () => {
+  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true })
+  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false })
+  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true })
+  const nestedBar = buildField({ key: "nested-bar", value: 42, version: null, dirty: true })
+  const nestedBaz = buildField({ key: "nested-baz", value: 42, version: null, dirty: false })
+  const nestedBuz = buildField({ key: "nested-buz", value: 42, version: null, dirty: true })
+  const nestedSection = buildSection({ key: "nested-section", dirty: true, value: [nestedBar, nestedBaz, nestedBuz] })
+  const config: DraftSection = buildSection({
+    key: "foo",
+    value: [bar, baz, buz, nestedSection]
+  })
+  const result = traverse(config, (node: DraftNode) => {
+    return Boolean(node.dirty)
+  })
+
+  expect(result).toEqual([bar, buz, nestedSection, nestedBar, nestedBuz])
+})
+
+test("traverse can find dirty schemas", () => {
+  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true })
+  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false })
+  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true })
+  const config: DraftSection = buildSection({
+    key: "foo",
+    value: [bar, baz, buz]
+  })
+
+  const path = ["foo", "bar"]
+  const result = traverse(config, (node: DraftNode) => {
+    if (path.length === 0) return false
+
+    const key = path.shift()
+    if (node.key === key) {
+      return true
+    }
+
+    return false
+  })
+
+  expect(result).toEqual([config, bar])
 })

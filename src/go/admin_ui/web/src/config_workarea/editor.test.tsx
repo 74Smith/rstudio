@@ -1,6 +1,6 @@
 import { ConfigEditor } from "@/config_workarea/editor"
 import { ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
-import { DraftConfig } from "@/lib/utils"
+import { buildField, buildSection, DraftConfig } from "@/lib/utils"
 import { render } from "@testing-library/react"
 import { expect, test } from "vitest"
 
@@ -43,25 +43,25 @@ test("EditorPage filters", () => {
     sections: [FOO_SECTION, BAR_SECTION]
   }
 
-  const config: DraftConfig = {
-    type: "section",
+  const config: DraftConfig = buildSection({
     key: "workbench",
+    schema,
     value: [
-      {
-        type: "section",
+      buildSection({
         key: "foo",
+        schema: FOO_SECTION,
         value: [
-          { type: "field", key: "hello-world", value: "baz", version: "buz" },
-          { type: "field", key: "goodbye-world", value: "1", version: "2" }
+          buildField({ key: "hello-world", schema: HELLO_SCHEMA, value: "baz", version: "buz" }),
+          buildField({ key: "goodbye-world", schema: GOODBYE_SCHEMA, value: "1", version: "2" })
         ]
-      },
-      {
-        type: "section",
+      }),
+      buildSection({
         key: "bar",
-        value: [{ type: "field", key: "ping", value: "pong", version: "1234" }]
-      }
+        schema: BAR_SECTION,
+        value: [buildField({ key: "ping", schema: PING_SCHEMA, value: "pong", version: "1234" })]
+      })
     ]
-  }
+  })
   const onChange = () => void 0
 
   const { rerender, getByLabelText } = render(

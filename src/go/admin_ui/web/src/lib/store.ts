@@ -1,24 +1,24 @@
 import { produce } from "immer"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
-import { Config, ConfigSchema, Section, ServerStatus } from "./api"
-import { DraftConfig, DraftSection, findDraft, isDraftSection, mapSection, samePath } from "./utils"
+import { Config, ConfigSchema, Section, SectionSchema, ServerStatus } from "./api"
+import { DraftConfig, DraftNode, DraftSection, findDraft, isDraftSection, mapSection, traverse } from "./utils"
+import { useMemo } from "react"
 
 interface DataStoreProperties {
   schema: ConfigSchema
   config: DraftConfig
   serverStatus: ServerStatus
   lastFetchedConfig: DraftConfig
-  dirtyKeys: string[][]
 }
 
 export interface DataStore extends DataStoreProperties {
   setSchema: (schema: ConfigSchema) => void
-  setConfig: (config: Config) => void
+  setConfig: (config: Config, schema: SectionSchema) => void
   setDraft: (config: DraftConfig) => void
   setServerStatus: (serverStatus: Partial<ServerStatus>) => void
+  setDirty: (node: string[], dirty?: boolean) => void
   insertSection: (path: string[], key: string, value: Section) => void
-  setDirty: (key: string[], isDirty: boolean) => void
   reset: () => void
 }
 
@@ -26,7 +26,6 @@ const DEFAULT_STATE: DataStoreProperties = {
   schema: { key: "initial", name: "Workbench Configuration", sections: [] },
   config: { key: "initial", type: "section", value: [] },
   lastFetchedConfig: { key: "initial", type: "section", value: [] },
-  dirtyKeys: [],
   serverStatus: { workbench: "active", launcher: "active" }
 }
 
@@ -35,11 +34,23 @@ export const store = createStore<DataStore>((set) => ({
   setSchema: (schema: ConfigSchema) => {
     set(() => ({ schema }))
   },
-  setConfig: (config: Config) => {
-    set(() => ({ config: mapSection(config)[0], lastFetchedConfig: mapSection(config)[0], dirtyKeys: [] }))
+  setConfig: (config: Config, schema: SectionSchema) => {
+    set(() => ({ config: mapSection(config, schema), lastFetchedConfig: mapSection(config, schema) }))
   },
   setDraft: (config: DraftConfig) => {
     set(() => ({ config }))
+  },
+  setDirty: (path: string[], dirty = true) => {
+    set((state) => {
+      const config = produce(state.config, (draft: DraftConfig) => {
+        const node = findDraft(draft, path)
+        if (node) {
+          node.dirty = dirty
+        }
+      })
+
+      return { ...state, config }
+    })
   },
   insertSection: (path: string[], key: string, value: Section) => {
     set((state) => {
@@ -53,17 +64,6 @@ export const store = createStore<DataStore>((set) => ({
         }
       })
       return { ...state, config }
-    })
-  },
-  setDirty: (key: string[], isDirty: boolean) => {
-    set((state) => {
-      const index = state.dirtyKeys.findIndex((k) => samePath(k, key))
-      if (index !== -1) {
-        state.dirtyKeys.splice(index, 1)
-      }
-      return {
-        dirtyKeys: isDirty ? [key, ...state.dirtyKeys] : [...state.dirtyKeys]
-      }
     })
   },
   setServerStatus: (serverStatus: Partial<ServerStatus>) => {
@@ -81,13 +81,49 @@ export const useDataStore = () => {
   return useStore(store)
 }
 
+export function findDirtyNodes(nodes: DraftNode): DraftNode[] {
+  return traverse(nodes, (node) => {
+    return Boolean(node.dirty)
+  })
+}
+
+function useDirtyNodes() {
+  const { config } = useDataStore()
+  const dirtyNodes = useMemo(() => {
+    return findDirtyNodes(config)
+  }, [config])
+  return dirtyNodes
+}
+
+export function useAnyDirtyNodes() {
+  const dirtyNodes = useDirtyNodes()
+  return dirtyNodes.length > 0
+}
+
 /**
  * Returns whether the given key is dirty.
  */
-export function useIsDirty(key: string[]) {
-  const { dirtyKeys } = useDataStore()
+export function useIsDirty(node: DraftNode) {
+  const dirtyNodes = useDirtyNodes()
+  return dirtyNodes.some((n) => n.cid === node.cid)
+}
 
-  // Use a serialized key because string[] will may not pass equality check
-  const serializedKey = key.join(".")
-  return dirtyKeys.map((x) => x.join(".")).some((x) => x.startsWith(serializedKey))
+export function useIsSectionDirty(section: SectionSchema): boolean {
+  const { config } = useDataStore()
+
+  // Find node with matching schema
+  const node = traverse(config, (node: DraftNode) => {
+    return node.schema === section
+  })
+
+  if (node.length === 0) {
+    return false
+  }
+
+  // Find any dirty nodes beneath it.
+  const dirty = traverse(node[0], (node: DraftNode) => {
+    return node.dirty === true
+  })
+
+  return dirty.length > 0
 }
