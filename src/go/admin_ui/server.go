@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"html"
 	"log/slog"
 	"net"
 	"net/http"
@@ -9,7 +10,9 @@ import (
 	"os/user"
 	"path/filepath"
 	"strconv"
+
 	"github.com/julienschmidt/httprouter"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/api"
 )
 
 func addStatic(router *httprouter.Router) error {
@@ -39,7 +42,8 @@ func addStatic(router *httprouter.Router) error {
 		// get username from X-RStudio-Admin-Username header
 		username := r.Header.Get("X-RStudio-Admin-Username")
 		// write username to response
-		fmt.Fprintf(w, "Hello %s!", username)
+		escapedUsername := html.EscapeString(username)
+		fmt.Fprintf(w, "Hello %s!", escapedUsername)
 	})
 
 	return nil
@@ -49,11 +53,11 @@ func newRouter(base string) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
-	router.GET(base + "/schema", GetSchema)
-	router.GET(base + "/values", GetValues)
-	router.POST(base + "/values", SetValues)
-	router.POST(base + "/validate", ValidateValues)
-	router.POST(base + "/reload", ReloadConfig)
+	router.GET(base+"/schema", api.GetSchema)
+	router.GET(base+"/values", api.GetValues)
+	router.POST(base+"/values", api.SetValues)
+	router.POST(base+"/validate", api.ValidateValues)
+	router.POST(base+"/reload", api.ReloadConfig)
 
 	return router, nil
 }

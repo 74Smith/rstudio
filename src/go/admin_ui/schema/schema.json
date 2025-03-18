@@ -571,6 +571,12 @@
                       "List of available placement constraints, each in the form \"key:value\"."
                     },
                     {
+                      "name": "job-json-overrides",
+                      "type": "string-list",
+                      "default": null,
+                      "description": "JSON path overrides of the generated Kubernetes Job JSON."
+                    },
+                    {
                       "name": "resource-profiles",
                       "type": "string-list",
                       "constraints": {
