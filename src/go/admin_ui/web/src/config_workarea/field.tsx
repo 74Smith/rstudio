@@ -184,6 +184,7 @@ export function Field({
       changed={changed}
       schema={schema}
       errors={sortedErrors}
+      showClear={!!field.source}
     >
       {selectInput(schema.type)}
     </FieldWrapper>

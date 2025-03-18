@@ -2,7 +2,16 @@ import { produce } from "immer"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 import { Config, ConfigSchema, Section, SectionSchema, ServerStatus } from "./api"
-import { DraftConfig, DraftNode, DraftSection, findDraft, isDraftSection, mapSection, traverse } from "./utils"
+import {
+  DraftConfig,
+  DraftNode,
+  DraftSection,
+  buildDraft,
+  findDraft,
+  isDraftSection,
+  mapSection,
+  traverse
+} from "./utils"
 import { useMemo } from "react"
 
 interface DataStoreProperties {
@@ -22,10 +31,20 @@ export interface DataStore extends DataStoreProperties {
   reset: () => void
 }
 
+const initialConfig = (): DraftConfig => {
+  return {
+    cid: "initial",
+    type: "section",
+    key: "initial",
+    schema: { key: "initial", name: "Workbench Configuration", sections: [] },
+    value: []
+  }
+}
+
 const DEFAULT_STATE: DataStoreProperties = {
   schema: { key: "initial", name: "Workbench Configuration", sections: [] },
-  config: { key: "initial", type: "section", value: [] },
-  lastFetchedConfig: { key: "initial", type: "section", value: [] },
+  config: initialConfig(),
+  lastFetchedConfig: initialConfig(),
   serverStatus: { workbench: "active", launcher: "active" }
 }
 
@@ -35,7 +54,10 @@ export const store = createStore<DataStore>((set) => ({
     set(() => ({ schema }))
   },
   setConfig: (config: Config, schema: SectionSchema) => {
-    set(() => ({ config: mapSection(config, schema), lastFetchedConfig: mapSection(config, schema) }))
+    set(() => {
+      const lastFetchedConfig = mapSection(config, schema)
+      return { config: buildDraft(lastFetchedConfig), lastFetchedConfig }
+    })
   },
   setDraft: (config: DraftConfig) => {
     set(() => ({ config }))

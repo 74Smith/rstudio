@@ -10,7 +10,6 @@ import {
   DraftField,
   DraftNode,
   DraftSection,
-  findDraftField,
   findDraftSection,
   findSchemaNode,
   isDraftField,
@@ -19,11 +18,11 @@ import {
 import { applyAndValidate } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
+import { Pencil } from "@/icons/pencil"
 
 function FieldEditor({
   field,
   schema,
-  parent,
   onChange
 }: {
   field: DraftField
@@ -31,9 +30,6 @@ function FieldEditor({
   parent: string[]
   onChange: (field: DraftField) => void
 }) {
-  const key = [...parent, schema.name]
-  const { lastFetchedConfig } = useDataStore()
-
   return (
     <FieldComponent
       schema={schema}
@@ -44,8 +40,8 @@ function FieldEditor({
       }}
       onUndo={() => {
         // Apply the oldField value or fallback to null
-        const oldField = findDraftField(lastFetchedConfig, key)
-        onChange(applyAndValidate(field, schema, oldField?.value ?? null, { dirty: false, remove: false }))
+        const oldValue = isDraftField(field.source) ? field.source.value : null
+        onChange(applyAndValidate(field, schema, oldValue, { dirty: false, remove: false }))
       }}
       onChange={(e) => {
         // TODO: this value is always defined, but this callback signature matches the FieldInput props.
@@ -93,21 +89,27 @@ function SectionEditor({
 
   return (
     <div className="col-span-full">
-      <div className="grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 bg-gray-100">
+      <div className="group grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 bg-gray-100">
         {editableName ? (
-          <Input
-            type="text"
-            value={config.rename ?? config.key}
-            onChange={(e) => {
-              onChange({ ...config, rename: e.target.value, dirty: true })
-            }}
-          />
+          <div className="relative">
+            <Input
+              type="text"
+              value={config.rename ?? config.key}
+              className="peer"
+              onChange={(e) => {
+                onChange({ ...config, rename: e.target.value, dirty: true })
+              }}
+            />
+            <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
+              <Pencil />
+            </div>
+          </div>
         ) : (
           <span className="p-2">{schema.name}</span>
         )}
         {showControls && (
           <FieldControls
-            showClear={!!schema.fields}
+            showClear={!!schema.multiValued}
             onUndo={() => {
               console.log("onUndo")
               const key = currentPath
@@ -135,7 +137,7 @@ function SectionEditor({
           let stub = false
           if (!field) {
             stub = true
-            field = buildField({ key, version: null, value: null })
+            field = buildField({ key, schema: fieldSchema, version: null, value: null })
           }
 
           // Do not show Fields marked for removal
@@ -156,6 +158,20 @@ function SectionEditor({
                   return
                 }
 
+                // newly-added fields have no source
+                // if marked for removal or not dirty, then they should not count
+                // towards the list of changes
+                if (!newField.source && (newField.remove || !newField.dirty)) {
+                  onChange({
+                    ...config,
+                    value: items.filter((c) => {
+                      // remove this field
+                      return c.cid !== newField.cid
+                    })
+                  })
+                  return
+                }
+
                 // Otherwise, find and replace it.
                 onChange({
                   ...config,
@@ -172,7 +188,8 @@ function SectionEditor({
           )
         })}
 
-        {schema.sections?.map((sectionSchema, index) => {
+        {/* TODO: this is a recursion threat, but multi-valued sections are not supposed to have sections under them YET*/}
+        {schema.sections?.map((sectionSchema) => {
           if (sectionSchema.multiValued) {
             return (
               <MultiValueSectionEditor
@@ -191,7 +208,7 @@ function SectionEditor({
           let stub = false
           if (!value) {
             stub = true
-            value = buildSection({ key, value: [] })
+            value = buildSection({ key, schema: sectionSchema, value: [] })
           }
 
           return (
@@ -204,6 +221,18 @@ function SectionEditor({
                 // If the Section is stubbed, we need to insert it
                 if (stub) {
                   onChange({ ...config, value: [...items, newSection] })
+                  return
+                }
+
+                // completely remove the section if it is newly-added
+                if (!newSection.source && (newSection.remove || !newSection.dirty)) {
+                  onChange({
+                    ...config,
+                    value: items.filter((c) => {
+                      // remove this section
+                      return c.cid !== newSection.cid
+                    })
+                  })
                   return
                 }
 
@@ -260,9 +289,21 @@ function MultiValueSectionEditor({
             showControls
             key={item.cid}
             config={item as DraftSection} // multi-valued schemas are always sections
-            schema={{ ...schema, multiValued: false, name: key, key }}
+            schema={{ ...schema, name: key, key }}
             parent={parent}
             onChange={(newSection) => {
+              // completely remove the section if it is newly-added
+              if (!newSection.source && (newSection.remove || !newSection.dirty)) {
+                onChange({
+                  ...config,
+                  value: sections.filter((c) => {
+                    // remove this section
+                    return c.cid !== newSection.cid
+                  })
+                })
+                return
+              }
+
               onChange({
                 ...config,
                 value: sections.map((c) => {
@@ -281,7 +322,7 @@ function MultiValueSectionEditor({
         onClick={() => {
           console.log("onAdd")
           const newSections = [...sections]
-          newSections.push(buildSection({ key: "", value: [] }))
+          newSections.push(buildSection({ key: "", schema, value: [] }))
           onChange({ ...config, value: newSections, dirty: true })
         }}
       >
@@ -303,7 +344,8 @@ export function ConfigEditor({
   filter: string[]
 }) {
   // If Config cannot be found, fallback to an empty section.
-  const config = findDraftSection(configProp, filter) ?? { type: "section", key: filter.slice(1)[0], value: [] }
+  const config =
+    findDraftSection(configProp, filter) ?? buildSection({ key: filter.slice(1)[0], value: [], schema: schemaProp })
   const schema = findSchemaNode(schemaProp, filter) as SectionSchema | undefined
   if (!schema) {
     console.log("ConfigEditor: no schema")
@@ -320,22 +362,6 @@ export function ConfigEditor({
           // Since we're updating a slice of the overall Config, we use
           // immer to perform the update.
           produce(configProp, (draft: DraftConfig) => {
-            // This section will drill down the Config and create new values that do not exist
-
-            let node = draft
-            filter.forEach((key) => {
-              if (!isDraftSection(node)) {
-                return
-              }
-              let found = node.value.find((node) => node.key === key)
-              if (!found) {
-                found = buildSection({ key, value: [] })
-                node.value.push(found)
-              }
-
-              node = found
-            })
-
             // Find the slice
             const slice = findDraftSection(draft, filter)
             // Update its value

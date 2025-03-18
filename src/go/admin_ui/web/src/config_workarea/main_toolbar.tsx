@@ -1,9 +1,8 @@
 import { useClient } from "@/client_provider"
 import { Button } from "@/components/ui/button"
 import { ProcessStatus } from "@/lib/api"
-import { useAnyDirtyNodes, useDataStore, useIsDirty } from "@/lib/store"
-import { cn, traverse } from "@/lib/utils"
-import { useMemo } from "react"
+import { useAnyDirtyNodes, useDataStore } from "@/lib/store"
+import { cn } from "@/lib/utils"
 
 const statusColors: Record<ProcessStatus, string> = {
   active: "bg-green-500 border-green-700 border-1",

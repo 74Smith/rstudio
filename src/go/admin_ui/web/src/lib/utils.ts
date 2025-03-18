@@ -24,6 +24,7 @@ export interface DraftNode {
   remove?: boolean
   rename?: string
   dirty?: boolean
+  source?: DraftNode
   schema: FieldSchema | SectionSchema
   value: FieldSchemaValue | DraftNode[]
   errors?: ValidationError[]
@@ -79,7 +80,7 @@ export function mapSection(section: Section, schema: SectionSchema, key?: string
         }
 
         // If field
-        if (Object.keys(item).includes("value") && Object.keys(item).includes("version")) {
+        if (Object.hasOwn(item, "value") && Object.hasOwn(item, "version")) {
           const field = item as Field
           const fieldSchema = schema.fields?.find((s) => s.name === key)
           if (!fieldSchema) {
@@ -105,6 +106,14 @@ export function mapSection(section: Section, schema: SectionSchema, key?: string
       })
       .filter(filterNull)
   })
+}
+
+export function buildDraft(draft: DraftNode): DraftNode {
+  return {
+    ...draft,
+    value: isDraftSection(draft) ? draft.value.map(buildDraft) : draft.value,
+    source: draft
+  }
 }
 
 export function isDraftSection(section?: DraftNode): section is DraftSection {
@@ -275,10 +284,6 @@ export function mapDraftConfigToRequestBody(
   return result
 }
 
-export function samePath(a: string[], b: string[]) {
-  return a.join(".") === b.join(".")
-}
-
 // decorative use only
 export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValue): string {
   if (typeof value === "undefined" || value === null) {
@@ -302,35 +307,56 @@ export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValu
       return result ? result : "Unset"
     }
     default:
-      return value ? (value as string) : "Unset"
+      return value ? String(value) : "Unset"
   }
 }
 
 export interface DiffAction {
-  key: string
+  path: string[]
   action: "add" | "remove" | "update" | "rename"
   type?: FieldSchemaType
   description?: string
+  target: DraftNode
 }
 
-export function diffNodes(
-  source: DraftConfig | undefined,
-  target: DraftConfig,
-  targetSchema?: FieldSchema
-): DiffAction[] {
+export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction[] {
+  const { source, schema } = target
+  const targetName = target.rename ?? target.key
+  const path = [...parent, targetName]
+  const schemaType = schemaNodeIsField(schema) ? schema.type : undefined
   if (!source) {
     if (target.remove) {
       console.warn("Trying to remove a non-existing node")
       return []
     }
-    return [
-      {
-        key: target.key,
-        action: "add",
-        type: targetSchema?.type,
-        description: `${target.rename ?? target.key} will be added`
+    if (isDraftField(target)) {
+      return [
+        {
+          target,
+          path,
+          action: "add",
+          type: schemaType,
+          description: `${targetName} will be added and set to ${fieldValueToString(schemaType ?? "string", target.value)}`
+        }
+      ]
+    } else if (isDraftSection(target)) {
+      const result: DiffAction[] = [
+        {
+          target,
+          path,
+          action: "add",
+          type: schemaType,
+          description: `${targetName} will be added`
+        }
+      ]
+      if (isDraftSection(target)) {
+        for (const item of target.value) {
+          result.push(...diffConfig(item, path))
+        }
       }
-    ]
+      return result
+    }
+    return []
   }
 
   // If the types are different, we can't compare them
@@ -342,9 +368,10 @@ export function diffNodes(
   if (target.remove) {
     return [
       {
-        key: target.key,
+        target,
+        path,
         action: "remove",
-        type: targetSchema?.type,
+        type: schemaType,
         description: `${target.key} will be cleared`
       }
     ]
@@ -353,12 +380,12 @@ export function diffNodes(
   const result: DiffAction[] = []
 
   const sourceName = source.rename ?? source.key
-  const targetName = target.rename ?? target.key
   if (sourceName !== targetName) {
     result.push({
-      key: source.key,
+      target,
+      path,
       action: "rename",
-      type: targetSchema?.type,
+      type: schemaType,
       description: `"${sourceName}" will be renamed to "${targetName}"`
     })
   }
@@ -366,13 +393,21 @@ export function diffNodes(
   if (isDraftField(source) && isDraftField(target)) {
     if (source.value !== target.value) {
       result.push({
-        key: source.key,
+        target,
+        path,
         action: "update",
-        type: targetSchema?.type,
-        description: `${source.key} will be updated to ${fieldValueToString(targetSchema?.type ?? "string", target.value)}`
+        type: schemaType,
+        description: `${source.key} will be updated to ${fieldValueToString(schemaType ?? "string", target.value)}`
       })
     }
   }
+
+  if (isDraftSection(target)) {
+    for (const item of target.value) {
+      result.push(...diffConfig(item, path))
+    }
+  }
+
   return result
 }
 

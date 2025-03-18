@@ -1,7 +1,7 @@
 import { MOCK_RESOURCE_LIMIT } from "@/lib/mocks"
 import { store, useAnyDirtyNodes, useIsSectionDirty } from "@/lib/store"
 import { beforeEach, expect, test } from "vitest"
-import { buildField, buildSection, DraftField, DraftSection } from "./utils"
+import { buildField, buildSection, buildDraft, DraftField, DraftSection, DraftNode, isDraftSection } from "./utils"
 import { act, renderHook } from "@testing-library/react"
 import { FieldSchema, SectionSchema } from "./api"
 
@@ -62,7 +62,7 @@ test("setConfig sets both `config` and `lastFetchedConfig`", () => {
 
   store.getState().setConfig(config, schema)
 
-  const expected = {
+  const expected: DraftNode = {
     type: "section",
     key: "root",
     cid: expect.any(String) as string,
@@ -91,7 +91,13 @@ test("setConfig sets both `config` and `lastFetchedConfig`", () => {
   expect(store.getState().lastFetchedConfig).toMatchObject(expected)
 
   // config stores a "draft" copy in a different format
-  expect(store.getState().config).toEqual(expected)
+  expect(store.getState().config).toEqual(buildDraft(expected))
+
+  const draft = store.getState().config
+  if (!isDraftSection(draft)) {
+    throw new Error("Expected draft to be a section")
+  }
+  expect(draft.value[0].source).toBeDefined()
 })
 
 test.skip("variety of config mutations", () => {

@@ -4,7 +4,7 @@ import { ConfigEditor } from "@/config_workarea/editor"
 import { MainToolbar } from "@/config_workarea/main_toolbar"
 import { useConfigQuery, useSchemaQuery, useStatusQuery } from "@/lib/queries"
 import { useDataStore } from "@/lib/store"
-import { useNavigate, useSearchParams } from "react-router"
+import { useSearchParams } from "react-router"
 
 export function EditorPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -16,14 +16,18 @@ export function EditorPage() {
   const { isPending: statusIsPending } = useStatusQuery()
   const { schema, config, setDraft } = useDataStore()
 
-  const navigate = useNavigate()
-
   const handleOnPreview = () => {
-    setSearchParams([...searchParams, ["preview", "true"]])
+    setSearchParams((searchParams) => {
+      searchParams.set("preview", "true")
+      return searchParams
+    })
   }
 
   const handleOnClosePreview = () => {
-    navigate(-1)
+    setSearchParams((searchParams) => {
+      searchParams.delete("preview", "true")
+      return searchParams
+    })
   }
 
   if (isError || configIsError) {

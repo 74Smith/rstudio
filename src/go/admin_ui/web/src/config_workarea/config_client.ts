@@ -8,7 +8,8 @@ import {
   isDraftField,
   mapDraftConfigToRequestBody,
   findSchemaNode,
-  schemaNodeIsField
+  schemaNodeIsField,
+  diffConfig
 } from "@/lib/utils"
 import { StoreApi } from "zustand"
 
@@ -64,32 +65,24 @@ export class ConfigClient {
   }
 
   getChanges() {
-    const { config: draft, lastFetchedConfig, schema } = this.store.getState()
+    const { config: draft } = this.store.getState()
 
-    const dirtyKeys = []
-    const diffs = new Map<string, { actions: DiffAction[]; source?: DraftConfig; target: DraftConfig }[]>()
+    const diffs = new Map<string, DiffAction[]>()
 
-    for (const key of dirtyKeys) {
-      const schemaNode = findSchemaNode(schema, key)
-      const source = findDraft(lastFetchedConfig, key)
-      const target = findDraft(draft, key)
-      if (target === undefined) {
-        continue
-      }
-      const actions = diffNodes(source, target, schemaNodeIsField(schemaNode) ? schemaNode : undefined)
-      if (!actions.length) {
-        continue
-      }
-      for (const action of actions) {
-        action.key = key.join(".")
-      }
+    const actions = diffConfig(draft)
+    if (!actions.length) {
+      return diffs
+    }
+
+    for (const action of actions) {
+      const { path, target } = action
       // group fields by parent
-      let targetKey = key.join(".")
+      let targetKey = path.join(".")
       if (isDraftField(target)) {
-        targetKey = key.slice(0, -1).join(".")
+        targetKey = path.slice(0, -1).join(".")
       }
       const existing = diffs.get(targetKey) ?? []
-      existing.push({ actions, source, target })
+      existing.push(action)
       diffs.set(targetKey, existing)
     }
 
