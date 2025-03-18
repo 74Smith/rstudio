@@ -56,7 +56,7 @@ server-user-home-page=0
 ```
 
 ::: {.callout-note}
-The `server-user-home-page` setting is automatically forced on if Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
+The `server-user-home-page` setting is automatically forced on if Job Launcher sessions are enabled via `launcher-sessions-enabled=1` in `/etc/rstudio/rserver.conf`.
 :::
 
 ### Disable multiple session support
@@ -70,7 +70,7 @@ server-multiple-sessions=0
 If multiple sessions are disabled, the Home Page is automatically turned off, so not necessary to include both settings.
 
 ::: {.callout-note}
-The `server-multiple-sessions` setting is automatically forced on when Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
+The `server-multiple-sessions` setting is automatically forced on when Job Launcher sessions are enabled via `launcher-sessions-enabled=1` in `/etc/rstudio/rserver.conf`.
 :::
 
 ### Serve the example page
