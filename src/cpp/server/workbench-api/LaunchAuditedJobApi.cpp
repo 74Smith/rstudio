@@ -87,6 +87,64 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       return;
    }
 
+   if (getServerBoolOption(kAuditedJobsVanillaRequired) == true)
+   {
+      std::string exe;
+      error = json::getOptionalParam(job, "exe", std::string(""), &exe);
+      if (error)
+      {
+         writeErrorResponse(ptrConnection, error);
+         return;
+      }
+
+      json::Array args;
+      error = json::getOptionalParam(job, "args", json::Array(), &args);
+      if (error)
+      {
+         writeErrorResponse(ptrConnection, error);
+         return;
+      }
+      
+      // This is largely best effort - we only handle cases where R is passed in explicitly as the exe like,
+      // * R
+      // * /usr/bin/R
+      if (exe == "R" ||  boost::algorithm::ends_with(exe, "/R"))
+      {
+         // check if --vanilla is already in the args
+         bool hasVanilla = false;
+         for (const json::Value& arg : args)
+         {
+            if (arg.isString())
+            {
+               std::string argString = arg.getString();
+               if (argString == "--vanilla")
+               {
+                  hasVanilla = true;
+                  break;
+               }
+            }
+         }
+
+         // If it's already there, we don't need to do anything - otherwise add it.
+         if (hasVanilla)
+         {
+            LOG_DEBUG_MESSAGE("R audited job already has --vanilla.");
+         } 
+         else 
+         {
+            json::Array newArgs;
+            newArgs.push_back("--vanilla");
+            for (const json::Value& arg : args)
+            {
+               newArgs.push_back(arg);
+            }
+            job["args"] = newArgs;
+            
+            LOG_DEBUG_MESSAGE("Added --vanilla to R audited job.");
+         }
+      }
+   }
+
    std::string authUser;
    // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
    // whereas stopping a session only requires admin

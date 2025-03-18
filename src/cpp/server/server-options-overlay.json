@@ -526,6 +526,12 @@
             "description": "Number of days before completed audited jobs are deleted."
          },
          {
+            "name": {"constant": "kAuditedJobsVanillaRequired", "value": "audited-jobs-vanilla-required"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Whether --vanilla is required for audited jobs that run R."
+         },
+         {
             "name": {"constant": "kAuditedJobsSigningKeyPath", "value": "audited-jobs-signing-key"},
             "type": "string",
             "defaultValue": "",

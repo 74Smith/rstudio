@@ -600,6 +600,14 @@ Number of days before completed audited jobs are deleted.
 Type: int  
 Default: `90  `
   
+#### **audited-jobs-vanilla-required** 
+{{< tier Workbench >}}
+  
+Whether --vanilla is required for audited jobs that run R.  
+  
+Type: bool  
+Default: `1  `
+  
 #### **audited-jobs-signing-key** 
 {{< tier Workbench >}}
   
