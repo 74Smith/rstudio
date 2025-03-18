@@ -526,6 +526,12 @@
             "description": "Number of days before completed audited jobs are deleted."
          },
          {
+            "name": {"constant": "kAuditedJobsSigningKeyPath", "value": "audited-jobs-signing-key"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Path to the key file used for signing audited job artifacts."
+         },
+         {
             "name": {"constant": "kAuditedJobsDeletionFrequency", "value": "audited-jobs-deletion-frequency"},
             "type": "int",
             "defaultValue": 3600,

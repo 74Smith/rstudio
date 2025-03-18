@@ -281,6 +281,9 @@ void Options::addOverlayOptions(
       (kAuditedJobsDeletionExpiry,
       value<std::string>(&overlayOptions_[kAuditedJobsDeletionExpiry])->default_value("90"),
       "Number of days before completed audited jobs are deleted.")
+      (kAuditedJobsSigningKeyPath,
+      value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPath])->default_value(""),
+      "Path to the key file used for signing audited job artifacts.")
       (kAuditedJobsDeletionFrequency,
       value<std::string>(&overlayOptions_[kAuditedJobsDeletionFrequency])->default_value("3600"),
       "Seconds between job deletion job runs.");

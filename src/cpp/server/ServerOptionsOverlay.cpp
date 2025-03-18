@@ -809,6 +809,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg = "Session stop hook must not include ':'.";
    }
 
+   // validate audited job signing key path
+   FilePath auditedJobSigningKey = getServerPathOption(kAuditedJobsSigningKeyPath);
+   if (!auditedJobSigningKey.isEmpty())
+   {
+      if (!auditedJobSigningKey.exists())
+      {
+         *pErrMsg = "The path for " + std::string(kAuditedJobsSigningKeyPath) + ":" + auditedJobSigningKey.getAbsolutePath() + " does not exist";
+         return false;
+      }
+   }
+
    return true;
 }
 

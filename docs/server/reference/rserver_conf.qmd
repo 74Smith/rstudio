@@ -600,6 +600,14 @@ Number of days before completed audited jobs are deleted.
 Type: int  
 Default: `90  `
   
+#### **audited-jobs-signing-key** 
+{{< tier Workbench >}}
+  
+Path to the key file used for signing audited job artifacts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 

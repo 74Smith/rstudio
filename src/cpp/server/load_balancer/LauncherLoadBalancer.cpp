@@ -17,6 +17,8 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/Log.hpp>
+#include <core/system/Crypto.hpp>
+#include <server_core/SecureKeyFile.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -215,7 +217,27 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             return false;
          }
 
-         AuditDetails auditDetails {jobOutput, "", ""};
+         std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsSigningKeyPath);
+         std::string jobOutputSignature = "";
+         if (!auditedJobKeyPath.empty()) {
+            std::string key;
+
+            Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
+            if (error) {
+               error.addProperty("description", "Could not read key file for job " + jobId + " at " + auditedJobKeyPath);
+               LOG_ERROR(error);
+               return false;
+            }
+
+            error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
+            if (error) {
+               error.addProperty("description", "Could not sign job output for job " + jobId);
+               LOG_ERROR(error);
+               return false;
+            }
+         }
+         
+         AuditDetails auditDetails {jobOutput, jobOutputSignature, ""};
          Error error = storeAuditDetails(storagePath, auditDetails);
          if (error) {
             error.addProperty("description", "Could not store audit details for job " + jobId);
@@ -242,7 +264,7 @@ void monitorLauncher()
       LOG_DEBUG_MESSAGE("Launcher sessions are not enabled - not monitoring Launcher");
       return;
    }
-      
+
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
       auto onError = [=](const Error& error)
