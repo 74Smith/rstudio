@@ -43,13 +43,13 @@ export class ConfigClient {
 
   async saveValues() {
     // Get draft
-    const { config } = this.store.getState()
+    const { config, schema } = this.store.getState()
 
-    const body = mapDraftConfigToRequestBody(config, [])
+    const body = mapDraftConfigToRequestBody([config])
     await this.apiClient.saveConfig(body)
 
     // On success, assume the Config is valid.
-    const latestConfig = mapDraftConfigToRequestBody(config, undefined)
+    const latestConfig = mapDraftConfigToRequestBody([config])
     this.store.getState().setConfig(latestConfig, schema)
 
     return latestConfig

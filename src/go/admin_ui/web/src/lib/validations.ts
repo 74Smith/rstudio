@@ -18,7 +18,8 @@ const validators: Record<FieldSchemaType, Record<string, ZodType> | undefined> =
       { required_error: "At least one string is required." }
     )
   },
-  complex: {}
+  complex: {},
+  dict: {}
 }
 
 interface ApplyAndValidateOptions {

@@ -17,6 +17,16 @@ import {
   traverse
 } from "./utils"
 
+function buildFieldSchema(name: string, value: Partial<FieldSchema> = {}): FieldSchema {
+  return {
+    ...value,
+    name,
+    default: "",
+    description: "A string",
+    type: "string"
+  }
+}
+
 test("cn() takes an array of strings", () => {
   expect(cn(["foo", "bar"])).toBe("foo bar")
 })
@@ -36,13 +46,15 @@ test("mapSection() with a simple Section", () => {
     fields: [{ type: "string", default: "", description: "Foo String", name: "foo" }]
   }
   const section: Section = {
-    root: { foo: { value: "bar", version: "baz" } }
+    key: "root",
+    fields: [{ key: "foo", value: "bar", version: "baz" }]
   }
+
   expect(mapSection(section, schema)).toMatchObject({
     cid: expect.any(String) as string,
     key: "root",
     type: "section",
-    value: [
+    fields: [
       {
         cid: expect.any(String) as string,
         type: "field",
@@ -66,19 +78,20 @@ test("mapSection() with a section in a section", () => {
     ]
   }
   const section: Section = {
-    root: { foo: { bar: { value: "baz", version: "buz" } } }
+    key: "root",
+    sections: [{ key: "foo", fields: [{ key: "bar", value: "baz", version: "buz" }] }]
   }
 
   expect(mapSection(section, schema)).toMatchObject({
     cid: expect.any(String) as string,
     key: "root",
     type: "section",
-    value: [
+    sections: [
       {
         cid: expect.any(String) as string,
         type: "section",
         key: "foo",
-        value: [
+        fields: [
           {
             cid: expect.any(String) as string,
             type: "field",
@@ -92,53 +105,68 @@ test("mapSection() with a section in a section", () => {
 })
 
 test("mapSection() with a multivalued section in a section", () => {
+  const barField: FieldSchema = { type: "string", default: "", description: "Foo String", name: "bar" }
+  const profile: SectionSchema = {
+    key: "",
+    name: "Profile",
+    multiValued: true,
+    fields: [barField]
+  }
+  const profiles: SectionSchema = {
+    key: "profiles",
+    name: "Profiles Section",
+    sections: [profile]
+  }
   const schema: SectionSchema = {
     key: "root",
     name: "Root Config",
+    sections: [profiles]
+  }
+  const section: Section = {
+    key: "root",
     sections: [
       {
         key: "profiles",
-        name: "Profiles Section",
         sections: [
           {
-            key: "",
-            name: "Profile",
-            multiValued: true,
-            fields: [{ type: "string", default: "", description: "Foo String", name: "bar" }]
+            key: "example1",
+            fields: [
+              {
+                key: "bar",
+                value: "bar",
+                version: "baz"
+              }
+            ]
+          },
+          {
+            key: "example2",
+            fields: [{ key: "bar", value: "bar", version: "baz" }]
           }
         ]
       }
     ]
-  }
-  const section: Section = {
-    root: {
-      profiles: {
-        example1: { bar: { value: "bar", version: "baz" } },
-        example2: { bar: { value: "bar", version: "baz" } }
-      }
-    }
   }
 
   expect(mapSection(section, schema)).toMatchObject({
     cid: expect.any(String) as string,
     type: "section",
     key: "root",
-    value: [
+    sections: [
       {
         cid: expect.any(String) as string,
         key: "profiles",
-        schema: expect.anything(),
+        schema: profiles,
         type: "section",
-        value: [
+        sections: [
           {
             cid: expect.any(String) as string,
-            schema: expect.anything(),
+            schema: profile,
             type: "section",
             key: "example1",
-            value: [
+            fields: [
               {
                 cid: expect.any(String) as string,
-                schema: expect.anything(),
+                schema: barField,
                 type: "field",
                 value: "bar",
                 version: "baz"
@@ -147,13 +175,13 @@ test("mapSection() with a multivalued section in a section", () => {
           },
           {
             cid: expect.any(String) as string,
-            schema: expect.anything(),
+            schema: profile,
             type: "section",
             key: "example2",
-            value: [
+            fields: [
               {
                 cid: expect.any(String) as string,
-                schema: expect.anything(),
+                schema: barField,
                 type: "field",
                 value: "bar",
                 version: "baz"
@@ -168,22 +196,33 @@ test("mapSection() with a multivalued section in a section", () => {
 
 test("mapSection() with a complex Config", () => {
   const config: Config = {
-    workbench: {
-      foo: {
+    key: "workbench",
+    fields: [
+      {
+        key: "foo",
         value: "foobar",
         version: "0x1234"
       },
-      bar: {
+      {
+        key: "bar",
         value: "bazbuz",
         version: "0x1234"
-      },
-      profiles: {
-        "@posit-super-user": {
-          cpus: { value: 5, version: "0x1234" },
-          mem: { value: 1024, version: "0x1234" }
-        }
       }
-    }
+    ],
+    sections: [
+      {
+        key: "profiles",
+        sections: [
+          {
+            key: "@posit-super-user",
+            fields: [
+              { key: "cpus", value: 5, version: "0x1234" },
+              { key: "mem", value: 1024, version: "0x1234" }
+            ]
+          }
+        ]
+      }
+    ]
   }
 
   // const pongSchema: FieldSchema = {
@@ -229,7 +268,7 @@ test("mapSection() with a complex Config", () => {
     type: "section",
     key: "workbench",
     schema: schema,
-    value: [
+    fields: [
       {
         schema: fooSchema,
         cid: expect.any(String) as string,
@@ -245,19 +284,21 @@ test("mapSection() with a complex Config", () => {
         key: "bar",
         value: "bazbuz",
         version: "0x1234"
-      },
+      }
+    ],
+    sections: [
       {
         schema: profilesSchema,
         cid: expect.any(String) as string,
         type: "section",
         key: "profiles",
-        value: [
+        sections: [
           {
             schema: profileSchema,
             cid: expect.any(String) as string,
             type: "section",
             key: "@posit-super-user",
-            value: [
+            fields: [
               {
                 schema: cpusSchema,
                 cid: expect.any(String) as string,
@@ -284,27 +325,30 @@ test("mapSection() with a complex Config", () => {
 
 describe("findDraft tests", () => {
   test("findDraft with no filter returns undefined", () => {
-    const config: DraftField = { type: "field", key: "foo", value: "1", version: "b" }
+    const config: DraftField = buildField({ key: "foo", value: "1", version: "b", schema: buildFieldSchema("foo") })
 
     expect(findDraft(config, [])).toBeUndefined()
   })
 
   test("findDraft with 1 field", () => {
-    const config: DraftField = { type: "field", key: "foo", value: "1", version: "b" }
+    const config: DraftField = buildField({ key: "foo", value: "1", version: "b", schema: buildFieldSchema("foo") })
 
     // Find a non-existant field
     expect(findDraft(config, ["not a real key"])).toBeUndefined()
 
     // Can find the field
-    expect(findDraft(config, ["foo"])).toEqual({ type: "field", key: "foo", value: "1", version: "b" })
+    expect(findDraft(config, ["foo"])).toEqual(config)
   })
 
   test("findDraft with 1 section", () => {
-    const config: DraftSection = {
-      type: "section",
+    const config: DraftSection = buildSection({
       key: "bar",
-      value: [{ type: "field", key: "foo", value: "1", version: "b" }]
-    }
+      fields: [buildField({ key: "foo", value: "1", version: "b", schema: buildFieldSchema("foo") })],
+      schema: {
+        key: "bar",
+        name: "Bar Section"
+      }
+    })
 
     // Find a non-existant field
     expect(findDraft(config, ["not a real key!!"])).toBeUndefined()
@@ -313,17 +357,20 @@ describe("findDraft tests", () => {
     expect(findDraft(config, ["bar"])).toEqual(config)
 
     // Find the field
-    expect(findDraft(config, ["bar", "foo"])).toEqual(config.value[0])
+    expect(findDraft(config, ["bar", "foo"])).toEqual(config.fields?.[0])
   })
 
   test("findDraft with a DraftConfig with 1 section with 2 fields", () => {
-    const foo: DraftField = { type: "field", key: "foo", value: "1", version: "a" }
-    const bar: DraftField = { type: "field", key: "bar", value: "2", version: "b" }
-    const config: DraftConfig = {
-      type: "section",
+    const foo: DraftField = buildField({ key: "foo", value: "1", version: "a", schema: buildFieldSchema("foo") })
+    const bar: DraftField = buildField({ key: "bar", value: "2", version: "b", schema: buildFieldSchema("bar") })
+    const config: DraftConfig = buildSection({
       key: "general",
-      value: [foo, bar]
-    }
+      fields: [foo, bar],
+      schema: {
+        key: "general",
+        name: "General Section"
+      }
+    })
 
     // Find a non-existent field
     expect(findDraft(config, ["not a real key"])).toBeUndefined()
@@ -339,14 +386,25 @@ describe("findDraft tests", () => {
   })
 
   test("findDraft with a nested section", () => {
-    const foo: DraftField = { type: "field", key: "foo", value: "1", version: "a" }
-    const bar: DraftField = { type: "field", key: "bar", value: "2", version: "b" }
-    const focus: DraftSection = { type: "section", key: "focus", value: [foo, bar] }
-    const general: DraftSection = {
-      type: "section",
+    const foo: DraftField = buildField({ key: "foo", value: "1", version: "a", schema: buildFieldSchema("foo") })
+    const bar: DraftField = buildField({ key: "bar", value: "2", version: "b", schema: buildFieldSchema("bar") })
+    const focus: DraftSection = buildSection({
+      key: "focus",
+      fields: [foo, bar],
+      schema: {
+        key: "focus",
+        name: "Focus Section"
+      }
+    })
+
+    const general: DraftSection = buildSection({
       key: "general",
-      value: [focus]
-    }
+      sections: [focus],
+      schema: {
+        key: "general",
+        name: "General Section"
+      }
+    })
     const config: DraftConfig = general
 
     // Find a non-existent field
@@ -388,10 +446,10 @@ test("findSchemaNode using the mock schema", () => {
 
   const s = findSchemaNode(schema, ["workbench", "distributedWorkloads"])
 
-  expect(s).toEqual(MOCK_SCHEMA.sections[1])
+  expect(s).toEqual(MOCK_SCHEMA.sections?.[1])
 
   expect(findSchemaNode(schema, ["workbench", "distributedWorkloads", "local", "resourceLimits"])).toEqual(
-    MOCK_SCHEMA.sections[1].sections[0].sections[0]
+    MOCK_SCHEMA.sections?.[1].sections?.[0].sections?.[0]
   )
 
   expect(
@@ -403,105 +461,149 @@ test("findSchemaNode using the mock schema", () => {
       "", // notice the empty key for multi-valued section
       "allow-custom-resources"
     ])
-  ).toEqual(MOCK_SCHEMA.sections[1].sections[0].sections[0].sections[0].fields[0])
+  ).toEqual(MOCK_SCHEMA.sections?.[1].sections?.[0].sections?.[0].sections?.[0].fields?.[0])
 })
 
-describe.skip("map draft config to request body", () => {
+describe("map draft config to request body", () => {
   test("mapDraftConfigToRequestBody with a Config", () => {
-    const dirtyKeys = [["foo", "bar"]]
-    const nodes: DraftConfig = {
-      type: "section",
+    const titleistSchema = buildFieldSchema("titleist")
+    const bar2Schema = buildFieldSchema("bar")
+    const pingSchema: SectionSchema = {
+      key: "ping",
+      name: "Ping Section",
+      fields: [bar2Schema, titleistSchema]
+    }
+    const barSchema = buildFieldSchema("bar")
+    const schema: SectionSchema = {
       key: "foo",
-      value: [
-        { type: "field", key: "bar", value: "bar", version: "1234" },
-        {
-          type: "section",
+      name: "Foo Section",
+      fields: [barSchema],
+      sections: [pingSchema]
+    }
+    const nodes = buildSection({
+      key: "foo",
+      schema,
+      fields: [buildField({ schema: barSchema, key: "bar", value: "bar", version: "1234", dirty: true })],
+      sections: [
+        buildSection({
+          schema: pingSchema,
           key: "ping",
-          value: [
-            { type: "field", key: "bar", value: "bar", version: "1234" },
-            { type: "field", key: "titleist", value: "ping", version: "1234" }
+          fields: [
+            buildField({ schema: bar2Schema, key: "bar", value: "bar", version: "1234" }),
+            buildField({ schema: titleistSchema, key: "titleist", value: "ping", version: "1234" })
+          ]
+        })
+      ]
+    })
+
+    const config = mapDraftConfigToRequestBody(nodes)
+
+    expect(config).toMatchObject({
+      key: "foo",
+      fields: [{ key: "bar", value: "bar", version: "1234" }]
+    })
+  })
+
+  test("mapDraftConfigToRequestBody", () => {
+    const schema: SectionSchema = {
+      key: "foo",
+      name: "Foo Section",
+      fields: [buildFieldSchema("bar"), buildFieldSchema("baz"), buildFieldSchema("buz")],
+      sections: [{ key: "ping", name: "Ping Section", fields: [buildFieldSchema("pong")] }]
+    }
+
+    const config: Config = {
+      key: "foo",
+      fields: [
+        {
+          key: "bar",
+          // Field with a value
+          value: "baz",
+          version: "1234"
+        },
+        {
+          key: "baz",
+          // New field (no version)
+          value: "baz",
+          version: null
+        },
+        {
+          key: "buz",
+          // Deleting a field (version present, no value)
+          value: null,
+          version: "1234"
+        }
+      ],
+      sections: [
+        // Ping section and its children are not dirty and will be removed.
+        {
+          key: "ping",
+          fields: [
+            {
+              key: "pong",
+              // New field (no version)
+              value: null,
+              version: null
+            }
           ]
         }
       ]
     }
 
-    const config = mapDraftConfigToRequestBody(nodes, dirtyKeys)
-
-    expect(config).toEqual({
-      foo: {
-        bar: {
-          value: "bar",
-          version: "1234"
-        }
+    // Util function to setup test
+    const markDirty = (key: string, nodes: DraftSection) => {
+      const node = nodes.fields?.find((n) => n.key === key)
+      if (node) {
+        node.dirty = true
       }
-    })
-  })
 
-  test("mapDraftConfigToRequestBody", () => {
-    const dirtyKeys = [
-      ["foo", "bar"],
-      ["foo", "baz"],
-      ["foo", "buz"],
-      ["foo", "ping", "pong"]
-    ]
-    const config: Config = {
-      foo: {
-        bar: {
-          // Field with a value
-          value: "baz",
-          version: "1234"
-        },
-        baz: {
-          // New field (no version)
-          value: "baz",
-          version: null
-        },
-        buz: {
-          // Deleting a field (version present, no value)
-          value: null,
-          version: "1234"
-        },
-        ping: {
-          pong: {
-            // TODO: new field with no value. Should this be stripped?
-            value: null,
-            version: null
-          }
-        }
+      const node2 = nodes.sections?.find((n) => n.key === key)
+      if (node2) {
+        node2.dirty = true
       }
     }
 
-    expect(mapDraftConfigToRequestBody(mapConfig(config), dirtyKeys)).toEqual({
-      foo: {
-        bar: {
+    // Config -> DraftNode
+    const x = mapSection(config, schema)
+
+    // Mark fields dirty
+    markDirty("bar", x)
+    markDirty("baz", x)
+    markDirty("buz", x)
+    const ping: DraftSection | undefined = x.sections?.find((n) => n.key === "ping")
+    if (ping) {
+      markDirty("pong", ping)
+    }
+
+    expect(mapDraftConfigToRequestBody(x)).toMatchObject({
+      key: "foo",
+      fields: [
+        {
+          key: "bar",
           // Field with a value
           value: "baz",
           version: "1234"
         },
-        baz: {
+        {
+          key: "baz",
           // New field (no version)
           value: "baz",
           version: null
         },
-        buz: {
+        {
+          key: "buz",
           // Deleting a field (version present, no value)
           value: null,
           version: "1234"
         }
-      }
+      ]
     })
   })
 
-  test("mapDraftConfigToRequestBody with no nodes", () => {
-    expect(mapDraftConfigToRequestBody([], [])).toEqual({})
-  })
-
   test("mapDraftConfigToRequestBody round-trip", () => {
-    // Config -> DraftConfig -> Config
-    const config = MOCK_VALUES // Config
-    const draft = mapConfig(config) // DraftConfig
-    const end = mapDraftConfigToRequestBody(draft, []) // Config
-    expect(end).toEqual({})
+    const draft = mapSection(MOCK_VALUES, MOCK_SCHEMA) // DraftConfig
+    const end = mapDraftConfigToRequestBody(draft) // Config
+    expect(end).toMatchObject(MOCK_VALUES)
   })
 })
 
@@ -545,31 +647,60 @@ describe("descriptive printing function outputs", () => {
 })
 
 test("traverse can find all dirty nodes", () => {
-  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true })
-  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false })
-  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true })
-  const nestedBar = buildField({ key: "nested-bar", value: 42, version: null, dirty: true })
-  const nestedBaz = buildField({ key: "nested-baz", value: 42, version: null, dirty: false })
-  const nestedBuz = buildField({ key: "nested-buz", value: 42, version: null, dirty: true })
-  const nestedSection = buildSection({ key: "nested-section", dirty: true, value: [nestedBar, nestedBaz, nestedBuz] })
+  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
+  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false, schema: buildFieldSchema("bar") })
+  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
+  const nestedBar = buildField({
+    key: "nested-bar",
+    value: 42,
+    version: null,
+    dirty: true,
+    schema: buildFieldSchema("nested-bar")
+  })
+  const nestedBaz = buildField({
+    key: "nested-baz",
+    value: 42,
+    version: null,
+    dirty: false,
+    schema: buildFieldSchema("nested-baz")
+  })
+  const nestedBuz = buildField({
+    key: "nested-buz",
+    value: 42,
+    version: null,
+    dirty: true,
+    schema: buildFieldSchema("nested-buz")
+  })
+  const nestedSection = buildSection({
+    key: "nested-section",
+    dirty: true,
+    fields: [nestedBar, nestedBaz, nestedBuz],
+    schema: { key: "nested-section", name: "Nested Section" }
+  })
   const config: DraftSection = buildSection({
     key: "foo",
-    value: [bar, baz, buz, nestedSection]
+    fields: [bar, baz, buz],
+    sections: [nestedSection],
+    schema: {
+      key: "foo",
+      name: "Foo Section"
+    }
   })
   const result = traverse(config, (node: DraftNode) => {
     return Boolean(node.dirty)
   })
 
-  expect(result).toEqual([bar, buz, nestedSection, nestedBar, nestedBuz])
+  expect(result).toMatchObject([nestedSection, nestedBar, nestedBuz, bar, buz])
 })
 
 test("traverse can find dirty schemas", () => {
-  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true })
-  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false })
-  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true })
+  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
+  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false, schema: buildFieldSchema("baz") })
+  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true, schema: buildFieldSchema("buz") })
   const config: DraftSection = buildSection({
     key: "foo",
-    value: [bar, baz, buz]
+    fields: [bar, baz, buz],
+    schema: { key: "foo", name: "Foo Section" }
   })
 
   const path = ["foo", "bar"]

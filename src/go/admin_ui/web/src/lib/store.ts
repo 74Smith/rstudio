@@ -27,7 +27,6 @@ export interface DataStore extends DataStoreProperties {
   setDraft: (config: DraftConfig) => void
   setServerStatus: (serverStatus: Partial<ServerStatus>) => void
   setDirty: (node: string[], dirty?: boolean) => void
-  insertSection: (path: string[], key: string, value: Section) => void
   reset: () => void
 }
 
@@ -56,7 +55,7 @@ export const store = createStore<DataStore>((set) => ({
   setConfig: (config: Config, schema: SectionSchema) => {
     set(() => {
       const lastFetchedConfig = mapSection(config, schema)
-      return { config: buildDraft(lastFetchedConfig), lastFetchedConfig }
+      return { config: lastFetchedConfig, lastFetchedConfig }
     })
   },
   setDraft: (config: DraftConfig) => {
@@ -71,20 +70,6 @@ export const store = createStore<DataStore>((set) => ({
         }
       })
 
-      return { ...state, config }
-    })
-  },
-  insertSection: (path: string[], key: string, value: Section) => {
-    set((state) => {
-      const config = produce(state.config, (draft: DraftConfig) => {
-        const node = findDraft(draft, path)
-        if (node) {
-          const newSection: DraftSection = { type: "section", key, value: mapSection(value) }
-          if (isDraftSection(node)) {
-            node.value.push(newSection)
-          }
-        }
-      })
       return { ...state, config }
     })
   },

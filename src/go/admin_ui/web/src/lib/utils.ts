@@ -1,16 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { v4 as uuidv4 } from "uuid"
-import {
-  Config,
-  Field,
-  FieldSchema,
-  FieldSchemaType,
-  FieldSchemaValue,
-  Section,
-  SectionSchema,
-  ValidationError
-} from "./api"
+import { Config, Field, FieldSchema, FieldSchemaType, FieldSchemaValue, SectionSchema, ValidationError } from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -26,20 +17,20 @@ export interface DraftNode {
   dirty?: boolean
   source?: DraftNode
   schema: FieldSchema | SectionSchema
-  value: FieldSchemaValue | DraftNode[]
   errors?: ValidationError[]
 }
 
 export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
   type: "field"
   schema: FieldSchema
-  value: FieldSchemaValue
+  value: FieldSchemaValue | null
   version: Field["version"]
 }
 export type DraftSection = Omit<DraftNode, "type" | "value"> & {
   type: "section"
   schema: SectionSchema
-  value: DraftNode[]
+  fields?: DraftField[]
+  sections?: DraftSection[]
 }
 export type DraftConfig = DraftNode
 
@@ -47,73 +38,75 @@ function filterNull<T>(x: T | null): x is T {
   return x !== null
 }
 
-export function buildField(value: Omit<DraftField, "cid" | "type">): DraftField {
-  return {
+export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = false): DraftField {
+  const field: DraftField = {
     ...value,
     cid: uuidv4(),
     type: "field"
   }
+
+  if (addSource) {
+    field.source = { ...field }
+  }
+
+  return field
 }
 
-export function buildSection(value: Omit<DraftSection, "cid" | "type">): DraftSection {
-  return {
+export function buildSection(value: Omit<DraftSection, "cid" | "type">, addSource = false): DraftSection {
+  const section: DraftSection = {
     ...value,
     cid: uuidv4(),
     type: "section"
   }
+
+  if (addSource) {
+    section.source = { ...section }
+  }
+
+  return section
 }
 
 /**
- * Maps a `Section` to a `(DraftField | DraftSection)[]`
- *
- * Note that this function does not know the current Section's key, so it can
- * only map its children.
+ * Combine a Config and SectionSchema into a DraftSection.
  */
-export function mapSection(section: Section, schema: SectionSchema, key?: string): DraftSection {
-  return buildSection({
-    key: key ?? schema.key,
-    schema,
-    value: Object.entries(section[schema.key] ?? section)
-      .map(([key, item]): DraftNode | null => {
-        if (item === null) {
-          return null
-        }
+export function mapSection(config: Config, schema: SectionSchema): DraftSection {
+  return buildSection(
+    {
+      ...config,
+      schema,
+      fields:
+        schema.fields
+          ?.map((fieldSchema) => {
+            const field = config.fields?.find((s) => s.key === fieldSchema.name)
 
-        // If field
-        if (Object.hasOwn(item, "value") && Object.hasOwn(item, "version")) {
-          const field = item as Field
-          const fieldSchema = schema.fields?.find((s) => s.name === key)
-          if (!fieldSchema) {
-            // return null
-            throw new Error(`FieldSchema not found: ${key}`)
-          }
-          return buildField({ key, ...field, schema: fieldSchema })
-        }
+            // If there is no Field, we'll build a stub
+            if (!field) {
+              return buildField({ key: fieldSchema.name, schema: fieldSchema, value: null, version: null })
+            }
+            return buildField({ ...field, schema: fieldSchema }, true)
+          })
+          .filter(filterNull) ?? [],
+      sections:
+        schema.sections
+          ?.flatMap((sectionSchema) => {
+            const section = config.sections?.find((s) => s.key === sectionSchema.key)
 
-        // If section
-        let sectionSchema = schema.sections?.find((s) => s.key === key)
+            // If we cannot find the Section, it is either unset or a multi-valued Section.
+            if (!section) {
+              if (sectionSchema.multiValued && config.sections) {
+                return config.sections.map((x) => mapSection(x, sectionSchema))
+              } else {
+                // Build a stub
+                return buildSection({ key: sectionSchema.key, schema: sectionSchema, fields: [], sections: [] })
+              }
+            }
 
-        if (!sectionSchema) {
-          sectionSchema = schema.sections?.find((s) => s.multiValued)
-        }
-
-        if (!sectionSchema) {
-          // return null
-          throw new Error(`SectionSchema not found: ${key}`)
-        }
-
-        return mapSection(item as Section, sectionSchema, key)
-      })
-      .filter(filterNull)
-  })
-}
-
-export function buildDraft(draft: DraftNode): DraftNode {
-  return {
-    ...draft,
-    value: isDraftSection(draft) ? draft.value.map(buildDraft) : draft.value,
-    source: draft
-  }
+            return mapSection(section, sectionSchema)
+          })
+          .filter(filterNull) ?? []
+    },
+    true
+  )
 }
 
 export function isDraftSection(section?: DraftNode): section is DraftSection {
@@ -160,10 +153,20 @@ export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefi
 
   // Section
   if (isDraftSection(config)) {
-    for (const item of config.value) {
-      const found = findDraft(item, keys.slice(1))
-      if (found) {
-        return found
+    if (config.fields) {
+      for (const item of config.fields) {
+        const found = findDraft(item, keys.slice(1))
+        if (found) {
+          return found
+        }
+      }
+    }
+    if (config.sections) {
+      for (const item of config.sections) {
+        const found = findDraft(item, keys.slice(1))
+        if (found) {
+          return found
+        }
       }
     }
   }
@@ -233,55 +236,37 @@ export function findSchemaNode(
  * fields that have been added by the UI and later removed. They are not needed
  * in the API request bodies.
  */
-export function mapDraftConfigToRequestBody(
-  config: (DraftSection | DraftField)[],
-  dirtyKeys?: string[][],
-  parent: string[] = []
-): Config {
-  const result: Record<string, Section | Field | null> = {}
+export function mapDraftConfigToRequestBody(config: DraftSection): Config {
+  return mapDraftSectionToRequestBody(config)
+}
 
-  config.forEach((section) => {
-    const { key } = section
-    const serializedKey = parent.concat(key).join(".")
+function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
+  if (field.version === null && field.value === null) {
+    return
+  }
 
-    if (isDraftField(section)) {
-      const value = section.value
-      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
-        // Skip `null` values if the version is also `null`. These are Fields
-        // that the UI have initially set, thus clearing them makes no sense.
-        if (value && value.version === null && value.value === null) {
-          return
-        }
-        result[key] = value
-      }
-    } else if (isDraftSection(section)) {
-      const value = section.value
+  return {
+    key: field.key,
+    value: field.value,
+    version: field.version
+  }
+}
 
-      // Handle nulls
-      if (value === null) {
-        result[key] = null
-        return
-      }
+function mapDraftSectionToRequestBody(section: DraftSection): Config {
+  const body = {
+    key: section.key,
+    fields: section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter((x) => x) ?? [],
+    sections: section.sections?.map((s) => mapDraftSectionToRequestBody(s)) ?? []
+  }
 
-      // Dirty sections (newly added or renamed sections) are passed in as-is
-      if (!dirtyKeys || dirtyKeys.map((x) => x.join(".")).includes(serializedKey)) {
-        // Note that the dirtyKeys parameter is undefined
-        result[key] = mapDraftConfigToRequestBody(value, undefined, parent.concat(key))
-        return
-      }
+  if (section.remove) {
+    body.remove = section.remove
+  }
+  if (section.rename) {
+    body.rename = section.rename
+  }
 
-      // If it's a section, continue to recursively map
-      const mappedValue = mapDraftConfigToRequestBody(value, dirtyKeys, parent.concat(key))
-
-      // Only include it in the result if it isn't empty
-      if (Object.keys(mappedValue).length !== 0) {
-        result[key] = { ...mappedValue }
-        return
-      }
-    }
-  })
-
-  return result
+  return body
 }
 
 // decorative use only
@@ -324,6 +309,12 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
   const targetName = target.rename ?? target.key
   const path = [...parent, targetName]
   const schemaType = schemaNodeIsField(schema) ? schema.type : undefined
+
+  // DraftFields that have no value or version are client-side only and can be ignored
+  if (isDraftField(target) && target.version === null && target.value === null) {
+    return []
+  }
+
   if (!source) {
     if (target.remove) {
       console.warn("Trying to remove a non-existing node")
@@ -350,7 +341,10 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
         }
       ]
       if (isDraftSection(target)) {
-        for (const item of target.value) {
+        for (const item of target.fields ?? []) {
+          result.push(...diffConfig(item, path))
+        }
+        for (const item of target.sections ?? []) {
           result.push(...diffConfig(item, path))
         }
       }
@@ -403,7 +397,10 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
   }
 
   if (isDraftSection(target)) {
-    for (const item of target.value) {
+    for (const item of target.fields ?? []) {
+      result.push(...diffConfig(item, path))
+    }
+    for (const item of target.sections ?? []) {
       result.push(...diffConfig(item, path))
     }
   }
@@ -419,8 +416,13 @@ export function traverse(config: DraftNode, predicate: (node: DraftNode) => bool
   }
 
   if (isDraftSection(config)) {
-    config.value.forEach((section) => {
+    config.sections?.forEach((section) => {
       const r = traverse(section, predicate)
+      results.push(...r)
+    })
+
+    config.fields?.forEach((field) => {
+      const r = traverse(field, predicate)
       results.push(...r)
     })
   }

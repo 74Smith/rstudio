@@ -8,12 +8,10 @@ import {
   buildSection,
   DraftConfig,
   DraftField,
-  DraftNode,
   DraftSection,
   findDraftSection,
   findSchemaNode,
-  isDraftField,
-  isDraftSection
+  isDraftField
 } from "@/lib/utils"
 import { applyAndValidate } from "@/lib/validations"
 import { produce } from "immer"
@@ -53,20 +51,6 @@ function FieldEditor({
   )
 }
 
-function findFieldInItems(items: DraftNode[], key: string) {
-  const found = items.find((item) => item.key === key)
-  if (isDraftField(found)) {
-    return found
-  }
-}
-
-function findSectionInItems(items: DraftNode[], key: string) {
-  const found = items.find((item) => item.key === key)
-  if (isDraftSection(found)) {
-    return found
-  }
-}
-
 function SectionEditor({
   config,
   schema,
@@ -83,7 +67,6 @@ function SectionEditor({
   editableName?: boolean
   showControls?: boolean
 }) {
-  const items = config.value
   const currentPath = [...parent, schema.key]
   const { lastFetchedConfig } = useDataStore()
 
@@ -121,7 +104,7 @@ function SectionEditor({
               }
             }}
             onMarkClear={() => {
-              onChange({ ...config, value: [], dirty: true, remove: true })
+              onChange({ ...config, fields: [], sections: [], dirty: true, remove: true })
             }}
           />
         )}
@@ -131,7 +114,7 @@ function SectionEditor({
           const key = fieldSchema.name
 
           // Find the Field
-          let field = findFieldInItems(items, key)
+          let field = config.fields?.find((f) => f.key === key)
 
           // Fallback to a stub
           let stub = false
@@ -154,7 +137,7 @@ function SectionEditor({
               onChange={(newField) => {
                 // If the Field is stubbed, we need to insert it
                 if (stub) {
-                  onChange({ ...config, value: [...items, newField] })
+                  onChange({ ...config, fields: [...(config.fields ?? []), newField] })
                   return
                 }
 
@@ -164,7 +147,7 @@ function SectionEditor({
                 if (!newField.source && (newField.remove || !newField.dirty)) {
                   onChange({
                     ...config,
-                    value: items.filter((c) => {
+                    fields: config.fields?.filter((c) => {
                       // remove this field
                       return c.cid !== newField.cid
                     })
@@ -175,7 +158,7 @@ function SectionEditor({
                 // Otherwise, find and replace it.
                 onChange({
                   ...config,
-                  value: items.map((c) => {
+                  fields: config.fields?.map((c) => {
                     // Update only this field
                     if (c.cid === field.cid) {
                       return newField
@@ -188,7 +171,6 @@ function SectionEditor({
           )
         })}
 
-        {/* TODO: this is a recursion threat, but multi-valued sections are not supposed to have sections under them YET*/}
         {schema.sections?.map((sectionSchema) => {
           if (sectionSchema.multiValued) {
             return (
@@ -203,12 +185,12 @@ function SectionEditor({
           }
 
           const key = sectionSchema.key
-          let value = findSectionInItems(items, key)
+          let value = config.sections?.find((s) => s.key === key)
 
           let stub = false
           if (!value) {
             stub = true
-            value = buildSection({ key, schema: sectionSchema, value: [] })
+            value = buildSection({ key, fields: [], sections: [], schema: sectionSchema })
           }
 
           return (
@@ -220,7 +202,7 @@ function SectionEditor({
               onChange={(newSection) => {
                 // If the Section is stubbed, we need to insert it
                 if (stub) {
-                  onChange({ ...config, value: [...items, newSection] })
+                  onChange({ ...config, sections: [...(config.sections ?? []), newSection] })
                   return
                 }
 
@@ -228,7 +210,7 @@ function SectionEditor({
                 if (!newSection.source && (newSection.remove || !newSection.dirty)) {
                   onChange({
                     ...config,
-                    value: items.filter((c) => {
+                    sections: config.sections?.filter((c) => {
                       // remove this section
                       return c.cid !== newSection.cid
                     })
@@ -239,7 +221,7 @@ function SectionEditor({
                 // Otherwise, find and replace it.
                 onChange({
                   ...config,
-                  value: items.map((c) => {
+                  sections: config.sections?.map((c) => {
                     // Update only this section
                     if (c.cid === value.cid) {
                       return newSection
@@ -271,15 +253,13 @@ function MultiValueSectionEditor({
   schema: SectionSchema
   parent: string[]
 }) {
-  const sections = config.value
-
   return (
     <>
-      {sections.map((item) => {
-        const { key, value } = item
+      {config.sections?.map((item) => {
+        const { key } = item
 
         // Do not render items marked for removal or null values
-        if (item.remove || value === null) {
+        if (item.remove) {
           return null
         }
 
@@ -288,7 +268,7 @@ function MultiValueSectionEditor({
             editableName
             showControls
             key={item.cid}
-            config={item as DraftSection} // multi-valued schemas are always sections
+            config={item} // multi-valued schemas are always sections
             schema={{ ...schema, name: key, key }}
             parent={parent}
             onChange={(newSection) => {
@@ -296,7 +276,7 @@ function MultiValueSectionEditor({
               if (!newSection.source && (newSection.remove || !newSection.dirty)) {
                 onChange({
                   ...config,
-                  value: sections.filter((c) => {
+                  sections: config.sections?.filter((c) => {
                     // remove this section
                     return c.cid !== newSection.cid
                   })
@@ -306,7 +286,7 @@ function MultiValueSectionEditor({
 
               onChange({
                 ...config,
-                value: sections.map((c) => {
+                sections: config.sections?.map((c) => {
                   // Update only this section
                   if (c.cid === item.cid) {
                     return newSection
@@ -321,9 +301,9 @@ function MultiValueSectionEditor({
       <Button
         onClick={() => {
           console.log("onAdd")
-          const newSections = [...sections]
-          newSections.push(buildSection({ key: "", schema, value: [] }))
-          onChange({ ...config, value: newSections, dirty: true })
+          const newSections = [...(config.sections ?? [])]
+          newSections.push(buildSection({ key: "", fields: [], sections: [], schema }))
+          onChange({ ...config, sections: newSections, dirty: true })
         }}
       >
         Add New {schema.name}
@@ -343,14 +323,22 @@ export function ConfigEditor({
   schema: ConfigSchema
   filter: string[]
 }) {
-  // If Config cannot be found, fallback to an empty section.
-  const config =
-    findDraftSection(configProp, filter) ?? buildSection({ key: filter.slice(1)[0], value: [], schema: schemaProp })
   const schema = findSchemaNode(schemaProp, filter) as SectionSchema | undefined
   if (!schema) {
     console.log("ConfigEditor: no schema")
     return
   }
+
+  // If Config cannot be found, fallback to an empty section.
+  const config =
+    findDraftSection(configProp, filter) ??
+    // Stub Config fallback
+    buildSection({
+      key: filter.slice(1)[0],
+      sections: [],
+      fields: [],
+      schema
+    })
 
   return (
     <SectionEditor
@@ -366,7 +354,13 @@ export function ConfigEditor({
             const slice = findDraftSection(draft, filter)
             // Update its value
             if (slice) {
-              slice.value = newSection.value
+              // TODO this seems weird
+              slice.sections = newSection.sections
+              slice.fields = newSection.fields
+              slice.rename = newSection.rename
+              slice.remove = newSection.remove
+              slice.dirty = newSection.dirty
+              slice.errors = newSection.errors
             }
           })
         )

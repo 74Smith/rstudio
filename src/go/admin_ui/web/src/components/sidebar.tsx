@@ -1,5 +1,5 @@
 import { ConfigSchema, SectionSchema } from "@/lib/api"
-import { useAnyDirtyNodes, useIsSectionDirty } from "@/lib/store"
+import { useIsSectionDirty } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { Link, useLocation, useSearchParams } from "react-router"
 

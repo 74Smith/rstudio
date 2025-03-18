@@ -23,12 +23,14 @@ test("getChanges() returns no changes if the values and draftValues are identica
     fields: [{ name: "bar", type: "string", default: "", description: "A string." }]
   }
   const lastFetchedConfig: Config = {
-    foo: {
-      bar: {
+    key: "foo",
+    fields: [
+      {
+        key: "bar",
         version: "34324",
         value: "ffdsdf"
       }
-    }
+    ]
   }
 
   store.getState().setConfig(lastFetchedConfig, schema)

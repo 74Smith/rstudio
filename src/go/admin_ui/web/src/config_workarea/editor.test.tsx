@@ -46,11 +46,11 @@ test("EditorPage filters", () => {
   const config: DraftConfig = buildSection({
     key: "workbench",
     schema,
-    value: [
+    sections: [
       buildSection({
         key: "foo",
         schema: FOO_SECTION,
-        value: [
+        fields: [
           buildField({ key: "hello-world", schema: HELLO_SCHEMA, value: "baz", version: "buz" }),
           buildField({ key: "goodbye-world", schema: GOODBYE_SCHEMA, value: "1", version: "2" })
         ]
@@ -58,7 +58,7 @@ test("EditorPage filters", () => {
       buildSection({
         key: "bar",
         schema: BAR_SECTION,
-        value: [buildField({ key: "ping", schema: PING_SCHEMA, value: "pong", version: "1234" })]
+        fields: [buildField({ key: "ping", schema: PING_SCHEMA, value: "pong", version: "1234" })]
       })
     ]
   })

@@ -1,12 +1,12 @@
 import { beforeEach, expect, test, vitest } from "vitest"
 import { MainToolbar } from "./main_toolbar.tsx"
 import { act, render } from "@testing-library/react"
-import { Client } from "@/lib/client.ts"
-import { store } from "@/lib/store.ts"
-import { ClientProvider } from "@/client_provider.tsx"
-import { ApiClient } from "@/lib/api.ts"
+import { Client } from "@/lib/client"
+import { store } from "@/lib/store"
+import { ClientProvider } from "@/client_provider"
+import { ApiClient } from "@/lib/api"
 import userEvent from "@testing-library/user-event"
-import { buildSection } from "@/lib/utils.ts"
+import { buildSection } from "@/lib/utils"
 
 beforeEach(() => {
   store.getState().reset()
@@ -28,7 +28,9 @@ test("buttons disabled when no changes", () => {
 
 test("buttons enabled when there are changes", () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
+  client.configClient.store
+    .getState()
+    .setDraft(buildSection({ key: "mock", value: [], dirty: true, schema: { name: "Mock Section", key: "mock" } }))
 
   const output = render(
     <ClientProvider value={client}>
@@ -43,7 +45,9 @@ test("buttons enabled when there are changes", () => {
 
 test("preview button toggles preview mode", async () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
+  client.configClient.store
+    .getState()
+    .setDraft(buildSection({ key: "mock", value: [], dirty: true, schema: { name: "Mock Section", key: "mock" } }))
 
   const onPreview = vitest.fn()
 
@@ -61,7 +65,9 @@ test("preview button toggles preview mode", async () => {
 
 test("preview mode shows back and reload buttons", async () => {
   const client = new Client(new ApiClient(), store)
-  client.configClient.store.getState().setDraft(buildSection({ key: "mock", value: [], dirty: true }))
+  client.configClient.store
+    .getState()
+    .setDraft(buildSection({ key: "mock", value: [], dirty: true, schema: { name: "Mock Section", key: "mock" } }))
 
   const onClose = vitest.fn()
 
