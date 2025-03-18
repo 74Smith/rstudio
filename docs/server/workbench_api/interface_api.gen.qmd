@@ -642,9 +642,9 @@ Stops a workbench audited job given the audited job_id. Use an admin or super-ad
 
 ```bash
 POST /api/stop_audited_job {
-   "method": "stop_job",
+   "method": "stop_audited_job",
    "kwparams": {
-      "audited_job_id": "id1"
+      "audited_job_id": "id1",
       "force_quit" : false
    }
 }
