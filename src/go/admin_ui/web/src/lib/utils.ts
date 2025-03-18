@@ -32,7 +32,7 @@ export type DraftSection = Omit<DraftNode, "type" | "value"> & {
   fields?: DraftField[]
   sections?: DraftSection[]
 }
-export type DraftConfig = DraftNode
+export type DraftConfig = DraftSection
 
 function filterNull<T>(x: T | null): x is T {
   return x !== null
@@ -236,7 +236,7 @@ export function findSchemaNode(
  * fields that have been added by the UI and later removed. They are not needed
  * in the API request bodies.
  */
-export function mapDraftConfigToRequestBody(config: DraftSection): Config {
+export function mapDraftConfigToRequestBody(config: DraftConfig): Config {
   return mapDraftSectionToRequestBody(config)
 }
 

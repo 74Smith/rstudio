@@ -1,7 +1,7 @@
-import { API, ApiClient, BadRequestError, Config, HttpError, SectionSchema } from "@/lib/api"
+import { API, ApiClient, BadRequestError, Config, FieldSchema, HttpError, SectionSchema } from "@/lib/api"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { store } from "@/lib/store"
-import { DraftConfig, DraftField } from "@/lib/utils"
+import { DraftConfig, DraftField, DraftSection } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
@@ -85,7 +85,7 @@ describe("fetchSchema", () => {
   })
 })
 
-describe.skip("fetchConfig", () => {
+describe("fetchConfig", () => {
   const server = setupServer()
   beforeAll(() => {
     server.listen()
@@ -113,7 +113,7 @@ describe.skip("fetchConfig", () => {
   })
 
   test("onSuccess", async () => {
-    const config = { foo: { bar: { value: "baz", version: "buz" } } }
+    const config = { key: "foo", fields: [{ key: "bar", value: "baz", version: "buz" }] }
 
     server.use(
       http.get(API("values"), () => {
@@ -125,19 +125,34 @@ describe.skip("fetchConfig", () => {
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
 
+    const fooSchema: FieldSchema = {
+      name: "bar",
+      description: "Bar Field",
+      type: "string"
+    }
+    const schema: SectionSchema = {
+      key: "foo",
+      name: "Foo Config",
+      fields: [fooSchema]
+    }
+    store.setState({ schema })
+
     // Perform API call
-    const schema = await client.fetchValues()
-    expect(schema).toEqual(config)
+    const values = await client.fetchValues()
+    expect(values).toEqual(config)
 
     // Config is persisted
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual([
-      { type: "section", key: "foo", value: [{ type: "field", key: "bar", value: { value: "baz", version: "buz" } }] }
-    ])
+    expect(store.getState().lastFetchedConfig).toMatchObject(config)
+    expect(store.getState().config).toMatchObject({
+      cid: expect.any(String) as string,
+      type: "section",
+      key: "foo",
+      fields: [{ type: "field", key: "bar", value: "baz", version: "buz" }]
+    })
   })
 })
 
-describe.skip("saveValues", () => {
+describe("saveValues", () => {
   const server = setupServer()
   beforeAll(() => {
     server.listen()
@@ -165,7 +180,7 @@ describe.skip("saveValues", () => {
       }
     }
     server.use(
-      http.put("/api/v1/values", () => {
+      http.post(API("values"), () => {
         return HttpResponse.json(mockErrorResponse, { status: 400 })
       })
     )
@@ -173,19 +188,40 @@ describe.skip("saveValues", () => {
     // Setup
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
-    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: DraftConfig = [
-      {
-        type: "section",
-        key: "workbench",
-        value: [{ type: "field", key: "foo", value: { value: "bar", version: "baz" } }]
-      }
-    ]
+    const config: Config = { key: "workbench", fields: [{ key: "foo", value: "bar", version: "baz" }] }
 
-    store.getState().setConfig(config)
+    const fooSchema: FieldSchema = {
+      name: "foo",
+      description: "Foo Field",
+      type: "string"
+    }
+    const schema: SectionSchema = {
+      key: "workbench",
+      name: "Workbench Config",
+      fields: [fooSchema]
+    }
 
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(draft)
+    const draft: DraftConfig = {
+      cid: expect.any(String) as string,
+      type: "section",
+      key: "workbench",
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          key: "foo",
+          value: "bar",
+          version: "baz",
+          schema: fooSchema
+        }
+      ],
+      schema
+    }
+
+    client.store.getState().setConfig(config, schema)
+
+    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
+    expect(client.store.getState().config).toMatchObject(draft)
 
     // ConfigClient.save() fails
     await expect(async () => {
@@ -193,60 +229,106 @@ describe.skip("saveValues", () => {
     }).rejects.toThrowError(new BadRequestError(mockErrorResponse))
 
     // The Config and Draft are not updated
-    expect(client.store.getState().lastFetchedConfig).toEqual(config)
-    expect(client.store.getState().config).toEqual(draft)
-    // expect(client.store.getState().dirtyKeys).toEqual([])
+    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
+    expect(client.store.getState().config).toMatchObject(draft)
   })
 
   test("onSuccess", async () => {
     server.use(
-      http.put("/api/v1/values", () => {
-        return HttpResponse.json({ workbench: { foo: { value: "buz", version: "baz" } } })
+      http.post(API("values"), () => {
+        return HttpResponse.json({ key: "workbench", fields: [{ key: "foo", value: "buz", version: "baz" }] })
       })
     )
 
     // Setup
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
-    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const draft: DraftConfig = [
-      {
-        type: "section",
-        key: "workbench",
-        value: [{ type: "field", key: "foo", value: { value: "bar", version: "baz" } }]
-      }
-    ]
+    const config: Config = { key: "workbench", fields: [{ key: "foo", value: "bar", version: "baz" }] }
 
-    store.getState().setConfig(config)
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(draft)
+    const fooSchema: FieldSchema = {
+      name: "foo",
+      description: "Foo Field",
+      type: "string"
+    }
+    const schema: SectionSchema = {
+      key: "workbench",
+      name: "Workbench Config",
+      fields: [fooSchema]
+    }
+
+    // Set schema as if it were fetched already
+    client.store.setState({ schema })
+    client.store.getState().setConfig(config, schema)
+
+    // This is the expected DraftConfig
+    const draft: DraftConfig = {
+      cid: expect.any(String) as string,
+      type: "section",
+      key: "workbench",
+      source: expect.anything() as DraftSection,
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          key: "foo",
+          value: "bar",
+          version: "baz",
+          schema: fooSchema,
+          source: expect.anything() as DraftField
+        }
+      ],
+      sections: [],
+      schema
+    }
+    expect(client.store.getState().lastFetchedConfig).toEqual(draft)
+    expect(client.store.getState().config).toEqual(draft)
 
     // Mutate the draft
-    const dirtyConfig: Config = { workbench: { foo: { value: "buz", version: "baz" } } }
-    const dirtyDraft: DraftConfig = [
-      {
-        type: "section",
-        key: "workbench",
-        value: [{ type: "field", key: "foo", value: { value: "buz", version: "baz" } }]
-      }
-    ]
+    const dirtyDraft: DraftConfig = {
+      cid: expect.any(String) as string,
+      type: "section",
+      key: "workbench",
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          dirty: true,
+          key: "foo",
+          value: "buz",
+          version: "baz",
+          schema: fooSchema
+        }
+      ],
+      schema
+    }
 
-    store.getState().setDraft(dirtyDraft)
-    store.getState().setDirty(["workbench", "foo"], true)
+    client.store.getState().setDraft(dirtyDraft)
 
     // Draft is updated, but not the latest Config
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(dirtyDraft)
+    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
+    expect(client.store.getState().config).toMatchObject(dirtyDraft)
 
     // ConfigClient.save() succeeds
-    await expect(client.saveValues()).resolves.toEqual(dirtyConfig)
+    await client.saveValues()
 
-    // Both the Config and Draft are updated
-    expect(client.store.getState().lastFetchedConfig).toEqual(dirtyConfig)
-    expect(client.store.getState().config).toEqual(dirtyDraft)
-
-    // Dirty keys are reset
-    // expect(client.store.getState().dirtyKeys).toEqual([])
+    const dirtyDraftNoLongerDirty: DraftConfig = {
+      cid: expect.any(String) as string,
+      type: "section",
+      key: "workbench",
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          key: "foo",
+          value: "buz",
+          version: "baz",
+          schema: fooSchema
+        }
+      ],
+      schema
+    }
+    expect(client.store.getState().lastFetchedConfig).toMatchObject(dirtyDraftNoLongerDirty)
+    expect(client.store.getState().config).toMatchObject(dirtyDraftNoLongerDirty)
   })
 })
 
