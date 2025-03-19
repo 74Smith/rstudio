@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"regexp"
 	"strings"
 )
 
@@ -214,7 +215,7 @@ func (c RangeConstraint) GetType() ConstraintType { return RangeConstraintType }
 
 type PatternConstraint struct {
 	RequiredConstraint
-	Pattern      string `json:"pattern"`
+	Pattern      *regexp.Regexp `json:"pattern"`
 }
 
 func (c PatternConstraint) GetType() ConstraintType { return PatternConstraintType }
@@ -290,9 +291,13 @@ func parseConstraintsSchema(m *map[string]any) (ConstraintsSchema, error) {
 			if !ok {
 				return nil, &AttributeTypeError{Attribute: patternTag, ExpectedType: "string", ActualValue: pattern}
 			}
+			patternRegexp, err := regexp.Compile(pattern)
+			if err != nil {
+				return nil, err
+			}
 			return PatternConstraint{
 				RequiredConstraint: RequiredConstraint{Required: required},
-				Pattern:            pattern,
+				Pattern:            patternRegexp,
 			}, nil
 		}
 

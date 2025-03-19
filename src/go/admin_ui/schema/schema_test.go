@@ -16,7 +16,6 @@
 package schema
 
 import (
-	"regexp"
 	"testing"
 
 	"gopkg.in/check.v1"
@@ -600,11 +599,38 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 	c.Check(fields[8].Constraints, check.NotNil)
 	c.Check(fields[8].Constraints.GetType(), check.Equals, PatternConstraintType)
 	patternConstraint := fields[8].Constraints.(PatternConstraint)
-	c.Check(patternConstraint.Pattern, check.Equals, "^ab*c$")
+	c.Check(patternConstraint.Pattern, check.NotNil)
 	patternDefault := fields[8].DefaultValue.(*StringValue).Value
 	c.Check(patternDefault, check.Equals, "abbbc")
-	match, _ := regexp.MatchString(patternConstraint.Pattern, patternDefault)
+	match := patternConstraint.Pattern.MatchString(patternDefault)
 	c.Check(match, check.Equals, true)
+}
+
+func (s *SchemaSuite) TestConfigSchemaInvalidPatternConstraint(c *check.C) {
+	schemaJson := `{
+		"name": "Schema Name",
+		"key": "schemaName",
+		"sections": [
+			{
+				"name": "Section Name",
+				"key": "sectionName",
+				"fields": [
+					{
+						"name": "test-field",
+						"description": "Test Field Description",
+						"type": "string",
+						"constraints": {
+							"pattern": "["
+						},
+						"default": null
+					}
+				]
+			}
+		]
+	}`
+
+	_, err := NewConfigSchemaFromBytes([]byte(schemaJson))
+	c.Assert(err, check.NotNil)
 }
 
 func (s *SchemaSuite) TestConfigSchemaFieldNullDefault(c *check.C) {
