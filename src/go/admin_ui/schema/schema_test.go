@@ -16,6 +16,7 @@
 package schema
 
 import (
+	"regexp"
 	"testing"
 
 	"gopkg.in/check.v1"
@@ -497,6 +498,15 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 							"exclusiveMaximum": 100.0
 						},
 						"default": 50.0
+					},
+					{
+						"name": "pattern-field",
+						"description": "Regexp Pattern Field Description",
+						"type": "string",
+						"constraints": {
+							"pattern": "^ab*c$"
+						},
+						"default": "abbbc"
 					}
 				]
 			}
@@ -511,7 +521,7 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 	section := schema.Sections[0]
 	c.Check(section.Name, check.Equals, "Section Name")
 	c.Check(section.Key, check.Equals, "sectionName")
-	c.Check(len(section.Fields), check.Equals, 8)
+	c.Check(len(section.Fields), check.Equals, 9)
 
 	fields := section.Fields
 	c.Check(fields[0].Name, check.Equals, "required-field")
@@ -585,6 +595,16 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 	c.Check(minMaxExclusiveConstraint.ExclusiveMax, check.NotNil)
 	c.Check(*minMaxExclusiveConstraint.ExclusiveMax, check.Equals, 100.0)
 	c.Check(fields[7].DefaultValue.(*FloatValue).Value, check.Equals, 50.0)
+
+	c.Check(fields[8].Name, check.Equals, "pattern-field")
+	c.Check(fields[8].Constraints, check.NotNil)
+	c.Check(fields[8].Constraints.GetType(), check.Equals, PatternConstraintType)
+	patternConstraint := fields[8].Constraints.(PatternConstraint)
+	c.Check(patternConstraint.Pattern, check.Equals, "^ab*c$")
+	patternDefault := fields[8].DefaultValue.(*StringValue).Value
+	c.Check(patternDefault, check.Equals, "abbbc")
+	match, _ := regexp.MatchString(patternConstraint.Pattern, patternDefault)
+	c.Check(match, check.Equals, true)
 }
 
 func (s *SchemaSuite) TestConfigSchemaFieldNullDefault(c *check.C) {
