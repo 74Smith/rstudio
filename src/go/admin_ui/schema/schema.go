@@ -168,6 +168,7 @@ const (
 	SectionsConstraintType
 	ListConstraintType
 	RangeConstraintType
+	PatternConstraintType
 )
 
 type ConstraintsSchema interface {
@@ -210,6 +211,13 @@ type RangeConstraint struct {
 }
 
 func (c RangeConstraint) GetType() ConstraintType { return RangeConstraintType }
+
+type PatternConstraint struct {
+	RequiredConstraint
+	Pattern      string `json:"pattern"`
+}
+
+func (c PatternConstraint) GetType() ConstraintType { return PatternConstraintType }
 
 func parseConstraintsSchema(m *map[string]any) (ConstraintsSchema, error) {
 	if constraints, ok := (*m)["constraints"]; ok {
@@ -275,6 +283,19 @@ func parseConstraintsSchema(m *map[string]any) (ConstraintsSchema, error) {
 			}, nil
 		}
 
+		f, _ = reflect.TypeFor[PatternConstraint]().FieldByName("Pattern")
+		patternTag := f.Tag.Get("json")
+		if _, isPattern := constraints[patternTag]; isPattern {
+			pattern, ok := constraints[patternTag].(string)
+			if !ok {
+				return nil, &AttributeTypeError{Attribute: patternTag, ExpectedType: "string", ActualValue: pattern}
+			}
+			return PatternConstraint{
+				RequiredConstraint: RequiredConstraint{Required: required},
+				Pattern:            pattern,
+			}, nil
+		}
+
 		e := reflect.TypeFor[RangeConstraint]()
 		f, _ = e.FieldByName("Min")
 		minTag := f.Tag.Get("json")
@@ -331,7 +352,7 @@ func parseConstraintsSchema(m *map[string]any) (ConstraintsSchema, error) {
 			return RequiredConstraint{Required: required}, nil
 		}
 
-		return nil, &AttributeTypeError{Attribute: "constraints", ExpectedType: "object with at least one of 'required', 'fromKey', 'fromUri', 'inList', 'min', 'max', 'exclusiveMin', or 'exclusiveMax'", ActualValue: constraints}
+		return nil, &AttributeTypeError{Attribute: "constraints", ExpectedType: "object with at least one of 'required', 'fromKey', 'fromUri', 'inList', 'pattern', 'min', 'max', 'exclusiveMin', or 'exclusiveMax'", ActualValue: constraints}
 	}
 	return nil, nil
 }

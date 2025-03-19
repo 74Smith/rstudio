@@ -15,18 +15,40 @@
 package main
 
 import (
+	"flag"
 	"log/slog"
 	"os"
 	"path"
 
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/server"
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
 )
 
+func validateSchema() error {
+	_, err := schema.NewConfigSchema()
+	return err
+}
+
 func main() {
+	checkPtr := flag.Bool("check", false, "exit after validating schema")
+	flag.Parse()
+
 	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
 	slog.SetDefault(lgr)
-	err := server.Serve()
+
+	err := validateSchema()
+	if err != nil {
+		slog.Error("Error loading schema", "error", err)
+		os.Exit(1)
+	}
+
+	if *checkPtr {
+		slog.Info("Configuration check OK")
+		os.Exit(0)
+	}
+
+	err = server.Serve()
 	if err != nil {
 		slog.Error("Admin service failed", "error", err)
 		os.Exit(1)

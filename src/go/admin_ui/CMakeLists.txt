@@ -82,6 +82,14 @@ add_custom_command(
       ${GO_BUILD_ARGS}
    VERBATIM)
 
+add_custom_command(
+   TARGET ${WORKBENCH_ADMIN_NAME}
+   POST_BUILD
+   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+   COMMAND "${CMAKE_CURRENT_BINARY_DIR}/${WORKBENCH_ADMIN_NAME}"
+      --check
+   VERBATIM)
+
 add_custom_target(${WORKBENCH_ADMIN_NAME}-clean
       COMMAND ${GO} clean
       WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}

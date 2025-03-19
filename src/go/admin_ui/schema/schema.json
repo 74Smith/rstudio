@@ -271,6 +271,9 @@
                       "name": "allowed-partitions",
                       "type": "string-list",
                       "default": [],
+                      "constraints": {
+                        "pattern": "^[^,]+$"
+                      },
                       "description":
                       "A comma-separated list of partitions that may be used to launch jobs."
                     },
@@ -278,6 +281,9 @@
                       "name": "default-partition",
                       "type": "string",
                       "default": "",
+                      "constraints": {
+                        "pattern": "^[^,]+$"
+                      },
                       "description":
                       "The default partition for jobs."
                     },
@@ -385,6 +391,9 @@
                       "name": "partition",
                       "type": "string",
                       "description": "The specific partition (queue) to use, if any.",
+                      "constraints": {
+                        "pattern": "^[^,]+$"
+                      },
                       "default": ""
                     }
                   ]
@@ -548,12 +557,18 @@
                       "name": "container-images",
                       "type": "string-list",
                       "default": [],
+                      "constraints": {
+                        "pattern": "^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*$"
+                      },
                       "description": "Comma-separated string of allowed images that users may see and run."
                     },
                     {
                       "name": "default-container-image",
                       "type": "string",
                       "default": "",
+                      "constraints": {
+                        "pattern": "^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*$"
+                      },
                       "description": "The default container image to use for the Job if none is specified."
                     },
                     {
@@ -567,6 +582,9 @@
                       "name": "placement-constraints",
                       "type": "string-list",
                       "default": null,
+                      "constraints": {
+                        "pattern": "^[^,]+(?::[^,]+)?$"
+                      },
                       "description":
                       "List of available placement constraints, each in the form \"key:value\"."
                     },
@@ -666,6 +684,9 @@
                       "name": "placement-constraints",
                       "type": "string-list",
                       "default": null,
+                      "constraints": {
+                        "pattern": "^[^,]+(?::[^,]+)?$"
+                      },
                       "description":
                       "Any placement constraints, each in the form \"key:value\"."
                     }
