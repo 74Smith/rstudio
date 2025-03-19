@@ -146,7 +146,7 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
       int numRows = query.getAffectedRows();
       if (numRows == 0)
       {
-         LOG_ERROR_MESSAGE("No user found in database for: " + username);
+         LOG_DEBUG_MESSAGE("No user.guid for user not yet in the database for: " + username);
          *rowsAffected = -1;
          return "";
       }
