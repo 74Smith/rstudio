@@ -57,7 +57,7 @@ if grep -q 'CODENAME=focal' /etc/os-release; then
   patch -u -p0 -i $DESTDIR/selinux-focal.patch
 fi
 if [[ -f support/gentemplates.sh ]]; then
-  chmod o+x support/gentemplates.sh
+  chmod 0777 support/gentemplates.sh
 fi
 
 $MAKE validate
