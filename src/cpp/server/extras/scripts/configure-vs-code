@@ -10,7 +10,7 @@ Configure VS Code for use with Posit Workbench.
 
 Examples
    configure-vs-code
-   configure-vs-code --version 2025.04-b10592
+   configure-vs-code --version 2025.04-b10594
    configure-vs-code --overwrite no 
    configure-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
@@ -104,7 +104,7 @@ fi
 
 INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
 CODE_SERVER_DIR=pwb-code-server
-VSCODE_VERSION=${new_version:-2025.04-b10592}
+VSCODE_VERSION=${new_version:-2025.04-b10594}
 
 
 # Check for existing version; if found and version matches, we're done; otherwise
