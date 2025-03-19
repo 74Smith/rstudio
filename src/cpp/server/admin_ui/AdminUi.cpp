@@ -15,6 +15,8 @@
 
 #include "AdminUi.hpp"
 
+#include "AdminUiVars.hpp"
+
 #include "../ServerAdmin.hpp"
 #include "../load_balancer/LoadBalancer.hpp"
 
@@ -43,7 +45,6 @@ static constexpr const char* kAdminServiceSocketPathEnvVar =
 static constexpr const char* kWorkbenchServiceUserEnvVar =
     "WORKBENCH_SERVICE_USER";
 static constexpr const char* kAdminServiceSocket = "workbench-admin.socket";
-static constexpr const char* kAdminApiConfigUri = "/api/config";
 
 static constexpr std::array kSupportedConfigFiles{
     "launcher.kubernetes.profiles.conf",
@@ -100,6 +101,44 @@ void proxyAdminApiRequest(
    pClient->execute(handleResponse, handleError);
 }
 
+void proxyAdminUiRequest(
+   const std::string& userIdentifier,
+   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   const auto adminUserResult = admin::validateAdminRequest(userIdentifier);
+   if (!adminUserResult)
+   {
+      admin::showErrorPage(userIdentifier,
+                           "Unauthorized",
+                           "You are not authorized to view the page",
+                           http::status::Unauthorized,
+                           ptrConnection->request(),
+                           ptrConnection->response());
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   const auto adminUser = adminUserResult.get();
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+       new http::LocalStreamAsyncClient(
+           ptrConnection->ioContext(),
+           serverTmpDir().completeChildPath(kAdminServiceSocket)));
+
+   http::Request adminUiRequest;
+   adminUiRequest.assign(ptrConnection->request());
+   pClient->request().assign(adminUiRequest);
+
+   admin::setAdminUserProxyHeaders(adminUser, pClient);
+
+   const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
+   chunkProxy->proxy(pClient);
+   const auto handleResponse = [ptrConnection](const http::Response& response)
+   { ptrConnection->writeResponse(response); };
+   const auto handleError = [](const Error& error) { LOG_ERROR(error); };
+   pClient->execute(handleResponse, handleError);
+}
+
+
 bool shouldEnableAdminUi()
 {
    bool shouldEnable = true;
@@ -150,21 +189,47 @@ Error initialize()
       LOG_INFO_MESSAGE("Disabling Admin UI.");
       uri_handlers::add(
           kAdminApiConfigUri,
-          [](
-              boost::shared_ptr<http::AsyncConnection> ptrConnection)
-          {
-             ptrConnection->response().setStatusCode(http::status::NotFound);
-             ptrConnection->response().setBody(
-                 "Admin UI is disabled. Consult the Posit Workbench server "
-                 "logs for more information.");
-             ptrConnection->writeResponse();
-          });
+          auth::secureAsyncHttpHandler(
+              [](const std::string& userIdentifier,
+                 boost::shared_ptr<http::AsyncConnection> ptrConnection)
+              {
+                 ptrConnection->response().setStatusCode(
+                     http::status::NotFound);
+                 ptrConnection->response().setBody(
+                     "Admin UI is disabled. Consult the Posit Workbench server "
+                     "logs for more information.");
+                 ptrConnection->writeResponse();
+              },
+              true,
+              true,
+              false));
+      uri_handlers::add(
+          kAdminUiConfigUri,
+          auth::secureAsyncHttpHandler(
+              [](const std::string& userIdentifier,
+                 boost::shared_ptr<http::AsyncConnection> ptrConnection)
+              {
+                 admin::showErrorPage(userIdentifier,
+                                      "Admin UI is disabled",
+                                      "Consult the Posit Workbench server logs "
+                                      "for more information.",
+                                      http::status::NotFound,
+                                      ptrConnection->request(),
+                                      ptrConnection->response());
+                 ptrConnection->writeResponse();
+              },
+              true,
+              true,
+              false));
    }
    else
    {
       uri_handlers::add(kAdminApiConfigUri,
                         auth::secureAsyncHttpHandler(
                             proxyAdminApiRequest, true, true, false));
+      uri_handlers::add(kAdminUiConfigUri,
+                        auth::secureAsyncHttpHandler(
+                           proxyAdminUiRequest, true, true, false));
       registerWorkbenchAdminProcess();
    }
    return Success();

@@ -1,7 +1,7 @@
 import { BadRequestError, HttpError } from "./errors"
 import { Config, ConfigSchema, ServerStatus, ValidationResult } from "./types"
 
-const API_PREFIX = "/api/config/v1/"
+const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
 
 export type ApiPaths = ["schema", "validate", "values", "status"]
 

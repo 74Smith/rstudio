@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "mockbackend": "npx tsx src/lib/mocks/server.ts",
+    "mockbackend": "npx vite-node src/lib/mocks/server.ts",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -61,6 +61,7 @@
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.22.0",
     "vite": "^6.1.0",
+    "vite-node": "^3.0.9",
     "vitest": "^3.0.5"
   }
 }

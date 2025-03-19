@@ -31,6 +31,27 @@ struct AdminUser {
 };
 
 /**
+ * @brief Displays an error page to the user.
+ *
+ * This function is responsible for rendering an error page based on the provided
+ * error details and HTTP request/response objects.
+ *
+ * @param userIdentifier A unique identifier for the user encountering the error.
+ * @param errorDescription A brief description of the error type or category.
+ * @param errorMessage A detailed message explaining the error.
+ * @param statusCode The HTTP status code to be sent in the response.
+ * @param request The HTTP request object associated with the error.
+ * @param response The HTTP response object to be populated with the error page.
+ */
+void showErrorPage(
+    const std::string& userIdentifier,
+    const std::string& errorDescription,
+    const std::string& errorMessage,
+    int statusCode,
+    const core::http::Request& request,
+    core::http::Response& response);
+
+/**
  * @brief Validates an admin request based on the user identifier and
  * connection.
  *

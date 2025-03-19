@@ -42,7 +42,17 @@ endif()
 
 set(GO_BUILD_ARGS "-v" "-trimpath" "-buildmode=pie" "-o" "${CMAKE_CURRENT_BINARY_DIR}/${WORKBENCH_ADMIN_NAME}")
 
-set(WWW_ADMIN_UI ${CMAKE_CURRENT_BINARY_DIR}/../www-admin-ui)
+set(WWW_ADMIN_UI_RESOURCE_ROOT ${CMAKE_CURRENT_BINARY_DIR}/www-admin-ui)
+set(WORKBENCH_ADMIN_UI_PATH_PREFIX "/config" CACHE STRING "Prefix for the admin UI path" FORCE)
+set(WORKBENCH_CONFIG_API_PATH_PREFIX "/api/config" CACHE STRING "Prefix for the config API path" FORCE)
+set(WORKBENCH_CONFIG_API_VERSION "v1" CACHE STRING "Version for the config API path" FORCE)
+
+# Add path prefix to Go ldflags as a build-time constant
+set(GO_LDFLAGS "${GO_LDFLAGS} -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.AdminUiPathPrefix=${WORKBENCH_ADMIN_UI_PATH_PREFIX}'")
+set(GO_LDFLAGS "${GO_LDFLAGS} -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.ConfigApiPathPrefix=${WORKBENCH_CONFIG_API_PATH_PREFIX}'")
+set(GO_LDFLAGS "${GO_LDFLAGS} -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.ConfigApiVersion=${WORKBENCH_CONFIG_API_VERSION}'")
+
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/web/.env.production.in ${CMAKE_CURRENT_SOURCE_DIR}/web/.env.production)
 
 add_custom_command(
    TARGET ${WORKBENCH_ADMIN_NAME}
@@ -58,7 +68,7 @@ add_custom_command(
       ${NPM}
       exec
       -c
-      "vite build --outDir ${WWW_ADMIN_UI} --emptyOutDir"
+      "vite build --outDir ${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX} --base=${WORKBENCH_ADMIN_UI_PATH_PREFIX}  --emptyOutDir"
    VERBATIM)
 
 add_custom_command(
@@ -91,5 +101,5 @@ add_custom_target(${WORKBENCH_ADMIN_NAME}-bench
 # installation rules
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${WORKBENCH_ADMIN_NAME}
         DESTINATION ${RSTUDIO_INSTALL_BIN})
-install(DIRECTORY ${WWW_ADMIN_UI}
+install(DIRECTORY ${WWW_ADMIN_UI_RESOURCE_ROOT}
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})

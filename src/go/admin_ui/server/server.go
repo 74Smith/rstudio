@@ -1,4 +1,18 @@
-package main
+/*
+ * server.go
+ *
+ * Copyright (C) 2025 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+package server
 
 import (
 	"fmt"
@@ -13,6 +27,14 @@ import (
 
 	"github.com/julienschmidt/httprouter"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/api"
+)
+
+// These variables are set by the build process in
+// src/go/admin_ui/CMakeLists.txt
+var (
+	AdminUiPathPrefix   = ""
+	ConfigApiPathPrefix = "/api"
+	ConfigApiVersion    = "dev"
 )
 
 func addStatic(router *httprouter.Router) error {
@@ -36,9 +58,23 @@ func addStatic(router *httprouter.Router) error {
 	slog.Debug("Serving static files from " + webroot)
 
 	// If there's nothing registered for the URL, check to see if there's a static file.
-	router.NotFound = http.FileServer(http.Dir(webroot))
+	// Create a custom file server handler that falls back to index.html for SPA routing
+	router.NotFound = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// First try to serve the file directly
+		path := filepath.Join(webroot, r.URL.Path)
+		_, err := os.Stat(path)
+		if err == nil {
+			http.FileServer(http.Dir(webroot)).ServeHTTP(w, r)
+			return
+		}
 
-	router.GET("/api/config/v1/whoami", func(w http.ResponseWriter, r *http.Request, params httprouter.Params) {
+		// If file doesn't exist, serve index.html for client-side routing
+		http.ServeFile(w, r, filepath.Join(webroot, AdminUiPathPrefix, "index.html"))
+	})
+
+	slog.Debug("Admin UI path prefix: " + AdminUiPathPrefix)
+
+	router.GET(fmt.Sprintf("%s/%s/whoami", ConfigApiPathPrefix, ConfigApiVersion), func(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
 		// get username from X-RStudio-Admin-Username header
 		username := r.Header.Get("X-RStudio-Admin-Username")
 		// write username to response
@@ -63,7 +99,7 @@ func newRouter(base string) (*httprouter.Router, error) {
 }
 
 func Serve() error {
-	router, err := newRouter("/api/config/v1")
+	router, err := newRouter(fmt.Sprintf("%s/%s", ConfigApiPathPrefix, ConfigApiVersion))
 	if err != nil {
 		return err
 	}

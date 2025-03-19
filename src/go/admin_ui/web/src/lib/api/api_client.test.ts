@@ -187,9 +187,9 @@ describe("saveConfig", () => {
 
 describe("API()", () => {
   test.each([
-    { path: "schema", url: "/api/config/v1/schema" },
-    { path: "validate", url: "/api/config/v1/validate" },
-    { path: "values", url: "/api/config/v1/values" }
+    { path: "schema", url: "/api/dev/schema" },
+    { path: "validate", url: "/api/dev/validate" },
+    { path: "values", url: "/api/dev/values" }
   ])("$path resolves to $url", ({ path, url }) => {
     expect(API(path as ApiPath)).toEqual(url)
   })
