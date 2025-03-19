@@ -533,7 +533,7 @@ func TestProfileCommandBuilder(t *testing.T) {
 			Input: &LaunchProfile{
 				Context: SessionContext{
 					Username:  "doesnotexist",
-					ProjectID: ProjectRScript,
+					ProjectID: ProjectScript,
 				},
 				ExecutablePath: "/usr/bin/R",
 				Config: ProcessConfig{
@@ -577,7 +577,7 @@ func TestProfileCommandBuilder(t *testing.T) {
 			Input: &LaunchProfile{
 				Context: SessionContext{
 					Username:  "doesnotexist",
-					ProjectID: ProjectRScript,
+					ProjectID: ProjectScript,
 				},
 				ExecutablePath: "/usr/bin/R",
 				Config: ProcessConfig{

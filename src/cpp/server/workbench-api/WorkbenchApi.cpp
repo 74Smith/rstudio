@@ -28,6 +28,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
+#include "../job_launcher/Job.hpp"
 #include "../workspaces/Workspaces.hpp"
 #include <session/SessionWorkspaces.hpp>
 
@@ -210,6 +211,47 @@ void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnec
    json::setJsonRpcError(respError, &(ptrConnection->response()));
    ptrConnection->writeResponse();
 }
+
+
+core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& username){
+   // This function swaps the exe + args value of the job to use pwb-supervisor. This also sets the stdin value 
+   // to the profile which pwb-supervisor will use to launch the job. 
+   std::string exe;
+   json::Array args;
+
+   Error error = json::readObject(job, "exe", exe);
+   if (!error)
+      error = json::getOptionalParam(job, "args", json::Array(), &args);
+   if (error)
+      return Unexpected(error);
+
+   std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
+   r_util::ProjectId projectId(kProjectScript);
+   r_util::SessionScope scope = r_util::SessionScope::fromProjectId(projectId, "00000");
+
+   r_util::SessionLaunchProfile profile;
+   profile.context = r_util::SessionContext(username, scope);
+   profile.executablePath = exe;
+   for (const json::Value& val : args)
+   {
+      std::string arg = val.getString();
+      profile.config.args.push_back(std::make_pair(arg, ""));
+   }
+
+   std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
+
+   core::json::Object newJob;
+   newJob["stdin"] = profileStr;
+   newJob["exe"] = pwbSupervisorPath;
+   newJob["args"] = json::toJsonArray(std::vector<std::string>{
+      "--forward-environment=1",
+      "--working-dir=~"
+   });
+
+   json::Value result = json::Object::mergeObjects(job, newJob);
+   return result.getObject();
+}
+
 
 } // namespace api
 } // namespace server

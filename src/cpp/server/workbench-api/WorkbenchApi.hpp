@@ -95,6 +95,19 @@ void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnec
 
 core::json::Object getVersionJson();
 
+/*
+ * Converts a job which is provided by an end user to use pwb-supervisor. Ths involves a number
+ * changes to the job, including:
+ * - Adding a launch profile to stdin which is passed to pwb-supervisor.
+ * - Changing the exe + args of the job to run pwb-supervisor instead of what was passed in.
+ *
+ * @param job The job to convert.
+ * @param requestUser The user making the request.
+ *
+ * @return The converted job.
+ */
+core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& requestUser);
+
 } // namespace api
 } // namespace server
 } // namespace rstudio

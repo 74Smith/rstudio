@@ -44,7 +44,7 @@ func main() {
 	switch profile.Context.ProjectID {
 	// We could use an if-else here, but we may need to perform additional
 	// actions for each session in the future.
-	case ProjectRScript:
+	case ProjectScript:
 		StartAdhocJob(lgr, options, profile)
 	default:
 		StartRserverLauncher(lgr, input)
