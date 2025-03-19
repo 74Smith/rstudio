@@ -10,7 +10,7 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 **/etc/rstudio/jupyter.conf**
 
 :::{.callout-note appearance="minimal"}
-Before proceeding, review the [Requirements](jupyter_sessions.qmd#requirments).
+Before proceeding, review the [Requirements](jupyter_sessions.qmd#requirements).
 :::
 
 | Config Option                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Default Value                                                                                |     |
