@@ -670,6 +670,18 @@ func (s *SchemaSuite) TestConfigSchemaFieldNullDefault(c *check.C) {
 	c.Check(fields[0].DefaultValue, check.IsNil)
 }
 
+func (s *SchemaSuite) TestConfigSchemaSingleton(c *check.C) {
+	// First, test to make sure the schema is well-formed
+	schema, err := GetConfigSchema()
+	c.Assert(err, check.IsNil)
+	c.Assert(schema, check.NotNil)
+
+	// Then, test to make sure GetConfigSchema is memoized
+	schema2, err := GetConfigSchema()
+	c.Assert(err, check.IsNil)
+	c.Assert(schema2, check.Equals, schema)
+}
+
 func TestSchema(t *testing.T) {
 	_ = check.Suite(&SchemaSuite{})
 	check.TestingT(t)

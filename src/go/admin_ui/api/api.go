@@ -41,7 +41,7 @@ func GetSchema(res http.ResponseWriter, req *http.Request, params httprouter.Par
 func GetValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 	res.Header().Set("Content-Type", "application/json")
 
-	schema, err := schema.NewConfigSchema()
+	schema, err := schema.GetConfigSchema()
 	if err != nil {
 		slog.Error("Error loading schema", "error", err)
 		res.WriteHeader(http.StatusInternalServerError)

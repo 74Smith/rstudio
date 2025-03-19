@@ -26,6 +26,8 @@ import (
 //go:embed schema.json
 var RawSchema []byte
 
+var parsedSchema *ConfigSchema = nil
+
 type AttributeTypeError struct {
 	ExpectedType string
 	Attribute    string
@@ -52,8 +54,15 @@ func (e UnknownAttributeError) Error() string {
 	return fmt.Sprintf("Unknown attribute '%s'", e.Attribute)
 }
 
-func NewConfigSchema() (*ConfigSchema, error) {
-	return NewConfigSchemaFromBytes(RawSchema)
+func GetConfigSchema() (*ConfigSchema, error) {
+	if parsedSchema != nil {
+		return parsedSchema, nil
+	}
+	schema, err := NewConfigSchemaFromBytes(RawSchema)
+	if err == nil {
+		parsedSchema = schema
+	}
+	return schema, err
 }
 
 func NewConfigSchemaFromBytes(data []byte) (*ConfigSchema, error) {

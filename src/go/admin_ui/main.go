@@ -26,7 +26,7 @@ import (
 )
 
 func validateSchema() error {
-	_, err := schema.NewConfigSchema()
+	_, err := schema.GetConfigSchema()
 	return err
 }
 
