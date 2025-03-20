@@ -35,7 +35,7 @@ Workbench alone consumes only a small amount of system resources. However, when 
 
 #### RAM
 
-User sessions and Workbench Jobs consume memory. The number of users and how they typically work with their data dictate the amount of memory needed. Review the [Memory and disk requirements](../../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
+User sessions and Workbench Jobs consume memory. The number of users and how they typically work with their data dictate the amount of memory needed. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
 
 ### Database
 
