@@ -141,20 +141,6 @@ function SectionEditor({
                   return
                 }
 
-                // newly-added fields have no source
-                // if marked for removal or not dirty, then they should not count
-                // towards the list of changes
-                if (!newField.source && (newField.remove || !newField.dirty)) {
-                  onChange({
-                    ...config,
-                    fields: config.fields?.filter((c) => {
-                      // remove this field
-                      return c.cid !== newField.cid
-                    })
-                  })
-                  return
-                }
-
                 // Otherwise, find and replace it.
                 onChange({
                   ...config,
@@ -203,18 +189,6 @@ function SectionEditor({
                 // If the Section is stubbed, we need to insert it
                 if (stub) {
                   onChange({ ...config, sections: [...(config.sections ?? []), newSection] })
-                  return
-                }
-
-                // completely remove the section if it is newly-added
-                if (!newSection.source && (newSection.remove || !newSection.dirty)) {
-                  onChange({
-                    ...config,
-                    sections: config.sections?.filter((c) => {
-                      // remove this section
-                      return c.cid !== newSection.cid
-                    })
-                  })
                   return
                 }
 
@@ -272,18 +246,6 @@ function MultiValueSectionEditor({
             schema={{ ...schema, name: key, key }}
             parent={parent}
             onChange={(newSection) => {
-              // completely remove the section if it is newly-added
-              if (!newSection.source && (newSection.remove || !newSection.dirty)) {
-                onChange({
-                  ...config,
-                  sections: config.sections?.filter((c) => {
-                    // remove this section
-                    return c.cid !== newSection.cid
-                  })
-                })
-                return
-              }
-
               onChange({
                 ...config,
                 sections: config.sections?.map((c) => {
