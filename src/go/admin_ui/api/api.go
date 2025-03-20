@@ -41,15 +41,10 @@ func GetSchema(res http.ResponseWriter, req *http.Request, params httprouter.Par
 func GetValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 	res.Header().Set("Content-Type", "application/json")
 
-	schema, err := schema.GetConfigSchema()
-	if err != nil {
-		slog.Error("Error loading schema", "error", err)
-		res.WriteHeader(http.StatusInternalServerError)
-		return
-	}
+	schema := schema.GetConfigSchema()
 
 	storeFactory := &values.DefaultStoreFactory{}
-	configValues, err := values.NewConfig(schema, storeFactory)
+	configValues, err := values.NewConfig(&schema, storeFactory)
 	if err != nil {
 		slog.Error("Error loading config values", "error", err)
 		res.WriteHeader(http.StatusInternalServerError)

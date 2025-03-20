@@ -54,15 +54,15 @@ func (e UnknownAttributeError) Error() string {
 	return fmt.Sprintf("Unknown attribute '%s'", e.Attribute)
 }
 
-func GetConfigSchema() (*ConfigSchema, error) {
-	if parsedSchema != nil {
-		return parsedSchema, nil
-	}
-	schema, err := NewConfigSchemaFromBytes(RawSchema)
-	if err == nil {
+func GetConfigSchema() ConfigSchema {
+	if parsedSchema == nil {
+		schema, err := NewConfigSchemaFromBytes(RawSchema)
+		if err != nil {
+			panic(err)
+		}
 		parsedSchema = schema
 	}
-	return schema, err
+	return *parsedSchema
 }
 
 func NewConfigSchemaFromBytes(data []byte) (*ConfigSchema, error) {

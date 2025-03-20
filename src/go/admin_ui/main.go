@@ -25,11 +25,6 @@ import (
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
 )
 
-func validateSchema() error {
-	_, err := schema.GetConfigSchema()
-	return err
-}
-
 func main() {
 	checkPtr := flag.Bool("check", false, "exit after validating schema")
 	flag.Parse()
@@ -37,18 +32,16 @@ func main() {
 	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
 	slog.SetDefault(lgr)
 
-	err := validateSchema()
-	if err != nil {
-		slog.Error("Error loading schema", "error", err)
-		os.Exit(1)
-	}
+	// Construct the schema on startup to validate and cache it.
+	// If the schema has errors, this will panic.
+	_ = schema.GetConfigSchema()
 
 	if *checkPtr {
 		slog.Info("Configuration check OK")
 		os.Exit(0)
 	}
 
-	err = server.Serve()
+	err := server.Serve()
 	if err != nil {
 		slog.Error("Admin service failed", "error", err)
 		os.Exit(1)
