@@ -53,6 +53,7 @@ export interface ConstraintSchema {
   inList?: string[] // List of allowed values
   minimum?: number // Allowed values are >= minimum
   maximum?: number // Allowed values are <= maximum
+  pattern?: string
   exclusiveMinimum?: number // Allowed values are > minimum
   exclusiveMaximum?: number // Allowed values are < maximum
   required?: boolean // Do not allow blank values
@@ -66,7 +67,7 @@ export interface FieldSchema {
   source?: SourceSchema[]
   constraints?: ConstraintSchema
   type: FieldSchemaType
-  default?: FieldSchemaValue
+  default: FieldSchemaValue
 }
 
 export interface Field {
