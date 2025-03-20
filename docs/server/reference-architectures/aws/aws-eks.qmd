@@ -18,7 +18,7 @@ This architecture uses [Helm](https://helm.sh/) in concert with other tools to r
 
 - An EKS Control Plane
 - A Managed Node Group for persistent components, such as the main Posit Workbench server component
-- A [Karpenter](https://karpenter.sh/) node pool to manage auto-scaling of the Workbench Session nodes
+- A [Karpenter](https://karpenter.sh/) node pool to manage autoscaling of the Workbench Session nodes
 
 This architecture also requires the following to run Posit Workbench:
 
@@ -114,46 +114,54 @@ Configure a multi-AZ RDS instance with an empty PostgreSQL database for the Posi
 
 ### Autoscaling
 
-This architecture provides auto-scaling of the node group that will be used for sessions and Workbench Jobs through Karpenter. For the best experience with auto-scaling, we strongly recommend that session timeouts be enabled wherever possible. All Workbench session types except VS Code sessions currently support a suspension or exit timeout after a certain period of inactivity. By default, RStudio Pro sessions will automatically suspend after two hours of inactivity. Administrators can control how long it takes for an RStudio Pro session to suspend via the [`session-timeout-minutes` setting in the `rsession.conf` file](../../reference/rsession_conf.html#session-timeout-minutes).
+This architecture enables autoscaling of the node group for sessions and Workbench Jobs through Karpenter. Autoscaling requires several conditions to function properly:
 
-JupyterLab and Jupyter Notebook sessions are also configured by default to exit after a period of inactivity. See [the Jupyter Configuration chapter in our Administration Guide](../../jupyter_sessions/configuration.qmd) for more information.
+1. Karpenter should configure node `taints` to prevent pods that do not have matching `tolerations` from spinning up on autoscaling nodes.
+2. Workbench should configure `tolerations` on the launched sessions that match the Karpenter `taints` in order to allow session pods to spin up on the Karpenter nodes.
+3. Workbench should configure node `affinity` on the launched sessions, to ensure that the session pods only spin up on the Karpenter nodes.
+4. Workbench sessions should be configured with timeouts so they shut down after inactivity, which allows Karpenter to scale down unneeded nodes.
 
-VS Code sessions do not currently support exiting after a period of inactivity. As a result, if VS Code pods are placed on nodes in the Karpenter node group they will remain until manually exited by a user. This can prevent Karpenter from scaling down nodes when it usually would. Therefore, it is recommended that the EKS cluster and Workbench be configured to ensure that VS Code session pods will be placed on the standard Managed NodeGroup where the Posit Workbench pods will be running. In order to achieve this, the Karpenter nodes must be configured with a taint, and Workbench must be configured to set the same toleration on all RStudio Pro and Jupyter sessions. In addtion, Workbench must also set a Karpenter affinity on the same set of sessions. For more information about taints and tolerations, see [the Kubernetes documentation for Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/). 
+#### Node taints, tolerances, and affinities
 
-To do this, first configure a taint on the Karpenter nodes with a key of `workload`, a value of `sessions`, and an effect of `NoSchedule`.
+Karpenter uses node `taints` to prevent pods from spinning up on autoscaling nodes that do not have matching `tolerations`.
 
-Then, to configure the toleration and affinity on the Workbench side, the default job.tpl and service.tpl provided with the Workbench Helm Charts will need to be overridden. Copy the `job.tpl` and `service.tpl` files from the Workbench Helm charts into a new location. Then, add the affinity and the same toleration to all RStudio Pro and Jupyter sessions by adding the following block to the [`job.tpl`](https://github.com/rstudio/helm/blob/c66ac07fd5e7d18f4c9771c25d548c1e82ddf8fa/charts/rstudio-workbench/files/job.tpl#L76) file directly below the linked line:
+Workbench should configure launched sessions with `tolerations` that match the Karpenter `taints`. Additionally, these sessions need a node `affinity` for Karpenter nodes to ensure they spin up only on those nodes. Without node `affinity`, Workbench sessions may start on regular, non-autoscaling nodes instead. The following Helm configuration provides an example:
 
-```{.yaml}
-  {{- if not (has "rstudio-vscode-session" .Job.tags) }}
-  affinity:
-    nodeAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        nodeSelectorTerms:
-          - matchExpressions:
-            - key: "type"
-              operator: "In"
-              values:
-                - "karpenter"
-  tolerations:
-    - key: "workload"
-      operator: "Equal"
-      value: "sessions"
-      effect: "NoSchedule"
-  {{- end }}
-```
 
-Finally, modify `values.yaml` to replace the default templates in the `launcher` block with the extra templates:
-
-```{.yaml}
+```{.yaml filename="values.yaml"}
 launcher:
-  enabled: True
-  useTemplates: True
-  extraTemplates:
-    job.tpl: '<the entire contents of the copied and modified job.tpl>'
-    service.tpl: '<the entire contents of the original service.tpl>'
-  includeDefaultTemplates: False
+  templateValues:
+    pod:
+      affinity: { # <1>
+        'nodeAffinity': {
+          'requiredDuringSchedulingIgnoredDuringExecution': {
+            'nodeSelectorTerms': [
+              {
+                'matchExpressions': [
+                  {
+                    'key': 'type',
+                    'operator': 'In',
+                    'values': ['karpenter'],
+                  }]}]}}}
+      tolerations: [{'effect': 'NoSchedule', # <2>
+                     'key': 'workload',
+                     'value': 'sessions'}]
 ```
+
+1. Node `affinity` that constrains session pods to only spin up in Karpenter autoscaling nodes
+1. `Tolerations` that exactly match the `taints` on the Karpenter nodes allows the sessions to spin up in Karpenter autoscaling nodes
+
+See the Kubernetes documentation on [Taints and Tolerances](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) and [Node affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#node-affinity) for more information.
+
+#### Workbench session timeouts
+
+For the best experience with autoscaling, we strongly recommend enabling session timeouts to allow autoscaling nodes to scale down. All Workbench session types support a suspension or exit timeout after a certain period of inactivity. 
+
+By default, inactive RStudio Pro sessions automatically suspend after two hours. Administrators configure the length of inactivity to trigger an RStudio Pro session to suspend via the [`session-timeout-minutes` setting in the `rsession.conf` file](../../reference/rsession_conf.html#session-timeout-minutes).
+
+By default, JupyterLab and Jupyter Notebook sessions are also configured to exit after a period of inactivity. See [the Jupyter Configuration](../../jupyter_sessions/configuration.qmd) section for more information.
+
+VS Code and Positron sessions use a `session-timeout-kill-hours` setting in [ the `vscode.conf` file](../../vscode_sessions/configuration.qmd#idle-session-timeout) or [the `positron.conf` file](../../positron_sessions/configuration.qmd#idle-session-timeout), respectively, to terminate a session that has been inactive for a set amount of time. This setting enables a forced termination of the session, so pay close attention to the linked timeout configuration recommendations to prevent user data loss.
 
 ### User authentication
 
