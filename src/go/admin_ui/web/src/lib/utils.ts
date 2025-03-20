@@ -93,8 +93,12 @@ export function mapSection(config: Config, schema: SectionSchema): DraftSection 
 
             // If we cannot find the Section, it is either unset or a multi-valued Section.
             if (!section) {
-              if (sectionSchema.multiValued && config.sections) {
-                return config.sections.map((x) => mapSection(x, sectionSchema))
+              if (sectionSchema.multiValued) {
+                if (config.sections) {
+                  return config.sections.map((x) => mapSection(x, sectionSchema))
+                } else {
+                  return null
+                }
               } else {
                 // Build a stub
                 return buildSection({ key: sectionSchema.key, schema: sectionSchema, fields: [], sections: [] })
