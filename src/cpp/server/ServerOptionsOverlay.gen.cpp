@@ -263,6 +263,9 @@ void Options::addOverlayOptions(
       (kSessionHooksStop,
       value<std::string>(&overlayOptions_[kSessionHooksStop])->default_value(""),
       "Scripts that should be run when a session stops.")
+      (kSessionPythonIndexUrl,
+      value<std::string>(&overlayOptions_[kSessionPythonIndexUrl])->default_value(""),
+      "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs. ")
       (kWorkbenchAdminPath,
       value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
       "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")

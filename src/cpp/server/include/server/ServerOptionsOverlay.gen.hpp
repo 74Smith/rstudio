@@ -107,6 +107,7 @@
 #define kSessionHooksPath                            "session-hooks-path"
 #define kSessionHooksStart                           "session-hooks-start"
 #define kSessionHooksStop                            "session-hooks-stop"
+#define kSessionPythonIndexUrl                       "session-python-index-url"
 #define kWorkbenchAdminPath                          "workbench-admin-path"
 #define kAuditedJobsStoragePath                      "audited-jobs-storage-path"
 #define kAuditedJobsLogLimit                         "audited-jobs-log-limit"

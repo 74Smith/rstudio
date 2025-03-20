@@ -1,0 +1,1 @@
+For general information on how to configure `pip` or `uv` in sessions, see [Package Installation](../python/package_installation.qmd) in the Python section.

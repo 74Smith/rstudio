@@ -341,7 +341,19 @@ Indicates whether or not to allow running jobs via the Launcher.
   
 Type: bool  
 Default: `1  `
-
+  
+#### **allow-over-limit-sessions**   
+Indicates whether or not to abort sessions that exceed their specified memory limit. Users will still see warnings and an error.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **abort-free-mem-percent**   
+Sessions will be aborted if there is less than 100 MiB of free RAM or this configured percentage. Disable abort entirely by enabling allow-over-limit-sessions. Increase this value for easily reproducing this scenario in a test environment or to more strictly enforce memory limits on the system.  
+  
+Type: int  
+Default: `5  `
+  
 
 ### *r* Settings
 
@@ -501,17 +513,11 @@ Specifies the path to quarto binaries.
 Type: string  
 Default: `bin/quarto  `
   
-#### **external-node-path**   
-Specifies the path to node binaries.  
+#### **external-copilot-path**   
+Specifies the path to Copilot Language Server binaries.  
   
 Type: string  
-Default: `bin/node  `
-  
-#### **external-copilot-agent-path**   
-Specifies the path to the GitHub Copilot agent.  
-  
-Type: string  
-Default: `<empty string>  `
+Default: `bin/copilot-language-server  `
   
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  
@@ -570,8 +576,8 @@ Should the GitHub Copilot agent perform SSL certificate validation when forming 
 Type: bool  
 Default: `1  `
   
-#### **copilot-agent-helper**   
-The path to an optional shell script, which when invoked, should start the GitHub Copilot agent.  
+#### **copilot-helper**   
+The path to an optional shell script, which when invoked, should start the GitHub Copilot Language Server.  
   
 Type: string  
 Default: `<empty string>  `

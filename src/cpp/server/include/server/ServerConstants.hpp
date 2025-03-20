@@ -24,6 +24,9 @@
 
 #define kServerSessionSslCertCommonName "RS_SESSION_CN"
 
+#define kPythonPipPackageIndexUrlEnvVar "PIP_INDEX_URL"
+#define kPythonUvPackageIndexUrlEnvVar  "UV_INDEX_URL"
+
 #include <core/http/AuthCookies.hpp>
 
 #endif // SERVER_CONSTANTS_HPP

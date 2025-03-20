@@ -3,4 +3,4 @@ title: "Package Installation"
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}
 
-{{< include ../_snippets/pip-config.qmd >}}
+{{< include ../_snippets/python-package-installation.qmd >}}

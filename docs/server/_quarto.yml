@@ -199,6 +199,7 @@ website:
           - python/installing_python.qmd
           - python/configuring_default.qmd
           - python/using_multiple_versions_of_python.qmd
+          - python/package_installation.qmd
       - section: "R"
         contents:
           - text: "Overview"

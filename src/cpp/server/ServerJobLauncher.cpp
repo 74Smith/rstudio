@@ -1486,6 +1486,14 @@ Error setProfile(const std::string& sessionUrl,
                  boost::posix_time::time_duration(24 * 365, 0, 0, 0),
                  pProfile->config.environment);
 
+   // Set the default Python package index for all sessions, if configured. 
+   // Starting in 2025.04, for new installs we set this to Posit Public Package Manager
+   if (std::string indexUrl = getServerStringOption(kSessionPythonIndexUrl); !indexUrl.empty())
+   {
+      pProfile->config.environment.push_back({kPythonPipPackageIndexUrlEnvVar, indexUrl});
+      pProfile->config.environment.push_back({kPythonUvPackageIndexUrlEnvVar, indexUrl});
+   }
+
    if (isSessionSslEnabled(pProfile->context.scope.isVSCode()))
    {
       if (useSessionSslAutoCert())
