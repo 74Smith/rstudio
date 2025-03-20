@@ -126,7 +126,7 @@ that your evaluation license is active:
 
 ## Next steps
 
-### Jupyter Configuration
+### Jupyter configuration
 
 Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
 
@@ -149,7 +149,7 @@ For additional Jupyter configuration options, follow the process most appropriat
 
 - RStudio Pro: Is installed and enabled by default.
 - VS Code: Is installed and enabled by default.
-- Jupyter: See [Enable Jupyter](#enable-jupyter) section above.
+- Jupyter: See [Jupyter configuration](#jupyter-configuration) section above.
 
 ### Quarto
 

@@ -18,7 +18,7 @@ To specify a port, use one of the following methods:
 
 The examples in this section use port 8050. This value should be replaced with your desired port.
 
-To determine the root path, use the `rserver-url` binary as shown in the following examples. See [URL Prefixes](../../posit-workbench/guide/python.html#URL_Prefixes) page for more information.
+To determine the root path, use the `rserver-url` binary as shown in the following examples. See [URL Prefixes](../../posit-workbench/guide/python.html#url-prefixes) page for more information.
 
 ##### Specify a port and root path in the Terminal
 

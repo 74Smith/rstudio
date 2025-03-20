@@ -178,7 +178,7 @@ Note that most configuration values cannot be applied without a full restart. Th
 2. **Environment variables** (`env-vars`), as described in [Setting Environment Variables].
 3. **Load balancing settings** (`load-balancer`), as described in [Load Balancing](../job_launcher/load_balancing.qmd).
 4. **nginx configuration** (`nginx.*.conf`), as described in [Customizing default proxy](../access_and_security/running_with_a_proxy.qmd#customizing-default-proxy).
-5. **Custom R version settings** (`r-versions`), as described in [Extended R version definitions](../r_versions/using_multiple_versions_of_r.html#extended-r-version-definitions).
+5. **Custom R version settings** (`r-versions`), as described in [Extended R version definitions](../r/using_multiple_versions_of_r.qmd#extended-r-version-definitions).
 6. **Product license data**, as described in [License management](../license_management/license_management.qmd).
 
 #### Session Lifecycle

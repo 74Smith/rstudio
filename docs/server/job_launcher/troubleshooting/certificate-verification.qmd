@@ -101,7 +101,7 @@ Verify that the services are running and try to start a new session from the Wor
 If you are able to start a new session after skipping SSL certificate
 verification, then you should refer to the troubleshooting page on [verifying
 certificate
-configuration](/troubleshooting/launcher-kubernetes/configuration-certificate/)
+configuration](./configuration-certificate.qmd)
 to confirm that you are using the correct certificate authority in the correct
 format.
 

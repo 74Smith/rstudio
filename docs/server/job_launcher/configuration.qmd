@@ -367,7 +367,7 @@ ReadOnly: false
 
 ##### Singularity
 
-If using [Singularity](slurm_plugin.qmd#singularity-with-posit-workbench-requirements), `MountType: Host` is the only compatible `MountType`. For example, for Singularity your `launcher-mounts` might look like this:
+If using [Singularity](slurm_plugin.html#slurm-rsp-singularity), `MountType: Host` is the only compatible `MountType`. For example, for Singularity your `launcher-mounts` might look like this:
 
 ```{.ini filename="/etc/rstudio/launcher-mounts"}
 MountType: Host

@@ -179,15 +179,14 @@ pipeline {
             }
           }
 
-          // temporarily disable link checking until we can fix the broken links
-          // stage ('Test Docs') {
-          //   steps {
-          //     echo "Testing ${FLAVOR} doc in directory: ${docVars[FLAVOR]['buildDir']}"
-          //     dir (docVars[FLAVOR]['buildDir']) {
-          //       sh "make check_links"
-          //     }
-          //   }
-          // }
+          stage ('Test Docs') {
+            steps {
+              echo "Testing ${FLAVOR} doc links in directory: ${docVars[FLAVOR]['buildDir']}"
+              dir (docVars[FLAVOR]['buildDir']) {
+                sh "make check_links"
+              }
+            }
+          }
 
           stage ('Upload Docs') {
             when {
