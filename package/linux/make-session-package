@@ -118,7 +118,7 @@ mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 cmake --build . --target install -- ${MAKEFLAGS}
 
 CODE_SERVER_DIR=pwb-code-server
-if [ ! -d "./install/bin/pwb-code-server" ] ; then
+if [ ! -d "./install/bin/pwb-code-server" && ${DISTRO} != "al2" ] ; then
    echo "Failed to find code-server for session package install"
    exit 1
 fi
