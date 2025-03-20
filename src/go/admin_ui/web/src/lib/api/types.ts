@@ -70,6 +70,11 @@ export interface FieldSchema {
   default: FieldSchemaValue
 }
 
+export interface ValidationError {
+  level: "error" | "warning" | "info"
+  message: string
+}
+
 export interface Field {
   key: string
   rename?: string // only POSTed during field renames
@@ -77,6 +82,7 @@ export interface Field {
   remove?: boolean // used during updates to mark field for clearing
   version: string | null // the version property may be null if the field does not yet exist
   value: FieldSchemaValue | null // pass in null to explicitly clear a field
+  cid?: string
 }
 export interface Section {
   key: string // server can generate random values if necessary
@@ -85,22 +91,10 @@ export interface Section {
   remove?: boolean // used during updates to mark section for clear
   sections?: Section[]
   fields?: Field[]
+  cid?: string
 }
 
 export type Config = Section
-
-export interface ValidationError {
-  level: "error" | "warning" | "info"
-  message: string
-}
-type FieldError = Field & {
-  // the value property is the field value that caused the error
-  errors: ValidationError[]
-}
-interface SectionError {
-  [key: string]: FieldError | SectionError
-}
-export type ValidationResult = Record<string, SectionError>
 
 export type ProcessStatus = "active" | "inactive" | "error"
 export interface ServerStatus {

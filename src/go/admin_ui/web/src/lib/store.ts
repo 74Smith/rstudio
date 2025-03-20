@@ -2,8 +2,8 @@ import { produce } from "immer"
 import { useMemo } from "react"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
-import { Config, ConfigSchema, SectionSchema, ServerStatus } from "./api"
-import { DraftConfig, DraftNode, findDraft, mapSection, traverse } from "./utils"
+import { Config, ConfigSchema, SectionSchema, ServerStatus, sortErrors } from "./api"
+import { DraftConfig, DraftNode, filterDefined, findDraft, mapSection, traverse } from "./utils"
 
 interface DataStoreProperties {
   schema: ConfigSchema
@@ -95,6 +95,37 @@ function useDirtyNodes() {
 export function useAnyDirtyNodes() {
   const dirtyNodes = useDirtyNodes()
   return dirtyNodes.length > 0
+}
+
+export function findErrorNodes(nodes: DraftNode): DraftNode[] {
+  return traverse(nodes, (node) => {
+    return (node.errors?.length ?? 0) > 0
+  })
+}
+
+export function useErrorNodes() {
+  const { config } = useDataStore()
+  const errorNodes = useMemo(() => {
+    return findErrorNodes(config)
+  }, [config])
+  return errorNodes
+}
+
+export function useAnyErrorNodes() {
+  const errorNodes = useErrorNodes()
+  return errorNodes.length > 0
+}
+
+export function useHighestErrorLevel() {
+  const errorNodes = useErrorNodes()
+  const allErrors = errorNodes
+    .map((node) => {
+      return node.errors
+    })
+    .filter(filterDefined)
+    .flat()
+  const sorted = sortErrors(allErrors)
+  return sorted[0]?.level
 }
 
 /**

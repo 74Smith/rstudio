@@ -27,6 +27,7 @@ import (
 
 	"github.com/julienschmidt/httprouter"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/api"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/flags"
 )
 
 // These variables are set by the build process in
@@ -107,6 +108,10 @@ func Serve() error {
 	err = addStatic(router)
 	if err != nil {
 		return err
+	}
+
+	if flags.DEV {
+		slog.Debug("\x1b[33;1mRunning in DEV mode\x1b[0m")
 	}
 
 	socketPath := os.Getenv("WORKBENCH_ADMIN_SOCKET_PATH")

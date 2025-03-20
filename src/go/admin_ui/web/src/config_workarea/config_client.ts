@@ -1,4 +1,4 @@
-import { ApiClient } from "@/lib/api"
+import { ApiClient, Section } from "@/lib/api"
 import { DataStore } from "@/lib/store"
 import { DiffAction, diffConfig, isDraftField, mapDraftConfigToRequestBody } from "@/lib/utils"
 import { StoreApi } from "zustand"
@@ -35,19 +35,20 @@ export class ConfigClient {
     const { config, schema } = this.store.getState()
 
     const body = mapDraftConfigToRequestBody(config)
-    await this.apiClient.saveConfig(body)
+    const validated = await this.apiClient.saveConfig(body)
 
-    this.store.getState().setConfig(body, schema)
+    this.store.getState().setConfig(validated, schema)
     return this.store.getState().config
   }
 
   async validateValues() {
-    // Get draft
-    const { config } = this.store.getState()
+    const { config, schema } = this.store.getState()
 
-    // Perform API call
-    const body = mapDraftConfigToRequestBody(config, [])
-    await this.apiClient.validateConfig(body)
+    const body = mapDraftConfigToRequestBody(config)
+    const validated = await this.apiClient.validateConfig(body)
+
+    this.store.getState().setConfig(validated, schema)
+    return this.store.getState().config
   }
 
   getChanges() {
@@ -73,10 +74,5 @@ export class ConfigClient {
     }
 
     return diffs
-  }
-
-  async reloadServer() {
-    // TODO: call reload server
-    console.log("reload server")
   }
 }

@@ -17,7 +17,7 @@ export function ChangesPreview() {
         return <Removing className="justify-self-center text-red-600" />
       case "update":
       case "rename":
-        return <Updating className="justify-self-center text-green-600" />
+        return <Updating className="justify-self-center" />
       default:
         return <pre className="justify-self-center">{action}</pre>
     }

@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field as FieldComponent } from "@/config_workarea/field"
-import { ConfigSchema, FieldSchema, SectionSchema } from "@/lib/api"
+import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
 import { useDataStore } from "@/lib/store"
 import {
   buildField,
   buildSection,
+  cn,
   DraftConfig,
   DraftField,
   DraftSection,
@@ -17,6 +18,7 @@ import { applyAndValidate } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
 import { Pencil } from "@/icons/pencil"
+import { Errors, errorBackgrounds, errorBorders } from "@/components/ui/errors"
 
 function FieldEditor({
   field,
@@ -70,44 +72,57 @@ function SectionEditor({
   const currentPath = [...parent, schema.key]
   const { lastFetchedConfig } = useDataStore()
 
+  const sortedErrors = sortErrors(config.errors ?? [])
+  const errorLevel = sortedErrors.at(0)?.level
+  const errorBg = errorLevel ? errorBackgrounds[errorLevel] : ""
+  const errorBorder = errorLevel ? errorBorders[errorLevel] : ""
+
   return (
     <div className="col-span-full">
-      <div className="group grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 bg-gray-100">
-        {editableName ? (
-          <div className="relative">
-            <Input
-              type="text"
-              value={config.rename ?? config.key}
-              className="peer"
-              onChange={(e) => {
-                onChange({ ...config, rename: e.target.value, dirty: true })
+      <div className={cn(errorBg, "rounded-md")}>
+        <div
+          className={cn(
+            "group grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 rounded-md bg-gray-100",
+            errorBorder
+          )}
+        >
+          {editableName ? (
+            <div className="relative">
+              <Input
+                type="text"
+                value={config.rename ?? config.key}
+                className="peer"
+                onChange={(e) => {
+                  onChange({ ...config, rename: e.target.value, dirty: true, errors: [] })
+                }}
+              />
+              <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
+                <Pencil />
+              </div>
+            </div>
+          ) : (
+            <span className="p-2">{schema.name}</span>
+          )}
+          {showControls && (
+            <FieldControls
+              showClear={!!schema.multiValued}
+              onUndo={() => {
+                console.log("onUndo")
+                const key = currentPath
+                const section = findDraftSection(lastFetchedConfig, key)
+                if (section) {
+                  onChange({ ...section })
+                } else {
+                  console.warn("Node not found")
+                }
+              }}
+              onMarkClear={() => {
+                onChange({ ...config, fields: [], sections: [], errors: [], dirty: true, remove: true })
               }}
             />
-            <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
-              <Pencil />
-            </div>
-          </div>
-        ) : (
-          <span className="p-2">{schema.name}</span>
-        )}
-        {showControls && (
-          <FieldControls
-            showClear={!!schema.multiValued}
-            onUndo={() => {
-              console.log("onUndo")
-              const key = currentPath
-              const section = findDraftSection(lastFetchedConfig, key)
-              if (section) {
-                onChange({ ...section })
-              } else {
-                console.warn("Node not found")
-              }
-            }}
-            onMarkClear={() => {
-              onChange({ ...config, fields: [], sections: [], dirty: true, remove: true })
-            }}
-          />
-        )}
+          )}
+        </div>
+        <Errors className={cn("rounded-b-md")} errors={sortedErrors} />
       </div>
       <div className="grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)] gap-1 pl-4">
         {schema.fields?.map((fieldSchema) => {

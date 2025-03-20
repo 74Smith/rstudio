@@ -34,8 +34,12 @@ export type DraftSection = Omit<DraftNode, "type" | "value"> & {
 }
 export type DraftConfig = DraftSection
 
-function filterNull<T>(x: T | null): x is T {
+export function filterNotNull<T>(x: T | null): x is T {
   return x !== null
+}
+
+export function filterDefined<T>(x: T | undefined): x is T {
+  return x !== undefined
 }
 
 export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = false): DraftField {
@@ -85,7 +89,7 @@ export function mapSection(config: Config, schema: SectionSchema): DraftSection 
             }
             return buildField({ ...field, schema: fieldSchema }, true)
           })
-          .filter(filterNull) ?? [],
+          .filter(filterNotNull) ?? [],
       sections:
         schema.sections
           ?.flatMap((sectionSchema) => {
@@ -107,7 +111,7 @@ export function mapSection(config: Config, schema: SectionSchema): DraftSection 
 
             return mapSection(section, sectionSchema)
           })
-          .filter(filterNull) ?? []
+          .filter(filterNotNull) ?? []
     },
     true
   )
@@ -240,9 +244,7 @@ export function findSchemaNode(
  * fields that have been added by the UI and later removed. They are not needed
  * in the API request bodies.
  */
-export function mapDraftConfigToRequestBody(config: DraftConfig): Config {
-  return mapDraftSectionToRequestBody(config)
-}
+export const mapDraftConfigToRequestBody = mapDraftSectionToRequestBody
 
 function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
   if (field.version === null && field.value === null) {
@@ -252,14 +254,16 @@ function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
   return {
     key: field.key,
     value: field.value,
-    version: field.version
+    version: field.version,
+    remove: field.remove,
+    rename: field.rename
   }
 }
 
 function mapDraftSectionToRequestBody(section: DraftSection): Config {
-  const body = {
+  const body: Config = {
     key: section.key,
-    fields: section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter((x) => x) ?? [],
+    fields: section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter(filterDefined) ?? [],
     sections: section.sections?.map((s) => mapDraftSectionToRequestBody(s)) ?? []
   }
 

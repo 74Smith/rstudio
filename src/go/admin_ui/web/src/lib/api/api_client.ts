@@ -1,5 +1,5 @@
 import { BadRequestError, HttpError } from "./errors"
-import { Config, ConfigSchema, ServerStatus, ValidationResult } from "./types"
+import { Config, ConfigSchema, ServerStatus } from "./types"
 
 const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
 
@@ -73,7 +73,7 @@ export class ApiClient {
    * @returns the new Config
    * @throws
    */
-  async validateConfig(config: Config): Promise<void> {
+  async validateConfig(config: Config): Promise<Config> {
     try {
       const response = await fetch(API("validate"), {
         method: "POST",
@@ -84,12 +84,14 @@ export class ApiClient {
       })
 
       // On success, persist results
+      const json = (await response.json()) as Config
       if (response.ok) {
-        return
+        return json
+      } else if (response.status >= 400 && response.status < 500) {
+        throw new BadRequestError(json)
+      } else {
+        throw new HttpError(json)
       }
-
-      const json = (await response.json()) as ValidationResult
-      throw new BadRequestError(json)
     } catch (e) {
       if (e instanceof HttpError) {
         throw e
