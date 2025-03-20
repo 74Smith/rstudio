@@ -1,0 +1,1 @@
+{{< meta ide-name >}} sessions write user settings to `~/.{{< meta ide-pathname >}}-server/`. To modify this, add the `user-data-dir` path argument to the {{< meta ide-name >}} options, like so:

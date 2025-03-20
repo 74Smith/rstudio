@@ -9,9 +9,9 @@ ide-config: "positron.conf"
 
 {{< tier Workbench >}} | {{< tier Preview >}}
 
-Configuration of Positron Pro sessions is handled via the `/etc/rstudio/positron.conf` configuration file. 
+The configuration of Positron Pro sessions is handled via the configuration file: `/etc/rstudio/positron.conf`. 
 
-The following table lists the various configuration options that can be specified:
+The following table lists the various configuration options that are available to be specified in the `positron.conf` configuration file:
 
 | Config Option | Description | Default Value |
 |:----------------|------------------------------------|-------------------|
@@ -48,7 +48,7 @@ default-session-cluster=Kubernetes
 
 ### Positron Pro user settings
 
-{{< include ../_snippets/positron-vscode/user-settings.qmd >}}
+To configure user settings, such as interpreter startup and discovery, refer to the [Positron Pro User Settings](./user_settings.qmd) documentation.
 
 ### Launcher configuration
 
