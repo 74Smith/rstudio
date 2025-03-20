@@ -118,6 +118,10 @@ Error createUser(const std::string& username,
       char *hashedPassword;
       std::string saltStr;
 
+      // Ideally use crypto_gensalt to replace the salt, base64, and manual generation
+      // of the $6$ ... $ part of the passwd entry. That will track improvements over
+      // SHA512 and pick the best hash for each system. This should be fine for now especially
+      // as we evaluate if this configuration is helpful.
       std::vector<unsigned char> saltVec;
       Error error = core::system::crypto::random(16, saltVec);
       if (error)
