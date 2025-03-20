@@ -44,8 +44,8 @@ export const useSaveConfig = () => {
   const client = useClient()
 
   return useMutation<Config, HttpError>({
-    mutationFn: async () => {
-      return await client.configClient.saveValues()
+    mutationFn: () => {
+      return client.configClient.saveValues()
     }
   })
 }

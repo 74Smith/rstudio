@@ -1,8 +1,8 @@
-import { test, describe, expect, vitest } from "vitest"
-import { render } from "@testing-library/react"
-import { SchemaInfo, fieldValueToString } from "./schema_info"
-import userEvent from "@testing-library/user-event"
 import { FieldSchemaType, FieldSchemaValue } from "@/lib/api"
+import { render } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, test, vitest } from "vitest"
+import { SchemaInfo } from "./schema_info"
 
 describe("schema info on set to default with non-empty defaults", () => {
   test.each<{ type: FieldSchemaType; value: FieldSchemaValue }>([

@@ -309,8 +309,10 @@ describe("saveValues", () => {
     expect(client.store.getState().config).toMatchObject(dirtyDraft)
 
     // ConfigClient.save() succeeds
-    await client.saveValues()
+    const returnValue = await client.saveValues()
 
+    // Expected Draft on success will essentially be the DirtyDraft minus any dirty metadata.
+    // It should be like they just refreshed the page and were starting from scratch.
     const dirtyDraftNoLongerDirty: DraftConfig = {
       cid: expect.any(String) as string,
       type: "section",
@@ -327,6 +329,11 @@ describe("saveValues", () => {
       ],
       schema
     }
+
+    // Return Value
+    expect(returnValue).toMatchObject(dirtyDraftNoLongerDirty)
+
+    // Store
     expect(client.store.getState().lastFetchedConfig).toMatchObject(dirtyDraftNoLongerDirty)
     expect(client.store.getState().config).toMatchObject(dirtyDraftNoLongerDirty)
   })

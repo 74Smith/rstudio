@@ -1,16 +1,6 @@
 import { ApiClient } from "@/lib/api"
 import { DataStore } from "@/lib/store"
-import {
-  DraftConfig,
-  DiffAction,
-  diffNodes,
-  findDraft,
-  isDraftField,
-  mapDraftConfigToRequestBody,
-  findSchemaNode,
-  schemaNodeIsField,
-  diffConfig
-} from "@/lib/utils"
+import { DiffAction, diffConfig, isDraftField, mapDraftConfigToRequestBody } from "@/lib/utils"
 import { StoreApi } from "zustand"
 
 export class ConfigClient {
@@ -48,6 +38,7 @@ export class ConfigClient {
     await this.apiClient.saveConfig(body)
 
     this.store.getState().setConfig(body, schema)
+    return this.store.getState().config
   }
 
   async validateValues() {
