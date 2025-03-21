@@ -13,23 +13,23 @@ const schema: FieldSchema = {
 }
 
 test("smoke test", () => {
-  const field: DraftField = {
-    type: "field",
+  const field = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
-  }
+  })
 
   render(<Field schema={schema} value={field} />)
 })
 
 test("generates id and applies to both label and input", () => {
-  const field: DraftField = {
-    type: "field",
+  const field: DraftField = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
-  }
+  })
 
   const output = render(<Field schema={schema} value={field} />)
 
@@ -41,6 +41,7 @@ test("generates id and applies to both label and input", () => {
 
 test("field forwards changes", async () => {
   const field: DraftField = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
@@ -64,15 +65,16 @@ test("field forwards changes", async () => {
       ...field,
       value: char,
       remove: false,
-      dirty: false, // TODO: is this right?
+      dirty: true,
       errors: undefined
     })
   }
 })
 
 test("<Field> with an error prop", async () => {
-  const field: DraftField = buildField({
+  const field = buildField({
     key: "Test",
+    schema,
     value: "foo",
     version: "bar",
     errors: [{ level: "error", message: "Invalid value." }]

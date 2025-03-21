@@ -7,6 +7,7 @@ import {
   buildField,
   buildSection,
   cn,
+  diffNode,
   DraftConfig,
   DraftField,
   DraftSection,
@@ -35,18 +36,19 @@ function FieldEditor({
       schema={schema}
       value={field}
       changed={field.dirty}
+      markCleared={field.remove}
       onMarkClear={() => {
-        onChange(applyAndValidate(field, schema, null, { dirty: true }))
+        onChange(applyAndValidate(field, schema, null, { remove: true }))
       }}
       onUndo={() => {
         // Apply the oldField value or fallback to null
         const oldValue = isDraftField(field.source) ? field.source.value : null
-        onChange(applyAndValidate(field, schema, oldValue, { dirty: false, remove: false }))
+        onChange(applyAndValidate(field, schema, oldValue, { remove: false }))
       }}
       onChange={(e) => {
         // TODO: this value is always defined, but this callback signature matches the FieldInput props.
         if (e) {
-          onChange({ ...e, dirty: true, remove: false })
+          onChange({ ...e, remove: false })
         }
       }}
     />
@@ -93,7 +95,10 @@ function SectionEditor({
                 value={config.rename ?? config.key}
                 className="peer"
                 onChange={(e) => {
-                  onChange({ ...config, rename: e.target.value, dirty: true, errors: [] })
+                  // TODO: this should have a validator in validation.ts
+                  const changed: DraftSection = { ...config, rename: e.target.value, errors: [] }
+                  changed.dirty = diffNode(changed).length > 0
+                  onChange(changed)
                 }}
               />
               <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
@@ -136,11 +141,6 @@ function SectionEditor({
           if (!field) {
             stub = true
             field = buildField({ key, schema: fieldSchema, version: null, value: null })
-          }
-
-          // Do not show Fields marked for removal
-          if (field.remove) {
-            return
           }
 
           return (

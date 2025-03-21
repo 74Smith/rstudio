@@ -1,6 +1,6 @@
 import { z, ZodType } from "zod"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { DraftField, findDraftSection } from "./utils"
+import { diffNode, DraftField, findDraftSection } from "./utils"
 import { store } from "./store"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -95,11 +95,13 @@ export function applyAndValidate(
     }
   })
 
-  return {
+  const changed: DraftField = {
     ...field,
     errors: errors.length > 0 ? errors : undefined,
-    dirty: options.dirty === true ? true : false,
     remove: options.remove === true ? true : false,
     value
   }
+  // calculate dirty after all other potential changes have been applied
+  changed.dirty = options.dirty === true ? true : diffNode(changed).length > 0
+  return changed
 }

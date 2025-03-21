@@ -312,7 +312,7 @@ export interface DiffAction {
   target: DraftNode
 }
 
-export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction[] {
+export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[] {
   const { source, schema } = target
   const targetName = target.rename ?? target.key
   const path = [...parent, targetName]
@@ -348,14 +348,6 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
           description: `${targetName} will be added`
         }
       ]
-      if (isDraftSection(target)) {
-        for (const item of target.fields ?? []) {
-          result.push(...diffConfig(item, path))
-        }
-        for (const item of target.sections ?? []) {
-          result.push(...diffConfig(item, path))
-        }
-      }
       return result
     }
     return []
@@ -404,6 +396,14 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
     }
   }
 
+  return result
+}
+
+export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction[] {
+  const targetName = target.rename ?? target.key
+  const path = [...parent, targetName]
+
+  const result = diffNode(target, parent)
   if (isDraftSection(target)) {
     for (const item of target.fields ?? []) {
       result.push(...diffConfig(item, path))
@@ -412,7 +412,6 @@ export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction
       result.push(...diffConfig(item, path))
     }
   }
-
   return result
 }
 
