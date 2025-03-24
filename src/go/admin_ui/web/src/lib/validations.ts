@@ -64,7 +64,9 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
         return z.any()
       }
 
-      return z.array(z.enum(allowedValues)).optional()
+      // we can safely assume that allowedValues is not empty here because of the above check
+      // and zod's enum type requires at least one value in the array
+      return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
     }
   },
   complex: {},

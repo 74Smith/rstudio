@@ -1,19 +1,14 @@
-import { ConfigWorkarea } from "@/config_workarea/ConfigWorkarea"
+import { useEffect } from "react"
 import "./App.css"
-import { ClientProvider } from "./client_provider"
 
 export function App() {
+  useEffect(() => {
+    window.location.assign("editor?key=root.distributedWorkloads")
+  })
+
   return (
-    <ClientProvider>
-      <div className="flex min-h-screen flex-col">
-        <header className="bg-background/95 supports-[backdrop-filter]:bg-background sticky top-0 w-full border-b backdrop-blur">
-          Workbench Admin UI
-        </header>
-        <main className="flex-1">
-          <ConfigWorkarea />
-        </main>
-        <footer />
-      </div>
-    </ClientProvider>
+    <div className="flex min-h-screen flex-col">
+      <header>Workbench Admin UI</header>
+    </div>
   )
 }

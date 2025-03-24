@@ -78,7 +78,7 @@ describe("buttons behavior when there are any errors in the draft", () => {
             value: 0,
             key: "",
             version: null,
-            schema: { name: "mock-field", description: "mock", type: "int" }
+            schema: { name: "mock-field", description: "mock", default: 0, type: "int" }
           })
         ]
       })
@@ -128,7 +128,7 @@ describe("buttons behavior when there are any errors in the draft", () => {
             value: 0,
             key: "",
             version: null,
-            schema: { name: "mock-field", description: "mock", type: "int" }
+            schema: { name: "mock-field", description: "mock", default: 0, type: "int" }
           })
         ]
       })

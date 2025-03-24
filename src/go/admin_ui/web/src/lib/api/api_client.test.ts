@@ -106,7 +106,7 @@ describe("validateConfig", () => {
     )
 
     await expect(async () => {
-      await client.validateConfig({ workbench: {} })
+      await client.validateConfig({ key: "workbench" })
     }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
   })
 
@@ -118,7 +118,7 @@ describe("validateConfig", () => {
     )
 
     await expect(async () => {
-      await client.validateConfig({ workbench: {} })
+      await client.validateConfig({ key: "workbench" })
     }).rejects.toThrowError(new HttpError())
   })
 
@@ -156,7 +156,7 @@ describe("saveConfig", () => {
     )
 
     await expect(async () => {
-      await client.saveConfig({ workbench: {} })
+      await client.saveConfig({ key: "workbench" })
     }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
   })
 
@@ -168,7 +168,7 @@ describe("saveConfig", () => {
     )
 
     await expect(async () => {
-      await client.saveConfig({ workbench: {} })
+      await client.saveConfig({ key: "workbench" })
     }).rejects.toThrowError(new HttpError())
   })
 

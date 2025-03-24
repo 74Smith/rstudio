@@ -62,13 +62,12 @@ add_custom_command(
       -E env PATH="${MODIFIED_PATH}"
       ${NPM}
       install
-   # TODO: This should be "npm run build" but that won't work until all of the TS errors are resolved
    COMMAND ${CMAKE_COMMAND}
       -E env PATH="${MODIFIED_PATH}"
       ${NPM}
-      exec
-      -c
-      "vite build --outDir ${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX} --base=${WORKBENCH_ADMIN_UI_PATH_PREFIX}  --emptyOutDir"
+      run
+      build
+      "-- --outDir ${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX} --base=${WORKBENCH_ADMIN_UI_PATH_PREFIX} --emptyOutDir"
    VERBATIM)
 
 add_custom_command(

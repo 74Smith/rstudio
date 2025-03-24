@@ -163,15 +163,15 @@ describe("required", () => {
 
 describe("minimum", () => {
   test("are ignored with a string", () => {
-    expect(validators.string.minimum).toBeUndefined()
+    expect(validators.string?.minimum).toBeUndefined()
   })
 
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.minimum).toBeUndefined()
+    expect(validators.boolean?.minimum).toBeUndefined()
   })
 
   test("are ignored by string-list", () => {
-    expect(validators["string-list"].minimum).toBeUndefined()
+    expect(validators["string-list"]?.minimum).toBeUndefined()
   })
 
   describe("with an integer", () => {
@@ -241,15 +241,15 @@ describe("minimum", () => {
 
 describe("exclusiveMinimum", () => {
   test("are ignored with a string", () => {
-    expect(validators.string.exclusiveMinimum).toBeUndefined()
+    expect(validators.string?.exclusiveMinimum).toBeUndefined()
   })
 
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.exclusiveMinimum).toBeUndefined()
+    expect(validators.boolean?.exclusiveMinimum).toBeUndefined()
   })
 
   test("are ignored by string-list", () => {
-    expect(validators["string-list"].exclusiveMinimum).toBeUndefined()
+    expect(validators["string-list"]?.exclusiveMinimum).toBeUndefined()
   })
 
   describe("with an integer", () => {
@@ -321,15 +321,15 @@ describe("exclusiveMinimum", () => {
 
 describe("maximum", () => {
   test("are ignored with a string", () => {
-    expect(validators.string.maximum).toBeUndefined()
+    expect(validators.string?.maximum).toBeUndefined()
   })
 
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.maximum).toBeUndefined()
+    expect(validators.boolean?.maximum).toBeUndefined()
   })
 
   test("are ignored by string-list", () => {
-    expect(validators["string-list"].maximum).toBeUndefined()
+    expect(validators["string-list"]?.maximum).toBeUndefined()
   })
 
   describe("with an integer", () => {
@@ -399,15 +399,15 @@ describe("maximum", () => {
 
 describe("exclusiveMaximum", () => {
   test("are ignored with a string", () => {
-    expect(validators.string.exclusiveMaximum).toBeUndefined()
+    expect(validators.string?.exclusiveMaximum).toBeUndefined()
   })
 
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.exclusiveMaximum).toBeUndefined()
+    expect(validators.boolean?.exclusiveMaximum).toBeUndefined()
   })
 
   test("are ignored by string-list", () => {
-    expect(validators["string-list"].exclusiveMaximum).toBeUndefined()
+    expect(validators["string-list"]?.exclusiveMaximum).toBeUndefined()
   })
 
   describe("with an integer", () => {
@@ -479,19 +479,19 @@ describe("exclusiveMaximum", () => {
 
 describe("pattern", () => {
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.pattern).toBeUndefined()
+    expect(validators.boolean?.pattern).toBeUndefined()
   })
 
   test("are ignored with an int", () => {
-    expect(validators.int.pattern).toBeUndefined()
+    expect(validators.int?.pattern).toBeUndefined()
   })
 
   test("are ignored with a float", () => {
-    expect(validators.float.pattern).toBeUndefined()
+    expect(validators.float?.pattern).toBeUndefined()
   })
 
   test("are ignored by string-list", () => {
-    expect(validators["string-list"].pattern).toBeUndefined()
+    expect(validators["string-list"]?.pattern).toBeUndefined()
   })
 
   describe("with a string", () => {
@@ -525,19 +525,19 @@ describe("pattern", () => {
 })
 describe("fromSections", () => {
   test("are ignored by string", () => {
-    expect(validators.string.fromSections).toBeUndefined()
+    expect(validators.string?.fromSections).toBeUndefined()
   })
 
   test("are ignored with a boolean", () => {
-    expect(validators.boolean.fromSections).toBeUndefined()
+    expect(validators.boolean?.fromSections).toBeUndefined()
   })
 
   test("are ignored with an int", () => {
-    expect(validators.int.fromSections).toBeUndefined()
+    expect(validators.int?.fromSections).toBeUndefined()
   })
 
   test("are ignored with a float", () => {
-    expect(validators.float.fromSections).toBeUndefined()
+    expect(validators.float?.fromSections).toBeUndefined()
   })
 
   describe("with a string-list", () => {
