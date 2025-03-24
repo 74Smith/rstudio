@@ -69,9 +69,10 @@ add_custom_command(
       build
       --
       --outDir "${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
-      --base="${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
+      --base "${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
       --emptyOutDir
-   VERBATIM)
+      VERBATIM
+   )
 
 add_custom_command(
    TARGET ${WORKBENCH_ADMIN_NAME}
