@@ -26,6 +26,8 @@ import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.Command;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
 
+import elemental2.dom.File;
+
 /**
  * This is an interface to callbacks registered by the desktop frame.
  */
@@ -245,4 +247,6 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void showSplashScreen();
 
    void detectRosetta();
+   
+   String getPathForFile(File file);
 }
