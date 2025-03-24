@@ -67,7 +67,10 @@ add_custom_command(
       ${NPM}
       run
       build
-      "-- --outDir ${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX} --base=${WORKBENCH_ADMIN_UI_PATH_PREFIX} --emptyOutDir"
+      --
+      --outDir "${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
+      --base="${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
+      --emptyOutDir
    VERBATIM)
 
 add_custom_command(
