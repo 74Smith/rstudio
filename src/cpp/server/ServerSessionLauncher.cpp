@@ -904,7 +904,7 @@ std::vector<std::string> getJobLauncherArgs(const job_launcher::LaunchParameters
    // enabled. For local clusters, the job launcher starts PAM with privs before rserver-launcher
    // so not passing the pam args to the session here.
    const bool usePam = usePamSessions() &&
-      server::getServerBoolOption(kAuthPamSessionsUsePassword) && !job_launcher::rpc::isLocalCluster(launchParams.cluster());
+      server::getServerBoolOption(kAuthPamSessionsUsePassword) && !job_launcher::rpc::isLocalClusterName(launchParams.cluster());
 
    std::vector<std::string> args = getLauncherArgs(usePam);
 
