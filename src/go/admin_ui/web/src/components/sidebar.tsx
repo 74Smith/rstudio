@@ -52,7 +52,7 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
  * Sidebar navigation is generated programmatically given the ConfigSchema.
  */
 export function Sidebar({ schema }: SidebarProps) {
-  const sections = schema.sections.filter((s) => !s.multiValued)
+  const sections = schema.sections?.filter((s) => !s.multiValued) ?? []
   return (
     <div>
       {sections.map((section) => (

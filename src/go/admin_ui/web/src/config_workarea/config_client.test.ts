@@ -1,7 +1,17 @@
-import { API, ApiClient, BadRequestError, Config, FieldSchema, HttpError, SectionSchema } from "@/lib/api"
+import {
+  API,
+  ApiClient,
+  BadRequestError,
+  Config,
+  FieldSchema,
+  HttpError,
+  Section,
+  SectionSchema,
+  ValidationError
+} from "@/lib/api"
 import { MOCK_SCHEMA } from "@/lib/mocks"
-import { store } from "@/lib/store"
-import { DraftConfig, DraftField, DraftSection } from "@/lib/utils"
+import { findErrorNodes, store } from "@/lib/store"
+import { DraftConfig, DraftField, DraftSection, findDraftField } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
@@ -128,7 +138,8 @@ describe("fetchConfig", () => {
     const fooSchema: FieldSchema = {
       name: "bar",
       description: "Bar Field",
-      type: "string"
+      type: "string",
+      default: undefined
     }
     const schema: SectionSchema = {
       key: "foo",
@@ -147,7 +158,15 @@ describe("fetchConfig", () => {
       cid: expect.any(String) as string,
       type: "section",
       key: "foo",
-      fields: [{ type: "field", key: "bar", value: "baz", version: "buz" }]
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          key: "bar",
+          value: "baz",
+          version: "buz"
+        }
+      ]
     })
   })
 })
@@ -193,7 +212,8 @@ describe("saveValues", () => {
     const fooSchema: FieldSchema = {
       name: "foo",
       description: "Foo Field",
-      type: "string"
+      type: "string",
+      default: undefined
     }
     const schema: SectionSchema = {
       key: "workbench",
@@ -248,7 +268,8 @@ describe("saveValues", () => {
     const fooSchema: FieldSchema = {
       name: "foo",
       description: "Foo Field",
-      type: "string"
+      type: "string",
+      default: undefined
     }
     const schema: SectionSchema = {
       key: "workbench",
@@ -339,7 +360,7 @@ describe("saveValues", () => {
   })
 })
 
-describe.skip("validateValues", () => {
+describe("validateValues", () => {
   const server = setupServer()
   beforeAll(() => {
     server.listen()
@@ -352,90 +373,153 @@ describe.skip("validateValues", () => {
   })
 
   test("onError", async () => {
-    const mockErrorResponse = {
-      workbench: {
-        foo: {
-          value: "bar",
-          version: "baz",
-          errors: [
+    const mockErrorResponse: Config = {
+      key: "workbench",
+      sections: [
+        {
+          key: "foo",
+          fields: [
             {
-              level: "error",
-              message: "Invalid value."
+              key: "bar",
+              value: "00f",
+              version: "0x1234",
+              errors: [
+                {
+                  level: "error",
+                  message: "Invalid value."
+                }
+              ]
             }
           ]
         }
-      }
+      ]
     }
     server.use(
       http.post(API("validate"), () => {
-        return HttpResponse.json(mockErrorResponse, { status: 400 })
+        return HttpResponse.json(mockErrorResponse)
       })
     )
+
+    const barFieldSchema: FieldSchema = {
+      name: "bar",
+      description: "Bar Field",
+      type: "string",
+      default: undefined
+    }
+    const fooSectionSchema: SectionSchema = {
+      key: "foo",
+      name: "Foo Section",
+      fields: [barFieldSchema]
+    }
+    const rootSchema: SectionSchema = {
+      key: "workbench",
+      name: "Workbench",
+      sections: [fooSectionSchema]
+    }
 
     // Setup
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
-    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const foo: DraftField = { type: "field", key: "foo", value: { value: "bar", version: "baz" } }
-    const draft: DraftConfig = [{ type: "section", key: "workbench", value: [foo] }]
 
-    store.getState().setConfig(config)
+    const removeErrs = (section: Section): Section => {
+      const newSection = {
+        ...section,
+        fields: section.fields?.map((field) => {
+          const newField = {
+            ...field
+          }
+          if (newField.errors) {
+            delete newField.errors
+          }
+          return newField
+        }),
+        sections: section.sections?.map(removeErrs)
+      }
+      if (newSection.errors) {
+        delete newSection.errors
+      }
+      return newSection
+    }
 
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(draft)
+    store.getState().setSchema(rootSchema)
+    store.getState().setConfig(removeErrs(mockErrorResponse), rootSchema)
 
-    // ConfigClient.validateValues() fails
-    await expect(async () => {
-      await client.validateValues()
-    }).rejects.toThrowError(new BadRequestError(mockErrorResponse))
+    const errorPath = ["workbench", "foo", "bar"]
+    const beforeErrors = findDraftField(client.store.getState().config, errorPath)
+    if (!beforeErrors) {
+      throw new Error("beforeErrors is undefined")
+    }
+    // make some arbitrary changes to the metadata to check with equality later
+    beforeErrors.key = ""
+    beforeErrors.rename = "bar"
+    beforeErrors.dirty = true
+    beforeErrors.remove = true
 
-    // The Config and Draft are not updated
-    expect(client.store.getState().lastFetchedConfig).toEqual(config)
-    expect(client.store.getState().config).toEqual(draft)
-    // expect(client.store.getState().dirtyKeys).toEqual([])
+    // ConfigClient.validateValues() returns the new state
+    await expect(client.validateValues()).resolves.toBeDefined()
+
+    const allErrors = findErrorNodes(client.store.getState().config)
+    expect(allErrors.length).toBe(1)
+
+    // check that the error node retained its metadata after merging
+    expect(allErrors[0]).toMatchObject({ ...beforeErrors, errors: expect.any(Array) as ValidationError[] })
+    expect(allErrors[0].errors).toMatchObject([{ level: "error", message: "Invalid value." }])
+    expect(allErrors[0].key).toBe("")
+    expect(allErrors[0].rename).toBe("bar")
+    expect(allErrors[0].dirty).toBe(true)
+    expect(allErrors[0].remove).toBe(true)
   })
 
   test("onSuccess", async () => {
+    const mockResponse: Config = {
+      key: "workbench",
+      sections: [
+        {
+          key: "foo",
+          fields: [
+            {
+              key: "bar",
+              value: "00f",
+              version: "0x1234"
+            }
+          ]
+        }
+      ]
+    }
     server.use(
-      http.post("/api/v1/validate", () => {
-        return HttpResponse.json({ workbench: { foo: { value: "buz", version: "baz" } } })
+      http.post(API("validate"), () => {
+        return HttpResponse.json(mockResponse)
       })
     )
+
+    const barFieldSchema: FieldSchema = {
+      name: "bar",
+      description: "Bar Field",
+      type: "string",
+      default: undefined
+    }
+    const fooSectionSchema: SectionSchema = {
+      key: "foo",
+      name: "Foo Section",
+      fields: [barFieldSchema]
+    }
+    const rootSchema: SectionSchema = {
+      key: "workbench",
+      name: "Workbench",
+      sections: [fooSectionSchema]
+    }
 
     // Setup
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
-    const config: Config = { workbench: { foo: { value: "bar", version: "baz" } } }
-    const foo: DraftField = { type: "field", key: "foo", value: { value: "bar", version: "baz" } }
-    const draft: DraftConfig = [{ type: "section", key: "workbench", value: [foo] }]
 
-    store.getState().setConfig(config)
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(draft)
+    store.getState().setSchema(rootSchema)
+    store.getState().setConfig(mockResponse, rootSchema)
 
-    // Mutate the draft
-    const dirtyDraft: DraftConfig = [
-      {
-        type: "section",
-        key: "workbench",
-        value: [{ type: "field", key: "foo", value: { value: "buz", version: "baz" } }]
-      }
-    ]
+    // ConfigClient.validateValues() returns the new state
+    await expect(client.validateValues()).resolves.toBeDefined()
 
-    store.getState().setDraft(dirtyDraft)
-    store.getState().setDirty(["workbench", "foo"], true)
-    // expect(store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
-
-    // Draft is updated, but not the latest Config
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(dirtyDraft)
-
-    // ConfigClient.validate() succeeds
-    await expect(client.validateValues()).resolves.toBeUndefined()
-
-    // The store remains the same
-    expect(store.getState().lastFetchedConfig).toEqual(config)
-    expect(store.getState().config).toEqual(dirtyDraft)
-    // expect(client.store.getState().dirtyKeys).toEqual([["workbench", "foo"]])
+    const allErrors = findErrorNodes(client.store.getState().config)
+    expect(allErrors.length).toEqual(0)
   })
 })

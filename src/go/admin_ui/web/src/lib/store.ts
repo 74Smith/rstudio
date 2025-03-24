@@ -2,18 +2,18 @@ import { produce } from "immer"
 import { useMemo } from "react"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
-import { Config, ConfigSchema, SectionSchema, ServerStatus, sortErrors } from "./api"
+import { Config, SectionSchema, ServerStatus, sortErrors } from "./api"
 import { DraftConfig, DraftNode, filterDefined, findDraft, mapSection, traverse } from "./utils"
 
 interface DataStoreProperties {
-  schema: ConfigSchema
+  schema: SectionSchema
   config: DraftConfig
   serverStatus: ServerStatus
   lastFetchedConfig: DraftConfig
 }
 
 export interface DataStore extends DataStoreProperties {
-  setSchema: (schema: ConfigSchema) => void
+  setSchema: (schema: SectionSchema) => void
   setConfig: (config: Config, schema: SectionSchema) => void
   setDraft: (config: DraftConfig) => void
   setServerStatus: (serverStatus: Partial<ServerStatus>) => void
@@ -41,7 +41,7 @@ const DEFAULT_STATE: DataStoreProperties = {
 
 export const store = createStore<DataStore>((set) => ({
   ...DEFAULT_STATE,
-  setSchema: (schema: ConfigSchema) => {
+  setSchema: (schema: SectionSchema) => {
     set(() => ({ schema }))
   },
   setConfig: (config: Config, schema: SectionSchema) => {

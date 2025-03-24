@@ -18,7 +18,7 @@ const handlers = [
     return HttpResponse.json(await request.json())
   }),
   http.post(API("validate"), () => {
-    return HttpResponse.json({})
+    return HttpResponse.json(MOCK_VALUES)
   })
 ]
 

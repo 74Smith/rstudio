@@ -1,7 +1,16 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { v4 as uuidv4 } from "uuid"
-import { Config, Field, FieldSchema, FieldSchemaType, FieldSchemaValue, SectionSchema, ValidationError } from "./api"
+import {
+  Config,
+  Field,
+  FieldSchema,
+  FieldSchemaType,
+  FieldSchemaValue,
+  Section,
+  SectionSchema,
+  ValidationError
+} from "./api"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -40,6 +49,44 @@ export function filterNotNull<T>(x: T | null): x is T {
 
 export function filterDefined<T>(x: T | undefined): x is T {
   return x !== undefined
+}
+
+export function isDraftSection(section?: DraftNode): section is DraftSection {
+  if (!section) {
+    return false
+  }
+
+  return section.type === "section"
+}
+
+export function isDraftField(field?: DraftNode): field is DraftField {
+  if (!field) {
+    return false
+  }
+
+  return field.type === "field"
+}
+
+export function schemaNodeIsSection(node?: SectionSchema | FieldSchema): node is SectionSchema {
+  if (!node) {
+    return false
+  }
+  return "sections" in node || "fields" in node
+}
+
+export function schemaNodeIsField(node?: SectionSchema | FieldSchema): node is FieldSchema {
+  if (!node) {
+    return false
+  }
+  return "type" in node
+}
+
+export function isSection(node: Field | Section): node is Section {
+  return "sections" in node || "fields" in node
+}
+
+export function isField(node: Field | Section): node is Field {
+  return "type" in node
 }
 
 export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = false): DraftField {
@@ -117,22 +164,6 @@ export function mapSection(config: Config, schema: SectionSchema): DraftSection 
   )
 }
 
-export function isDraftSection(section?: DraftNode): section is DraftSection {
-  if (!section) {
-    return false
-  }
-
-  return section.type === "section"
-}
-
-export function isDraftField(field?: DraftNode): field is DraftField {
-  if (!field) {
-    return false
-  }
-
-  return field.type === "field"
-}
-
 export function findDraftField(data: DraftNode, keys: string[]) {
   const field = findDraft(data, keys)
   if (isDraftField(field)) {
@@ -151,11 +182,12 @@ export function findDraftSection(data: DraftNode, keys: string[]) {
  * Find target node from a root draftNode given a path of keys.
  */
 export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefined {
-  if (keys.length === 1 && keys[0] === config.key) {
+  const targetKey = config.rename ?? config.key
+  if (keys.length === 1 && keys[0] === targetKey) {
     return config
   }
 
-  if (keys[0] !== config.key) {
+  if (keys[0] !== targetKey) {
     return
   }
 
@@ -178,20 +210,6 @@ export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefi
       }
     }
   }
-}
-
-export function schemaNodeIsSection(node?: SectionSchema | FieldSchema): node is SectionSchema {
-  if (!node) {
-    return false
-  }
-  return "sections" in node || "fields" in node
-}
-
-export function schemaNodeIsField(node?: SectionSchema | FieldSchema): node is FieldSchema {
-  if (!node) {
-    return false
-  }
-  return "type" in node
 }
 
 function schemaNodeKey(node: SectionSchema | FieldSchema): string {

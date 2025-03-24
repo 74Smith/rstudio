@@ -1,4 +1,5 @@
-import { ApiClient, Section } from "@/lib/api"
+import { ApiClient } from "@/lib/api"
+import { mergeValidate } from "@/lib/merge_validate"
 import { DataStore } from "@/lib/store"
 import { DiffAction, diffConfig, isDraftField, mapDraftConfigToRequestBody } from "@/lib/utils"
 import { StoreApi } from "zustand"
@@ -42,12 +43,14 @@ export class ConfigClient {
   }
 
   async validateValues() {
-    const { config, schema } = this.store.getState()
+    const { config } = this.store.getState()
 
     const body = mapDraftConfigToRequestBody(config)
     const validated = await this.apiClient.validateConfig(body)
 
-    this.store.getState().setConfig(validated, schema)
+    const merged = mergeValidate(validated, config)
+
+    this.store.getState().setDraft(merged)
     return this.store.getState().config
   }
 

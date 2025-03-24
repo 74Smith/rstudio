@@ -1,8 +1,4 @@
-export interface ConfigSchema {
-  name: string
-  key: string
-  sections: SectionSchema[]
-}
+export type ConfigSchema = SectionSchema
 
 export interface SourceSchema {
   type: string
