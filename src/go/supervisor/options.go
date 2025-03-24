@@ -9,15 +9,17 @@ import (
 
 // Command-line options.
 type Options struct {
-	ForwardEnv         numericBool
-	AWSRoleARN         string
-	AWSRoleSessionName string
-	DatabricksInstance string
-	SnowflakeAccount   string
-	SnowflakeRole      string
-	RuntimeDir         string
-	WorkingDir         string
-	LogLevel           slog.Level
+	ForwardEnv              numericBool
+	AWSRoleARN              string
+	AWSRoleSessionName      string
+	DatabricksInstance      string
+	SnowflakeAccount        string
+	SnowflakeRole           string
+	RuntimeDir              string
+	WorkingDir              string
+	EnvironmentAuditDetails bool
+	UserDefinedAuditDetails bool
+	LogLevel                slog.Level
 }
 
 // ParseOptions yields the options passed via the given command-line arguments
@@ -60,6 +62,9 @@ func (o *Options) AddFlags(f *flag.FlagSet) {
 	f.StringVar(&o.WorkingDir, "working-dir", "~",
 		"Working directory for the session or job")
 	f.TextVar(&o.LogLevel, "log-level", slog.LevelInfo, "Logging level")
+	// Capture session info.
+	f.BoolVar(&o.EnvironmentAuditDetails, "audit-details-environment", false, "Capture audit details about the jobs environment")
+	f.BoolVar(&o.UserDefinedAuditDetails, "audit-details-user-defined", false, "Capture user defined audit details")
 	// Unused flags, for compatibility.
 	f.Int("rserver-tcp-port", 8787, "For compatibility; ignored")
 	f.String("rserver-address", "", "For compatibility; ignored")

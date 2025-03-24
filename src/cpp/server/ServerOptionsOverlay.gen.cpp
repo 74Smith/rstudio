@@ -287,6 +287,12 @@ void Options::addOverlayOptions(
       (kAuditedJobsSigningKeyPath,
       value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPath])->default_value(""),
       "Path to the key file used for signing audited job artifacts.")
+      (kAuditedJobsDetailsEnvironment,
+      value<std::string>(&overlayOptions_[kAuditedJobsDetailsEnvironment])->default_value("1"),
+      "Capture environment information as part of the audited jobs details.")
+      (kAuditedJobsDetailsUserDefined,
+      value<std::string>(&overlayOptions_[kAuditedJobsDetailsUserDefined])->default_value("1"),
+      "Capture user defined as part of the audited jobs details.")
       (kAuditedJobsDeletionFrequency,
       value<std::string>(&overlayOptions_[kAuditedJobsDeletionFrequency])->default_value("3600"),
       "Seconds between job deletion job runs.")

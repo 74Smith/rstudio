@@ -45,15 +45,51 @@ func main() {
 	// We could use an if-else here, but we may need to perform additional
 	// actions for each session in the future.
 	case ProjectScript:
-		StartAdhocJob(lgr, options, profile)
+		var code, err = StartAdhocJob(lgr, options, profile)
+		if err != nil {
+			lgr.Error("Error running adhoc job", "error", err.Error())
+		}
+		os.Exit(code)
 	default:
 		StartRserverLauncher(lgr, input)
 	}
 }
 
-func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) {
-	os.Exit(Run(context.Background(), lgr, options, profile, os.Stdout,
-		os.Stderr, os.Environ()))
+func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (int, error) {
+	var code int;
+	if options.UserDefinedAuditDetails || options.EnvironmentAuditDetails {
+
+		tempDir, err := os.MkdirTemp("", "audit")
+		if err != nil {
+			return -1, err
+		}
+		defer func() {
+			err = os.RemoveAll(tempDir)
+			if err != nil {
+				lgr.Error("Error removing temporary directory", "error", err.Error())
+			}
+		}()
+
+		auditor := NewAuditor(tempDir, lgr, profile)
+		if options.EnvironmentAuditDetails {
+			err = auditor.WriteEnvironment()
+			if err != nil {
+				return -1, err
+			}
+		}
+
+		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
+
+		err = auditor.SendAuditDetails()
+		if err != nil {
+			return -1, err
+		}
+	} else {
+		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
+	}
+
+	os.Exit(code)
+	return code, nil
 }
 
 func StartRserverLauncher(lgr *slog.Logger, input []byte) {

@@ -624,6 +624,22 @@ Path to the key file used for signing audited job artifacts.
 Type: string  
 Default: `<empty string>  `
   
+#### **audited-jobs-details-environment** 
+{{< tier Workbench >}}
+  
+Capture environment information as part of the audited jobs details.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **audited-jobs-details-user-defined** 
+{{< tier Workbench >}}
+  
+Capture user defined as part of the audited jobs details.  
+  
+Type: bool  
+Default: `1  `
+  
 
 ### *www* Settings
 

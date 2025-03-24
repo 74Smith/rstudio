@@ -84,6 +84,36 @@ TEST_CASE("convertJobToPwbSupervisor", "[convertJobToPwbSupervisor]") {
          auto result = convertJobToPwbSupervisor(job, username);
          REQUIRE_FALSE(result);
    }
+
+   SECTION("Valid job object with isAudited true") {
+      core::json::Object job;
+      job["exe"] = "Rscript";
+      job["args"] = json::toJsonArray(std::vector<std::string>{"--vanilla", "script.R"});
+
+      bool isAudited = true;
+      auto result = convertJobToPwbSupervisor(job, username, isAudited);
+      REQUIRE(result);
+
+      core::json::Object newJob = result.getValue();
+
+      // Check if the exe is set to pwb-supervisor path
+      std::string pwbSupervisorPath = getServerStringOption(kPwbSupervisorPath);
+      REQUIRE(newJob["exe"].getString() == pwbSupervisorPath);
+
+      // Check if the args are set correctly
+      json::Array expectedArgs = json::toJsonArray(std::vector<std::string>{
+         "--forward-environment=1",
+         "--working-dir=~",
+         "--audit-details-environment",
+         "--audit-details-user-defined"
+      });
+      REQUIRE(newJob["args"] == expectedArgs);
+
+      // Check if the stdin is set correctly
+      REQUIRE(newJob.contains("stdin"));
+      std::string stdinValue = newJob["stdin"].getString();
+      REQUIRE(!stdinValue.empty());
+   } 
 }
 
 }

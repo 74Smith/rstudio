@@ -544,6 +544,18 @@
             "description": "Path to the key file used for signing audited job artifacts."
          },
          {
+            "name": {"constant": "kAuditedJobsDetailsEnvironment", "value": "audited-jobs-details-environment"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Capture environment information as part of the audited jobs details."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDetailsUserDefined", "value": "audited-jobs-details-user-defined"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Capture user defined as part of the audited jobs details."
+         },
+         {
             "name": {"constant": "kAuditedJobsDeletionFrequency", "value": "audited-jobs-deletion-frequency"},
             "type": "int",
             "defaultValue": 3600,

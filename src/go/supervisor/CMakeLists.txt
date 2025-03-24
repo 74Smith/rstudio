@@ -18,6 +18,7 @@ project(SUPERVISOR)
 
 set(SUPERVISOR_BIN "pwb-supervisor")
 set(SUPERVISOR_SOURCES
+    audit.go
     credentials.go
     go.mod
     go.sum

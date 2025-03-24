@@ -145,7 +145,7 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       }
    }
 
-   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, requestUser);
+   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, requestUser, true /* isAudited */);
    if (!result)
    {
       writeErrorResponse(ptrConnection, result.error());

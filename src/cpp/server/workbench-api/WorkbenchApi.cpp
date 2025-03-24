@@ -213,7 +213,7 @@ void writeErrorResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnec
 }
 
 
-core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& username){
+core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& username, bool isAudited){
    // This function swaps the exe + args value of the job to use pwb-supervisor. This also sets the stdin value 
    // to the profile which pwb-supervisor will use to launch the job. 
    std::string exe;
@@ -240,13 +240,25 @@ core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Obj
 
    std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
 
-   core::json::Object newJob;
-   newJob["stdin"] = profileStr;
-   newJob["exe"] = pwbSupervisorPath;
-   newJob["args"] = json::toJsonArray(std::vector<std::string>{
+   core::json::Array supervisorArgs = json::toJsonArray(std::vector<std::string>{
       "--forward-environment=1",
       "--working-dir=~"
    });
+
+   if (isAudited)
+   {
+      if (getServerBoolOption(kAuditedJobsDetailsEnvironment)) {
+         supervisorArgs.push_back("--audit-details-environment");
+      }
+      if (getServerBoolOption(kAuditedJobsDetailsUserDefined)){
+         supervisorArgs.push_back("--audit-details-user-defined");
+      }
+   }
+
+   core::json::Object newJob;
+   newJob["stdin"] = profileStr;
+   newJob["exe"] = pwbSupervisorPath;
+   newJob["args"] = supervisorArgs;
 
    json::Value result = json::Object::mergeObjects(job, newJob);
    return result.getObject();

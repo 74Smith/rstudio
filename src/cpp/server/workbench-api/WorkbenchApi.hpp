@@ -103,10 +103,11 @@ core::json::Object getVersionJson();
  *
  * @param job The job to convert.
  * @param requestUser The user making the request.
+ * @param isAudited Whether the job is an audited job.
  *
  * @return The converted job.
  */
-core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& requestUser);
+core::Result<core::json::Object> convertJobToPwbSupervisor(const core::json::Object& job, const std::string& requestUser, bool isAudited = false);
 
 } // namespace api
 } // namespace server
