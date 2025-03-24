@@ -1,0 +1,7 @@
+The default format for the log file is Comma Separated Values (CSV). It's also possible to write the data to [Newline Delimited JSON](https://github.com/ndjson/ndjson-spec) by using the `audit-r-console-format` option. For example:
+
+```ini
+audit-r-console-format=json
+```
+
+Note that, when using the JSON format, the entire file is not a valid JSON object. Rather, each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
