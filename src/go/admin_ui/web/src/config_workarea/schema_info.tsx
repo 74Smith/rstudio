@@ -5,6 +5,7 @@ import { cn, fieldValueToString } from "@/lib/utils"
 
 import { Info } from "@/icons/info"
 import { SaveTo } from "@/icons/save_to"
+import { useState } from "react"
 
 export interface SchemaInfoProps {
   schema: FieldSchema
@@ -12,14 +13,16 @@ export interface SchemaInfoProps {
 }
 
 export function SchemaInfo({ schema, onSetToDefault }: SchemaInfoProps) {
+  const [open, setOpen] = useState(false)
   const handleSetToDefault = () => {
     onSetToDefault?.(schema.default)
+    setOpen(false)
   }
 
   const dflt = fieldValueToString(schema.type, schema.default)
 
   return (
-    <Popover modal>
+    <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="fieldControl" size="icon">
           <Info />

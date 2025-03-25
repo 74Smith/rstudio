@@ -14,6 +14,7 @@ function sanitize(input: string) {
 export function StringListInput({
   name,
   id,
+  field,
   value: propValues,
   onChange,
   disabled,
@@ -46,12 +47,17 @@ export function StringListInput({
     onChange?.(values.toSpliced(index, 1))
   }
 
+  const hasError = (field?.errors?.length ?? 0) > 0
+
   return (
     <div className={cn("relative", className)} {...props}>
       {values.map((value, index) => (
-        <div key={index} className="relative">
+        <div key={index} className="group relative">
           <Input
-            className="group-hover:border-input peer mb-1"
+            className={cn(
+              "group-hover:border-input mb-1",
+              hasError && "border-error group-hover:border-error outline-error focus-visible:ring-error"
+            )}
             type="text"
             id={index === values.length - 1 ? id : undefined}
             name={name}
@@ -77,7 +83,7 @@ export function StringListInput({
                 handleOnRemove(index)
               }}
             >
-              <Minus />
+              <Minus size="sm" />
             </Button>
           )}
         </div>
@@ -91,7 +97,7 @@ export function StringListInput({
           handleOnAdd()
         }}
       >
-        <Plus />
+        <Plus size="sm" />
       </Button>
       <div />
     </div>

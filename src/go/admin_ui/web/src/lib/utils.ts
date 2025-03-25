@@ -24,6 +24,7 @@ export interface DraftNode {
   remove?: boolean
   rename?: string
   dirty?: boolean
+  parent?: DraftSection
   source?: DraftNode
   schema: FieldSchema | SectionSchema
   errors?: ValidationError[]
@@ -32,12 +33,14 @@ export interface DraftNode {
 export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
   type: "field"
   schema: FieldSchema
+  source?: DraftField
   value: FieldSchemaValue | null
   version: Field["version"]
 }
 export type DraftSection = Omit<DraftNode, "type" | "value"> & {
   type: "section"
   schema: SectionSchema
+  source?: DraftSection
   fields?: DraftField[]
   sections?: DraftSection[]
 }
@@ -120,48 +123,64 @@ export function buildSection(value: Omit<DraftSection, "cid" | "type">, addSourc
 /**
  * Combine a Config and SectionSchema into a DraftSection.
  */
-export function mapSection(config: Config, schema: SectionSchema): DraftSection {
-  return buildSection(
+export function mapSection(config: Config, schema: SectionSchema, parent?: DraftSection): DraftSection {
+  const newSection = buildSection(
     {
       ...config,
       schema,
-      fields:
-        schema.fields
-          ?.map((fieldSchema) => {
-            const field = config.fields?.find((s) => s.key === fieldSchema.name)
-
-            // If there is no Field, we'll build a stub
-            if (!field) {
-              return buildField({ key: fieldSchema.name, schema: fieldSchema, value: null, version: null })
-            }
-            return buildField({ ...field, schema: fieldSchema }, true)
-          })
-          .filter(filterNotNull) ?? [],
-      sections:
-        schema.sections
-          ?.flatMap((sectionSchema) => {
-            const section = config.sections?.find((s) => s.key === sectionSchema.key)
-
-            // If we cannot find the Section, it is either unset or a multi-valued Section.
-            if (!section) {
-              if (sectionSchema.multiValued) {
-                if (config.sections) {
-                  return config.sections.map((x) => mapSection(x, sectionSchema))
-                } else {
-                  return null
-                }
-              } else {
-                // Build a stub
-                return buildSection({ key: sectionSchema.key, schema: sectionSchema, fields: [], sections: [] })
-              }
-            }
-
-            return mapSection(section, sectionSchema)
-          })
-          .filter(filterNotNull) ?? []
+      fields: undefined,
+      sections: undefined
     },
     true
   )
+
+  // We need to clone the parent to avoid circular references.
+  //
+  // > Immer assumes your state to be a unidirectional tree. That is, no object
+  // > should appear twice in the tree, there should be no circular references.
+  // > There should be exactly one path from the root to any node of the tree.
+  // > https://immerjs.github.io/immer/pitfalls/#immer-only-supports-unidirectional-trees
+  if (parent) {
+    newSection.parent = { ...parent }
+  }
+
+  newSection.fields =
+    schema.fields
+      ?.map((fieldSchema) => {
+        const field = config.fields?.find((s) => s.key === fieldSchema.name)
+
+        // If there is no Field, we'll build a stub
+        if (!field) {
+          return buildField({ key: fieldSchema.name, schema: fieldSchema, value: null, version: null })
+        }
+        return buildField({ ...field, schema: fieldSchema }, true)
+      })
+      .filter(filterNotNull) ?? []
+
+  newSection.sections =
+    schema.sections
+      ?.flatMap((sectionSchema) => {
+        const section = config.sections?.find((s) => s.key === sectionSchema.key)
+
+        // If we cannot find the Section, it is either unset or a multi-valued Section.
+        if (!section) {
+          if (sectionSchema.multiValued) {
+            if (config.sections) {
+              return config.sections.map((x) => mapSection(x, sectionSchema, newSection))
+            } else {
+              return null
+            }
+          } else {
+            // Build a stub
+            return buildSection({ key: sectionSchema.key, schema: sectionSchema, fields: [], sections: [] })
+          }
+        }
+
+        return mapSection(section, sectionSchema, newSection)
+      })
+      .filter(filterNotNull) ?? []
+
+  return newSection
 }
 
 export function findDraftField(data: DraftNode, keys: string[]) {
@@ -453,4 +472,24 @@ export function traverse(config: DraftNode, predicate: (node: DraftNode) => bool
   }
 
   return results
+}
+
+/**
+ * Returns the DraftSection title with a breadcrumb of parent titles. The
+ * breadcrumb omits the root DraftSection.
+ */
+export const findTitle = (section: DraftSection): string | undefined => {
+  const sectionTitle = section.rename ?? section.schema.name
+
+  // If there is a parent title, prepend it. However, we stop if there is no
+  // grandparent because we don't want to include the root node.
+  if (section.parent && section.parent.parent) {
+    const parentTitle = findTitle(section.parent)
+    if (parentTitle) {
+      return `${parentTitle} : ${sectionTitle}`
+    }
+  }
+
+  // Find parent title
+  return sectionTitle
 }

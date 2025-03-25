@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Errors } from "@/components/ui/errors"
 import { Input } from "@/components/ui/input"
 import { Field as FieldComponent } from "@/config_workarea/field"
 import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
-import { useDataStore } from "@/lib/store"
 import {
   buildField,
   buildSection,
@@ -13,13 +14,12 @@ import {
   DraftSection,
   findDraftSection,
   findSchemaNode,
-  isDraftField
+  findTitle,
+  traverse
 } from "@/lib/utils"
 import { applyAndValidate } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
-import { Pencil } from "@/icons/pencil"
-import { Errors, errorBackgrounds, errorBorders } from "@/components/ui/errors"
 
 function FieldEditor({
   field,
@@ -42,7 +42,7 @@ function FieldEditor({
       }}
       onUndo={() => {
         // Apply the oldField value or fallback to null
-        const oldValue = isDraftField(field.source) ? field.source.value : null
+        const oldValue = field.source?.value
         onChange(applyAndValidate(field, schema, oldValue, { remove: false }))
       }}
       onChange={(e) => {
@@ -72,28 +72,24 @@ function SectionEditor({
   showControls?: boolean
 }) {
   const currentPath = [...parent, schema.key]
-  const { lastFetchedConfig } = useDataStore()
 
   const sortedErrors = sortErrors(config.errors ?? [])
-  const errorLevel = sortedErrors.at(0)?.level
-  const errorBg = errorLevel ? errorBackgrounds[errorLevel] : ""
-  const errorBorder = errorLevel ? errorBorders[errorLevel] : ""
+
+  const dirty = traverse(config, (node) => Boolean(node.dirty)).length > 0
 
   return (
-    <div className="col-span-full">
-      <div className={cn(errorBg, "rounded-md")}>
-        <div
-          className={cn(
-            "group grid min-h-9 grid-cols-[1fr_repeat(2,max-content)] items-center justify-between gap-1 rounded-md bg-gray-100",
-            errorBorder
-          )}
-        >
-          {editableName ? (
-            <div className="relative">
+    <>
+      <div className="relative col-span-full mb-2 mt-6 pl-1.5">
+        <div className={cn("bg-changed absolute top-0 h-full w-0.5 -translate-x-1", !dirty && "invisible")} />
+        <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-[#f0f2f4]")}>
+          <div className="flex items-center justify-between gap-1">
+            {editableName ? (
               <Input
+                // autoFocus
                 type="text"
                 value={config.rename ?? config.key}
-                className="peer"
+                className="flex-1 border-0 font-medium outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                placeholder={`${config.schema.name} Name`}
                 onChange={(e) => {
                   // TODO: this should have a validator in validation.ts
                   const changed: DraftSection = { ...config, rename: e.target.value, errors: [] }
@@ -101,35 +97,32 @@ function SectionEditor({
                   onChange(changed)
                 }}
               />
-              <div className="pointer-events-none absolute bottom-0 right-0 top-0 flex items-center justify-center opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100">
-                <Pencil />
-              </div>
-            </div>
-          ) : (
-            <span className="p-2">{schema.name}</span>
-          )}
-          {showControls && (
-            <FieldControls
-              showClear={!!schema.multiValued}
-              onUndo={() => {
-                console.log("onUndo")
-                const key = currentPath
-                const section = findDraftSection(lastFetchedConfig, key)
-                if (section) {
-                  onChange({ ...section })
-                } else {
-                  console.warn("Node not found")
-                }
-              }}
-              onMarkClear={() => {
-                onChange({ ...config, fields: [], sections: [], errors: [], dirty: true, remove: true })
-              }}
-            />
-          )}
+            ) : (
+              <span className="flex-1 px-2 text-lg font-medium">{findTitle(config)}</span>
+            )}
+            {showControls && (
+              <FieldControls
+                showClear={schema.multiValued}
+                showUndo={Boolean(config.source)}
+                onUndo={() => {
+                  console.log("onUndo")
+                  const source = config.source
+                  if (source) {
+                    onChange(source)
+                  }
+                }}
+                onMarkClear={() => {
+                  onChange({ ...config, fields: [], sections: [], errors: [], dirty: true, remove: true })
+                }}
+              />
+            )}
+          </div>
+
+          <Errors className={cn("-mt-1 rounded-b-md")} errors={sortedErrors} />
         </div>
-        <Errors className={cn("rounded-b-md")} errors={sortedErrors} />
       </div>
-      <div className="grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)] gap-1 pl-4">
+
+      <div className="col-span-full grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)]">
         {schema.fields?.map((fieldSchema) => {
           const key = fieldSchema.name
 
@@ -223,7 +216,7 @@ function SectionEditor({
           )
         })}
       </div>
-    </div>
+    </>
   )
 }
 
@@ -242,9 +235,39 @@ function MultiValueSectionEditor({
   schema: SectionSchema
   parent: string[]
 }) {
+  // Callback when adding a new section
+  const onAdd = () => {
+    console.log("onAdd")
+    const newSections = [...(config.sections ?? [])]
+    newSections.push(buildSection({ key: "", fields: [], sections: [], schema }))
+    onChange({ ...config, sections: newSections, dirty: true })
+  }
+
+  // Filter the list of sections to show.
+  const sections = config.sections?.filter((s) => !s.remove) ?? []
+
+  // Empty state
+  if (sections.length === 0) {
+    return (
+      <>
+        <Card className="col-span-full mx-auto my-20 w-96">
+          <CardHeader>
+            <CardTitle>No {schema.name}</CardTitle>
+            <CardDescription>You haven't added a {schema.name} yet.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p>
+              <Button onClick={onAdd}>Add {schema.name}</Button>
+            </p>
+          </CardContent>
+        </Card>
+      </>
+    )
+  }
+
   return (
     <>
-      {config.sections?.map((item) => {
+      {sections.map((item) => {
         const { key } = item
 
         // Do not render items marked for removal or null values
@@ -275,16 +298,15 @@ function MultiValueSectionEditor({
           />
         )
       })}
-      <Button
-        onClick={() => {
-          console.log("onAdd")
-          const newSections = [...(config.sections ?? [])]
-          newSections.push(buildSection({ key: "", fields: [], sections: [], schema }))
-          onChange({ ...config, sections: newSections, dirty: true })
-        }}
-      >
-        Add New {schema.name}
-      </Button>
+      <div className="col-span-full">
+        <Button
+          onClick={onAdd}
+          variant={"ghost"}
+          className="text-foreground my-2 min-h-9 w-full rounded-md bg-[#f0f2f4] text-center text-sm font-medium"
+        >
+          Add New {schema.name}
+        </Button>
+      </div>
     </>
   )
 }

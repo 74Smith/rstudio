@@ -44,40 +44,30 @@ export function EditorPage() {
   }
 
   return (
-    <div
-      className="absolute inset-0 gap-1"
-      style={{
-        display: "grid",
-        gridTemplateAreas: `"sidebar main-toolbar" "sidebar main-content"`,
-        gridTemplateColumns: "max-content 1fr",
-        gridTemplateRows: "max-content 1fr"
-      }}
-    >
-      <div style={{ gridArea: "sidebar" }}>
+    <div className="flex max-w-5xl px-10">
+      <div className="w-56">
         <Sidebar schema={schema} />
       </div>
-      <div style={{ gridArea: "main-toolbar" }}>
+      <div className="flex-1 pb-20">
         <MainToolbar
           previewingChanges={previewingChanges}
           pending={statusIsPending}
           onPreview={handleOnPreview}
           onClosePreview={handleOnClosePreview}
+          className="sticky top-0"
         />
-      </div>
-      <div className="overflow-auto" style={{ gridArea: "main-content" }}>
+
         {previewingChanges ? (
           <ChangesPreview />
         ) : (
-          <>
-            <ConfigEditor
-              config={config}
-              schema={schema}
-              filter={key?.split(".") ?? []}
-              onChange={(s) => {
-                setDraft(s)
-              }}
-            />
-          </>
+          <ConfigEditor
+            config={config}
+            schema={schema}
+            filter={key?.split(".") ?? []}
+            onChange={(s) => {
+              setDraft(s)
+            }}
+          />
         )}
       </div>
     </div>

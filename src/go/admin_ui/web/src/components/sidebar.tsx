@@ -29,16 +29,16 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
 
   return (
     <>
-      <div>
-        <Link
-          to={`/editor?key=${key.join(".")}`}
-          className={cn(isActive && "font-bold", isDirty && "border-l-2 border-green-500 pl-1")}
-        >
+      <div className="relative">
+        <Link to={`/editor?key=${key.join(".")}`} className={cn(isActive && "font-bold")}>
           {section.name}
         </Link>
+        <div
+          className={cn("bg-changed absolute -left-2 bottom-0 top-1 h-4 w-0.5 opacity-0", isDirty && "opacity-100")}
+        />
       </div>
       {sections.length > 0 && (
-        <div className="pl-4">
+        <div className="relative pl-4">
           {sections.map((s) => (
             <SidebarSection section={s} key={s.key} parentKey={key} />
           ))}

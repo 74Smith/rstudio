@@ -1,4 +1,4 @@
-import { Errors, errorBackgrounds, errorBorders } from "@/components/ui/errors"
+import { Errors } from "@/components/ui/errors"
 import { Label } from "@/components/ui/label"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, sortErrors, type ValidationError } from "@/lib/api"
 import { cn, DraftField } from "@/lib/utils"
@@ -33,9 +33,6 @@ export function FieldWrapper({
 }: FieldWrapperProps) {
   const input = Children.only(children)
 
-  const errorLevel = errors.at(0)?.level
-  const errorBg = errorLevel ? errorBackgrounds[errorLevel] : ""
-
   return (
     <>
       <div
@@ -44,8 +41,8 @@ export function FieldWrapper({
           "group col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid gap-1"
         )}
       >
-        <div className={`${changed ? "bg-changed" : "bg-transparent"} ml-1 h-full w-[3px]`} />
-        <Label className="leading-9" htmlFor={id}>
+        <Label className="col-span-2 flex leading-9" htmlFor={id}>
+          <span className={`${changed ? "bg-changed" : "bg-transparent"} ml-1 mr-2 mt-2.5 inline-block h-4 w-0.5`} />
           {schema.name}
         </Label>
         {schema.locked ? (
@@ -57,12 +54,12 @@ export function FieldWrapper({
         )}
         <div
           className={cn(
-            errorBg,
             "relative col-start-4 row-span-full grid grid-cols-subgrid grid-rows-subgrid items-center rounded-md"
           )}
         >
           {input ?? <div />}
-          <Errors errors={errors} />
+          {/* BooleanInputs are smaller than the others. Pull errors component tighter */}
+          <Errors errors={errors} className={cn("-mt-1", schema.type === "boolean" && "-mt-3")} />
         </div>
         {schema.locked ? (
           <>
@@ -98,8 +95,6 @@ export function Field({
   const id = useMemo(() => `${schema.name}-${Math.random().toString(16).slice(2)}`, [schema])
 
   const sortedErrors = sortErrors(errors)
-  const errorLevel = sortedErrors.at(0)?.level
-  const errorBorder = errorLevel ? errorBorders[errorLevel] : ""
 
   const onChange = (value: FieldSchemaValue) => {
     const newField = applyAndValidate(field, schema, value)
@@ -113,7 +108,7 @@ export function Field({
         return (
           <NumberInput
             schema={schema}
-            className={errorBorder}
+            field={field}
             id={id}
             type={type}
             value={field.value as number | undefined}
@@ -125,7 +120,7 @@ export function Field({
         return (
           <BooleanInput
             schema={schema}
-            className={cn("ml-3", errorBorder)}
+            field={field}
             id={id}
             value={field.value as boolean | undefined}
             onChange={onChange}
@@ -136,6 +131,7 @@ export function Field({
         return (
           <StringListInput
             schema={schema}
+            field={field}
             id={id}
             value={field.value as string[] | undefined}
             onChange={onChange}
@@ -147,7 +143,7 @@ export function Field({
         return (
           <StringInput
             schema={schema}
-            className={errorBorder}
+            field={field}
             id={id}
             value={field.value as string | undefined}
             onChange={onChange}
@@ -158,10 +154,7 @@ export function Field({
   }
 
   const handleOnSetToDefault = (value: FieldSchemaValue) => {
-    if (typeof value === "undefined" || value === null) {
-      return
-    }
-    onChange(value)
+    onChange(value ?? null)
   }
 
   return (

@@ -15,7 +15,7 @@ export function SpinnerButtons({ onIncrement, className, controls, ...props }: S
       <Button
         className="flex-1 p-0"
         size="icon"
-        variant="ghost"
+        variant="fieldControl"
         tabIndex={-1}
         onClick={() => {
           onIncrement(1)
@@ -27,7 +27,7 @@ export function SpinnerButtons({ onIncrement, className, controls, ...props }: S
       <Button
         className="flex-1 p-0"
         size="icon"
-        variant="ghost"
+        variant="fieldControl"
         tabIndex={-1}
         onClick={() => {
           onIncrement(-1)

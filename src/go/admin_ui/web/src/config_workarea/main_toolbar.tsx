@@ -25,7 +25,13 @@ export interface MainToolbarProps {
   onClosePreview?: () => void
 }
 
-export function MainToolbar({ pending, previewingChanges = false, onPreview, onClosePreview }: MainToolbarProps) {
+export function MainToolbar({
+  pending,
+  previewingChanges = false,
+  onPreview,
+  onClosePreview,
+  className
+}: MainToolbarProps & React.ComponentProps<"div">) {
   const client = useClient().configClient
 
   const { serverStatus } = useDataStore()
@@ -46,7 +52,10 @@ export function MainToolbar({ pending, previewingChanges = false, onPreview, onC
   }
 
   return (
-    <div className="bg-input flex items-center gap-1 rounded rounded-md p-1" data-launcher-status={launcherStatus}>
+    <div
+      className={cn("bg-input z-50 flex items-center rounded-md p-1", className)}
+      data-launcher-status={launcherStatus}
+    >
       {previewingChanges ? (
         <>
           <Button variant="ghost" size="icon" onClick={onClosePreview} aria-label="back to editor">
@@ -93,7 +102,6 @@ export function MainToolbar({ pending, previewingChanges = false, onPreview, onC
           {statusText[launcherStatus]}
         </div>
       )}
-      <div className="flex-1" />
     </div>
   )
 }

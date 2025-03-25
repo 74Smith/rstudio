@@ -40,14 +40,14 @@ export function FieldControls({
           )}
           onClick={onMarkClear}
         >
-          <X />
+          <X size="sm" />
         </Button>
       )}
       {!showUndo ? (
         <div className="size-9" />
       ) : (
         <Button disabled={!enableUndo} aria-label="Reset changes" variant="fieldControl" size="icon" onClick={onUndo}>
-          <Undo />
+          <Undo size="sm" />
         </Button>
       )}
     </>

@@ -11,6 +11,7 @@ function sanitize(input: string) {
 export function StringInput({
   name,
   id,
+  field,
   value,
   onChange,
   disabled,
@@ -22,6 +23,8 @@ export function StringInput({
     const sanitized = sanitize(value)
     onChange?.(sanitized)
   }
+
+  const hasError = (field?.errors?.length ?? 0) > 0
 
   return (
     <div className="relative">
@@ -35,7 +38,11 @@ export function StringInput({
         }}
         placeholder={(schema.default as string | undefined) ?? ""}
         disabled={disabled}
-        className={cn("group-hover:border-input peer", className)}
+        className={cn(
+          "group-hover:border-input",
+          hasError && "border-error group-hover:border-error outline-error focus-visible:ring-error",
+          className
+        )}
         role="textbox"
         {...props}
       />

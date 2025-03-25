@@ -28,7 +28,7 @@ export function Errors({ errors, className, ...props }: ErrorsProps) {
 
   return (
     sorted.length > 0 && (
-      <div {...props} className={cn("p-2 pt-1", className)}>
+      <div {...props} className={cn("px-3 pb-2 text-sm", className)}>
         {sorted.map((error, i) => (
           <div key={i} data-level={error.level} className={errorColors[error.level]}>
             {error.message}

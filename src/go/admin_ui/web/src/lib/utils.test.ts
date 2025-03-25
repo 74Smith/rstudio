@@ -11,7 +11,9 @@ import {
   DraftSection,
   fieldValueToString,
   findDraft,
+  findParentTitle,
   findSchemaNode,
+  findTitle,
   mapDraftConfigToRequestBody,
   mapSection,
   traverse
@@ -716,4 +718,56 @@ test("traverse can find dirty schemas", () => {
   })
 
   expect(result).toEqual([config, bar])
+})
+
+test("findParentIT", () => {
+  const barField: FieldSchema = { type: "string", default: "", description: "Foo String", name: "bar" }
+  const profile: SectionSchema = {
+    key: "",
+    name: "Profile",
+    multiValued: true,
+    fields: [barField]
+  }
+  const profiles: SectionSchema = {
+    key: "profiles",
+    name: "Profiles Section",
+    sections: [profile]
+  }
+  const schema: SectionSchema = {
+    key: "root",
+    name: "Root Config",
+    sections: [profiles]
+  }
+  const section: Section = {
+    key: "root",
+    sections: [
+      {
+        key: "profiles",
+        sections: [
+          {
+            key: "example1",
+            fields: [
+              {
+                key: "bar",
+                value: "bar",
+                version: "baz"
+              }
+            ]
+          },
+          {
+            key: "example2",
+            fields: [{ key: "bar", value: "bar", version: "baz" }]
+          }
+        ]
+      }
+    ]
+  }
+
+  const node = mapSection(section, schema)
+
+  expect(findTitle(node)).toEqual("Root Config")
+  console.log(node.sections[0])
+  expect(findTitle(node.sections[0])).toEqual("Profiles Section")
+  expect(findTitle(node.sections[0].sections[0])).toEqual("Profiles Section : Profile")
+  // expect(findParentTitle(nestedSection)).toEqual("Foo Section")
 })

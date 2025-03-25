@@ -29,6 +29,7 @@ function serialize(value?: number | null) {
 
 export function NumberInput({
   id,
+  field,
   value: valueProp,
   onChange,
   className,
@@ -87,6 +88,8 @@ export function NumberInput({
     }
   }
 
+  const hasError = (field?.errors?.length ?? 0) > 0
+
   return (
     <div className="relative">
       <Input
@@ -96,7 +99,11 @@ export function NumberInput({
         onChange={handleOnChange}
         onKeyDown={handleKeyDown}
         placeholder={(schema.default as string | undefined) ?? ""}
-        className={cn("group-hover:border-input peer", className)}
+        className={cn(
+          "group-hover:border-input",
+          hasError && "border-error group-hover:border-error outline-error focus-visible:ring-error",
+          className
+        )}
         role="spinbutton"
         {...props}
       />
