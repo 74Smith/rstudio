@@ -33,14 +33,14 @@ OutputFileStorage::OutputFileStorage(std::string owner)
 core::Result<std::string> OutputFileStorage::getJobOutput(const std::string name,
                                                           const std::string uri) const
 {
+   std::string output;
    FilePath outputPath = FilePath(uri).completePath(name);
    if (!outputPath.exists())
-      return core::Unexpected(
-          systemError(boost::system::errc::no_such_file_or_directory,
-                      "Job output does not exist: " + outputPath.getAbsolutePath(),
-                      ERROR_LOCATION));
+   {
+      LOG_DEBUG_MESSAGE("Audited job output does not exist: " + outputPath.getAbsolutePath());
+      return output;
+   }
 
-   std::string output;
    Error error = readStringFromFile(outputPath, &output);
    if (error)
       return core::Unexpected(

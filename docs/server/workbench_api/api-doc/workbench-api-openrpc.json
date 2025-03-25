@@ -555,6 +555,48 @@
       }
     },
     {
+      "name": "get_audited_job_output",
+      "summary": "Returns a specific audited job's output for either a live running job, or a job that finished.\n\nFor a live job, the output is returned in a stream of JSON objects that are parsed one after another. The chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.\n\nFor a job that has finished, returns a result object with an `audited_job_output` property in a single response.\n\nAn admin or super-admin API token with read access is required to retrieve the job output for a user other than the API token's owner.",
+      "description": "```bash\nPOST /api/get_audited_job_output {\n   \"method\": \"get_audited_job_output\",\n   \"kwparams\": {\n      \"audited_job_id\": \"audited_job_id\",\n      \"user\": \"job-user\"\n   }\n}\n```",
+      "paramStructure": "by-name",
+      "params": [
+        { 
+          "name": "job_id",
+          "required": true,
+          "summary": "The id of the job.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "summary": "The user that owns the job, required if using a super-admin token for impersonation.",
+          "schema": {
+             "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "summary": "For a completed job, returns a result object with an `audited_job_output` property containing the output details.\n\nFor a live job, returns a stream of JSON objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr`, `output`, and `outputSource` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.",
+        "description": "```json\n{\n   \"jobId\":\"<launcher-job-id>\",\n   \"outputType\":\"stdout\",\n   \"output\":\"A chunk of the job's standard output\",\n   \"outputSource\":\"job_launcher\"\n}\n```\n```json\n{\n   \"jobId\":\"<launcher-job-id>\",\n   \"outputType\":\"stderr\",\n   \"output\":\"A chunk of the job's error output\",\n   \"outputSource\":\"job_launcher\"\n}\n```\n",
+        "schema": {
+          "type": "object"
+        },
+        "examples": [
+          {
+            "summary": "Example of a response from a job that has finished",
+            "audited_job_output": {
+              "jobId": "<audited-job-id>",
+              "outputType": "stdout",
+              "output": "The entire job output",
+              "outputSource": "audit_details_store"
+            }
+          }
+        ]
+    }
+    },
+    {
       "name": "stop_session",
       "summary": "Stops one or more session given a list of session_ids. Optionally force quit, or suspend the sessions. Use an admin or super-admin API token with write access to stop a session on behalf of another user.",
       "description": "```bash\nPOST /api/stop_session {\n   \"method\": \"stop_session\",\n   \"kwparams\": {\n      \"session_ids\": \"id1,id2,...\",\n      \"force_quit\" : false,\n      \"suspend_session\": false\n   }\n}\n```",

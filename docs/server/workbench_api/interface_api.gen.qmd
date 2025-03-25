@@ -56,6 +56,7 @@ Returns a result object with ID, URL, and project_id properties identifying the 
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -117,6 +118,7 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -208,6 +210,7 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -298,6 +301,7 @@ On error, either a 40x, 50x http status code, or a JSON RPC error will be return
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -394,6 +398,7 @@ Returns a result object with ID, URL, and project_id properties identifying the 
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -439,6 +444,7 @@ Returns a result object with [ComputeEnv](#workbenchideinfo) and a list of suppo
 
 #### Example results:
    
+
 ```json
 {
   "result": {
@@ -554,6 +560,85 @@ Returns a stream of JSON objects, each one containing a chunk of either the stdo
 
 
    
+
+
+
+
+
+### Method get_audited_job_output
+
+Returns a specific audited job's output for either a live running job, or a job that finished.
+
+For a live job, the output is returned in a stream of JSON objects that are parsed one after another. The chunks are returned as they are produced and the connection will not be closed by the server until the job exits, or it times out on the server or in a proxy layer.
+
+For a job that has finished, returns a result object with an `audited_job_output` property in a single response.
+
+An admin or super-admin API token with read access is required to retrieve the job output for a user other than the API token's owner.
+
+```bash
+POST /api/get_audited_job_output {
+   "method": "get_audited_job_output",
+   "kwparams": {
+      "audited_job_id": "audited_job_id",
+      "user": "job-user"
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| job_id (required)      | string                                | The id of the job. |
+| user                   | string                                | The user that owns the job, required if using a super-admin token for impersonation. |
+
+
+#### Result
+
+For a completed job, returns a result object with an `audited_job_output` property containing the output details.
+
+For a live job, returns a stream of JSON objects, each one containing a chunk of either the stdout or stderr streams of the job. Each chunk has `jobId`, `outputType` of `stdout` or `stderr`, `output`, and `outputSource` with the chunk. If the process is still running, the server will stream chunks as they arrive. If not, the stream is closed.
+
+```json
+{
+   "jobId":"<launcher-job-id>",
+   "outputType":"stdout",
+   "output":"A chunk of the job's standard output",
+   "outputSource":"job_launcher"
+}
+```
+```json
+{
+   "jobId":"<launcher-job-id>",
+   "outputType":"stderr",
+   "output":"A chunk of the job's error output",
+   "outputSource":"job_launcher"
+}
+```
+
+
+
+   
+
+
+#### Example results:
+   
+Example of a response from a job that has finished
+```json
+{
+  "result": {
+    "audited_job_output": {
+      "jobId": "<audited-job-id>",
+      "outputType": "stdout",
+      "output": "The entire job output",
+      "outputSource": "audit_details_store"
+    }
+  }
+}
+```
+
 
 
 
@@ -724,6 +809,7 @@ On success, the result is a JSON object with version and feature info.
 
 #### Example results:
    
+
 ```json
 {
   "result": [

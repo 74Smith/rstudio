@@ -2759,6 +2759,7 @@ void doStartJobOutputStream(const std::string& username,
          payload["jobId"] = jobId;
          payload["outputType"] = outputType;
          payload["output"] = output;
+         payload["outputSource"] = "job_launcher";
 
          if (streamType == DistEvtStream)
          {

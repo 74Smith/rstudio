@@ -58,6 +58,7 @@
 
 {%- macro outputExamples(examples) -%}
 {% for example in examples %}
+{{ example.summary | safe }}
 ```json
 {{ example | toResultJson(indent=2) | safe }}
 ```

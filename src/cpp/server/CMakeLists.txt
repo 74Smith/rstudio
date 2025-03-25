@@ -172,6 +172,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/StopSessionApi.cpp
    workbench-api/StopAuditedJobApi.cpp
    workbench-api/StopJobApi.cpp
+   workbench-api/GetAuditedJobOutputApi.cpp
    workbench-api/GetJobOutputApi.cpp
    workbench-api/GetUsersApi.cpp
    workbench-api/ResumeSessionApi.cpp

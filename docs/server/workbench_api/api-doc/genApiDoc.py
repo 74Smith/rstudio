@@ -11,6 +11,8 @@ def toJson(value, indent=None):
     return json.dumps(value, indent=indent)
 
 def toResultJson(value, indent=None):
+    if 'summary' in value:
+        value.pop('summary')
     return json.dumps({"result": value}, indent=indent)
 
 with open('workbench-api-openrpc.json', 'r') as file:
