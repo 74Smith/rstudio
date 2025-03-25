@@ -6,6 +6,10 @@
 
 This page covers some of the types of settings in {{< meta ide >}} and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
 
+::: {.callout-note}
+Your Workbench Administrator may have preset user settings for {{< meta ide >}} sessions. See the Administrator Guide on [{{< meta ide >}} User Settings]({{< meta admin-guide-url >}}) for more information.
+:::
+
 ## Types of settings
 
 ### User settings

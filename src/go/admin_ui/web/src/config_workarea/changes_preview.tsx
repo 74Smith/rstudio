@@ -17,7 +17,7 @@ export function ChangesPreview() {
         return <Removing className="justify-self-center text-red-600" />
       case "update":
       case "rename":
-        return <Updating className="justify-self-center text-green-600" />
+        return <Updating className="justify-self-center" />
       default:
         return <pre className="justify-self-center">{action}</pre>
     }
@@ -33,26 +33,31 @@ export function ChangesPreview() {
       <div className="grid grid-cols-[repeat(4,max-content)] items-center gap-1 p-2">
         {[...client.getChanges()].map(([key, diffs]) => (
           <Fragment key={key}>
-            <h2 className="col-span-full font-bold">{key}</h2>
-            {diffs.map((diff) =>
-              diff.actions.map((action, index) =>
-                isDraftField(diff.target) ? (
-                  <Fragment key={index}>
-                    <pre className="ml-4">{diff.target.key}</pre>
-                    {isDraftField(diff.source) ? (
-                      <pre className="justify-self-end">{format(action.type, diff.source.value)}</pre>
-                    ) : (
-                      <div />
-                    )}
-                    {icon(action.action)}
-                    <pre>{format(action.type, diff.target.value)}</pre>
-                  </Fragment>
-                ) : isDraftSection(diff.target) ? (
-                  <Fragment key={index}>
-                    <div className="col-span-full">{action.description}</div>
-                  </Fragment>
-                ) : null
-              )
+            <h2 className="col-span-full font-bold">
+              {key.split(".").map((val, index) => (
+                <Fragment key={index}>
+                  {index > 0 && <span className="inline-block w-3 text-center">:</span>}
+                  <span>{val}</span>
+                </Fragment>
+              ))}
+            </h2>
+            {diffs.map((diff, index) =>
+              isDraftField(diff.target) ? (
+                <Fragment key={index}>
+                  <pre className="ml-4">{diff.target.key}</pre>
+                  {isDraftField(diff.target.source) ? (
+                    <pre className="justify-self-end">{format(diff.type, diff.target.source.value)}</pre>
+                  ) : (
+                    <div />
+                  )}
+                  {icon(diff.action)}
+                  <pre>{format(diff.type, diff.target.value)}</pre>
+                </Fragment>
+              ) : isDraftSection(diff.target) ? (
+                <Fragment key={index}>
+                  <div className="col-span-full">{diff.description}</div>
+                </Fragment>
+              ) : null
             )}
           </Fragment>
         ))}

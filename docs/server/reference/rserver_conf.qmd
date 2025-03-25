@@ -568,6 +568,14 @@ Scripts that should be run when a session stops.
 Type: string  
 Default: `<empty string>  `
   
+#### **session-python-index-url** 
+{{< tier Workbench >}}
+  
+The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs.   
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **audited-jobs-storage-path** 
 {{< tier Workbench >}}
   
@@ -599,6 +607,38 @@ Number of days before completed audited jobs are deleted.
   
 Type: int  
 Default: `90  `
+  
+#### **audited-jobs-vanilla-required** 
+{{< tier Workbench >}}
+  
+Whether --vanilla is required for audited jobs that run R.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **audited-jobs-signing-key** 
+{{< tier Workbench >}}
+  
+Path to the key file used for signing audited job artifacts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **audited-jobs-details-environment** 
+{{< tier Workbench >}}
+  
+Capture environment information as part of the audited jobs details.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **audited-jobs-details-user-defined** 
+{{< tier Workbench >}}
+  
+Capture user defined as part of the audited jobs details.  
+  
+Type: bool  
+Default: `1  `
   
 
 ### *www* Settings

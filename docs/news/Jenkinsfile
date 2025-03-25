@@ -80,7 +80,20 @@ pipeline {
         stage ('Build Docs') {
           steps {
             dir ('docs/news') {
-              sh 'cmake . && make'
+              sh 'cmake . && make build'
+            }
+          }
+          post {
+            failure {
+              sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} FAILURE"
+            }
+          }
+        }
+
+        stage ('Test Docs') {
+          steps {
+            dir ('docs/news') {
+              sh 'cmake . && make test'
             }
           }
           post {

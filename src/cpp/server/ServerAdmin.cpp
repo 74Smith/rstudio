@@ -107,39 +107,6 @@ bool canSetSignInCookies()
           server_core::license::isProfessionalEdition();
 }
 
-void showErrorPage(const std::string& userIdentifier,
-                   const std::string& errorDescription,
-                   const std::string& errorMessage,
-                   int statusCode,
-                   const core::http::Request& request,
-                   core::http::Response& response)
-{
-   std::ostringstream os;
-   std::map<std::string, std::string> vars;
-   vars["username"] = request.headerValue(userIdentifier);
-   vars["error_message"] = errorMessage;
-   vars["error_description"] = errorDescription;
-   vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
-   vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri(core::http::BaseUriUse::External));
-
-   FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
-   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
-   if (err)
-   {
-      // if we cannot display the error page
-      // simply display the textual representation of the error
-      // note: this should never happen in a proper deployment
-      response.setError(http::status::InternalServerError, errorMessage);
-      return;
-   }
-
-   std::string body = os.str();
-
-   response.setStatusCode(statusCode);
-   response.setContentType("text/html");
-   response.setBodyUnencoded(body);
-}
-
 bool shouldRefreshCredentials(const http::Response& request)
 {
    // we will only not refresh credentials if explicitly told not to
@@ -466,6 +433,40 @@ void handleAdminDisabled(const std::string& username,
 }
 
 } // anonymous namespace
+
+
+void showErrorPage(const std::string& userIdentifier,
+   const std::string& errorDescription,
+   const std::string& errorMessage,
+   int statusCode,
+   const core::http::Request& request,
+   core::http::Response& response)
+{
+std::ostringstream os;
+std::map<std::string, std::string> vars;
+vars["username"] = request.headerValue(userIdentifier);
+vars["error_message"] = errorMessage;
+vars["error_description"] = errorDescription;
+vars["request_uri"] = string_utils::jsLiteralEscape(request.uri());
+vars["base_uri"] = string_utils::jsLiteralEscape(request.baseUri(core::http::BaseUriUse::External));
+
+FilePath errorTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("error.htm");
+core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
+if (err)
+{
+// if we cannot display the error page
+// simply display the textual representation of the error
+// note: this should never happen in a proper deployment
+response.setError(http::status::InternalServerError, errorMessage);
+return;
+}
+
+std::string body = os.str();
+
+response.setStatusCode(statusCode);
+response.setContentType("text/html");
+response.setBodyUnencoded(body);
+}
 
 boost::optional<AdminUser> validateAdminRequest(
     const std::string& userIdentifier)

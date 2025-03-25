@@ -1,4 +1,4 @@
-import { Errors } from "@/components/ui/errors"
+import { Errors, errorBackgrounds, errorBorders } from "@/components/ui/errors"
 import { Label } from "@/components/ui/label"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, sortErrors, type ValidationError } from "@/lib/api"
 import { cn, DraftField } from "@/lib/utils"
@@ -20,18 +20,6 @@ export interface FieldWrapperProps extends FieldControlsProps, SchemaInfoProps {
   id?: string
   errors?: ValidationError[]
   children?: React.ReactNode
-}
-
-const errorBorders = {
-  error: "border-error border-2",
-  warning: "border-warning border-2",
-  info: "border-info border-2"
-}
-
-const errorBackgrounds = {
-  error: "bg-error/10",
-  warning: "bg-warning/10",
-  info: "bg-info/10"
 }
 
 export function FieldWrapper({
@@ -184,6 +172,7 @@ export function Field({
       changed={changed}
       schema={schema}
       errors={sortedErrors}
+      showClear={!!field.source}
     >
       {selectInput(schema.type)}
     </FieldWrapper>

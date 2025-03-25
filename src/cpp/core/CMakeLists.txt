@@ -15,15 +15,10 @@
 
 project (CORE)
 
-add_subdirectory(spelling/hunspell)
 add_subdirectory(tex/synctex)
 
 # include files
 file(GLOB_RECURSE CORE_HEADER_FILES "*.h*")
-
-if(MSVC)
-   add_definitions(-DHUNSPELL_STATIC)
-endif()
 
 # source files
 set(CORE_SOURCE_FILES
@@ -272,11 +267,8 @@ if (UNIX)
 # Win32 specific
 else()
 
-   # embedded version of zlib
-   add_subdirectory(zlib)
-
    # system libraries
-   set (CORE_SYSTEM_LIBRARIES
+   set(CORE_SYSTEM_LIBRARIES
       WS2_32
       MsWSock
       RpcRT4
@@ -319,8 +311,9 @@ else()
 
 endif()
 
-configure_file (${CMAKE_CURRENT_SOURCE_DIR}/config.h.in
-      ${CMAKE_CURRENT_BINARY_DIR}/config.h)
+configure_file(
+   ${CMAKE_CURRENT_SOURCE_DIR}/config.h.in
+   ${CMAKE_CURRENT_BINARY_DIR}/config.h)
 
 # define include dirs
 list(APPEND CORE_INCLUDE_DIRS include)
@@ -355,14 +348,21 @@ define_source_file_names(rstudio-core)
 # link dependencies
 target_link_libraries(rstudio-core
    rstudio-shared-core
-   rstudio-core-hunspell
+   rstudio-hunspell
+   rstudio-websocketpp
    ${Boost_LIBRARIES}
    ${CRASHPAD_LIBRARIES}
    ${SOCI_LIBRARIES}
    ${CORE_SYSTEM_LIBRARIES}
-   ${YAML_CPP_LIBRARIES}
    fmt::fmt
+   gsl::gsl-lite-v1
+   tl::expected
+   yaml-cpp::yaml-cpp
 )
+
+if(WIN32)
+   target_link_libraries(rstudio-core zlibstatic)
+endif()
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
@@ -382,13 +382,14 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       rstudio-shared-core
       rstudio-core
       rstudio-core-synctex
-      rstudio-core-hunspell
+      rstudio-hunspell
       ${Boost_LIBRARIES}
       ${SOCI_LIBRARIES}
       ${CORE_SYSTEM_LIBRARIES}
    )
 
    if(WIN32)
-      target_link_libraries(rstudio-core-tests rstudio-core-zlib)
+      target_link_libraries(rstudio-core-tests zlibstatic)
    endif()
+
 endif()

@@ -35,7 +35,7 @@ namespace {
 
 static constexpr const char* kScriptOutputPath = "audit_data/script_output";
 static constexpr const char* kEnvironmentOutputPath = "audit_data/environment";
-static constexpr const char* kChecksum = "checksum.txt";
+static constexpr const char* kSignature = "signature.bin";
 static constexpr const char* kEnvSummary= "summary.txt";
 static constexpr const char* kJobOutput = "job.out";
 
@@ -161,12 +161,12 @@ core::Result<AuditDetails> getAuditDetails(const std::string& rootJobPath)
    core::FilePath scriptOutputPath = core::FilePath(rootJobPath).completePath(kScriptOutputPath);
    core::FilePath envOutputPath = core::FilePath(rootJobPath).completePath(kEnvironmentOutputPath);
 
-   auto result = s_fileStorage.getJobOutput(kChecksum, envOutputPath.getAbsolutePath());
+   auto result = s_fileStorage.getJobOutput(kSignature, scriptOutputPath.getAbsolutePath());
    if (!result)
    {
       return Unexpected(result.error());
    }
-   std::string checksum = result.value();
+   std::string signature = result.value();
 
    result = s_fileStorage.getJobOutput(kEnvSummary, envOutputPath.getAbsolutePath());
    if (!result)
@@ -182,7 +182,7 @@ core::Result<AuditDetails> getAuditDetails(const std::string& rootJobPath)
    }
    std::string jobOutput = result.value();
 
-   return AuditDetails{jobOutput, checksum, envSummary};
+   return AuditDetails{jobOutput, signature, envSummary};
 }
 
 core::Error storeAuditDetails(const std::string& rootJobPath,
@@ -203,11 +203,11 @@ core::Error storeAuditDetails(const std::string& rootJobPath,
    if (error)
       return error;
 
-   if (details.checksum != "")
+   if (details.signature != "")
    {
-      error = s_fileStorage.storeJobOutput(kChecksum,
-                                           envOutputPath.getAbsolutePath(),
-                                           details.checksum);
+      error = s_fileStorage.storeJobOutput(kSignature,
+                                           scriptOutputPath.getAbsolutePath(),
+                                           details.signature);
       if (error)
          return error;
    }

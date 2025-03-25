@@ -36,8 +36,7 @@ POST /api/launch_session {
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
 | start_hooks            | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is started. |
 | stop_hooks             | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is stopped. |
-| environment            | [Environment](#environment)           | Provides environment variables that should be added to the session. |
-
+| environment            | [Environment](#environmentvariable)           | Provides environment variables that should be added to the session. |
 
 #### Result
 
@@ -642,9 +641,9 @@ Stops a workbench audited job given the audited job_id. Use an admin or super-ad
 
 ```bash
 POST /api/stop_audited_job {
-   "method": "stop_job",
+   "method": "stop_audited_job",
    "kwparams": {
-      "audited_job_id": "id1"
+      "audited_job_id": "id1",
       "force_quit" : false
    }
 }

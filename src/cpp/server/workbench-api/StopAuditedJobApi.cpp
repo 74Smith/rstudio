@@ -60,6 +60,7 @@ void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> 
       writeErrorResponse(pConnection, error);
       return;
    }
+
    if (pConnection->request().method() != "POST" || request.method != kMethodStopAuditedJob)
    {
       error = core::Error(boost::system::errc::invalid_argument,
@@ -98,7 +99,7 @@ void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> 
    }
 
    core::Result<boost::optional<AuditedJob>> result = auditedJobStore().getJobById(auditedJobId);
-   if (result.error())
+   if (!result)
    {
       writeErrorResponse(pConnection, result.error());
       return;

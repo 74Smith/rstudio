@@ -1,0 +1,645 @@
+import { describe, expect, test } from "vitest"
+import { FieldSchema } from "./api"
+import { store } from "./store"
+import { buildField, buildSection } from "./utils"
+import { applyAndValidate, validators } from "./validations"
+
+describe("required", () => {
+  describe("with a string", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: "",
+      type: "string",
+      description: "A string",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: "", version: null, schema })
+
+    test.each([{ value: null }, { value: "" }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: "A" }, { value: "Happy Path" }])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with a boolean", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: false,
+      type: "boolean",
+      description: "A boolean",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: false, version: null, schema })
+
+    test.each([{ value: null }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: true }, { value: false }])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with an integer", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, version: null, schema })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: -1.1 },
+      { value: 1.1 },
+      { value: Number.MAX_VALUE },
+      { value: Number.MIN_VALUE }
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: -1 },
+      { value: -0 },
+      { value: 0 },
+      { value: 1 },
+      { value: Number.MAX_SAFE_INTEGER },
+      { value: Number.MIN_SAFE_INTEGER }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with a float", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+
+    test.each([{ value: null }, { value: undefined }, { value: Number.MAX_VALUE }])(
+      "Invalid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeDefined()
+        expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+      }
+    )
+
+    test.each([
+      { value: -1 },
+      { value: -0 },
+      { value: 0 },
+      { value: 1 },
+      { value: -1.1 },
+      { value: 1.1 },
+      { value: Number.MAX_SAFE_INTEGER },
+      { value: Number.MIN_SAFE_INTEGER },
+      { value: Number.MIN_VALUE } // The min value is okay for float, but not the max.
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with a string-list", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: [],
+      type: "string-list",
+      description: "A string-list",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: [], version: null, schema })
+
+    test.each([{ value: null }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: [] }, { value: ["one item"] }, { value: ["one item", "two item"] }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
+  })
+})
+
+describe("minimum", () => {
+  test("are ignored with a string", () => {
+    expect(validators.string?.minimum).toBeUndefined()
+  })
+
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.minimum).toBeUndefined()
+  })
+
+  test("are ignored by string-list", () => {
+    expect(validators["string-list"]?.minimum).toBeUndefined()
+  })
+
+  describe("with an integer", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        minimum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, version: null, schema })
+
+    test.each([{ value: -1 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: -0 },
+      { value: 0 },
+      { value: 1 },
+      { value: Number.MAX_SAFE_INTEGER }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with a float", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        minimum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+
+    test.each([{ value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: -0 },
+      { value: 0 },
+      { value: 1 },
+      { value: Number.MAX_SAFE_INTEGER }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+})
+
+describe("exclusiveMinimum", () => {
+  test("are ignored with a string", () => {
+    expect(validators.string?.exclusiveMinimum).toBeUndefined()
+  })
+
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.exclusiveMinimum).toBeUndefined()
+  })
+
+  test("are ignored by string-list", () => {
+    expect(validators["string-list"]?.exclusiveMinimum).toBeUndefined()
+  })
+
+  describe("with an integer", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        exclusiveMinimum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, version: null, schema })
+
+    test.each([
+      { value: -0 }, // Exclusive
+      { value: 0 }, // Exclusive
+      { value: -1 },
+      { value: Number.MIN_SAFE_INTEGER }
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: null }, { value: undefined }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
+  })
+
+  describe("with a float", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        exclusiveMinimum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+
+    test.each([
+      { value: -0 }, // Exclusive
+      { value: 0 }, // Exclusive
+      { value: -2.0 },
+      { value: Number.MIN_SAFE_INTEGER }
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: null }, { value: undefined }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
+  })
+})
+
+describe("maximum", () => {
+  test("are ignored with a string", () => {
+    expect(validators.string?.maximum).toBeUndefined()
+  })
+
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.maximum).toBeUndefined()
+  })
+
+  test("are ignored by string-list", () => {
+    expect(validators["string-list"]?.maximum).toBeUndefined()
+  })
+
+  describe("with an integer", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        maximum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, version: null, schema })
+
+    test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: -0 },
+      { value: 0 },
+      { value: -1 },
+      { value: Number.MIN_SAFE_INTEGER }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+
+  describe("with a float", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        maximum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+
+    test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: -0 },
+      { value: 0 },
+      { value: -2.0 },
+      { value: Number.MIN_SAFE_INTEGER }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+})
+
+describe("exclusiveMaximum", () => {
+  test("are ignored with a string", () => {
+    expect(validators.string?.exclusiveMaximum).toBeUndefined()
+  })
+
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.exclusiveMaximum).toBeUndefined()
+  })
+
+  test("are ignored by string-list", () => {
+    expect(validators["string-list"]?.exclusiveMaximum).toBeUndefined()
+  })
+
+  describe("with an integer", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        exclusiveMaximum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, version: null, schema })
+
+    test.each([
+      { value: -0 }, // Exclusive
+      { value: 0 }, // Exclusive
+      { value: 1 },
+      { value: Number.MAX_SAFE_INTEGER }
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: null }, { value: undefined }, { value: -1 }, { value: Number.MIN_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
+  })
+
+  describe("with a float", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        exclusiveMaximum: 0
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+
+    test.each([
+      { value: -0 }, // Exclusive
+      { value: 0 }, // Exclusive
+      { value: 1 },
+      { value: Number.MAX_SAFE_INTEGER }
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: null }, { value: undefined }, { value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
+  })
+})
+
+describe("pattern", () => {
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.pattern).toBeUndefined()
+  })
+
+  test("are ignored with an int", () => {
+    expect(validators.int?.pattern).toBeUndefined()
+  })
+
+  test("are ignored with a float", () => {
+    expect(validators.float?.pattern).toBeUndefined()
+  })
+
+  test("are ignored by string-list", () => {
+    expect(validators["string-list"]?.pattern).toBeUndefined()
+  })
+
+  describe("with a string", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: "",
+      type: "string",
+      description: "A string",
+      constraints: {
+        pattern: "^[a-zA-Z]+$"
+      }
+    }
+
+    const field = buildField({ key: "foo", value: "", version: null, schema })
+
+    test.each([
+      { value: null },
+      { value: undefined },
+      { value: "Hello World" } // Includes a space
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: "A" }, { value: "HappyPath" }])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+})
+describe("fromSections", () => {
+  test("are ignored by string", () => {
+    expect(validators.string?.fromSections).toBeUndefined()
+  })
+
+  test("are ignored with a boolean", () => {
+    expect(validators.boolean?.fromSections).toBeUndefined()
+  })
+
+  test("are ignored with an int", () => {
+    expect(validators.int?.fromSections).toBeUndefined()
+  })
+
+  test("are ignored with a float", () => {
+    expect(validators.float?.fromSections).toBeUndefined()
+  })
+
+  describe("with a string-list", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: "",
+      type: "string-list",
+      description: "A string-list",
+      constraints: {
+        fromSections: "root.foo"
+      }
+    }
+
+    const field = buildField({ key: "foo", value: "", version: null, schema })
+
+    // Setup the config:
+    // root -> [foo] -> [foo, bar, baz]
+    store.getState().setDraft(
+      buildSection({
+        key: "root",
+        schema: { key: "root", name: "Root Schema" },
+        sections: [
+          buildSection({
+            key: "foo",
+            schema: {
+              key: "foo",
+              name: "Foo Sections"
+            },
+            sections: [
+              buildSection({ key: "foo", schema: { key: "foo", name: "foo" } }),
+              buildSection({ key: "bar", schema: { key: "bar", name: "bar" } }),
+              buildSection({ key: "baz", schema: { key: "baz", name: "baz" } })
+            ]
+          })
+        ]
+      })
+    )
+
+    test.each([
+      { value: ["Hello World"] } // Is not one of foo, bar, or baz
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: null }, // Does not make the field required
+      { value: undefined }, // Does not make the field required
+      { value: ["foo"] },
+      { value: ["foo", "bar"] },
+      { value: ["foo", "bar", "baz"] }
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeUndefined()
+    })
+
+    test("is valid if the referenced section is empty", () => {
+      // Setup the config:
+      // root -> [foo] -> []
+      store.getState().setDraft(
+        buildSection({
+          key: "root",
+          schema: { key: "root", name: "Root Schema" },
+          sections: [
+            buildSection({
+              key: "foo",
+              schema: {
+                key: "foo",
+                name: "Foo Sections"
+              },
+              sections: []
+            })
+          ]
+        })
+      )
+
+      const newField = applyAndValidate(field, schema, ["foo"])
+      expect(newField.errors).toBeUndefined()
+    })
+
+    test("is valid if the referenced section does not exist", () => {
+      // Setup the config:
+      // root -> [foo] -> undefined
+      store.getState().setDraft(
+        buildSection({
+          key: "root",
+          schema: { key: "root", name: "Root Schema" },
+          sections: [
+            buildSection({
+              key: "foo",
+              schema: {
+                key: "foo",
+                name: "Foo Sections"
+              }
+            })
+          ]
+        })
+      )
+
+      const newField = applyAndValidate(field, schema, ["foo"])
+      expect(newField.errors).toBeUndefined()
+    })
+  })
+})

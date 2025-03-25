@@ -234,6 +234,7 @@ set(RSTUDIO_NODE_VERSION "22.13.1" CACHE INTERNAL "Node version for building")
 set(IS_AL2 FALSE)
 if(LINUX AND OS_RELEASE_PRETTY_NAME STREQUAL "Amazon Linux 2")
    set(IS_AL2 TRUE)
+   add_definitions(-DIS_AL2)
    message(STATUS "Running on Amazon Linux 2: ${IS_AL2}")
 endif()
 

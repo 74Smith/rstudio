@@ -2,7 +2,7 @@ import { expect, test, vitest } from "vitest"
 import { Field } from "./field"
 import { render } from "@testing-library/react"
 import { userEvent } from "@testing-library/user-event"
-import { DraftField } from "@/lib/utils"
+import { buildField, DraftField } from "@/lib/utils"
 import { FieldSchema } from "@/lib/api"
 
 const schema: FieldSchema = {
@@ -13,23 +13,23 @@ const schema: FieldSchema = {
 }
 
 test("smoke test", () => {
-  const field: DraftField = {
-    type: "field",
+  const field = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
-  }
+  })
 
   render(<Field schema={schema} value={field} />)
 })
 
 test("generates id and applies to both label and input", () => {
-  const field: DraftField = {
-    type: "field",
+  const field: DraftField = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
-  }
+  })
 
   const output = render(<Field schema={schema} value={field} />)
 
@@ -40,12 +40,12 @@ test("generates id and applies to both label and input", () => {
 })
 
 test("field forwards changes", async () => {
-  const field: DraftField = {
-    type: "field",
+  const field: DraftField = buildField({
+    schema,
     key: "foo",
     value: "",
     version: "0"
-  }
+  })
   const onChange = vitest.fn()
   const output = render(<Field schema={schema} value={field} onChange={onChange} />)
 
@@ -61,18 +61,24 @@ test("field forwards changes", async () => {
   // field with the onChange callback, each new character will look like it's
   // starting from scratch
   for (const [index, char] of Array.from(value).entries()) {
-    expect(onChange).toHaveBeenNthCalledWith(index + 1, { ...field, value: char, remove: false, errors: undefined })
+    expect(onChange).toHaveBeenNthCalledWith(index + 1, {
+      ...field,
+      value: char,
+      remove: false,
+      dirty: true,
+      errors: undefined
+    })
   }
 })
 
 test("<Field> with an error prop", async () => {
-  const field: DraftField = {
-    type: "field",
+  const field = buildField({
     key: "Test",
+    schema,
     value: "foo",
     version: "bar",
     errors: [{ level: "error", message: "Invalid value." }]
-  }
+  })
   const onChange = vitest.fn()
   const { findByText } = render(<Field schema={schema} value={field} onChange={onChange} />)
 

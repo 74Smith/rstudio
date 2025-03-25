@@ -74,7 +74,7 @@ Then, configure [SAML](./saml_sso.qmd) or [OIDC](./openid_connect_authentication
 
 Workbench matches SSO identities to system users and home directories via username, so the SSO identity must match the LDAP/AD username.
 
-The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#step-1.-configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
+The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
 
 ::: {.callout-important}
  If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by Workbench when using SSO.
@@ -84,7 +84,7 @@ The SSO attribute used as the identity is configurable. It defaults to [`Usernam
 
 Your local system accounts currently used with PAM can be used for Single Sign-On (SSO) authentication with SAML or OpenID without configuring LDAP/AD for user provisioning. In this scenario, it is easiest to leave UIDs the same and change usernames to match SSO identities (if necessary) and (optionally) home directories.
 
-The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#step-1.-configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
+The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
 
 The steps for this migration would be as follows:
 

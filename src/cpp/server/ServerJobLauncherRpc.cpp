@@ -1786,7 +1786,6 @@ void submitJob(const std::string& username,
                bool isAudited = false)
 {
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
-
    rstudio::job_launcher::impls::JobPtr pJob;
    Error error = rstudio::job_launcher::impls::Job::fromJson(job, &pJob);
    if (error)
@@ -1842,18 +1841,63 @@ void submitJob(const std::string& username,
 
       if (jsonRpcResponse)
       {
+         // If the job is a supervisor job so we return the exe + args from stdin - because
+         // those were the actual command that was run and the ones supplied by the end user
+         // and this code block writes the http response to launch_job/launch_audited_job.
+         
+         std::string exe;
+         std::string stdin;
+
+         Error error = json::readObject(job, 
+            "exe", exe,
+            "stdin", stdin);
+
+         if (error)
+         {
+            // This is a non-fatal error, so we log it and continue.
+            LOG_ERROR_MESSAGE("Error reading exe and stdin from job: " + error.asString());
+            LOG_ERROR(error);
+         } 
+         else if (boost::algorithm::ends_with(exe, "pwb-supervisor") && !stdin.empty())
+         {
+            json::Value stdInParsed;
+            stdInParsed.parse(stdin);
+            json::Object launcherConfig = stdInParsed.getObject();
+            json::Object config;
+
+            std::string parsedExe;
+            json::Array parsedArgs;
+            Error error = json::readObject(launcherConfig, "config", config);
+            if (!error)
+               error = json::readObject(launcherConfig, "executablePath", parsedExe);
+            if (!error)
+               error = json::readObject(config, "args", parsedArgs);
+
+            if (error)
+            {
+               // This is a non-fatal error, so we log it and continue.
+               LOG_ERROR_MESSAGE("Error reading exe and args from job: " + error.asString());
+               LOG_ERROR(error);
+            }
+            else
+            {
+               jobResult["exe"] = parsedExe;
+               jobResult["args"] = parsedArgs;
+            }
+         }
+
          json::Object result;
          if (isAudited) {
             result["audited_job"] = jobResult;
          } else {
             result["job"] = jobResult;
          }
+
          json::setJsonRpcResult(result, &pConnection->response());
       }
       else
       {
          json::JsonRpcResponse response;
-
          if (isAudited) {
             response.setField("audited_job", jobResult);
          } else {

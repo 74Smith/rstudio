@@ -627,9 +627,8 @@
     {
       "name": "stop_audited_job",
       "summary": "Stops a workbench audited job given the audited job_id. Use an admin or super-admin API token with write access to stop a job on behalf of another user.",
-      "description": "```bash\nPOST /api/stop_audited_job {\n   \"method\": \"stop_job\",\n   \"kwparams\": {\n      \"audited_job_id\": \"id1\"\n      \"force_quit\" : false\n   }\n}\n```",
+      "description": "```bash\nPOST /api/stop_audited_job {\n   \"method\": \"stop_audited_job\",\n   \"kwparams\": {\n      \"audited_job_id\": \"id1\",\n      \"force_quit\" : false\n   }\n}\n```",
       "paramStructure": "by-name",
-
       "params": [
         { 
           "name": "audited_job_id",

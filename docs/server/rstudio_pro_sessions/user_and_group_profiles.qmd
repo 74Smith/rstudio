@@ -88,7 +88,7 @@ You can also specify that RStudio Pro Sessions should never be suspended by sett
 session-timeout-minutes=0
 ```
 
-This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter, VS Code, or Positron sessions. For Jupyter sessions, timeout can be configured via the `session-cull` setting, though its use is strongly discouraged - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. For VS Code and Positron sessions, timeout can be configured via the `session-timeout-kill-hours` setting - see [VS Code idle session timeout](../vscode_sessions/configuration.qmd#idle-session-timeout) and [Positron idle session timeout](../positron_sessions/configuration.qmd#idle-session-timeout), respectively, for more details.
 
 ### Session timeout kill
 

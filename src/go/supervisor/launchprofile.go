@@ -22,7 +22,7 @@ const (
 	ProjectPositron        = "6ae9dc1b"
 
 	// Special project ID for R Scripts.
-	ProjectRScript = "f468a750"
+	ProjectScript = "f468a750"
 )
 
 // Describes various requirements for launching a process or session.

@@ -1,15 +1,7 @@
 import { ApiClient } from "@/lib/api"
+import { mergeValidate } from "@/lib/merge_validate"
 import { DataStore } from "@/lib/store"
-import {
-  DraftConfig,
-  DiffAction,
-  diffNodes,
-  findDraft,
-  isDraftField,
-  mapDraftConfigToRequestBody,
-  findSchemaNode,
-  schemaNodeIsField
-} from "@/lib/utils"
+import { DiffAction, diffConfig, isDraftField, mapDraftConfigToRequestBody } from "@/lib/utils"
 import { StoreApi } from "zustand"
 
 export class ConfigClient {
@@ -29,7 +21,8 @@ export class ConfigClient {
 
   async fetchValues() {
     const body = await this.apiClient.fetchConfig()
-    this.store.getState().setConfig(body)
+    const schema = this.store.getState().schema
+    this.store.getState().setConfig(body, schema)
     return body
   }
 
@@ -40,63 +33,49 @@ export class ConfigClient {
   }
 
   async saveValues() {
-    // Get draft
-    const { config, dirtyKeys } = this.store.getState()
+    const { config, schema } = this.store.getState()
 
-    // Perform API call
-    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
-    await this.apiClient.saveConfig(body)
+    const body = mapDraftConfigToRequestBody(config)
+    const validated = await this.apiClient.saveConfig(body)
 
-    // On success, assume the Config is valid.
-    const latestConfig = mapDraftConfigToRequestBody(config, undefined)
-    this.store.getState().setConfig(latestConfig)
-
-    return latestConfig
+    this.store.getState().setConfig(validated, schema)
+    return this.store.getState().config
   }
 
   async validateValues() {
-    // Get draft
-    const { config, dirtyKeys } = this.store.getState()
+    const { config } = this.store.getState()
 
-    // Perform API call
-    const body = mapDraftConfigToRequestBody(config, dirtyKeys)
-    await this.apiClient.validateConfig(body)
+    const body = mapDraftConfigToRequestBody(config)
+    const validated = await this.apiClient.validateConfig(body)
+
+    const merged = mergeValidate(validated, config)
+
+    this.store.getState().setDraft(merged)
+    return this.store.getState().config
   }
 
   getChanges() {
-    const { config: draft, lastFetchedConfig, schema, dirtyKeys } = this.store.getState()
+    const { config: draft } = this.store.getState()
 
-    const diffs = new Map<string, { actions: DiffAction[]; source?: DraftConfig; target: DraftConfig }[]>()
+    const diffs = new Map<string, DiffAction[]>()
 
-    for (const key of dirtyKeys) {
-      const schemaNode = findSchemaNode(schema, key)
-      const source = findDraft(lastFetchedConfig, key)
-      const target = findDraft(draft, key)
-      if (target === undefined) {
-        continue
-      }
-      const actions = diffNodes(source, target, schemaNodeIsField(schemaNode) ? schemaNode : undefined)
-      if (!actions.length) {
-        continue
-      }
-      for (const action of actions) {
-        action.key = key.join(".")
-      }
+    const actions = diffConfig(draft)
+    if (!actions.length) {
+      return diffs
+    }
+
+    for (const action of actions) {
+      const { path, target } = action
       // group fields by parent
-      let targetKey = key.join(".")
+      let targetKey = path.join(".")
       if (isDraftField(target)) {
-        targetKey = key.slice(0, -1).join(".")
+        targetKey = path.slice(0, -1).join(".")
       }
       const existing = diffs.get(targetKey) ?? []
-      existing.push({ actions, source, target })
+      existing.push(action)
       diffs.set(targetKey, existing)
     }
 
     return diffs
-  }
-
-  async reloadServer() {
-    // TODO: call reload server
-    console.log("reload server")
   }
 }

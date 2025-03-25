@@ -36,6 +36,7 @@
 #define kVSCodeId                  "3c9ab5a7"
 #define kPositronId                "6ae9dc1b"
 // Project ID f468a750 is reserved for R Scripts launched as jobs.
+#define kProjectScript             "f468a750"
 
 #define kWorkbenchRStudio          "RStudio"
 #define kWorkbenchJupyterLab       "JupyterLab"

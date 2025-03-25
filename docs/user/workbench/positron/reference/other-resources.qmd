@@ -33,9 +33,7 @@ Follow the [Provide a way to set the default CRAN repositories](https://github.c
 
 ### Ensure your Python installation is discovered
 
-We plan to add administrator configuration to set defaults for both Python and R interpreters, as well as to control interpreter discovery. In the meantime, we suggest adding Python interpreters appropriate for use in Workbench to the `PATH` to ensure Positron can find and use those Python interpreters. See [Configuring the Default Version of Python](https://docs.posit.co/ide/server-pro/python/configuring_default.html) for instructions on how to do this.
-
-Follow the [Provide inclusion/exclusion of language runtimes](https://github.com/posit-dev/positron/issues/3574) issue on Github to learn about our plans for a better solution in the long term.
+Refer to the [Interpreter Selection](../guide/interpreter.qmd) topic to learn more about how Positron Pro discovers and selects Python and R interpreters.
 
 ### Allocate sufficient memory for your Positron Pro session
 

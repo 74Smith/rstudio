@@ -6,6 +6,8 @@ aliases:
   - /r_sessions/package_installation
 ---
 
+## R packages
+
 You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of RStudio Pro to discourage end-user package installation in the case where packages are deployed centrally to a site library.
 
 ::: {.callout-important}
@@ -105,3 +107,7 @@ in `rsession-profile`.
 ::: {.callout-important}
 Please note: Enabling this feature will disable both the check for package version and package availability on your system. If required packages are missing, some features of the IDE may not work. Use at your own risk. 
 :::
+
+## Python packages
+
+{{< include ../_snippets/python-package-installation.qmd >}}

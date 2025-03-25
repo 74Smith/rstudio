@@ -36,12 +36,25 @@ if(APPLE)
     set(CMAKE_CXX_COMPILER /usr/bin/c++)
   endif()
 
+  if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(RSTUDIO_TOOLS_SCRIPT "${RSTUDIO_PROJECT_ROOT}/dependencies/tools/rstudio-tools.sh")
+    execute_process(
+      COMMAND bash -c "source ${RSTUDIO_TOOLS_SCRIPT} && echo $MACOSX_DEPLOYMENT_TARGET"
+      OUTPUT_VARIABLE MACOSX_DEPLOYMENT_TARGET
+      OUTPUT_STRIP_TRAILING_WHITESPACE
+      COMMAND_ERROR_IS_FATAL ANY)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "${MACOSX_DEPLOYMENT_TARGET}")
+  endif()
+
 endif()
 
 if(MSVC)
 
   # keep some deprecated tools around
   add_definitions(-D_HAS_AUTO_PTR_ETC=1 -D_SILENCE_ALL_CXX17_DEPRECATION_WARNINGS=1)
+
+  # assume sources are utf-8
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /utf-8")
 
   # disable C4800 warning; this is very noisy, rarely useful, and was completely removed
   # in Visual Studio 2017 (we're currently using VS 2015).

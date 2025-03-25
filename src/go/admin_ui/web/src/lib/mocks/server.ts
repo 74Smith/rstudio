@@ -14,11 +14,11 @@ const handlers = [
   http.get(API("status"), () => {
     return HttpResponse.json({ launcher: "active", workbench: "active" })
   }),
-  http.put(API("values"), async ({ request }) => {
+  http.post(API("values"), async ({ request }) => {
     return HttpResponse.json(await request.json())
   }),
   http.post(API("validate"), () => {
-    return HttpResponse.json({})
+    return HttpResponse.json(MOCK_VALUES)
   })
 ]
 

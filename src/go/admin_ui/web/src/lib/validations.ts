@@ -1,31 +1,93 @@
 import { z, ZodType } from "zod"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { DraftField } from "./utils"
+import { diffNode, DraftField, findDraftSection } from "./utils"
+import { store } from "./store"
 
-const validators: Record<FieldSchemaType, Record<string, ZodType> | undefined> = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const validators: Record<FieldSchemaType, Record<string, (value?: any) => ZodType> | undefined> = {
   string: {
-    required: z.string({ required_error: "String is required." }).min(1, "String is required.")
+    required: () => z.string({ required_error: "String is required." }).min(1, "String is required."),
+    pattern: (pattern: string) =>
+      z.string().refine((value) => RegExp(pattern).test(value), { message: "Invalid string" })
   },
-  boolean: { required: z.boolean({ required_error: "Boolean is required." }) },
-  int: { required: z.number({ required_error: "Number is required." }) },
-  float: { required: z.number({ required_error: "Number is required." }) },
+  boolean: { required: () => z.boolean({ required_error: "Boolean is required." }) },
+  int: {
+    required: () =>
+      z
+        .number({ required_error: "Number is required." })
+        .int({ message: "Number is required." })
+        .safe({ message: "Number is required." }),
+    exclusiveMinimum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).gt(value)),
+    exclusiveMaximum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).lt(value)),
+    minimum: (value: number) =>
+      z.optional(
+        z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).min(value)
+      ),
+    maximum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).max(value))
+  },
+  float: {
+    required: () => z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }),
+    exclusiveMinimum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).gt(value)),
+    exclusiveMaximum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).lt(value)),
+    minimum: (value: number) =>
+      z.optional(
+        z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).min(value)
+      ),
+    maximum: (value: number) =>
+      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).max(value))
+  },
   path: {},
   uri: {},
   enum: {},
   "string-list": {
-    required: z.array(
-      z.string({ required_error: "At least one string is required." }).min(1, "At least one string is required."),
-      { required_error: "At least one string is required." }
-    )
+    required: () =>
+      z.array(
+        z.string({ required_error: "At least one string is required." }).min(1, "At least one string is required."),
+        { required_error: "At least one string is required." }
+      ),
+    fromSections: (key: string) => {
+      const section = findDraftSection(store.getState().config, key.split("."))
+      const allowedValues = section?.sections?.map((s) => s.key)
+
+      // Referenced section does not exist
+      if (!allowedValues) {
+        return z.any()
+      }
+
+      // Referenced section is empty
+      if (allowedValues.length === 0) {
+        return z.any()
+      }
+
+      // we can safely assume that allowedValues is not empty here because of the above check
+      // and zod's enum type requires at least one value in the array
+      return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
+    }
   },
-  complex: {}
+  complex: {},
+  dict: {}
 }
 
-export function applyAndValidate(field: DraftField, schema: FieldSchema, value: FieldSchemaValue): DraftField {
+interface ApplyAndValidateOptions {
+  remove?: boolean
+  dirty?: boolean
+}
+
+export function applyAndValidate(
+  field: DraftField,
+  schema: FieldSchema,
+  value: FieldSchemaValue,
+  options: ApplyAndValidateOptions = {}
+): DraftField {
   const errors: ValidationError[] = []
   Object.entries(schema.constraints ?? {}).forEach(([key, enabled]) => {
-    if (enabled) {
-      const validator = validators[schema.type]?.[key]
+    if (enabled !== undefined) {
+      const validator = validators[schema.type]?.[key]?.(enabled)
       if (validator) {
         const result = validator.safeParse(value ?? undefined) // TODO: If we null-ish coalesce from null back to undefined, required works better
         if (!result.success) {
@@ -35,10 +97,13 @@ export function applyAndValidate(field: DraftField, schema: FieldSchema, value: 
     }
   })
 
-  return {
+  const changed: DraftField = {
     ...field,
     errors: errors.length > 0 ? errors : undefined,
-    remove: value === null ? true : false,
+    remove: options.remove === true ? true : false,
     value
   }
+  // calculate dirty after all other potential changes have been applied
+  changed.dirty = options.dirty === true ? true : diffNode(changed).length > 0
+  return changed
 }

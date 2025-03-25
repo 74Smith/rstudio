@@ -495,6 +495,12 @@
             "description": "Scripts that should be run when a session stops."
          },
          {
+            "name": {"constant": "kSessionPythonIndexUrl", "value": "session-python-index-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs. "
+         },
+         {
             "name": {"constant": "kWorkbenchAdminPath", "value": "workbench-admin-path"},
             "type": "string",
             "defaultValue": "bin/workbench-admin",
@@ -524,6 +530,30 @@
             "type": "int",
             "defaultValue": 90,
             "description": "Number of days before completed audited jobs are deleted."
+         },
+         {
+            "name": {"constant": "kAuditedJobsVanillaRequired", "value": "audited-jobs-vanilla-required"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Whether --vanilla is required for audited jobs that run R."
+         },
+         {
+            "name": {"constant": "kAuditedJobsSigningKeyPath", "value": "audited-jobs-signing-key"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Path to the key file used for signing audited job artifacts."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDetailsEnvironment", "value": "audited-jobs-details-environment"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Capture environment information as part of the audited jobs details."
+         },
+         {
+            "name": {"constant": "kAuditedJobsDetailsUserDefined", "value": "audited-jobs-details-user-defined"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Capture user defined as part of the audited jobs details."
          },
          {
             "name": {"constant": "kAuditedJobsDeletionFrequency", "value": "audited-jobs-deletion-frequency"},

@@ -192,6 +192,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    resolveOptionsDefaults(overlayOptions_);
 
+   #ifdef IS_AL2
+   if (getServerBoolOption(kAdminEnabled))
+   {
+      LOG_INFO_MESSAGE("Admin dashboard is not available on Amazon Linux 2: Disabling. To remove this message, set admin-enabled=0 in rserver.conf.");
+      setOverlayOption(kAdminEnabled, false);
+   }
+   #endif
+
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    if (sslEnabled)
    {
@@ -793,6 +801,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    if (!boost::regex_match(sessionHooksStop, shellName))
    {
       *pErrMsg = "Session stop hook must not include ':'.";
+   }
+
+   // validate audited job signing key path
+   FilePath auditedJobSigningKey = getServerPathOption(kAuditedJobsSigningKeyPath);
+   if (!auditedJobSigningKey.isEmpty())
+   {
+      if (!auditedJobSigningKey.exists())
+      {
+         *pErrMsg = "The path for " + std::string(kAuditedJobsSigningKeyPath) + ":" + auditedJobSigningKey.getAbsolutePath() + " does not exist";
+         return false;
+      }
    }
 
    return true;

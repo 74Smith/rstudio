@@ -70,6 +70,14 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
       return;
    }
 
+   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, requestUser);
+   if (!result)
+   {
+      writeErrorResponse(ptrConnection, result.error());
+      return;
+   }
+   json::Object finalJob = result.value();
+
    std::string authUser;
    // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
    // whereas stopping a session only requires admin
@@ -89,7 +97,7 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
       ptrConnection->writeResponse();
    }
 
-   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, job, applyConfigSettings, false /* audit */);
+   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, finalJob, applyConfigSettings, false /* audit */);
 }
 
 } // namespace api

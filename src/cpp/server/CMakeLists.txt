@@ -61,6 +61,9 @@ set(SERVER_SOURCE_FILES
    ${CMAKE_CURRENT_BINARY_DIR}/ServerAddins.cpp
 )
 
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/AdminUiVars.hpp.in
+               ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/AdminUiVars.hpp)
+
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    JobLauncherVerification.cpp

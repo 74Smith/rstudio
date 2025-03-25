@@ -152,8 +152,10 @@ website:
         contents:
           - text: "Overview"
             href: positron_sessions/index.qmd
-          - text: "Configuration"
+          - text: "Session Configuration"
             href: positron_sessions/configuration.qmd
+          - text: "User Settings"
+            href: positron_sessions/user_settings.qmd
           - positron_sessions/extension_configuration.qmd
           - positron_sessions/package_installation.qmd
           - positron_sessions/multiple_sessions.qmd
@@ -186,7 +188,10 @@ website:
           - text: "Overview"
             href: vscode_sessions/vs_code_sessions.qmd
           - vscode_sessions/pwb_code_server.qmd
-          - vscode_sessions/configuration.qmd
+          - text: "Session Configuration"
+            href: vscode_sessions/configuration.qmd
+          - text: "User Settings"
+            href: vscode_sessions/user_settings.qmd
           - vscode_sessions/extension_configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
@@ -199,6 +204,7 @@ website:
           - python/installing_python.qmd
           - python/configuring_default.qmd
           - python/using_multiple_versions_of_python.qmd
+          - python/package_installation.qmd
       - section: "R"
         contents:
           - text: "Overview"

@@ -13,7 +13,7 @@
  *
  */
 
-import { ipcRenderer, OpenDialogReturnValue, SaveDialogReturnValue, webContents } from 'electron';
+import { ipcRenderer, OpenDialogReturnValue, SaveDialogReturnValue, webContents, webUtils } from 'electron';
 import { logString } from './logger-bridge';
 import { createAliasedPath, normalizeSeparators } from '../ui/utils';
 import { safeError } from '../core/err';
@@ -747,6 +747,12 @@ export function getDesktopBridge() {
       ipcRenderer.send('desktop_console_log', output);
     },
 
+    getPathForFile: (file: any) => {
+      return webUtils.getPathForFile(file);
+    },
+
+    // Important: be sure last item above has a trailing commma since the pro
+    // branch will add additional items below.
     // pro-only start
 
     showLicenseDialog: () => {

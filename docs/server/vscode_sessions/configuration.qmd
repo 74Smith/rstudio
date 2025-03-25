@@ -1,5 +1,5 @@
 ---
-title: "Configuration"
+title: "VS Code Configuration"
 ide-name: "VS Code"
 ide-pathname: "vscode"
 ide-workbench-name: "vs code"
@@ -11,11 +11,9 @@ aliases:
 
 {{< tier Workbench >}}
 
-### VS Code configuration
+The configuration of VS Code sessions is handled via the configuration file: `/etc/rstudio/vscode.conf`.
 
-Configuration of VS Code sessions is handled via the config file `/etc/rstudio/vscode.conf`. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
-
-**/etc/rstudio/vscode.conf**
+The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
 
 | Config Option | Description | Default Value |
 |:----------------|------------------------------------|------------------|
@@ -54,7 +52,8 @@ default-session-container-image=rstudio:vscode-session
 
 ### VS Code user settings
 
-{{< include ../_snippets/positron-vscode/user-settings.qmd >}}
+To configure user settings, refer to the [VS Code User Settings](./user_settings.qmd) documentation.
+
 
 ### Launcher configuration
 

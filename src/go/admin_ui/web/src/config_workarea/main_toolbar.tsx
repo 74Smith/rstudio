@@ -1,7 +1,9 @@
 import { useClient } from "@/client_provider"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { ChevronLarge } from "@/icons/chev_lg"
 import { ProcessStatus } from "@/lib/api"
-import { useDataStore } from "@/lib/store"
+import { useAnyDirtyNodes, useDataStore, useHighestErrorLevel } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const statusColors: Record<ProcessStatus, string> = {
@@ -26,27 +28,57 @@ export interface MainToolbarProps {
 export function MainToolbar({ pending, previewingChanges = false, onPreview, onClosePreview }: MainToolbarProps) {
   const client = useClient().configClient
 
-  const { dirtyKeys, serverStatus } = useDataStore()
-  const anyChanges = dirtyKeys.length > 0
+  const { serverStatus } = useDataStore()
+
+  // Find all the dirty nodes
+  const isDirty = useAnyDirtyNodes()
+  const highestErrorLevel = useHighestErrorLevel()
   const { launcher: launcherStatus } = serverStatus
 
-  const handleOnReload = () => {
-    client.reloadServer()
+  const enabled = isDirty && highestErrorLevel !== "error"
+
+  const handleOnSave = () => {
+    client.saveValues()
+  }
+
+  const handleOnValidate = () => {
+    client.validateValues()
   }
 
   return (
     <div className="bg-input flex items-center gap-1 rounded rounded-md p-1" data-launcher-status={launcherStatus}>
       {previewingChanges ? (
         <>
-          <Button variant="default" onClick={onClosePreview} aria-label="back to editor">
-            Back
+          <Button variant="ghost" size="icon" onClick={onClosePreview} aria-label="back to editor">
+            <ChevronLarge className="-rotate-90" />
           </Button>
-          <Button variant="secondary" onClick={handleOnReload} disabled={!anyChanges} aria-label="reload server">
-            Reload
-          </Button>
+          <div className="flex items-center gap-[1px]">
+            <Button
+              variant="default"
+              className="rounded-r-none"
+              onClick={handleOnSave}
+              disabled={!enabled}
+              aria-label="validate and save changes to server"
+            >
+              Save Changes
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="default" className="rounded-l-none" size="icon" disabled={!enabled}>
+                  <ChevronLarge className="scale-80 rotate-180" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem aria-label="validate changes without saving" onClick={handleOnValidate}>
+                  Validate Changes
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </>
       ) : (
-        <Button variant="default" onClick={onPreview} disabled={!anyChanges} aria-label="preview changes">
+        <Button variant="default" onClick={onPreview} disabled={!enabled} aria-label="preview changes">
+          {highestErrorLevel === "error" && <div className="size-2 rounded-full bg-red-500" />}
           Preview Changes
         </Button>
       )}
