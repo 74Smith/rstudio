@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
+	"github.com/rstudio/rstudio-pro/src/go/rpc"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -31,74 +34,137 @@ func mockCmdRunner(command string, args ...string) (string, error) {
 	return "", nil
 }
 
-func TestAuditorWriteEnvironment(t *testing.T) {
-	// Create a temporary directory for the test
-	tmpDir, err := os.MkdirTemp("", "audit_test")
-	assert.NoError(t, err)
-	defer os.RemoveAll(tmpDir)
+// Implement any required methods from the client interface
+type MockAuditDetailsSender struct {
+    mu        sync.Mutex
+    callCount int
+    lastBody  rpc.AuditDetailsRequestBody
+}
 
-	// Create a test logger
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+func (m *MockAuditDetailsSender) SendAuditDetails(ctx context.Context, body rpc.AuditDetailsRequestBody) error {
+    m.mu.Lock()
+    defer m.mu.Unlock()
+    m.callCount++
+    m.lastBody = body
+    return nil
+}
 
-	// Create test profile
-	profile := &LaunchProfile{
-		ExecutablePath: "R",
-	}
 
-	// Create the auditor with a mock command runner
-	aud := &auditor{
-		sweepDir:  tmpDir,
-		lgr:       logger,
-		profile:   profile,
-		cmdRunner: mockCmdRunner,
-	}
+func TestAuditorSummarizeEnvironment(t *testing.T) {
+    // Create a temporary directory for the test
+    tmpDir, err := os.MkdirTemp("", "audit_test")
+    assert.NoError(t, err)
+    defer os.RemoveAll(tmpDir)
 
-	// Call the function to test
-	err = aud.WriteEnvironment()
-	assert.NoError(t, err)
+    // Create a test logger
+    logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
-	// Check if the file was created
-	envSummaryPath := filepath.Join(tmpDir, "environment_summary.json")
-	assert.FileExists(t, envSummaryPath)
+    // Create mock audit details sender
+    mockSender := &MockAuditDetailsSender{}
 
-	// Read the file and verify its contents
-	data, err := os.ReadFile(envSummaryPath)
-	assert.NoError(t, err)
+    // Create test profile for R
+    rProfile := &LaunchProfile{
+        ExecutablePath: "R",
+    }
 
-	var envSummary environmentSummary
-	err = json.Unmarshal(data, &envSummary)
-	assert.NoError(t, err)
+    // Create the auditor with mock function and R profile
+    rAuditor := &auditor{
+        sweepDir: tmpDir,
+        lgr:      logger,
+        profile:  rProfile,
+        cmdRunner: mockCmdRunner,
+        auditDetailsSender: mockSender.SendAuditDetails,
+    }
 
-	// Verify the content of the environment summary
-	assert.Equal(t, "4.2.1", envSummary.R.Version)
-	assert.Len(t, envSummary.R.Packages, 2)
-	assert.Equal(t, "Rcpp", envSummary.R.Packages[0].Name)
-	assert.Equal(t, "1.0.14", envSummary.R.Packages[0].Version)
+    // Call the function to test for R
+    rSummary, err := rAuditor.SummarizeEnvironment()
+    assert.NoError(t, err)
 
-	// Test with Python executable
-	profile = &LaunchProfile{
-		ExecutablePath: "python",
-	}
+    // Verify the content of R environment summary
+    assert.Equal(t, "4.2.1", rSummary.R.Version)
+    assert.Len(t, rSummary.R.Packages, 2)
+    assert.Equal(t, "Rcpp", rSummary.R.Packages[0].Name)
+    assert.Equal(t, "1.0.14", rSummary.R.Packages[0].Version)
+    assert.Equal(t, "dplyr", rSummary.R.Packages[1].Name)
+    assert.Equal(t, "1.1.0", rSummary.R.Packages[1].Version)
 
-	aud = &auditor{
-		sweepDir:  tmpDir,
-		lgr:       logger,
-		profile:   profile,
-		cmdRunner: mockCmdRunner,
-	}
+    // Optionally save R summary to file for inspection
+    rSummaryPath := filepath.Join(tmpDir, "r_environment_summary.json")
+    rData, err := json.Marshal(rSummary)
+    assert.NoError(t, err)
+    err = os.WriteFile(rSummaryPath, rData, 0644)
+    assert.NoError(t, err)
 
-	err = aud.WriteEnvironment()
-	assert.NoError(t, err)
+    // Create test profile for Python
+    pythonProfile := &LaunchProfile{
+        ExecutablePath: "python",
+    }
 
-	// Read the file and verify again
-	data, err = os.ReadFile(envSummaryPath)
-	assert.NoError(t, err)
+    // Create the auditor with mock function and Python profile
+    pythonAuditor := &auditor{
+        sweepDir: tmpDir,
+        lgr:      logger,
+        profile:  pythonProfile,
+        cmdRunner: mockCmdRunner,
+        auditDetailsSender: mockSender.SendAuditDetails,
+    }
 
-	err = json.Unmarshal(data, &envSummary)
-	assert.NoError(t, err)
+    // Call the function to test for Python
+    pythonSummary, err := pythonAuditor.SummarizeEnvironment()
+    assert.NoError(t, err)
 
-	assert.Equal(t, "Python", envSummary.Python.Version)
-	assert.Len(t, envSummary.Python.Packages, 2)
-	assert.Equal(t, "numpy", envSummary.Python.Packages[0].Name)
-	assert.Equal(t, "1.21.0", envSummary.Python.Packages[0].Version)
+    // Verify the content of Python environment summary
+    assert.Equal(t, "Python", pythonSummary.Python.Version)
+    assert.Len(t, pythonSummary.Python.Packages, 2)
+    assert.Equal(t, "numpy", pythonSummary.Python.Packages[0].Name)
+    assert.Equal(t, "1.21.0", pythonSummary.Python.Packages[0].Version)
+    assert.Equal(t, "pandas", pythonSummary.Python.Packages[1].Name)
+    assert.Equal(t, "1.3.0", pythonSummary.Python.Packages[1].Version)
+}
+
+func TestSendAuditDetails(t *testing.T) {
+    // Create a temporary directory for the test
+    tmpDir, err := os.MkdirTemp("", "audit_test")
+    assert.NoError(t, err)
+    defer os.RemoveAll(tmpDir)
+
+    // Create a test logger
+    logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+    // Create mock audit details sender
+    mockSender := &MockAuditDetailsSender{}
+
+    // Create test profile
+    profile := &LaunchProfile{
+        ExecutablePath: "R",
+    }
+
+    // Create the auditor
+    aud := &auditor{
+        sweepDir: tmpDir,
+        lgr:      logger,
+        profile:  profile,
+        cmdRunner: mockCmdRunner,
+        auditDetailsSender: mockSender.SendAuditDetails,
+    }
+
+    // Test SendAuditDetails with environment info
+    summary := &EnvironmentSummary{
+        R: REnvironment{
+            Version: "4.2.1",
+            Packages: []Package{
+                {Name: "test-pkg", Version: "1.0.0"},
+            },
+        },
+    }
+
+    // Call SendAuditDetails
+	jobId := "job-id-123"
+    err = aud.SendAuditDetails(jobId, summary, "")
+    assert.NoError(t, err)
+    assert.Equal(t, 1, mockSender.callCount)
+    
+	assert.Equal(t, summary, mockSender.lastBody.EnvironmentSummary)
+	assert.Equal(t, jobId, mockSender.lastBody.AuditedJobId)
+    
 }

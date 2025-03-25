@@ -2,20 +2,20 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/exec"
-	"slices"
-	"context"
-	"strings"
-	"encoding/base64"
 	"path/filepath"
-	"io/fs"
+	"slices"
+	"strings"
 
-	"github.com/zcalusic/sysinfo"
 	"github.com/rstudio/rstudio-pro/src/go/rpc"
+	"github.com/zcalusic/sysinfo"
 )
 
 const maxFileSize = 1 * 1024 * 1024 // 1 MB
@@ -59,15 +59,15 @@ type Package struct {
 
 type Auditor interface {
 	SummarizeEnvironment() (*EnvironmentSummary, error)
-	SendAuditDetails(auditedJobId string, environmentSummary *EnvironmentSummary, userAuditDetailsPath string) (error)
+	SendAuditDetails(auditedJobId string, environmentSummary *EnvironmentSummary, userAuditDetailsPath string) error
 }
 
 type auditor struct {
-	sweepDir  string
-	lgr       *slog.Logger
-	profile   *LaunchProfile
-	cmdRunner func(string, ...string) (string, error)
-	client    *rpc.Client
+	sweepDir           string
+	lgr                *slog.Logger
+	profile            *LaunchProfile
+	cmdRunner          func(string, ...string) (string, error)
+	auditDetailsSender func(context.Context, rpc.AuditDetailsRequestBody) error
 }
 
 var relevantEnvironmentVariables = []string{
@@ -93,7 +93,7 @@ func NewAuditor(sweepDir string, lgr *slog.Logger, profile *LaunchProfile) (Audi
 		lgr,
 		profile,
 		runCommand,
-		client,
+		client.SendAuditDetails,
 	}, nil
 }
 
@@ -209,43 +209,42 @@ func (b *auditor) SummarizeEnvironment() (*EnvironmentSummary, error) {
 	return &environment, nil
 }
 
-
 func (b *auditor) SendAuditDetails(auditedJobId string, environmentSummary *EnvironmentSummary, userAuditDetailsPath string) (err error) {
 	// create body for the audit details request
 	userDefinedAuditDetails := []rpc.UserDefinedAuditDetails{}
-    if userAuditDetailsPath != "" {
-        totalSize := 0
+	if userAuditDetailsPath != "" {
+		totalSize := 0
 
-        err := filepath.WalkDir(userAuditDetailsPath, func(path string, d fs.DirEntry, err error) error {
-            if err != nil {
-                b.lgr.Error("Failed to access path: ", "error", err, "path", path)
-                return err
-            }
+		err := filepath.WalkDir(userAuditDetailsPath, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				b.lgr.Error("Failed to access path: ", "error", err, "path", path)
+				return err
+			}
 
-            if d.IsDir() || d.Type()&os.ModeSymlink != 0{
-                // Skip directories and symlinks
-                return nil
-            }
+			if d.IsDir() || d.Type()&os.ModeSymlink != 0 {
+				// Skip directories and symlinks
+				return nil
+			}
 
-            fileInfo, err := d.Info()
-            if err != nil {
-                b.lgr.Error("Failed to stat file: ", "error", err, "file", path)
-                return err
-            }
+			fileInfo, err := d.Info()
+			if err != nil {
+				b.lgr.Error("Failed to stat file: ", "error", err, "file", path)
+				return err
+			}
 
-            totalSize += int(fileInfo.Size())
-            if totalSize > maxFileSize {
-                b.lgr.Error("User defined audit data exceeds 1 MB limit.", "file", path, "size", fileInfo.Size())
-                return nil
-            }
+			totalSize += int(fileInfo.Size())
+			if totalSize > maxFileSize {
+				b.lgr.Error("User defined audit data exceeds 1 MB limit.", "file", path, "size", fileInfo.Size())
+				return nil
+			}
 
-            fileData, err := os.ReadFile(path)
-            if err != nil {
-                b.lgr.Error("Failed to read file: ", "error", err, "file", path)
-                return err
-            }
+			fileData, err := os.ReadFile(path)
+			if err != nil {
+				b.lgr.Error("Failed to read file: ", "error", err, "file", path)
+				return err
+			}
 
-            encodedData := base64.StdEncoding.EncodeToString(fileData)
+			encodedData := base64.StdEncoding.EncodeToString(fileData)
 
 			// Get the relative path from the root directory to the file
 			relativePath, err := filepath.Rel(userAuditDetailsPath, path)
@@ -254,26 +253,26 @@ func (b *auditor) SendAuditDetails(auditedJobId string, environmentSummary *Envi
 				return err
 			}
 
-            userDefinedAuditDetails = append(userDefinedAuditDetails, rpc.UserDefinedAuditDetails{
-                FileName: relativePath,
-                FileContents: encodedData,
-            })
+			userDefinedAuditDetails = append(userDefinedAuditDetails, rpc.UserDefinedAuditDetails{
+				FileName:     relativePath,
+				FileContents: encodedData,
+			})
 
-            return nil
-        })
+			return nil
+		})
 
-        if err != nil {
-            return err
-        }
-    }
+		if err != nil {
+			return err
+		}
+	}
 
 	auditDetailsRequestBody := rpc.AuditDetailsRequestBody{
-		AuditedJobId: auditedJobId,
-		EnvironmentSummary: environmentSummary,
+		AuditedJobId:            auditedJobId,
+		EnvironmentSummary:      environmentSummary,
 		UserDefinedAuditDetails: userDefinedAuditDetails,
 	}
 
-	err = b.client.SendAuditDetails(context.Background(), auditDetailsRequestBody)
+	err = b.auditDetailsSender(context.Background(), auditDetailsRequestBody)
 	if err != nil {
 		b.lgr.Error("Failed to send audit details: ", "error", err)
 	}
