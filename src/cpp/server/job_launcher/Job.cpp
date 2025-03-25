@@ -73,6 +73,18 @@ private:
    json::Object* pSource;
 };
 
+bool isSecureConfigName(const std::string name)
+{
+   // Don't display these values in debug output
+   return name == "encryptedPassword" || name == "initializationVector";
+}
+
+bool isSecureEnvVar(const std::string& varName)
+{
+   // Don't display RSTUDIO_SIGNING_KEY, RS_SESSION_SSL_CERT and RS_SESSION_SSL_CERT_KEY in debug logs
+   return varName.find("_KEY") != std::string::npos || varName.find("_CERT") != std::string::npos || varName.find("_COOKIE") != std::string::npos;
+}
+
 } // anonymous namespace
 
 Error parseError(const std::string& objectName, const json::Object& object, const core::Error& error)
@@ -339,14 +351,19 @@ Error JobConfig::fromJson(const json::Object& json, JobConfig* pOut)
    return parseError("jobConfig", json, error);
 }
 
-json::Object JobConfig::toJson() const
+json::Object JobConfig::toJson(const bool debug) const
 {
    json::Object object;
    object["name"] = name;
    if (!valueType.empty())
       object["valueType"] = valueType;
    if (!value.empty())
-      object["value"] = value;
+   {
+      std::string useValue = value;
+      if (debug && isSecureConfigName(name))
+         useValue = "...secure config value omitted...";
+      object["value"] = useValue;
+   }
    return object;
 }
 
@@ -900,7 +917,7 @@ Error Job::fromJson(const json::Object& jobJson, JobPtr* pOut, bool validate)
    return Success();
 }
 
-json::Object Job::toJson() const
+json::Object Job::toJson(bool debug) const
 {
    json::Object object;
    object["id"] = id;
@@ -944,15 +961,18 @@ json::Object Job::toJson() const
    object["exe"] = exe;
    object["stdoutFile"] = stdoutFile;
    object["stderrFile"] = stderrFile;
-   object["stdin"] = stdin;
+   object["stdin"] = debug ? "stdin size: " + std::to_string(stdin.size()) : stdin;
    object["args"] = json::toJsonArray(args);
 
    json::Array environmentArray;
    for (const std::pair<std::string, std::string>& env : environment)
    {
       json::Object envObj;
+      std::string val = env.second;
+      if (debug && isSecureEnvVar(env.first))
+         val = "...security key omitted...";
       envObj["name"] = env.first;
-      envObj["value"] = env.second;
+      envObj["value"] = val;
       environmentArray.push_back(envObj);
    }
    object["environment"] = environmentArray;
@@ -982,7 +1002,7 @@ json::Object Job::toJson() const
 
    json::Array configArray;
    std::for_each(
-      config.begin(), config.end(), [&](const JobConfig& config) { configArray.push_back(config.toJson()); });
+      config.begin(), config.end(), [&](const JobConfig& config) { configArray.push_back(config.toJson(debug)); });
    object["config"] = configArray;
 
    json::Array limitsArray;

@@ -200,7 +200,7 @@ struct JobConfig
 
    static core::Error fromJson(const core::json::Object& json, JobConfig* pOut);
 
-   core::json::Object toJson() const;
+   core::json::Object toJson(const bool debug = false) const;
 
    std::string name;
    std::string valueType;
@@ -305,7 +305,7 @@ public:
 
    static core::Error fromJson(const core::json::Object& jobJson, JobPtr* pOut, bool validate = true);
 
-   core::json::Object toJson() const;
+   core::json::Object toJson(const bool debug = false) const;
    boost::unique_lock<boost::mutex> lock();
 
    std::string id;

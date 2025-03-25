@@ -806,7 +806,7 @@ Error LauncherClient::submitJob(const std::string& username,
    req.setBody(job.toJson().write());
    req.setHeader("Cookie", createLauncherAuthCookie(username, req));
 
-   LOG_DEBUG_MESSAGE("Launcher submitJob: " + job.toJson().writeFormatted());
+   LOG_DEBUG_MESSAGE("Launcher submitJob: " + job.toJson(true).writeFormatted());
 
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
    if (error)
