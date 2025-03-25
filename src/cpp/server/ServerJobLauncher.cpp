@@ -2003,7 +2003,32 @@ void constructJob(const std::string& sessionUrl,
    pJob->args.push_back(options().sessionUseFileStorage() ? "1" : "0");
 
    // copy user-specified parameters
-   pJob->cluster = launchParams.cluster();
+   std::string cluster = launchParams.cluster();
+   pJob->cluster = cluster;
+
+   // For local launcher, with pam, set the pam-profile in the job config, with the
+   // optional password encrypted. Although rserver-launcher also can run the PamSession
+   // in the local launcher case, privs have been dropped at that point and they are needed
+   // for some PAM steps, like auth with rootok, mounting a file system. This must
+   // match the condition in getJobLauncherArgs that removes the pam options to rserver-launcher.
+   if (usePamSessions() && rpc::isLocalClusterName(cluster))
+   {
+      using namespace rstudio::job_launcher::impls; // for JobConfig
+      pJob->config.push_back(JobConfig("pamProfile", std::string(), server::getServerStringOption(kAuthPamSessionsProfile)));
+
+      if (!profile.password.empty() && passwordManager().isActive())
+      {
+         std::string iv;
+         std::string encryptedPassword;
+         core::system::crypto::encryptAndBase64Encode(profile.password,
+                                                      core::http::secure_cookie::getKey(),
+                                                      iv,
+                                                      encryptedPassword);
+
+         pJob->config.push_back(JobConfig("encryptedPassword", std::string(), encryptedPassword));
+         pJob->config.push_back(JobConfig("initializationVector", std::string(), iv));
+      }
+   }
 
    // set limits and constraints if defined (otherwise leave undefined)
    if (!launchParams.constraints().empty())
@@ -2432,6 +2457,23 @@ Error launchSession(r_util::SessionLaunchProfile profile,
    }, errorHandler);
 }
 
+Error getLaunchParameters(const json::JsonRpcRequest& jsonRequest, LaunchParameters* pLaunchParams)
+{
+   json::Value jsonParams;
+   Error error;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), pLaunchParams);
+   }
+   else
+   {
+      error = Error(core::json::errc::LaunchParametersMissing, ERROR_LOCATION);
+   }
+   return error;
+}
+
 Error launchSession(const r_util::SessionLaunchProfile& profile,
                     const std::vector<std::string>& args,
                     const json::JsonRpcRequest& jsonRequest,
@@ -2442,31 +2484,16 @@ Error launchSession(const r_util::SessionLaunchProfile& profile,
    LaunchParameters launchParams;
    std::string sessionUrl;
 
-   auto launchParamsMissingError = [&](const ErrorLocation& errorLocation)
+   // Return an error any time there are problems with the launchParams.
+   // Previously, errors to invalid launch_params were ignored but now that
+   // this is used by the workbench api, that causes really misleading errors
+   // and behavior to just ignore launch_params when anything required is missing
+   // especially with lots of required empty params.
+   Error error = getLaunchParameters(jsonRequest, &launchParams);
+   if (error)
    {
-      Error error(core::json::errc::LaunchParametersMissing, errorLocation);
       error.addProperty("session", profile.context.scope.id());
       return error;
-   };
-
-   Error error;
-
-   // extract any launch parameters from the jsonRequest
-   // no error checking here since we'll just use defaults for missing values
-   json::Value jsonParams;
-   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
-   if (paramIter != jsonRequest.kwparams.end() &&
-       (*paramIter).getValue().isObject())
-   {
-      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
-      if (error)
-         LOG_ERROR(error);
-   }
-   else
-   {
-      // launch params were not specified - return an error as we cannot assume
-      // what launch configuration the user intended
-      return launchParamsMissingError(ERROR_LOCATION);
    }
 
    // extract session url (needed when creating Jupyter/External Workbench sessions to set base url)

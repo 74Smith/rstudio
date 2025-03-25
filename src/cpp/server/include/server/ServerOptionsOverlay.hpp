@@ -57,6 +57,8 @@ std::string getDefaultInitContainerImageName();
 
 std::string getDefaultInitContainerImageTag();
 
+bool usePamSessions();
+
 } // namespace server
 } // namespace rstuido
 

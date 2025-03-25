@@ -40,6 +40,7 @@
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/ProxyUtils.hpp>
+#include <core/http/SocketProxy.hpp>
 
 #include <core/gwt/GwtLogHandler.hpp>
 #include <core/gwt/GwtFileHandler.hpp>
@@ -47,6 +48,7 @@
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/http/LocalhostAsyncClient.hpp>
 
 #include <monitor/MonitorClient.hpp>
 

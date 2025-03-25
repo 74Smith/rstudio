@@ -127,7 +127,7 @@ class UserSession
       boost::posix_time::ptime lastActiveTime() { return lastActiveTime_; }
       boost::posix_time::ptime lastCookieRefreshTime() { return lastCookieRefreshTime_; }
       boost::posix_time::ptime lastSocketActiveTime() { return lastSocketActiveTime_; }
-      const std::string& username() { return username_; }
+      std::string username() { return username_; }
       const std::string guid();
       /* The number of currently open socket connections */
       const int numConnections() { return numConnections_; }

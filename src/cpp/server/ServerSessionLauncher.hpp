@@ -18,6 +18,8 @@
 
 #include <boost/asio/local/stream_protocol.hpp>
 
+#include "ServerJobLauncherParams.hpp"
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -28,7 +30,7 @@ namespace rstudio {
 namespace server {
 namespace session_launcher {
 
-std::vector<std::string> getJobLauncherArgs();
+std::vector<std::string> getJobLauncherArgs(const job_launcher::LaunchParameters& launchParams);
 
 core::Error initialize();
 

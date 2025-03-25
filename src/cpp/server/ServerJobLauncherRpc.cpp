@@ -917,7 +917,7 @@ void launchSession(const std::string& username,
             LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
                               ". " + error.asString());
          }
-         else if (clusterType != "Local")
+         else if (!isLocalClusterType(clusterType))
          {
             if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
                                               &error))
@@ -3351,7 +3351,7 @@ void populateClusterCache(core::json::Array& clusters)
 
          // This warning is logged in addition to the standard FeatureGate warning to provide
          // additional context about the specific configuration causing the error
-         if (type != "Local" &&
+         if (!isLocalClusterType(type) &&
              !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution))
             LOG_WARNING_MESSAGE("Cluster " + name + " of type " + type +
                                 " is not local, and your license does not support off-host"
@@ -3368,7 +3368,7 @@ bool hasOnlyLocalClusterType()
    bool onlyLocal = true;
    for (const auto& cluster : s_clusterCache)
    {
-      if (cluster.second != "Local")
+      if (!isLocalClusterType(cluster.second))
       {
          onlyLocal = false;
          break;
@@ -3376,6 +3376,24 @@ bool hasOnlyLocalClusterType()
    }
    s_clusterCacheMutex.unlock();
    return onlyLocal;
+}
+
+bool isLocalClusterType(const std::string& clusterType)
+{
+   std::string lowerType = boost::to_lower_copy(clusterType);
+   return lowerType == "local";
+}
+
+bool isLocalClusterName(const std::string& name)
+{
+   std::string clusterType;
+   Error error = getTypeForClusterName(name, clusterType);
+   if (error)
+   {
+      error.addProperty("description", "Cluster type not found in cache for isLocalCluster");
+      LOG_ERROR(error);
+   }
+   return !error && isLocalClusterType(clusterType);
 }
 
 std::vector<std::string> getPluginTypes()

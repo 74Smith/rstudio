@@ -65,6 +65,7 @@
 #include "../load_balancer/LoadBalancer.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerJobLauncherRpc.hpp"
 #include "ServerMetrics.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerUserProfiles.hpp"
@@ -83,12 +84,6 @@ namespace {
 
 boost::mutex s_licenseMutex;
 std::multiset<std::string> s_pendingLaunchCount;
-
-bool usePamSessions()
-{
-   return getServerBoolOption(kAuthPamSessionsEnabled) &&
-          server_core::license::isProfessionalEdition();
-}
 
 bool useJobLauncher()
 {
@@ -177,15 +172,17 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
 {
    if (passwordManager().isActive())
    {
-      if (useJobLauncher() && !launcherSsl())
+      if (useJobLauncher())
       {
-         // if we are launching sessions through the job launcher, we can only safely forward
-         // the user's password over an SSL connection, otherwise it could be sniffed
-         // if SSL is not enabled, do not forward the password
-         return Success();
+         bool securePasswordTransmit = launcherSsl() || job_launcher::isLauncherLocal();
+         if (!securePasswordTransmit)
+         {
+            // if we are launching sessions through the job launcher, we can only safely forward
+            // the user's password over an SSL connection, otherwise it could be sniffed
+            // if SSL is not enabled, do not forward the password
+            return Success();
+         }
       }
-
-      LOG_DEBUG_MESSAGE("Retrieving password for " + pProfile->context.username);
 
       // do we have a password?
       const char * pw = passwordManager().get(pProfile->context.username);
@@ -282,8 +279,18 @@ Error jobLauncherSessionLaunch(boost::asio::io_context& ioContext,
    else
       errorFunc = boost::bind(handleLaunchError, licenseLimitedSession, profile.context.username, _1);
 
+   job_launcher::LaunchParameters launchParams;
+   std::string sessionUrl;
+
+   error = getLaunchParameters(jsonRequest, &launchParams);
+   if (error)
+   {
+      error.addProperty("session", profile.context.scope.id());
+      return error;
+   }
+
    error = job_launcher::launchSession(launchProfile,
-                                       getJobLauncherArgs(),
+                                       getJobLauncherArgs(launchParams),
                                        jsonRequest,
                                        request,
                                        launchFunc,
@@ -891,12 +898,14 @@ Error enqueueSessionLaunch(
 
 } // anonymous namespace
 
-std::vector<std::string> getJobLauncherArgs()
+std::vector<std::string> getJobLauncherArgs(const job_launcher::LaunchParameters& launchParams)
 {
    // IDE sessions can only start a PAM session if password forwarding is
-   // enabled.
+   // enabled. For local clusters, the job launcher starts PAM with privs before rserver-launcher
+   // so not passing the pam args to the session here.
    const bool usePam = usePamSessions() &&
-      server::getServerBoolOption(kAuthPamSessionsUsePassword);
+      server::getServerBoolOption(kAuthPamSessionsUsePassword) && !job_launcher::rpc::isLocalClusterName(launchParams.cluster());
+
    std::vector<std::string> args = getLauncherArgs(usePam);
 
    // job launcher mode uses rserver-launcher in "stdin" mode
