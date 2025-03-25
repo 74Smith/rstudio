@@ -85,7 +85,7 @@ core::Error FilebaseHost::start(
    }
 
    // run the filebase
-   return supervisedRunner("filebase", params, options, cb);
+   return supervisedRunner(filebasePath.getAbsolutePath(), params, options, cb);
 }
 
 bool FilebaseHost::onContinue()
