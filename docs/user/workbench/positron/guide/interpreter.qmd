@@ -13,7 +13,7 @@ For more information about detection, selection, starting, stopping, and/or swit
 
 Your administrator may have configured the interpreter settings, such as interpreter startup behavior, default interpreters and available interpreters for Positron Pro sessions.
 
-To review or modify Positron interpreter settings, search for the settings in the Settings UI by entering `@tag:interpreterSettings` in the settings search bar. Depending on the setting, you may need to switch to the **Remote [<`SERVER_ADDRESS:PORT`>]** tab for the setting to be visible.
+To review or modify Positron interpreter settings, search for the settings in the Settings UI by entering `@tag:interpreterSettings` in the settings search bar.
 
 For more information on configuring user settings, see the documentation on [Settings](./settings.qmd).
 
