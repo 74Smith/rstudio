@@ -90,7 +90,8 @@ TEST_CASE("AuditedJobStore tests - createJob creates a job successfully")
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {  
       fmt::print(result.error().getLocation().asString());
@@ -102,7 +103,7 @@ TEST_CASE("AuditedJobStore tests - createJob creates a job successfully")
    REQUIRE(job.userId == TEST_USER_ID);
    REQUIRE(job.launcherJobId == launcherJobId);
    REQUIRE(job.launcherData.has_value() == false);
-   REQUIRE(job.storageUri.has_value() == false);
+   REQUIRE(job.storageUri.has_value() == true);
 
    auto getJobResult = store.getJobById(job.id);
    if (!getJobResult)
@@ -120,7 +121,8 @@ TEST_CASE("AuditedJobStore tests - deleteJob deletes the job successfully")
 
    std::string launcherJobId = "launcher-job-1";
 
-   core::Result<AuditedJob> result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   core::Result<AuditedJob> result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -166,7 +168,8 @@ TEST_CASE("AuditedJobStore tests - getJobById returns the correct job")
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -206,6 +209,61 @@ TEST_CASE("AuditedJobStore tests - getJobById returns null like object if job do
    REQUIRE_FALSE(maybeJob.has_value());
 }
 
+TEST_CASE("AuditedJobStore tests - getJobById returns the correct job with owner username")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId = "launcher-job-1";
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto job = result.value();
+   auto getJobResult = store.getJobById(job.id, TEST_USER_NAME);
+   if (!getJobResult)
+   {
+      FAIL(getJobResult.error().asString());
+   }
+   auto maybeJob = getJobResult.value();
+
+   REQUIRE(maybeJob.has_value());
+   auto jobBack = maybeJob.value();
+   REQUIRE(jobBack.id == job.id);
+   REQUIRE(jobBack.status == job.status);
+   REQUIRE(jobBack.userId == job.userId);
+   REQUIRE(jobBack.launcherJobId == job.launcherJobId);
+   REQUIRE(jobBack.launcherData == job.launcherData);
+   REQUIRE(jobBack.storageUri == job.storageUri);
+   REQUIRE(jobBack.createdTime == job.createdTime);
+}
+
+TEST_CASE("AuditedJobStore tests - getJobById returns null if owner username does not match")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId = "launcher-job-1";
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto job = result.value();
+   auto getJobResult = store.getJobById(job.id, "non-existent-user");
+   if (!getJobResult)
+   {
+      FAIL(getJobResult.error().asString());
+   }
+   auto maybeJob = getJobResult.value();
+
+   REQUIRE_FALSE(maybeJob.has_value());
+}
 
 TEST_CASE("AuditedJobStore tests - listUsersJobs with no jobs returns an empty list")
 {
@@ -230,7 +288,8 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs does not return jobs for other 
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -249,7 +308,8 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs returns jobs for the correct us
 
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -270,7 +330,8 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    std::string launcherJobId1 = "launcher-job-1";
    std::string launcherJobId2 = "launcher-job-2";
 
-   auto result1 = store.createJob(launcherJobId1, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result1 = store.createJob(core::system::generateUuid(), launcherJobId1, TEST_USER_NAME, storageUri);
    if (!result1)
    {
       FAIL(result1.error().asString());
@@ -283,7 +344,7 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
       "UPDATE audited_jobs SET created = datetime('now', '-5 day') WHERE id = :id" :
       "UPDATE audited_jobs SET created = CURRENT_TIMESTAMP - INTERVAL '5 day' WHERE id = :id";
    
-   auto result2 = store.createJob(launcherJobId2, TEST_USER_NAME);
+   auto result2 = store.createJob(core::system::generateUuid(), launcherJobId2, TEST_USER_NAME, storageUri);
    if (!result2)
    {
       FAIL(result2.error().asString());
@@ -328,7 +389,8 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works")
    
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -336,8 +398,7 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works")
 
    auto job = result.value();
    std::string launcherData = "{\"key\": \"value\"}";
-   std::string storageUri = "file:///tmp/test";
-   auto updateResult = store.completeJob(job.id, launcherData, storageUri);
+   auto updateResult = store.completeJob(job.id, launcherData);
    if (!updateResult)
    {
       FAIL(updateResult.error().asString());
@@ -348,7 +409,7 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works")
    REQUIRE(updatedJob.launcherData.has_value());
    REQUIRE(updatedJob.launcherData.value() == "{\"key\": \"value\"}");
    REQUIRE(updatedJob.storageUri.has_value());
-   REQUIRE(updatedJob.storageUri.value() == "file:///tmp/test");
+   REQUIRE(updatedJob.storageUri.value() == "file:///tmp/audited-job-store-test");
 }
 
 TEST_CASE("AuditedJobStore tests - completeJob successful job works with optimistic locking")
@@ -358,7 +419,8 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works with optimis
    
    std::string launcherJobId = "launcher-job-1";
 
-   auto result = store.createJob(launcherJobId, TEST_USER_NAME);
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
    if (!result)
    {
       FAIL(result.error().asString());
@@ -366,8 +428,7 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works with optimis
 
    auto job = result.value();
    std::string launcherData = "{\"key\": \"value\"}";
-   std::string storageUri = "file:///tmp/test";
-   auto updateResult = store.completeJob(job.id, launcherData, storageUri, true);
+   auto updateResult = store.completeJob(job.id, launcherData, true);
    if (!updateResult)
    {
       FAIL(updateResult.error().asString());
@@ -378,7 +439,7 @@ TEST_CASE("AuditedJobStore tests - completeJob successful job works with optimis
    REQUIRE(updatedJob.launcherData.has_value());
    REQUIRE(updatedJob.launcherData.value() == "{\"key\": \"value\"}");
    REQUIRE(updatedJob.storageUri.has_value());
-   REQUIRE(updatedJob.storageUri.value() == "file:///tmp/test");
+   REQUIRE(updatedJob.storageUri.value() == "file:///tmp/audited-job-store-test");
 }
 
 TEST_CASE("AuditedJobStore tests - completeJob with invalid job id fails")
@@ -387,8 +448,7 @@ TEST_CASE("AuditedJobStore tests - completeJob with invalid job id fails")
    AuditedJobStore store(getTestDatabaseConnection);
 
    std::string launcherData = "{\"key\": \"value\"}";
-   std::string storageUri = "file:///tmp/test";
-   auto updateResult = store.completeJob("invalid-id", launcherData, storageUri);
+   auto updateResult = store.completeJob("invalid-id", launcherData);
    REQUIRE_FALSE(updateResult);
 }
 

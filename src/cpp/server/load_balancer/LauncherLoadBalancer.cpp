@@ -159,10 +159,9 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
 
          std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
          std::string finalJobState = job->toJson().write();
-         std::string localStorageUri = "file://" + storagePath;
 
          // this could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
-         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id, finalJobState, localStorageUri, true);
+         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id, finalJobState, true);
          if (!auditedJobUpdateResult)
          {
             Error error = auditedJobUpdateResult.error();
@@ -237,7 +236,7 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             }
          }
          
-         AuditDetails auditDetails {jobOutput, jobOutputSignature, ""};
+         AuditDetails auditDetails {jobOutput, jobOutputSignature, "", ""};
          Error error = storeAuditDetails(storagePath, auditDetails);
          if (error) {
             error.addProperty("description", "Could not store audit details for job " + jobId);

@@ -146,6 +146,37 @@ func (c *Client) IDToken(ctx context.Context) (string, error) {
 	return resp.Token, nil
 }
 
+type UserDefinedAuditDetails struct {
+	FileName string `json:"file_name"`
+	FileContents string `json:"file_contents"`
+}
+
+type AuditDetailsRequestBody struct {
+	AuditedJobId            string                    `json:"audited_job_id"`
+	EnvironmentSummary      any                       `json:"environment_summary"`
+	UserDefinedAuditDetails []UserDefinedAuditDetails `json:"user_defined_audit_details"`
+}
+
+func (c *Client) SendAuditDetails(ctx context.Context, auditDetails AuditDetailsRequestBody) error {
+	const method = "/audited_jobs_details"
+	raw, err := c.Call(ctx, method, []any{auditDetails})
+	if err != nil {
+		return err
+	}
+	type sendAuditDetailsResponse struct {
+		Error  *errorResponse `json:"error"`
+		Result bool           `json:"result"`
+	}
+	resp := &sendAuditDetailsResponse{}
+	if err := json.Unmarshal(*raw, resp); err != nil {
+		return newRPCError(method, err)
+	}
+	if resp.Error != nil {
+		return newRPCRespnseError(method, resp.Error)
+	}
+	return nil
+}
+
 // OAuthToken invokes the RPC method to retrieve a user's OAuth access token for
 // a given issuer and scope.
 func (c *Client) OAuthToken(ctx context.Context, issuer, scope string) (*OAuthToken, error) {

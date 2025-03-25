@@ -8,10 +8,17 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"context"
 	"strings"
+	"encoding/base64"
+	"path/filepath"
+	"io/fs"
 
 	"github.com/zcalusic/sysinfo"
+	"github.com/rstudio/rstudio-pro/src/go/rpc"
 )
+
+const maxFileSize = 1 * 1024 * 1024 // 1 MB
 
 func runCommand(command string, args ...string) (string, error) {
 	cmd := exec.Command(command, args...)
@@ -26,21 +33,21 @@ func runCommand(command string, args ...string) (string, error) {
 	return out.String(), nil
 }
 
-type environmentSummary struct {
-	Python pythonEnvironment `json:"python_environment"`
-	R      rEnvironment      `json:"r_environment"`
+type EnvironmentSummary struct {
+	Python PythonEnvironment `json:"python_environment"`
+	R      REnvironment      `json:"r_environment"`
 	Env    map[string]string `json:"env"`
 	Kernel sysinfo.Kernel    `json:"kernel"`
 	OS     sysinfo.OS        `json:"os"`
 	Locale string            `json:"locale"`
 }
 
-type pythonEnvironment struct {
+type PythonEnvironment struct {
 	Version  string    `json:"version"`
 	Packages []Package `json:"packages"`
 }
 
-type rEnvironment struct {
+type REnvironment struct {
 	Version  string    `json:"version"`
 	Packages []Package `json:"packages"`
 }
@@ -51,8 +58,8 @@ type Package struct {
 }
 
 type Auditor interface {
-	WriteEnvironment() (err error)
-	SendAuditDetails() (err error)
+	SummarizeEnvironment() (*EnvironmentSummary, error)
+	SendAuditDetails(auditedJobId string, environmentSummary *EnvironmentSummary, userAuditDetailsPath string) (error)
 }
 
 type auditor struct {
@@ -60,6 +67,7 @@ type auditor struct {
 	lgr       *slog.Logger
 	profile   *LaunchProfile
 	cmdRunner func(string, ...string) (string, error)
+	client    *rpc.Client
 }
 
 var relevantEnvironmentVariables = []string{
@@ -74,16 +82,22 @@ var relevantEnvironmentVariables = []string{
 	"PYTHONHOME",
 }
 
-func NewAuditor(sweepDir string, lgr *slog.Logger, profile *LaunchProfile) Auditor {
+func NewAuditor(sweepDir string, lgr *slog.Logger, profile *LaunchProfile) (Auditor, error) {
+	client, err := rpc.DefaultClient()
+	if err != nil {
+		return &auditor{}, err
+	}
+
 	return &auditor{
 		sweepDir,
 		lgr,
 		profile,
 		runCommand,
-	}
+		client,
+	}, nil
 }
 
-func (b *auditor) WriteEnvironment() (err error) {
+func (b *auditor) SummarizeEnvironment() (*EnvironmentSummary, error) {
 	var rBin = ""
 	var pythonBin = ""
 	if b.profile.ExecutablePath == "R" || strings.HasSuffix(b.profile.ExecutablePath, "/R") {
@@ -100,21 +114,21 @@ func (b *auditor) WriteEnvironment() (err error) {
 		b.lgr.Debug("No python found.")
 	}
 
-	var rEnvironment = rEnvironment{}
+	var rEnvironment = REnvironment{}
 	if rBin != "" {
 
 		rVersion, err := b.cmdRunner(rBin, "-e", "cat(paste(version[['major']], version[['minor']], sep='.'))", "--quiet", "--no-echo", "--vanilla")
 		b.lgr.Debug("R version found ", "version", rVersion)
 		if err != nil {
 			slog.Error("Failed to get R version: ", "error", err)
-			return err
+			return nil, err
 		}
 		rEnvironment.Version = rVersion
 
 		rPackages, err := b.cmdRunner(rBin, "-e", "data.frame(version=installed.packages()[, 'Version'])", "--quiet", "--no-echo", "--vanilla")
 		if err != nil {
 			slog.Error("Failed to get R packages: ", "error", err)
-			return err
+			return nil, err
 		}
 
 		// The output here is whitespace separated table that looks like the following - and we always skip the first line:
@@ -128,34 +142,34 @@ func (b *auditor) WriteEnvironment() (err error) {
 			parts := strings.Fields(line)
 			if len(parts) != 2 {
 				slog.Error("Failed to parse R package line: ", "line", line)
-				return err
+				return nil, err
 			}
 			packages = append(packages, Package{Name: parts[0], Version: parts[1]})
 		}
 		rEnvironment.Packages = packages
 	}
 
-	var pythonEnvironment = pythonEnvironment{}
+	var pythonEnvironment = PythonEnvironment{}
 	if pythonBin != "" {
 		pythonVersion, err := b.cmdRunner(pythonBin, "--version")
 		b.lgr.Debug("Python version found ", "version", pythonVersion)
 		if err != nil {
 			slog.Info("Failed to get Python version: ", "error", err)
-			return err
+			return nil, err
 		}
 		pythonEnvironment.Version = strings.Split(pythonVersion, " ")[0]
 
 		pythonPackages, err := b.cmdRunner(pythonBin, "-m", "pip", "list", "--format", "json")
 		if err != nil {
 			slog.Error("Failed to get Python packages: ", "error", err)
-			return err
+			return nil, err
 		}
 
 		var packages = []Package{}
 		err = json.Unmarshal([]byte(pythonPackages), &packages)
 		if err != nil {
 			slog.Error("Failed to parse Python packages: ", "error", err, "packages", pythonPackages)
-			return err
+			return nil, err
 		}
 
 		pythonEnvironment.Packages = packages
@@ -173,7 +187,7 @@ func (b *auditor) WriteEnvironment() (err error) {
 	locale, err := b.cmdRunner("locale")
 	if err != nil {
 		slog.Error("Failed to get locale: ", "error", err)
-		return err
+		return nil, err
 	}
 
 	// retrieve system information
@@ -183,7 +197,7 @@ func (b *auditor) WriteEnvironment() (err error) {
 	var os_info = si.OS
 
 	// assemble!
-	var environment = environmentSummary{
+	var environment = EnvironmentSummary{
 		Python: pythonEnvironment,
 		R:      rEnvironment,
 		Env:    environmentVariables,
@@ -192,32 +206,77 @@ func (b *auditor) WriteEnvironment() (err error) {
 		Locale: locale,
 	}
 
-	// Convert the environment summary to JSON
-	jsonData, err := json.MarshalIndent(environment, "", "  ")
-	if err != nil {
-		slog.Error("Failed to marshal environment summary to JSON", "error", err)
-		return err
-	}
-
-	// Write the JSON data to a file
-	file, err := os.Create(b.sweepDir + "/environment_summary.json")
-	if err != nil {
-		b.lgr.Error("Failed to create JSON file", "error", err)
-		return err
-	}
-	defer file.Close()
-
-	_, err = file.Write(jsonData)
-	if err != nil {
-		b.lgr.Error("Failed to write JSON data to file", "error", err)
-		return err
-	}
-
-	b.lgr.Debug("Environment summary written to file", "path", b.sweepDir+"/environment_summary.json", "environment", jsonData)
-
-	return nil
+	return &environment, nil
 }
 
-func (b *auditor) SendAuditDetails() (err error) {
-	return
+
+func (b *auditor) SendAuditDetails(auditedJobId string, environmentSummary *EnvironmentSummary, userAuditDetailsPath string) (err error) {
+	// create body for the audit details request
+	userDefinedAuditDetails := []rpc.UserDefinedAuditDetails{}
+    if userAuditDetailsPath != "" {
+        totalSize := 0
+
+        err := filepath.WalkDir(userAuditDetailsPath, func(path string, d fs.DirEntry, err error) error {
+            if err != nil {
+                b.lgr.Error("Failed to access path: ", "error", err, "path", path)
+                return err
+            }
+
+            if d.IsDir() || d.Type()&os.ModeSymlink != 0{
+                // Skip directories and symlinks
+                return nil
+            }
+
+            fileInfo, err := d.Info()
+            if err != nil {
+                b.lgr.Error("Failed to stat file: ", "error", err, "file", path)
+                return err
+            }
+
+            totalSize += int(fileInfo.Size())
+            if totalSize > maxFileSize {
+                b.lgr.Error("User defined audit data exceeds 1 MB limit.", "file", path, "size", fileInfo.Size())
+                return nil
+            }
+
+            fileData, err := os.ReadFile(path)
+            if err != nil {
+                b.lgr.Error("Failed to read file: ", "error", err, "file", path)
+                return err
+            }
+
+            encodedData := base64.StdEncoding.EncodeToString(fileData)
+
+			// Get the relative path from the root directory to the file
+			relativePath, err := filepath.Rel(userAuditDetailsPath, path)
+			if err != nil {
+				b.lgr.Error("Failed to get relative path: ", "error", err, "file", path)
+				return err
+			}
+
+            userDefinedAuditDetails = append(userDefinedAuditDetails, rpc.UserDefinedAuditDetails{
+                FileName: relativePath,
+                FileContents: encodedData,
+            })
+
+            return nil
+        })
+
+        if err != nil {
+            return err
+        }
+    }
+
+	auditDetailsRequestBody := rpc.AuditDetailsRequestBody{
+		AuditedJobId: auditedJobId,
+		EnvironmentSummary: environmentSummary,
+		UserDefinedAuditDetails: userDefinedAuditDetails,
+	}
+
+	err = b.client.SendAuditDetails(context.Background(), auditDetailsRequestBody)
+	if err != nil {
+		b.lgr.Error("Failed to send audit details: ", "error", err)
+	}
+
+	return err
 }

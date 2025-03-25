@@ -38,22 +38,23 @@ public:
    /**
     * @brief Creates a new job in the database
     *
+    * @param auditedJobId The id that should be used for the job in the job store.
     * @param launcherJobId The id of the job in the launcher
     * @param userName The username of the user who created the job
+    * @param storageUri The uri of the storage location for the job
     * @return A Result containing the created job
    */
-   virtual core::Result<AuditedJob> createJob(const std::string& launcherJobId, const std::string& userName);
+   virtual core::Result<AuditedJob> createJob(const std::string& auditedJobId, const std::string& launcherJobId, const std::string& userName, const std::string& storageUri);
  
    /**
     * @brief Sets a job in the database to completed.
     *
     * @param id The id of the job to update
     * @param launcherData The data to update the job with
-    * @param storageUri The uri of the storage location for the job
     * @param optimisticLockByStatus Whether to use optimistic locking by status
     * @return A Result containing the updated job
    */
-   virtual core::Result<AuditedJob> completeJob(std::string id, std::string launcherData, std::string storageUri, bool optimisticLockByStatus = false);
+   virtual core::Result<AuditedJob> completeJob(std::string id, std::string launcherData, bool optimisticLockByStatus = false);
 
    /**
     * @brief Deletes a job from the database
@@ -83,10 +84,10 @@ public:
     * @brief Gets a job by its id
     *
     * @param id The id of the job to get
+    * @param withOwnerUsername Return only jobs with the specified owner
     * @return A Result containing the job
    */
-   virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id);
-
+   virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id, const std::string withOwnerUsername = "");
 
    /**
     * @brief Gets a job by its launcher job id

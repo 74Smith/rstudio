@@ -57,7 +57,6 @@ class OutputFileStorage : public IOutputStorage
    virtual core::Error storeJobOutput(const std::string& name,
                                       const std::string& uri,
                                       const std::string& output) const override;
-   
  private:
    std::string owner_;
 };

@@ -53,6 +53,7 @@
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include "./audited_jobs/AuditedJobStore.hpp"
 #include "./audited_jobs/AuditedJob.hpp"
+#include "./audited_jobs/AuditDetailsStore.hpp"
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -1796,11 +1797,13 @@ void submitJob(const std::string& username,
 
    // Add an auth cookie with a generously-long lifetime to the job so that it
    // can make RPC calls.
-   addRpcEnvVars(username, boost::posix_time::time_duration(24 * 7, 0, 0, 0),
-                 pJob->environment);
+   addRpcEnvVars(username, boost::posix_time::time_duration(24 * 7, 0, 0, 0), pJob->environment);
 
+   // to send back audit details the audited job needs to know it's job id - so this is generated here, saved to the database below, and consulted late wher.
+   std::string uuid = core::system::generateUuid();
    if (isAudited)
    {
+      pJob->environment.push_back(std::make_pair("PWB_AUDITED_JOB_ID", uuid));
       pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":true");
    } else {
       pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":false");
@@ -1816,7 +1819,8 @@ void submitJob(const std::string& username,
 
       json::Object jobResult = pJob->toJson();
       if (isAudited) {
-         core::Result<rstudio::server::audited_jobs::AuditedJob> auditedJobDatabaseResult = rstudio::server::audited_jobs::auditedJobStore().createJob(pJob->id, username);
+         std::string storageUri = "file://" + rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(uuid);
+         core::Result<rstudio::server::audited_jobs::AuditedJob> auditedJobDatabaseResult = rstudio::server::audited_jobs::auditedJobStore().createJob(uuid, pJob->id, username, storageUri);
          if (!auditedJobDatabaseResult)
          {
             onError(auditedJobDatabaseResult.error());

@@ -56,8 +56,9 @@ func main() {
 }
 
 func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (int, error) {
-	var code int;
+	var code int
 	if options.UserDefinedAuditDetails || options.EnvironmentAuditDetails {
+		var auditedJobId = os.Getenv("PWB_AUDITED_JOB_ID")
 
 		tempDir, err := os.MkdirTemp("", "audit")
 		if err != nil {
@@ -70,17 +71,34 @@ func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (
 			}
 		}()
 
-		auditor := NewAuditor(tempDir, lgr, profile)
+		auditor, err := NewAuditor(tempDir, lgr, profile)
+		if err != nil {
+			return -1, err
+		}
+
+		// Summarize the environment if requested
+		var envSummary *EnvironmentSummary = nil
 		if options.EnvironmentAuditDetails {
-			err = auditor.WriteEnvironment()
+			envSummary, err = auditor.SummarizeEnvironment()
 			if err != nil {
 				return -1, err
 			}
 		}
 
+		// provide the path to the user defined audit details directory
+		var userAuditDetailsPath = ""
+		if options.UserDefinedAuditDetails {
+			userAuditDetailsPath = tempDir + "/user_defined"
+			err = os.Mkdir(userAuditDetailsPath, 0755)
+			if err != nil {
+				return -1, err
+			}
+			profile.Config.Env["AUDIT_DETAILS_PATH"] = userAuditDetailsPath
+		}
+
 		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
 
-		err = auditor.SendAuditDetails()
+		err = auditor.SendAuditDetails(auditedJobId, envSummary, userAuditDetailsPath)
 		if err != nil {
 			return -1, err
 		}

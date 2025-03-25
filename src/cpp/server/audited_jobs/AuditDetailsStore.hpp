@@ -26,9 +26,9 @@ struct AuditDetails {
    const std::string jobOutput;
    const std::string signature;
    const std::string environmentSummary;
-
-   bool operator==(const AuditDetails& other) const
-   {
+   const std::string userDefinedData;
+   
+   bool operator==(const AuditDetails& other) const {
       return jobOutput == other.jobOutput &&
              signature == other.signature &&
              environmentSummary == other.environmentSummary;

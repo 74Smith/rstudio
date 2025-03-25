@@ -20,6 +20,10 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <server/ServerScheduler.hpp>
+#include <server/session/ServerSessionRpc.hpp>
+#include <core/system/Crypto.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 
 #include "AuditDetailsStore.hpp"
 #include "OutputFileStorage.hpp"
@@ -36,10 +40,12 @@ namespace {
 static constexpr const char* kScriptOutputPath = "audit_data/script_output";
 static constexpr const char* kEnvironmentOutputPath = "audit_data/environment";
 static constexpr const char* kSignature = "signature.bin";
-static constexpr const char* kEnvSummary= "summary.txt";
+static constexpr const char* kEnvSummary= "summary.json";
 static constexpr const char* kJobOutput = "job.out";
+static constexpr const char* kUserDefinedData = "user_defined_data.json";
 
 core::FilePath s_auditDetailsUri;
+const std::string storageUriPrefix = "file://";
 
 system::User s_serverUser;
 
@@ -229,6 +235,14 @@ core::Error storeAuditDetails(const std::string& rootJobPath,
          return error;
    }
 
+   if (details.userDefinedData != "") {
+      error = s_fileStorage.storeJobOutput(kUserDefinedData,
+                                           scriptOutputPath.getAbsolutePath(),
+                                           details.userDefinedData);
+      if (error)
+         return error;
+   }
+
    return core::Success();
 }
 
@@ -309,11 +323,135 @@ bool deleteOldAuditedJobs()
    return true;
 }
 
+void writeErrorResponse(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const Error& error)
+{
+  LOG_ERROR(error);
+  json::JsonRpcResponse response;
+  response.setError(error);
+  json::setJsonRpcResponse(response, &(pConnection->response()));
+  pConnection->writeResponse();
+}
+
+void submitAuditDetails(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection) {
+   Error error;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Audited_Jobs, &error)) {
+      LOG_DEBUG_MESSAGE("Audited jobs is not allowed at current license level.");
+      writeErrorResponse(pConnection, error);
+   }
+
+   if (getServerBoolOption(kAuditedJobs) == false)
+   {
+      LOG_DEBUG_MESSAGE("Audited jobs is not enabled.");
+      error = core::Error(boost::system::errc::permission_denied,
+                  "Audited jobs is not enabled.", ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   json::JsonRpcRequest request;
+   error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   if (pConnection->request().method() != "POST" || request.method != "/audited_jobs_details")
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Invalid request method: " + pConnection->request().method() +
+                  " " + request.method, ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   json::Object environmentSummary;
+   json::Array userDefinedAuditDetails;
+   std::string auditedJobId;
+
+   json::Object params = request.params[0].getObject();
+
+   error = json::readObject(params,
+      "audited_job_id", auditedJobId,
+       "environment_summary", environmentSummary,
+       "user_defined_audit_details", userDefinedAuditDetails);
+
+   if (error)
+   {
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   if (auditedJobId.empty())
+   {
+      error = core::Error(boost::system::errc::invalid_argument,
+                  "Missing audited_job_id parameter", ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Audit Details Callback - Received request for audit details for job: " + auditedJobId);
+   
+   // get the job from the audited job store and verify that this request looks valid
+   core::Result<boost::optional<AuditedJob>> jobResult = auditedJobStore().getJobById(auditedJobId, username /* withOwnerUsername */);
+   if (!jobResult)
+   {
+      writeErrorResponse(pConnection, jobResult.error());
+      return;
+   }
+
+   boost::optional<AuditedJob> maybeJob = jobResult.value();
+   if (!maybeJob)
+   {
+      writeErrorResponse(pConnection, systemError(boost::system::errc::invalid_argument, "Job not found " + auditedJobId + " and user " + username, ERROR_LOCATION));
+      return;
+   }
+
+   AuditedJob job = maybeJob.value();
+   if (job.status != AuditedJobStatus::PENDING)
+   {
+      writeErrorResponse(pConnection, systemError(boost::system::errc::invalid_argument, "Job " + auditedJobId + " is not in a pending state.", ERROR_LOCATION));
+      return;
+   }
+
+   // store the audit details
+   AuditDetails details{"", "", environmentSummary.write(), userDefinedAuditDetails.write()};
+   if (!job.storageUri) {
+      writeErrorResponse(pConnection, systemError(boost::system::errc::invalid_argument, "Audit Details Callback - Job " + auditedJobId + " storageUri is not initialized.", ERROR_LOCATION));
+      return;
+   }
+   
+   std::string storagePath = job.storageUri.value();
+   boost::algorithm::erase_head(storagePath, storageUriPrefix.length());
+   
+   error = storeAuditDetails(storagePath, details);
+   if (error)
+   {
+      error.addProperty("description", "Error storing audit details for job: " + auditedJobId);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   response.setField("status", "success");
+   response.setResult(true);
+   json::setJsonRpcResponse(response, &(pConnection->response()));
+   pConnection->writeResponse();
+
+   LOG_DEBUG_MESSAGE("Audit Details Callback - Stored audit details for job: " + auditedJobId);
+}
+
+
 core::Error initialize()
 {
    // cache server user information
    core::Error error = system::User::getUserFromIdentifier(server::options().serverUser(),
                                                            s_serverUser);
+
+   session_rpc::addHttpProxyHandler("/audited_jobs_details",  boost::bind(&submitAuditDetails, _1, _2));     
+
    if (error)
    {
       return systemError(
