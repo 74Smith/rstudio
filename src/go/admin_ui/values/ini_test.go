@@ -49,6 +49,8 @@ field3=value3
 field3=value3
 [section2]
 field5=value5
+[section2.nested]
+field6=value6
 `)
 	c.Assert(err, check.IsNil)
 	f.Close()
@@ -59,7 +61,7 @@ field5=value5
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Fields: []schema.FieldSchema{
 			{
@@ -93,6 +95,26 @@ field5=value5
 					},
 				},
 			},
+			{
+				Key: "section2",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field5",
+						ValueType: schema.StringType,
+					},
+				},
+				Sections: []schema.SectionSchema{
+					{
+						Key: "nested",
+						Fields: []schema.FieldSchema{
+							{
+								Name:      "field6",
+								ValueType: schema.StringType,
+							},
+						},
+					},
+				},
+			},
 		},
 	}
 
@@ -101,29 +123,39 @@ field5=value5
 	c.Check(unprocessed, check.HasLen, 0)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 1)
+	c.Assert(section.Fields, check.HasLen, 1)
 	c.Check(section.Fields[0].Key, check.Equals, "root")
 	c.Check(section.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value"})
-	c.Check(section.Sections, check.HasLen, 1)
+	c.Assert(section.Sections, check.HasLen, 2)
 	section1 := section.Sections[0]
 	c.Check(section1.Key, check.Equals, "section1")
-	c.Check(section1.Fields, check.HasLen, 2)
+	c.Assert(section1.Fields, check.HasLen, 2)
 	c.Check(section1.Fields[0].Key, check.Equals, "field1")
 	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section1.Fields[1].Key, check.Equals, "field2")
 	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
-	c.Check(section1.Sections, check.HasLen, 2)
+	c.Assert(section1.Sections, check.HasLen, 2)
 	section1_2 := section1.Sections[0]
 	c.Check(section1_2.Key, check.Equals, "2")
-	c.Check(section1_2.Fields, check.HasLen, 1)
+	c.Assert(section1_2.Fields, check.HasLen, 1)
 	c.Check(section1_2.Fields[0].Key, check.Equals, "field3")
 	c.Check(section1_2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
 	section1_3 := section1.Sections[1]
 	c.Check(section1_3.Key, check.Equals, "3")
-	c.Check(section1_3.Fields, check.HasLen, 1)
+	c.Assert(section1_3.Fields, check.HasLen, 1)
 	c.Check(section1_3.Fields[0].Key, check.Equals, "field3")
 	c.Check(section1_3.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
-	// section 2 is ignored as it is not in the schema
+	section2 := section.Sections[1]
+	c.Check(section2.Key, check.Equals, "section2")
+	c.Check(section2.Fields, check.HasLen, 1)
+	c.Check(section2.Fields[0].Key, check.Equals, "field5")
+	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value5"})
+	c.Assert(section2.Sections, check.HasLen, 1)
+	section2Nested := section2.Sections[0]
+	c.Check(section2Nested.Key, check.Equals, "nested")
+	c.Assert(section2Nested.Fields, check.HasLen, 1)
+	c.Check(section2Nested.Fields[0].Key, check.Equals, "field6")
+	c.Check(section2Nested.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value6"})
 }
 
 func (s *IniSuite) TestSectionNotPresent(c *check.C) {
@@ -145,7 +177,7 @@ field2=value2
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Fields: []schema.FieldSchema{
 			{
@@ -195,24 +227,16 @@ field2=value2
 	c.Check(unprocessed, check.HasLen, 0)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 0)
-	c.Check(section.Sections, check.HasLen, 2)
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 1)
 	section1 := section.Sections[0]
 	c.Check(section1.Key, check.Equals, "section1")
-	c.Check(section1.Fields, check.HasLen, 2)
+	c.Assert(section1.Fields, check.HasLen, 2)
 	c.Check(section1.Fields[0].Key, check.Equals, "field1")
 	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section1.Fields[1].Key, check.Equals, "field2")
 	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
-	c.Check(section1.Sections, check.HasLen, 1)
-	section2 := section1.Sections[0]
-	c.Check(section2.Key, check.Equals, "section2")
-	c.Check(section2.Fields, check.HasLen, 0)
-	c.Check(section2.Sections, check.HasLen, 0)
-	section3 := section.Sections[1]
-	c.Check(section3.Key, check.Equals, "section3")
-	c.Check(section3.Fields, check.HasLen, 0)
-	c.Check(section3.Sections, check.HasLen, 0)
+	c.Assert(section1.Sections, check.HasLen, 0)
 }
 
 func (s *IniSuite) TestRootMultiValued(c *check.C) {
@@ -223,10 +247,10 @@ func (s *IniSuite) TestRootMultiValued(c *check.C) {
 	_, err = f.WriteString(`
 [section1]
 field1=value1
-field2=value2
+field2=1.0
 [section2]
 field1=value1
-field2=value2
+field2=1.0
 `)
 	c.Assert(err, check.IsNil)
 	f.Close()
@@ -237,7 +261,7 @@ field2=value2
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Sections: []schema.SectionSchema{
 			{
@@ -250,7 +274,7 @@ field2=value2
 					},
 					{
 						Name:      "field2",
-						ValueType: schema.StringType,
+						ValueType: schema.FloatType,
 					},
 				},
 			},
@@ -262,22 +286,22 @@ field2=value2
 	c.Check(unprocessed, check.HasLen, 0)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 0)
-	c.Check(section.Sections, check.HasLen, 2)
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
 	section1 := section.Sections[0]
 	c.Check(section1.Key, check.Equals, "section1")
-	c.Check(section1.Fields, check.HasLen, 2)
+	c.Assert(section1.Fields, check.HasLen, 2)
 	c.Check(section1.Fields[0].Key, check.Equals, "field1")
 	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section1.Fields[1].Key, check.Equals, "field2")
-	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.FloatValue{Value: 1.0})
 	section2 := section.Sections[1]
 	c.Check(section2.Key, check.Equals, "section2")
-	c.Check(section2.Fields, check.HasLen, 2)
+	c.Assert(section2.Fields, check.HasLen, 2)
 	c.Check(section2.Fields[0].Key, check.Equals, "field1")
 	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section2.Fields[1].Key, check.Equals, "field2")
-	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.FloatValue{Value: 1.0})
 }
 
 func (s *IniSuite) TestValueParsing(c *check.C) {
@@ -301,7 +325,7 @@ stringArray=value1,value2
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Fields: []schema.FieldSchema{
 			{
@@ -332,7 +356,7 @@ stringArray=value1,value2
 	c.Check(unprocessed, check.HasLen, 0)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 5)
+	c.Assert(section.Fields, check.HasLen, 5)
 	c.Check(section.Fields[0].Key, check.Equals, "string")
 	c.Check(section.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value"})
 	c.Check(section.Fields[1].Key, check.Equals, "int")
@@ -352,7 +376,7 @@ func (s *IniSuite) TestFileDoesNotExist(c *check.C) {
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 	}
 
@@ -383,7 +407,7 @@ field2=value2
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Fields: []schema.FieldSchema{
 			{
@@ -441,7 +465,7 @@ field3=value3
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Sections: []schema.SectionSchema{
 			{
@@ -458,12 +482,23 @@ field3=value3
 				},
 			},
 			{
-				Key:    "section2",
-				Source: "section2.ini",
+				Key: "section2",
 				Fields: []schema.FieldSchema{
 					{
 						Name:      "field3",
 						ValueType: schema.StringType,
+					},
+				},
+				Sections: []schema.SectionSchema{
+					{
+						Key:    "nested",
+						Source: section2Ini.Name(),
+						Fields: []schema.FieldSchema{
+							{
+								Name:      "field3",
+								ValueType: schema.StringType,
+							},
+						},
 					},
 				},
 			},
@@ -472,31 +507,39 @@ field3=value3
 
 	unprocessed, err := rootStore.LoadFromSource(section, sectionSchema)
 	c.Assert(err, check.IsNil)
-	c.Check(unprocessed, check.HasLen, 1)
-
-	unprocessedSection := unprocessed[0].Section
-	unprocessedSectionSchema := unprocessed[0].Schema
-	c.Check(unprocessedSectionSchema.Key, check.Equals, "section2")
-
-	unprocessed, err = section2Store.LoadFromSource(unprocessedSection, unprocessedSectionSchema)
-	c.Assert(err, check.IsNil)
-	c.Check(unprocessed, check.HasLen, 0)
+	c.Assert(unprocessed, check.HasLen, 1)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 0)
-	c.Check(section.Sections, check.HasLen, 2)
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
 	section1 := section.Sections[0]
 	c.Check(section1.Key, check.Equals, "section1")
-	c.Check(section1.Fields, check.HasLen, 2)
+	c.Assert(section1.Fields, check.HasLen, 2)
 	c.Check(section1.Fields[0].Key, check.Equals, "field1")
 	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section1.Fields[1].Key, check.Equals, "field2")
 	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
 	section2 := section.Sections[1]
 	c.Check(section2.Key, check.Equals, "section2")
-	c.Check(section2.Fields, check.HasLen, 1)
-	c.Check(section2.Fields[0].Key, check.Equals, "field3")
-	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
+	c.Check(section2.Fields, check.HasLen, 0)
+	c.Assert(section2.Sections, check.HasLen, 1)
+	section2Nested := section2.Sections[0]
+	c.Check(section2Nested.Key, check.Equals, "nested")
+	c.Assert(section2Nested.Fields, check.HasLen, 0)
+
+	unprocessedSection := unprocessed[0].Section
+	unprocessedSectionSchema := unprocessed[0].Schema
+	c.Check(unprocessedSectionSchema.Key, check.Equals, "nested")
+	c.Check(unprocessedSection, check.Equals, section2Nested)
+
+	unprocessed, err = section2Store.LoadFromSource(unprocessedSection, unprocessedSectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+
+	c.Check(section2Nested.Key, check.Equals, "nested")
+	c.Assert(section2Nested.Fields, check.HasLen, 1)
+	c.Check(section2Nested.Fields[0].Key, check.Equals, "field3")
+	c.Check(section2Nested.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
 }
 
 func (s *IniSuite) TestInvalidFieldValues(c *check.C) {
@@ -517,7 +560,7 @@ bool=notabool
 	}
 
 	section := &Section{}
-	sectionSchema := schema.SectionSchema{
+	sectionSchema := &schema.SectionSchema{
 		Key: "iniSection",
 		Fields: []schema.FieldSchema{
 			{
@@ -535,11 +578,179 @@ bool=notabool
 	c.Check(err, check.IsNil)
 
 	c.Check(section.Key, check.Equals, "iniSection")
-	c.Check(section.Fields, check.HasLen, 2)
+	c.Assert(section.Fields, check.HasLen, 2)
 	c.Check(section.Fields[0].Key, check.Equals, "float")
 	c.Check(section.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "notafloat"})
 	c.Check(section.Fields[1].Key, check.Equals, "bool")
 	c.Check(section.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "notabool"})
+}
+
+func (s *IniSuite) TestUnrecognizedFieldKeys(c *check.C) {
+	//unrecognized keys should still be returned as fields
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+field1=value1
+field2=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Fields: []schema.FieldSchema{
+			{
+				Name:      "field1",
+				ValueType: schema.StringType,
+			},
+		},
+	}
+
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 2)
+	c.Check(section.Fields[0].Key, check.Equals, "field1")
+	c.Check(section.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section.Fields[1].Key, check.Equals, "field2")
+	c.Check(section.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+}
+
+func (s *IniSuite) TestUnrecognizedSections(c *check.C) {
+	//unrecognized sections should still be returned as sections
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+[section2]
+field1=value1
+field2=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 2)
+	c.Check(section1.Fields[0].Key, check.Equals, "field1")
+	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section1.Fields[1].Key, check.Equals, "field2")
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	section2 := section.Sections[1]
+	c.Check(section2.Key, check.Equals, "section2")
+	c.Assert(section2.Fields, check.HasLen, 2)
+	c.Check(section2.Fields[0].Key, check.Equals, "field1")
+	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section2.Fields[1].Key, check.Equals, "field2")
+	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+}
+
+func (s *IniSuite) TestUnrecognizedFieldInMultiValuedSection(c *check.C) {
+	//unrecognized keys should still be returned as fields
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+[section2]
+field1=value1
+field2=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Assert(unprocessed, check.HasLen, 0)
+
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 2)
+	c.Check(section1.Fields[0].Key, check.Equals, "field1")
+	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section1.Fields[1].Key, check.Equals, "field2")
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	section2 := section.Sections[1]
+	c.Check(section2.Key, check.Equals, "section2")
+	c.Assert(section2.Fields, check.HasLen, 2)
+	c.Check(section2.Fields[0].Key, check.Equals, "field1")
+	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section2.Fields[1].Key, check.Equals, "field2")
+	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
 }
 
 func TestIni(t *testing.T) {

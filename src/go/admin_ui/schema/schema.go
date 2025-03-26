@@ -26,7 +26,7 @@ import (
 //go:embed schema.json
 var RawSchema []byte
 
-var parsedSchema *ConfigSchema = nil
+var parsedSchema *SectionSchema = nil
 
 type AttributeTypeError struct {
 	ExpectedType string
@@ -54,7 +54,7 @@ func (e UnknownAttributeError) Error() string {
 	return fmt.Sprintf("Unknown attribute '%s'", e.Attribute)
 }
 
-func GetConfigSchema() ConfigSchema {
+func GetConfigSchema() SectionSchema {
 	if parsedSchema == nil {
 		schema, err := NewConfigSchemaFromBytes(RawSchema)
 		if err != nil {
@@ -65,8 +65,8 @@ func GetConfigSchema() ConfigSchema {
 	return *parsedSchema
 }
 
-func NewConfigSchemaFromBytes(data []byte) (*ConfigSchema, error) {
-	schema := &ConfigSchema{}
+func NewConfigSchemaFromBytes(data []byte) (*SectionSchema, error) {
+	schema := &SectionSchema{}
 	err := json.Unmarshal(data, &schema)
 	if err != nil {
 		return nil, fmt.Errorf("Error parsing configuration schema: %s", err)
@@ -183,6 +183,7 @@ const (
 
 type ConstraintsSchema interface {
 	GetType() ConstraintType
+	IsRequired() bool
 }
 
 type RequiredConstraint struct {
@@ -190,6 +191,7 @@ type RequiredConstraint struct {
 }
 
 func (c RequiredConstraint) GetType() ConstraintType { return RequiredConstraintType }
+func (c RequiredConstraint) IsRequired() bool        { return c.Required }
 
 type UriConstraint struct {
 	RequiredConstraint
@@ -224,7 +226,7 @@ func (c RangeConstraint) GetType() ConstraintType { return RangeConstraintType }
 
 type PatternConstraint struct {
 	RequiredConstraint
-	Pattern      *regexp.Regexp `json:"pattern"`
+	Pattern *regexp.Regexp `json:"pattern"`
 }
 
 func (c PatternConstraint) GetType() ConstraintType { return PatternConstraintType }
@@ -381,6 +383,10 @@ type FieldSchema struct {
 	DefaultValue Value             `json:"-" field:"default,required"`
 }
 
+func (f *FieldSchema) GetKey() string {
+	return f.Name
+}
+
 func (f *FieldSchema) UnmarshalJSON(data []byte) error {
 	m, err := validateAttributes(data, f)
 	if err != nil {
@@ -457,6 +463,10 @@ type SectionSchema struct {
 	Fields      []FieldSchema     `json:"fields"`
 }
 
+func (s *SectionSchema) GetKey() string {
+	return s.Key
+}
+
 func (s *SectionSchema) UnmarshalJSON(data []byte) error {
 	m, err := validateAttributes(data, s)
 	if err != nil {
@@ -472,24 +482,6 @@ func (s *SectionSchema) UnmarshalJSON(data []byte) error {
 	}
 	if constraints != nil {
 		s.Constraints = constraints
-	}
-	return nil
-}
-
-type ConfigSchema struct {
-	Name     string          `json:"name,required"`
-	Key      string          `json:"key,required"`
-	Sections []SectionSchema `json:"sections"`
-}
-
-func (s *ConfigSchema) UnmarshalJSON(data []byte) error {
-	_, err := validateAttributes(data, s)
-	if err != nil {
-		return err
-	}
-	type Alias ConfigSchema
-	if err := json.Unmarshal(data, (*Alias)(s)); err != nil {
-		return err
 	}
 	return nil
 }

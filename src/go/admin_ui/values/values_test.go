@@ -26,8 +26,125 @@ import (
 
 type ValuesSuite struct{}
 
+func (s *ValuesSuite) TestUnmarshalJSON(c *check.C) {
+	data := []byte(`{
+		"key": "config",
+		"sections": [
+			{
+				"key": "section1",
+				"fields": [
+					{
+						"key": "string-field",
+						"version": "12345",
+						"value": "value2"
+					},
+					{
+						"key": "value-field",
+						"version": "12345",
+						"value": false
+					},
+					{
+						"key": "float-field",
+						"version": "12345",
+						"value": 6.28
+					},
+					{
+						"key": "string-list-field",
+						"version": "12345",
+						"value": ["value3", "value4"]
+					}
+				],
+				"sections": [
+					{
+						"key": "section2",
+						"sections": [
+							{
+								"key": "section4",
+								"fields": [
+									{
+										"key": "string-field",
+										"version": "12345",
+										"value": "value2"
+									}
+								]
+							},
+							{
+								"key": "section4",
+								"fields": [
+									{
+										"key": "string-field",
+										"version": "12345",
+										"value": "value3"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	}`)
+	var config Section
+	err := json.Unmarshal(data, &config)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(config.Key, check.Equals, "config")
+	c.Assert(config.Sections, check.HasLen, 1)
+	section1 := config.Sections[0]
+	c.Assert(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 4)
+	c.Assert(section1.Fields[0].Key, check.Equals, "string-field")
+	c.Assert(section1.Fields[0].Version, check.Equals, "12345")
+	c.Assert(section1.Fields[0].FieldValue, check.DeepEquals, schema.StringValue{Value: "value2"})
+	c.Assert(section1.Fields[1].Key, check.Equals, "value-field")
+	c.Assert(section1.Fields[1].Version, check.Equals, "12345")
+	c.Assert(section1.Fields[1].FieldValue, check.DeepEquals, schema.BoolValue{Value: false})
+	c.Assert(section1.Fields[2].Key, check.Equals, "float-field")
+	c.Assert(section1.Fields[2].Version, check.Equals, "12345")
+	c.Assert(section1.Fields[2].FieldValue, check.DeepEquals, schema.FloatValue{Value: 6.28})
+	c.Assert(section1.Fields[3].Key, check.Equals, "string-list-field")
+	c.Assert(section1.Fields[3].Version, check.Equals, "12345")
+	c.Assert(section1.Fields[3].FieldValue, check.DeepEquals, schema.StringListValue{Value: []string{"value3", "value4"}})
+	c.Assert(section1.Sections, check.HasLen, 1)
+	section2 := section1.Sections[0]
+	c.Assert(section2.Key, check.Equals, "section2")
+	c.Assert(section2.Sections, check.HasLen, 2)
+	section4 := section2.Sections[0]
+	c.Assert(section4.Key, check.Equals, "section4")
+	c.Assert(section4.Fields, check.HasLen, 1)
+	c.Assert(section4.Fields[0].Key, check.Equals, "string-field")
+	c.Assert(section4.Fields[0].Version, check.Equals, "12345")
+	c.Assert(section4.Fields[0].FieldValue, check.DeepEquals, schema.StringValue{Value: "value2"})
+	section4 = section2.Sections[1]
+	c.Assert(section4.Key, check.Equals, "section4")
+	c.Assert(section4.Fields, check.HasLen, 1)
+	c.Assert(section4.Fields[0].Key, check.Equals, "string-field")
+	c.Assert(section4.Fields[0].Version, check.Equals, "12345")
+	c.Assert(section4.Fields[0].FieldValue, check.DeepEquals, schema.StringValue{Value: "value3"})
+}
+
+func (s *ValuesSuite) TestUnmarshalJSONUnparseableValue(c *check.C) {
+	data := []byte(`{
+		"key": "config",
+		"sections": [
+			{
+				"key": "section1",
+				"fields":
+					{
+						"key": "string-field",
+						"version": "12345",
+						"value": "value2"
+					},
+			}
+		]
+	}`)
+	var config Section
+	err := json.Unmarshal(data, &config)
+	c.Assert(err, check.NotNil)
+}
+
 func (s *ValuesSuite) TestMarshalJSON(c *check.C) {
-	config := Config{
+	config := Section{
 		Key: "config",
 		Sections: []*Section{
 			{
@@ -116,7 +233,7 @@ type MockSourceStore struct {
 	unprocessed    []UnprocessedSection
 }
 
-func (m *MockSourceStore) LoadFromSource(section *Section, sectionSchema schema.SectionSchema) ([]UnprocessedSection, error) {
+func (m *MockSourceStore) LoadFromSource(section *Section, sectionSchema *schema.SectionSchema) ([]UnprocessedSection, error) {
 	section.Key = sectionSchema.Key
 	for _, field := range sectionSchema.Fields {
 		section.Fields = append(section.Fields, &Field{
@@ -130,7 +247,7 @@ func (m *MockSourceStore) LoadFromSource(section *Section, sectionSchema schema.
 			stub := &Section{}
 			section.Sections = append(section.Sections, stub)
 			m.unprocessed = append(m.unprocessed, UnprocessedSection{
-				Schema:  sec,
+				Schema:  &sec,
 				Section: stub,
 			})
 			continue
@@ -138,7 +255,7 @@ func (m *MockSourceStore) LoadFromSource(section *Section, sectionSchema schema.
 		childSection := &Section{
 			Key: sec.Key,
 		}
-		m.LoadFromSource(childSection, sec)
+		m.LoadFromSource(childSection, &sec)
 		section.Sections = append(section.Sections, childSection)
 	}
 	return m.unprocessed, nil
@@ -160,7 +277,7 @@ func (m *MockStoreFactory) NewStore(source string) (Store, error) {
 }
 
 func (s *ValuesSuite) TestNewConfig(c *check.C) {
-	testSchema := schema.ConfigSchema{
+	testSchema := schema.SectionSchema{
 		Name: "config",
 		Key:  "config",
 		Sections: []schema.SectionSchema{
@@ -226,9 +343,10 @@ func (s *ValuesSuite) TestNewConfig(c *check.C) {
 
 	c.Assert(err, check.IsNil)
 	c.Assert(config, check.NotNil)
-	c.Assert(config.Key, check.Equals, "config")
-	c.Assert(config.Sections, check.HasLen, 1)
-	rootSection := config.Sections[0]
+	configSection := config.RootSection
+	c.Assert(configSection.Key, check.Equals, "config")
+	c.Assert(configSection.Sections, check.HasLen, 1)
+	rootSection := configSection.Sections[0]
 	c.Assert(rootSection.Key, check.Equals, "rootSection")
 	c.Assert(rootSection.Sections, check.HasLen, 2)
 	sectionOne := rootSection.Sections[0]

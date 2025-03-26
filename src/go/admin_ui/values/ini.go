@@ -36,7 +36,7 @@ type IniStore struct {
 	sha          string
 }
 
-func (s *IniStore) LoadFromSource(section *Section, sectionSchema schema.SectionSchema) ([]UnprocessedSection, error) {
+func (s *IniStore) LoadFromSource(section *Section, sectionSchema *schema.SectionSchema) ([]UnprocessedSection, error) {
 	if _, err := os.Stat(s.pathResolver.ResolvePath(s.source)); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			slog.Debug(fmt.Sprintf("File %s does not exist", s.pathResolver.ResolvePath(s.source)))
@@ -56,7 +56,7 @@ func (s *IniStore) LoadFromSource(section *Section, sectionSchema schema.Section
 	}
 	section.Key = sectionSchema.Key
 	if len(sectionSchema.Fields) > 0 {
-		s.loadSection(section, sectionSchema, s.iniFile.Section(""))
+		s.loadSectionFromSchema(section, sectionSchema, s.iniFile.Section(""))
 	}
 
 	s.sectionVisitor(sectionSchema, []string{}, section)
@@ -83,35 +83,73 @@ func (s *IniStore) calculateFileHash() error {
 	return nil
 }
 
-func (s *IniStore) sectionVisitor(sectionSchema schema.SectionSchema, key []string, parent *Section) {
-	for _, childSchema := range sectionSchema.Sections {
-		if childSchema.Source != "" {
-			section := &Section{}
-			s.unprocessed = append(s.unprocessed, UnprocessedSection{
-				Schema:  childSchema,
-				Section: section,
-			})
+func (s *IniStore) sectionVisitor(sectionSchema *schema.SectionSchema, key []string, parent *Section) {
+	schemaSections := make(map[string]*schema.SectionSchema)
+	if sectionSchema != nil {
+		for _, sectionSchema := range sectionSchema.Sections {
+			schemaSections[sectionSchema.Key] = &sectionSchema
+		}
+	}
+	for _, iniSection := range s.getChildSections(key) {
+		childSchema, ok := schemaSections[iniSectionKey(iniSection)]
+		if !ok {
+			// If we didn't find a schema for this section, either
+			// it's a multi-valued section or it has no schema
+			section := &Section{Key: iniSectionKey(iniSection)}
+			multiValueSchema, ok := schemaSections[""]
+			if ok {
+				s.loadSectionFromSchema(section, multiValueSchema, iniSection)
+			} else {
+				// Even if there is no schema for this section, we still want to load the fields
+				// so it can go through validation later
+				s.loadSection(section, iniSection)
+			}
 			parent.Sections = append(parent.Sections, section)
+			s.sectionVisitor(nil, append(key, iniSection.Name()), section)
+		} else {
+			if childSchema.Source != "" {
+				continue
+			}
+			delete(schemaSections, childSchema.Key)
+			section := &Section{Key: childSchema.Key}
+			s.loadSectionFromSchema(section, childSchema, iniSection)
+			parent.Sections = append(parent.Sections, section)
+			s.sectionVisitor(childSchema, append(key, childSchema.Key), section)
+		}
+	}
+
+	for _, sectionSchema := range schemaSections {
+		// Drill down into the section to see if it has a source somewhere in it's
+		// hierarchy. If it does, we need to populate the tree up to that point
+		// so that it can be added to the unprocessed list
+		if !sectionSchemaHasSource(sectionSchema) || sectionSchema.Key == "" {
 			continue
 		}
-
-		if childSchema.MultiValued {
-			iniSections := s.getChildSections(key)
-			for _, iniSection := range iniSections {
-				section := &Section{Key: strings.Split(iniSection.Name(), ".")[len(key)]}
-				s.loadSection(section, childSchema, iniSection)
-				parent.Sections = append(parent.Sections, section)
-			}
-		} else {
-			key = append(key, childSchema.Key)
-			section := &Section{Key: childSchema.Key}
-			s.loadSection(section, childSchema, s.iniFile.Section(strings.Join(key, ".")))
-			parent.Sections = append(parent.Sections, section)
-			s.sectionVisitor(childSchema, key, section)
+		section := &Section{
+			Key: sectionSchema.Key,
 		}
+		if sectionSchema.Source != "" {
+			s.unprocessed = append(s.unprocessed, UnprocessedSection{
+				Schema:  sectionSchema,
+				Section: section,
+			})
+		}
+		s.sectionVisitor(sectionSchema, append(key, sectionSchema.Key), section)
+		parent.Sections = append(parent.Sections, section)
 	}
 }
 
+// getChildSections returns a list of INI sections that are children of the specified key.
+// When key is empty, it returns all root-level sections (excluding the default section
+// and sections with dots in their names).
+// When key is not empty, it returns all child sections by joining the key parts with dots
+// and using the INI file's ChildSections method.
+//
+// Parameters:
+//   - key: A string slice representing the section path hierarchy. Empty slice means root level.
+//
+// Returns:
+//   - A slice of *ini.Section pointers representing the child sections.
 func (s *IniStore) getChildSections(key []string) []*ini.Section {
 	if len(key) == 0 {
 		// special case, .Sections will get all sections but we only want keys without any dots
@@ -130,71 +168,138 @@ func (s *IniStore) getChildSections(key []string) []*ini.Section {
 	return s.iniFile.ChildSections(strings.Join(key, "."))
 }
 
-func (s *IniStore) loadSection(section *Section, sectionSchema schema.SectionSchema, iniSection *ini.Section) {
+// loadSectionFromSchema loads values from an ini.Section into a Section object based on a schema.
+// It processes each key in the ini section, comparing it against the provided schema:
+//   - If a key exists in the schema, it attempts to parse the value according to the schema's type
+//   - If parsing fails, it falls back to storing the value as a string and logs an error
+//   - If a key doesn't exist in the schema, it stores it as a string and logs a debug message
+//
+// Parameters:
+//   - section: The target Section object to populate with fields
+//   - sectionSchema: Schema definition for the section
+//   - iniSection: Source ini.Section
+//
+// Supported value types:
+//   - StringType: Stored as-is
+//   - BoolType: Parsed from "0"/"1" values only
+//   - FloatType: Parsed as float64
+//   - StringListType: Split by commas into string slices
+//
+// All fields are tagged with the current version hash from the store.
+func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema.SectionSchema, iniSection *ini.Section) {
 	if iniSection == nil {
 		return
 	}
+	fieldSchemaMap := make(map[string]*schema.FieldSchema)
 	for _, field := range sectionSchema.Fields {
-		if !iniSection.HasKey(field.Name) {
-			continue
-		}
-		value := iniSection.Key(field.Name)
-		hasParseError := false
-		switch field.ValueType {
-		case schema.StringType:
-			value := value.String()
+		fieldSchemaMap[field.Name] = &field
+	}
+
+	for _, value := range iniSection.Keys() {
+		fieldSchema, ok := fieldSchemaMap[value.Name()]
+		if !ok {
+			slog.Debug(fmt.Sprintf("Field %s not found in schema", value.Name()))
 			section.Fields = append(section.Fields, &Field{
-				Key:        field.Name,
-				FieldValue: schema.StringValue{Value: value},
-				Version:    s.sha,
-			})
-		case schema.BoolType:
-			// value.Bool() is too permissive
-			v, err := func() (bool, error) {
-				if value.String() == "1" {
-					return true, nil
-				} else if value.String() == "0" {
-					return false, nil
-				}
-				return false, errors.New("invalid bool value")
-			}()
-			if err == nil {
-				section.Fields = append(section.Fields, &Field{
-					Key:        field.Name,
-					FieldValue: schema.BoolValue{Value: v},
-					Version:    s.sha,
-				})
-			} else {
-				hasParseError = true
-			}
-		case schema.FloatType:
-			v, err := value.Float64()
-			if err == nil {
-				section.Fields = append(section.Fields, &Field{
-					Key:        field.Name,
-					FieldValue: schema.FloatValue{Value: v},
-					Version:    s.sha,
-				})
-			} else {
-				hasParseError = true
-			}
-		case schema.StringListType:
-			value := value.Strings(",")
-			section.Fields = append(section.Fields, &Field{
-				Key:        field.Name,
-				FieldValue: schema.StringListValue{Value: value},
-				Version:    s.sha,
-			})
-		}
-		if hasParseError {
-			slog.Error(fmt.Sprintf("Error parsing value %s for field %s", value.String(), field.Name))
-			section.Fields = append(section.Fields, &Field{
-				Key:        field.Name,
+				Key:        value.Name(),
 				FieldValue: schema.StringValue{Value: value.String()},
 				Version:    s.sha,
 			})
+		} else {
+			hasParseError := false
+			switch fieldSchema.ValueType {
+			case schema.StringType:
+				value := value.String()
+				section.Fields = append(section.Fields, &Field{
+					Key:        fieldSchema.Name,
+					FieldValue: schema.StringValue{Value: value},
+					Version:    s.sha,
+				})
+			case schema.BoolType:
+				// value.Bool() is too permissive
+				v, err := func() (bool, error) {
+					if value.String() == "1" {
+						return true, nil
+					} else if value.String() == "0" {
+						return false, nil
+					}
+					return false, errors.New("invalid bool value")
+				}()
+				if err == nil {
+					section.Fields = append(section.Fields, &Field{
+						Key:        fieldSchema.Name,
+						FieldValue: schema.BoolValue{Value: v},
+						Version:    s.sha,
+					})
+				} else {
+					hasParseError = true
+				}
+			case schema.FloatType:
+				v, err := value.Float64()
+				if err == nil {
+					section.Fields = append(section.Fields, &Field{
+						Key:        fieldSchema.Name,
+						FieldValue: schema.FloatValue{Value: v},
+						Version:    s.sha,
+					})
+				} else {
+					hasParseError = true
+				}
+			case schema.StringListType:
+				value := value.Strings(",")
+				section.Fields = append(section.Fields, &Field{
+					Key:        fieldSchema.Name,
+					FieldValue: schema.StringListValue{Value: value},
+					Version:    s.sha,
+				})
+			}
+			if hasParseError {
+				slog.Error(fmt.Sprintf("Error parsing value %s for field %s", value.String(), fieldSchema.Name))
+				section.Fields = append(section.Fields, &Field{
+					Key:        fieldSchema.Name,
+					FieldValue: schema.StringValue{Value: value.String()},
+					Version:    s.sha,
+				})
+			}
 		}
 	}
+}
+
+// loadSection loads key-value pairs from an ini.Section into a values.Section.
+// It appends each key found in iniSection to the fields slice of section with
+// its name as Key and its string representation as FieldValue.
+// If iniSection is nil, the function returns without modifying section.
+// Each field is stamped with the IniStore's current sha version.
+func (s *IniStore) loadSection(section *Section, iniSection *ini.Section) {
+	if iniSection == nil {
+		return
+	}
+	for _, key := range iniSection.Keys() {
+		section.Fields = append(section.Fields, &Field{
+			Key:        key.Name(),
+			FieldValue: schema.StringValue{Value: key.String()},
+			Version:    s.sha,
+		})
+	}
+}
+
+// iniSectionKey returns the last part of an ini.Section's name.
+//
+// e.g. "section1.section2.section3" -> "section3"
+func iniSectionKey(iniSection *ini.Section) string {
+	key := strings.Split(iniSection.Name(), ".")
+	return key[len(key)-1]
+}
+
+func sectionSchemaHasSource(sectionSchema *schema.SectionSchema) bool {
+	if sectionSchema.Source != "" {
+		return true
+	}
+	for _, section := range sectionSchema.Sections {
+		if sectionSchemaHasSource(&section) {
+			return true
+		}
+	}
+	return false
 }
 
 type PathResolver interface {

@@ -120,7 +120,7 @@ func (s *SchemaSuite) TestConfigSchemaSection(c *check.C) {
 	c.Check(section.Description, check.Equals, "Section Description")
 	sectionConstraint := section.Constraints.(SectionsConstraint)
 	c.Check(sectionConstraint.Key, check.Equals, "schemaName.sectionName")
-	c.Check(sectionConstraint.Required, check.Equals, false)
+	c.Check(sectionConstraint.IsRequired(), check.Equals, false)
 	c.Check(section.MultiValued, check.Equals, true)
 }
 
@@ -527,14 +527,14 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 	c.Check(fields[0].Constraints, check.NotNil)
 	c.Check(fields[0].Constraints.GetType(), check.Equals, RequiredConstraintType)
 	requiredConstraint := fields[0].Constraints.(RequiredConstraint)
-	c.Check(requiredConstraint.Required, check.Equals, true)
+	c.Check(requiredConstraint.IsRequired(), check.Equals, true)
 
 	c.Check(fields[1].Name, check.Equals, "uri-field")
 	c.Check(fields[1].Constraints, check.NotNil)
 	c.Check(fields[1].Constraints.GetType(), check.Equals, UriConstraintType)
 	uriConstraint := fields[1].Constraints.(UriConstraint)
 	c.Check(uriConstraint.Uri, check.Equals, "/test/uri")
-	c.Check(uriConstraint.Required, check.Equals, true)
+	c.Check(uriConstraint.IsRequired(), check.Equals, true)
 
 	c.Check(fields[2].Name, check.Equals, "section-field")
 	c.Check(fields[2].Constraints, check.NotNil)

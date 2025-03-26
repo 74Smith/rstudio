@@ -90,11 +90,11 @@ func newRouter(base string) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
-	router.GET(base+"/schema", api.GetSchema)
-	router.GET(base+"/values", api.GetValues)
-	router.POST(base+"/values", api.SetValues)
-	router.POST(base+"/validate", api.ValidateValues)
-	router.POST(base+"/reload", api.ReloadConfig)
+	router.GET(base+"/schema", api.GetSchema())
+	router.GET(base+"/values", api.GetValues())
+	router.POST(base+"/values", api.SetValues())
+	router.POST(base+"/validate", api.ValidateValues())
+	router.POST(base+"/reload", api.ReloadConfig())
 
 	return router, nil
 }

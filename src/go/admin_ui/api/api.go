@@ -16,78 +16,125 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 
 	"github.com/julienschmidt/httprouter"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values"
 )
 
-func validate() error {
-	return nil
-}
+type ConfigApiHandler func(*schema.SectionSchema, *values.Config) error
 
-func GetSchema(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
-	res.Header().Set("Content-Type", "application/json")
-
-	if _, err := res.Write(schema.RawSchema); err != nil {
-		slog.Error("Error writing response", "method", req.Method,
-			"path", params.MatchedRoutePath(), "error", err)
-		return
-	}
-}
-
-func GetValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
-	res.Header().Set("Content-Type", "application/json")
-
-	schema := schema.GetConfigSchema()
-
-	storeFactory := &values.DefaultStoreFactory{}
-	configValues, err := values.NewConfig(&schema, storeFactory)
-	if err != nil {
-		slog.Error("Error loading config values", "error", err)
-		res.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-
-	data, err := json.Marshal(configValues)
-	if err != nil {
-		slog.Error("Error marshalling config values", "error", err)
-		res.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-
+func writeResponse(data []byte, res http.ResponseWriter, statusCode int) {
+	res.WriteHeader(statusCode)
 	if _, err := res.Write(data); err != nil {
-		slog.Error("Error writing response", "method", req.Method,
-			"path", params.MatchedRoutePath(), "error", err)
+		res.WriteHeader(http.StatusInternalServerError)
+		slog.Error("Error writing response", "error", err)
 		return
 	}
-}
-
-func SetValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
-	if validate() != nil {
-		// TODO: return error
-		return
-	}
-	// TODO: write config
-	GetValues(res, req, params)
-}
-
-func ValidateValues(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
-	if validate() != nil {
-		// TODO: return error
-		return
-	}
-	GetValues(res, req, params)
-}
-
-func ReloadConfig(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
-	body := []byte("{\"success\":true}")
 	res.Header().Set("Content-Type", "application/json")
-	if _, err := res.Write(body); err != nil {
-		slog.Error("Error writing response", "method", req.Method,
-			"path", params.MatchedRoutePath(), "error", err)
+}
+
+func writeErrorResponse(err error, req *http.Request, res http.ResponseWriter, params httprouter.Params, statusCode int) {
+	slog.Error("Error processing request", "error", err, "method", req.Method, "path", params.MatchedRoutePath())
+	respError := messages.NewValidationErrorFromError(err)
+	data, err := json.Marshal(respError)
+	if err != nil {
+		res.WriteHeader(http.StatusInternalServerError)
+		slog.Error("Error marshalling response", "error", err)
 		return
+	}
+	writeResponse(data, res, statusCode)
+}
+
+func validateMiddleware(next ConfigApiHandler) httprouter.Handle {
+	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		schema := schema.GetConfigSchema()
+		storeFactory := &values.DefaultStoreFactory{}
+
+		currConfig, err := values.NewConfig(&schema, storeFactory)
+		if err != nil {
+			err = errors.New(fmt.Sprintf("Error loading config: %v", err))
+			writeErrorResponse(err, req, res, params, http.StatusInternalServerError)
+			return
+		}
+
+		var config *values.Section
+		if req.Method == http.MethodPost {
+			var data []byte
+			if req.Body != nil {
+				data, err = io.ReadAll(req.Body)
+				if err != nil {
+					err = errors.New(fmt.Sprintf("Error reading request body: %v", err))
+					writeErrorResponse(err, req, res, params, http.StatusBadRequest)
+					return
+				}
+			}
+			config, err = values.ValidateUpdate(data, currConfig.RootSection, &schema)
+			if config != nil {
+				currConfig.RootSection = config
+			}
+		} else {
+			config, err = values.ValidateConfig(currConfig.RootSection, &schema)
+			currConfig.RootSection = config
+		}
+
+		if err != nil {
+			if config == nil {
+				writeErrorResponse(err, req, res, params, http.StatusBadRequest)
+				return
+			}
+		}
+
+		if next != nil && err == nil {
+			err = next(&schema, currConfig)
+		}
+		status := http.StatusOK
+		if err != nil {
+			status = http.StatusBadRequest
+		}
+
+		// write the config in the response
+		data, err := json.Marshal(currConfig.RootSection)
+		if err != nil {
+			err = errors.New(fmt.Sprintf("Error marshalling response: %v", err))
+			writeErrorResponse(err, req, res, params, http.StatusInternalServerError)
+			return
+		}
+
+		writeResponse(data, res, status)
+	}
+}
+
+func GetSchema() httprouter.Handle {
+	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		writeResponse(schema.RawSchema, res, http.StatusOK)
+	}
+}
+
+func GetValues() httprouter.Handle {
+	return validateMiddleware(nil)
+}
+
+func SetValues() httprouter.Handle {
+	return validateMiddleware(func(schema *schema.SectionSchema, config *values.Config) error {
+		// todo save the config
+		return nil
+	})
+}
+
+func ValidateValues() httprouter.Handle {
+	return validateMiddleware(nil)
+}
+
+func ReloadConfig() httprouter.Handle {
+	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		body := []byte("{\"success\":true}")
+		writeResponse(body, res, http.StatusOK)
 	}
 }

@@ -558,7 +558,7 @@
                       "type": "string-list",
                       "default": [],
                       "constraints": {
-                        "pattern": "^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*$"
+                        "pattern": "^[0-9a-z._:@/+=-]+$"
                       },
                       "description": "Comma-separated string of allowed images that users may see and run."
                     },
@@ -567,7 +567,7 @@
                       "type": "string",
                       "default": "",
                       "constraints": {
-                        "pattern": "^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*$"
+                        "pattern": "^[0-9a-z._:@/+=-]+$"
                       },
                       "description": "The default container image to use for the Job if none is specified."
                     },
@@ -583,7 +583,7 @@
                       "type": "string-list",
                       "default": null,
                       "constraints": {
-                        "pattern": "^[^,]+(?::[^,]+)?$"
+                        "pattern": "^[0-9a-z._:@/+=-]+$"
                       },
                       "description":
                       "List of available placement constraints, each in the form \"key:value\"."

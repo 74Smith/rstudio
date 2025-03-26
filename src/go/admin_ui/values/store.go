@@ -21,12 +21,12 @@ import (
 )
 
 type UnprocessedSection struct {
-	Schema  schema.SectionSchema
+	Schema  *schema.SectionSchema
 	Section *Section
 }
 
 type Store interface {
-	LoadFromSource(section *Section, sectionSchema schema.SectionSchema) ([]UnprocessedSection, error)
+	LoadFromSource(section *Section, sectionSchema *schema.SectionSchema) ([]UnprocessedSection, error)
 	// SaveToSource(section *Section, sectionSchema SectionSchema) error TODO
 }
 
