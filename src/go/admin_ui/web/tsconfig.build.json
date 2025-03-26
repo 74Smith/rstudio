@@ -1,0 +1,6 @@
+// This file is used to build the app. It excludes tests as they are not needed
+// for production builds.
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["**/*.test.ts"]
+}

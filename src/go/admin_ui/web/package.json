@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "mockbackend": "npx vite-node src/lib/mocks/server.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b tsconfig.build.json && vite build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
