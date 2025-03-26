@@ -1,4 +1,4 @@
-import { expect, test, describe } from "vitest"
+import { describe, expect, test } from "vitest"
 import { Config, ConfigSchema, FieldSchema, Section, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 import {
@@ -11,7 +11,6 @@ import {
   DraftSection,
   fieldValueToString,
   findDraft,
-  findParentTitle,
   findSchemaNode,
   findTitle,
   mapDraftConfigToRequestBody,
@@ -766,8 +765,16 @@ test("findParentIT", () => {
   const node = mapSection(section, schema)
 
   expect(findTitle(node)).toEqual("Root Config")
-  console.log(node.sections[0])
-  expect(findTitle(node.sections[0])).toEqual("Profiles Section")
-  expect(findTitle(node.sections[0].sections[0])).toEqual("Profiles Section : Profile")
+  const profilesSection = node.sections?.[0]
+  if (!profilesSection) {
+    throw new Error("Missing Profiles Section")
+  }
+  expect(findTitle(profilesSection)).toEqual("Profiles Section")
+
+  const profileSection = node.sections?.[0].sections?.[0]
+  if (!profileSection) {
+    throw new Error("Missing Profile Section")
+  }
+  expect(findTitle(profileSection)).toEqual("Profiles Section : Profile")
   // expect(findParentTitle(nestedSection)).toEqual("Foo Section")
 })
