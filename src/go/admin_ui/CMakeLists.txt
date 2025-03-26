@@ -47,6 +47,11 @@ set(WORKBENCH_ADMIN_UI_PATH_PREFIX "/config" CACHE STRING "Prefix for the admin 
 set(WORKBENCH_CONFIG_API_PATH_PREFIX "/api/config" CACHE STRING "Prefix for the config API path" FORCE)
 set(WORKBENCH_CONFIG_API_VERSION "v1" CACHE STRING "Version for the config API path" FORCE)
 
+set(WORKBENCH_CONFIG_UI_BUILD_ARGS "")
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+   set(WORKBENCH_CONFIG_UI_BUILD_ARGS "--sourcemap")
+endif() 
+
 # Add path prefix to Go ldflags as a build-time constant
 set(GO_LDFLAGS "${GO_LDFLAGS} -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.AdminUiPathPrefix=${WORKBENCH_ADMIN_UI_PATH_PREFIX}'")
 set(GO_LDFLAGS "${GO_LDFLAGS} -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.ConfigApiPathPrefix=${WORKBENCH_CONFIG_API_PATH_PREFIX}'")
@@ -70,6 +75,7 @@ add_custom_command(
       --
       --outDir "${WWW_ADMIN_UI_RESOURCE_ROOT}/${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
       --base "${WORKBENCH_ADMIN_UI_PATH_PREFIX}"
+      ${WORKBENCH_CONFIG_UI_BUILD_ARGS}
       --emptyOutDir
       VERBATIM
    )

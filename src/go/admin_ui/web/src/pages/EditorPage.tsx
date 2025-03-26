@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/sidebar"
+import { TopNav } from "@/components/top_nav"
 import { ChangesPreview } from "@/config_workarea/changes_preview"
 import { ConfigEditor } from "@/config_workarea/editor"
 import { MainToolbar } from "@/config_workarea/main_toolbar"
@@ -46,9 +47,11 @@ export function EditorPage() {
   return (
     <div className="flex max-w-5xl px-10">
       <div className="w-56">
+        <h1 className="py-5 text-3xl">Configuration</h1>
         <Sidebar schema={schema} />
       </div>
       <div className="flex-1 pb-20">
+        <TopNav active="Config" base="../../" />
         <MainToolbar
           previewingChanges={previewingChanges}
           pending={statusIsPending}
