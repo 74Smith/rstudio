@@ -921,9 +921,8 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    }
    pEnvironment->push_back(std::make_pair("SPARK_CONNECT_USER_AGENT", sparkUA));
 
-   // Identify to Snowflake that requests are coming from RStudio on Workbench.
-   pEnvironment->push_back(
-      std::make_pair("SF_PARTNER", "posit_workbench_rstudio/" RSTUDIO_VERSION));
+   // Identify to Snowflake that requests are coming from Workbench.
+   pEnvironment->push_back(std::make_pair("SF_PARTNER", "posit_workbench"));
 
    // Even though Workbench-managed Databricks credentials don't work in legacy
    // "RStudio Server Pro" mode, we still want to defer to the server-wide
