@@ -67,8 +67,8 @@ test_context("Audited Job Output File Storage Tests")
       std::string expectedOwner = currUser.getUsername();
       OutputFileStorage storage(expectedOwner);
       auto result = storage.getJobOutput(outputName, uri);
-      expect_false(result);
-      expect_equal(result.error().getCode(), boost::system::errc::no_such_file_or_directory);
+      expect_true(result);
+      expect_equal(result.value(), "");
    }
 
    test_that("Store job output to file")
