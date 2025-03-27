@@ -23,12 +23,17 @@ import (
 	"net/http"
 
 	"github.com/julienschmidt/httprouter"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/launcherclient"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values"
 )
 
 type ConfigApiHandler func(*schema.SectionSchema, *values.Config) error
+
+func logErrorMessage(msg string, err error, req *http.Request, params httprouter.Params) {
+	slog.Error(msg, "error", err, "method", req.Method, "path", params.MatchedRoutePath())
+}
 
 func writeResponse(data []byte, res http.ResponseWriter, statusCode int) {
 	res.WriteHeader(statusCode)
@@ -41,12 +46,12 @@ func writeResponse(data []byte, res http.ResponseWriter, statusCode int) {
 }
 
 func writeErrorResponse(err error, req *http.Request, res http.ResponseWriter, params httprouter.Params, statusCode int) {
-	slog.Error("Error processing request", "error", err, "method", req.Method, "path", params.MatchedRoutePath())
+	logErrorMessage("Error processing request", err, req, params)
 	respError := messages.NewValidationErrorFromError(err)
 	data, err := json.Marshal(respError)
 	if err != nil {
 		res.WriteHeader(http.StatusInternalServerError)
-		slog.Error("Error marshalling response", "error", err)
+		logErrorMessage("Error marshalling response", err, req, params)
 		return
 	}
 	writeResponse(data, res, statusCode)
@@ -137,7 +142,27 @@ func ValidateValues() httprouter.Handle {
 
 func ReloadConfig() httprouter.Handle {
 	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		lc, err := launcherclient.NewLauncherClient()
+		if err != nil {
+			writeErrorResponse(err, req, res, params, http.StatusInternalServerError)
+			return
+		}
+
+		reloadErrs, err := lc.ReloadConfig()
+		if err != nil {
+			writeErrorResponse(err, req, res, params, http.StatusInternalServerError)
+			return
+		}
+
 		body := []byte("{\"success\":true}")
+		if len(reloadErrs) > 0 {
+			body, err = json.Marshal(reloadErrs)
+			if err != nil {
+				res.WriteHeader(http.StatusInternalServerError)
+				logErrorMessage("Error marshalling response", err, req, params)
+				return
+			}
+		}
 		writeResponse(body, res, http.StatusOK)
 	}
 }

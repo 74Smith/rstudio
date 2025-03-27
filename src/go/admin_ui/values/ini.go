@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
+	"golang.org/x/sys/unix"
 	"gopkg.in/ini.v1"
 )
 
@@ -500,5 +501,34 @@ type PathResolver interface {
 type DefaultPathResolver struct{}
 
 func (r *DefaultPathResolver) ResolvePath(path string) string {
-	return fmt.Sprintf("/etc/rstudio/%s", path)
+	configDirs := append(
+		[]string{ os.Getenv("RSTUDIO_CONFIG_DIR") },
+		strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")...
+	)
+	configDirs = append(configDirs, "/etc")
+	writablePath := ""
+
+	for _, configDir := range configDirs {
+		if configDir == "" {
+			continue
+		}
+		fullPath := fmt.Sprintf("%s/rstudio/%s", configDir, path)
+		if _, err := os.Stat(fullPath); err == nil {
+			// If the file exists, use it.
+			return fullPath
+		}
+		if writablePath == "" && unix.Access(fullPath, unix.W_OK) == nil {
+			// If the file does not exist, keep track of the highest-priority place where we can write
+			writablePath = fullPath
+		}
+	}
+
+	if writablePath == "" {
+		// If we don't find anything and can't write anywhere, return the default path
+		// The rest of the code will deal with the lack of write permissions
+		return fmt.Sprintf("/etc/rstudio/%s", path)
+	}
+
+	// If none of the config paths contain a file, return the highest-priority writable path
+	return writablePath
 }
