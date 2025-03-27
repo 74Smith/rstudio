@@ -75,7 +75,6 @@ export function FieldWrapper({
 }
 
 export interface FieldProps extends FieldControlsProps {
-  schema: FieldSchema
   value: DraftField
   disableInput?: boolean
   changed?: boolean
@@ -84,7 +83,6 @@ export interface FieldProps extends FieldControlsProps {
 }
 
 export function Field({
-  schema,
   value: field,
   changed,
   disableInput,
@@ -92,6 +90,7 @@ export function Field({
   errors = field.errors ?? [],
   ...props
 }: FieldProps) {
+  const schema = field.schema
   const id = useMemo(() => `${schema.name}-${Math.random().toString(16).slice(2)}`, [schema])
 
   const sortedErrors = sortErrors(errors)
@@ -106,50 +105,15 @@ export function Field({
       case "float":
       case "int":
         return (
-          <NumberInput
-            schema={schema}
-            field={field}
-            id={id}
-            type={type}
-            value={field.value as number | undefined}
-            onChange={onChange}
-            disabled={disableInput ?? schema.locked}
-          />
+          <NumberInput field={field} id={id} type={type} onChange={onChange} disabled={disableInput ?? schema.locked} />
         )
       case "boolean":
-        return (
-          <BooleanInput
-            schema={schema}
-            field={field}
-            id={id}
-            value={field.value as boolean | undefined}
-            onChange={onChange}
-            disabled={disableInput ?? schema.locked}
-          />
-        )
+        return <BooleanInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
       case "string-list":
-        return (
-          <StringListInput
-            schema={schema}
-            field={field}
-            id={id}
-            value={field.value as string[] | undefined}
-            onChange={onChange}
-            disabled={disableInput ?? schema.locked}
-          />
-        )
+        return <StringListInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
       case "string":
       default:
-        return (
-          <StringInput
-            schema={schema}
-            field={field}
-            id={id}
-            value={field.value as string | undefined}
-            onChange={onChange}
-            disabled={disableInput ?? schema.locked}
-          />
-        )
+        return <StringInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
     }
   }
 

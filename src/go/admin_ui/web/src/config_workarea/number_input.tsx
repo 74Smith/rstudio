@@ -27,38 +27,28 @@ function serialize(value?: number | null) {
   return value?.toString() ?? ""
 }
 
-export function NumberInput({
-  id,
-  field,
-  value: valueProp,
-  onChange,
-  className,
-  schema,
-  type = schema.type,
-  ...props
-}: InputElementProps<number | null>) {
-  if (type != schema.type) {
-    console.warn(`<NumberInput /> type (${type}) and schema type (${schema.type}) are different.`)
-  }
+export function NumberInput({ id, field, onChange, className, ...props }: InputElementProps<number | null>) {
+  const schema = field.schema
+  const valueProp = field.value as number | null
   const [value, setVal] = useState<string>(serialize(valueProp))
 
   // When the `value` prop changes, update the component if it substantially
   // changes the value.
   useEffect(() => {
-    const current = deserialize(value, type)
+    const current = deserialize(value, field.schema.type)
     if (current !== valueProp) {
       setVal(serialize(valueProp))
     }
-  }, [valueProp, type])
+  }, [valueProp, field.schema.type])
 
   const handleOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value
     // Sanitize input and update internal state.
-    const sanitized = sanitize(newValue, type)
+    const sanitized = sanitize(newValue, field.schema.type)
     setVal(sanitized)
 
     // Propagate change
-    const deserialized = deserialize(newValue, type)
+    const deserialized = deserialize(newValue, field.schema.type)
     onChange?.(deserialized)
   }
 
@@ -69,7 +59,7 @@ export function NumberInput({
     }
 
     // If the current value is null, default to 0
-    const current = deserialize(value, type) ?? 0
+    const current = deserialize(value, field.schema.type) ?? 0
 
     // Increment
     const adjusted = current + delta
@@ -88,7 +78,7 @@ export function NumberInput({
     }
   }
 
-  const hasError = (field?.errors?.length ?? 0) > 0
+  const hasError = (field.errors?.length ?? 0) > 0
 
   return (
     <div className="relative">

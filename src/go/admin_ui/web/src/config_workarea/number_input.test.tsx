@@ -3,6 +3,23 @@ import { render } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, test, vitest } from "vitest"
 import { NumberInput } from "./number_input"
+import { buildField, DraftField } from "@/lib/utils"
+import { useState } from "react"
+
+const Wrapper = ({
+  field,
+  onChange: onChangeSpy
+}: {
+  field: DraftField
+  onChange?: (value: number | null) => void
+}) => {
+  const [value, setValue] = useState(field)
+  const onChange = (value: number | null) => {
+    onChangeSpy?.(value)
+    setValue({ ...field, value })
+  }
+  return <NumberInput field={value} onChange={onChange} />
+}
 
 const intSchema: FieldSchema = {
   type: "int",
@@ -19,11 +36,23 @@ const floatSchema: FieldSchema = {
 }
 
 test("smoke test", () => {
-  render(<NumberInput schema={intSchema} />)
+  const field = buildField({
+    schema: intSchema,
+    key: intSchema.name,
+    value: 0,
+    version: null
+  })
+  render(<NumberInput field={field} />)
 })
 
 test("spinner buttons have aria-controls attribute", () => {
-  const output = render(<NumberInput id="number" schema={intSchema} />)
+  const field = buildField({
+    schema: intSchema,
+    key: intSchema.name,
+    value: 0,
+    version: null
+  })
+  const output = render(<NumberInput id="number" field={field} />)
 
   const target = output.container.querySelector<HTMLInputElement>("input[id]")
   expect(target).not.toBeNull()
@@ -38,8 +67,14 @@ describe("sanitizes input from non-numeric characters", () => {
     { schema: floatSchema, expectedValue: -1.23 },
     { schema: intSchema, expectedValue: -123 }
   ])("type = $type", async ({ schema, expectedValue }) => {
+    const field = buildField({
+      schema,
+      key: intSchema.name,
+      value: null,
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<NumberInput onChange={onChange} schema={schema} />)
+    const output = render(<Wrapper onChange={onChange} field={field} />)
     const input = output.container.querySelector<HTMLInputElement>("input")
     if (!input) throw new Error("input not found")
 
@@ -59,8 +94,15 @@ describe("arrow keys increment and decrement the value", () => {
     { from: 0, to: 1, action: "{arrowup}" },
     { from: 0, to: -1, action: "{arrowdown}" }
   ])("from $from to $to on $action", async ({ from, to, action }) => {
+    const field = buildField({
+      schema: intSchema,
+      key: intSchema.name,
+      value: from,
+      version: null
+    })
+
     const onChange = vitest.fn()
-    const output = render(<NumberInput value={from} onChange={onChange} schema={intSchema} />)
+    const output = render(<Wrapper onChange={onChange} field={field} />)
     const input = output.container.querySelector<HTMLInputElement>("input")
     if (!input) throw new Error("input not found")
 
@@ -93,7 +135,13 @@ test.each([
   { value: -12, input: "-12", schema: floatSchema },
   { value: -123, input: "-123", schema: floatSchema }
 ])('NumberInput renders the value `$value` as `"$input"`', async ({ value, input, schema }) => {
-  const { findByRole } = render(<NumberInput value={value} schema={schema} />)
+  const field = buildField({
+    schema,
+    key: intSchema.name,
+    value,
+    version: null
+  })
+  const { findByRole } = render(<Wrapper field={field} />)
 
   const element = await findByRole("spinbutton")
 
@@ -131,28 +179,43 @@ test.each([
   { value: -123.0, input: "-123", schema: floatSchema },
   // Can only enter a period once
   { value: -123.0, input: "-123...........", schema: floatSchema }
-])("NumberInput($type) calls onChange($value) when given user input `$input`", async ({ value, input, schema }) => {
-  const onChange = vitest.fn()
+])(
+  "NumberInput($schema.type) calls onChange($value) when given user input `$input`",
+  async ({ value, input, schema }) => {
+    const field = buildField({
+      schema,
+      key: intSchema.name,
+      value: null,
+      version: null
+    })
+    const onChange = vitest.fn()
 
-  const { findByRole } = render(<NumberInput schema={schema} onChange={onChange} />)
+    const { findByRole } = render(<Wrapper field={field} onChange={onChange} />)
 
-  const element = await findByRole("spinbutton")
+    const element = await findByRole("spinbutton")
 
-  await userEvent.type(element, input)
+    await userEvent.type(element, input)
 
-  // onChange is called last with the final input
-  expect(onChange).toHaveBeenLastCalledWith(value)
+    // onChange is called last with the final input
+    expect(onChange).toHaveBeenLastCalledWith(value)
 
-  // onChange is called as many times as there are letters in the input
-  expect(onChange).toHaveBeenCalledTimes(input.length)
-})
+    // onChange is called as many times as there are letters in the input
+    expect(onChange).toHaveBeenCalledTimes(input.length)
+  }
+)
 
 test.each([{ input: "The Great Gatsby" }, { input: "\n", onChangeTimes: 0 }])(
   "NumberInput does not call onChange with invalid input `$input`",
   async ({ input, onChangeTimes }) => {
+    const field = buildField({
+      schema: intSchema,
+      key: intSchema.name,
+      value: 0,
+      version: null
+    })
     const onChange = vitest.fn()
 
-    const { findByRole } = render(<NumberInput schema={intSchema} onChange={onChange} />)
+    const { findByRole } = render(<Wrapper field={field} onChange={onChange} />)
 
     const element = await findByRole("spinbutton")
 

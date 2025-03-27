@@ -12,19 +12,20 @@ export function StringInput({
   name,
   id,
   field,
-  value,
   onChange,
   disabled,
   className,
-  schema,
   ...props
 }: InputElementProps<string | null>) {
+  const value = field.value as string | null
+  const schema = field.schema
+
   const handleOnChange = (value: string) => {
     const sanitized = sanitize(value)
     onChange?.(sanitized)
   }
 
-  const hasError = (field?.errors?.length ?? 0) > 0
+  const hasError = (field.errors?.length ?? 0) > 0
 
   return (
     <div className="relative">
@@ -32,7 +33,7 @@ export function StringInput({
         type="text"
         id={id}
         name={name}
-        value={value === undefined ? undefined : (value ?? "")}
+        value={value ?? ""}
         onChange={(e) => {
           handleOnChange(e.target.value)
         }}

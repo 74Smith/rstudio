@@ -15,14 +15,14 @@ export function StringListInput({
   name,
   id,
   field,
-  value: propValues,
   onChange,
   disabled,
   className,
-  schema,
   ...props
 }: InputElementProps<string[]>) {
   const [focusLast, setFocusLast] = useState(false)
+  const propValues = field.value as string[] | null
+  const schema = field.schema
 
   const values = useMemo(() => {
     if (!propValues) {
@@ -31,7 +31,7 @@ export function StringListInput({
       return [""]
     }
     return propValues
-  }, [propValues])
+  }, [propValues, schema.default])
 
   const handleOnChange = (index: number, newValue: string) => {
     const sanitized = sanitize(newValue)
@@ -47,7 +47,7 @@ export function StringListInput({
     onChange?.(values.toSpliced(index, 1))
   }
 
-  const hasError = (field?.errors?.length ?? 0) > 0
+  const hasError = (field.errors?.length ?? 0) > 0
 
   return (
     <div className={cn("relative", className)} {...props}>

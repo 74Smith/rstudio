@@ -3,6 +3,7 @@ import { render } from "@testing-library/react"
 import { userEvent } from "@testing-library/user-event"
 import { StringListInput } from "./string_list_input"
 import { FieldSchema } from "@/lib/api"
+import { buildField } from "@/lib/utils"
 
 const schema: FieldSchema = {
   type: "string-list",
@@ -12,12 +13,24 @@ const schema: FieldSchema = {
 }
 
 test("smoke test", () => {
-  render(<StringListInput schema={schema} />)
+  const field = buildField({
+    schema,
+    key: schema.name,
+    value: [""],
+    version: null
+  })
+  render(<StringListInput field={field} />)
 })
 
 describe("default and empty states", () => {
-  test("Renders empty input given undefined value", () => {
-    const output = render(<StringListInput value={undefined} schema={schema} />)
+  test("Renders empty input given a null value", () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: null,
+      version: null
+    })
+    const output = render(<StringListInput field={field} />)
 
     const inputs = output.container.querySelectorAll("input")
 
@@ -25,7 +38,13 @@ describe("default and empty states", () => {
   })
 
   test("Renders empty input given empty array", () => {
-    const output = render(<StringListInput value={[]} schema={schema} />)
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: [],
+      version: null
+    })
+    const output = render(<StringListInput field={field} />)
 
     const inputs = output.container.querySelectorAll("input")
 
@@ -33,7 +52,13 @@ describe("default and empty states", () => {
   })
 
   test("Renders empty input given array with empty string", () => {
-    const output = render(<StringListInput value={[""]} schema={schema} />)
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: [""],
+      version: null
+    })
+    const output = render(<StringListInput field={field} />)
 
     const inputs = output.container.querySelectorAll("input")
 
@@ -43,8 +68,14 @@ describe("default and empty states", () => {
 
 describe("adding, updating, and removing items", () => {
   test("Add item to empty input", async () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: [],
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<StringListInput onChange={onChange} schema={schema} />)
+    const output = render(<StringListInput onChange={onChange} field={field} />)
 
     const add = output.getByLabelText("Add item")
 
@@ -56,8 +87,14 @@ describe("adding, updating, and removing items", () => {
   })
 
   test("Add item to input with values", async () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: ["a", "b"],
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<StringListInput value={["a", "b"]} onChange={onChange} schema={schema} />)
+    const output = render(<StringListInput field={field} onChange={onChange} />)
 
     const add = output.getByLabelText("Add item")
 
@@ -69,8 +106,14 @@ describe("adding, updating, and removing items", () => {
   })
 
   test("Can remove an item", async () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: ["a", "b", "c"],
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<StringListInput value={["a", "b", "c"]} onChange={onChange} schema={schema} />)
+    const output = render(<StringListInput field={field} onChange={onChange} />)
 
     const remove = output.container.querySelector('input + button[aria-label="Remove item 2"]')
     if (!remove) throw new Error("Remove button not found")
@@ -81,8 +124,14 @@ describe("adding, updating, and removing items", () => {
   })
 
   test("Can update an item", async () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: ["a", "b", "c"],
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<StringListInput value={["a", "b", "c"]} onChange={onChange} schema={schema} />)
+    const output = render(<StringListInput field={field} onChange={onChange} />)
 
     const input = output.container.querySelector("input")
     if (!input) throw new Error("Input not found")

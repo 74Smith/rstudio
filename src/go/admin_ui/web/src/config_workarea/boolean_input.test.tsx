@@ -3,6 +3,7 @@ import { render } from "@testing-library/react"
 import { BooleanInput } from "./boolean_input"
 import userEvent from "@testing-library/user-event"
 import { FieldSchema } from "@/lib/api"
+import { buildField } from "@/lib/utils"
 
 const schema: FieldSchema = {
   type: "boolean",
@@ -17,8 +18,14 @@ describe("tri-state state transitions", () => {
     { from: false, to: true },
     { from: true, to: false }
   ])("From $from to $to", async ({ from, to }) => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: from,
+      version: null
+    })
     const onChange = vitest.fn()
-    const output = render(<BooleanInput value={from} onChange={onChange} schema={schema} />)
+    const output = render(<BooleanInput field={field} onChange={onChange} />)
 
     const button = output.getByRole("switch")
 

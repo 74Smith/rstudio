@@ -20,7 +20,7 @@ test("smoke test", () => {
     version: "0"
   })
 
-  render(<Field schema={schema} value={field} />)
+  render(<Field value={field} />)
 })
 
 test("generates id and applies to both label and input", () => {
@@ -31,7 +31,7 @@ test("generates id and applies to both label and input", () => {
     version: "0"
   })
 
-  const output = render(<Field schema={schema} value={field} />)
+  const output = render(<Field value={field} />)
 
   const label = output.container.querySelector<HTMLLabelElement>("label")
   const input = output.container.querySelector<HTMLInputElement>("input")
@@ -47,7 +47,7 @@ test("field forwards changes", async () => {
     version: "0"
   })
   const onChange = vitest.fn()
-  const output = render(<Field schema={schema} value={field} onChange={onChange} />)
+  const output = render(<Field value={field} onChange={onChange} />)
 
   const input = await output.findByLabelText("Test")
 
@@ -80,7 +80,7 @@ test("<Field> with an error prop", async () => {
     errors: [{ level: "error", message: "Invalid value." }]
   })
   const onChange = vitest.fn()
-  const { findByText } = render(<Field schema={schema} value={field} onChange={onChange} />)
+  const { findByText } = render(<Field value={field} onChange={onChange} />)
 
   // It renders the error
   const error = await findByText("Invalid value.")

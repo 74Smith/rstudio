@@ -33,7 +33,6 @@ function FieldEditor({
 }) {
   return (
     <FieldComponent
-      schema={schema}
       value={field}
       changed={field.dirty}
       markCleared={field.remove}
