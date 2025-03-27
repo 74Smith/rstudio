@@ -3,7 +3,8 @@ import { TopNav } from "@/components/top_nav"
 import { ChangesPreview } from "@/config_workarea/changes_preview"
 import { ConfigEditor } from "@/config_workarea/editor"
 import { MainToolbar } from "@/config_workarea/main_toolbar"
-import { useConfigQuery, useSchemaQuery, useStatusQuery } from "@/lib/queries"
+import { WorkbenchLogo } from "@/icons/workbench"
+import { useConfigQuery, useSchemaQuery } from "@/lib/queries"
 import { useDataStore } from "@/lib/store"
 import { useSearchParams } from "react-router"
 
@@ -14,7 +15,6 @@ export function EditorPage() {
 
   const { isPending, isError } = useSchemaQuery()
   const { isPending: configIsPending, isError: configIsError, error: configError } = useConfigQuery()
-  const { isPending: statusIsPending } = useStatusQuery()
   const { schema, config, setDraft } = useDataStore()
 
   const handleOnPreview = () => {
@@ -45,16 +45,18 @@ export function EditorPage() {
   }
 
   return (
-    <div className="flex max-w-5xl px-10">
-      <div className="w-56">
-        <h1 className="py-5 text-3xl">Configuration</h1>
+    <div className="flex px-12">
+      <div className="w-60">
+        <div className="relative my-2 size-10 overflow-hidden">
+          <WorkbenchLogo hidePosit hideWorkbench size={null} className="absolute left-0 top-0 h-full" />
+        </div>
+        <h1 className="w-50 pb-5 text-3xl">Configuration</h1>
         <Sidebar schema={schema} />
       </div>
       <div className="flex-1 pb-20">
         <TopNav active="Config" base="../../" />
         <MainToolbar
           previewingChanges={previewingChanges}
-          pending={statusIsPending}
           onPreview={handleOnPreview}
           onClosePreview={handleOnClosePreview}
           className="sticky top-0"

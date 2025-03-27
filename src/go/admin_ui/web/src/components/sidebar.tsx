@@ -29,12 +29,18 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
 
   return (
     <>
-      <div className="relative">
-        <Link to={`/editor?key=${key.join(".")}`} className={cn(isActive && "font-bold")}>
+      <div className="relative m-1">
+        <Link
+          to={`/editor?key=${key.join(".")}`}
+          className={cn("border-b-2 border-b-transparent", isActive && "border-b-primary font-bold")}
+        >
           {section.name}
         </Link>
         <div
-          className={cn("bg-changed absolute -left-2 bottom-0 top-1 h-4 w-0.5 opacity-0", isDirty && "opacity-100")}
+          className={cn(
+            "bg-changed absolute -left-2 bottom-[2px] top-[2px] w-[2px] opacity-0",
+            isDirty && "opacity-100"
+          )}
         />
       </div>
       {sections.length > 0 && (

@@ -79,9 +79,9 @@ function SectionEditor({
 
   return (
     <>
-      <div className="relative col-span-full mb-2 mt-6 pl-1.5">
+      <div className={cn("relative col-span-full mb-2 mt-6 pl-1.5", schema.multiValued && "mt-0")}>
         <div className={cn("bg-changed absolute top-0 h-full w-0.5 -translate-x-1", !dirty && "invisible")} />
-        <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-[#f0f2f4]")}>
+        <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-input-light")}>
           <div className="flex items-center justify-between gap-1">
             {editableName ? (
               <Input
@@ -98,7 +98,7 @@ function SectionEditor({
                 }}
               />
             ) : (
-              <span className="flex-1 px-2 text-lg font-medium">{findTitle(config)}</span>
+              <span className="flex-1 px-2 text-2xl font-medium">{findTitle(config)}</span>
             )}
             {showControls && (
               <FieldControls
@@ -122,7 +122,12 @@ function SectionEditor({
         </div>
       </div>
 
-      <div className="col-span-full grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)]">
+      <div
+        className={cn(
+          "col-span-full grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)]",
+          schema.multiValued && "mb-6"
+        )}
+      >
         {schema.fields?.map((fieldSchema) => {
           const key = fieldSchema.name
 
@@ -302,7 +307,7 @@ function MultiValueSectionEditor({
         <Button
           onClick={onAdd}
           variant={"ghost"}
-          className="text-foreground my-2 min-h-9 w-full rounded-md bg-[#f0f2f4] text-center text-sm font-medium"
+          className="text-foreground bg-input-light my-2 min-h-9 w-full rounded-md text-center text-sm font-medium"
         >
           Add New {schema.name}
         </Button>

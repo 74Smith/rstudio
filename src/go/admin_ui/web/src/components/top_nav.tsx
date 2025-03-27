@@ -22,8 +22,8 @@ export function TopNav({
         <a
           key={link.href}
           className={cn(
-            "border-b-input border-b-2 px-3 py-1",
-            active === link.title && "pointer-events-none border-b-blue-500 font-bold"
+            "border-b-input border-b-2 px-6 py-1",
+            active === link.title && "border-b-primary pointer-events-none font-bold"
           )}
           href={`${base.endsWith("/") ? base : `${base}/`}${link.href}`}
           target={link.target}
