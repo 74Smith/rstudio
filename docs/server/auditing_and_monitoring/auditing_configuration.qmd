@@ -96,7 +96,7 @@ The following values are valid for the event `type` field:
 | session\_admin\_terminate    |  Administrator attempt to terminate R session ; `data` field contains administrative user who initiated the event   |
 
 
-The default format for the log file is Comma Separated Values (CSV). It's also possible to write the data to [Newline Delimited JSON](https://github.com/ndjson/ndjson-spec) by using the `audit-r-sessions-format` option. For example:
+The default format for the log file is CSV. It's also possible to write the data to [Newline Delimited JSON](https://github.com/ndjson/ndjson-spec) by using the `audit-r-sessions-format` option. For example:
 
 ```ini
 audit-r-sessions-format=json
