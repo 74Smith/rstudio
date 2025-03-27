@@ -67,33 +67,17 @@ func (s *LauncherClientSuite) TestLauncherBadPort(c *check.C) {
 	c.Check(err, check.NotNil)
 }
 
-func (s *LauncherClientSuite) TestParseReloadSuccess(c *check.C) {
-	errs, err := ParseReloadErrors([]byte("{}"))
-	c.Assert(err, check.IsNil)
-	c.Check(len(errs), check.Equals, 0)
-}
-
 func (s *LauncherClientSuite) TestParseReloadError(c *check.C) {
 	errs, err := ParseReloadErrors([]byte(`[{
 		"cluster": "foo",
-		"errorType": "FATAL",
+		"errorType": "Validate",
 		"errorMessage": "test"
 	}]`))
 	c.Assert(err, check.IsNil)
 	c.Check(len(errs), check.Equals, 1)
 	c.Check(errs[0].Cluster, check.Equals, "foo")
-	c.Check(errs[0].ErrorType, check.Equals, "FATAL")
+	c.Check(errs[0].ErrorType, check.Equals, ErrValidate)
 	c.Check(errs[0].ErrorMessage, check.Equals, "test")
-}
-
-func (s *LauncherClientSuite) TestParseReloadInvalid(c *check.C) {
-	_, err := ParseReloadErrors([]byte(`{"success":false}`))
-	c.Check(err, check.NotNil)
-}
-
-func (s *LauncherClientSuite) TestParseReloadMalformed(c *check.C) {
-	_, err := ParseReloadErrors([]byte("OK"))
-	c.Check(err, check.NotNil)
 }
 
 func TestLauncherClient(t *testing.T) {

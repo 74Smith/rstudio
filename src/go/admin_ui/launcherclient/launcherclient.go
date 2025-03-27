@@ -41,10 +41,20 @@ type LauncherClient struct {
 	useSsl     bool
 }
 
+type ReloadErrorType string
+
+var (
+	ErrUnknown  ReloadErrorType = "Unknown"
+	ErrNone     ReloadErrorType = "None"
+	ErrLoad     ReloadErrorType = "Load"
+	ErrValidate ReloadErrorType = "Validate"
+	ErrSave     ReloadErrorType = "Save"
+)
+
 type ReloadError struct {
-	Cluster      string `json:"cluster"`
-	ErrorType    string `json:"ErrorType"`
-	ErrorMessage string `json:"ErrorMessage"`
+	Cluster      string          `json:"cluster"`
+	ErrorType    ReloadErrorType `json:"errorType"`
+	ErrorMessage string          `json:"errorMessage"`
 }
 
 func newLauncherClientFromIni(rserverConfFile *ini.File) (*LauncherClient, error) {
@@ -128,16 +138,7 @@ func NewLauncherClient() (*LauncherClient, error) {
 func ParseReloadErrors(data []byte) ([]ReloadError, error) {
 	reloadErrors := []ReloadError{}
 	if err := json.Unmarshal(data, &reloadErrors); err != nil {
-		// If it can't be unmarshalled as errors, maybe it's a success
-		var response map[string]interface{}
-		if innerErr := json.Unmarshal(data, &response); innerErr != nil {
-			// It's not an object, so this really is an error
-			return nil, err
-		}
-		if len(response) != 0 {
-			// It is an object, but it's not empty like we expected
-			return nil, err
-		}
+		return nil, err
 	}
 
 	return reloadErrors, nil
@@ -154,7 +155,11 @@ func (lc *LauncherClient) reloadConfigImpl(body []byte) ([]ReloadError, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != 200 {
+	if resp.StatusCode == 200 {
+		return []ReloadError{}, nil
+	}
+
+	if resp.StatusCode != 500 {
 		return nil, errors.New(fmt.Sprintf("Launcher returned HTTP %d", resp.StatusCode))
 	}
 
