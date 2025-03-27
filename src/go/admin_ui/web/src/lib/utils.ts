@@ -180,6 +180,10 @@ export function mapSection(config: Config, schema: SectionSchema, parent?: Draft
       })
       .filter(filterNotNull) ?? []
 
+  // We must defer setting the source until after the DraftSection is fully
+  // built.
+  newSection.source = { ...newSection }
+
   return newSection
 }
 
