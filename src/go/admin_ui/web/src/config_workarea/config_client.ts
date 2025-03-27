@@ -65,11 +65,11 @@ export class ConfigClient {
     }
 
     for (const action of actions) {
-      const { path, target } = action
+      const { title: path, target } = action
       // group fields by parent
-      let targetKey = path.join(".")
+      let targetKey = path.join(" : ")
       if (isDraftField(target)) {
-        targetKey = path.slice(0, -1).join(".")
+        targetKey = path.slice(0, -1).join(" : ")
       }
       const existing = diffs.get(targetKey) ?? []
       existing.push(action)
@@ -77,5 +77,10 @@ export class ConfigClient {
     }
 
     return diffs
+  }
+
+  deployValues() {
+    // TODO: Implement deploy
+    console.log("Deploying changes")
   }
 }

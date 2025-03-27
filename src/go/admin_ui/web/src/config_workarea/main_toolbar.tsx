@@ -1,5 +1,15 @@
 import { useClient } from "@/client_provider"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ChevronLarge } from "@/icons/chev_lg"
 import { useAnyDirtyNodes, useHighestErrorLevel } from "@/lib/store"
@@ -34,6 +44,10 @@ export function MainToolbar({
     client.validateValues()
   }
 
+  const handleOnDeploy = () => {
+    client.deployValues()
+  }
+
   return (
     <div className={cn("bg-input-light z-50 flex h-9 items-center gap-1 rounded-md p-1", className)}>
       {previewingChanges ? (
@@ -42,15 +56,23 @@ export function MainToolbar({
             <ChevronLarge className="-rotate-90" />
           </Button>
           <div className="flex items-center gap-[1px]">
-            <Button
-              variant="default"
-              className="h-7 rounded-r-none"
-              onClick={handleOnSave}
-              disabled={!enabled}
-              aria-label="validate and save changes to server"
+            <OnSaveDialog
+              onClose={(confirmed) => {
+                if (!confirmed) {
+                  return
+                }
+                handleOnSave()
+              }}
             >
-              Save Changes
-            </Button>
+              <Button
+                variant="default"
+                className="h-7 rounded-r-none"
+                disabled={!enabled}
+                aria-label="validate and save changes to server"
+              >
+                Save Changes
+              </Button>
+            </OnSaveDialog>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="default" className="size-7 rounded-l-none" disabled={!enabled}>
@@ -64,6 +86,21 @@ export function MainToolbar({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          <OnSaveDialog
+            title="Deploy changes"
+            description="Are you sure you want to deploy changes?"
+            confirmText="Deploy"
+            onClose={(confirmed) => {
+              if (!confirmed) {
+                return
+              }
+              handleOnDeploy()
+            }}
+          >
+            <Button variant="outline" className="h-7" onClick={handleOnDeploy} aria-label="Deploy changes">
+              Deploy Changes
+            </Button>
+          </OnSaveDialog>
         </>
       ) : (
         <Button variant="default" className="h-7" onClick={onPreview} disabled={!enabled} aria-label="preview changes">
@@ -72,5 +109,59 @@ export function MainToolbar({
         </Button>
       )}
     </div>
+  )
+}
+
+interface SaveDialogProps {
+  title?: React.ReactNode
+  description?: React.ReactNode
+  children?: React.ReactNode
+  onClose: (confirmed: boolean) => void
+  confirmText?: string
+  cancelText?: string
+}
+
+function OnSaveDialog({
+  title = "Save changes",
+  description = "Are you sure you want to save changes?",
+  children,
+  onClose,
+  confirmText = "Save changes",
+  cancelText = "Cancel"
+}: SaveDialogProps) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children ?? <Button variant="default">Save Changes</Button>}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button
+              onClick={() => {
+                onClose(false)
+              }}
+              type="submit"
+              variant="secondary"
+            >
+              {cancelText}
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button
+              onClick={() => {
+                onClose(false)
+              }}
+              type="submit"
+              variant="default"
+            >
+              {confirmText}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

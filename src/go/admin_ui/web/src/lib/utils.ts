@@ -347,16 +347,22 @@ export function fieldValueToString(type: FieldSchemaType, value: FieldSchemaValu
 
 export interface DiffAction {
   path: string[]
+  title: string[]
   action: "add" | "remove" | "update" | "rename"
   type?: FieldSchemaType
   description?: string
   target: DraftNode
 }
 
-export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[] {
+export function diffNode(target: DraftNode, parent: { key: string; title: string }[] = []): DiffAction[] {
   const { source, schema } = target
   const targetName = target.rename ?? target.key
-  const path = [...parent, targetName]
+  const targetTitle = isDraftSection(target)
+    ? (target.rename ?? (target.schema.multiValued ? target.key : target.schema.name))
+    : target.key
+
+  const path = [...parent, { key: targetName, title: targetTitle }]
+
   const schemaType = schemaNodeIsField(schema) ? schema.type : undefined
 
   // DraftFields that have no value or version are client-side only and can be ignored
@@ -373,20 +379,22 @@ export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[]
       return [
         {
           target,
-          path,
+          path: path.map((x) => x.key),
+          title: path.map((x) => x.title),
           action: "add",
           type: schemaType,
-          description: `${targetName} will be added and set to ${fieldValueToString(schemaType ?? "string", target.value)}`
+          description: `Field "${targetName}" will be added and set to ${fieldValueToString(schemaType ?? "string", target.value)}`
         }
       ]
     } else if (isDraftSection(target)) {
       const result: DiffAction[] = [
         {
           target,
-          path,
+          path: path.map((x) => x.key),
+          title: path.map((x) => x.title),
           action: "add",
           type: schemaType,
-          description: `${targetName} will be added`
+          description: `${schema.name} "${targetName}" will be added`
         }
       ]
       return result
@@ -401,15 +409,30 @@ export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[]
 
   // this applies to any config node
   if (target.remove) {
-    return [
-      {
-        target,
-        path,
-        action: "remove",
-        type: schemaType,
-        description: `${target.key} will be cleared`
-      }
-    ]
+    if (isDraftField(target)) {
+      return [
+        {
+          target,
+          path: path.map((x) => x.key),
+          title: path.map((x) => x.title),
+          action: "remove",
+          type: schemaType,
+          description: `${target.key} will be cleared`
+        }
+      ]
+    } else if (isDraftSection(target)) {
+      return [
+        {
+          target,
+          path: path.map((x) => x.key),
+          title: path.map((x) => x.title),
+          action: "remove",
+          type: schemaType,
+          description: `${schema.name} "${targetName}" and its fields will be removed`
+        }
+      ]
+    }
+    return []
   }
 
   const result: DiffAction[] = []
@@ -418,7 +441,8 @@ export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[]
   if (sourceName !== targetName) {
     result.push({
       target,
-      path,
+      path: path.map((x) => x.key),
+      title: path.map((x) => x.title),
       action: "rename",
       type: schemaType,
       description: `"${sourceName}" will be renamed to "${targetName}"`
@@ -429,7 +453,8 @@ export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[]
     if (source.value !== target.value) {
       result.push({
         target,
-        path,
+        path: path.map((x) => x.key),
+        title: path.map((x) => x.title),
         action: "update",
         type: schemaType,
         description: `${source.key} will be updated to ${fieldValueToString(schemaType ?? "string", target.value)}`
@@ -440,9 +465,13 @@ export function diffNode(target: DraftNode, parent: string[] = []): DiffAction[]
   return result
 }
 
-export function diffConfig(target: DraftNode, parent: string[] = []): DiffAction[] {
+export function diffConfig(target: DraftNode, parent: { key: string; title: string }[] = []): DiffAction[] {
   const targetName = target.rename ?? target.key
-  const path = [...parent, targetName]
+  const targetTitle = isDraftSection(target)
+    ? (target.rename ?? (target.schema.multiValued ? target.key : target.schema.name))
+    : target.key
+
+  const path = [...parent, { key: targetName, title: targetTitle }]
 
   const result = diffNode(target, parent)
   if (isDraftSection(target)) {

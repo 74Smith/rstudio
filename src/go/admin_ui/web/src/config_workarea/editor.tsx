@@ -97,7 +97,7 @@ function SectionEditor({
                 }}
               />
             ) : (
-              <span className="flex-1 px-2 text-2xl font-medium">{findTitle(config)}</span>
+              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config)}</h2>
             )}
             {showControls && (
               <FieldControls
