@@ -1,10 +1,10 @@
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
+import { afterAll, afterEach, beforeAll, describe, expect, test, vitest } from "vitest"
 
 import { MOCK_ERRORS, MOCK_SCHEMA, MOCK_VALUES } from "@/lib/mocks"
 import { API, ApiClient, type ApiPath } from "./api_client"
-import { BadRequestError, HttpError } from "./errors"
+import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 
 describe("fetchSchema", () => {
   const server = setupServer()
@@ -29,7 +29,7 @@ describe("fetchSchema", () => {
 
     await expect(async () => {
       await client.fetchSchema()
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("on success", async () => {
@@ -68,7 +68,7 @@ describe("fetchConfig", () => {
 
     await expect(async () => {
       await client.fetchConfig()
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("on success", async () => {
@@ -119,7 +119,7 @@ describe("validateConfig", () => {
 
     await expect(async () => {
       await client.validateConfig({ key: "workbench" })
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("on success", async () => {
@@ -169,7 +169,7 @@ describe("saveConfig", () => {
 
     await expect(async () => {
       await client.saveConfig({ key: "workbench" })
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("on success", async () => {
@@ -192,5 +192,87 @@ describe("API()", () => {
     { path: "values", url: "/api/dev/values" }
   ])("$path resolves to $url", ({ path, url }) => {
     expect(API(path as ApiPath)).toEqual(url)
+  })
+})
+
+describe("execute", () => {
+  const server = setupServer()
+  const onUnauthorized = vitest.fn()
+  const client = new ApiClient({ onUnauthorized })
+
+  beforeAll(() => {
+    server.listen()
+  })
+  afterEach(() => {
+    server.resetHandlers()
+    onUnauthorized.mockReset()
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  test("on 500 error", async () => {
+    server.use(
+      http.get("/path", () => {
+        return HttpResponse.error()
+      })
+    )
+
+    await expect(async () => {
+      await client.execute("/path")
+    }).rejects.toThrowError(HttpError)
+  })
+
+  test("on 403 error", async () => {
+    server.use(
+      http.get("/path", () => {
+        return HttpResponse.json({}, { status: 403 })
+      })
+    )
+
+    await expect(async () => {
+      await client.execute("/path")
+    }).rejects.toThrowError(UnauthorizedError)
+
+    expect(client.onUnauthorized).toHaveBeenCalled()
+  })
+
+  test("on 400 error", async () => {
+    server.use(
+      http.get("/path", () => {
+        return HttpResponse.json({}, { status: 400 })
+      })
+    )
+
+    await expect(async () => {
+      await client.execute("/path")
+    }).rejects.toThrowError(BadRequestError)
+  })
+
+  test("on 30X redirect", async () => {
+    server.use(
+      http.get("/path", () => {
+        return HttpResponse.redirect(new URL("http://www.example.com/"), 302)
+      })
+    )
+
+    await expect(async () => {
+      await client.execute("/path")
+    }).rejects.toThrowError(UnauthorizedError)
+
+    expect(client.onUnauthorized).toHaveBeenCalled()
+  })
+
+  test("on 200 success", async () => {
+    server.use(
+      http.get("/path", () => {
+        return HttpResponse.json({ foo: "bar" }, { status: 200 })
+      })
+    )
+
+    const result = await client.execute("/path")
+    expect(result).toMatchObject({ foo: "bar" })
+
+    expect(client.onUnauthorized).not.toHaveBeenCalled()
   })
 })

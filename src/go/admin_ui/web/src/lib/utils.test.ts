@@ -1,9 +1,10 @@
-import { describe, expect, test } from "vitest"
+import { expect, test, describe, vitest } from "vitest"
 import { Config, ConfigSchema, FieldSchema, Section, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 import {
   buildField,
   buildSection,
+  callIfHasBeenNSeconds,
   cn,
   DraftConfig,
   DraftField,
@@ -777,4 +778,24 @@ test("findParentIT", () => {
   }
   expect(findTitle(profileSection)).toEqual("Profiles Section : Profile")
   // expect(findParentTitle(nestedSection)).toEqual("Foo Section")
+})
+
+test("callIfHasBeenNSeconds", () => {
+  const callback = vitest.fn()
+  const key = "foo"
+  const timeout = 10
+
+  // Callback is called first
+  callIfHasBeenNSeconds(key, timeout, callback)
+  expect(callback).toHaveBeenCalledTimes(1)
+
+  // Callback is not called if within the timeout
+  callIfHasBeenNSeconds(key, timeout, callback)
+  expect(callback).toHaveBeenCalledTimes(1)
+
+  // After twenty seconds, there is another callback
+  const future = new Date(new Date().getTime() + 20 * 1000)
+  vitest.setSystemTime(future)
+  callIfHasBeenNSeconds(key, timeout, callback)
+  expect(callback).toHaveBeenCalledTimes(2)
 })

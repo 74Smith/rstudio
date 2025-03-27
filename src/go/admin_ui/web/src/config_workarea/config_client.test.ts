@@ -72,7 +72,7 @@ describe("fetchSchema", () => {
     const client = new ConfigClient(apiClient, store)
     await expect(async () => {
       await client.fetchSchema()
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("onSuccess", async () => {
@@ -119,7 +119,7 @@ describe("fetchConfig", () => {
     const client = new ConfigClient(apiClient, store)
     await expect(async () => {
       await client.fetchValues()
-    }).rejects.toThrowError(new HttpError())
+    }).rejects.toThrowError(HttpError)
   })
 
   test("onSuccess", async () => {

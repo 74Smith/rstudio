@@ -493,3 +493,29 @@ export const findTitle = (section: DraftSection): string | undefined => {
   // Find parent title
   return sectionTitle
 }
+
+/**
+ * Call callback if it has been N seconds since last call.
+ *
+ * Last call time is stored in localStorage as milliseconds since last call.
+ */
+export function callIfHasBeenNSeconds(key: string, timeout: number, callback: () => void) {
+  // Get the last reload time from localStorage
+  const item = window.localStorage.getItem(key)
+
+  if (item) {
+    const lastReload = new Date(parseInt(item, 10)).getTime()
+    const now = new Date().getTime()
+
+    // Check if the time is more than `timeout` seconds ago
+    if (now - lastReload > 1_000 * timeout) {
+      window.localStorage.setItem(key, now.toString())
+      callback()
+      return
+    }
+    return
+  }
+
+  window.localStorage.setItem(key, new Date().getTime().toString())
+  callback()
+}

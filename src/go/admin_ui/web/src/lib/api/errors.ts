@@ -21,6 +21,17 @@ export class HttpError extends Error {
   }
 }
 
+export class UnauthorizedError extends HttpError {
+  status = 403
+  details?: unknown
+
+  constructor(details?: unknown) {
+    super("Unauthorized")
+    this.name = "UnauthorizedError"
+    this.details = details
+  }
+}
+
 export class BadRequestError extends HttpError {
   status = 400
   details?: unknown

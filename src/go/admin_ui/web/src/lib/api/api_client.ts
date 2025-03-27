@@ -1,4 +1,4 @@
-import { BadRequestError, HttpError } from "./errors"
+import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 import { Config, ConfigSchema, ServerStatus } from "./types"
 
 const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
@@ -12,58 +12,77 @@ export function API(path: ApiPath) {
 }
 
 export class ApiClient {
-  /**
-   * API call to fetch the Schema
-   */
-  async fetchSchema(): Promise<ConfigSchema> {
-    try {
-      const response = await fetch(API("schema"))
+  onUnauthorized?: () => void
 
-      const json = (await response.json()) as ConfigSchema
-      return json
+  constructor({ onUnauthorized }: { onUnauthorized?: () => void } = {}) {
+    this.onUnauthorized = onUnauthorized
+  }
+
+  async execute<T>(path: string, init?: RequestInit): Promise<T> {
+    const options: RequestInit = {
+      redirect: "manual",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      ...init
+    }
+    try {
+      const response = await fetch(path, options)
+
+      // 200-299: Success
+      if (response.ok) {
+        const json = (await response.json()) as T
+        return json
+      }
+
+      // 300-399: Redirects
+      if (response.status >= 300 && response.status <= 399) {
+        this.onUnauthorized?.()
+        throw new UnauthorizedError()
+      }
+
+      // 403
+      if (response.status === 403) {
+        this.onUnauthorized?.()
+        throw new UnauthorizedError()
+      }
+
+      // Parse error Response from body
+      const json = (await response.json()) as unknown
+
+      // 40X: Bad Requests
+      if (response.status >= 400 && response.status <= 499) {
+        throw new BadRequestError(json)
+      }
+
+      // 50X: Server Errors
+      throw new HttpError(json)
     } catch (e) {
       if (e instanceof HttpError) {
         throw e
       }
 
-      throw new HttpError()
+      throw new HttpError(e)
     }
+  }
+
+  /**
+   * API call to fetch the Schema
+   */
+  async fetchSchema(): Promise<ConfigSchema> {
+    return this.execute(API("schema"))
   }
 
   /**
    * API call to fetch the Config
    */
   async fetchConfig(): Promise<Config> {
-    try {
-      const response = await fetch(API("values"))
-
-      const json = (await response.json()) as Config
-      return json
-    } catch (e) {
-      if (e instanceof HttpError) {
-        throw e
-      }
-
-      throw new HttpError()
-    }
+    return this.execute(API("values"))
   }
 
   /**
    * API call to fetch the Config
    */
   async fetchStatus(): Promise<ServerStatus> {
-    try {
-      const response = await fetch(API("status"))
-
-      const json = (await response.json()) as ServerStatus
-      return json
-    } catch (e) {
-      if (e instanceof HttpError) {
-        throw e
-      }
-
-      throw new HttpError()
-    }
+    return this.execute(API("status"))
   }
 
   /**
@@ -74,31 +93,10 @@ export class ApiClient {
    * @throws
    */
   async validateConfig(config: Config): Promise<Config> {
-    try {
-      const response = await fetch(API("validate"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(config)
-      })
-
-      // On success, persist results
-      const json = (await response.json()) as Config
-      if (response.ok) {
-        return json
-      } else if (response.status >= 400 && response.status < 500) {
-        throw new BadRequestError(json)
-      } else {
-        throw new HttpError(json)
-      }
-    } catch (e) {
-      if (e instanceof HttpError) {
-        throw e
-      }
-
-      throw new HttpError()
-    }
+    return this.execute(API("validate"), {
+      method: "POST",
+      body: JSON.stringify(config)
+    })
   }
 
   /**
@@ -109,30 +107,9 @@ export class ApiClient {
    * @throws
    */
   async saveConfig(config: Config): Promise<Config> {
-    try {
-      const response = await fetch(API("values"), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(config)
-      })
-
-      // On success, persist results
-      const json = (await response.json()) as Config
-      if (response.ok) {
-        return json
-      } else if (response.status >= 400 && response.status < 500) {
-        throw new BadRequestError(json)
-      } else {
-        throw new HttpError(json)
-      }
-    } catch (e) {
-      if (e instanceof HttpError) {
-        throw e
-      }
-
-      throw new HttpError()
-    }
+    return this.execute(API("values"), {
+      method: "POST",
+      body: JSON.stringify(config)
+    })
   }
 }
