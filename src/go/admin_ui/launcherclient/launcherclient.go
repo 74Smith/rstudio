@@ -17,20 +17,27 @@ package launcherclient
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path"
+	"time"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values"
 	"gopkg.in/ini.v1"
 )
 
 const launcherSocketFilename = "rserver-launcher.socket"
+const rserverUsername = "rstudio-server"
 
 type LauncherClient struct {
 	httpClient *http.Client
@@ -39,6 +46,7 @@ type LauncherClient struct {
 	address    string
 	port       int
 	useSsl     bool
+	cookieKey  []byte
 }
 
 type ReloadErrorType string
@@ -108,6 +116,30 @@ func newLauncherClientFromIni(rserverConfFile *ini.File) (*LauncherClient, error
 		client.BaseUrl = "http://" + client.BaseUrl
 	}
 
+	resolver := &values.DefaultPathResolver{}
+	cookieKey := os.Getenv("WORKBENCH_ENCRYPTION_KEY")
+	if cookieKey == "" {
+		cookieFile := ""
+		if rserverConf.HasKey("secure-cookie-key-file") {
+			cookieFile = rserverConf.Key("secure-cookie-key-file").String()
+		} else {
+			cookieFile = resolver.ResolvePath("secure-cookie-key")
+		}
+		if cookieFile == "" {
+			cookieFile = "/var/lib/rstudio-server/secure-cookie-key"
+		}
+		key, err := os.ReadFile(cookieFile)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		cookieKey = string(key)
+	}
+	if cookieKey == "" {
+		slog.Warn("no secure cookie key found")
+	} else {
+		client.cookieKey = []byte(cookieKey)
+	}
+
 	return client, nil
 }
 
@@ -144,12 +176,34 @@ func ParseReloadErrors(data []byte) ([]ReloadError, error) {
 	return reloadErrors, nil
 }
 
-func (lc *LauncherClient) reloadConfigImpl(body []byte) ([]ReloadError, error) {
-	resp, err := lc.httpClient.Post(
-		lc.BaseUrl+"/v2/config/reload",
-		"application/json",
+func (lc *LauncherClient) postRequest(endpoint string, body []byte) (*http.Response, error) {
+	req, err := http.NewRequest(
+		"POST",
+		lc.BaseUrl+endpoint,
 		bytes.NewReader(body),
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	expires := time.Now().Add(time.Hour)
+	expiresString := expires.Format(time.RFC1123)
+	hmac := hmac.New(sha256.New, lc.cookieKey)
+	hmac.Write([]byte(rserverUsername))
+	hmac.Write([]byte(expiresString))
+	hash := base64.StdEncoding.EncodeToString(hmac.Sum(nil))
+
+	req.AddCookie(&http.Cookie{
+		Name: "user-id",
+		Value: rserverUsername + "|" + expiresString + "|" + hash,
+		Expires: expires,
+	})
+
+	return lc.httpClient.Do(req)
+}
+
+func (lc *LauncherClient) reloadConfigImpl(body []byte) ([]ReloadError, error) {
+	resp, err := lc.postRequest("/v2/config/reload", body)
 	if err != nil {
 		return nil, err
 	}

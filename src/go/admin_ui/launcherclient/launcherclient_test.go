@@ -16,6 +16,7 @@
 package launcherclient
 
 import (
+	"log/slog"
 	"testing"
 
 	"gopkg.in/check.v1"
@@ -81,6 +82,7 @@ func (s *LauncherClientSuite) TestParseReloadError(c *check.C) {
 }
 
 func TestLauncherClient(t *testing.T) {
+	_ = slog.SetLogLoggerLevel(slog.LevelError)
 	_ = check.Suite(&LauncherClientSuite{})
 	check.TestingT(t)
 }
