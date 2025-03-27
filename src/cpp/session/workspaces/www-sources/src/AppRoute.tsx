@@ -23,10 +23,11 @@ class AppRoute extends React.Component {
     // Read querystring parameters
     const searchParams = new URLSearchParams(window.location.search);
     const job = searchParams.get('job');
+    const auditedJob = searchParams.get('auditedJob');
     const resumeSession = searchParams.get('resumeSession');
     const projectId = searchParams.get('projectId');
 
-    if (window.location.search && job === null) {
+    if (window.location.search && job === null && auditedJob === null) {
       // strip off the url search parameters like resumeSession now that we have parsed them
       // this prevents potential navigation loops later from redirects
       // for the job details page, leave the job query param so refresh on that page works.
@@ -36,7 +37,17 @@ class AppRoute extends React.Component {
       window.history.replaceState({}, '', window.location.toString().slice(0, -(window.location.search.length)));
     }
 
-    if (!job) {
+    if (job) {
+      // Load requested job
+      return (
+        <JobPage id={ job } audited={ false } />
+      );
+    } else if (auditedJob) {
+      // Load requested audited job
+      return (
+        <JobPage id={ auditedJob } audited={ true } />
+      );
+    } else {
       // No job querystring parameter specified; render homepage or rdplaunch page
       let page = 'home';
       if (window.location.pathname.search('rdplaunch.htm') !== -1) {
@@ -46,12 +57,7 @@ class AppRoute extends React.Component {
       return  (
         <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>
       );
-    } else {
-      // Load requested job
-      return (
-        <JobPage id={ job } />
-      );
-    }
+    } 
   }
 }
 

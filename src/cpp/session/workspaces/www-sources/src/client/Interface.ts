@@ -189,6 +189,10 @@ export interface IJobResult {
   job: IJob;
 }
 
+export interface IAuditedJobResult {
+  audited_job: IJob;
+}
+
 export interface IJobOutput {
   output: string;
   outputType: string;

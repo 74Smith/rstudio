@@ -34,12 +34,12 @@ func runCommand(command string, args ...string) (string, error) {
 }
 
 type EnvironmentSummary struct {
-	Python PythonEnvironment `json:"python_environment"`
-	R      REnvironment      `json:"r_environment"`
-	Env    map[string]string `json:"env"`
-	Kernel sysinfo.Kernel    `json:"kernel"`
-	OS     sysinfo.OS        `json:"os"`
-	Locale string            `json:"locale"`
+	Python PythonEnvironment     `json:"python_environment"`
+	R      REnvironment          `json:"r_environment"`
+	Env    []EnvironmentVariable `json:"env"`
+	Kernel sysinfo.Kernel        `json:"kernel"`
+	OS     sysinfo.OS            `json:"os"`
+	Locale string                `json:"locale"`
 }
 
 type PythonEnvironment struct {
@@ -55,6 +55,11 @@ type REnvironment struct {
 type Package struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
+}
+
+type EnvironmentVariable struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 type Auditor interface {
@@ -175,11 +180,11 @@ func (b *auditor) SummarizeEnvironment() (*EnvironmentSummary, error) {
 		pythonEnvironment.Packages = packages
 	}
 
-	var environmentVariables = map[string]string{}
+	var environmentVariables = []EnvironmentVariable{}
 	for _, env := range os.Environ() {
 		parts := strings.SplitN(env, "=", 2)
 		if len(parts) == 2 && slices.Contains(relevantEnvironmentVariables, parts[0]) {
-			environmentVariables[parts[0]] = parts[1]
+			environmentVariables = append(environmentVariables, EnvironmentVariable{Name: parts[0], Value: parts[1]})
 		}
 	}
 

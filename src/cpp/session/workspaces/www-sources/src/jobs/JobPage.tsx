@@ -25,7 +25,7 @@ import JobDetails from './JobDetails';
 import JobOutput from './JobOutput';
 import JobResources from './JobResources';
 import LoadSpinner from '../LoadSpinner';
-import HomepageClient from '../client/HomepageClient';
+import JobClientAdapter from './JobClientAdapter';
 import { Alerts, error as alertError } from '../alerts/Alerts';
 
 interface IJobPageState {
@@ -36,6 +36,7 @@ interface IJobPageState {
 
 interface IJobPageProps {
    id: string
+   audited: boolean
 }
 
 function isCompletedStatus(status: string) {
@@ -50,7 +51,7 @@ const MAX_OUTPUT_SIZE = 512000;
  * JobPage is the top-level component for the job details page.
  */
 class JobPage extends React.Component <IJobPageProps, IJobPageState> {
-   private model: HomepageClient;
+   private model: JobClientAdapter;
    private output: React.RefObject<JobOutput>;
    private outputSize = 0;          // current size of output received
    private reloadSize = 0;          // if output stream restarted, stores new buffer
@@ -60,7 +61,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
 
    constructor(props: IJobPageProps) {
      super(props);
-     this.model = new HomepageClient();
+     this.model = new JobClientAdapter(props.audited);
      this.output = React.createRef<JobOutput>();
 
      this.state = {
@@ -102,7 +103,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
 
    public componentDidMount() {
      this.model.getJob(this.props.id, 
-       (result: IJobResult) => {
+       (result: IJobResult ) => {
          // Load the job into the UI
          this.setState({ job: result.job });
 

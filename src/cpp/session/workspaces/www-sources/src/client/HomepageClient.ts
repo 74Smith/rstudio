@@ -18,6 +18,7 @@ import {
   IJobOutput,
   IJobResourceUtilization,
   IJobResult,
+  IAuditedJobResult,
   IJobStatusUpdate,
   ILaunchError,
   IModel,
@@ -138,6 +139,13 @@ interface HomepageClientEvents {
   'set-notify': (notify: boolean) => void
 }
 
+
+interface StreamData {
+  id: string;
+  audited: boolean;
+  method: string;
+}
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -185,7 +193,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   protected sessionsNeedingNotifications = new Set();
 
   // For job details page - the output for the session
-  private jobOutputStreamId: string | null = null;
+  private jobOutputStreamData: StreamData | null = null;
   private jobOutputStream: HttpStream<IJobOutput> | null = null;
   private jobOutputStreamCallback: ((update: IJobOutput) => void) | null = null;
   private jobOutputStreamCloseCallback: (() => void) | null = null;
@@ -194,14 +202,14 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   private jobOutputStreamTimer = -1;
 
   // For job details page - a status stream request for the specific job
-  private jobStatusStreamId: string | null = null;
+  private jobStatusStreamData: StreamData | null = null;
   private jobStatusStream: HttpStream<IJobStatusUpdate> | null = null;
   private jobStatusStreamCallback: ((update: IJobStatusUpdate) => void) | null = null;
   private lastJobStatusStreamStart = 0;
   private jobStatusStreamScheduled = false;
   private jobStatusStreamTimer = -1;
 
-  private jobResourceStreamId: string | null = null;
+  private jobResourceStreamData: StreamData | null = null;
   private jobResourceStream: HttpStream<IJobResourceUtilization> | null = null;
   private jobResourceStreamCallback: ((update: IJobResourceUtilization) => void) | null = null;
   private lastJobResourceStreamStart = 0;
@@ -604,8 +612,25 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     onSuccess: (result: IJobResult) => void,
     onError: (error: string) => void
   ) {
+    this.handleGetJob(id, 'get_job', onSuccess, onError);
+  }
+  
+  public getAuditedJob(
+    id: string,
+    onSuccess: (result: IAuditedJobResult) => void,
+    onError: (error: string) => void
+  ) {
+    this.handleGetJob(id, 'get_audited_job', onSuccess, onError);
+  }
+
+  private handleGetJob(
+    id: string,
+    method: string,
+    onSuccess: (result: any) => void,
+    onError: (error: string) => void
+  ) {
     const xhr = new XMLHttpRequest();
-    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_job`);
+    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/${method}`);
     xhr.onload = () => {
       handle401(xhr);
 
@@ -626,7 +651,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       handle401(xhr);
 
       if (xhr.statusText !== 'abort') {
-        const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
+        const message = `Could not ${method} details: ${xhr.status} - ${xhr.statusText}`;
         onError(message);
         this.fire('error', new Error(message));
       }
@@ -634,7 +659,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     this.sendRequest(
       xhr,
       JSON.stringify({
-        method: 'get_job',
+        method,
         params: [ id ]
       })
     );
@@ -741,31 +766,55 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
    * as the server emits new job output JSON entries into the response.
    */
   public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void, closeCallback: () => void) {
-    if (this.jobOutputStreamId !== null) {
+    const streamData = {
+      id: jobId,
+      audited: false,
+      method: 'output_stream'
+    }
+    this.handleStartJobOutputStream(streamData, callback, closeCallback);
+  }
+
+  /**
+   * Starts a long-running HTTP request for audited job output. This HTTP request remains open indefinitely
+   * as the server emits new job output JSON entries into the response.
+   */
+  public startAuditedJobOutputStream(jobId: string, callback: (output: IJobOutput) => void, closeCallback: () => void) {
+    const streamData = {
+      id: jobId,
+      audited: true,
+      method: 'audited_job_output_stream'
+    }
+    this.handleStartJobOutputStream(streamData, callback, closeCallback);
+  }
+
+  private handleStartJobOutputStream(
+    streamData: StreamData,
+    callback: (output: IJobOutput) => void,
+    closeCallback: () => void
+  ) {
+    if (this.jobOutputStreamData !== null) {
       if (this.jobOutputStream !== null) {
-        if (this.jobOutputStreamId !== jobId) {
+        if (this.jobOutputStreamData.id !== streamData.id) {
           this.jobOutputStream.close();
           this.jobOutputStream = null;
-          this.jobOutputStreamId = null;
-        }
-        else {
+          this.jobOutputStreamData = null;
+        } else {
           return;
         }
       }
     }
-    this.jobOutputStreamId = jobId;
+    this.jobOutputStreamData = streamData;
     this.jobOutputStreamCallback = callback;
     this.jobOutputStreamCloseCallback = closeCallback;
 
     if (this.scheduleJobOutputStream())
       return; // it will run later
 
-
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobOutputStreamStart = Date.now();
 
       const stream = new HttpStream<IJobOutput>(
-        `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
+        `${this.rpcUrlPrefix}job_launcher_rpc/${streamData.method}`,
         this.csrfToken,
         callback,
         (error: string) => {
@@ -775,19 +824,19 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
         () => {
           closeCallback(); // Let caller know the stream was closed
           // Unless the stream has been ended, restart it
-          if (this.jobOutputStreamId !== null && this.jobOutputStream !== null && !this.jobOutputStream.getClosedExplicitly()) {
+          if (this.jobOutputStreamData !== null && this.jobOutputStream !== null && !this.jobOutputStream.getClosedExplicitly()) {
             this.jobOutputStream = null;
-            this.startJobOutputStream(jobId, callback, closeCallback);
+            this.handleStartJobOutputStream(streamData, callback, closeCallback);
           }
         }
       );
       this.jobOutputStream = stream;
 
       stream.begin({
-        method: 'output_stream',
+        method: streamData.method,
         params: [
           '', // no specific session
-          jobId // the job requested
+          streamData.id // the job requested
         ]
       });
     }
@@ -798,7 +847,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (stream !== null) {
       stream.close();
       this.jobOutputStream = null;
-      this.jobOutputStreamId = null;
+      this.jobOutputStreamData = null;
     }
   }
 
@@ -836,18 +885,18 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   }
 
   private restartJobStatusStream() {
-    if (this.jobStatusStreamId !== null)
-      this.startJobStatusStream(this.jobStatusStreamId, this.jobStatusStreamCallback);
+    if (this.jobStatusStreamData !== null)
+      this.handleStartJobStatusStream(this.jobStatusStreamData, this.jobStatusStreamCallback);
   }
 
   private restartJobOutputStream() {
-    if (this.jobOutputStreamId !== null && this.jobOutputStreamCallback && this.jobOutputStreamCloseCallback)
-      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback, this.jobOutputStreamCloseCallback);
+    if (this.jobOutputStreamData !== null && this.jobOutputStreamCallback && this.jobOutputStreamCloseCallback)
+      this.handleStartJobOutputStream(this.jobOutputStreamData, this.jobOutputStreamCallback, this.jobOutputStreamCloseCallback);
   }
 
   private restartJobResourceStream() {
-    if (this.jobResourceStreamId !== null)
-      this.startJobResourceStream(this.jobResourceStreamId, this.jobResourceStreamCallback);
+    if (this.jobResourceStreamData !== null)
+      this.handleStartJobResourceStream(this.jobResourceStreamData, this.jobResourceStreamCallback);
   }
 
   private restartJobStreams() {
@@ -860,20 +909,43 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
    * Starts a long-running HTTP request for job status information.
    */
   public startJobStatusStream(jobId: string, callback: ((update: IJobStatusUpdate) => void) | null) {
-    if (this.jobStatusStreamId !== null) {
+    const streamData = {
+      id: jobId,
+      audited: false,
+      method: 'status_stream'
+    }
+    this.handleStartJobStatusStream(streamData, callback);
+  }
+
+  /**
+   * Starts a long-running HTTP request for job status information.
+   */
+  public startAuditedJobStatusStream(jobId: string, callback: ((update: IJobStatusUpdate) => void) | null) {
+    const streamData = {
+      id: jobId,
+      audited: true,
+      method: 'audited_job_status_stream'
+    }
+    this.handleStartJobStatusStream(streamData, callback);
+  }
+
+  private handleStartJobStatusStream(
+    streamData: StreamData,
+    callback: ((update: IJobStatusUpdate) => void) | null
+  ) {
+    if (this.jobStatusStreamData !== null) {
       if (this.jobStatusStream !== null && this.jobStatusStream.isStreaming()) {
-        if (this.jobStatusStreamId !== jobId) {
+        if (this.jobStatusStreamData.id !== streamData.id) {
           this.jobStatusStream.close();
           this.jobStatusStream = null;
-          this.jobStatusStreamId = null;
+          this.jobStatusStreamData = null;
           this.jobStatusStreamCallback = null;
-        }
-        else {
+        } else {
           return;
         }
       }
     }
-    this.jobStatusStreamId = jobId;
+    this.jobStatusStreamData = streamData;
     this.jobStatusStreamCallback = callback;
 
     // it will run later 
@@ -883,7 +955,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobStatusStreamStart = Date.now();
       const stream = new HttpStream<IJobStatusUpdate>(
-        `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
+        `${this.rpcUrlPrefix}job_launcher_rpc/${streamData.method}`,
         this.csrfToken,
         callback,
         (error: string) => {
@@ -894,7 +966,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           if (this.jobStatusStream !== null && !this.jobStatusStream.getClosedExplicitly()) {
             this.jobStatusStream = null;
             // Closed by the server side. Start a new stream gated by the maximum rate
-            this.startJobStatusStream(jobId, callback);
+            this.handleStartJobStatusStream(streamData, callback);
           }
         }
       );
@@ -902,10 +974,10 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       this.jobStatusStream = stream;
 
       stream.begin({
-        method: 'status_stream',
+        method: streamData.method,
         params: [
           '', // no specific session
-          jobId // the job requested
+          streamData.id // the job requested
         ]
       });
     }
@@ -916,7 +988,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (stream !== null) {
       stream.close();
       this.jobStatusStream = null;
-      this.jobStatusStreamId = null;
+      this.jobOutputStreamData = null;
       this.jobStatusStreamCallback = null;
     }
   }
@@ -957,21 +1029,44 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     jobId: string,
     callback: ((update: IJobResourceUtilization) => void) | null
   ) {
-    if (this.jobResourceStreamId !== null) {
+    const streamData = {
+      id: jobId,
+      audited: false,
+      method: 'resource_utilization_stream'
+    }
+    this.handleStartJobResourceStream(streamData, callback);
+  }
+
+  public startAuditedJobResourceStream(
+    jobId: string,
+    callback: ((update: IJobResourceUtilization) => void) | null
+  ) {
+    const streamData = {
+      id: jobId,
+      audited: true,
+      method: 'audited_job_resource_utilization_stream'
+    }
+    this.handleStartJobResourceStream(streamData, callback);
+  }
+
+  private handleStartJobResourceStream(
+    streamData: StreamData,
+    callback: ((update: IJobResourceUtilization) => void) | null
+  ) {
+    if (this.jobResourceStreamData !== null) {
       if (this.jobResourceStream !== null && this.jobResourceStream.isStreaming()) {
-        if (this.jobResourceStreamId !== jobId) {
+        if (this.jobResourceStreamData.id !== streamData.id) {
           this.jobResourceStream.close();
           this.jobResourceStream = null;
-          this.jobResourceStreamId = null;
+          this.jobResourceStreamData = null;
           this.jobResourceStreamCallback = null;
-        }
-        else {
+        } else {
           return;
         }
       }
     }
 
-    this.jobResourceStreamId = jobId;
+    this.jobResourceStreamData = streamData;
     this.jobResourceStreamCallback = callback;
 
     // it will run later
@@ -981,7 +1076,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobResourceStreamStart = Date.now();
       const stream = new HttpStream<IJobResourceUtilization>(
-        `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
+        `${this.rpcUrlPrefix}job_launcher_rpc/${streamData.method}`,
         this.csrfToken,
         callback,
         (error: string) => {
@@ -989,22 +1084,22 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
           this.fire('error', new Error(error));
         },
         () => {
-          if (this.jobResourceStreamId !== null &&
+          if (this.jobResourceStreamData !== null &&
               this.jobResourceStream !== null &&
               !this.jobResourceStream.getClosedExplicitly()) {
             this.jobResourceStream = null;
             // Closed by the server side. Start a new stream gated by the maximum rate
-            this.startJobResourceStream(jobId, callback);
+            this.handleStartJobResourceStream(streamData, callback);
           }
         }
       );
       this.jobResourceStream = stream;
 
       stream.begin({
-        method: 'status_stream',
+        method: streamData.method,
         params: [
           '', // no specific session
-          jobId // the job requested
+          streamData.id // the job requested
         ]
       });
     }
@@ -1015,7 +1110,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (stream !== null) {
       stream.close();
       this.jobResourceStream = null;
-      this.jobResourceStreamId = null;
+      this.jobResourceStreamData = null;
     }
   }
 

@@ -114,7 +114,7 @@ void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> 
 
    AuditedJob auditedJob = result.value().value();
    if (auditedJob.status == AuditedJobStatus::COMPLETED) {
-      core::Error error = core::Error(boost::system::errc::invalid_argument, "Audited job is already completed and can't be srtopped: " + auditedJobId, ERROR_LOCATION);
+      core::Error error = core::Error(boost::system::errc::invalid_argument, "Audited job is already completed and can't be stopped: " + auditedJobId, ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }

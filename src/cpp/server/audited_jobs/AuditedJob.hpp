@@ -65,6 +65,22 @@ struct AuditedJob {
    boost::posix_time::ptime createdTime;
 };
 
+inline core::Result<json::Object> launcherDataToJson(const AuditedJob& auditedJob)
+{
+   if (!auditedJob.launcherData)
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "AuditedJob does not have launcherData", ERROR_LOCATION));
+   }
+
+   json::Object parsedData;
+   Error err = parsedData.parse(*auditedJob.launcherData);
+   if (err)
+   {
+      return Unexpected(err);
+   }
+   return parsedData;
+}
+
 }
 }
 }
