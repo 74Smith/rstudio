@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 import "./App.css"
 import { ClientProvider } from "./client_provider"
 import { NotFoundPage } from "./NotFoundPage"
@@ -15,6 +15,7 @@ export function App() {
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Routes>
             <Route path="/editor" Component={EditorPage} />
+            <Route path="/" Component={() => <Navigate to="/editor" />} />
             <Route path="*" Component={NotFoundPage} />
           </Routes>
         </BrowserRouter>
