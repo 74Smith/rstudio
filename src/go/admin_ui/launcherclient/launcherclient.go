@@ -186,7 +186,7 @@ func (lc *LauncherClient) postRequest(endpoint string, body []byte) (*http.Respo
 		return nil, err
 	}
 
-	expires := time.Now().Add(time.Hour)
+	expires := time.Now().UTC().Add(time.Hour)
 	expiresString := expires.Format(time.RFC1123)
 	hmac := hmac.New(sha256.New, lc.cookieKey)
 	hmac.Write([]byte(rserverUsername))
