@@ -36,7 +36,9 @@ func main() {
 	// Construct the schema on startup to validate and cache it.
 	// If the schema has errors, this will panic.
 	_ = schema.GetConfigSchema()
-	_ = launcherclient.GetLauncherKey()
+	// Make sure the launcher key can be constructed on startup.
+	// If there are errors, this will panic.
+	launcherclient.InitLauncherKey()
 
 	if *checkPtr {
 		slog.Info("Configuration check OK")

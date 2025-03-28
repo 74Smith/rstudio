@@ -168,3 +168,7 @@ func signRequest(req *http.Request, body []byte) error {
 	req.Header.Add("X-RS-Message-Signature", signature)
 	return nil
 }
+
+func InitLauncherKey() {
+	_ = getLauncherKey()
+}
