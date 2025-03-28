@@ -5,7 +5,7 @@ title: "Posit Workbench Extension in JupyterLab"
 The Posit Workbench extension for JupyterLab, [pwb_jupyterlab](https://pypi.org/project/pwb-jupyterlab/), provides several useful tools when developing in JupyterLab sessions running on Posit Workbench.
 
 ::: callout-note
-If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and have theme execute these  [installation instructions](https://docs.posit.co/ide/server-pro/jupyter_sessions/configuration.html#installing-the-posit-workbench-jupyterlab-extension). Without the extension, JupyterLab sessions launch but without the additional features.
+If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and have theme execute these  [installation instructions](../../../admin/jupyter_sessions/configuration.html#installing-the-posit-workbench-jupyterlab-extension). Without the extension, JupyterLab sessions launch but without the additional features.
 :::
 
 The extension provides:

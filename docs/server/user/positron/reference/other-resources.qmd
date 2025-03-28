@@ -37,7 +37,7 @@ Refer to the [Interpreter Selection](../guide/interpreter.qmd) topic to learn mo
 
 ### Allocate sufficient memory for your Positron Pro session
 
-If your administrator has configured [resource profiles](https://docs.posit.co/ide/server-pro/getting_started/installation/kubernetes_installation.html#setup-resource-profiles) on Posit Workbench, you should allocate at least 4 GB of RAM when starting Positron Pro sessions. We expect to make performance improvements in the future to decrease the memory needs of Positron.
+If your administrator has configured [resource profiles](../../../admin/getting_started/installation/kubernetes_installation.qmd#setup-resource-profiles) on Posit Workbench, you should allocate at least 4 GB of RAM when starting Positron Pro sessions. We expect to make performance improvements in the future to decrease the memory needs of Positron.
 
 Follow the [Investigate high memory usage](https://github.com/posit-dev/positron/issues/5050) issue on GitHub to learn about our plans for a better solution in the long term.
 

@@ -5,7 +5,7 @@ title: "Managing Jupyter Kernels in JupyterLab"
 Kernels are processes that run independently and interact with JupyterLab. [ipykernel](https://github.com/ipython/ipykernel) provides the [IPython](https://ipython.org/) kernel for Jupyter, which provides an interactive Python development environment. Kernels in JupyterLab allow the use of different Python versions and virtual environments. By default, one or more kernels will exist when you log into JupyterLab running on Posit Workbench.
 
 ::: callout-note
-Server administrators can set up additional Jupyter kernels available to all users. Please contact your administrator and refer them to the [Adding Python environments to Jupyter](https://docs.posit.co/ide/server-pro/{{< var version >}}/jupyter_sessions/configuration.html#adding-python-environments-to-jupyter) section in the Admin Guide.
+Server administrators can set up additional Jupyter kernels available to all users. Please contact your administrator and refer them to the [Adding Python environments to Jupyter](../../../admin/jupyter_sessions/configuration.qmd#adding-python-environments-to-jupyter) section in the Admin Guide.
 :::
 
 ## Kernel management

@@ -64,7 +64,7 @@ Sessions may be in one of the following states:
 
 When sessions have been idle (no processing or user interaction) for a specified period (2 hours by default), they are suspended to free up server resources.
 
-When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](https://docs.posit.co/ide/server-pro/r_sessions/user_and_group_profiles.html#session-timeout) section of the Administrator Guide. 
+When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](../../../admin/r_sessions/user_and_group_profiles.qmd#session-timeout) section of the Admin Guide. 
 
 As a general rule, the larger the objects, the longer it takes to resume a session that was suspended.
  
@@ -82,7 +82,7 @@ To start a new session, from the  **Sessions** section click **+ New Session**.
 
 ![Creating a new session in Workbench](../../images/workbench/click_new_session.png){fig-alt="Creating a new session in Workbench"}
 
-When creating a new session, you may choose from the different editor options that have been [configured by your administrator](https://docs.posit.co/ide/server-pro/job_launcher/job_launcher.html), including RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook. 
+When creating a new session, you may choose from the different editor options that have been [configured by your administrator](../../../admin/job_launcher/job_launcher.qmd), including RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook. 
 
 ![Editor options](../../images/workbench/workbench_new_session.png){fig-alt="Editor options"}
 
@@ -153,7 +153,7 @@ This forcefully stops your process and all of its descendant processes. Force qu
 :::{.callout-note}
 Automatic cleanup of forgotten, long-running jobs is an optional setting, disabled by default, that may be configured by your server administrator. It is used to automatically reclaim temporary disk space used by a long-running session without user input *regardless of computation status* and to stop its processes and children.
 
-If you are encountering unexpected session behavior that you suspect is due to this setting, refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](https://docs.posit.co/ide/server-pro/r_sessions/user_and_group_profiles.html#session-timeout-kill). 
+If you are encountering unexpected session behavior that you suspect is due to this setting, refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](../../../admin/rstudio_pro_sessions/user_and_group_profiles.qmd#session-timeout-kill). 
 :::
 
 ## Troubleshooting

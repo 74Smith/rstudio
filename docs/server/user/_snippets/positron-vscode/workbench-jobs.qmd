@@ -35,7 +35,8 @@ System Default:
   ![](../../images/vscode/vs-code-wb-job-sys-default.png){fig-alt="System Default" fig-align="center" width="60%"}
 
 
-- System Default calls `R` or `python` directly, and assumes that they are specified on the `PATH` variable. Local Version information is read from the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](https://docs.posit.co/ide/server-pro/rstudio_server_configuration/rserver_conf.html#r-versions-path).
+- System Default calls `R` or `python` directly, and assumes that they are specified on the `PATH` variable. Local Version information is read from the `r-versions` and `py-versions` files, which are typically located at `/var/lib/rstudio-server/r-versions` and `/var/lib/rstudio-server/py-versions` respectively. The path to the `r-versions` file can be adjusted in [rserver.conf](/admin/reference/rserver_conf.qmd#r-versions-path).
+
 
 Other:
 

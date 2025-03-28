@@ -17,7 +17,7 @@ After selecting the role and starting the session, AWS credentials needed to con
 
 ::: {.callout-note}
 
-Once AWS credentials are successfully configured according to the [AWS Credentials](https://docs.posit.co/ide/server-pro/authenticating_users/aws_credentials.html) section of the Posit Workbench Administrator Guide, they'll be available in RStudio Pro and VS Code sessions.
+Once AWS credentials are successfully configured according to the [AWS Credentials](../../../admin/authenticating_users/aws_credentials.qmd) section of the Posit Workbench Administrator Guide, they'll be available in RStudio Pro and VS Code sessions.
 
 :::
 

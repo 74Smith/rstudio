@@ -37,7 +37,7 @@ http://<server-address>/admin
 ```
 
 :::{.callout-note}
-The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html).
+The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Posit Workbench Administrator Guide](../../../admin/server_management/administrative_dashboard.qmd).
 :::
 
 You are responsible for:
@@ -68,7 +68,7 @@ You are not responsible for and should avoid:
 - Installing new versions of Python or R.
 - Installing R or Python packages in the system library.
 
-For more information on Administrator Superusers, please refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html#administrator-superusers).
+For more information on Administrator Superusers, please refer to the [Posit Workbench Administrator Guide](../../admin/administrative_dashboard.qmd#administrator-superusers).
 
 ## Server Administrators
 
@@ -81,4 +81,4 @@ You are responsible for:
 - Installing and updating R and Python.
 - Determining the package management strategy for R and Python.
 - Configuring network access.
-- Many other tasks! Please refer to the [Posit Workbench Administration guide](https://docs.posit.co/ide/server-pro/) for more details.
+- Many other tasks! Please refer to the [Posit Workbench Administration guide](../../../admin/index.qmd) for more details.

@@ -45,7 +45,7 @@ ls -1d /opt/python/*
 /opt/python/3.10.7
 ```
 
-You can find additional information in the [Installing Python](https://docs.posit.co/ide/server-pro/python/installing_python.html) section of the Posit Workbench Administrator Guide.
+You can find additional information in the [Installing Python](../../../admin/python/installing_python.qmd) section of the Posit Workbench Administrator Guide.
 
 Next, users can choose their desired interpreter by directly invoking the absolute path to the interpreter (instead of invoking `python3` only). For example:
 

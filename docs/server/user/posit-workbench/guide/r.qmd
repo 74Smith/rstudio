@@ -120,7 +120,7 @@ It is possible to switch between R versions by invoking their absolute paths. Fo
 ```
 
 ::: callout-note
-Not seeing the R version you need? Your Server Administrator can install R versions for you. Refer them to the [R Versions](https://docs.posit.co/ide/server-pro/r/using_multiple_versions_of_r.html) section of the Posit Workbench Administrator Guide.
+Not seeing the R version you need? Your Server Administrator can install R versions for you. Refer them to the [R Versions](../../../admin/r/using_multiple_versions_of_r.html) section of the Posit Workbench Administrator Guide.
 :::
 
 ### renv

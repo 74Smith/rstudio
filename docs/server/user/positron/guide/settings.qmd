@@ -4,7 +4,7 @@ settings-file: .positron-server/settings.json
 ide: Positron Pro
 ide-file: positron
 ide-filename: positron
-admin-guide-url: https://docs.posit.co/ide/server-pro/positron_sessions/user_settings.html
+admin-guide-url: /admin/positron_sessions/user_settings.qmd
 ---
 
 {{< tier Preview >}}
