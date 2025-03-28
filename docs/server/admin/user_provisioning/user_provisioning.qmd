@@ -19,7 +19,7 @@ Workbench currently supports the following IdPs for user provisioning (support f
 
 - Single Sign-On (SSO) must be configured in Workbench. Reference the [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd) or the [SAML Single Sign-On (SSO) Authentication](../authenticating_users/saml_sso.qmd) sections of this guide for more information.
 - A mechanism for provisioning user home directories must be configured in the system. See the [Home directories](./configuration.qmd#home-directories) section of this guide for more information.
-- Workbench, or an external proxy in front of Workbench, must be configured to use HTTPS with a Certificate Authority (CA) signed certificate. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section of this guide for more information on how to configure Workbench to use a proxy, and the [Set Up SSL](../hardening/set_up_ssl.qmd) section of this guide for more information on how to configure Workbench to use HTTPS.
+- Workbench, or an external proxy in front of Workbench, must be configured to use HTTPS with a Certificate Authority (CA) signed certificate. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section of this guide for more information on how to configure Workbench to use a proxy, and the [Set Up SSL](../access_and_security/secure_sockets.qmd) section of this guide for more information on how to configure Workbench to use HTTPS.
 
 ## How it works {#how-it-works}
 

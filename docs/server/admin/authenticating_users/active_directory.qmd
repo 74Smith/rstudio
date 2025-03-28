@@ -200,11 +200,11 @@ By default, users from the AD domain do not have a home directory on the Linux s
 - You can test the automatic creation of home directories by switching to an AD user using the `su` or `ssh` commands:
 
   ``` {.bash filename="Terminal"}
- su administrator@demo.rstudioservices.com
+  su administrator@demo.rstudioservices.com
   Password:
   Creating directory '/home/administrator@demo.rstudioservices.com'.
 
- ssh -l testuser@demo.rstudioservices.com linux-client
+  ssh -l testuser@demo.rstudioservices.com linux-client
   ```
 
   ::: {.callout-note collapse="true"}

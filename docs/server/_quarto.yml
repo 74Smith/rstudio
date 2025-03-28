@@ -144,7 +144,7 @@ website:
       - section: "Positron Pro Sessions"
         contents:
           - text: "Overview"
-            href: positron_sessions/index.qmd
+            href: admin/positron_sessions/index.qmd
           - text: "Session Configuration"
             href: admin/positron_sessions/configuration.qmd
           - section: "Custom Settings"
@@ -327,7 +327,7 @@ website:
           - section: "Workbench API"
             contents:
               - text: "Overview"
-                href: workbench_api/workbench_api.qmd
+                href: admin/workbench_api/workbench_api.qmd
               - admin/workbench_api/interface.qmd
       - text: "---"
       - section: "Reference"
@@ -343,7 +343,7 @@ website:
           - admin/reference/rsession_conf.qmd
       - text: "---"
       - text: "Support"
-        href: getting_started/support.qmd
+        href: admin/getting_started/support.qmd
   - id: user-guide
     contents:
       - text: User Guide
@@ -504,7 +504,7 @@ version-badge:
 quarto-tiers:
   Workbench:
     title: This feature is only available with Posit Workbench.
-    url: /#intended-audience
+    url: /admin/#intended-audience
   Enhanced:
     title: This feature is only available with the purchase of the Enhanced or Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers

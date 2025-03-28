@@ -1,1 +1,1 @@
-For more information on using custom docker images for Posit Workbench sessions, see the [Using Docker Images](/job_launcher/using_docker_images.qmd) section of this guide.
+For more information on using custom docker images for Posit Workbench sessions, see the [Using Docker Images](../job_launcher/using_docker_images.qmd) section of this guide.
