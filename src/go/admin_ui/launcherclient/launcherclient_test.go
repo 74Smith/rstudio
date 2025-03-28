@@ -96,14 +96,15 @@ func (s *LauncherClientSuite) TestLoadKey(c *check.C) {
 }
 
 func (s *LauncherClientSuite) TestSignPayload(c *check.C) {
-	date := time.Unix(0, 0).UTC().Format(time.RFC1123)
+	date := FormatDate(time.Unix(0, 0))
+	slog.Error(date)
 	body := []byte("hello world")
 	signature, err := signPayload(date, body)
 	c.Assert(err, check.IsNil)
-	expectedSignature := "ziq4MENDY2kxyjmLAyiRxg87uYD/rfEObKA/MrJG4/F/tZFe2kXnTTbVCHd/i8M9BvSQgny08psPDk3R" +
-		"Aw+xo4lI6ITnSHpD5wvWfNR+79IwrX2JYyaVNkl0ctnbUt6DQPnBlco57rJwsDJGZswFAtp6x8ghsl00U9MTpYpjqFG9bmSOeO5" +
-		"JT/fVPj3EoS+En4Xsqvw4BjA82aGGtjN5U2qa3JGsBAJJkTAACObqyAsWSEJomXdyGXc39lMMmqOEMD81cmkOrF3eI/lfXh7FRP" +
-		"TXlNtgbtRjBgOPCYEBue9r4L66DaRMZFdnFX24J1wA6t1owu3zYJMoJdNX1OsVuA=="
+	expectedSignature := "lgoIpxbUQfe/eQWhpwFl8Y5O0Sq/SrbGqtt9Ax7f96u+8mGY3JJke9cWe+i4MHZ2rC+BO3p6soCdiK+W" +
+		"MH9yp/ee8PwmS3M+gWIk7Mt6cQF8Sn8KZvvX408yOmed0NLg75CuxipHLfAjlmY2nyesf6B6eJp1FSXNOf2/t4fwPtaji4ZLdMq" +
+		"5sROSDRNY6OhR9FyokWF0bDWQcaITqORsXXrXJmOVD4sKR4mqU9JeKiEo8lG+6bNOfA1Z74X+Ff1YyME4eHkOHNcYSYCn5MO+D4" +
+		"ejjvnWFChv1zEDg5ZuKIiNGi8tTVoitCzvtwERaQ22XmJPRKkcNISSM9b5qGrLuA=="
 	c.Check(signature, check.Equals, expectedSignature)
 	payload := append(append([]byte(date), '\n'), body...)
 	hash := sha256.Sum256(payload)

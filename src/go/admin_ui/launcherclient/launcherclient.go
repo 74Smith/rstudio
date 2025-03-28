@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strings"
 	"time"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values"
@@ -63,6 +64,15 @@ type ReloadError struct {
 	Cluster      string          `json:"cluster"`
 	ErrorType    ReloadErrorType `json:"errorType"`
 	ErrorMessage string          `json:"errorMessage"`
+}
+
+func FormatDate(date time.Time) string {
+	return strings.Replace(
+		date.UTC().Format(time.RFC1123),
+		"UTC",
+		"GMT",
+		1,
+	)
 }
 
 func newLauncherClientFromIni(rserverConfFile *ini.File) (*LauncherClient, error) {
@@ -187,7 +197,7 @@ func (lc *LauncherClient) postRequest(endpoint string, body []byte) (*http.Respo
 	}
 
 	expires := time.Now().UTC().Add(time.Hour)
-	expiresString := expires.Format(time.RFC1123)
+	expiresString := FormatDate(expires)
 	hmac := hmac.New(sha256.New, lc.cookieKey)
 	hmac.Write([]byte(rserverUsername))
 	hmac.Write([]byte(expiresString))

@@ -159,7 +159,7 @@ func signPayload(date string, body []byte) (string, error) {
 }
 
 func signRequest(req *http.Request, body []byte) error {
-	date := time.Now().UTC().Format(time.RFC1123)
+	date := FormatDate(time.Now())
 	req.Header.Add("Date", date)
 	signature, err := signPayload(date, body)
 	if err != nil {
