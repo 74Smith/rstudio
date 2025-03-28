@@ -1,0 +1,29 @@
+--- 
+title: "Positron Pro Sessions"
+---
+
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+{{< include ../_preview_text.qmd >}}
+
+## Overview 
+
+Posit Workbench allows you to launch Positron Pro sessions from the home page via the Job Launcher, if configured. In started Positron Pro sessions, users can work within the Positron IDE and remain within the administrative framework provided by Posit Workbench, such as authentication, PAM session management, etc.
+
+### Requirements
+
+The following must be configured correctly before Positron sessions can be launched:
+
+- Job Launcher: See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
+- SSL: See the [SSL Configuration](configuration.html#ssl-configuration) section for more configuration information.
+
+#### Limitations
+
+Supported Linux distributions:
+
+- RHEL 9
+- Ubuntu Linux 22 and 24
+
+For more information, see [Other Resources for Positron Pro](https://docs.posit.co/ide/server-pro/user/positron/reference/other-resources.html).
+
+
