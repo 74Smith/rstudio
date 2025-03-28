@@ -594,7 +594,59 @@
             }
           }
         ]
-    }
+      }
+    },
+    {
+      "name": "get_audited_job_details",
+      "summary": "Returns a specific audited job's auditing details.\n\nAudit details are only available for jobs that have completed running.\n\nAn admin or super-admin API token with read access is required to retrieve the audit details for a user other than the API token's owner.",
+      "description": "```bash\nPOST /api/get_audited_job_details {\n   \"method\": \"get_audited_job_details\",\n   \"kwparams\": {\n      \"audited_job_id\": \"audited_job_id\",\n      \"user\": \"job-user\"\n   }\n}\n```",
+      "paramStructure": "by-name",
+      "params": [
+        { 
+          "name": "audited_job_id",
+          "required": true,
+          "summary": "The id of the audited job.",
+          "schema": {
+             "type": "string"
+          }
+        },
+        {
+          "name": "user",
+          "required": false,
+          "summary": "The user that owns the job, required if using a super-admin token for impersonation.",
+          "schema": {
+             "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "summary": "For a completed job, returns a result object with an `audit_details` property containing the job's auditing details.",
+        "schema": {
+          "type": "object"
+        },
+        "examples": [
+          {
+            "audited_details": {
+              "script_output": {
+                "checksum": "kFe4sdpdad",
+                "user_defined_data": [
+                  {
+                    "file_name": "user-defined-1.txt",
+                    "file_contents": "A file containing user-defined data"
+                  },
+                  {
+                    "file_name": "user-defined-2.txt",
+                    "file_contents": "A file containing user-defined data"
+                  }
+                ]
+              },
+              "environment": {
+                "summary": "A summary of the environment information of the job's session"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "name": "stop_session",

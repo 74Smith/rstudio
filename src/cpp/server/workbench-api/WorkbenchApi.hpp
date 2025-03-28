@@ -42,6 +42,7 @@ const std::string kMethodStopJob = "stop_job";
 const std::string kMethodStopAuditedJob = "stop_audited_job";
 const std::string kMethodGetJobOutput = "get_job_output";
 const std::string kMethodGetAuditedJobOutput = "get_audited_job_output";
+const std::string kMethodGetAuditedJobDetails = "get_audited_job_details";
 const std::string kMethodVersion = "version";
 const std::string kMethodGetComputeEnvs = "get_compute_envs";
 const std::string kMethodGetUsers = "get_users";
@@ -88,6 +89,7 @@ void handleStopJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConn
 void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleGetAuditedJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void handleGetAuditedJobDetailsRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void handleResumeSessionRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 

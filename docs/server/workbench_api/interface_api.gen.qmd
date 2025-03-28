@@ -36,7 +36,8 @@ POST /api/launch_session {
 | launch_parameters      | [LaunchParameters](#launchparameters) | Provides additional launch config, required when launcher sessions are enabled. |
 | start_hooks            | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is started. |
 | stop_hooks             | [SessionHook](#sessionhook)           | Provides hooks that should be run when the session is stopped. |
-| environment            | [Environment](#environmentvariable)           | Provides environment variables that should be added to the session. |
+| environment            | [Environment](#environment)           | Provides environment variables that should be added to the session. |
+
 
 #### Result
 
@@ -634,6 +635,77 @@ Example of a response from a job that has finished
       "outputType": "stdout",
       "output": "The entire job output",
       "outputSource": "audit_details_store"
+    }
+  }
+}
+```
+
+
+
+
+
+
+### Method get_audited_job_details
+
+Returns a specific audited job's auditing details.
+
+Audit details are only available for jobs that have completed running.
+
+An admin or super-admin API token with read access is required to retrieve the audit details for a user other than the API token's owner.
+
+```bash
+POST /api/get_audited_job_details {
+   "method": "get_audited_job_details",
+   "kwparams": {
+      "audited_job_id": "audited_job_id",
+      "user": "job-user"
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| audited_job_id (required) | string                                | The id of the audited job. |
+| user                   | string                                | The user that owns the job, required if using a super-admin token for impersonation. |
+
+
+#### Result
+
+For a completed job, returns a result object with an `audit_details` property containing the job's auditing details.
+
+
+
+
+   
+
+
+#### Example results:
+   
+
+```json
+{
+  "result": {
+    "audited_details": {
+      "script_output": {
+        "checksum": "kFe4sdpdad",
+        "user_defined_data": [
+          {
+            "file_name": "user-defined-1.txt",
+            "file_contents": "A file containing user-defined data"
+          },
+          {
+            "file_name": "user-defined-2.txt",
+            "file_contents": "A file containing user-defined data"
+          }
+        ]
+      },
+      "environment": {
+        "summary": "A summary of the environment information of the job's session"
+      }
     }
   }
 }

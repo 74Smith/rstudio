@@ -188,7 +188,14 @@ core::Result<AuditDetails> getAuditDetails(const std::string& rootJobPath)
    }
    std::string jobOutput = result.value();
 
-   return AuditDetails{jobOutput, signature, envSummary};
+   result = s_fileStorage.getJobOutput(kUserDefinedData, scriptOutputPath.getAbsolutePath());
+   if (!result)
+   {
+      return Unexpected(result.error());
+   }
+   std::string userDefinedData = result.value();
+
+   return AuditDetails{jobOutput, signature, envSummary, userDefinedData};
 }
 
 core::Error storeAuditDetails(const std::string& rootJobPath,

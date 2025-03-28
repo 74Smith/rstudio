@@ -55,6 +55,7 @@ Error initialize()
       uri_handlers::add(kApiPrefix + kMethodStopAuditedJob, boost::bind(handleStopAuditedJobRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetJobOutput, boost::bind(handleGetJobOutputRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetAuditedJobOutput, boost::bind(handleGetAuditedJobOutputRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetAuditedJobDetails, boost::bind(handleGetAuditedJobDetailsRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetUsers, boost::bind(handleGetUsersRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodResumeSession, boost::bind(handleResumeSessionRequest, _1));
    }
