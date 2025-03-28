@@ -194,10 +194,15 @@ func (lc *LauncherClient) postRequest(endpoint string, body []byte) (*http.Respo
 	hash := base64.StdEncoding.EncodeToString(hmac.Sum(nil))
 
 	req.AddCookie(&http.Cookie{
-		Name: "user-id",
-		Value: rserverUsername + "|" + expiresString + "|" + hash,
+		Name:    "user-id",
+		Value:   rserverUsername + "|" + expiresString + "|" + hash,
 		Expires: expires,
 	})
+
+	err = signRequest(req, body)
+	if err != nil {
+		return nil, err
+	}
 
 	return lc.httpClient.Do(req)
 }

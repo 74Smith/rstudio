@@ -23,6 +23,9 @@ namespace rstudio {
 namespace job_launcher {
 
 namespace {
+// NOTE: This key is also stored in src/go/admin_ui/launcherclient/launcherkey.go
+// If you update it here, update it there as well.
+//
 // Get ready for some obscurity:
 // The base64-decoded contents for the following private key...
 //

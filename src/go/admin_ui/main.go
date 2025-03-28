@@ -20,6 +20,7 @@ import (
 	"os"
 	"path"
 
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/launcherclient"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/server"
 	"github.com/rstudio/rstudio-pro/src/go/slogger"
@@ -35,6 +36,7 @@ func main() {
 	// Construct the schema on startup to validate and cache it.
 	// If the schema has errors, this will panic.
 	_ = schema.GetConfigSchema()
+	_ = launcherclient.GetLauncherKey()
 
 	if *checkPtr {
 		slog.Info("Configuration check OK")

@@ -16,8 +16,13 @@
 package launcherclient
 
 import (
+	"crypto"
+	"crypto/rsa"
+	"crypto/sha256"
+	"encoding/base64"
 	"log/slog"
 	"testing"
+	"time"
 
 	"gopkg.in/check.v1"
 )
@@ -79,6 +84,33 @@ func (s *LauncherClientSuite) TestParseReloadError(c *check.C) {
 	c.Check(errs[0].Cluster, check.Equals, "foo")
 	c.Check(errs[0].ErrorType, check.Equals, ErrValidate)
 	c.Check(errs[0].ErrorMessage, check.Equals, "test")
+}
+
+func (s *LauncherClientSuite) TestLoadKey(c *check.C) {
+	// This will panic if the key cannot be constructed
+	key := getLauncherKey()
+	c.Assert(key, check.NotNil)
+	// The key is a 2048-bit RSA key
+	c.Check(key.D.BitLen(), check.Equals, 2048)
+	c.Check(key.PublicKey.N.BitLen(), check.Equals, 2048)
+}
+
+func (s *LauncherClientSuite) TestSignPayload(c *check.C) {
+	date := time.Unix(0, 0).Format(time.RFC1123)
+	body := []byte("hello world")
+	signature, err := signPayload(date, body)
+	c.Assert(err, check.IsNil)
+	expectedSignature := "QO9hZgGyDpt/M8JNduqkoXWGAMT5n2oMwpfu1yIm2IANnDsaK/5XJWSaJUWZXkD3gNETOKb6FcKbRqC6" +
+		"zNAKBW4hNDB8bC++MjxMxtGUzE93+odtmDTYRqWrlWVvN6hwv9l18qBD/ilBacgeMNRV2aW+/J3tnqrLuC3N2rBv/uu+402SdD7" +
+		"eS3cNOBgvKMUFJb4A3Kvqt/H5MCmxBTMptISxpBjEMDubVyMV/cMHcXI6k2S8kDvB8enwTGodOgNMCp2jJ6wwkfyP7EUupKk51s" +
+		"AedfHXnSOBRgiGowsUpl3bF1xuwDgec99rsrJkIGBLtloJMNjq45yR1rnKBMuyCg=="
+	c.Check(signature, check.Equals, expectedSignature)
+	payload := append(append([]byte(date), '\n'), body...)
+	hash := sha256.Sum256(payload)
+	signatureBytes, err := base64.StdEncoding.DecodeString(signature)
+	c.Assert(err, check.IsNil)
+	err = rsa.VerifyPKCS1v15(&getLauncherKey().PublicKey, crypto.SHA256, hash[:], signatureBytes)
+	c.Check(err, check.IsNil)
 }
 
 func TestLauncherClient(t *testing.T) {

@@ -162,6 +162,7 @@ func ReloadConfig() httprouter.Handle {
 				logErrorMessage("Error marshalling response", err, req, params)
 				return
 			}
+			writeResponse(body, res, http.StatusUnprocessableEntity)
 		}
 		writeResponse(body, res, http.StatusOK)
 	}
