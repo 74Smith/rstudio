@@ -123,7 +123,7 @@ func newLauncherClientFromIni(rserverConfFile *ini.File) (*LauncherClient, error
 		if rserverConf.HasKey("secure-cookie-key-file") {
 			cookieFile = rserverConf.Key("secure-cookie-key-file").String()
 		} else {
-			cookieFile = resolver.ResolvePath("secure-cookie-key")
+			cookieFile = resolver.ResolveExisting("secure-cookie-key")
 		}
 		if cookieFile == "" {
 			cookieFile = "/var/lib/rstudio-server/secure-cookie-key"

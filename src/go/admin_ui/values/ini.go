@@ -496,11 +496,12 @@ func sectionSchemaHasSource(sectionSchema *schema.SectionSchema) bool {
 
 type PathResolver interface {
 	ResolvePath(path string) string
+	ResolveExisting(path string) string
 }
 
 type DefaultPathResolver struct{}
 
-func (r *DefaultPathResolver) ResolvePath(path string) string {
+func resolvePath(path string) (string, bool) {
 	configDirs := append(
 		[]string{ os.Getenv("RSTUDIO_CONFIG_DIR") },
 		strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")...
@@ -515,7 +516,7 @@ func (r *DefaultPathResolver) ResolvePath(path string) string {
 		fullPath := fmt.Sprintf("%s/rstudio/%s", configDir, path)
 		if _, err := os.Stat(fullPath); err == nil {
 			// If the file exists, use it.
-			return fullPath
+			return fullPath, true
 		}
 		if writablePath == "" && unix.Access(fullPath, unix.W_OK) == nil {
 			// If the file does not exist, keep track of the highest-priority place where we can write
@@ -526,9 +527,22 @@ func (r *DefaultPathResolver) ResolvePath(path string) string {
 	if writablePath == "" {
 		// If we don't find anything and can't write anywhere, return the default path
 		// The rest of the code will deal with the lack of write permissions
-		return fmt.Sprintf("/etc/rstudio/%s", path)
+		return fmt.Sprintf("/etc/rstudio/%s", path), false
 	}
 
 	// If none of the config paths contain a file, return the highest-priority writable path
-	return writablePath
+	return writablePath, false
+}
+
+func (r *DefaultPathResolver) ResolveExisting(path string) string {
+	resolved, exists := resolvePath(path)
+	if exists {
+		return resolved
+	}
+	return ""
+}
+
+func (r *DefaultPathResolver) ResolvePath(path string) string {
+	resolved, _ := resolvePath(path)
+	return resolved
 }
