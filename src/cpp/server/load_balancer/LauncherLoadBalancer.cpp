@@ -47,26 +47,15 @@ using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_conte
 
 namespace {
 
+const int kTimeoutSeconds = 30;
+
 boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork(boost::asio::io_context& pContext)
 {
    return boost::make_shared<ExecutorWorkGuard>(pContext.get_executor());
 }
 
-void doJobLauncherOperations(boost::asio::io_context& pContext, boost::shared_ptr<ExecutorWorkGuard>& pWork, int timeoutSeconds = 30)
+void doJobLauncherOperations(boost::asio::io_context& pContext, boost::shared_ptr<ExecutorWorkGuard>& pWork)
 {
-   // Create a deadline timer with the specified timeout
-   boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(timeoutSeconds));
-
-   // Set up the timer to cancel the io_context if it expires
-   timer.async_wait([&timeoutSeconds, &pContext](const boost::system::error_code& ec)
-   {
-      if (!ec)
-      {
-         LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(timeoutSeconds) + " seconds");
-         pContext.stop();
-      }
-   });
-
    // reset pointer to execution work guard
    //
    // it should still be captured by any asynchronous callbacks, but freeing it here
@@ -182,11 +171,24 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
          std::string jobOutput = "";
          int logCount = 0;
          int maxLogCount = getServerIntOption(kAuditedJobsLogLimit, 300);
-         job_launcher::launcherClient()->getJobOutput(jobId, options().serverUser(), [workItem, &logCount, &jobOutput, &maxLogCount, &jobId](const json::Object& outputObj) {
+
+         // Set up the timer to cancel the io_context if it expires
+         boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(kTimeoutSeconds));
+         timer.async_wait([&pContext](const boost::system::error_code& ec)
+         {
+            if (!ec)
+            {
+               LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(kTimeoutSeconds) + " seconds");
+               pContext.stop();
+            }
+         });
+
+         job_launcher::launcherClient()->getJobOutput(jobId, options().serverUser(), [workItem, &timer, &logCount, &jobOutput, &maxLogCount, &jobId](const json::Object& outputObj) {
 
             LOG_DEBUG_MESSAGE("Received job output for " + outputObj.write());
 
             if (outputObj.isEmpty()) {
+               timer.cancel();
                return false;
             }
 
@@ -197,6 +199,7 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             logCount += std::count(output.begin(), output.end(), '\n');
             if (logCount >= maxLogCount) {
                LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+               timer.cancel();
                return false;
             }
 
