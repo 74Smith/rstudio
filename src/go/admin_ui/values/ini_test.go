@@ -30,6 +30,10 @@ type MockPathResolver struct {
 	path string
 }
 
+func (m *MockPathResolver) ResolveExisting(path string) string {
+	return m.path
+}
+
 func (m *MockPathResolver) ResolvePath(path string) string {
 	return m.path
 }
