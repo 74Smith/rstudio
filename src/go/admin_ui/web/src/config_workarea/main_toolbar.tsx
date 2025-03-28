@@ -152,7 +152,7 @@ function OnSaveDialog({
           <DialogClose asChild>
             <Button
               onClick={() => {
-                onClose(false)
+                onClose(true)
               }}
               type="submit"
               variant="default"
