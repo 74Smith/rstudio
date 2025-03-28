@@ -27,319 +27,320 @@ website:
         href: admin/index.qmd
       - section: "Getting Started"
         contents:
-          - getting_started/requirements.qmd
+          - admin/getting_started/requirements.qmd
           - section: "Installation"
             contents:
               - text: "Overview"
-                href: getting_started/installation/index.qmd
+                href: admin/getting_started/installation/index.qmd
               - text: "Install Workbench"
-                href: getting_started/installation/installation.qmd
-              - getting_started/installation/multi_server_installation.qmd
-              - getting_started/installation/kubernetes_installation.qmd
-          - getting_started/management_script.qmd
-          - getting_started/accessing_the_server.qmd
+                href: admin/getting_started/installation/installation.qmd
+              - admin/getting_started/installation/multi_server_installation.qmd
+              - admin/getting_started/installation/kubernetes_installation.qmd
+          - admin/getting_started/management_script.qmd
+          - admin/getting_started/accessing_the_server.qmd
       - section: "Reference Architectures"
         contents:
           - text: "Selecting an Architecture"
-            href: reference-architectures/index.qmd
+            href: admin/reference-architectures/index.qmd
           - text: "Generic Architectures"
-            href: reference-architectures/generic-architectures.qmd
+            href: admin/reference-architectures/generic-architectures.qmd
           - section: "AWS"
             contents:
               - text: "Single Server"
-                href: reference-architectures/aws/aws-single-server.qmd
+                href: admin/reference-architectures/aws/aws-single-server.qmd
               - text: "Slurm"
-                href: reference-architectures/aws/aws-parallelcluster.qmd
+                href: admin/reference-architectures/aws/aws-parallelcluster.qmd
               - text: "Kubernetes"
-                href: reference-architectures/aws/aws-eks.qmd
+                href: admin/reference-architectures/aws/aws-eks.qmd
           - section: "Azure"
             contents:
               - text: "Single Server"
-                href: reference-architectures/azure/azure-single-server.qmd
+                href: admin/reference-architectures/azure/azure-single-server.qmd
+                
           - text: "Architecture FAQs"
-            href: reference-architectures/architecture-faqs.qmd
+            href: admin/reference-architectures/architecture-faqs.qmd
       - text: "Networking"
-        href: getting_started/networking.qmd
+        href: admin/getting_started/networking.qmd
       - text: "License Management"
-        href: license_management/license_management.qmd
+        href: admin/license_management/license_management.qmd
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
-            href: upgrade/upgrade.qmd
+            href: admin/upgrade/upgrade.qmd
           - text: "Upgrade RStudio Server to Workbench"
-            href: upgrade/upgrade-from-open-source.qmd
+            href: admin/upgrade/upgrade-from-open-source.qmd
       - text: "---"
       - section: "Server Management"
         contents:
           - text: "Overview"
-            href: server_management/server_management.qmd
-          - server_management/core_administrative_tasks.qmd
-          - server_management/logging.qmd
+            href: admin/server_management/server_management.qmd
+          - admin/server_management/core_administrative_tasks.qmd
+          - admin/server_management/logging.qmd
           - text: "Administrative Dashboard"
-            href: server_management/administrative_dashboard.qmd
-          - server_management/automated_crash_reporting.qmd
-          - server_management/session_storage.qmd
-          - server_management/backup_guide.qmd
-          - server_management/server_migration.qmd
+            href: admin/server_management/administrative_dashboard.qmd
+          - admin/server_management/automated_crash_reporting.qmd
+          - admin/server_management/session_storage.qmd
+          - admin/server_management/backup_guide.qmd
+          - admin/server_management/server_migration.qmd
       - section: "Authenticating Users"
         contents:
           - text: "Overview"
-            href: authenticating_users/authenticating_users.qmd
-          - authenticating_users/customizing_signin.qmd
+            href: admin/authenticating_users/authenticating_users.qmd
+          - admin/authenticating_users/customizing_signin.qmd
           - text: "Provisioning with sssd"
-            href: authenticating_users/user_provisioning.qmd
-          - authenticating_users/restricting_access.qmd
-          - authenticating_users/authorization_timeout.qmd
-          - authenticating_users/pam_authentication.qmd
+            href: admin/authenticating_users/user_provisioning.qmd
+          - admin/authenticating_users/restricting_access.qmd
+          - admin/authenticating_users/authorization_timeout.qmd
+          - admin/authenticating_users/pam_authentication.qmd
           - text: "SAML Single Sign-On (SSO) Authentication"
-            href: authenticating_users/saml_sso.qmd
+            href: admin/authenticating_users/saml_sso.qmd
           - text: "OpenID Connect Authentication"
-            href: authenticating_users/openid_connect_authentication.qmd
+            href: admin/authenticating_users/openid_connect_authentication.qmd
           - text: "Proxied Authentication"
-            href: authenticating_users/proxied_authentication.qmd
+            href: admin/authenticating_users/proxied_authentication.qmd
           - text: "Google Accounts (deprecated)"
-            href: authenticating_users/google_accounts.qmd
-          - authenticating_users/active_directory.qmd
-          - authenticating_users/authentication_migration.qmd
+            href: admin/authenticating_users/google_accounts.qmd
+          - admin/authenticating_users/active_directory.qmd
+          - admin/authenticating_users/authentication_migration.qmd
           - text: "AWS Credentials"
-            href: authenticating_users/aws_credentials.qmd
+            href: admin/authenticating_users/aws_credentials.qmd
           - text: "Delegated Azure Credentials"
-            href: authenticating_users/delegated_azure_credentials.qmd
+            href: admin/authenticating_users/delegated_azure_credentials.qmd
       - section: "User Provisioning"
         contents:
         - text: "Overview"
-          href: user_provisioning/user_provisioning.qmd
-        - user_provisioning/configuration.qmd
-        - user_provisioning/okta.qmd
-        - user_provisioning/azure.qmd
-        - user_provisioning/just_in_time_provisioning.qmd
-        - user_provisioning/managing_tokens.qmd
-        - user_provisioning/managing_users.qmd
-        - user_provisioning/transferring_existing_users.qmd
-        - user_provisioning/license_limits.qmd
+          href: admin/user_provisioning/user_provisioning.qmd
+        - admin/user_provisioning/configuration.qmd
+        - admin/user_provisioning/okta.qmd
+        - admin/user_provisioning/azure.qmd
+        - admin/user_provisioning/just_in_time_provisioning.qmd
+        - admin/user_provisioning/managing_tokens.qmd
+        - admin/user_provisioning/managing_users.qmd
+        - admin/user_provisioning/transferring_existing_users.qmd
+        - admin/user_provisioning/license_limits.qmd
       - section: "Access and Security"
         contents:
           - text: "Overview"
-            href: access_and_security/access_and_security.qmd
-          - access_and_security/network_port_and_address.qmd
-          - access_and_security/security_considerations.qmd
-          - access_and_security/secure_sockets.qmd
-          - access_and_security/cookies.qmd
-          - access_and_security/server_permissions.qmd
-          - access_and_security/selinux_configuration.qmd
-          - access_and_security/running_with_a_proxy.qmd
-          - access_and_security/outgoing_proxies.qmd
+            href: admin/access_and_security/access_and_security.qmd
+          - admin/access_and_security/network_port_and_address.qmd
+          - admin/access_and_security/security_considerations.qmd
+          - admin/access_and_security/secure_sockets.qmd
+          - admin/access_and_security/cookies.qmd
+          - admin/access_and_security/server_permissions.qmd
+          - admin/access_and_security/selinux_configuration.qmd
+          - admin/access_and_security/running_with_a_proxy.qmd
+          - admin/access_and_security/outgoing_proxies.qmd
           - text: "PAM Sessions & Kerberos"
-            href: access_and_security/pam_sessions.qmd
+            href: admin/access_and_security/pam_sessions.qmd
       - text: "---"
       - section: "Jupyter Sessions"
         contents:
           - text: "Overview"
-            href: jupyter_sessions/jupyter_sessions.qmd
-          - jupyter_sessions/configuration.qmd
-          - jupyter_sessions/package_installation.qmd
-          - sessions/session_hooks.qmd
-          - jupyter_sessions/troubleshooting.qmd
+            href: admin/jupyter_sessions/jupyter_sessions.qmd
+          - admin/jupyter_sessions/configuration.qmd
+          - admin/jupyter_sessions/package_installation.qmd
+          - admin/sessions/session_hooks.qmd
+          - admin/jupyter_sessions/troubleshooting.qmd
       - section: "Positron Pro Sessions"
         contents:
           - text: "Overview"
             href: positron_sessions/index.qmd
           - text: "Session Configuration"
-            href: positron_sessions/configuration.qmd
+            href: admin/positron_sessions/configuration.qmd
           - section: "Custom Settings"
             contents:
              - text: "User and Group Settings"
-               href: positron_sessions/user_settings.qmd
+               href: admin/positron_sessions/user_settings.qmd
              - text: "Interpreter Settings"
-               href: positron_sessions/interpreter_settings.qmd
-          - positron_sessions/extension_configuration.qmd
-          - positron_sessions/package_installation.qmd
-          - positron_sessions/multiple_sessions.qmd
-          - sessions/session_hooks.qmd
-          - positron_sessions/troubleshooting.qmd
+               href: admin/positron_sessions/interpreter_settings.qmd
+          - admin/positron_sessions/extension_configuration.qmd
+          - admin/positron_sessions/package_installation.qmd
+          - admin/positron_sessions/multiple_sessions.qmd
+          - admin/sessions/session_hooks.qmd
+          - admin/positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
           - text: "Overview"
-            href: rstudio_pro_sessions/index.qmd
-          - rstudio_pro_sessions/r_executable_and_libraries.qmd
-          - rstudio_pro_sessions/session_startup_scripts.qmd
+            href: admin/rstudio_pro_sessions/index.qmd
+          - admin/rstudio_pro_sessions/r_executable_and_libraries.qmd
+          - admin/rstudio_pro_sessions/session_startup_scripts.qmd
           - text: "User and Group Profiles"
-            href: rstudio_pro_sessions/user_and_group_profiles.qmd
+            href: admin/rstudio_pro_sessions/user_and_group_profiles.qmd
           - text: "Multiple R Sessions"
-            href: rstudio_pro_sessions/multiple_r_sessions.qmd
-          - rstudio_pro_sessions/directory_management.qmd
-          - rstudio_pro_sessions/workspace_management.qmd
-          - rstudio_pro_sessions/first_project_template.qmd
+            href: admin/rstudio_pro_sessions/multiple_r_sessions.qmd
+          - admin/rstudio_pro_sessions/directory_management.qmd
+          - admin/rstudio_pro_sessions/workspace_management.qmd
+          - admin/rstudio_pro_sessions/first_project_template.qmd
           - text: "Project Sharing"
-            href: rstudio_pro_sessions/project_sharing.qmd
-          - rstudio_pro_sessions/package_installation.qmd
+            href: admin/rstudio_pro_sessions/project_sharing.qmd
+          - admin/rstudio_pro_sessions/package_installation.qmd
           - text: "Feature Limits"
-            href: rstudio_pro_sessions/feature_limits.qmd
+            href: admin/rstudio_pro_sessions/feature_limits.qmd
           - text: "Notifications"
-            href: rstudio_pro_sessions/notifications.qmd
-          - rstudio_pro_sessions/rstudio_connect_server.qmd
-          - rstudio_pro_sessions/terminal_websockets.qmd
-          - rstudio_pro_sessions/customizing_session_settings.qmd
-          - sessions/session_hooks.qmd
+            href: admin/rstudio_pro_sessions/notifications.qmd
+          - admin/rstudio_pro_sessions/rstudio_connect_server.qmd
+          - admin/rstudio_pro_sessions/terminal_websockets.qmd
+          - admin/rstudio_pro_sessions/customizing_session_settings.qmd
+          - admin/sessions/session_hooks.qmd
       - section: "VS Code Sessions"
         contents:
           - text: "Overview"
-            href: vscode_sessions/vs_code_sessions.qmd
-          - vscode_sessions/pwb_code_server.qmd
+            href: admin/vscode_sessions/vs_code_sessions.qmd
+          - admin/vscode_sessions/pwb_code_server.qmd
           - text: "Session Configuration"
-            href: vscode_sessions/configuration.qmd
+            href: admin/vscode_sessions/configuration.qmd
           - text: "User and Group Settings"
-            href: vscode_sessions/user_settings.qmd
-          - vscode_sessions/extension_configuration.qmd
-          - vscode_sessions/package_installation.qmd
-          - vscode_sessions/multiple_sessions.qmd
-          - sessions/session_hooks.qmd
-          - vscode_sessions/troubleshooting.qmd
+            href: admin/vscode_sessions/user_settings.qmd
+          - admin/vscode_sessions/extension_configuration.qmd
+          - admin/vscode_sessions/package_installation.qmd
+          - admin/vscode_sessions/multiple_sessions.qmd
+          - admin/sessions/session_hooks.qmd
+          - admin/vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
         contents:
           - text: "Overview"
-            href: python/index.qmd
-          - python/installing_python.qmd
-          - python/configuring_default.qmd
-          - python/using_multiple_versions_of_python.qmd
-          - python/package_installation.qmd
+            href: admin/python/index.qmd
+          - admin/python/installing_python.qmd
+          - admin/python/configuring_default.qmd
+          - admin/python/using_multiple_versions_of_python.qmd
+          - admin/python/package_installation.qmd
       - section: "R"
         contents:
           - text: "Overview"
-            href: r/index.qmd
-          - r/installing_r.qmd
-          - r/configuring_default.qmd
-          - r/using_multiple_versions_of_r.qmd
-          - r/managing_upgrades.qmd
-          - r/session_initialization.qmd
+            href: admin/r/index.qmd
+          - admin/r/installing_r.qmd
+          - admin/r/configuring_default.qmd
+          - admin/r/using_multiple_versions_of_r.qmd
+          - admin/r/managing_upgrades.qmd
+          - admin/r/session_initialization.qmd
       - text: "---"
       - section: "Load Balancing"
         contents:
           - text: "Overview"
-            href: load_balancing/load_balancing.qmd
-          - load_balancing/load_balancing_vs_job_launcher.qmd
-          - load_balancing/configuration.qmd
-          - load_balancing/access_and_availability.qmd
-          - load_balancing/balancing_methods.qmd
+            href: admin/load_balancing/load_balancing.qmd
+          - admin/load_balancing/load_balancing_vs_job_launcher.qmd
+          - admin/load_balancing/configuration.qmd
+          - admin/load_balancing/access_and_availability.qmd
+          - admin/load_balancing/balancing_methods.qmd
       - section: "Auditing and Monitoring"
         contents:
           - text: "Overview"
-            href: auditing_and_monitoring/auditing_and_monitoring.qmd
-          - auditing_and_monitoring/auditing_configuration.qmd
-          - auditing_and_monitoring/monitoring_configuration.qmd
-          - auditing_and_monitoring/prometheus_metrics.qmd
-          - auditing_and_monitoring/server_health_checks.qmd
+            href: admin/auditing_and_monitoring/auditing_and_monitoring.qmd
+          - admin/auditing_and_monitoring/auditing_configuration.qmd
+          - admin/auditing_and_monitoring/monitoring_configuration.qmd
+          - admin/auditing_and_monitoring/prometheus_metrics.qmd
+          - admin/auditing_and_monitoring/server_health_checks.qmd
       - section: "Data Connectivity"
         contents:
           - text: "Overview"
-            href: data_connectivity/data_connectivity.qmd
-          - data_connectivity/connectivity_using_odbc.qmd
-          - data_connectivity/connectivity_using_r_packages.qmd
-          - data_connectivity/snippet_files.qmd
+            href: admin/data_connectivity/data_connectivity.qmd
+          - admin/data_connectivity/connectivity_using_odbc.qmd
+          - admin/data_connectivity/connectivity_using_r_packages.qmd
+          - admin/data_connectivity/snippet_files.qmd
       - section: "Job Launcher"
         contents:
           - text: "Overview"
-            href: job_launcher/job_launcher.qmd
-          - job_launcher/configuration.qmd
-          - job_launcher/launcher_administration.qmd
-          - job_launcher/load_balancing.qmd
-          - job_launcher/local_plugin.qmd
-          - job_launcher/kubernetes_plugin.qmd
-          - job_launcher/slurm_plugin.qmd
-          - job_launcher/creating_plugins.qmd
-          - job_launcher/using_docker_images.qmd
+            href: admin/job_launcher/job_launcher.qmd
+          - admin/job_launcher/configuration.qmd
+          - admin/job_launcher/launcher_administration.qmd
+          - admin/job_launcher/load_balancing.qmd
+          - admin/job_launcher/local_plugin.qmd
+          - admin/job_launcher/kubernetes_plugin.qmd
+          - admin/job_launcher/slurm_plugin.qmd
+          - admin/job_launcher/creating_plugins.qmd
+          - admin/job_launcher/using_docker_images.qmd
           - text: "Troubleshooting"
-            href: job_launcher/troubleshooting-kubernetes.qmd
+            href: admin/job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
         contents:
           - text: "Overview"
-            href: database/database.qmd
-          - database/configuration.qmd
-          - database/migration.qmd
+            href: admin/database/database.qmd
+          - admin/database/configuration.qmd
+          - admin/database/migration.qmd
       - section: "Hardening"
         contents:
           - text: "Overview"
-            href: hardening/hardening.qmd
-          - hardening/encryption.qmd
-          - hardening/browser_security.qmd
-          - hardening/r_session_security.qmd
-          - hardening/database.qmd
-          - hardening/other.qmd
-          - hardening/example_secure_configuration.qmd
+            href: admin/hardening/hardening.qmd
+          - admin/hardening/encryption.qmd
+          - admin/hardening/browser_security.qmd
+          - admin/hardening/r_session_security.qmd
+          - admin/hardening/database.qmd
+          - admin/hardening/other.qmd
+          - admin/hardening/example_secure_configuration.qmd
       - text: "---"
       - section: "Integrations"
         contents:
           - text: "Overview"
-            href: integration/index.qmd
+            href: admin/integration/index.qmd
           - text: "Databricks"
-            href: integration/databricks.qmd
+            href: admin/integration/databricks.qmd
           - text: "Snowflake"
-            href: integration/snowflake.qmd
+            href: admin/integration/snowflake.qmd
           - text: "Snowflake Native App"
-            href: integration/snowflake/native-app/index.qmd
+            href: admin/integration/snowflake/native-app/index.qmd
           - text: "Reticulate"
-            href: integration/reticulate.qmd
+            href: admin/integration/reticulate.qmd
           - section: "Resource Managers"
             contents:
               - text: "Integrating with Kubernetes"
-                href: integration/launcher-kubernetes.qmd
-              - integration/launcher-slurm.qmd
+                href: admin/integration/launcher-kubernetes.qmd
+              - admin/integration/launcher-slurm.qmd
           - text: "Jupyter"
-            href: integration/jupyter.qmd
+            href: admin/integration/jupyter.qmd
             contents:
               - text: "Single Server"
-                href: integration/jupyter-standalone.qmd
+                href: admin/integration/jupyter-standalone.qmd
               - text: "High Availability Cluster"
-                href: integration/jupyter-ha.qmd
+                href: admin/integration/jupyter-ha.qmd
               - text: "Slurm"
-                href: integration/jupyter-slurm.qmd
+                href: admin/integration/jupyter-slurm.qmd
               - text: "Kubernetes"
-                href: integration/jupyter-kubernetes.qmd
+                href: admin/integration/jupyter-kubernetes.qmd
               - text: "Using Multiple Python Versions"
-                href: integration/jupyter-multiple-python-versions.qmd
+                href: admin/integration/jupyter-multiple-python-versions.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr"
-                href: integration/sparklyr.qmd
+                href: admin/integration/sparklyr.qmd
               - text: "PySpark"
-                href: integration/pyspark.qmd
+                href: admin/integration/pyspark.qmd
           - section: "SageMaker"
             contents:
               - text: "Enable RStudio on SageMaker"
-                href: integration/aws-sagemaker.qmd
+                href: admin/integration/aws-sagemaker.qmd
               - text: "Configure RStudio on SageMaker"
-                href: integration/configure-sagemaker.qmd
+                href: admin/integration/configure-sagemaker.qmd
           - text: "Amazon EFS"
-            href: integration/amazon-efs.qmd
+            href: admin/integration/amazon-efs.qmd
       - text: "---"
       - section: "APIs"
         contents:
           - section: "Tutorial API"
             contents:
               - text: "Overview"
-                href: tutorial_api/tutorial_api.qmd
-              - tutorial_api/configuration.qmd
-              - tutorial_api/interface.qmd
-              - tutorial_api/tutorial_api_methods.qmd
-              - tutorial_api/tutorial_api_callbacks.qmd
+                href: admin/tutorial_api/tutorial_api.qmd
+              - admin/tutorial_api/configuration.qmd
+              - admin/tutorial_api/interface.qmd
+              - admin/tutorial_api/tutorial_api_methods.qmd
+              - admin/tutorial_api/tutorial_api_callbacks.qmd
           - section: "Workbench API"
             contents:
               - text: "Overview"
                 href: workbench_api/workbench_api.qmd
-              - workbench_api/interface.qmd
+              - admin/workbench_api/interface.qmd
       - text: "---"
       - section: "Reference"
         contents:
-          - reference/session_user_settings.qmd
-          - reference/rstudio_ide_commands.qmd
-          - reference/r_package_dependencies.qmd
-          - reference/rstudio_server_cli.qmd
-          - reference/data_dictionary.qmd
-          - reference/header_cookie_dictionary.qmd
-          - reference/launcher_conf.qmd
-          - reference/rserver_conf.qmd
-          - reference/rsession_conf.qmd
+          - admin/reference/session_user_settings.qmd
+          - admin/reference/rstudio_ide_commands.qmd
+          - admin/reference/r_package_dependencies.qmd
+          - admin/reference/rstudio_server_cli.qmd
+          - admin/reference/data_dictionary.qmd
+          - admin/reference/header_cookie_dictionary.qmd
+          - admin/reference/launcher_conf.qmd
+          - admin/reference/rserver_conf.qmd
+          - admin/reference/rsession_conf.qmd
       - text: "---"
       - text: "Support"
         href: getting_started/support.qmd
@@ -350,127 +351,124 @@ website:
       - section: "Workbench Setup"
         contents:
           - text: "Getting Started"
-            href: "posit-workbench/getting-started/index.qmd"
+            href: "user/posit-workbench/getting-started/index.qmd"
           - text: "System Requirements"
-            href: posit-workbench/guide/requirements.qmd
+            href: user/posit-workbench/guide/requirements.qmd
           - text: Session Management
-            href: posit-workbench/guide/session-management.qmd
+            href: user/posit-workbench/guide/session-management.qmd
           - text: Users, Admins, and Superusers
-            href: posit-workbench/guide/users-admins-superusers.qmd
+            href: user/posit-workbench/guide/users-admins-superusers.qmd
           - text: R
-            href: posit-workbench/guide/r.qmd
+            href: user/posit-workbench/guide/r.qmd
           - text: Python
-            href: posit-workbench/guide/python.qmd
+            href: user/posit-workbench/guide/python.qmd
           - section: "Managed Credentials"
             contents:
               - posit-workbench/managed-credentials/managed-credentials.qmd
               - text: "AWS"
-                href: posit-workbench/managed-credentials/aws.qmd
+                href: user/posit-workbench/managed-credentials/aws.qmd
               - text: "Databricks"
-                href: posit-workbench/managed-credentials/databricks.qmd
+                href: user/posit-workbench/managed-credentials/databricks.qmd
               - text: "Snowflake"
-                href: posit-workbench/managed-credentials/snowflake.qmd
+                href: user/posit-workbench/managed-credentials/snowflake.qmd
           - section: "Reference"
             contents:
               - text: "FAQ"
-                href: posit-workbench/reference/faq.qmd
+                href: user/posit-workbench/reference/faq.qmd
               - text: "Other Resources"
-                href: posit-workbench/reference/other-resources.qmd
+                href: user/posit-workbench/reference/other-resources.qmd
       - section: "Positron Pro"
         contents:
-          - text: "Positron Pro"
           - text: "Getting Started"
-            href: positron/getting-started/index.qmd
+            href: user/positron/getting-started/index.qmd
           - text: Settings
-            href: positron/guide/settings.qmd
+            href: user/positron/guide/settings.qmd
           - text: Extensions
-            href: positron/guide/extensions.qmd
+            href: user/positron/guide/extensions.qmd
           - text: Workbench Extension
-            href: positron/guide/posit-workbench-extension.qmd
+            href: user/positron/guide/posit-workbench-extension.qmd
           - text: Proxying Web Servers
-            href: positron/guide/proxying-web-servers.qmd
+            href: user/positron/guide/proxying-web-servers.qmd
           - text: Workbench Jobs
-            href: positron/guide/workbench-jobs.qmd
+            href: user/positron/guide/workbench-jobs.qmd
           - text: Session Timeout
-            href: positron/guide/session-timeout.qmd
+            href: user/positron/guide/session-timeout.qmd
           - text: Recommended Settings & Extensions
-            href: positron/guide/recommended-settings-and-extensions.qmd
+            href: user/positron/guide/recommended-settings-and-extensions.qmd
           - text: Interpreter Selection
-            href: positron/guide/interpreter.qmd
+            href: user/positron/guide/interpreter.qmd
           - text: Using Managed Credentials
-            href: positron/guide/using-managed-credentials.qmd
+            href: user/positron/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
               - text: "Other Resources"
-                href: positron/reference/other-resources.qmd
+                href: user/positron/reference/other-resources.qmd
       - section: "VS Code"
         contents:
-          - text: "VS Code"
           - text: "Getting Started"
-            href: vs-code/getting-started/index.qmd
+            href: user/vs-code/getting-started/index.qmd
           - text: Settings
-            href: vs-code/guide/settings.qmd
+            href: user/vs-code/guide/settings.qmd
           - text: Extensions
-            href: vs-code/guide/extensions.qmd
+            href: user/vs-code/guide/extensions.qmd
           - text: Workbench Extension
-            href: vs-code/guide/posit-workbench-extension.qmd
+            href: user/vs-code/guide/posit-workbench-extension.qmd
           - text: Proxying Web Servers
-            href: vs-code/guide/proxying-web-servers.qmd
+            href: user/vs-code/guide/proxying-web-servers.qmd
           - text: Workbench Jobs
-            href: vs-code/guide/workbench-jobs.qmd
+            href: user/vs-code/guide/workbench-jobs.qmd
           - text: Session Timeout
-            href: vs-code/guide/session-timeout.qmd
+            href: user/vs-code/guide/session-timeout.qmd
           - text: Recommended Settings & Extensions
-            href: vs-code/guide/recommended-settings-and-extensions.qmd
+            href: user/vs-code/guide/recommended-settings-and-extensions.qmd
           - text: Using Git
-            href: vs-code/guide/git.qmd
+            href: user/vs-code/guide/git.qmd
           - text: Python Environments
-            href: vs-code/guide/python-environments.qmd
+            href: user/vs-code/guide/python-environments.qmd
           - text: Using Managed Credentials
-            href: vs-code/guide/using-managed-credentials.qmd
+          - section: "Reference"
+            href: user/vs-code/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
               - text: "FAQ"
-                href: vs-code/reference/faq.qmd
+                href: user/vs-code/reference/faq.qmd
               - text: "Other Resources"
-                href: vs-code/reference/other-resources.qmd
+                href: user/vs-code/reference/other-resources.qmd
               - text: "Appendix"
-                href: vs-code/reference/appendix.qmd
+                href: user/vs-code/reference/appendix.qmd
       - section: "JupyterLab"
         contents:
-          - text: "Jupyter Lab"
           - text: "Getting Started"
-            href: jupyter-lab/getting-started/index.qmd
+            href: user/jupyter-lab/getting-started/index.qmd
           - text: Settings
-            href: jupyter-lab/guide/settings.qmd
+            href: user/jupyter-lab/guide/settings.qmd
           - text: Extensions
-            href: jupyter-lab/guide/extensions.qmd
+            href: user/jupyter-lab/guide/extensions.qmd
           - text: Workbench Extension
-            href: jupyter-lab/guide/posit-workbench-extension.qmd
+            href: user/jupyter-lab/guide/posit-workbench-extension.qmd
           - text: Recommended Settings & Extensions
-            href: jupyter-lab/guide/recommended-settings-and-extensions.qmd
+            href: user/jupyter-lab/guide/recommended-settings-and-extensions.qmd
           - text: Using Git
-            href: jupyter-lab/guide/git.qmd
+            href: user/jupyter-lab/guide/git.qmd
           - text: Kernel Management
-            href: jupyter-lab/guide/jupyter-kernel-management.qmd
+            href: user/jupyter-lab/guide/jupyter-kernel-management.qmd
           - section: "Reference"
             contents:
               - text: "FAQ"
-                href: jupyter-lab/reference/faq.qmd
+                href: user/jupyter-lab/reference/faq.qmd
               - text: "Other Resources"
-                href: jupyter-lab/reference/other-resources.qmd
+                href: user/jupyter-lab/reference/other-resources.qmd
       - section: "Jupyter Notebook"
         contents:
-          - text: "Jupyter Notebook"
           - text: "Getting Started"
-          - jupyter-notebook/getting-started/index.qmd
-          - jupyter-notebook/guide/index.qmd
+          - user/jupyter-notebook/getting-started/index.qmd
+          - user/jupyter-notebook/guide/index.qmd
           - section: "Reference"
             contents:
             - text: "FAQ"
-              href: jupyter-notebook/reference/faq.qmd
+              href: user/jupyter-notebook/reference/faq.qmd
             - text: "Other Resources"
-              href: jupyter-notebook/reference/other-resources.qmd
+              href: user/jupyter-notebook/reference/other-resources.qmd
 
 
   page-footer:

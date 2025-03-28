@@ -5,7 +5,7 @@ date: today
 description: "Revision {{< var revision >}}"
 format:
   html:
-    css: styles/styles.css
+    css: ../admin/styles/styles.css
 ---
 
 Posit Workbench also allows users to:
