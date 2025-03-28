@@ -8,7 +8,7 @@
     <li>Click <strong>Start Session</strong>.</li>
   </ol>
 
-    ![](../images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the New Session dialog on the Workbench homepage, configured to launch a new Jupyter Notebook session locally."}
+    ![](/admin/images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the New Session dialog on the Workbench homepage, configured to launch a new Jupyter Notebook session locally."}
 
 
 Now, you can use the Jupyter Notebook or JupyterLab interfaces.
@@ -31,4 +31,4 @@ If you would like to use multiple versions of Python or different Python
 environments, or if you want to install Jupyter Notebook in a separate
 environment from Python packages for end users, then you can refer to the
 documentation for [using multiple Python versions and environments with
-Jupyter](../integration/jupyter-multiple-python-versions.qmd).
+Jupyter](/admin/integration/jupyter-multiple-python-versions.qmd).

@@ -66,7 +66,7 @@ lab-version={{< var jupyterlab4Version >}}
 
 ### Varied installation locations
 
-In some cases, the path to `jupyter` might be different depending on where the JupyterLab or Jupyter Notebook session is running. The path to `jupyter` might vary from container to container. By specifying a `WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can ensure that the desired Jupyter installation will be executed by Workbench. The `WORKBENCH_JUPYTER_PATH` variable can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `jupyter` executable should be used with the following priority:
+In some cases, the path to `jupyter` might be different depending on where the JupyterLab or Jupyter Notebook session is running. The path to `jupyter` might vary from container to container. By specifying a `WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can ensure that the desired Jupyter installation will be executed by Workbench. The `WORKBENCH_JUPYTER_PATH` variable can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.qmd#launcher-env-conf). Workbench will resolve which `jupyter` executable should be used with the following priority:
 
 1.  The value of the `WORKBENCH_JUPYTER_PATH` environment variable, if set.
 2.  The value of `exe` as defined in `jupyter.conf`.

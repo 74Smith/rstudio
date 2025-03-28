@@ -470,10 +470,10 @@ website:
             - text: "Other Resources"
               href: user/jupyter-notebook/reference/other-resources.qmd
 
-
+# the copyright for the admin and user guide are not the same (user guide is 2014 - I would assume that using 2009 is fine, though)
   page-footer:
     left: |
-      Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved. 
     center: |
       Posit Workbench {{< var buildType >}} {{< var version >}}
     right:
@@ -507,10 +507,10 @@ quarto-tiers:
     url: /admin/#intended-audience
   Enhanced:
     title: This feature is only available with the purchase of the Enhanced or Advanced product tier. Click the badge for additional info.
-    url: /license_management/license_management.html#product-tiers
+    url: /admin/license_management/license_management.html#product-tiers
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
-    url: /license_management/license_management.html#product-tiers
+    url: /admin/license_management/license_management.html#product-tiers
   Preview:
     title: This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
     url:

@@ -28,7 +28,7 @@ This article assumes that you have an Active Directory server. In this example, 
 Posit does not provide support for Active Directory configurations outside of Posit products.
 :::
 
-![](/images/ad-winserver.png){fig-align="center"}
+![](/admin/images/ad-winserver.png){fig-align="center"}
 
 The hostname of the AD server should be resolvable by all of the servers that you want to join to the Windows domain. For this example, the Linux machine where Workbench is installed should be able to resolve the AD hostname:
 
@@ -231,7 +231,7 @@ You should now be able to log into Workbench using Active Directory users.
 
 - To log in, use the format `username@domain` for the username and the corresponding password.
 
-  ![](/images/ad-login.png){fig-alt="Workbench - Sign-in window" fig-align="center" width="450"}
+  ![](/admin/images/ad-login.png){fig-alt="Workbench - Sign-in window" fig-align="center" width="450"}
 
 ## Generating Kerberos tickets
 
@@ -245,4 +245,4 @@ If you installed all of the required dependencies, and a Kerberos Key Distributi
 
 - You can also run this command from within the Terminal pane in Workbench:
 
-  ![](/images/ad-kinit.png){fig-alt="Example of kinit command running in Workbench Terminal" fig-align="center"}
+  ![](/admin/images/ad-kinit.png){fig-alt="Example of kinit command running in Workbench Terminal" fig-align="center"}

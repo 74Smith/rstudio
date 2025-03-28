@@ -64,7 +64,7 @@ Administrators can use this method to install an additional version of Python th
   b. Give your session a name.
   c. Click **Start Session**.
 
-![](/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
+![](/admin/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
 
 -   From the menu bar, click **Kernel** \> **Change Kernel** and select the newly installed kernel.
 
@@ -132,7 +132,7 @@ Users can use this method to register an additional Python environment that is a
       -  **JupyterLab** 
   c. Click **Start Session**.
 
-![](/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
+![](/admin/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
 
 - From the menu bar, click **Kernel** \> **Change Kernel** and select the newly installed kernel.
 

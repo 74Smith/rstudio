@@ -8,6 +8,6 @@ When using the `rstudio/workbench-session` image on Kubernetes, the session init
 launcher-sessions-auto-update=1
 ```
 
-See the [Session init container](../job_launcher/configuration.qmd#session-init-container) section for more information.
+See the [Session init container](/admin/job_launcher/configuration.qmd#session-init-container) section for more information.
 
 When using a container-based job system other than Kubeneretes, we recommend using the `rstudio/r-session-complete` Docker image. This image includes the Workbench session components in the image directly. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).

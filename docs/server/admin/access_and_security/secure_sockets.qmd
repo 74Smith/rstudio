@@ -102,7 +102,7 @@ You can eliminate the overhead involved with session SSL for a private, secure n
   It is strongly recommended to leave session SSL enabled unless using a secure, private network. Otherwise, session information is transmitted without encryption and susceptible to misuse by anyone with access to the network traffic.
   :::
 
-### Supported SSL protocols { #ssl-protcols}
+### Supported SSL protocols { #ssl-protocols}
 
 By default, Workbench supports the following protocols for SSL:
 
@@ -174,7 +174,7 @@ Although we do not recommend disabling HSTS, you can disable it by setting `ssl-
 - An SSL certificate
 - The location of your SSL certificate and key
 
-### Configure SSL
+### Configure SSL {#ssl-configuration}
 
 - To configure SSL, update the `/etc/rstudio/rserver.conf` file. For example:
 
@@ -226,7 +226,7 @@ Ensure that the file permissions on your SSL certificate key are as restrictive 
   ```
 
   ::: {.callout-note}
-When using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster needs to be reset. See [Defining nodes](../load_balancing/configuration.qmd#defining-nodes) for more information.
+When using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster needs to be reset. See [Load Balancing Configuration](../load_balancing/configuration.qmd) for more information.
 :::
 
 #### Use SSL for web users
@@ -241,7 +241,7 @@ Ensure that communication with the Job Launcher is encrypted by setting `launche
 launcher-use-ssl=1
 ```
 
-Additional configuration for the Job Launcher is required to make it possible to connect to it over SSL. See [Job Launcher Configuration](../job_launcher/configuration.qmd#job-launcher-configuration) for details. 
+Additional configuration for the Job Launcher is required to make it possible to connect to it over SSL. See [Job Launcher Configuration](../job_launcher/configuration.qmd#launcher-configuration) for details. 
 
 Example Launcher configuration:
 
@@ -253,7 +253,7 @@ certificate-key-file=/var/certs/your_domain_name.key
 
 #### Restrict TLS versions
 
-Before continuing, review the supported [TLS versions](#supported-ssl-protocols) (above).
+Before continuing, review the supported [TLS versions](#ssl-protocols) (above).
 
 Workbench supports many different SSL protocols for compatibility with older browsers, but several are no longer considered secure. We recommend disabling support for all SSL protocols except the most recent two, TLS 1.2 and 1.3. See the [SSL protocols](#ssl-protocols) section (above) for more information.
 
