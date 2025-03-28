@@ -27,7 +27,7 @@ The performance of this architecture is dictated by EC2 type and the CPU, RAM, a
 
 ### Node
 
-Ensure the EC2 instance is large enough to handle peak usage. The size and type of instance depend on the needs and workloads of end users. For the best experience, estimate the number of concurrent sessions expected and the compute resources required for each session, focusing on CPU and memory. Choose an instance type that supports the maximum number of concurrent sessions at any given time. In practice, a single-server implementation becomes resource-limited when servicing more than 10 to 20 concurrent users.
+Ensure the EC2 instance is large enough to handle peak usage. The size and type of instance depend on the needs and workloads of end users. For the best experience, estimate the number of concurrent sessions expected and the compute resources required for each session, focusing on CPU and memory. Choose an instance type that supports the maximum number of concurrent sessions at any given time. In practice, a single-server implementation works best for small teams of approximately 10 users.
 
 #### CPU
 

@@ -65,6 +65,10 @@ website:
                 href: reference-architectures/aws/aws-parallelcluster.qmd
               - text: "Kubernetes"
                 href: reference-architectures/aws/aws-eks.qmd
+          - section: "Azure"
+            contents:
+              - text: "Single Server"
+                href: reference-architectures/azure/azure-single-server.qmd
           - text: "Architecture FAQs"
             href: reference-architectures/architecture-faqs.qmd
       - text: "Networking"
