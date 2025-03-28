@@ -2,7 +2,7 @@ project:
   type: posit-docs
 
 website:
-  title: "Administration Guide"
+  title: "Posit Workbench Documentation <small>{{< var buildType >}} {{< var version >}}</small>"
   page-navigation: true
   site-url: https://docs.posit.co/ide/server-pro/
   search:
@@ -10,34 +10,21 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     collapse: false
-    right:
-      - text: "Versions"
-        url: 'https://docs.posit.co/previous-versions/rstudio/'
-      - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
-      - text: "Guides"
-        menu:
-          - text: "Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
-          - text: Workbench Licenses
-            url: 'https://docs.posit.co/ide/licenses/'
-          - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
-      - icon: "list"
-        aria-label: 'Drop-down menu for additional Posit resources'
-        menu:
-          - text: "docs.posit.co"
-            href: "https://docs.posit.co"
-          - text: "Posit Support"
-            href: "https://support.posit.co/hc/en-us/"
+    left: 
+      - text: "Home"
+        href: index.qmd
+      - text: "Admin Guide"
+        href: "admin/index.qmd"
+      - text: "User Guide"
+        href: "user/index.qmd"
 
   sidebar:
+  - id: admin-guide  
     collapse-level: 1
     contents:
       - text: "Introduction"
-        href: index.qmd
+        href: admin/index.qmd
       - section: "Getting Started"
         contents:
           - getting_started/requirements.qmd
@@ -356,6 +343,136 @@ website:
       - text: "---"
       - text: "Support"
         href: getting_started/support.qmd
+  - id: user-guide
+    contents:
+      - text: User Guide
+        href: user/index.qmd
+      - section: "Workbench Setup"
+        contents:
+          - text: "Getting Started"
+            href: "posit-workbench/getting-started/index.qmd"
+          - text: "System Requirements"
+            href: posit-workbench/guide/requirements.qmd
+          - text: Session Management
+            href: posit-workbench/guide/session-management.qmd
+          - text: Users, Admins, and Superusers
+            href: posit-workbench/guide/users-admins-superusers.qmd
+          - text: R
+            href: posit-workbench/guide/r.qmd
+          - text: Python
+            href: posit-workbench/guide/python.qmd
+          - section: "Managed Credentials"
+            contents:
+              - posit-workbench/managed-credentials/managed-credentials.qmd
+              - text: "AWS"
+                href: posit-workbench/managed-credentials/aws.qmd
+              - text: "Databricks"
+                href: posit-workbench/managed-credentials/databricks.qmd
+              - text: "Snowflake"
+                href: posit-workbench/managed-credentials/snowflake.qmd
+          - section: "Reference"
+            contents:
+              - text: "FAQ"
+                href: posit-workbench/reference/faq.qmd
+              - text: "Other Resources"
+                href: posit-workbench/reference/other-resources.qmd
+      - section: "Positron Pro"
+        contents:
+          - text: "Positron Pro"
+          - text: "Getting Started"
+            href: positron/getting-started/index.qmd
+          - text: Settings
+            href: positron/guide/settings.qmd
+          - text: Extensions
+            href: positron/guide/extensions.qmd
+          - text: Workbench Extension
+            href: positron/guide/posit-workbench-extension.qmd
+          - text: Proxying Web Servers
+            href: positron/guide/proxying-web-servers.qmd
+          - text: Workbench Jobs
+            href: positron/guide/workbench-jobs.qmd
+          - text: Session Timeout
+            href: positron/guide/session-timeout.qmd
+          - text: Recommended Settings & Extensions
+            href: positron/guide/recommended-settings-and-extensions.qmd
+          - text: Interpreter Selection
+            href: positron/guide/interpreter.qmd
+          - text: Using Managed Credentials
+            href: positron/guide/using-managed-credentials.qmd
+          - section: "Reference"
+            contents:
+              - text: "Other Resources"
+                href: positron/reference/other-resources.qmd
+      - section: "VS Code"
+        contents:
+          - text: "VS Code"
+          - text: "Getting Started"
+            href: vs-code/getting-started/index.qmd
+          - text: Settings
+            href: vs-code/guide/settings.qmd
+          - text: Extensions
+            href: vs-code/guide/extensions.qmd
+          - text: Workbench Extension
+            href: vs-code/guide/posit-workbench-extension.qmd
+          - text: Proxying Web Servers
+            href: vs-code/guide/proxying-web-servers.qmd
+          - text: Workbench Jobs
+            href: vs-code/guide/workbench-jobs.qmd
+          - text: Session Timeout
+            href: vs-code/guide/session-timeout.qmd
+          - text: Recommended Settings & Extensions
+            href: vs-code/guide/recommended-settings-and-extensions.qmd
+          - text: Using Git
+            href: vs-code/guide/git.qmd
+          - text: Python Environments
+            href: vs-code/guide/python-environments.qmd
+          - text: Using Managed Credentials
+            href: vs-code/guide/using-managed-credentials.qmd
+          - section: "Reference"
+            contents:
+              - text: "FAQ"
+                href: vs-code/reference/faq.qmd
+              - text: "Other Resources"
+                href: vs-code/reference/other-resources.qmd
+              - text: "Appendix"
+                href: vs-code/reference/appendix.qmd
+      - section: "JupyterLab"
+        contents:
+          - text: "Jupyter Lab"
+          - text: "Getting Started"
+            href: jupyter-lab/getting-started/index.qmd
+          - text: Settings
+            href: jupyter-lab/guide/settings.qmd
+          - text: Extensions
+            href: jupyter-lab/guide/extensions.qmd
+          - text: Workbench Extension
+            href: jupyter-lab/guide/posit-workbench-extension.qmd
+          - text: Recommended Settings & Extensions
+            href: jupyter-lab/guide/recommended-settings-and-extensions.qmd
+          - text: Using Git
+            href: jupyter-lab/guide/git.qmd
+          - text: Kernel Management
+            href: jupyter-lab/guide/jupyter-kernel-management.qmd
+          - section: "Reference"
+            contents:
+              - text: "FAQ"
+                href: jupyter-lab/reference/faq.qmd
+              - text: "Other Resources"
+                href: jupyter-lab/reference/other-resources.qmd
+      - section: "Jupyter Notebook"
+        contents:
+          - text: "Jupyter Notebook"
+          - text: "Getting Started"
+          - jupyter-notebook/getting-started/index.qmd
+          - jupyter-notebook/guide/index.qmd
+          - section: "Reference"
+            contents:
+            - text: "FAQ"
+              href: jupyter-notebook/reference/faq.qmd
+            - text: "Other Resources"
+              href: jupyter-notebook/reference/other-resources.qmd
+
+
   page-footer:
     left: |
       Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved.
@@ -375,10 +492,8 @@ website:
 
 format:
   html:
-    include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
-    lightbox: true
     css: styles/styles.css
     grid:
       sidebar-width: 350px
