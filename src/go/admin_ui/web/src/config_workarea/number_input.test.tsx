@@ -89,8 +89,8 @@ describe("sanitizes input from non-numeric characters", () => {
 describe("arrow keys increment and decrement the value", () => {
   test.each([
     // When null, the value defaults to 0 and then performs increment
-    { from: undefined, to: 1, action: "{arrowup}" },
-    { from: undefined, to: -1, action: "{arrowdown}" },
+    { from: null, to: 1, action: "{arrowup}" },
+    { from: null, to: -1, action: "{arrowdown}" },
     { from: 0, to: 1, action: "{arrowup}" },
     { from: 0, to: -1, action: "{arrowdown}" }
   ])("from $from to $to on $action", async ({ from, to, action }) => {

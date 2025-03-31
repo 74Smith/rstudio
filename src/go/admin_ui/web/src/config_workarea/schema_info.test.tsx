@@ -12,7 +12,7 @@ describe("schema info on set to default with non-empty defaults", () => {
     { type: "float", value: 1.0 },
     { type: "string-list", value: ["val1", "val2"] },
     { type: "string", value: "" },
-    { type: "boolean", value: undefined },
+    { type: "boolean", value: null },
     { type: "int", value: null },
     { type: "string-list", value: [] }
   ])("type: $type, value: $value", async ({ type, value }) => {

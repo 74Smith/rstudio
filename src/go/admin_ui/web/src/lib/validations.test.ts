@@ -18,7 +18,7 @@ describe("required", () => {
 
     const field = buildField({ key: "foo", value: "", version: null, schema })
 
-    test.each([{ value: null }, { value: "" }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+    test.each([{ value: null }, { value: "" }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toBeDefined()
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
@@ -43,7 +43,7 @@ describe("required", () => {
 
     const field = buildField({ key: "foo", value: false, version: null, schema })
 
-    test.each([{ value: null }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+    test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toBeDefined()
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
@@ -70,7 +70,6 @@ describe("required", () => {
 
     test.each([
       { value: null },
-      { value: undefined },
       { value: -1.1 },
       { value: 1.1 },
       { value: Number.MAX_VALUE },
@@ -107,14 +106,11 @@ describe("required", () => {
 
     const field = buildField({ key: "foo", value: 0.0, version: null, schema })
 
-    test.each([{ value: null }, { value: undefined }, { value: Number.MAX_VALUE }])(
-      "Invalid value: `$value`",
-      ({ value }) => {
-        const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeDefined()
-        expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
-      }
-    )
+    test.each([{ value: null }, { value: Number.MAX_VALUE }])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
 
     test.each([
       { value: -1 },
@@ -145,7 +141,7 @@ describe("required", () => {
 
     const field = buildField({ key: "foo", value: [], version: null, schema })
 
-    test.each([{ value: null }, { value: undefined }])("Invalid value: `$value`", ({ value }) => {
+    test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toBeDefined()
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
@@ -193,17 +189,13 @@ describe("minimum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([
-      { value: null },
-      { value: undefined },
-      { value: -0 },
-      { value: 0 },
-      { value: 1 },
-      { value: Number.MAX_SAFE_INTEGER }
-    ])("with valid value: `$value`", ({ value }) => {
-      const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
-    })
+    test.each([{ value: null }, { value: -0 }, { value: 0 }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
   })
 
   describe("with a float", () => {
@@ -225,17 +217,13 @@ describe("minimum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([
-      { value: null },
-      { value: undefined },
-      { value: -0 },
-      { value: 0 },
-      { value: 1 },
-      { value: Number.MAX_SAFE_INTEGER }
-    ])("with valid value: `$value`", ({ value }) => {
-      const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
-    })
+    test.each([{ value: null }, { value: -0 }, { value: 0 }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
   })
 })
 
@@ -276,7 +264,7 @@ describe("exclusiveMinimum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: null }, { value: undefined }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+    test.each([{ value: null }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
@@ -309,7 +297,7 @@ describe("exclusiveMinimum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: null }, { value: undefined }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
+    test.each([{ value: null }, { value: 1 }, { value: Number.MAX_SAFE_INTEGER }])(
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
@@ -351,17 +339,13 @@ describe("maximum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([
-      { value: null },
-      { value: undefined },
-      { value: -0 },
-      { value: 0 },
-      { value: -1 },
-      { value: Number.MIN_SAFE_INTEGER }
-    ])("with valid value: `$value`", ({ value }) => {
-      const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
-    })
+    test.each([{ value: null }, { value: -0 }, { value: 0 }, { value: -1 }, { value: Number.MIN_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
   })
 
   describe("with a float", () => {
@@ -383,17 +367,13 @@ describe("maximum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([
-      { value: null },
-      { value: undefined },
-      { value: -0 },
-      { value: 0 },
-      { value: -2.0 },
-      { value: Number.MIN_SAFE_INTEGER }
-    ])("with valid value: `$value`", ({ value }) => {
-      const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
-    })
+    test.each([{ value: null }, { value: -0 }, { value: 0 }, { value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])(
+      "with valid value: `$value`",
+      ({ value }) => {
+        const newField = applyAndValidate(field, schema, value)
+        expect(newField.errors).toBeUndefined()
+      }
+    )
   })
 })
 
@@ -434,7 +414,7 @@ describe("exclusiveMaximum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: null }, { value: undefined }, { value: -1 }, { value: Number.MIN_SAFE_INTEGER }])(
+    test.each([{ value: null }, { value: -1 }, { value: Number.MIN_SAFE_INTEGER }])(
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
@@ -467,7 +447,7 @@ describe("exclusiveMaximum", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: null }, { value: undefined }, { value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])(
+    test.each([{ value: null }, { value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])(
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
@@ -509,7 +489,6 @@ describe("pattern", () => {
 
     test.each([
       { value: null },
-      { value: undefined },
       { value: "Hello World" } // Includes a space
     ])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -586,7 +565,6 @@ describe("fromSections", () => {
 
     test.each([
       { value: null }, // Does not make the field required
-      { value: undefined }, // Does not make the field required
       { value: ["foo"] },
       { value: ["foo", "bar"] },
       { value: ["foo", "bar", "baz"] }

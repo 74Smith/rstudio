@@ -41,7 +41,7 @@ function FieldEditor({
       }}
       onUndo={() => {
         // Apply the oldField value or fallback to null
-        const oldValue = field.source?.value
+        const oldValue = field.source?.value ?? null
         onChange(applyAndValidate(field, schema, oldValue, { remove: false }))
       }}
       onChange={(e) => {

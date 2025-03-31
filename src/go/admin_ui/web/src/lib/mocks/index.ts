@@ -43,7 +43,7 @@ export const MOCK_SCHEMA: SectionSchema = {
         {
           name: "baz",
           type: "string-list",
-          default: undefined,
+          default: [],
           description: "No idea",
           constraints: {
             required: true

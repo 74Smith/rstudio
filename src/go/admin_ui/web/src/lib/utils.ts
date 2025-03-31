@@ -34,7 +34,7 @@ export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
   type: "field"
   schema: FieldSchema
   source?: DraftField
-  value: FieldSchemaValue | null
+  value: FieldSchemaValue
   version: Field["version"]
 }
 export type DraftSection = Omit<DraftNode, "type" | "value"> & {

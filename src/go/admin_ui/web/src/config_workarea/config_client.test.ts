@@ -139,7 +139,7 @@ describe("fetchConfig", () => {
       name: "bar",
       description: "Bar Field",
       type: "string",
-      default: undefined
+      default: null
     }
     const schema: SectionSchema = {
       key: "foo",
@@ -213,7 +213,7 @@ describe("saveValues", () => {
       name: "foo",
       description: "Foo Field",
       type: "string",
-      default: undefined
+      default: null
     }
     const schema: SectionSchema = {
       key: "workbench",
@@ -269,7 +269,7 @@ describe("saveValues", () => {
       name: "foo",
       description: "Foo Field",
       type: "string",
-      default: undefined
+      default: null
     }
     const schema: SectionSchema = {
       key: "workbench",
@@ -404,7 +404,7 @@ describe("validateValues", () => {
       name: "bar",
       description: "Bar Field",
       type: "string",
-      default: undefined
+      default: null
     }
     const fooSectionSchema: SectionSchema = {
       key: "foo",
@@ -496,7 +496,7 @@ describe("validateValues", () => {
       name: "bar",
       description: "Bar Field",
       type: "string",
-      default: undefined
+      default: ""
     }
     const fooSectionSchema: SectionSchema = {
       key: "foo",

@@ -610,9 +610,6 @@ describe("map draft config to request body", () => {
 })
 
 describe("descriptive printing function outputs", () => {
-  test("undefined value", () => {
-    expect(fieldValueToString("string", undefined)).toBe("Unset")
-  })
   test("null value", () => {
     expect(fieldValueToString("string", null)).toBe("Unset")
   })

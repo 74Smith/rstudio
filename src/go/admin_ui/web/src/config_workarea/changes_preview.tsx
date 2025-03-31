@@ -6,7 +6,7 @@ export function ChangesPreview() {
   const client = useClient().configClient
 
   const format = (type?: FieldSchemaType, value?: FieldSchemaValue) => {
-    return fieldValueToString(type ?? "string", value)
+    return fieldValueToString(type ?? "string", value ?? null)
   }
 
   const changes = [...client.getChanges()]

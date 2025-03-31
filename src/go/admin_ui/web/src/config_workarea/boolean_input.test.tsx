@@ -14,7 +14,7 @@ const schema: FieldSchema = {
 
 describe("tri-state state transitions", () => {
   test.each([
-    { from: undefined, to: true },
+    { from: null, to: true },
     { from: false, to: true },
     { from: true, to: false }
   ])("From $from to $to", async ({ from, to }) => {
@@ -29,7 +29,7 @@ describe("tri-state state transitions", () => {
 
     const button = output.getByRole("switch")
 
-    expect(button.dataset.state).toBe(from === undefined ? "unset" : from ? "checked" : "unchecked")
+    expect(button.dataset.state).toBe(from === null ? "unset" : from ? "checked" : "unchecked")
 
     await userEvent.click(button)
 

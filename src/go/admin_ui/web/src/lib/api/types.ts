@@ -38,7 +38,7 @@ export type FieldSchemaType =
   | "complex"
   | "dict"
 
-export type FieldSchemaValue = string | boolean | number | string[] | [string, string][] | null | undefined
+export type FieldSchemaValue = string | boolean | number | string[] | [string, string][] | null
 
 // For dicts, the constraints apply to the values.
 // To specify constraints for dict keys, see dictKey.
