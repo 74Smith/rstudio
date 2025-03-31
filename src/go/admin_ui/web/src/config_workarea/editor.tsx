@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Errors } from "@/components/ui/errors"
 import { Input } from "@/components/ui/input"
+import { Markdown } from "@/components/ui/markdown"
 import { Field as FieldComponent } from "@/config_workarea/field"
 import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
 import {
@@ -76,15 +77,32 @@ function SectionEditor({
 
   const dirty = traverse(config, (node) => Boolean(node.dirty)).length > 0
 
+  // Only show the Section header if one of...
+  const showHeader =
+    // there are fields
+    (schema.fields?.length ?? 0) > 0 ||
+    // its children are multi-valued sections
+    schema.sections?.some((s) => s.multiValued) ||
+    // it has a description
+    Boolean(schema.description) ||
+    // it has any errors
+    (config.errors?.length ?? 0) > 0
+
   return (
     <>
-      <div className={cn("relative col-span-full mb-2 mt-6 pl-1.5", schema.multiValued && "mt-0")}>
+      <div
+        className={cn(!showHeader && "hidden", "relative col-span-full mb-2 mt-6 pl-1.5", schema.multiValued && "mt-0")}
+      >
         <div className={cn("bg-changed absolute top-0 h-full w-0.5 -translate-x-1", !dirty && "invisible")} />
         <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-input-light")}>
           <div className="flex items-center justify-between gap-1">
             {editableName ? (
               <Input
-                // autoFocus
+                autoFocus={config.autoFocus}
+                onFocus={() => {
+                  // Only autoFocus once
+                  onChange({ ...config, autoFocus: false })
+                }}
                 type="text"
                 value={config.rename ?? config.key}
                 className="flex-1 border-0 font-medium outline-none focus-visible:ring-0 focus-visible:ring-transparent"
@@ -98,7 +116,7 @@ function SectionEditor({
             )}
             {showControls && (
               <FieldControls
-                showClear={schema.multiValued}
+                showClear={schema.multiValued === true}
                 showUndo={Boolean(config.source)}
                 onUndo={() => {
                   console.log("onUndo")
@@ -115,6 +133,12 @@ function SectionEditor({
           </div>
 
           <Errors className={cn("-mt-1 rounded-b-md")} errors={sortedErrors} />
+
+          {schema.description && (
+            <div className="prose mb-6 max-w-2xl px-2">
+              <Markdown>{schema.description}</Markdown>
+            </div>
+          )}
         </div>
       </div>
 
@@ -240,7 +264,7 @@ function MultiValueSectionEditor({
   const onAdd = () => {
     console.log("onAdd")
     const newSections = [...(config.sections ?? [])]
-    newSections.push(buildSection({ key: "", fields: [], sections: [], schema }))
+    newSections.push(buildSection({ key: "", fields: [], sections: [], schema, autoFocus: true }))
     onChange({ ...config, sections: newSections, dirty: true })
   }
 
@@ -251,7 +275,7 @@ function MultiValueSectionEditor({
   if (sections.length === 0) {
     return (
       <>
-        <Card className="col-span-full mx-auto my-20 w-96">
+        <Card className="col-span-full mt-4 w-96">
           <CardHeader>
             <CardTitle>No {schema.name}</CardTitle>
             <CardDescription>You haven't added a {schema.name} yet.</CardDescription>

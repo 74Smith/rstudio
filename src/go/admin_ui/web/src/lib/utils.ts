@@ -43,6 +43,7 @@ export type DraftSection = Omit<DraftNode, "type" | "value"> & {
   source?: DraftSection
   fields?: DraftField[]
   sections?: DraftSection[]
+  autoFocus?: boolean
 }
 export type DraftConfig = DraftSection
 
