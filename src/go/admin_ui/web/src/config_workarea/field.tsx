@@ -5,7 +5,7 @@ import { cn, DraftField } from "@/lib/utils"
 import { Children, useMemo } from "react"
 import { BooleanInput } from "./boolean_input"
 import { FieldControls, type FieldControlsProps } from "./field_controls"
-import { InputProps } from "./input"
+import { InputElementProps } from "./input"
 import { NumberInput } from "./number_input"
 import { SchemaInfo, SchemaInfoProps } from "./schema_info"
 import { StringInput } from "./string_input"
@@ -79,7 +79,7 @@ export interface FieldProps extends FieldControlsProps {
   disableInput?: boolean
   changed?: boolean
   errors?: ValidationError[]
-  onChange?: InputProps<DraftField>["onChange"]
+  onChange?: InputElementProps<DraftField>["onChange"]
 }
 
 export function Field({

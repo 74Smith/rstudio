@@ -6,6 +6,7 @@ import { InputElementProps } from "./input"
 import { Minus } from "@/icons/minus"
 import { Plus } from "@/icons/plus"
 import { Button } from "@/components/ui/button"
+import { z } from "zod"
 
 function sanitize(input: string) {
   return input.replace(/[\n\r,]/g, "")
@@ -25,13 +26,14 @@ export function StringListInput({
   const schema = field.schema
 
   const values = useMemo(() => {
-    if (!propValues) {
-      return (schema.default as string[] | undefined) ?? [""]
-    } else if (propValues.length === 0) {
-      return [""]
+    if (!propValues || propValues.length === 0) {
+      // Validate schema default has at least 1 string in it
+      const defualtSchema = z.array(z.string()).min(1)
+      const defaultValue = defualtSchema.safeParse(schema.default).data ?? [""]
+      return defaultValue
     }
     return propValues
-  }, [propValues, schema.default])
+  }, [propValues, schema])
 
   const handleOnChange = (index: number, newValue: string) => {
     const sanitized = sanitize(newValue)

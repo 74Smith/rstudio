@@ -30,9 +30,9 @@ describe("default and empty states", () => {
       value: null,
       version: null
     })
-    const output = render(<StringListInput field={field} />)
+    const { container } = render(<StringListInput field={field} />)
 
-    const inputs = output.container.querySelectorAll("input")
+    const inputs = container.querySelectorAll("input")
 
     expect(inputs).toHaveLength(1)
   })
@@ -44,9 +44,23 @@ describe("default and empty states", () => {
       value: [],
       version: null
     })
-    const output = render(<StringListInput field={field} />)
+    const { container } = render(<StringListInput field={field} />)
 
-    const inputs = output.container.querySelectorAll("input")
+    const inputs = container.querySelectorAll("input")
+
+    expect(inputs).toHaveLength(1)
+  })
+
+  test.each([null, []])("Renders empty input given a null value and an empty default value", (value) => {
+    const field = buildField({
+      schema: { ...schema, default: value },
+      key: schema.name,
+      value: null,
+      version: null
+    })
+    const { container } = render(<StringListInput field={field} />)
+
+    const inputs = container.querySelectorAll("input")
 
     expect(inputs).toHaveLength(1)
   })
@@ -58,9 +72,9 @@ describe("default and empty states", () => {
       value: [""],
       version: null
     })
-    const output = render(<StringListInput field={field} />)
+    const { container } = render(<StringListInput field={field} />)
 
-    const inputs = output.container.querySelectorAll("input")
+    const inputs = container.querySelectorAll("input")
 
     expect(inputs).toHaveLength(1)
   })
@@ -75,9 +89,9 @@ describe("adding, updating, and removing items", () => {
       version: null
     })
     const onChange = vitest.fn()
-    const output = render(<StringListInput onChange={onChange} field={field} />)
+    const { getByLabelText } = render(<StringListInput onChange={onChange} field={field} />)
 
-    const add = output.getByLabelText("Add item")
+    const add = getByLabelText("Add item")
 
     await userEvent.click(add)
 
@@ -94,9 +108,9 @@ describe("adding, updating, and removing items", () => {
       version: null
     })
     const onChange = vitest.fn()
-    const output = render(<StringListInput field={field} onChange={onChange} />)
+    const { getByLabelText } = render(<StringListInput field={field} onChange={onChange} />)
 
-    const add = output.getByLabelText("Add item")
+    const add = getByLabelText("Add item")
 
     await userEvent.click(add)
 
@@ -113,9 +127,9 @@ describe("adding, updating, and removing items", () => {
       version: null
     })
     const onChange = vitest.fn()
-    const output = render(<StringListInput field={field} onChange={onChange} />)
+    const { container } = render(<StringListInput field={field} onChange={onChange} />)
 
-    const remove = output.container.querySelector('input + button[aria-label="Remove item 2"]')
+    const remove = container.querySelector('input + button[aria-label="Remove item 2"]')
     if (!remove) throw new Error("Remove button not found")
 
     await userEvent.click(remove)
@@ -131,9 +145,9 @@ describe("adding, updating, and removing items", () => {
       version: null
     })
     const onChange = vitest.fn()
-    const output = render(<StringListInput field={field} onChange={onChange} />)
+    const { container } = render(<StringListInput field={field} onChange={onChange} />)
 
-    const input = output.container.querySelector("input")
+    const input = container.querySelector("input")
     if (!input) throw new Error("Input not found")
 
     await userEvent.type(input, "d")

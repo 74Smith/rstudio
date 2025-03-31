@@ -40,8 +40,6 @@ test("smoke test", () => {
 })
 
 test("sanitizes input from \\r and \\n", async () => {
-  // this test doesn't actually do anything
-
   const field = buildField({
     schema,
     key: schema.name,
@@ -49,14 +47,19 @@ test("sanitizes input from \\r and \\n", async () => {
     version: null
   })
   const onChange = vitest.fn()
-  const output = render(<Wrapper onChange={onChange} field={field} />)
-  const input = output.container.querySelector<HTMLInputElement>("input")
-  if (!input) throw new Error("input not found")
+  const { findByRole } = render(<Wrapper onChange={onChange} field={field} />)
+  const input = await findByRole("textbox")
 
+  // User typing...
   const value = "he\nll\ro"
   await userEvent.type(input, value)
 
-  expect(onChange).toHaveBeenLastCalledWith(value.replace(/[\r\n]/g, ""))
+  expect(onChange).toHaveBeenNthCalledWith(1, "h")
+  expect(onChange).toHaveBeenNthCalledWith(2, "he")
+  expect(onChange).toHaveBeenNthCalledWith(3, "hel")
+  expect(onChange).toHaveBeenNthCalledWith(4, "hell")
+  expect(onChange).toHaveBeenNthCalledWith(5, "hello")
+  expect(onChange).toHaveBeenLastCalledWith("hello")
   expect(onChange).not.toHaveBeenCalledWith("\n")
   expect(onChange).not.toHaveBeenCalledWith("\r")
 })
@@ -80,7 +83,6 @@ test.each([
     version: null
   })
   const { findByRole } = render(<Wrapper field={field} />)
-
   const input = await findByRole("textbox")
 
   expect(input.getAttribute("value")).toEqual(title)
@@ -97,13 +99,6 @@ test.each([
   { input: "The Great" }
 ])("StringInput calls onChange with user input `$input`", async ({ input }) => {
   const onChange = vitest.fn()
-
-  const schema: FieldSchema = {
-    name: "Title",
-    description: "The title of the film.",
-    type: "string",
-    default: ""
-  }
   const field = buildField({
     schema,
     key: schema.name,
@@ -111,11 +106,10 @@ test.each([
     version: null
   })
 
-  // const { findByRole } = render(<StringInput field={field} onChange={onChange} />)
   const { findByRole } = render(<Wrapper field={field} onChange={onChange} />)
-
   const element = await findByRole("textbox")
 
+  // User interaction
   await userEvent.type(element, input)
 
   // onChange is called once for each letter
@@ -133,13 +127,6 @@ test.each([{ input: "\r" }, { input: "\n" }])(
   "StringInput does not call onChange with invalid input `$input`",
   async ({ input }) => {
     const onChange = vitest.fn()
-
-    const schema: FieldSchema = {
-      name: "Title",
-      description: "The title of the film.",
-      type: "string",
-      default: ""
-    }
     const field = buildField({
       schema,
       key: schema.name,
@@ -147,11 +134,12 @@ test.each([{ input: "\r" }, { input: "\n" }])(
       version: null
     })
     const { findByRole } = render(<StringInput field={field} onChange={onChange} />)
-
     const element = await findByRole("textbox")
 
+    // User interaction
     await userEvent.type(element, input)
 
+    // No onChange events are called.
     expect(onChange).not.toHaveBeenCalled()
   }
 )

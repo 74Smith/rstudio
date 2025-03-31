@@ -149,39 +149,39 @@ test.each([
 })
 
 test.each([
-  { value: 1, input: "1", schema: intSchema },
-  { value: 12, input: "12", schema: intSchema },
-  { value: 123, input: "123", schema: intSchema },
-  { value: 1234, input: "1234", schema: intSchema },
-  { value: null, input: " ", schema: intSchema },
-  { value: null, input: "-", schema: intSchema },
-  { value: -0, input: "-0", schema: intSchema },
-  { value: -1, input: "-1", schema: intSchema },
-  { value: -12, input: "-12", schema: intSchema },
-  { value: -123, input: "-123", schema: intSchema },
+  { value: 1, input: "1", end: "1", schema: intSchema },
+  { value: 12, input: "12", end: "12", schema: intSchema },
+  { value: 123, input: "123", end: "123", schema: intSchema },
+  { value: 1234, input: "1234", end: "1234", schema: intSchema },
+  { value: null, input: " ", end: "", schema: intSchema },
+  { value: null, input: "-", end: "-", schema: intSchema },
+  { value: -0, input: "-0", end: "-0", schema: intSchema },
+  { value: -1, input: "-1", end: "-1", schema: intSchema },
+  { value: -12, input: "-12", end: "-12", schema: intSchema },
+  { value: -123, input: "-123", end: "-123", schema: intSchema },
   // int type given "1.2" will be "11" because the period will be discarded while typing
-  { value: 12, input: "1.2", schema: intSchema },
+  { value: 12, input: "1.2", end: "12", schema: intSchema },
   // Floats
-  { value: 1.0, input: "1", schema: floatSchema },
-  { value: 1.0, input: "1.", schema: floatSchema },
-  { value: 1.0, input: "1.0", schema: floatSchema },
-  { value: 1.1, input: "1.1", schema: floatSchema },
-  { value: 12.0, input: "12", schema: floatSchema },
-  { value: 123.0, input: "123", schema: floatSchema },
-  { value: 1234.0, input: "1234", schema: floatSchema },
-  { value: null, input: " ", schema: floatSchema },
-  { value: null, input: "-", schema: floatSchema },
-  { value: -0.0, input: "-0", schema: floatSchema },
-  { value: -0.0, input: "-0.", schema: floatSchema },
-  { value: -0.0, input: "-0.0", schema: floatSchema },
-  { value: -1.0, input: "-1", schema: floatSchema },
-  { value: -12.0, input: "-12", schema: floatSchema },
-  { value: -123.0, input: "-123", schema: floatSchema },
-  // Can only enter a period once
-  { value: -123.0, input: "-123...........", schema: floatSchema }
+  { value: 1.0, input: "1", end: "1", schema: floatSchema },
+  { value: 1.0, input: "1.", end: "1.", schema: floatSchema },
+  { value: 1.0, input: "1.0", end: "1.0", schema: floatSchema },
+  { value: 1.1, input: "1.1", end: "1.1", schema: floatSchema },
+  { value: 12.0, input: "12", end: "12", schema: floatSchema },
+  { value: 123.0, input: "123", end: "123", schema: floatSchema },
+  { value: 1234.0, input: "1234", end: "1234", schema: floatSchema },
+  { value: null, input: " ", end: "", schema: floatSchema },
+  { value: null, input: "-", end: "-", schema: floatSchema },
+  { value: -0.0, input: "-0", end: "-0", schema: floatSchema },
+  { value: -0.0, input: "-0.", end: "-0.", schema: floatSchema },
+  { value: -0.0, input: "-0.0", end: "-0.0", schema: floatSchema },
+  { value: -1.0, input: "-1", end: "-1", schema: floatSchema },
+  { value: -12.0, input: "-12", end: "-12", schema: floatSchema },
+  { value: -123.0, input: "-123", end: "-123", schema: floatSchema },
+  // TODO: should only be able to enter a period once
+  { value: -123.0, input: "-123...........", end: "-123...........", schema: floatSchema }
 ])(
   "NumberInput($schema.type) calls onChange($value) when given user input `$input`",
-  async ({ value, input, schema }) => {
+  async ({ value, input, end, schema }) => {
     const field = buildField({
       schema,
       key: intSchema.name,
@@ -201,6 +201,8 @@ test.each([
 
     // onChange is called as many times as there are letters in the input
     expect(onChange).toHaveBeenCalledTimes(input.length)
+
+    expect(element.getAttribute("value")).toEqual(end)
   }
 )
 
@@ -230,5 +232,7 @@ test.each([{ input: "The Great Gatsby" }, { input: "\n", onChangeTimes: 0 }])(
         expect(onChange).toHaveBeenNthCalledWith(index + 1, null)
       }
     }
+
+    expect(element.getAttribute("value")).toEqual("0")
   }
 )
