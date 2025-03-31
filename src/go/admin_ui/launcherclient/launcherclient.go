@@ -28,6 +28,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -204,8 +205,12 @@ func (lc *LauncherClient) postRequest(endpoint string, body []byte) (*http.Respo
 	hash := base64.StdEncoding.EncodeToString(hmac.Sum(nil))
 
 	req.AddCookie(&http.Cookie{
-		Name:    "user-id",
-		Value:   rserverUsername + "|" + expiresString + "|" + hash,
+		Name: "user-id",
+		Value: url.QueryEscape(rserverUsername) +
+			"|" +
+			url.QueryEscape(expiresString) +
+			"|" +
+			url.QueryEscape(hash),
 		Expires: expires,
 	})
 
