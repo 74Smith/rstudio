@@ -77,7 +77,7 @@ test("<Field> with an error prop", async () => {
     schema,
     value: "foo",
     version: "bar",
-    errors: [{ level: "error", message: "Invalid value." }]
+    errors: [{ level: "error", message: "Invalid value.", type: "constraint" }]
   })
   const onChange = vitest.fn()
   const { findByText } = render(<Field value={field} onChange={onChange} />)

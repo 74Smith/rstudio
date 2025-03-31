@@ -4,9 +4,13 @@ import { DraftNode, isDraftSection, isSection } from "./utils"
 function getErrors(validation: Section | Field, path: string[] = []): Map<string, ValidationError[]> {
   const errors = new Map<string, ValidationError[]>()
   const currentPath = [...path, validation.key]
-  if (validation.errors?.length) {
-    errors.set(currentPath.join("."), validation.errors)
-  }
+
+  const joined = currentPath.join(".")
+  const existing = errors.get(joined) ?? []
+  // always do this. No errors property means clear the errors
+  existing.push(...(validation.errors ?? []))
+  errors.set(joined, existing)
+
   if (isSection(validation)) {
     for (const section of validation.sections ?? []) {
       const sectionErrors = getErrors(section, currentPath)
@@ -27,9 +31,11 @@ function getErrors(validation: Section | Field, path: string[] = []): Map<string
 function traverse<T extends DraftNode>(node: T, errors: Map<string, ValidationError[]>, parent: string[] = []): T {
   const path = [...parent, node.rename ?? node.key]
   const newNode = { ...node }
-  const found = errors.get(path.join("."))
+  const joined = path.join(".")
+  const found = errors.get(joined)
   if (found) {
     newNode.errors = found
+    errors.delete(joined)
   }
   if (isDraftSection(newNode)) {
     newNode.sections = newNode.sections?.map((section) => traverse(section, errors, path))
@@ -50,8 +56,12 @@ function traverse<T extends DraftNode>(node: T, errors: Map<string, ValidationEr
  *
  * This function creates a new tree of references without mutating the input.
  */
-export function mergeValidate<T extends DraftNode>(validation: Section | Field, node: T): T {
-  const errors = getErrors(validation)
+export function mergeValidate<T extends DraftNode>(
+  validation: Section | Field,
+  node: T,
+  errors = new Map<string, ValidationError[]>()
+): T {
+  errors = getErrors(validation)
 
   return traverse(node, errors)
 }

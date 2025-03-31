@@ -9,7 +9,6 @@ import {
   buildField,
   buildSection,
   cn,
-  diffNode,
   DraftConfig,
   DraftField,
   DraftSection,
@@ -73,7 +72,8 @@ function SectionEditor({
 }) {
   const currentPath = [...parent, schema.key]
 
-  const sortedErrors = sortErrors(config.errors ?? [])
+  // TODO: take out the filtering step when we move to actual field-level versioning
+  const sortedErrors = sortErrors(config.errors ?? []).filter((e) => e.type !== "version_mismatch")
 
   const dirty = traverse(config, (node) => Boolean(node.dirty)).length > 0
 
@@ -82,7 +82,7 @@ function SectionEditor({
     // there are fields
     (schema.fields?.length ?? 0) > 0 ||
     // its children are multi-valued sections
-    schema.sections?.some((s) => s.multiValued) ||
+    !!schema.sections?.some((s) => s.multiValued) ||
     // it has a description
     Boolean(schema.description) ||
     // it has any errors

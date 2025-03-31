@@ -18,7 +18,7 @@ export class ApiClient {
     this.onUnauthorized = onUnauthorized
   }
 
-  async execute<T>(path: string, init?: RequestInit): Promise<T> {
+  async execute<T>(path: string, init?: RequestInit, bypass: (code: number) => boolean = () => false): Promise<T> {
     const options: RequestInit = {
       redirect: "manual",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -28,7 +28,7 @@ export class ApiClient {
       const response = await fetch(path, options)
 
       // 200-299: Success
-      if (response.ok) {
+      if (response.ok || bypass(response.status)) {
         const json = (await response.json()) as T
         return json
       }
@@ -93,10 +93,14 @@ export class ApiClient {
    * @throws
    */
   async validateConfig(config: Config): Promise<Config> {
-    return this.execute(API("validate"), {
-      method: "POST",
-      body: JSON.stringify(config)
-    })
+    return this.execute(
+      API("validate"),
+      {
+        method: "POST",
+        body: JSON.stringify(config)
+      },
+      (code) => code === 400
+    )
   }
 
   /**

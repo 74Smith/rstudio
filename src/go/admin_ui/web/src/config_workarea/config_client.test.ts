@@ -290,6 +290,7 @@ describe("saveValues", () => {
       fields: [
         {
           cid: expect.any(String) as string,
+          parent: expect.any(Function) as () => DraftSection,
           type: "field",
           key: "foo",
           value: "bar",
@@ -386,7 +387,8 @@ describe("validateValues", () => {
               errors: [
                 {
                   level: "error",
-                  message: "Invalid value."
+                  message: "Invalid value.",
+                  type: "constraint"
                 }
               ]
             }

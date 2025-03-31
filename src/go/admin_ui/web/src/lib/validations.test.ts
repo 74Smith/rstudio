@@ -638,7 +638,10 @@ describe("renameSection()", () => {
   })
 
   test("will clear any known errors", () => {
-    const newSection = renameSection({ ...section, errors: [{ level: "error", message: "Invalid!" }] }, "Hello")
+    const newSection = renameSection(
+      { ...section, errors: [{ type: "invalid_type", level: "error", message: "Invalid!" }] },
+      "Hello"
+    )
 
     expect(newSection.errors).toHaveLength(0)
   })

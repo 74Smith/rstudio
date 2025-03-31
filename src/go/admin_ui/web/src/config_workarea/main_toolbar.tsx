@@ -10,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ChevronLarge } from "@/icons/chev_lg"
 import { useAnyDirtyNodes, useHighestErrorLevel } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -40,13 +39,13 @@ export function MainToolbar({
     client.saveValues()
   }
 
-  const handleOnValidate = () => {
-    client.validateValues()
-  }
-
   const handleOnDeploy = () => {
     client.deployValues()
   }
+
+  const deployDescription = isDirty
+    ? "Are you sure you want to deploy the pending changes to the server?"
+    : "There are currently no pending changes to deploy. The current state of the configuration as displayed will be re-deployed to the server. Are you sure you want to perform this operation?"
 
   return (
     <div className={cn("bg-input-light z-50 flex h-9 items-center gap-1 rounded-md p-1", className)}>
@@ -66,48 +65,42 @@ export function MainToolbar({
             >
               <Button
                 variant="default"
-                className="h-7 rounded-r-none"
+                className="h-7"
                 disabled={!enabled}
                 aria-label="validate and save changes to server"
               >
+                {highestErrorLevel === "error" && <div className="size-2 rounded-full bg-red-500" />}
                 Save Changes
               </Button>
             </OnSaveDialog>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="default" className="size-7 rounded-l-none" disabled={!enabled}>
-                  <ChevronLarge className="scale-70 rotate-180" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem aria-label="validate changes without saving" onClick={handleOnValidate}>
-                  Validate Changes
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
-          <OnSaveDialog
-            title="Deploy changes"
-            description="Are you sure you want to deploy changes?"
-            confirmText="Deploy"
-            onClose={(confirmed) => {
-              if (!confirmed) {
-                return
-              }
-              handleOnDeploy()
-            }}
-          >
-            <Button variant="outline" className="h-7" onClick={handleOnDeploy} aria-label="Deploy changes">
-              Deploy Changes
-            </Button>
-          </OnSaveDialog>
         </>
       ) : (
-        <Button variant="default" className="h-7" onClick={onPreview} disabled={!enabled} aria-label="preview changes">
-          {highestErrorLevel === "error" && <div className="size-2 rounded-full bg-red-500" />}
+        <Button variant="default" className="h-7" onClick={onPreview} aria-label="review changes">
           Review Changes
         </Button>
       )}
+      <OnSaveDialog
+        title="Deploy changes"
+        description={deployDescription}
+        confirmText="Deploy"
+        onClose={(confirmed) => {
+          if (!confirmed) {
+            return
+          }
+          handleOnDeploy()
+        }}
+      >
+        <Button
+          variant="outline"
+          disabled={!previewingChanges && isDirty}
+          className="h-7"
+          onClick={handleOnDeploy}
+          aria-label="Deploy changes"
+        >
+          Deploy Changes
+        </Button>
+      </OnSaveDialog>
     </div>
   )
 }

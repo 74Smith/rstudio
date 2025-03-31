@@ -5,7 +5,7 @@ import { ConfigEditor } from "@/config_workarea/editor"
 import { MainToolbar } from "@/config_workarea/main_toolbar"
 import { WorkbenchLogo } from "@/icons/workbench"
 import { useConfigQuery, useSchemaQuery } from "@/lib/queries"
-import { useDataStore } from "@/lib/store"
+import { useAnyVersionMismatchError, useDataStore } from "@/lib/store"
 import { useSearchParams } from "react-router"
 
 export function EditorPage() {
@@ -16,6 +16,8 @@ export function EditorPage() {
   const { isPending, isError } = useSchemaQuery()
   const { isPending: configIsPending, isError: configIsError, error: configError } = useConfigQuery()
   const { schema, config, setDraft } = useDataStore()
+
+  const hasVersionMismatchError = useAnyVersionMismatchError()
 
   const handleOnPreview = () => {
     setSearchParams((searchParams) => {
@@ -61,7 +63,14 @@ export function EditorPage() {
           onClosePreview={handleOnClosePreview}
           className="sticky top-0"
         />
-
+        {hasVersionMismatchError && (
+          <div className="my-1 rounded-md border-2 border-red-600 bg-red-600/20 px-3 py-2">
+            <p>
+              There is a version mismatch between the current displayed configuration and the server configuration.
+              Please reload the page to update to the latest configuration.
+            </p>
+          </div>
+        )}
         {previewingChanges ? (
           <ChangesPreview />
         ) : (

@@ -10,7 +10,7 @@ test("merge validation result with draft config", () => {
     sections: [
       {
         key: "profiles",
-        errors: [{ level: "error", message: "existential threat detected" }],
+        errors: [{ type: "any", level: "error", message: "existential threat detected" }],
         sections: [
           {
             key: "@posit-super-user",
@@ -19,7 +19,9 @@ test("merge validation result with draft config", () => {
                 key: "cpus",
                 value: 50,
                 version: "baz",
-                errors: [{ level: "warning", message: "valid value but it might be a little too large" }]
+                errors: [
+                  { type: "constraint", level: "warning", message: "valid value but it might be a little too large" }
+                ]
               },
               { key: "mem", value: 1024, version: "buz" }
             ]

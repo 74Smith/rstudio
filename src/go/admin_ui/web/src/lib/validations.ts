@@ -91,7 +91,8 @@ export function applyAndValidate(
       if (validator) {
         const result = validator.safeParse(value ?? undefined) // TODO: If we null-ish coalesce from null back to undefined, required works better
         if (!result.success) {
-          errors.push({ level: "error", message: result.error.issues[0].message })
+          // TODO: return propert error types
+          errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
         }
       }
     }
@@ -121,7 +122,7 @@ export function renameSection(section: DraftSection, value: string): DraftSectio
   const schema = z.string().regex(/^(\*|@?[\d\w-]+)$/)
   const parsed = schema.safeParse(value)
   if (parsed.error) {
-    changed.errors = [{ level: "error", message: "Invalid key" }]
+    changed.errors = [{ type: "constraint", level: "error", message: "Invalid key" }]
   } else {
     changed.errors = []
   }

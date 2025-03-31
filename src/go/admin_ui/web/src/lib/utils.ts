@@ -24,7 +24,7 @@ export interface DraftNode {
   remove?: boolean
   rename?: string
   dirty?: boolean
-  parent?: DraftSection
+  parent?: () => DraftSection
   source?: DraftNode
   schema: FieldSchema | SectionSchema
   errors?: ValidationError[]
@@ -135,26 +135,34 @@ export function mapSection(config: Config, schema: SectionSchema, parent?: Draft
     true
   )
 
-  // We need to clone the parent to avoid circular references.
-  //
   // > Immer assumes your state to be a unidirectional tree. That is, no object
   // > should appear twice in the tree, there should be no circular references.
   // > There should be exactly one path from the root to any node of the tree.
   // > https://immerjs.github.io/immer/pitfalls/#immer-only-supports-unidirectional-trees
+  //
+  // Unrelated: we use a function here to avoid a deep circular reference (in the children of the
+  // copied parent) because react-query will decimate the memory usage otherwise
   if (parent) {
-    newSection.parent = { ...parent }
+    newSection.parent = () => parent
   }
 
   newSection.fields =
     schema.fields
       ?.map((fieldSchema) => {
         const field = config.fields?.find((s) => s.key === fieldSchema.name)
+        const parent = () => newSection
 
         // If there is no Field, we'll build a stub
         if (!field) {
-          return buildField({ key: fieldSchema.name, schema: fieldSchema, value: null, version: null })
+          return buildField({
+            key: fieldSchema.name,
+            schema: fieldSchema,
+            value: null,
+            version: null,
+            parent
+          })
         }
-        return buildField({ ...field, schema: fieldSchema }, true)
+        return buildField({ ...field, schema: fieldSchema, parent }, true)
       })
       .filter(filterNotNull) ?? []
 
@@ -358,9 +366,7 @@ export interface DiffAction {
 export function diffNode(target: DraftNode, parent: { key: string; title: string }[] = []): DiffAction[] {
   const { source, schema } = target
   const targetName = target.rename ?? target.key
-  const targetTitle = isDraftSection(target)
-    ? (target.rename ?? (target.schema.multiValued ? target.key : target.schema.name))
-    : target.key
+  const targetTitle = nodeTitle(target)
 
   const path = [...parent, { key: targetName, title: targetTitle }]
 
@@ -468,9 +474,7 @@ export function diffNode(target: DraftNode, parent: { key: string; title: string
 
 export function diffConfig(target: DraftNode, parent: { key: string; title: string }[] = []): DiffAction[] {
   const targetName = target.rename ?? target.key
-  const targetTitle = isDraftSection(target)
-    ? (target.rename ?? (target.schema.multiValued ? target.key : target.schema.name))
-    : target.key
+  const targetTitle = nodeTitle(target)
 
   const path = [...parent, { key: targetName, title: targetTitle }]
 
@@ -508,24 +512,32 @@ export function traverse(config: DraftNode, predicate: (node: DraftNode) => bool
   return results
 }
 
+export function nodeTitle(target: DraftNode): string {
+  return isDraftSection(target)
+    ? (target.rename ?? (target.schema.multiValued ? target.key : target.schema.name))
+    : target.key
+}
+
 /**
  * Returns the DraftSection title with a breadcrumb of parent titles. The
  * breadcrumb omits the root DraftSection.
  */
-export const findTitle = (section: DraftSection): string | undefined => {
-  const sectionTitle = section.rename ?? section.schema.name
+export const findTitle = (node: DraftNode): string => {
+  const targetTitle = nodeTitle(node)
 
   // If there is a parent title, prepend it. However, we stop if there is no
   // grandparent because we don't want to include the root node.
-  if (section.parent && section.parent.parent) {
-    const parentTitle = findTitle(section.parent)
+  const parent = node.parent?.()
+  const grandparent = parent?.parent?.()
+  if (parent && grandparent) {
+    const parentTitle = findTitle(parent)
     if (parentTitle) {
-      return `${parentTitle} : ${sectionTitle}`
+      return `${parentTitle} : ${targetTitle}`
     }
   }
 
   // Find parent title
-  return sectionTitle
+  return targetTitle
 }
 
 /**

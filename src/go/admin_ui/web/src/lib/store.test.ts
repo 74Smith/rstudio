@@ -1,6 +1,6 @@
-import { store, useAnyDirtyNodes, useIsSectionDirty } from "@/lib/store"
+import { store, useAnyDirtyNodes, useAnyVersionMismatchError, useIsSectionDirty } from "@/lib/store"
 import { act, renderHook } from "@testing-library/react"
-import { beforeEach, expect, test } from "vitest"
+import { beforeEach, describe, expect, test } from "vitest"
 import { Config, FieldSchema, SectionSchema } from "./api"
 import { buildSection, DraftSection } from "./utils"
 
@@ -84,4 +84,78 @@ test("useIsSectionDirty", () => {
 
   const { result } = renderHook(() => useIsSectionDirty(fooSchema))
   expect(result.current).toBe(true)
+})
+
+describe("discover any version mismatch errors", () => {
+  const barSchema: FieldSchema = { name: "bar", type: "string", default: "", description: "Bar String" }
+  const bazSchema: FieldSchema = { name: "baz", type: "string", default: "", description: "Baz String" }
+  const fooSchema: SectionSchema = {
+    key: "foo",
+    name: "Foo Section",
+    fields: [barSchema, bazSchema]
+  }
+
+  test.each<{ case: string; config: Config; result: boolean }>([
+    { case: "no error", config: { key: "foo", fields: [{ key: "bar", value: "baz", version: "buz" }] }, result: false },
+    {
+      case: "error but not version_mismatch",
+      config: {
+        key: "foo",
+        fields: [
+          { key: "bar", value: "baz", version: "buz", errors: [{ type: "constraint", level: "error", message: "aa" }] }
+        ]
+      },
+      result: false
+    },
+    {
+      case: "mismatch error on root",
+      config: {
+        key: "foo",
+        errors: [{ type: "version_mismatch", level: "error", message: "aa" }],
+        fields: [{ key: "bar", value: "baz", version: "buz" }]
+      },
+      result: true
+    },
+    {
+      case: "mismatch error inside tree",
+      config: {
+        key: "foo",
+        fields: [
+          {
+            key: "bar",
+            value: "baz",
+            version: "buz",
+            errors: [{ type: "version_mismatch", level: "error", message: "aa" }]
+          }
+        ]
+      },
+      result: true
+    },
+    {
+      case: "multiple mismatch errors at different levels",
+      config: {
+        key: "foo",
+        errors: [{ type: "version_mismatch", level: "error", message: "aa" }],
+        fields: [
+          {
+            key: "bar",
+            value: "baz",
+            version: "buz",
+            errors: [{ type: "version_mismatch", level: "error", message: "bb" }]
+          },
+          {
+            key: "baz",
+            value: "yes",
+            version: "buz",
+            errors: [{ type: "version_mismatch", level: "error", message: "cc" }]
+          }
+        ]
+      },
+      result: true
+    }
+  ])("$case", ({ config, result }) => {
+    store.getState().setConfig(config, fooSchema)
+    const { result: dirty } = renderHook(() => useAnyVersionMismatchError())
+    expect(dirty.current).toBe(result)
+  })
 })

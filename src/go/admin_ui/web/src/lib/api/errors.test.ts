@@ -11,6 +11,7 @@ describe("error sorting", () => {
   test("singular value array", () => {
     const errors: ValidationError[] = [
       {
+        type: "any",
         level: "error",
         message: "this is an error"
       }
@@ -22,14 +23,17 @@ describe("error sorting", () => {
   test("already in order array", () => {
     const errors: ValidationError[] = [
       {
+        type: "any",
         level: "error",
         message: "this is an error"
       },
       {
+        type: "any",
         level: "warning",
         message: "this is a warning"
       },
       {
+        type: "any",
         level: "info",
         message: "this is an info"
       }
@@ -41,18 +45,22 @@ describe("error sorting", () => {
   test("unsorted array", () => {
     const errors: ValidationError[] = [
       {
+        type: "any",
         level: "warning",
         message: "this is a warning"
       },
       {
+        type: "any",
         level: "error",
         message: "this is an error"
       },
       {
+        type: "any",
         level: "info",
         message: "this is an info"
       },
       {
+        type: "any",
         level: "error",
         message: "this is an second error"
       }

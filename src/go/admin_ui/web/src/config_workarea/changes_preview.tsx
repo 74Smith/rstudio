@@ -1,28 +1,48 @@
-import { useClient } from "@/client_provider"
 import { FieldSchemaType, FieldSchemaValue } from "@/lib/api"
-import { fieldValueToString, isDraftField, isDraftSection } from "@/lib/utils"
+import { fieldValueToString, findTitle, isDraftField, isDraftSection } from "@/lib/utils"
+import { useValidateChanges } from "@/lib/queries"
+import { Updating } from "@/icons/updating"
+import { Errors } from "@/components/ui/errors"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export function ChangesPreview() {
-  const client = useClient().configClient
-
   const format = (type?: FieldSchemaType, value?: FieldSchemaValue) => {
     return fieldValueToString(type ?? "string", value ?? null)
   }
 
-  const changes = [...client.getChanges()]
+  const { data: validated } = useValidateChanges()
+
+  const changes = [...(validated?.diffs ?? [])]
+  const extraErrorNodes = [...(validated?.errors.values() ?? [])]
   const count = changes.reduce((acc, [, diffs]) => acc + diffs.length, 0)
 
   return (
     <div>
+      {extraErrorNodes.length > 0 && (
+        <Card className="my-1">
+          <CardHeader>
+            <CardTitle>Alerts</CardTitle>
+            <CardDescription>Additional errors, warnings, and information from validation</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {extraErrorNodes.map((node) => (
+              <div key={node.cid}>
+                <p className="font-bold"> {findTitle(node)}</p>
+                <Errors errors={node.errors} />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       <h2 className="mt-6 px-4 text-2xl font-medium">Pending Changes ({count})</h2>
       <div className="ml-4 p-2">
         {changes.map(([key, diffs]) => (
-          <div className="mb-2">
+          <div key={key} className="mb-2">
             <h2 className="font-bold">{key}</h2>
             <ul className="grid grid-cols-[repeat(4,max-content)]">
-              {diffs.map((diff, index) =>
+              {diffs.map((diff) =>
                 isDraftField(diff.target) ? (
-                  <li className="col-span-full ml-2 grid grid-cols-subgrid items-center gap-1" key={index}>
+                  <li key={diff.target.cid} className="col-span-full ml-2 grid grid-cols-subgrid items-center gap-x-1">
                     <div className="relative mr-6">
                       <div className="absolute top-1/2 size-[.4rem] -translate-y-1/2 rounded rounded-full bg-current" />
                       <div className="ml-4">{diff.target.key}:</div>
@@ -32,11 +52,19 @@ export function ChangesPreview() {
                     ) : (
                       <div />
                     )}
-                    --&gt;
+                    <Updating className="justify-self-center" />
                     <div>{format(diff.type, diff.target.value)}</div>
+                    {!!diff.target.errors?.length && (
+                      <Errors className="col-span-full -my-1 pl-4" errors={diff.target.errors} />
+                    )}
                   </li>
                 ) : isDraftSection(diff.target) ? (
-                  <li className="col-span-full">{diff.description}</li>
+                  <li key={diff.target.cid} className="col-span-full">
+                    {diff.description}
+                    {!!diff.target.errors?.length && (
+                      <Errors className="col-span-full -my-1 pl-4" errors={diff.target.errors} />
+                    )}
+                  </li>
                 ) : null
               )}
             </ul>

@@ -73,3 +73,18 @@ export const useStatusQuery = () => {
     }
   })
 }
+
+/**
+ * Hook to validate the current draft Config values.
+ */
+export const useValidateChanges = () => {
+  const client = useClient().configClient
+  const { lastFetchedConfig, config } = useDataStore()
+
+  return useQuery({
+    queryKey: ["changes", lastFetchedConfig, config],
+    queryFn: () => {
+      return client.validateChanges()
+    }
+  })
+}

@@ -17,11 +17,11 @@ test("buttons disabled when no changes", () => {
 
   const output = render(
     <ClientProvider value={client}>
-      <MainToolbar />
+      <MainToolbar previewingChanges />
     </ClientProvider>
   )
 
-  const previewButton = output.getByLabelText("preview changes")
+  const previewButton = output.getByLabelText("validate and save changes to server")
 
   expect(previewButton.getAttribute("disabled")).not.toBeNull()
 })
@@ -34,11 +34,11 @@ test("buttons enabled when there are changes", () => {
 
   const output = render(
     <ClientProvider value={client}>
-      <MainToolbar />
+      <MainToolbar previewingChanges />
     </ClientProvider>
   )
 
-  const previewButton = output.getByLabelText("preview changes")
+  const previewButton = output.getByLabelText("validate and save changes to server")
 
   expect(previewButton.getAttribute("disabled")).toBeNull()
 })
@@ -51,17 +51,17 @@ describe("buttons behavior when there are any errors in the draft", () => {
         key: "mock",
         dirty: true,
         schema: { name: "Mock Section", key: "mock" },
-        errors: [{ message: "this is an error", level: "error" }]
+        errors: [{ type: "any", message: "this is an error", level: "error" }]
       })
     )
 
     const output = render(
       <ClientProvider value={client}>
-        <MainToolbar />
+        <MainToolbar previewingChanges />
       </ClientProvider>
     )
 
-    const previewButton = output.getByLabelText("preview changes")
+    const previewButton = output.getByLabelText("validate and save changes to server")
 
     expect(previewButton.getAttribute("disabled")).not.toBeNull()
   })
@@ -74,7 +74,7 @@ describe("buttons behavior when there are any errors in the draft", () => {
         schema: { name: "Mock Section", key: "mock" },
         fields: [
           buildField({
-            errors: [{ message: "this is an error", level: "error" }],
+            errors: [{ type: "any", message: "this is an error", level: "error" }],
             value: 0,
             key: "",
             version: null,
@@ -86,11 +86,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
 
     const output = render(
       <ClientProvider value={client}>
-        <MainToolbar />
+        <MainToolbar previewingChanges />
       </ClientProvider>
     )
 
-    const previewButton = output.getByLabelText("preview changes")
+    const previewButton = output.getByLabelText("validate and save changes to server")
 
     expect(previewButton.getAttribute("disabled")).not.toBeNull()
   })
@@ -101,17 +101,17 @@ describe("buttons behavior when there are any errors in the draft", () => {
         key: "mock",
         dirty: true,
         schema: { name: "Mock Section", key: "mock" },
-        errors: [{ message: "this is an info", level: "info" }]
+        errors: [{ type: "any", message: "this is an info", level: "info" }]
       })
     )
 
     const output = render(
       <ClientProvider value={client}>
-        <MainToolbar />
+        <MainToolbar previewingChanges />
       </ClientProvider>
     )
 
-    const previewButton = output.getByLabelText("preview changes")
+    const previewButton = output.getByLabelText("validate and save changes to server")
 
     expect(previewButton.getAttribute("disabled")).toBeNull()
   })
@@ -124,7 +124,7 @@ describe("buttons behavior when there are any errors in the draft", () => {
         schema: { name: "Mock Section", key: "mock" },
         fields: [
           buildField({
-            errors: [{ message: "this is a warning", level: "warning" }],
+            errors: [{ type: "any", message: "this is a warning", level: "warning" }],
             value: 0,
             key: "",
             version: null,
@@ -136,11 +136,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
 
     const output = render(
       <ClientProvider value={client}>
-        <MainToolbar />
+        <MainToolbar previewingChanges />
       </ClientProvider>
     )
 
-    const previewButton = output.getByLabelText("preview changes")
+    const previewButton = output.getByLabelText("validate and save changes to server")
 
     expect(previewButton.getAttribute("disabled")).toBeNull()
   })
@@ -160,7 +160,7 @@ test("preview button toggles preview mode", async () => {
     </ClientProvider>
   )
 
-  const previewButton = output.getByLabelText("preview changes")
+  const previewButton = output.getByLabelText("review changes")
   await userEvent.click(previewButton)
 
   expect(onPreview).toHaveBeenCalled()

@@ -98,6 +98,7 @@ describe("validateConfig", () => {
     server.close()
   })
 
+  // validate should receive a 400 but still return the errors instead of rejecting
   test("on 400 error", async () => {
     server.use(
       http.post(API("validate"), () => {
@@ -105,9 +106,7 @@ describe("validateConfig", () => {
       })
     )
 
-    await expect(async () => {
-      await client.validateConfig({ key: "workbench" })
-    }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
+    await expect(client.validateConfig({ key: "workbench" })).resolves.toEqual(MOCK_ERRORS)
   })
 
   test("on 500 error", async () => {

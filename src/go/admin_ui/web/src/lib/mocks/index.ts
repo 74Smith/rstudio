@@ -353,19 +353,25 @@ export const MOCK_ERRORS: Section = {
                   key: "allow-custom-resources",
                   version: "ba7ef3f4a1aa697bda2100200f8f6d0f1926c71f54035974774c53f66290409c", // pragma: allowlist secret
                   value: "yes",
-                  errors: [{ level: "error", message: "Invalid value. Must be a boolean." }]
+                  errors: [{ type: "invalid_type", level: "error", message: "Invalid value. Must be a boolean." }]
                 },
                 {
                   key: "max-cpus",
                   version: "6acc1ac3745cd78e8aa4abbabce31354577242c6bb37b4280f29a46af56a98a7", // pragma: allowlist secret
                   value: 10.0,
-                  errors: [{ level: "error", message: "Value must be less than or equal to 8.0." }]
+                  errors: [{ type: "constraint", level: "error", message: "Value must be less than or equal to 8.0." }]
                 },
                 {
                   key: "resource-profiles",
                   version: "342e9fa3092a471368cfeb4354ad339a906df5aecb6325dc1cf4d21f71bc9759", // pragma: allowlist secret
                   value: ["medium", "large", "xlarge"],
-                  errors: [{ level: "error", message: "Invalid value. 'xlarge' is not a valid resource profile." }]
+                  errors: [
+                    {
+                      type: "constraint",
+                      level: "error",
+                      message: "Invalid value. 'xlarge' is not a valid resource profile."
+                    }
+                  ]
                 }
               ]
             }

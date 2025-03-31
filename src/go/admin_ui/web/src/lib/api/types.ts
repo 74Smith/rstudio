@@ -69,6 +69,7 @@ export interface FieldSchema {
 export interface ValidationError {
   level: "error" | "warning" | "info"
   message: string
+  type: "any" | "version_mismatch" | "constraint" | "unrecognized_key" | "duplicate_key" | "invalid_type"
 }
 
 export interface Field {

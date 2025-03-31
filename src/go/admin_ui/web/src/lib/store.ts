@@ -97,37 +97,6 @@ export function useAnyDirtyNodes() {
   return dirtyNodes.length > 0
 }
 
-export function findErrorNodes(nodes: DraftNode): DraftNode[] {
-  return traverse(nodes, (node) => {
-    return (node.errors?.length ?? 0) > 0
-  })
-}
-
-export function useErrorNodes() {
-  const { config } = useDataStore()
-  const errorNodes = useMemo(() => {
-    return findErrorNodes(config)
-  }, [config])
-  return errorNodes
-}
-
-export function useAnyErrorNodes() {
-  const errorNodes = useErrorNodes()
-  return errorNodes.length > 0
-}
-
-export function useHighestErrorLevel() {
-  const errorNodes = useErrorNodes()
-  const allErrors = errorNodes
-    .map((node) => {
-      return node.errors
-    })
-    .filter(filterDefined)
-    .flat()
-  const sorted = sortErrors(allErrors)
-  return sorted[0]?.level
-}
-
 /**
  * Returns whether the given key is dirty.
  */
@@ -154,4 +123,40 @@ export function useIsSectionDirty(section: SectionSchema): boolean {
   })
 
   return dirty.length > 0
+}
+
+export function findErrorNodes(nodes: DraftNode): DraftNode[] {
+  return traverse(nodes, (node) => {
+    return (node.errors?.length ?? 0) > 0
+  })
+}
+
+export function useErrorNodes() {
+  const { config } = useDataStore()
+  const errorNodes = useMemo(() => {
+    return findErrorNodes(config)
+  }, [config])
+  return errorNodes
+}
+
+export function useAnyErrorNodes() {
+  const errorNodes = useErrorNodes()
+  return errorNodes.length > 0
+}
+
+export function useAnyVersionMismatchError() {
+  const errors = useErrorNodes()
+  return errors.some((node) => node.errors?.some((error) => error.type === "version_mismatch"))
+}
+
+export function useHighestErrorLevel() {
+  const errorNodes = useErrorNodes()
+  const allErrors = errorNodes
+    .map((node) => {
+      return node.errors
+    })
+    .filter(filterDefined)
+    .flat()
+  const sorted = sortErrors(allErrors)
+  return sorted[0]?.level
 }

@@ -773,7 +773,7 @@ test("findParentIT", () => {
   if (!profileSection) {
     throw new Error("Missing Profile Section")
   }
-  expect(findTitle(profileSection)).toEqual("Profiles Section : Profile")
+  expect(findTitle(profileSection)).toEqual("Profiles Section : example1")
   // expect(findParentTitle(nestedSection)).toEqual("Foo Section")
 })
 

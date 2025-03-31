@@ -1,7 +1,7 @@
-import { ApiClient } from "@/lib/api"
+import { ApiClient, ValidationError } from "@/lib/api"
 import { mergeValidate } from "@/lib/merge_validate"
 import { DataStore } from "@/lib/store"
-import { DiffAction, diffConfig, isDraftField, mapDraftConfigToRequestBody } from "@/lib/utils"
+import { DiffAction, DraftNode, diffConfig, isDraftField, mapDraftConfigToRequestBody, traverse } from "@/lib/utils"
 import { StoreApi } from "zustand"
 
 export class ConfigClient {
@@ -54,9 +54,7 @@ export class ConfigClient {
     return this.store.getState().config
   }
 
-  getChanges() {
-    const { config: draft } = this.store.getState()
-
+  getChanges(draft = this.store.getState().config) {
     const diffs = new Map<string, DiffAction[]>()
 
     const actions = diffConfig(draft)
@@ -65,11 +63,14 @@ export class ConfigClient {
     }
 
     for (const action of actions) {
-      const { title: path, target } = action
+      const { title, target } = action
+
       // group fields by parent
-      let targetKey = path.join(" : ")
+      // skip root
+      let targetKey = title.slice(1).join(" : ")
       if (isDraftField(target)) {
-        targetKey = path.slice(0, -1).join(" : ")
+        // skip root
+        targetKey = title.slice(1, -1).join(" : ")
       }
       const existing = diffs.get(targetKey) ?? []
       existing.push(action)
@@ -77,6 +78,32 @@ export class ConfigClient {
     }
 
     return diffs
+  }
+
+  async validateChanges() {
+    const config = await this.validateValues()
+    const errors = new Map<string, DraftNode & { errors: ValidationError[] }>()
+
+    traverse(config, (node) => {
+      // TODO: remove version_mismatch filter
+      const errs = node.errors?.filter((err) => err.type !== "version_mismatch")
+      if (errs?.length) {
+        errors.set(node.cid, { ...node, errors: errs })
+      }
+      return false
+    })
+
+    // remove any errors that found in the diffs
+    // because those will be rendered separately
+    const diffs = this.getChanges()
+    for (const [, actions] of diffs) {
+      for (const action of actions) {
+        const { target } = action
+        errors.delete(target.cid)
+      }
+    }
+
+    return { diffs, errors }
   }
 
   deployValues() {
