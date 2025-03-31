@@ -14,6 +14,7 @@
  */
 
 #include <shared_core/json/Json.hpp>
+#include <core/Result.hpp>
 
 #ifndef AUDITED_JOB_HPP
 #define AUDITED_JOB_HPP
@@ -56,12 +57,12 @@ inline core::Result<AuditedJobStatus> stringToStatus(const std::string& statusSt
 }
 
 struct AuditedJob {
-   const std::string id;
-   const AuditedJobStatus status;
-   const int userId;
-   const std::string launcherJobId;
-   const boost::optional<std::string> launcherData;
-   const boost::optional<std::string> storageUri;
+   std::string id;
+   AuditedJobStatus status;
+   int userId;
+   std::string launcherJobId;
+   boost::optional<std::string> launcherData;
+   boost::optional<std::string> storageUri;
    boost::posix_time::ptime createdTime;
 };
 

@@ -54,6 +54,7 @@
 #include "./audited_jobs/AuditedJobStore.hpp"
 #include "./audited_jobs/AuditedJob.hpp"
 #include "./audited_jobs/AuditDetailsStore.hpp"
+#include "./audited_jobs/JobJsonBuilder.hpp"
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -1818,7 +1819,7 @@ void submitJob(const std::string& username,
          return;
       }
 
-      json::Object jobResult = pJob->toJson();
+      boost::optional<AuditedJob> maybeAuditedJob = boost::none;
       if (isAudited) {
          std::string storageUri = "file://" + getDefaultJobAuditDetailsPath(uuid);
          core::Result<AuditedJob> auditedJobDatabaseResult = auditedJobStore().createJob(uuid, pJob->id, username, storageUri);
@@ -1827,8 +1828,7 @@ void submitJob(const std::string& username,
             onError(auditedJobDatabaseResult.error());
             return;
          }
-         // audited jobs use and internal id, not the job id from launcher
-         jobResult["id"] = auditedJobDatabaseResult.value().id;
+         maybeAuditedJob.emplace(auditedJobDatabaseResult.value());
       }
 
       // Note: we can't use hasTag() here because the tags include the name of
@@ -1846,70 +1846,27 @@ void submitJob(const std::string& username,
 
       if (jsonRpcResponse)
       {
-         // If the job is a supervisor job so we return the exe + args from stdin - because
-         // those were the actual command that was run and the ones supplied by the end user
-         // and this code block writes the http response to launch_job/launch_audited_job.
-         
-         std::string exe;
-         std::string stdin;
-
-         Error error = json::readObject(job, 
-            "exe", exe,
-            "stdin", stdin);
-
-         if (error)
+         JobJsonBuilderInput jobJsonBuilderInput(pJob, maybeAuditedJob);
+         core::Result<json::Object> maybeResult = jobToJsonResponse(jobJsonBuilderInput);
+         if (!maybeResult)
          {
-            // This is a non-fatal error, so we log it and continue.
-            LOG_ERROR_MESSAGE("Error reading exe and stdin from job: " + error.asString());
-            LOG_ERROR(error);
-         } 
-         else if (boost::algorithm::ends_with(exe, "pwb-supervisor") && !stdin.empty())
-         {
-            json::Value stdInParsed;
-            stdInParsed.parse(stdin);
-            json::Object launcherConfig = stdInParsed.getObject();
-            json::Object config;
-
-            std::string parsedExe;
-            json::Array parsedArgs;
-            Error error = json::readObject(launcherConfig, "config", config);
-            if (!error)
-               error = json::readObject(launcherConfig, "executablePath", parsedExe);
-            if (!error)
-               error = json::readObject(config, "args", parsedArgs);
-
-            if (error)
-            {
-               // This is a non-fatal error, so we log it and continue.
-               LOG_ERROR_MESSAGE("Error reading exe and args from job: " + error.asString());
-               LOG_ERROR(error);
-            }
-            else
-            {
-               jobResult["exe"] = parsedExe;
-               jobResult["args"] = parsedArgs;
-            }
+            onError(maybeResult.error());
+            return;
          }
-
-         json::Object result;
-         if (isAudited) {
-            result["audited_job"] = jobResult;
-         } else {
-            result["job"] = jobResult;
-         }
-
-         json::setJsonRpcResult(result, &pConnection->response());
+         json::setJsonRpcResult(maybeResult.value(), &pConnection->response());
       }
       else
       {
-         json::JsonRpcResponse response;
-         if (isAudited) {
-            response.setField("audited_job", jobResult);
-         } else {
-            response.setField("job", jobResult);
+         JobJsonBuilderInput jobJsonBuilderInput(pJob, maybeAuditedJob);
+         core::Result<json::JsonRpcResponse> maybeResult = jobToJsonRpcResponse(jobJsonBuilderInput);
+         if (!maybeResult)
+         {
+            onError(maybeResult.error());
+            return;
          }
-         response.setResult(true);
-         json::setJsonRpcResponse(response, &pConnection->response());
+
+         json::JsonRpcResponse result = maybeResult.value();
+         json::setJsonRpcResponse(result, &pConnection->response());
       }
 
       pConnection->writeResponse();
@@ -2066,22 +2023,15 @@ void getAuditedJobState(const std::string& username,
          return;
       }
 
-      json::Object launcherData;
-      error = launcherData.parse(auditedJob.launcherData.value());
-
-      if (error)
+      JobJsonBuilderInput jobJsonBuilderInput(auditedJob);
+      core::Result<json::JsonRpcResponse> maybeResult = jobToJsonRpcResponse(jobJsonBuilderInput);
+      if (!maybeResult)
       {
-         onError(error);
+         onError(maybeResult.error());
          return;
       }
-
-      launcherData["id"] = auditedJobId;
-
-      json::JsonRpcResponse response;
-      response.setField("audited_job", launcherData);
-      response.setResult(true);
-
-      json::setJsonRpcResponse(response, &pConnection->response());
+      json::JsonRpcResponse result = maybeResult.value();
+      json::setJsonRpcResponse(result, &pConnection->response());
       pConnection->writeResponse();
       return;
    } else {
@@ -2092,14 +2042,16 @@ void getAuditedJobState(const std::string& username,
             onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
             return;
          }
-   
-         json::JsonRpcResponse response;
-         json::Object jobJson = pJob->toJson();
-         jobJson["id"] = auditedJobId;
-         response.setField("audited_job", jobJson);
-         response.setResult(true);
-   
-         json::setJsonRpcResponse(response, &pConnection->response());
+
+         JobJsonBuilderInput jobJsonBuilderInput(pJob, auditedJob);
+         core::Result<json::JsonRpcResponse> maybeResult = jobToJsonRpcResponse(jobJsonBuilderInput);
+         if (!maybeResult)
+         {
+            onError(maybeResult.error());
+            return;
+         }
+         json::JsonRpcResponse result = maybeResult.value();
+         json::setJsonRpcResponse(result, &pConnection->response());
          pConnection->writeResponse();
       };
    
@@ -2135,13 +2087,17 @@ void getJobState(const std::string& username,
       {
          onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
          return;
+      }         
+      
+      JobJsonBuilderInput jobJsonBuilderInput(pJob);
+      core::Result<json::JsonRpcResponse> maybeResult = jobToJsonRpcResponse(jobJsonBuilderInput);
+      if (!maybeResult)
+      {
+         onError(maybeResult.error());
+         return;
       }
-
-      json::JsonRpcResponse response;
-      response.setField("job", pJob->toJson());
-      response.setResult(true);
-
-      json::setJsonRpcResponse(response, &pConnection->response());
+      json::JsonRpcResponse result = maybeResult.value();
+      json::setJsonRpcResponse(result, &pConnection->response());
       pConnection->writeResponse();
    };
 

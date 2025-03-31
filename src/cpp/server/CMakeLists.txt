@@ -95,6 +95,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    admin_ui/AdminUi.cpp
    audited_jobs/AuditDetailsStore.cpp
    audited_jobs/OutputFileStorage.cpp
+   audited_jobs/JobJsonBuilder.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp
@@ -499,7 +500,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationOverlayTests.cpp
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
-     audited_jobs/OutputFileStorageTests.cpp
      auth/ServerLoginStateStoreTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp
@@ -518,6 +518,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
      audited_jobs/AuditedJobStoreTests.cpp
+     audited_jobs/OutputFileStorageTests.cpp
+     audited_jobs/JobJsonBuilderTests.cpp
      vscode/VSCodeTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )
