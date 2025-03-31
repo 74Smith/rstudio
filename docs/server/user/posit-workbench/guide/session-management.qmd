@@ -64,7 +64,7 @@ Sessions may be in one of the following states:
 
 When sessions have been idle (no processing or user interaction) for a specified period (2 hours by default), they are suspended to free up server resources.
 
-When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](../../../admin/r_sessions/user_and_group_profiles.qmd#session-timeout) section of the Admin Guide. 
+When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](../../../admin/rstudio_pro_sessions/user_and_group_profiles.qmd) section of the Admin Guide. 
 
 As a general rule, the larger the objects, the longer it takes to resume a session that was suspended.
  

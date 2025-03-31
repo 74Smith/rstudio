@@ -24,6 +24,6 @@ Supported Linux distributions:
 - RHEL 9
 - Ubuntu Linux 22 and 24
 
-For more information, see [Other Resources for Positron Pro](user/positron/reference/other-resources.qmd).
+For more information, see [Other Resources for Positron Pro](../../user/positron/reference/other-resources.qmd).
 
 
