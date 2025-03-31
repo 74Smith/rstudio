@@ -351,16 +351,16 @@ website:
       - section: "Workbench Setup"
         contents:
           - text: "Getting Started"
-            href: "user/posit-workbench/getting-started/index.qmd"
+            href: user/posit-workbench/getting-started/index.qmd
           - text: "System Requirements"
             href: user/posit-workbench/guide/requirements.qmd
-          - text: Session Management
+          - text: "Session Management"
             href: user/posit-workbench/guide/session-management.qmd
-          - text: Users, Admins, and Superusers
+          - text: "Users, Admins, and Superusers"
             href: user/posit-workbench/guide/users-admins-superusers.qmd
-          - text: R
+          - text: "R"
             href: user/posit-workbench/guide/r.qmd
-          - text: Python
+          - text: "Python"
             href: user/posit-workbench/guide/python.qmd
           - section: "Managed Credentials"
             contents:
@@ -381,23 +381,23 @@ website:
         contents:
           - text: "Getting Started"
             href: user/positron/getting-started/index.qmd
-          - text: Settings
+          - text: "Settings"
             href: user/positron/guide/settings.qmd
-          - text: Extensions
+          - text: "Extensions"
             href: user/positron/guide/extensions.qmd
-          - text: Workbench Extension
+          - text: "Workbench Extension"
             href: user/positron/guide/posit-workbench-extension.qmd
-          - text: Proxying Web Servers
+          - text: "Proxying Web Servers"
             href: user/positron/guide/proxying-web-servers.qmd
-          - text: Workbench Jobs
+          - text: "Workbench Jobs"
             href: user/positron/guide/workbench-jobs.qmd
-          - text: Session Timeout
+          - text: "Session Timeout"
             href: user/positron/guide/session-timeout.qmd
-          - text: Recommended Settings & Extensions
+          - text: "Recommended Settings & Extensions"
             href: user/positron/guide/recommended-settings-and-extensions.qmd
-          - text: Interpreter Selection
+          - text: "Interpreter Selection"
             href: user/positron/guide/interpreter.qmd
-          - text: Using Managed Credentials
+          - text: "Using Managed Credentials"
             href: user/positron/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
@@ -407,25 +407,25 @@ website:
         contents:
           - text: "Getting Started"
             href: user/vs-code/getting-started/index.qmd
-          - text: Settings
+          - text: "Settings"
             href: user/vs-code/guide/settings.qmd
-          - text: Extensions
+          - text: "Extensions"
             href: user/vs-code/guide/extensions.qmd
-          - text: Workbench Extension
+          - text: "Workbench Extension"
             href: user/vs-code/guide/posit-workbench-extension.qmd
-          - text: Proxying Web Servers
+          - text: "Proxying Web Servers"
             href: user/vs-code/guide/proxying-web-servers.qmd
-          - text: Workbench Jobs
+          - text: "Workbench Jobs"
             href: user/vs-code/guide/workbench-jobs.qmd
-          - text: Session Timeout
+          - text: "Session Timeout"
             href: user/vs-code/guide/session-timeout.qmd
-          - text: Recommended Settings & Extensions
+          - text: "Recommended Settings & Extensions"
             href: user/vs-code/guide/recommended-settings-and-extensions.qmd
-          - text: Using Git
+          - text: "Using Git"
             href: user/vs-code/guide/git.qmd
-          - text: Python Environments
+          - text: "Python Environments"
             href: user/vs-code/guide/python-environments.qmd
-          - text: Using Managed Credentials
+          - text: "Using Managed Credentials"
           - section: "Reference"
             href: user/vs-code/guide/using-managed-credentials.qmd
           - section: "Reference"
@@ -440,17 +440,17 @@ website:
         contents:
           - text: "Getting Started"
             href: user/jupyter-lab/getting-started/index.qmd
-          - text: Settings
+          - text: "Settings"
             href: user/jupyter-lab/guide/settings.qmd
-          - text: Extensions
+          - text: "Extensions"
             href: user/jupyter-lab/guide/extensions.qmd
-          - text: Workbench Extension
+          - text: "Workbench Extension"
             href: user/jupyter-lab/guide/posit-workbench-extension.qmd
-          - text: Recommended Settings & Extensions
+          - text: "Recommended Settings & Extensions"
             href: user/jupyter-lab/guide/recommended-settings-and-extensions.qmd
-          - text: Using Git
+          - text: "Using Git"
             href: user/jupyter-lab/guide/git.qmd
-          - text: Kernel Management
+          - text: "Kernel Management"
             href: user/jupyter-lab/guide/jupyter-kernel-management.qmd
           - section: "Reference"
             contents:
