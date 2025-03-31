@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 import { FieldSchema } from "./api"
 import { store } from "./store"
 import { buildField, buildSection } from "./utils"
-import { applyAndValidate, validators } from "./validations"
+import { applyAndValidate, renameSection, validators } from "./validations"
 
 describe("required", () => {
   describe("with a string", () => {
@@ -641,5 +641,32 @@ describe("fromSections", () => {
       const newField = applyAndValidate(field, schema, ["foo"])
       expect(newField.errors).toBeUndefined()
     })
+  })
+})
+
+describe("renameSection()", () => {
+  const section = buildSection({ key: "foo", schema: { key: "foo", name: "Section" } })
+
+  test.each(["*", "@posit-super-users", "jsmith"])("will not have any errors if the name is valid", (value) => {
+    const newSection = renameSection(section, value)
+    expect(newSection.rename).toEqual(value)
+    expect(newSection.errors).toHaveLength(0)
+  })
+
+  test.each(["!", "[*]"])("will have errors if the name is invalid", (value) => {
+    const newSection = renameSection(section, value)
+    expect(newSection.rename).toEqual(value)
+    expect(newSection.errors).toHaveLength(1)
+  })
+
+  test("will clear any known errors", () => {
+    const newSection = renameSection({ ...section, errors: [{ level: "error", message: "Invalid!" }] }, "Hello")
+
+    expect(newSection.errors).toHaveLength(0)
+  })
+
+  test("will persist the dirty attribute", () => {
+    const newSection = renameSection({ ...section, dirty: true }, "Hello")
+    expect(newSection.dirty).toEqual(true)
   })
 })

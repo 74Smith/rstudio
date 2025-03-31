@@ -1,6 +1,6 @@
 import { z, ZodType } from "zod"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { diffNode, DraftField, findDraftSection } from "./utils"
+import { diffNode, DraftField, DraftSection, findDraftSection } from "./utils"
 import { store } from "./store"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -105,5 +105,25 @@ export function applyAndValidate(
   }
   // calculate dirty after all other potential changes have been applied
   changed.dirty = options.dirty === true ? true : diffNode(changed).length > 0
+  return changed
+}
+
+/**
+ * Rename a section.
+ *
+ * NOTE: This function uses a hard-coded regexp for validating the Section name.
+ * This value will likely not generalize to every section, but should be
+ * sufficient for now.
+ */
+export function renameSection(section: DraftSection, value: string): DraftSection {
+  const changed = { ...section, rename: value }
+
+  const schema = z.string().regex(/^(\*|@?[\d\w-]+)$/)
+  const parsed = schema.safeParse(value)
+  if (parsed.error) {
+    changed.errors = [{ level: "error", message: "Invalid key" }]
+  } else {
+    changed.errors = []
+  }
   return changed
 }

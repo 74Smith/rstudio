@@ -17,7 +17,7 @@ import {
   findTitle,
   traverse
 } from "@/lib/utils"
-import { applyAndValidate } from "@/lib/validations"
+import { applyAndValidate, renameSection } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
 
@@ -90,10 +90,7 @@ function SectionEditor({
                 className="flex-1 border-0 font-medium outline-none focus-visible:ring-0 focus-visible:ring-transparent"
                 placeholder={`${config.schema.name} Name`}
                 onChange={(e) => {
-                  // TODO: this should have a validator in validation.ts
-                  const changed: DraftSection = { ...config, rename: e.target.value, errors: [] }
-                  changed.dirty = diffNode(changed).length > 0
-                  onChange(changed)
+                  onChange(renameSection(config, e.target.value))
                 }}
               />
             ) : (
