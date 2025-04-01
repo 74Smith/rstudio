@@ -17,6 +17,7 @@ package values
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
@@ -396,10 +397,8 @@ field2=value2
 	c.Assert(err, check.IsNil)
 	f.Close()
 
-	// Run sha256sum from the command line to get the hash of the file
-	out, err := exec.Command("sha256sum", f.Name()).Output()
+	hash, err := getFileHash(f.Name())
 	c.Assert(err, check.IsNil)
-	hash := string(out[:64])
 
 	store := &IniStore{
 		source:       f.Name(),
@@ -751,6 +750,1137 @@ field2=value2
 	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
 	c.Check(section2.Fields[1].Key, check.Equals, "field2")
 	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+}
+
+func (s *IniSuite) TestSaveToSource(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+unsupported_field=value2
+field2=value2
+[section2]
+unsupported_field=value2
+field1=value1`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1            = new value1
+unsupported_field = value2
+field2            = value2
+
+[section2]
+unsupported_field = value2
+field1            = new value1
+`)
+
+	// section should have the updated version hash
+	hash, err := getFileHash(f.Name())
+	c.Assert(err, check.IsNil)
+
+	for _, field := range section.Sections[0].Fields {
+		c.Check(field.Version, check.Equals, hash)
+	}
+	for _, field := range section.Sections[1].Fields {
+		c.Check(field.Version, check.Equals, hash)
+	}
+}
+
+func (s *IniSuite) TestSaveToSourceNewSection(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`[section1]
+field1=value1
+field2=value2
+unsupported_field=value2
+[section2]
+field1=value1
+unsupported_field=value2`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key: "section3",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section3",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1            = new value1
+field2            = value2
+unsupported_field = value2
+
+[section2]
+field1            = value1
+unsupported_field = value2
+
+[section3]
+field1 = new value1
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceIgnoreFieldsNotInSchema(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+						Version:    "some_old_hash",
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1 = value1
+field2 = new value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceRenameExistingSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+unsupported_field=value2
+[section2]
+field1=value2
+unsupported_field=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key:    "section3",
+				oldKey: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section3]
+field1            = new value1
+unsupported_field = value2
+
+[section2]
+field1            = value2
+unsupported_field = value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceRemoveExistingSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+[section2]
+field1=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section2]
+field1 = value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceRemoveExistingFields(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "value2"},
+						Version:    "some_old_hash"},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field2 = value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceMultiValuedSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+[section2]
+field1=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1 = new value1
+
+[section2]
+field1 = new value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceRemoveFieldsFromMultiValuedSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1 = new value1
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceRemoveMultiValuedSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[root]
+field1=value1
+[section1]
+field1=value1
+[section2]
+field1=value2`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "root",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "root",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[root]
+field1 = new value1
+
+[section2]
+field1 = new value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceIgnoreChildSectionsWithDifferentSource(c *check.C) {
+	rootIni, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(rootIni.Name())
+
+	_, err = rootIni.WriteString(`
+[section1]
+field1=value1
+`)
+	c.Assert(err, check.IsNil)
+	rootIni.Close()
+
+	section2Ini, err := os.CreateTemp("", "section2.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(section2Ini.Name())
+
+	_, err = section2Ini.WriteString(`
+field1=value2
+`)
+	c.Assert(err, check.IsNil)
+	section2Ini.Close()
+
+	store := &IniStore{
+		source:       rootIni.Name(),
+		pathResolver: &MockPathResolver{path: rootIni.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key:    "iniSection",
+		Source: rootIni.Name(),
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+			{
+				Key:    "section2",
+				Source: section2Ini.Name(),
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+			{
+				Key: "section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	hash, err := getFileHash(rootIni.Name())
+	c.Assert(err, check.IsNil)
+	sectionOne := section.Sections[0]
+	c.Check(sectionOne.Key, check.Equals, "section1")
+	c.Assert(sectionOne.Fields, check.HasLen, 1)
+	c.Check(sectionOne.Fields[0].Key, check.Equals, "field1")
+	c.Check(sectionOne.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "new value1"})
+	c.Check(sectionOne.Fields[0].Version, check.Equals, hash)
+
+	data, err := os.ReadFile(rootIni.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `[section1]
+field1 = new value1
+`)
+
+	sectionTwo := section.Sections[1]
+	c.Check(sectionTwo.Key, check.Equals, "section2")
+	c.Assert(sectionTwo.Fields, check.HasLen, 1)
+	c.Check(sectionTwo.Fields[0].Key, check.Equals, "field1")
+	c.Check(sectionTwo.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "new value2"})
+	c.Check(sectionTwo.Fields[0].Version, check.Equals, "some_old_hash")
+	sectionTwoSchema := sectionSchema.Sections[1]
+	err = store.SaveToSource(sectionTwo, &sectionTwoSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err = os.ReadFile(section2Ini.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `
+field1=value2
+`)
+}
+
+func (s *IniSuite) TestSaveToSourceAllFieldTypes(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+string=value1
+float=1.1
+bool=1
+string-list=value1,value2
+`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Fields: []schema.FieldSchema{
+			{
+				Name:      "string",
+				ValueType: schema.StringType,
+			},
+			{
+				Name:      "float",
+				ValueType: schema.FloatType,
+			},
+			{
+				Name:      "bool",
+				ValueType: schema.BoolType,
+			},
+			{
+				Name:      "string-list",
+				ValueType: schema.StringListType,
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Fields: []*Field{
+			{
+				Key:        "string",
+				FieldValue: schema.StringValue{Value: "new value1"},
+				Version:    "some_old_hash",
+			},
+			{
+				Key:        "float",
+				FieldValue: schema.FloatValue{Value: 2.2},
+				Version:    "some_old_hash",
+			},
+			{
+				Key:        "bool",
+				FieldValue: schema.BoolValue{Value: false},
+				Version:    "some_old_hash",
+			},
+			{
+				Key:        "string-list",
+				FieldValue: schema.StringListValue{Value: []string{"new value1", "new value2"}},
+				Version:    "some_old_hash",
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `string      = new value1
+float       = 2.2
+bool        = 0
+string-list = new value1,new value2
+`)
+
+	hash, err := getFileHash(f.Name())
+	c.Assert(err, check.IsNil)
+
+	for _, field := range section.Fields {
+		c.Check(field.Version, check.Equals, hash)
+	}
+}
+
+func (s *IniSuite) TestSaveToSourcePreserveComments(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+# "global" comment
+
+; section comment
+[section1]
+# field comment
+field1=value1
+field2=value2 # inline comment
+`)
+	c.Assert(err, check.IsNil)
+
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key:    "section2",
+				oldKey: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `# "global" comment
+; section comment
+[section2]
+# field comment
+field1 = new value1
+# inline comment
+field2 = new value2
+`)
+}
+
+// func (s *IniSuite) TestSaveToSourcePreservesCommentsOnRemovedSectionsAndFields(c *check.C) {
+// 	f, err := os.CreateTemp("", "test.ini")
+// 	c.Assert(err, check.IsNil)
+// 	defer os.Remove(f.Name())
+
+// 	_, err = f.WriteString(`
+// # section comment
+// [section1]
+// field1=value1 # field1 comment
+// field2=value2
+
+// [section2]
+// field1=value1
+// field2=value2 # field2 comment
+// # last comment
+// field3=value3
+
+// # last section
+// [section3]
+// field1=value1
+// `)
+// 	c.Assert(err, check.IsNil)
+
+// 	store := &IniStore{
+// 		source:       f.Name(),
+// 		pathResolver: &MockPathResolver{path: f.Name()},
+// 	}
+
+// 	sectionSchema := &schema.SectionSchema{
+// 		Key: "iniSection",
+// 		Sections: []schema.SectionSchema{
+// 			{
+// 				Key:         "",
+// 				MultiValued: true,
+// 				Fields: []schema.FieldSchema{
+// 					{
+// 						Name:      "field1",
+// 						ValueType: schema.StringType,
+// 					},
+// 					{
+// 						Name:      "field2",
+// 						ValueType: schema.StringType,
+// 					},
+// 					{
+// 						Name:      "field3",
+// 						ValueType: schema.StringType,
+// 					},
+// 				},
+// 			},
+// 		},
+// 	}
+
+// 	section := &Section{
+// 		Key: "iniSection",
+// 		Sections: []*Section{
+// 			{
+// 				Key: "section2",
+// 				Fields: []*Field{
+// 					{
+// 						Key:        "field1",
+// 						FieldValue: schema.StringValue{Value: "new value1"},
+// 						Version:    "some_old_hash",
+// 					},
+// 					{
+// 						Key:        "field2",
+// 						FieldValue: schema.StringValue{Value: "new value2"},
+// 						Version:    "some_old_hash",
+// 					},
+// 				},
+// 			},
+// 		},
+// 	}
+
+// 	err = store.SaveToSource(section, sectionSchema)
+// 	c.Assert(err, check.IsNil)
+
+// 	data, err := os.ReadFile(f.Name())
+// 	c.Assert(err, check.IsNil)
+
+// 	c.Check(string(data), check.Equals, `
+// # section comment
+// # field1 comment
+// # last section
+// [section2]
+// field1=new value1
+// # field2 comment
+// # last comment
+// field2=new value2
+// `)
+// }
+
+func (s *IniSuite) TestSaveToSourceCreatesFileIfItDoesntExist(c *check.C) {
+	f := filepath.Join(os.TempDir(), "test.ini")
+	defer os.Remove(f)
+
+	store := &IniStore{
+		source:       f,
+		pathResolver: &MockPathResolver{path: f},
+	}
+
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Fields: []schema.FieldSchema{
+			{
+				Name:      "field1",
+				ValueType: schema.StringType,
+			},
+		},
+	}
+
+	section := &Section{
+		Key: "iniSection",
+		Fields: []*Field{
+			{
+				Key:        "field1",
+				FieldValue: schema.StringValue{Value: "new value1"},
+				Version:    "some_old_hash",
+			},
+		},
+	}
+
+	err := store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	data, err := os.ReadFile(f)
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `field1 = new value1
+`)
+
+	hash, err := getFileHash(f)
+	c.Assert(err, check.IsNil)
+
+	for _, field := range section.Fields {
+		c.Check(field.Version, check.Equals, hash)
+	}
+}
+
+func getFileHash(filePath string) (hash string, err error) {
+	out, err := exec.Command("sha256sum", filePath).Output()
+	hash = string(out[:64])
+	return
 }
 
 func TestIni(t *testing.T) {

@@ -245,7 +245,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 						ValueType:    schema.ValueType(schema.StringType),
 						DefaultValue: nil,
 						Constraints: schema.SectionsConstraint{
-							Key: "config.section2",
+							Key: "config.b1.3",
 						},
 					},
 					{
@@ -259,13 +259,40 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 				},
 			},
 			{
-				Name: "section2",
-				Key:  "section2",
+				Name: "a1",
+				Key:  "a1",
 				Sections: []schema.SectionSchema{
 					{
-						Name:        "Multi-valued Section",
-						Key:         "",
-						MultiValued: true,
+						Name: "2",
+						Key:  "2",
+						Sections: []schema.SectionSchema{
+							{
+								Name:        "3",
+								Key:         "",
+								MultiValued: true,
+							},
+						},
+					},
+				},
+			},
+			{
+				Name: "b1",
+				Key:  "b1",
+				Sections: []schema.SectionSchema{
+					{
+						Name: "2",
+						Key:  "2",
+					},
+					{
+						Name: "3",
+						Key:  "3",
+						Sections: []schema.SectionSchema{
+							{
+								Name:        "",
+								Key:         "",
+								MultiValued: true,
+							},
+						},
 					},
 				},
 			},
@@ -276,13 +303,30 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 		Key: "config",
 		Sections: []*Section{
 			{
-				Key: "section2",
+				Key: "a1",
 				Sections: []*Section{
 					{
-						Key: "section3",
+						Key:      "2",
+						Sections: []*Section{},
+					},
+				},
+			},
+			{
+				Key: "b1",
+				Sections: []*Section{
+					{
+						Key: "2",
 					},
 					{
-						Key: "section4",
+						Key: "3",
+						Sections: []*Section{
+							{
+								Key: "4",
+							},
+							{
+								Key: "5",
+							},
+						},
 					},
 				},
 			},
@@ -306,15 +350,15 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Assert(err, check.NotNil)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 0)
-	c.Assert(config.Sections, check.HasLen, 2)
+	c.Assert(config.Sections, check.HasLen, 3)
 	section := config.Sections[0]
 	c.Assert(section.ValidationErrors, check.HasLen, 0)
-	c.Assert(section.Fields, check.HasLen, 2)
+	c.Check(section.Fields, check.HasLen, 2)
 	field := section.Fields[0]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [section3, section4], got 'value1'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [4, 5], got 'value1'.")
 	field = section.Fields[1]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
@@ -334,8 +378,16 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 				},
 			},
 			{
-				Key:      "section2",
-				Sections: []*Section{},
+				Key: "b1",
+				Sections: []*Section{
+					{
+						Key: "2",
+					},
+					{
+						Key:      "3",
+						Sections: []*Section{},
+					},
+				},
 			},
 		},
 	}
@@ -353,6 +405,69 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
 	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [], got 'section3'.")
+}
+
+func (s *ValidateSuite) TestSectionsConstraintStringList(c *check.C) {
+	// should apply the sections constraint to each string in the list
+	testSchema := schema.SectionSchema{
+		Name: "config",
+		Key:  "config",
+		Fields: []schema.FieldSchema{
+			{
+				Name:         "field1",
+				ValueType:    schema.ValueType(schema.StringListType),
+				DefaultValue: nil,
+				Constraints: schema.SectionsConstraint{
+					Key: "config.section",
+				},
+			},
+		},
+		Sections: []schema.SectionSchema{
+			{
+				Name: "section",
+				Key:  "section",
+				Sections: []schema.SectionSchema{
+					{
+						Key: "1",
+					},
+					{
+						Key: "2",
+					},
+				},
+			},
+		},
+	}
+
+	config := &Section{
+		Key: "config",
+		Fields: []*Field{
+			{
+				Key:        "field1",
+				FieldValue: schema.StringListValue{Value: []string{"1", "2"}},
+			},
+		},
+		Sections: []*Section{
+			{
+				Key: "section",
+				Sections: []*Section{
+					{
+						Key: "1",
+					},
+					{
+						Key: "2",
+					},
+				},
+			},
+		},
+	}
+
+	config, err := ValidateConfig(config, &testSchema)
+	c.Check(err, check.IsNil)
+
+	c.Check(config.ValidationErrors, check.HasLen, 0)
+	c.Assert(config.Fields, check.HasLen, 1)
+	field := config.Fields[0]
+	c.Check(field.ValidationErrors, check.HasLen, 0)
 }
 
 func (s *ValidateSuite) TestListConstraint(c *check.C) {

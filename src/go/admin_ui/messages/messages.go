@@ -57,6 +57,12 @@ func NewDuplicateKeyError(key_type string, key string) *validation_errors.Valida
 		"Duplicate "+key_type+" '"+key+"'.")
 }
 
+func NewMissingRenameKeyAppendError() *validation_errors.ValidationError {
+	return NewValidationError(
+		validation_errors.ErrorType(validation_errors.Any),
+		"To add a new section, the 'rename' key must be specified.")
+}
+
 func NewVersionMismatchError(fieldName string, expectedVersion string, actualVersion string) *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.VersionMismatch),

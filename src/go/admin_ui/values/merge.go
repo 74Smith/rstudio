@@ -62,6 +62,7 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 	outConfig.Key = inConfig.Key
 	if partialUpdate.Rename != "" {
 		outConfig.Key = partialUpdate.Rename
+		outConfig.oldKey = inConfig.Key
 	}
 
 	// Collect fields from both sources
@@ -113,7 +114,6 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 	}
 
 	// Used to track which sections in the partial update were already added
-	mappedPartialSections := make(map[string]*Section)
 	// Used to track duplicates in the input config
 	mappedInSections := make(map[string]*Section)
 	for _, section := range inConfig.Sections {
@@ -135,7 +135,6 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 			v.hasValidationErrors = true
 		}
 		partialSection := partialUpdate.Sections[partialIdx]
-		mappedPartialSections[section.Key] = partialSection
 		if partialSection.Remove {
 			continue
 		}
@@ -143,12 +142,16 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 		v.mergePartialUpdate(partialSection, section, outSection)
 		outConfig.Sections = append(outConfig.Sections, outSection)
 	}
-	// Append any new sections that were not in the original config
+	// Append any new sections
 	for _, section := range partialUpdate.Sections {
-		if section.Remove {
-			continue
-		}
-		if _, ok := mappedPartialSections[section.Key]; !ok {
+		if section.Key == "" {
+			if section.Rename == "" {
+				outConfig.ValidationErrors = append(outConfig.ValidationErrors,
+					messages.NewMissingRenameKeyAppendError())
+				v.hasValidationErrors = true
+				continue
+			}
+			section.Key = section.Rename
 			outConfig.Sections = append(outConfig.Sections, section)
 		}
 	}

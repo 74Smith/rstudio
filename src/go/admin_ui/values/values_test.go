@@ -261,6 +261,17 @@ func (m *MockSourceStore) LoadFromSource(section *Section, sectionSchema *schema
 	return m.unprocessed, nil
 }
 
+func (m *MockSourceStore) SaveToSource(section *Section, sectionSchema *schema.SectionSchema) error {
+	// Set the version of each field to the source
+	for _, field := range section.Fields {
+		field.Version = m.expectedSource
+	}
+	for _, sec := range section.Sections {
+		m.SaveToSource(sec, nil)
+	}
+	return nil
+}
+
 type MockStoreFactory struct{}
 
 func (m *MockStoreFactory) NewStore(source string) (Store, error) {
@@ -376,6 +387,109 @@ func (s *ValuesSuite) TestNewConfig(c *check.C) {
 	c.Assert(sectionThree.Fields[0].Version, check.Equals, "source3")
 	c.Assert(sectionThree.Fields[0].FieldValue, check.DeepEquals, schema.StringListValue{Value: []string{"value1", "value2"}})
 	c.Assert(sectionThree.Sections, check.HasLen, 0)
+}
+
+func (s *ValuesSuite) TestSaveToSource(c *check.C) {
+	testSchema := schema.SectionSchema{
+		Name: "config",
+		Key:  "config",
+		Sections: []schema.SectionSchema{
+			{
+				Name: "rootSection",
+				Key:  "rootSection",
+				Sections: []schema.SectionSchema{
+					{
+						Name:   "section1",
+						Key:    "section1",
+						Source: "source1",
+						Fields: []schema.FieldSchema{
+							{
+								Name:         "field1",
+								ValueType:    schema.ValueType(schema.StringType),
+								DefaultValue: schema.StringValue{Value: "value1"},
+							},
+						},
+						Sections: []schema.SectionSchema{
+							{
+								Name: "section0",
+								Key:  "section0",
+								Sections: []schema.SectionSchema{
+									{
+										Name:   "section2",
+										Key:    "section2",
+										Source: "source2",
+										Fields: []schema.FieldSchema{
+											{
+												Name:         "field2",
+												ValueType:    schema.ValueType(schema.BoolType),
+												DefaultValue: schema.BoolValue{Value: true},
+											},
+											{
+												Name:         "field3",
+												ValueType:    schema.ValueType(schema.FloatType),
+												DefaultValue: schema.FloatValue{Value: 3.14},
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+					{
+						Name:   "section3",
+						Key:    "section3",
+						Source: "source3",
+						Fields: []schema.FieldSchema{
+							{
+								Name:         "field4",
+								ValueType:    schema.ValueType(schema.StringListType),
+								DefaultValue: schema.StringListValue{Value: []string{"value1", "value2"}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	config, err := NewConfig(&testSchema, &MockStoreFactory{})
+	c.Assert(err, check.IsNil)
+
+	err = config.SaveSections(&testSchema)
+	c.Assert(err, check.IsNil)
+
+	c.Check(config.RootSection.Key, check.Equals, "config")
+	c.Assert(config.RootSection.Sections, check.HasLen, 1)
+	rootSection := config.RootSection.Sections[0]
+	c.Check(rootSection.Key, check.Equals, "rootSection")
+	c.Assert(rootSection.Sections, check.HasLen, 2)
+	sectionOne := rootSection.Sections[0]
+	c.Check(sectionOne.Key, check.Equals, "section1")
+	c.Assert(sectionOne.Fields, check.HasLen, 1)
+	c.Check(sectionOne.Fields[0].Key, check.Equals, "field1")
+	c.Check(sectionOne.Fields[0].Version, check.Equals, "source1")
+	c.Check(sectionOne.Fields[0].FieldValue, check.DeepEquals, schema.StringValue{Value: "value1"})
+	c.Assert(sectionOne.Sections, check.HasLen, 1)
+	sectionZero := sectionOne.Sections[0]
+	c.Check(sectionZero.Key, check.Equals, "section0")
+	c.Assert(sectionZero.Sections, check.HasLen, 1)
+	sectionTwo := sectionZero.Sections[0]
+	c.Check(sectionTwo.Key, check.Equals, "section2")
+	c.Assert(sectionTwo.Fields, check.HasLen, 2)
+	c.Check(sectionTwo.Fields[0].Key, check.Equals, "field2")
+	c.Check(sectionTwo.Fields[0].Version, check.Equals, "source2")
+	c.Check(sectionTwo.Fields[0].FieldValue, check.DeepEquals, schema.BoolValue{Value: true})
+	c.Check(sectionTwo.Fields[1].Key, check.Equals, "field3")
+	c.Check(sectionTwo.Fields[1].Version, check.Equals, "source2")
+	c.Check(sectionTwo.Fields[1].FieldValue, check.DeepEquals, schema.FloatValue{Value: 3.14})
+	c.Check(sectionTwo.Sections, check.HasLen, 0)
+	sectionThree := rootSection.Sections[1]
+	c.Check(sectionThree.Key, check.Equals, "section3")
+	c.Assert(sectionThree.Fields, check.HasLen, 1)
+	c.Check(sectionThree.Fields[0].Key, check.Equals, "field4")
+	c.Check(sectionThree.Fields[0].Version, check.Equals, "source3")
+	c.Check(sectionThree.Fields[0].FieldValue, check.DeepEquals, schema.StringListValue{Value: []string{"value1", "value2"}})
+	c.Check(sectionThree.Sections, check.HasLen, 0)
 }
 
 func TestValues(t *testing.T) {

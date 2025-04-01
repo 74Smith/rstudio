@@ -27,7 +27,7 @@ type UnprocessedSection struct {
 
 type Store interface {
 	LoadFromSource(section *Section, sectionSchema *schema.SectionSchema) ([]UnprocessedSection, error)
-	// SaveToSource(section *Section, sectionSchema SectionSchema) error TODO
+	SaveToSource(section *Section, sectionSchema *schema.SectionSchema) error
 }
 
 type StoreFactory interface {

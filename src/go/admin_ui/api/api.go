@@ -93,6 +93,10 @@ func validateMiddleware(next ConfigApiHandler) httprouter.Handle {
 
 		if next != nil && err == nil {
 			err = next(&schema, currConfig)
+			if err != nil {
+				writeErrorResponse(err, req, res, params, http.StatusBadRequest)
+				return
+			}
 		}
 		status := http.StatusOK
 		if err != nil {
@@ -123,8 +127,7 @@ func GetValues() httprouter.Handle {
 
 func SetValues() httprouter.Handle {
 	return validateMiddleware(func(schema *schema.SectionSchema, config *values.Config) error {
-		// todo save the config
-		return nil
+		return config.SaveSections(schema)
 	})
 }
 

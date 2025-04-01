@@ -190,6 +190,9 @@ func (v *Validate) validateConstraints(field *Field, fieldConstraint schema.Cons
 }
 
 func (v *Validate) extractChildSectionKeysFromPath(path []string, section *Section) []string {
+	if len(path) > 0 && path[0] != section.Key {
+		return nil
+	}
 
 	if len(path) == 1 {
 		if section.Key != path[0] {
@@ -219,13 +222,21 @@ func (v *Validate) validateSectionsConstraint(field *Field, constraint schema.Se
 			messages.NewSectionsConstraintInvalidPathError(constraint.Key))
 		v.hasValidationErrors = true
 	} else {
-		idx := slices.IndexFunc(sectionKeys, func(key string) bool {
-			return key == field.FieldValue.String()
-		})
-		if idx == -1 {
-			field.ValidationErrors = append(field.ValidationErrors,
-				messages.NewSectionsConstraintError(field.Key, strings.Join(sectionKeys, ", "), field.FieldValue.String()))
-			v.hasValidationErrors = true
+		fieldsToCheck := []string{}
+		if field.FieldValue.Type() == schema.StringListType {
+			fieldsToCheck = field.FieldValue.(schema.StringListValue).Value
+		} else {
+			fieldsToCheck = []string{field.FieldValue.String()}
+		}
+		for _, fieldValue := range fieldsToCheck {
+			idx := slices.IndexFunc(sectionKeys, func(key string) bool {
+				return key == fieldValue
+			})
+			if idx == -1 {
+				field.ValidationErrors = append(field.ValidationErrors,
+					messages.NewSectionsConstraintError(field.Key, strings.Join(sectionKeys, ", "), fieldValue))
+				v.hasValidationErrors = true
+			}
 		}
 	}
 }

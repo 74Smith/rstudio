@@ -160,11 +160,7 @@ type StringListValue struct {
 
 func (v StringListValue) Type() ValueType { return StringListType }
 func (v StringListValue) String() string {
-	var str string
-	for _, s := range v.Value {
-		str += s + ","
-	}
-	return str
+	return strings.Join(v.Value, ",")
 }
 func (v StringListValue) MarshalJSON() ([]byte, error) {
 	return json.Marshal(v.Value)

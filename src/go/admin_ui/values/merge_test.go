@@ -150,7 +150,8 @@ func (s *MergeSuite) TestAddSection(c *check.C) {
 		Key: "config",
 		Sections: []*Section{
 			{
-				Key: "section2",
+				Key:    "",
+				Rename: "section2",
 				Fields: []*Field{
 					{
 						Key:        "field1",
@@ -230,7 +231,8 @@ func (s *MergeSuite) TestRenameSection(c *check.C) {
 	c.Assert(config.Sections, check.HasLen, 2)
 	sectionOne := findSection(config.Sections, "section3")
 	c.Assert(sectionOne, check.NotNil)
-	c.Assert(sectionOne.ValidationErrors, check.HasLen, 0)
+	c.Check(sectionOne.oldKey, check.Equals, "section1")
+	c.Check(sectionOne.ValidationErrors, check.HasLen, 0)
 	c.Assert(sectionOne.Fields, check.HasLen, 1)
 	c.Check(sectionOne.Fields[0].Key, check.Equals, "field1")
 	c.Check(sectionOne.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "new value"})
@@ -347,7 +349,8 @@ func (s *MergeSuite) TestAddSectionsFromNothing(c *check.C) {
 		Key: "config",
 		Sections: []*Section{
 			{
-				Key: "section1",
+				Key:    "",
+				Rename: "section1",
 				Fields: []*Field{
 					{
 						Key:        "field1",
@@ -356,7 +359,8 @@ func (s *MergeSuite) TestAddSectionsFromNothing(c *check.C) {
 				},
 			},
 			{
-				Key: "section2",
+				Key:    "",
+				Rename: "section2",
 				Fields: []*Field{
 					{
 						Key:        "field1",

@@ -73,7 +73,7 @@
                       "name": "resource-profiles",
                       "type": "string-list",
                       "constraints": {
-                        "fromSections": "workbench.distributedWorkloads.local.resourceProfiles"
+                        "fromSections": "root.distributedWorkloads.local.resourceProfiles"
                       },
                       "description": "Available resource profiles",
                       "default": []
@@ -291,7 +291,7 @@
                       "name": "resource-profiles",
                       "type": "string-list",
                       "constraints": {
-                        "fromSections": "workbench.distributedWorkloads.slurm.resourceProfiles"
+                        "fromSections": "root.distributedWorkloads.slurm.resourceProfiles"
                       },
                       "description": "Available resource profiles",
                       "default": []
@@ -598,7 +598,7 @@
                       "name": "resource-profiles",
                       "type": "string-list",
                       "constraints": {
-                        "fromSections": "workbench.distributedWorkloads.kubernetes.resourceProfiles"
+                        "fromSections": "root.distributedWorkloads.kubernetes.resourceProfiles"
                       },
                       "description": "Available resource profiles",
                       "default": []

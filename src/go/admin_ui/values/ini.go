@@ -33,26 +33,14 @@ type IniStore struct {
 	source       string
 	pathResolver PathResolver
 	iniFile      *ini.File
+	saveFile     *ini.File
 	sha          string
+	saveError    error
 }
 
 func (s *IniStore) LoadFromSource(section *Section, sectionSchema *schema.SectionSchema) ([]UnprocessedSection, error) {
-	if _, err := os.Stat(s.pathResolver.ResolvePath(s.source)); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			slog.Debug(fmt.Sprintf("File %s does not exist", s.pathResolver.ResolvePath(s.source)))
-			s.iniFile = ini.Empty()
-		} else {
-			return nil, err
-		}
-	} else {
-		if err := s.calculateFileHash(); err != nil {
-			return nil, err
-		}
-		iniCfg, err := ini.Load(s.pathResolver.ResolvePath(s.source))
-		if err != nil {
-			return nil, err
-		}
-		s.iniFile = iniCfg
+	if err := s.loadFile(); err != nil {
+		return nil, err
 	}
 	section.Key = sectionSchema.Key
 	if len(sectionSchema.Fields) > 0 {
@@ -62,6 +50,61 @@ func (s *IniStore) LoadFromSource(section *Section, sectionSchema *schema.Sectio
 	s.sectionVisitor(sectionSchema, []string{}, section)
 
 	return s.unprocessed, nil
+}
+
+func (s *IniStore) SaveToSource(section *Section, sectionSchema *schema.SectionSchema) error {
+	if err := s.loadFile(); err != nil {
+		return err
+	}
+	s.saveFile = ini.Empty()
+
+	if len(sectionSchema.Fields) > 0 {
+		iniSection, err := s.createOrCopyIniSection([]string{}, nil)
+		if err != nil {
+			return err
+		}
+		s.saveSectionFromSchema(section, sectionSchema, iniSection)
+	}
+
+	s.saveSectionVisitor(sectionSchema, []string{}, section)
+
+	if s.saveError != nil {
+		return s.saveError
+	}
+
+	err := s.saveFile.SaveTo(s.pathResolver.ResolvePath(s.source))
+
+	if err != nil {
+		return err
+	}
+
+	if err := s.calculateFileHash(); err != nil {
+		return err
+	}
+
+	s.updateHashVisitor(section, sectionSchema, sectionSchema.Source)
+	return nil
+}
+
+func (s *IniStore) loadFile() error {
+	if _, err := os.Stat(s.pathResolver.ResolvePath(s.source)); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			slog.Debug(fmt.Sprintf("File %s does not exist", s.pathResolver.ResolvePath(s.source)))
+			s.iniFile = ini.Empty()
+		} else {
+			return err
+		}
+	} else {
+		if err := s.calculateFileHash(); err != nil {
+			return err
+		}
+		iniCfg, err := ini.Load(s.pathResolver.ResolvePath(s.source))
+		if err != nil {
+			return err
+		}
+		s.iniFile = iniCfg
+	}
+	return nil
 }
 
 func (s *IniStore) calculateFileHash() error {
@@ -136,6 +179,113 @@ func (s *IniStore) sectionVisitor(sectionSchema *schema.SectionSchema, key []str
 		}
 		s.sectionVisitor(sectionSchema, append(key, sectionSchema.Key), section)
 		parent.Sections = append(parent.Sections, section)
+	}
+}
+
+// saveSectionVisitor contains the logic for navigating the configuration tree and saving
+// values back to an INI file. It is called recursively for each section in the tree.
+// For sections that exist in the schema, it will either:
+//   - Add or update the section to the INI file if it has no source
+//   - Remove the section from the INI file if it does not exist in the section tree
+//
+// Sections not in the schema are ignored, however if the section schema is multi-valued, all sections
+// not already accounted for in the schema at the current level will be treated as a part of the multi-valued section.
+func (s *IniStore) saveSectionVisitor(sectionSchema *schema.SectionSchema, key []string, parent *Section) {
+	sectionSchemaMap := make(map[string]*schema.SectionSchema)
+	for _, section := range sectionSchema.Sections {
+		sectionSchemaMap[section.Key] = &section
+	}
+
+	for _, section := range parent.Sections {
+		newKey := append(key, section.Key)
+		if sectionSchema, ok := sectionSchemaMap[section.Key]; !ok {
+			// If the section is not in the schema, it is either a multi-valued section or has no schema
+			multiValueSchema, ok := sectionSchemaMap[""]
+			if ok {
+				var oldKey *[]string
+				if section.oldKey != "" {
+					oldKey = &[]string{}
+					*oldKey = key
+					*oldKey = append(*oldKey, section.oldKey)
+				}
+				iniSection, err := s.createOrCopyIniSection(append(key, section.Key), oldKey)
+				if err != nil {
+					return
+				}
+				s.saveSectionFromSchema(section, multiValueSchema, iniSection)
+			} else {
+				// If the section has no schema, something went wrong elsewhere in the code, just ignore it
+				continue
+			}
+		} else {
+			if sectionSchema.Source != "" {
+				continue
+			}
+			iniSection, err := s.createOrCopyIniSection(newKey, nil)
+			if err != nil {
+				return
+			}
+			s.saveSectionFromSchema(section, sectionSchema, iniSection)
+			s.saveSectionVisitor(sectionSchema, newKey, section)
+		}
+	}
+}
+
+// createOrCopyIniSection creates a new section in the save file and copies existing content from the current file.
+// It takes a section key path (as string parts) and an optional old key path.
+// If oldKey is provided, it uses that path to find the source section in the current file.
+// Otherwise, it uses the key path to find the source section.
+// The function creates a new section in the save file, copying over any comments and key-value pairs
+// from the source section if it exists.
+// Returns the newly created section and any error encountered during the section creation.
+func (s *IniStore) createOrCopyIniSection(key []string, oldKey *[]string) (*ini.Section, error) {
+	newName := strings.Join(key, ".")
+	currName := newName
+	if oldKey != nil {
+		currName = strings.Join(*oldKey, ".")
+	}
+	currIniSection := s.iniFile.Section(currName)
+	var iniSection *ini.Section
+	var err error
+	if newName != "" {
+		iniSection, err = s.saveFile.NewSection(newName)
+	} else {
+		iniSection = s.saveFile.Section("")
+	}
+	if err != nil {
+		s.saveError = err
+		return nil, err
+	}
+	if currIniSection != nil {
+		iniSection.Comment = currIniSection.Comment
+		for _, key := range currIniSection.Keys() {
+			iniSection.NewKey(key.Name(), key.String())
+			iniSection.Key(key.Name()).Comment = key.Comment
+		}
+	}
+	return iniSection, err
+}
+
+func (s *IniStore) updateHashVisitor(section *Section, sectionSchema *schema.SectionSchema, expectedSource string) {
+	if sectionSchema.Source != "" && sectionSchema.Source != expectedSource {
+		return
+	}
+	for _, field := range section.Fields {
+		field.Version = s.sha
+	}
+	sectionSchemaMap := make(map[string]*schema.SectionSchema)
+	for _, sectionSchema := range sectionSchema.Sections {
+		sectionSchemaMap[sectionSchema.Key] = &sectionSchema
+	}
+	for _, child := range section.Sections {
+		childSchema, ok := sectionSchemaMap[child.Key]
+		if !ok {
+			childSchema, ok = sectionSchemaMap[""]
+			if !ok {
+				continue
+			}
+		}
+		s.updateHashVisitor(child, childSchema, expectedSource)
 	}
 }
 
@@ -279,6 +429,47 @@ func (s *IniStore) loadSection(section *Section, iniSection *ini.Section) {
 			FieldValue: schema.StringValue{Value: key.String()},
 			Version:    s.sha,
 		})
+	}
+}
+
+func (s *IniStore) saveSectionFromSchema(section *Section, sectionSchema *schema.SectionSchema, iniSection *ini.Section) {
+	if iniSection == nil {
+		return
+	}
+	fieldSchemaMap := make(map[string]*schema.FieldSchema)
+	for _, field := range sectionSchema.Fields {
+		fieldSchemaMap[field.Name] = &field
+	}
+
+	for _, field := range section.Fields {
+		fieldSchema, ok := fieldSchemaMap[field.Key]
+		if !ok {
+			// This should never happen, but if it does, just skip it
+			continue
+		}
+		delete(fieldSchemaMap, field.Key)
+		iniValue := iniSection.Key(fieldSchema.Name)
+		stringValue := field.FieldValue.String()
+		if field.FieldValue.Type() == schema.BoolType {
+			if field.FieldValue.(schema.BoolValue).Value {
+				stringValue = "1"
+			} else {
+				stringValue = "0"
+			}
+		}
+		if iniValue == nil {
+			_, err := iniSection.NewKey(fieldSchema.Name, stringValue)
+			if err != nil {
+				s.saveError = err
+				return
+			}
+		} else {
+			iniValue.SetValue(stringValue)
+		}
+	}
+
+	for _, fieldSchema := range fieldSchemaMap {
+		iniSection.DeleteKey(fieldSchema.Name)
 	}
 }
 

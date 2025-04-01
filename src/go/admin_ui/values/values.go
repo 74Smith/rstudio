@@ -17,6 +17,7 @@ package values
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values/validation_errors"
@@ -80,6 +81,7 @@ type Section struct {
 	Fields           []*Field                             `json:"fields,omitempty"`
 	Sections         []*Section                           `json:"sections,omitempty"`
 	ValidationErrors []*validation_errors.ValidationError `json:"errors,omitempty"`
+	oldKey           string                               // Internal use only, referenced by the store for renaming
 }
 
 type Config struct {
@@ -89,14 +91,18 @@ type Config struct {
 
 func (c *Config) LoadSections(sectionSchema *schema.SectionSchema) (*Section, error) {
 	root := &Section{}
-	err := c.SectionVisitor(sectionSchema, root)
+	err := c.sectionVisitor(sectionSchema, root)
 	if err != nil {
 		return nil, err
 	}
 	return root, nil
 }
 
-func (c *Config) SectionVisitor(sectionSchema *schema.SectionSchema, section *Section) error {
+func (c *Config) SaveSections(sectionSchema *schema.SectionSchema) error {
+	return c.saveSectionVisitor(c.RootSection, sectionSchema)
+}
+
+func (c *Config) sectionVisitor(sectionSchema *schema.SectionSchema, section *Section) error {
 	if sectionSchema.Source != "" {
 		store, err := c.storeFactory.NewStore(sectionSchema.Source)
 		if err != nil {
@@ -107,7 +113,7 @@ func (c *Config) SectionVisitor(sectionSchema *schema.SectionSchema, section *Se
 			return err
 		}
 		for _, unprocessedSection := range unprocessed {
-			err := c.SectionVisitor(unprocessedSection.Schema, unprocessedSection.Section)
+			err := c.sectionVisitor(unprocessedSection.Schema, unprocessedSection.Section)
 			if err != nil {
 				return err
 			}
@@ -118,11 +124,48 @@ func (c *Config) SectionVisitor(sectionSchema *schema.SectionSchema, section *Se
 	section.Key = sectionSchema.Key
 	for _, childSchema := range sectionSchema.Sections {
 		childSection := &Section{}
-		err := c.SectionVisitor(&childSchema, childSection)
+		err := c.sectionVisitor(&childSchema, childSection)
 		if err != nil {
 			return err
 		}
 		section.Sections = append(section.Sections, childSection)
+	}
+
+	return nil
+}
+
+func (c *Config) saveSectionVisitor(section *Section, sectionSchema *schema.SectionSchema) error {
+	if sectionSchema.Source != "" {
+		store, err := c.storeFactory.NewStore(sectionSchema.Source)
+		if err != nil {
+			return err
+		}
+		err = store.SaveToSource(section, sectionSchema)
+		if err != nil {
+			return err
+		}
+	}
+
+	sectionSchemaMap := make(map[string]*schema.SectionSchema)
+	for _, childSchema := range sectionSchema.Sections {
+		sectionSchemaMap[childSchema.Key] = &childSchema
+	}
+
+	for _, childSection := range section.Sections {
+		childSchema, ok := sectionSchemaMap[childSection.Key]
+		if !ok {
+			// check for a multi-valued section
+			childSchema, ok = sectionSchemaMap[""]
+			if !ok {
+				// this should never happen, but log and error and continue
+				slog.Error("Section not found in schema", "section", childSection.Key)
+				continue
+			}
+		}
+		err := c.saveSectionVisitor(childSection, childSchema)
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
