@@ -157,14 +157,18 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 			for _, section := range config.Sections {
 				if _, ok := sectionsMap[section.Key]; ok {
 					delete(sectionsMap, section.Key)
-					outSection := &Section{}
+					outSection := &Section{
+						ValidationErrors: section.ValidationErrors,
+					}
 					v.validate(section, outSection, &schemaSection)
 					outConfig.Sections = append(outConfig.Sections, outSection)
 				}
 			}
 		} else if section, ok := sectionsMap[schemaSection.Key]; ok {
 			delete(sectionsMap, schemaSection.Key)
-			outSection := &Section{}
+			outSection := &Section{
+				ValidationErrors: section.ValidationErrors,
+			}
 			v.validate(section, outSection, &schemaSection)
 			outConfig.Sections = append(outConfig.Sections, outSection)
 		}

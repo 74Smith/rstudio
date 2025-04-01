@@ -973,6 +973,17 @@ func (s *ValidateSuite) TestValidateUpdateValidationErrors(c *check.C) {
 					},
 				},
 			},
+			{
+				Name: "section2",
+				Key:  "section2",
+				Sections: []schema.SectionSchema{
+					{
+						Name:        "Mult-valued Section",
+						MultiValued: true,
+						Key:         "",
+					},
+				},
+			},
 		},
 	}
 
@@ -982,6 +993,15 @@ func (s *ValidateSuite) TestValidateUpdateValidationErrors(c *check.C) {
 			{
 				Key:    "section1",
 				Fields: []*Field{},
+			},
+			{
+				Key: "section2",
+				Sections: []*Section{
+					{
+						Key:    "",
+						Rename: "",
+					},
+				},
 			},
 		},
 	}
@@ -993,6 +1013,14 @@ func (s *ValidateSuite) TestValidateUpdateValidationErrors(c *check.C) {
 			{
 				"key": "section1",
 				"fields": []
+			},
+			{
+				"key": "section2",
+				"sections": [
+					{
+						"key": ""
+					}
+				]
 			}
 		]
 	}
@@ -1001,11 +1029,18 @@ func (s *ValidateSuite) TestValidateUpdateValidationErrors(c *check.C) {
 	c.Assert(err, check.NotNil)
 
 	c.Check(config.ValidationErrors, check.HasLen, 0)
-	c.Assert(config.Sections, check.HasLen, 1)
+	c.Assert(config.Sections, check.HasLen, 2)
 	section := config.Sections[0]
 	c.Assert(section.ValidationErrors, check.HasLen, 1)
 	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(section.ValidationErrors[0].Message, check.Equals, "Field 'field1' is required.")
+
+	// Section 2
+	// This test case covers errors appended during the MergeUpdate step.
+	section = config.Sections[1]
+	c.Assert(section.ValidationErrors, check.HasLen, 1)
+	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(section.ValidationErrors[0].Message, check.Equals, "To add a new section, the 'rename' key must be specified.")
 }
 
 func (s *ValidateSuite) TestValidateUpdateUnparseableData(c *check.C) {
