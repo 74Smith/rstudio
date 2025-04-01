@@ -22,7 +22,12 @@ export function StringInput({
 
   const handleOnChange = (value: string) => {
     const sanitized = sanitize(value)
-    onChange?.(sanitized)
+    // Treat an empty string like a `null` value.
+    if (sanitized === "") {
+      onChange?.(null)
+    } else {
+      onChange?.(sanitized)
+    }
   }
 
   const hasError = (field.errors?.length ?? 0) > 0

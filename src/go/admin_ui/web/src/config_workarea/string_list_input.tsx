@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { cn, filterNotBlank } from "@/lib/utils"
+import { useMemo, useState } from "react"
 import { InputElementProps } from "./input"
 
+import { Button } from "@/components/ui/button"
 import { Minus } from "@/icons/minus"
 import { Plus } from "@/icons/plus"
-import { Button } from "@/components/ui/button"
-import { z } from "zod"
 
 function sanitize(input: string) {
   return input.replace(/[\n\r,]/g, "")
@@ -23,21 +22,27 @@ export function StringListInput({
 }: InputElementProps<string[]>) {
   const [focusLast, setFocusLast] = useState(false)
   const propValues = field.value as string[] | null
-  const schema = field.schema
 
   const values = useMemo(() => {
     if (!propValues || propValues.length === 0) {
-      // Validate schema default has at least 1 string in it
-      const defualtSchema = z.array(z.string()).min(1)
-      const defaultValue = defualtSchema.safeParse(schema.default).data ?? [""]
-      return defaultValue
+      // TODO: We currently do not support default values defined by the API.
+      // The frontend is hardcoded to always default to `[""]`
+      return [""]
     }
     return propValues
-  }, [propValues, schema])
+  }, [propValues])
 
   const handleOnChange = (index: number, newValue: string) => {
     const sanitized = sanitize(newValue)
-    onChange?.(values.toSpliced(index, 1, sanitized))
+    const value = values.toSpliced(index, 1, sanitized)
+
+    // If all values are blank, treat the string-list as null.
+    if (!value.some(filterNotBlank)) {
+      onChange?.(null)
+      return
+    }
+
+    onChange?.(value)
   }
 
   const handleOnAdd = () => {

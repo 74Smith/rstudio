@@ -1,9 +1,26 @@
-import { expect, test, describe, vitest } from "vitest"
+import { FieldSchema } from "@/lib/api"
+import { buildField, DraftField } from "@/lib/utils"
 import { render } from "@testing-library/react"
 import { userEvent } from "@testing-library/user-event"
+import { useState } from "react"
+import { describe, expect, test, vitest } from "vitest"
 import { StringListInput } from "./string_list_input"
-import { FieldSchema } from "@/lib/api"
-import { buildField } from "@/lib/utils"
+
+// StringListInput component with managed state
+const Wrapper = ({
+  field,
+  onChange: onChangeSpy
+}: {
+  field: DraftField
+  onChange?: (value: string[] | null) => void
+}) => {
+  const [value, setValue] = useState(field)
+  const onChange = (value: string[] | null) => {
+    onChangeSpy?.(value)
+    setValue({ ...field, value })
+  }
+  return <StringListInput field={value} onChange={onChange} />
+}
 
 const schema: FieldSchema = {
   type: "string-list",
@@ -77,6 +94,33 @@ describe("default and empty states", () => {
     const inputs = container.querySelectorAll("input")
 
     expect(inputs).toHaveLength(1)
+  })
+
+  test("clearing the values should set the value to null", async () => {
+    const field = buildField({
+      schema,
+      key: schema.name,
+      value: ["abc", "c"],
+      version: null
+    })
+    const onChange = vitest.fn()
+    const user = userEvent.setup()
+    const { container } = render(<Wrapper field={field} onChange={onChange} />)
+
+    const [input1, input2] = container.querySelectorAll("input")
+
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!input1 || !input2) throw new Error("Input not found")
+
+    await user.type(input1, "{backspace}")
+    await user.type(input1, "{backspace}")
+    await user.type(input1, "{backspace}")
+    await user.type(input2, "{backspace}")
+
+    expect(onChange).toHaveBeenNthCalledWith(1, ["ab", "c"])
+    expect(onChange).toHaveBeenNthCalledWith(2, ["a", "c"])
+    expect(onChange).toHaveBeenNthCalledWith(3, ["", "c"])
+    expect(onChange).toHaveBeenNthCalledWith(4, null)
   })
 })
 

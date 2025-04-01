@@ -39,6 +39,24 @@ test("smoke test", () => {
   render(<StringInput field={field} />)
 })
 
+test.each([null, "Hello"])("default value %s", (defaultValue) => {
+  const field = buildField({
+    schema: { ...schema, default: defaultValue },
+    key: schema.name,
+    value: null,
+    version: null
+  })
+
+  const { getByRole } = render(<StringInput field={field} />)
+
+  // StringInput should have a textbox
+  const input = getByRole("textbox")
+
+  // StringInput should display its default value as a placeholder with fallback to an empty string
+  expect(input.getAttribute("value")).toEqual("")
+  expect(input.getAttribute("placeholder")).toEqual(defaultValue ?? "")
+})
+
 test("sanitizes input from \\r and \\n", async () => {
   const field = buildField({
     schema,
@@ -65,6 +83,7 @@ test("sanitizes input from \\r and \\n", async () => {
 })
 
 test.each([
+  { title: null, expected: "" },
   { title: "T" },
   { title: "Th" },
   { title: "The" },
@@ -75,7 +94,7 @@ test.each([
   { title: "The Great" },
   { title: "The Great G" },
   { title: "The Great Gatsby" }
-])("StringInput renders the value $title", async ({ title }) => {
+])("StringInput renders the value $title", async ({ title, expected }) => {
   const field = buildField({
     schema,
     key: schema.name,
@@ -85,7 +104,7 @@ test.each([
   const { findByRole } = render(<Wrapper field={field} />)
   const input = await findByRole("textbox")
 
-  expect(input.getAttribute("value")).toEqual(title)
+  expect(input.getAttribute("value")).toEqual(title ?? expected)
 })
 
 test.each([
@@ -121,6 +140,25 @@ test.each([
 
   // onChange is called as many times as there are letters in the input
   expect(onChange).toHaveBeenCalledTimes(input.length)
+})
+
+test("clearing the value should set the value to null", async () => {
+  const onChange = vitest.fn()
+  const field = buildField({
+    schema,
+    key: schema.name,
+    value: "a",
+    version: null
+  })
+
+  const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)
+  const element = getByRole("textbox")
+
+  // User interaction
+  await userEvent.type(element, "{backspace}")
+
+  // onChange is called with `null`
+  expect(onChange).toHaveBeenLastCalledWith(null)
 })
 
 test.each([{ input: "\r" }, { input: "\n" }])(

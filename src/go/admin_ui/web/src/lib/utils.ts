@@ -55,6 +55,10 @@ export function filterDefined<T>(x: T | undefined): x is T {
   return x !== undefined
 }
 
+export function filterNotBlank<T>(x: T | undefined): x is T {
+  return x !== ""
+}
+
 export function isDraftSection(section?: DraftNode): section is DraftSection {
   if (!section) {
     return false

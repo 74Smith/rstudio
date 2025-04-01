@@ -45,6 +45,27 @@ test("smoke test", () => {
   render(<NumberInput field={field} />)
 })
 
+test.each([
+  { defaultValue: null, expected: "" },
+  { defaultValue: 1, expected: "1" }
+])("default value $defaultValue", ({ defaultValue, expected }) => {
+  const field = buildField({
+    schema: { ...intSchema, default: defaultValue },
+    key: intSchema.name,
+    value: null,
+    version: null
+  })
+
+  const { getByRole } = render(<NumberInput field={field} />)
+
+  // NumberInput should have a spinbutton
+  const input = getByRole("spinbutton")
+
+  // NumberInput should display its default value as a placeholder with fallback to an empty string
+  expect(input.getAttribute("value")).toBe("")
+  expect(input.getAttribute("placeholder")).toBe(expected)
+})
+
 test("spinner buttons have aria-controls attribute", () => {
   const field = buildField({
     schema: intSchema,
@@ -113,6 +134,25 @@ describe("arrow keys increment and decrement the value", () => {
   })
 })
 
+test("clearing the value should set the value to null", async () => {
+  const onChange = vitest.fn()
+  const field = buildField({
+    schema: intSchema,
+    key: intSchema.name,
+    value: 1,
+    version: null
+  })
+
+  const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)
+  const element = getByRole("spinbutton")
+
+  // User interaction
+  await userEvent.type(element, "{backspace}")
+
+  // onChange is called with `null`
+  expect(onChange).toHaveBeenLastCalledWith(null)
+})
+
 test.each([
   { value: 1, input: "1", schema: intSchema },
   { value: 12, input: "12", schema: intSchema },
@@ -145,7 +185,7 @@ test.each([
 
   const element = await findByRole("spinbutton")
 
-  expect(element.getAttribute("value")).toEqual(input)
+  expect(element.getAttribute("value")).toBe(input)
 })
 
 test.each([
@@ -202,7 +242,7 @@ test.each([
     // onChange is called as many times as there are letters in the input
     expect(onChange).toHaveBeenCalledTimes(input.length)
 
-    expect(element.getAttribute("value")).toEqual(end)
+    expect(element.getAttribute("value")).toBe(end)
   }
 )
 
@@ -233,6 +273,6 @@ test.each([{ input: "The Great Gatsby" }, { input: "\n", onChangeTimes: 0 }])(
       }
     }
 
-    expect(element.getAttribute("value")).toEqual("0")
+    expect(element.getAttribute("value")).toBe("0")
   }
 )

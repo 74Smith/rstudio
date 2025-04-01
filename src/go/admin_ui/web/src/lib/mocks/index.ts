@@ -128,7 +128,7 @@ export const MOCK_SCHEMA: SectionSchema = {
                       name: "resource-profiles",
                       type: "string-list",
                       description: "Available resource profiles",
-                      default: ["foo"]
+                      default: ["foo", "bar"]
                     }
                   ]
                 }
