@@ -111,15 +111,11 @@ export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = 
   return field
 }
 
-export function buildSection(value: Omit<DraftSection, "cid" | "type">, addSource = false): DraftSection {
+export function buildSection(value: Omit<DraftSection, "cid" | "type">): DraftSection {
   const section: DraftSection = {
     ...value,
     cid: uuidv4(),
     type: "section"
-  }
-
-  if (addSource) {
-    section.source = { ...section }
   }
 
   return section
@@ -129,15 +125,12 @@ export function buildSection(value: Omit<DraftSection, "cid" | "type">, addSourc
  * Combine a Config and SectionSchema into a DraftSection.
  */
 export function mapSection(config: Config, schema: SectionSchema, parent?: DraftSection): DraftSection {
-  const newSection = buildSection(
-    {
-      ...config,
-      schema,
-      fields: undefined,
-      sections: undefined
-    },
-    true
-  )
+  const newSection = buildSection({
+    ...config,
+    schema,
+    fields: undefined,
+    sections: undefined
+  })
 
   // > Immer assumes your state to be a unidirectional tree. That is, no object
   // > should appear twice in the tree, there should be no circular references.

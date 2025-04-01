@@ -119,10 +119,10 @@ function SectionEditor({
                 showClear={schema.multiValued === true}
                 showUndo={Boolean(config.source)}
                 onUndo={() => {
-                  console.log("onUndo")
                   const source = config.source
                   if (source) {
-                    onChange(source)
+                    // When replacing the Section, we set itself as the source so you can undo consecutively.
+                    onChange({ ...source, source })
                   }
                 }}
                 onMarkClear={() => {
