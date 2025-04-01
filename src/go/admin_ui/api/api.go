@@ -104,7 +104,7 @@ func validateMiddleware(next ConfigApiHandler) httprouter.Handle {
 			}
 		}
 		status := http.StatusOK
-		if err != nil {
+		if err != nil && req.Method == http.MethodPost {
 			status = http.StatusBadRequest
 		}
 
