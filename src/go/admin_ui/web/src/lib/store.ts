@@ -80,7 +80,7 @@ export const useDataStore = () => {
 
 export function findDirtyNodes(nodes: DraftNode): DraftNode[] {
   return traverse(nodes, (node) => {
-    return Boolean(node.dirty)
+    return Boolean(node.dirty) && !node.remove
   })
 }
 
@@ -118,9 +118,7 @@ export function useIsSectionDirty(section: SectionSchema): boolean {
   }
 
   // Find any dirty nodes beneath it.
-  const dirty = traverse(node[0], (node: DraftNode) => {
-    return node.dirty === true
-  })
+  const dirty = findDirtyNodes(node[0])
 
   return dirty.length > 0
 }

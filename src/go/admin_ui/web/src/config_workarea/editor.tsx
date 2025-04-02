@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Markdown } from "@/components/ui/markdown"
 import { Field as FieldComponent } from "@/config_workarea/field"
 import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
+import { findDirtyNodes } from "@/lib/store"
 import {
   buildField,
   buildSection,
@@ -14,8 +15,7 @@ import {
   DraftSection,
   findDraftSection,
   findSchemaNode,
-  findTitle,
-  traverse
+  findTitle
 } from "@/lib/utils"
 import { applyAndValidate, renameSection } from "@/lib/validations"
 import { produce } from "immer"
@@ -80,7 +80,7 @@ function SectionEditor({
   // TODO: take out the filtering step when we move to actual field-level versioning
   const sortedErrors = sortErrors(config.errors ?? []).filter((e) => e.type !== "version_mismatch")
 
-  const dirty = traverse(config, (node) => Boolean(node.dirty)).length > 0
+  const dirty = findDirtyNodes(config).length > 0
 
   // Only show the Section header if one of...
   const showHeader =
@@ -269,8 +269,8 @@ function MultiValueSectionEditor({
   const onAdd = () => {
     console.log("onAdd")
     const newSections = [...(config.sections ?? [])]
-    newSections.push(buildSection({ key: "", fields: [], sections: [], schema, autoFocus: true }))
-    onChange({ ...config, sections: newSections, dirty: true })
+    newSections.push(buildSection({ key: "", fields: [], sections: [], schema, autoFocus: true, dirty: true }))
+    onChange({ ...config, sections: newSections })
   }
 
   // Filter the list of sections to show.
