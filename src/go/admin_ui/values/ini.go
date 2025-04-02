@@ -54,6 +54,10 @@ func (s *IniStore) LoadFromSource(section *Section, sectionSchema *schema.Sectio
 }
 
 func (s *IniStore) SaveToSource(section *Section, sectionSchema *schema.SectionSchema) error {
+	if len(section.Fields) == 0 && len(section.Sections) == 0 {
+		return nil
+	}
+
 	if err := s.loadFile(); err != nil {
 		return err
 	}
@@ -503,8 +507,8 @@ type DefaultPathResolver struct{}
 
 func resolvePath(path string) (string, bool) {
 	configDirs := append(
-		[]string{ os.Getenv("RSTUDIO_CONFIG_DIR") },
-		strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")...
+		[]string{os.Getenv("RSTUDIO_CONFIG_DIR")},
+		strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")...,
 	)
 	configDirs = append(configDirs, "/etc")
 	writablePath := ""
