@@ -39,13 +39,13 @@ The R console activity for each user is written into individual files within the
 
 The `session_id` field refers to a concurrent R session as described in the section on [Multiple R Sessions](../rstudio_pro_sessions/multiple_r_sessions.qmd) (i.e. it can span multiple projects and/or pids).
 
-The default format for the log file is CSV (Comma Separated Values). It's also possible to write the data to [Newline Delimited JSON](http://ndjson.org/) by using the `audit-r-console-format` option. For example:
+The default format for the log file is Comma Separated Values (CSV). It's also possible to write the data to [Newline Delimited JSON](https://github.com/ndjson/ndjson-spec) by using the `audit-r-console-format` option. For example:
 
 ```ini
 audit-r-console-format=json
 ```
 
-Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
+{{< include ../_snippets/ndjson.qmd >}}
 
 
 ### R session auditing
@@ -95,13 +95,15 @@ The following values are valid for the event `type` field:
 | session\_admin\_suspend    | Administrator attempt to suspend R session; `data` field contains administrative user who initiated the event    |
 | session\_admin\_terminate    |  Administrator attempt to terminate R session ; `data` field contains administrative user who initiated the event   |
 
-The default format for the log file is CSV (Comma Separated Values). It's also possible to write the data to [Newline Delimited JSON](http://ndjson.org/) by using the `audit-r-sessions-format` option. For example:
+
+The default format for the log file is CSV. It's also possible to write the data to [Newline Delimited JSON](https://github.com/ndjson/ndjson-spec) by using the `audit-r-sessions-format` option. For example:
 
 ```ini
 audit-r-sessions-format=json
 ```
 
-Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
+{{< include ../_snippets/ndjson.qmd >}}
+
 
 ### Storage options
 

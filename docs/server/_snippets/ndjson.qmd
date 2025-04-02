@@ -1,0 +1,1 @@
+When using the JSON format, the entire file is not a valid JSON object. Rather, each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries, including the R **jsonlite** package.
