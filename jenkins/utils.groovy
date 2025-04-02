@@ -641,4 +641,64 @@ def ninjaCmd() {
   return "ninja"
 }
 
+/**
+ * Get a specific document property for a given document "flavor" from the build matrix
+ * @param flavor The document flavor identifier
+ * @param property The property name to retrieve ('buildDir', 'uploadSrc', 'uploadDst', 'revision')
+ * @return The property value for the specified flavor or null if not found
+ *
+ * If the value of the doc matrix FLAVOR axis changes, these values *MUST* be updated to match
+ */
+def getDocProperty(String flavor, String property) {
+  switch (flavor) {
+    case 'admin-rstudio':
+      switch (property) {
+        case 'buildDir': return 'docs/desktop/'
+        case 'uploadSrc': return 'docs/desktop/_site/'
+        case 'uploadDst': return 'ide/desktop-pro'
+        default: return null
+      }
+      break
+        
+    case 'admin-workbench':
+      switch (property) {
+        case 'buildDir': return 'docs/server/'
+        case 'uploadSrc': return 'docs/server/_site/'
+        case 'uploadDst': return 'ide/server-pro'
+        default: return null
+      }
+      break
+        
+    case 'user-rstudio':
+      switch (property) {
+        case 'buildDir': return 'docs/user/rstudio/'
+        case 'uploadSrc': return 'docs/user/rstudio/_site/'
+        case 'uploadDst': return 'ide/user'
+        default: return null
+      }
+      break
+        
+    case 'user-workbench':
+      switch (property) {
+        case 'buildDir': return 'docs/user/workbench/'
+        case 'uploadSrc': return 'docs/user/workbench/_site/'
+        case 'uploadDst': return 'ide/server-pro/user'
+        default: return null
+      }
+      break
+        
+    case 'licenses':
+      switch (property) {
+        case 'buildDir': return 'docs/licenses/'
+        case 'uploadSrc': return 'docs/licenses/_site/'
+        case 'uploadDst': return 'ide/licenses'
+        default: return null
+      }
+      break
+        
+    default:
+      return null
+  }
+}
+
 return this

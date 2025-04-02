@@ -88,7 +88,118 @@ pipeline {
       }
     }
 
+    stage('Documentation') {
+      when {
+        anyOf {
+          expression {
+            return utils.hasChangesIn('docs/')
+          }
+        }
+      }
+      stages {
+        stage('Prepare Docs Container') {
+          when {
+            anyOf {
+              expression {
+                return utils.hasChangesIn('docs/Dockerfile')
+              }
+            }
+          }
+          steps {
+            // AWS is here for the S3 bucket that we use for sccache
+            withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
+              pullBuildPush(
+                registryCredentialsId: 'ecr:us-east-1:aws-build-role',
+                registryUrl: 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com',
+                image_name: 'jenkins/ide-docs',
+                image_tag: "${utils.getFlower()}",
+                latest_tag: false,
+                docker_context: 'docs/',
+                dockerfile: 'docs/Dockerfile',
+                build_args: utils.jenkins_user_build_args(),
+                push: false)
+            }
+          }
+        }
+        stage ('Docs Matrix') {
+          matrix {
+
+            agent {
+              docker {
+                image "jenkins/ide-docs:${utils.getFlower()}"
+                registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+                registryCredentialsId 'ecr:us-east-1:aws-build-role'
+                reuseNode true
+              }
+            }
+
+            axes {
+              // If the values of the DOC_FLAVOR axis need to change don't forget to update the
+              // cooresponding variables at the top of this file
+              axis {
+                name 'DOC_FLAVOR'
+                values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'user-workbench', 'licenses'
+              }
+            }
+
+            stages {    
+              stage ('Build and Test Docs') {
+                environment {
+                  DOCS_VERSION="2099.99.9999"
+                  DOCS_REVISION="9999PR"
+                  STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
+                }
+                steps {
+                  script {
+                    utils.postReviewCheck(title: "docs-tests-${DOC_FLAVOR}")
+                    def buildDir = utils.getDocProperty(DOC_FLAVOR, 'buildDir')
+                    echo "Building ${DOC_FLAVOR} doc in directory: ${buildDir}"
+                    
+                    utils.postReviewCheck(
+                      title: "docs-tests-${DOC_FLAVOR}",
+                      status: 'in_progress',
+                      summary: utils.getResultsMarkdownLink('Build Docs', STAGE_NODE_URL),
+                    )
+                    
+                    dir (buildDir) {
+                      sh "RSTUDIO_BUILD_TYPE=PR DOCS_REVISION=${env.DOC_REVISION}  RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make test"
+                    }
+                  }
+                }
+                post {
+                  success {
+                    script {
+                      utils.postReviewCheck(
+                        title: "docs-tests-${DOC_FLAVOR}",
+                        status: 'success',
+                        details: "${DOC_FLAVOR} built successfully",
+                      )
+                    }
+                  }
+                  failure {
+                    script {
+                      utils.postReviewCheck(
+                        title: "docs-tests-${DOC_FLAVOR}",
+                        status: 'failure',
+                        details: "${DOC_FLAVOR} build failed",
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
     stage('Build') {
+      when {
+        expression {
+          return utils.hasChangesIn('src/|dependencies/')
+        }
+      }
+
       stages {
         stage('Prepare Build Container') {
           when {

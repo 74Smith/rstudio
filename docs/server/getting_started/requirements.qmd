@@ -113,4 +113,3 @@ You may experience slower performance in certain areas as EFS is not performant 
 :::
 
 Please refer to [Using Amazon EFS (Elastic File System) with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/) for more details on recommended settings and configurations.
-

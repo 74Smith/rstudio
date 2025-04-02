@@ -2,45 +2,6 @@
 
 def utils
 
-// Values for the FLAVOR axis of the build matrix. If the value
-// of the FLAVOR axis changes, these values *MUST* be updated to
-// match
-def DOC_ADMIN_RSTUDIO =   'admin-rstudio'
-def DOC_ADMIN_WORKBENCH = 'admin-workbench'
-def DOC_USER_RSTUDIO =    'user-rstudio'
-def DOC_USER_WORKBENCH =  'user-workbench'
-def DOC_LICENSES =        'licenses'
-
-// Map of maps to use slightly different versions of commands during
-// stages for each doc FLAVOR. Using Maps lets us avoid stringing 
-// together if/elses for each stage
-def docVars = [
-  (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
-                          'uploadSrc':    'docs/desktop/_site/',
-                          'uploadDst':    'ide/desktop-pro',
-                          'revision':     ''],
-
-  (DOC_ADMIN_WORKBENCH): ['buildDir':     'docs/server/',
-                          'uploadSrc':    'docs/server/_site/',
-                          'uploadDst':    'ide/server-pro',
-                          'revision':     ''],
-
-  (DOC_USER_RSTUDIO):    ['buildDir':     'docs/user/rstudio/',
-                          'uploadSrc':    'docs/user/rstudio/_site/',
-                          'uploadDst':    'ide/user',
-                          'revision':     ''],
-
-  (DOC_USER_WORKBENCH):  ['buildDir':     'docs/user/workbench/',
-                          'uploadSrc':    'docs/user/workbench/_site/',
-                          'uploadDst':    'ide/server-pro/user',
-                          'revision':     ''],
-
-  (DOC_LICENSES):        ['buildDir':     'docs/licenses/',
-                          'uploadSrc':    'docs/licenses/_site/',
-                          'uploadDst':    'ide/licenses',
-                          'revision':     '']
-]
-
 def DOCS_S3_BUCKET = 'docs.rstudio.com'
 def versionFlower = ""
 
@@ -151,39 +112,47 @@ pipeline {
 
         axes {
           // If the values of the FLAVOR axis need to change don't forget to update the
-          // cooresponding variables at the top of this file
+          // cooresponding flavor names in utils.getDocProperty()
           axis {
             name 'FLAVOR'
             values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'user-workbench', 'licenses'
           }
         }
 
+        environment {
+          DOC_REVISION = ""
+        }
+
         stages {    
           stage ('Build Docs') {
             steps {
-              echo "Building ${FLAVOR} doc in directory: ${docVars[FLAVOR]['buildDir']}"
-
               script {
-                docVars[FLAVOR]['revision'] = sh (
-                  script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${docVars[FLAVOR]['buildDir']}",
+                def buildDir = utils.getDocProperty(FLAVOR, 'buildDir')
+                echo "Building ${FLAVOR} doc in directory: ${buildDir}"
+
+                // Calculate the revision and store it in the environment variable
+                env.DOC_REVISION = sh(
+                  script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${buildDir}",
                   returnStdout: true
                 ).trim()
-              }
-
-              script {
+                
                 buildType = readFile(file: 'version/BUILDTYPE').trim()
-              }
-              dir (docVars[FLAVOR]['buildDir']) {
-                sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${docVars[FLAVOR]['revision']} RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make build"
+              
+                dir (buildDir) {
+                  sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${env.DOC_REVISION}  RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make build"
+                }
               }
             }
           }
 
           stage ('Test Docs') {
             steps {
-              echo "Testing ${FLAVOR} doc links in directory: ${docVars[FLAVOR]['buildDir']}"
-              dir (docVars[FLAVOR]['buildDir']) {
-                sh "make check_links"
+              script {
+                def buildDir = utils.getDocProperty(FLAVOR, 'buildDir')
+                echo "Testing ${FLAVOR} doc links in directory: ${buildDir}"
+                dir (buildDir) {
+                  sh "make check_links"
+                }
               }
             }
           }
@@ -194,14 +163,17 @@ pipeline {
             }
             steps {
               script {
+                def uploadSrc = utils.getDocProperty(FLAVOR, 'uploadSrc')
+                def uploadDst = utils.getDocProperty(FLAVOR, 'uploadDst')
+
                 withAWS(role: 'ide-build') {
-                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}")
+                  s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/${DOCS_VERSION}/${env.DOC_REVISION}")
+                  s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/${DOCS_VERSION}")
                 }
               
                 if (params.RELEASE) {
                   withAWS(role: 'ide-build') {
-                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}")
+                    s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}")
                   }
                 }
               }
