@@ -159,6 +159,7 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 					delete(sectionsMap, section.Key)
 					outSection := &Section{
 						ValidationErrors: section.ValidationErrors,
+						oldKey:           section.oldKey,
 					}
 					v.validate(section, outSection, &schemaSection)
 					outConfig.Sections = append(outConfig.Sections, outSection)
@@ -168,6 +169,7 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 			delete(sectionsMap, schemaSection.Key)
 			outSection := &Section{
 				ValidationErrors: section.ValidationErrors,
+				oldKey:           section.oldKey,
 			}
 			v.validate(section, outSection, &schemaSection)
 			outConfig.Sections = append(outConfig.Sections, outSection)

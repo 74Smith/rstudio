@@ -1835,6 +1835,75 @@ field2 = new value2
 // `)
 // }
 
+func (s *IniSuite) TestRenameSectionPreservesComments(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+# section comment
+[section1]
+field1=value1 # field1 comment
+field2=value2 # field2 comment
+`)
+	c.Assert(err, check.IsNil)
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+	section := &Section{
+		Key: "iniSection",
+		Sections: []*Section{
+			{
+				Key:    "section2",
+				oldKey: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value1"},
+						Version:    "some_old_hash",
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "new value2"},
+						Version:    "some_old_hash",
+					},
+				},
+			},
+		},
+	}
+	err = store.SaveToSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	data, err := os.ReadFile(f.Name())
+	c.Assert(err, check.IsNil)
+	c.Check(string(data), check.Equals, `# section comment
+[section2]
+# field1 comment
+field1 = new value1
+# field2 comment
+field2 = new value2
+`)
+}
+
 func (s *IniSuite) TestSaveToSourceCreatesFileIfItDoesntExist(c *check.C) {
 	f := filepath.Join(os.TempDir(), "test.ini")
 	defer os.Remove(f)
