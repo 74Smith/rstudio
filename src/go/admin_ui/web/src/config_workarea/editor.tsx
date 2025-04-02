@@ -40,9 +40,14 @@ function FieldEditor({
         onChange(applyAndValidate(field, schema, null, { remove: true }))
       }}
       onUndo={() => {
-        // Apply the oldField value or fallback to null
-        const oldValue = field.source?.value ?? null
-        onChange(applyAndValidate(field, schema, oldValue, { remove: false }))
+        // skip validation and undo directly to the source state
+        const source = field.source
+        if (source) {
+          onChange({ ...source, source })
+        } else {
+          // no source means also clear the value
+          onChange({ ...field, remove: false, dirty: false, value: null })
+        }
       }}
       onChange={(e) => {
         // TODO: this value is always defined, but this callback signature matches the FieldInput props.
