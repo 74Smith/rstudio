@@ -341,8 +341,8 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    auto job = result1.value();
    auto connection = getTestDatabaseConnection();
    std::string updateSQL = connection->driver() == Driver::Sqlite ?
-      "UPDATE audited_jobs SET created = datetime('now', '-5 day') WHERE id = :id" :
-      "UPDATE audited_jobs SET created = CURRENT_TIMESTAMP - INTERVAL '5 day' WHERE id = :id";
+      "UPDATE audited_jobs SET created = datetime('now', '-25 hours') WHERE id = :id" :
+      "UPDATE audited_jobs SET created = CURRENT_TIMESTAMP - INTERVAL '25 hours' WHERE id = :id";
    
    auto result2 = store.createJob(core::system::generateUuid(), launcherJobId2, TEST_USER_NAME, storageUri);
    if (!result2)
@@ -366,6 +366,55 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    auto jobs = jobsResult.value();
    REQUIRE(jobs.size() == 1);
    REQUIRE(jobs[0].launcherJobId == launcherJobId1);
+}
+
+
+TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs with 0 days old")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   // Create a job that is deletable
+   std::string launcherJobId1 = "launcher-job-1";
+   std::string launcherJobId2 = "launcher-job-2";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result1 = store.createJob(core::system::generateUuid(), launcherJobId1, TEST_USER_NAME, storageUri);
+   if (!result1)
+   {
+      FAIL(result1.error().asString());
+   }
+
+   // update created in the database to be 1 day in the past
+   auto job = result1.value();
+   auto connection = getTestDatabaseConnection();
+   std::string updateSQL = connection->driver() == Driver::Sqlite ?
+      "UPDATE audited_jobs SET created = datetime('now', '-1 minute') WHERE id = :id" :
+      "UPDATE audited_jobs SET created = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE id = :id";
+   
+   auto result2 = store.createJob(core::system::generateUuid(), launcherJobId2, TEST_USER_NAME, storageUri);
+   if (!result2)
+   {
+      FAIL(result2.error().asString());
+   }
+
+
+   Query updateQuery = connection->query(updateSQL).withInput(job.id);
+   Error updateError = connection->execute(updateQuery);
+   if (updateError)
+   {
+      FAIL(updateError.asString());
+   }
+
+   auto jobsResult = store.listDeletableJobs(0);
+   if (!jobsResult)
+   {
+      FAIL(jobsResult.error().asString());
+   }
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 2);
+   REQUIRE(jobs[0].launcherJobId == launcherJobId1);
+   REQUIRE(jobs[1].launcherJobId == launcherJobId2);
 }
 
 TEST_CASE("AuditedJobStore tests - listDeletableJobs returns no jobs correctly")
