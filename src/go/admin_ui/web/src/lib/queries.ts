@@ -1,6 +1,5 @@
 import { useClient } from "@/client_provider"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { Config, HttpError } from "./api"
+import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query"
 import { useDataStore } from "./store"
 
 /**
@@ -43,7 +42,8 @@ export const useConfigQuery = () => {
 export const useSaveConfig = () => {
   const client = useClient()
 
-  return useMutation<Config, HttpError>({
+  return useMutation({
+    mutationKey: ["save"],
     mutationFn: () => {
       return client.configClient.saveValues()
     }
@@ -51,16 +51,38 @@ export const useSaveConfig = () => {
 }
 
 /**
- * Hook to validate the current draft Config values.
+ * Hook to determine if the useSaveConfig hook is mutating.
+ */
+export const useIsSaveConfigMutating = () => {
+  return useIsMutating({ mutationKey: ["save"] }) > 0
+}
+
+/**
+ * Hook to validate the current draft values.
+ *
+ * `ConfigClient.validateValues()` will mutate the draft values to include any
+ * errors. The return value from this query should generally not be used.
+ * Instead, observe errors from the store itself.
  */
 export const useValidateConfig = () => {
   const client = useClient()
-
-  return useMutation<unknown, HttpError>({
-    mutationFn: async () => {
-      await client.configClient.validateValues()
+  return useMutation({
+    mutationKey: ["validate"],
+    mutationFn: () => {
+      return client.configClient.validateValues()
     }
   })
+}
+
+/**
+ * Hook to determine if the useValidateConfig hook is mutating.
+ */
+export const useIsValidateConfigFetching = () => {
+  return (
+    useIsMutating({
+      mutationKey: ["validate"]
+    }) > 0
+  )
 }
 
 export const useStatusQuery = () => {
@@ -75,16 +97,15 @@ export const useStatusQuery = () => {
 }
 
 /**
- * Hook to validate the current draft Config values.
+ * Hook to redeploy.
  */
-export const useValidateChanges = () => {
-  const client = useClient().configClient
-  const { lastFetchedConfig, config } = useDataStore()
+export const useDeployConfig = () => {
+  const client = useClient()
 
-  return useQuery({
-    queryKey: ["changes", lastFetchedConfig, config],
-    queryFn: () => {
-      return client.validateChanges()
+  return useMutation({
+    mutationKey: ["deploy"],
+    mutationFn: () => {
+      return client.configClient.deployValues()
     }
   })
 }

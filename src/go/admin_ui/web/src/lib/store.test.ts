@@ -35,7 +35,7 @@ test("dirty states", () => {
   expect(result.current).to.eq(false)
 })
 
-test("setConfig sets both `config` and `lastFetchedConfig`", () => {
+test("setConfig sets `config`", () => {
   const config: Config = { key: "foo", fields: [{ key: "bar", value: "baz", version: "buz" }] }
   const barSchema: FieldSchema = { name: "bar", type: "string", default: "", description: "Foo String" }
   const fooSchema: SectionSchema = {
@@ -62,9 +62,6 @@ test("setConfig sets both `config` and `lastFetchedConfig`", () => {
       }
     ]
   }
-
-  // lastFetchedConfig stores what is returned by the API unedited.
-  expect(store.getState().lastFetchedConfig).toMatchObject(expected)
 
   // config stores a "draft" copy in a different format
   expect(store.getState().config).toMatchObject(expected)

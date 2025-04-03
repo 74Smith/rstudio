@@ -1,4 +1,4 @@
-import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import { BadRequestError, ConflictError, HttpError, UnauthorizedError } from "./errors"
 import { Config, ConfigSchema, ServerStatus } from "./types"
 
 const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
@@ -33,7 +33,7 @@ export class ApiClient {
         return json
       }
 
-      // 300-399: Redirects
+      // 30X: Redirects
       if (response.status >= 300 && response.status <= 399) {
         this.onUnauthorized?.()
         throw new UnauthorizedError()
@@ -47,6 +47,11 @@ export class ApiClient {
 
       // Parse error Response from body
       const json = (await response.json()) as unknown
+
+      // 409: Conflict
+      if (response.status === 409) {
+        throw new ConflictError(json)
+      }
 
       // 40X: Bad Requests
       if (response.status >= 400 && response.status <= 499) {
@@ -99,6 +104,10 @@ export class ApiClient {
         method: "POST",
         body: JSON.stringify(config)
       },
+      // This endpoint returns a 400 status code if the Config is not valid. The
+      // frontend does not treat this path any differently than a 200, so we
+      // treat it identically. If a caller of this function needs to know if
+      // there are errors, it can inspect the returned Config for errors.
       (code) => code === 400
     )
   }

@@ -7,18 +7,23 @@ import { ClientProvider } from "@/client_provider"
 import { ApiClient } from "@/lib/api"
 import userEvent from "@testing-library/user-event"
 import { buildField, buildSection } from "@/lib/utils"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
 beforeEach(() => {
   store.getState().reset()
 })
 
+const queryClient = new QueryClient()
+
 test("buttons disabled when no changes", () => {
   const client = new Client(new ApiClient(), store)
 
   const output = render(
-    <ClientProvider value={client}>
-      <MainToolbar previewingChanges />
-    </ClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ClientProvider value={client}>
+        <MainToolbar previewingChanges />
+      </ClientProvider>
+    </QueryClientProvider>
   )
 
   const previewButton = output.getByLabelText("validate and save changes to server")
@@ -33,9 +38,11 @@ test("buttons enabled when there are changes", () => {
     .setDraft(buildSection({ key: "mock", dirty: true, schema: { name: "Mock Section", key: "mock" } }))
 
   const output = render(
-    <ClientProvider value={client}>
-      <MainToolbar previewingChanges />
-    </ClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ClientProvider value={client}>
+        <MainToolbar previewingChanges />
+      </ClientProvider>
+    </QueryClientProvider>
   )
 
   const previewButton = output.getByLabelText("validate and save changes to server")
@@ -56,9 +63,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
     )
 
     const output = render(
-      <ClientProvider value={client}>
-        <MainToolbar previewingChanges />
-      </ClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <ClientProvider value={client}>
+          <MainToolbar previewingChanges />
+        </ClientProvider>
+      </QueryClientProvider>
     )
 
     const previewButton = output.getByLabelText("validate and save changes to server")
@@ -85,9 +94,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
     )
 
     const output = render(
-      <ClientProvider value={client}>
-        <MainToolbar previewingChanges />
-      </ClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <ClientProvider value={client}>
+          <MainToolbar previewingChanges />
+        </ClientProvider>
+      </QueryClientProvider>
     )
 
     const previewButton = output.getByLabelText("validate and save changes to server")
@@ -106,9 +117,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
     )
 
     const output = render(
-      <ClientProvider value={client}>
-        <MainToolbar previewingChanges />
-      </ClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <ClientProvider value={client}>
+          <MainToolbar previewingChanges />
+        </ClientProvider>
+      </QueryClientProvider>
     )
 
     const previewButton = output.getByLabelText("validate and save changes to server")
@@ -135,9 +148,11 @@ describe("buttons behavior when there are any errors in the draft", () => {
     )
 
     const output = render(
-      <ClientProvider value={client}>
-        <MainToolbar previewingChanges />
-      </ClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <ClientProvider value={client}>
+          <MainToolbar previewingChanges />
+        </ClientProvider>
+      </QueryClientProvider>
     )
 
     const previewButton = output.getByLabelText("validate and save changes to server")
@@ -155,9 +170,11 @@ test("preview button toggles preview mode", async () => {
   const onPreview = vitest.fn()
 
   const output = render(
-    <ClientProvider value={client}>
-      <MainToolbar onPreview={onPreview} />
-    </ClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ClientProvider value={client}>
+        <MainToolbar onPreview={onPreview} />
+      </ClientProvider>
+    </QueryClientProvider>
   )
 
   const previewButton = output.getByLabelText("review changes")
@@ -175,9 +192,11 @@ test("preview mode shows back and save buttons", async () => {
   const onClose = vitest.fn()
 
   const output = render(
-    <ClientProvider value={client}>
-      <MainToolbar previewingChanges onClosePreview={onClose} />
-    </ClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ClientProvider value={client}>
+        <MainToolbar previewingChanges onClosePreview={onClose} />
+      </ClientProvider>
+    </QueryClientProvider>
   )
 
   const backButton = output.getByLabelText("back to editor")
@@ -195,9 +214,11 @@ test.skip("status updates from store", async () => {
   const client = new Client(new ApiClient(), store)
 
   const output = render(
-    <ClientProvider value={client}>
-      <MainToolbar />
-    </ClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <ClientProvider value={client}>
+        <MainToolbar />
+      </ClientProvider>
+    </QueryClientProvider>
   )
 
   const statusEl = output.container.querySelector<HTMLDivElement>("#launcher-status")

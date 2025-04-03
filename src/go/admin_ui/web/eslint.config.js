@@ -29,7 +29,20 @@ export default tseslint.config(
       "require-await": "off",
       "no-floating-promises": "off",
       "@typescript-eslint/require-await": "off",
-      "@typescript-eslint/no-floating-promises": "off"
+      "@typescript-eslint/no-floating-promises": "off",
+      // https://typescript-eslint.io/rules/no-unused-vars/
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          args: "all",
+          argsIgnorePattern: "^_",
+          caughtErrors: "all",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          ignoreRestSiblings: true
+        }
+      ]
     }
   },
 

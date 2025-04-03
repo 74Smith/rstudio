@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vitest } from "
 
 import { MOCK_ERRORS, MOCK_SCHEMA, MOCK_VALUES } from "@/lib/mocks"
 import { API, ApiClient, type ApiPath } from "./api_client"
-import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import { BadRequestError, ConflictError, HttpError, UnauthorizedError } from "./errors"
 
 describe("fetchSchema", () => {
   const server = setupServer()
@@ -147,16 +147,20 @@ describe("saveConfig", () => {
     server.close()
   })
 
-  test("on 400 error", async () => {
+  test.each([
+    { statusCode: 400, error: BadRequestError },
+    { statusCode: 409, error: ConflictError }
+  ])("on %s error", async ({ statusCode, error }) => {
     server.use(
       http.post(API("values"), () => {
-        return HttpResponse.json(MOCK_ERRORS, { status: 400 })
+        return HttpResponse.json(MOCK_ERRORS, { status: statusCode })
       })
     )
 
+    // On validation errors still resolve
     await expect(async () => {
-      await client.saveConfig({ key: "workbench" })
-    }).rejects.toThrowError(new BadRequestError(MOCK_ERRORS))
+      await client.saveConfig(MOCK_VALUES)
+    }).rejects.toThrowError(error)
   })
 
   test("on 500 error", async () => {

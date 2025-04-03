@@ -1,4 +1,3 @@
-import { useClient } from "@/client_provider"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -11,36 +10,48 @@ import {
   DialogTrigger
 } from "@/components/ui/dialog"
 import { ChevronLarge } from "@/icons/chev_lg"
+import { useDeployConfig, useIsSaveConfigMutating, useIsValidateConfigFetching } from "@/lib/queries"
 import { useAnyDirtyNodes, useHighestErrorLevel } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 export interface MainToolbarProps {
   pending?: boolean
   previewingChanges?: boolean
   onPreview?: () => void
   onClosePreview?: () => void
+  onSave?: () => Promise<void>
 }
 
 export function MainToolbar({
   previewingChanges = false,
   onPreview,
   onClosePreview,
+  onSave,
   className
 }: MainToolbarProps & React.ComponentProps<"div">) {
-  const client = useClient().configClient
+  const isValidating = useIsValidateConfigFetching()
+  const isSaving = useIsSaveConfigMutating()
 
   // Find all the dirty nodes
   const isDirty = useAnyDirtyNodes()
   const highestErrorLevel = useHighestErrorLevel()
 
-  const enabled = isDirty && highestErrorLevel !== "error"
+  const { mutateAsync: doDeploy, isPending: isDeploying } = useDeployConfig()
 
-  const handleOnSave = () => {
-    client.saveValues()
-  }
+  const enabled = !isSaving && !isValidating && isDirty && highestErrorLevel !== "error"
 
-  const handleOnDeploy = () => {
-    client.deployValues()
+  const onConfirmDeploy = async (confirmed: boolean) => {
+    if (!confirmed) {
+      return
+    }
+    try {
+      await doDeploy()
+      toast.success("Changes deployed successfully.", { richColors: true })
+    } catch (_) {
+      toast.error("There was an unexpected error deploying your changes.", { richColors: true })
+    }
   }
 
   return (
@@ -56,7 +67,7 @@ export function MainToolbar({
                 if (!confirmed) {
                   return
                 }
-                handleOnSave()
+                onSave?.()
               }}
             >
               <Button
@@ -66,14 +77,21 @@ export function MainToolbar({
                 aria-label="validate and save changes to server"
               >
                 {highestErrorLevel === "error" && <div className="size-2 rounded-full bg-red-500" />}
-                Save Changes
+                <Loader2 className={cn("hidden animate-spin", (isSaving || isValidating) && "inline")} />{" "}
+                {isValidating ? "Review Changes" : "Save Changes"}
               </Button>
             </OnSaveDialog>
           </div>
         </>
       ) : (
-        <Button variant="default" className="h-7" onClick={onPreview} disabled={!isDirty} aria-label="review changes">
-          Review Changes
+        <Button
+          variant="default"
+          className="h-7"
+          onClick={onPreview}
+          disabled={isValidating || !isDirty}
+          aria-label="review changes"
+        >
+          <Loader2 className={cn("hidden animate-spin", isValidating && "inline")} /> Review Changes
         </Button>
       )}
       <OnSaveDialog
@@ -85,15 +103,10 @@ export function MainToolbar({
           </>
         }
         confirmText="Deploy"
-        onClose={(confirmed) => {
-          if (!confirmed) {
-            return
-          }
-          handleOnDeploy()
-        }}
+        onClose={(confirmed) => void onConfirmDeploy(confirmed)}
       >
-        <Button variant="outline" disabled={isDirty} className="h-7" aria-label="Deploy changes">
-          Deploy
+        <Button variant="outline" disabled={isDeploying || isDirty} className="h-7" aria-label="Deploy changes">
+          <Loader2 className={cn("hidden animate-spin", isDeploying && "inline")} /> Deploy
         </Button>
       </OnSaveDialog>
     </div>

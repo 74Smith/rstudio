@@ -9,7 +9,6 @@ interface DataStoreProperties {
   schema: SectionSchema
   config: DraftConfig
   serverStatus: ServerStatus
-  lastFetchedConfig: DraftConfig
 }
 
 export interface DataStore extends DataStoreProperties {
@@ -35,7 +34,6 @@ const initialConfig = (): DraftConfig => {
 const DEFAULT_STATE: DataStoreProperties = {
   schema: { key: "initial", name: "Workbench Configuration", sections: [] },
   config: initialConfig(),
-  lastFetchedConfig: initialConfig(),
   serverStatus: { workbench: "active", launcher: "active" }
 }
 
@@ -46,7 +44,7 @@ export const store = createStore<DataStore>((set) => ({
   },
   setConfig: (config: Config, schema: SectionSchema) => {
     const value = mapSection(config, schema)
-    set({ config: value, lastFetchedConfig: value })
+    set({ config: value })
   },
   setDraft: (config: DraftConfig) => {
     set({ config })

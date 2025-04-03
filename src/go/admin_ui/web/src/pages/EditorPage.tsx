@@ -4,14 +4,18 @@ import { ChangesPreview } from "@/config_workarea/changes_preview"
 import { ConfigEditor } from "@/config_workarea/editor"
 import { MainToolbar } from "@/config_workarea/main_toolbar"
 import { WorkbenchLogo } from "@/icons/workbench"
-import { useConfigQuery, useSchemaQuery } from "@/lib/queries"
+import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
 import { useAnyVersionMismatchError, useDataStore } from "@/lib/store"
 import { useSearchParams } from "react-router"
+import { toast } from "sonner"
 
 export function EditorPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const key = searchParams.get("key")
   const previewingChanges = searchParams.get("preview") === "true"
+
+  const { mutateAsync: saveMutate } = useSaveConfig()
+  const { mutateAsync: validateMutate } = useValidateConfig()
 
   const { isPending, isError } = useSchemaQuery()
   const { isPending: configIsPending, isError: configIsError, error: configError } = useConfigQuery()
@@ -19,11 +23,17 @@ export function EditorPage() {
 
   const hasVersionMismatchError = useAnyVersionMismatchError()
 
-  const handleOnPreview = () => {
+  const handleOnPreview = async () => {
     setSearchParams((searchParams) => {
       searchParams.set("preview", "true")
       return searchParams
     })
+
+    try {
+      await validateMutate()
+    } catch (_) {
+      toast.error("There was an unexpected error validating your changes.", { richColors: true })
+    }
   }
 
   const handleOnClosePreview = () => {
@@ -31,6 +41,23 @@ export function EditorPage() {
       searchParams.delete("preview", "true")
       return searchParams
     })
+  }
+
+  const handleOnSave = async () => {
+    // Will throw on failure
+    try {
+      await saveMutate()
+
+      // Success
+      toast.success("Changes saved!", {
+        richColors: true,
+        description: "Deploy Changes to see the updated values take effect."
+      })
+      handleOnClosePreview()
+    } catch (_) {
+      // Error
+      toast.error("There was an unexpected error saving your changes.", { richColors: true })
+    }
   }
 
   if (isError || configIsError) {
@@ -59,8 +86,9 @@ export function EditorPage() {
         <TopNav active="Config" base="../../" />
         <MainToolbar
           previewingChanges={previewingChanges}
-          onPreview={handleOnPreview}
+          onPreview={() => void handleOnPreview()}
           onClosePreview={handleOnClosePreview}
+          onSave={handleOnSave}
           className="sticky top-0"
         />
         {hasVersionMismatchError && (

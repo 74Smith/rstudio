@@ -1,19 +1,33 @@
-import { FieldSchemaType, FieldSchemaValue } from "@/lib/api"
-import { fieldValueToString, findTitle, isDraftField, isDraftSection } from "@/lib/utils"
-import { useValidateChanges } from "@/lib/queries"
-import { Updating } from "@/icons/updating"
-import { Errors } from "@/components/ui/errors"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Errors } from "@/components/ui/errors"
+import { Updating } from "@/icons/updating"
+import { FieldSchemaType, FieldSchemaValue } from "@/lib/api"
+import { useDataStore } from "@/lib/store"
+import { fieldValueToString, findTitle, isDraftField, isDraftSection } from "@/lib/utils"
+import { useMemo } from "react"
+import { validateChanges } from "./config_client"
+
+/**
+ * Hook to show the validation results.
+ *
+ * The validation results are updated after a save or validate API call.
+ */
+const useValidationResults = () => {
+  const { config } = useDataStore()
+  return useMemo(() => {
+    return validateChanges(config)
+  }, [config])
+}
 
 export function ChangesPreview() {
   const format = (type?: FieldSchemaType, value?: FieldSchemaValue) => {
     return fieldValueToString(type ?? "string", value ?? null)
   }
 
-  const { data: validated } = useValidateChanges()
+  const results = useValidationResults()
 
-  const changes = [...(validated?.diffs ?? [])]
-  const extraErrorNodes = [...(validated?.errors.values() ?? [])]
+  const changes = [...results.diffs]
+  const extraErrorNodes = [...results.errors.values()]
   const count = changes.reduce((acc, [, diffs]) => acc + diffs.length, 0)
 
   return (

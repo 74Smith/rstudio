@@ -1,21 +1,11 @@
-import {
-  API,
-  ApiClient,
-  BadRequestError,
-  Config,
-  FieldSchema,
-  HttpError,
-  Section,
-  SectionSchema,
-  ValidationError
-} from "@/lib/api"
+import { API, ApiClient, Config, FieldSchema, HttpError, Section, SectionSchema, ValidationError } from "@/lib/api"
 import { MOCK_SCHEMA } from "@/lib/mocks"
 import { findErrorNodes, store } from "@/lib/store"
-import { DraftConfig, DraftField, DraftSection, findDraftField } from "@/lib/utils"
+import { DraftConfig, DraftField, DraftSection, findDraftField, mapSection } from "@/lib/utils"
 import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
-import { ConfigClient } from "./config_client"
+import { ConfigClient, getChanges } from "./config_client"
 
 // Reset store between each test. This is important because the store is a
 // singleton and we need to make sure that each test starts with a clean state.
@@ -24,15 +14,12 @@ beforeEach(() => {
 })
 
 test("getChanges() returns no changes if the values and draftValues are identical (no dirty keys)", () => {
-  const apiClient = new ApiClient()
-  const client = new ConfigClient(apiClient, store)
-
   const schema: SectionSchema = {
     key: "foo",
     name: "Foo Section",
     fields: [{ name: "bar", type: "string", default: "", description: "A string." }]
   }
-  const lastFetchedConfig: Config = {
+  const config: Config = {
     key: "foo",
     fields: [
       {
@@ -43,9 +30,8 @@ test("getChanges() returns no changes if the values and draftValues are identica
     ]
   }
 
-  store.getState().setConfig(lastFetchedConfig, schema)
-
-  expect(client.getChanges()).toEqual(new Map())
+  const draft = mapSection(config, schema)
+  expect(getChanges(draft)).toEqual(new Map())
 })
 
 describe("fetchSchema", () => {
@@ -153,7 +139,6 @@ describe("fetchConfig", () => {
     expect(values).toEqual(config)
 
     // Config is persisted
-    expect(store.getState().lastFetchedConfig).toMatchObject(config)
     expect(store.getState().config).toMatchObject({
       cid: expect.any(String) as string,
       type: "section",
@@ -184,19 +169,22 @@ describe("saveValues", () => {
   })
 
   test("onError", async () => {
-    const mockErrorResponse = {
-      workbench: {
-        foo: {
+    const mockErrorResponse: Config = {
+      key: "workbench",
+      fields: [
+        {
+          key: "foo",
           value: "bar",
           version: "baz",
           errors: [
             {
+              type: "constraint",
               level: "error",
               message: "Invalid value."
             }
           ]
         }
-      }
+      ]
     }
     server.use(
       http.post(API("values"), () => {
@@ -240,17 +228,28 @@ describe("saveValues", () => {
 
     client.store.getState().setConfig(config, schema)
 
-    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
     expect(client.store.getState().config).toMatchObject(draft)
 
-    // ConfigClient.save() fails
-    await expect(async () => {
-      await client.saveValues()
-    }).rejects.toThrowError(new BadRequestError(mockErrorResponse))
+    await client.saveValues()
 
-    // The Config and Draft are not updated
-    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
-    expect(client.store.getState().config).toMatchObject(draft)
+    // The draft now has errors hanging off it.
+    const expected = {
+      cid: expect.any(String) as string,
+      key: "workbench",
+      type: "section",
+      fields: [
+        {
+          cid: expect.any(String) as string,
+          type: "field",
+          key: "foo",
+          value: "bar",
+          version: "baz",
+          // These are the errors that match from the mock API response
+          errors: [{ level: "error", message: "Invalid value.", type: "constraint" }]
+        }
+      ]
+    }
+    expect(client.store.getState().config).toMatchObject(expected)
   })
 
   test("onSuccess", async () => {
@@ -302,7 +301,6 @@ describe("saveValues", () => {
       sections: [],
       schema
     }
-    expect(client.store.getState().lastFetchedConfig).toEqual(draft)
     expect(client.store.getState().config).toEqual(draft)
 
     // Mutate the draft
@@ -326,8 +324,7 @@ describe("saveValues", () => {
 
     client.store.getState().setDraft(dirtyDraft)
 
-    // Draft is updated, but not the latest Config
-    expect(client.store.getState().lastFetchedConfig).toMatchObject(draft)
+    // Draft is updated
     expect(client.store.getState().config).toMatchObject(dirtyDraft)
 
     // ConfigClient.save() succeeds
@@ -355,8 +352,7 @@ describe("saveValues", () => {
     // Return Value
     expect(returnValue).toMatchObject(dirtyDraftNoLongerDirty)
 
-    // Store
-    expect(client.store.getState().lastFetchedConfig).toMatchObject(dirtyDraftNoLongerDirty)
+    // On success, draft is updated
     expect(client.store.getState().config).toMatchObject(dirtyDraftNoLongerDirty)
   })
 })
