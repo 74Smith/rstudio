@@ -16,7 +16,7 @@ pipeline {
     }
 
     environment {
-      GITHUB_LOGIN = credentials('posit-jenkins')
+      GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
       RSTUDIO_VERSION_FLOWER = ""
       BASE_IMAGE = ""
       SNYK_TOKEN = credentials('snyk-auth-token')
