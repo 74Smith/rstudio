@@ -112,6 +112,9 @@ func Serve() error {
 
 	if flags.DEV {
 		slog.Debug("\x1b[33;1mRunning in DEV mode\x1b[0m")
+		if testConfigDir := os.Getenv("RSTUDIO_CONFIG_DIR"); testConfigDir != "" {
+			slog.Debug(fmt.Sprintf("\x1b[33;1mUsing test config dir: %s\x1b[0m", testConfigDir))
+		}
 	}
 
 	socketPath := os.Getenv("WORKBENCH_ADMIN_SOCKET_PATH")

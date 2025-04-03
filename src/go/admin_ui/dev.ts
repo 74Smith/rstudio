@@ -1,5 +1,6 @@
 import { spawn, exec, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
+import { promises as fs } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // using modules; polyfill this for __dirname
@@ -72,13 +73,39 @@ await rebuild();
 
 let server: ChildProcessWithoutNullStreams;
 
-const startServer = () => {
+const replaceConfigs = async () => {
+  const testConfigDir = path.resolve(__dirname, "./test_config");
+  const bakDir = path.resolve(testConfigDir, "bak");
+
+  await fs.mkdir(bakDir, { recursive: true });
+
+  const files = await fs.readdir(bakDir);
+  for (const fileName of files) {
+    const fullPath = path.resolve(bakDir, fileName);
+    const file = await fs.stat(fullPath);
+    if (file.isDirectory()) {
+      continue;
+    }
+    await fs.copyFile(fullPath, path.resolve(testConfigDir, fileName));
+  }
+};
+
+const startServer = async () => {
   if (server && !server.killed) {
     server.kill("SIGINT");
   }
 
+  const testConfigDir = path.resolve(__dirname, "./test_config");
+  await fs.mkdir(testConfigDir, { recursive: true });
+
+  await replaceConfigs();
+
   server = spawn("./admin_ui", {
     cwd: path.resolve(__dirname, "./"),
+    env: {
+      ...process.env,
+      RSTUDIO_CONFIG_DIR: testConfigDir,
+    },
     stdio: "pipe",
   });
 
