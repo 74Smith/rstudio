@@ -75,6 +75,7 @@ core::Result<json::Object> jobToJson(JobJsonBuilderInput& jobInput)
    {
       AuditedJob auditedJob = jobInput.maybeAuditedJob.value();
       result["id"] = auditedJob.id;
+      result["auditing_status"] = statusToString(auditedJob.status);
    }
 
    // Extract the exe and args from the job

@@ -68,6 +68,10 @@ void stopJobFromApi(const std::string& username,
                     const std::string& operation,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
+void getAuditedJobDetailsFromApi(const std::string& username,
+                                 const std::string& auditedJobId,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
 void startJobOutputStreamFromApi(const std::string& username,
                                  boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                  std::string jobId);

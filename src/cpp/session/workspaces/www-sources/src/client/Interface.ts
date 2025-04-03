@@ -164,6 +164,7 @@ export interface IJob extends Formatted<IJob> {
   resourceLimits: ResourceLimit[];
   placementConstraints: PlacementConstraint[];
   resourceProfile?: string;
+  auditing_status?: string;
 }
 
 export interface IJobStatusUpdate {
@@ -322,4 +323,61 @@ export interface ILaunchError {
   message: string
   error: ILaunchError
   properties: IErrorProperties
+}
+
+export interface IPackage {
+  name: string;
+  version: string;
+}
+
+export interface IOutputSignature {
+  signature: string;
+  algorithm: string
+  verified: boolean
+  public_key_id: string
+  verification_error: string
+}
+
+export interface IAuditDetails {
+  script_output: {
+    signing?: IOutputSignature;
+    user_defined_data: IUserDefinedData[];
+  };
+  environment?: {
+    summary: {
+      python_environment: {
+        version: string;
+        packages: IPackage[] | null;
+      };
+      r_environment: {
+        version: string;
+        packages: IPackage[] | null; 
+        blas_lib: string | null;
+        lapack_lib: string | null;
+        lib_paths: string[] | null;
+      };
+      env: IEnvVar[]; 
+      kernel: {
+        release: string;
+        version: string;
+        architecture: string;
+      };
+      os: {
+        name: string;
+        vendor: string;
+        version: string;
+        release: string;
+      };
+      locale: string; // Locale information as a string
+    };
+  };
+}
+
+export interface IUserDefinedData {
+  file_name: string;
+  file_contents: string; // Base64-encoded file contents
+}
+
+export interface IAuditDetailsResult {
+  audit_details: IAuditDetails;
 }

@@ -106,7 +106,6 @@ func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (
 		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
 	}
 
-	os.Exit(code)
 	return code, nil
 }
 

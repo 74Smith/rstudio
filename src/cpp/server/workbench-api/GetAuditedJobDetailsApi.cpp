@@ -16,6 +16,7 @@
 #include "WorkbenchApi.hpp"
 
 #include <server/ServerOptionsOverlay.hpp>
+#include "../ServerJobLauncherRpc.hpp"
 
 #include "../audited_jobs/AuditDetailsStore.hpp"
 #include "../audited_jobs/AuditedJob.hpp"
@@ -81,113 +82,7 @@ void handleGetAuditedJobDetailsRequest(boost::shared_ptr<core::http::AsyncConnec
       return;
    }
 
-   auto result = auditedJobStore().getJobById(auditedJobId);
-   if (!result)
-   {
-      writeErrorResponse(pConnection, result.error());
-      return;
-   }
-
-   boost::optional<AuditedJob> maybeAuditedJob = result.value();
-   if (!maybeAuditedJob)
-   {
-      error = core::Error(boost::system::errc::invalid_argument,
-                          "Audited job not found: " + auditedJobId,
-                          ERROR_LOCATION);
-      writeErrorResponse(pConnection, error);
-      return;
-   }
-
-   AuditedJob auditedJob = maybeAuditedJob.value();
-   if (auditedJob.status != AuditedJobStatus::COMPLETED)
-   {
-      // audit details can only be retrieved for completed jobs
-      error = core::Error(boost::system::errc::invalid_argument,
-                          "Audited job is not completed: " + auditedJobId,
-                          ERROR_LOCATION);
-      writeErrorResponse(pConnection, error);
-      return;
-   }
-
-   std::string rootJobPath = getDefaultJobAuditDetailsPath(auditedJob.id);
-   auto detailsResult = getAuditDetails(rootJobPath);
-   if (!detailsResult)
-   {
-      writeErrorResponse(pConnection, detailsResult.error());
-      return;
-   }
-   
-   AuditDetails auditDetails = detailsResult.value();
-   std::string signature  = auditDetails.signature.empty() ? "" : auditDetails.signature;
-   std::string summary = auditDetails.environmentSummary.empty() ? "" : auditDetails.environmentSummary;
-   std::string userDefinedData = auditDetails.userDefinedData.empty() ? "" : auditDetails.userDefinedData;
-   
-   json::Object scriptOutputObj;
-   if (!signature.empty())
-   {
-      scriptOutputObj["signature"] = signature;
-   }
-   if (!userDefinedData.empty())
-   {
-      json::Value userDefinedDataVal;
-      error = userDefinedDataVal.parse(userDefinedData);
-      if (error)
-      {
-         error.addProperty("description", "Failed to parse user defined data");
-         writeErrorResponse(pConnection, error);
-         return;
-      }
-      if (!userDefinedDataVal.isArray())
-      {
-         error = core::Error(boost::system::errc::invalid_argument,
-                             "Expected array for user defined data",
-                             ERROR_LOCATION);
-         writeErrorResponse(pConnection, error);
-         return;
-      }
-      json::Array userDefinedDataArr = userDefinedDataVal.getArray();
-      scriptOutputObj["user_defined_data"] = userDefinedDataArr;
-   }
-
-   json::Object environmentObj;
-   if (!summary.empty())
-   {
-      json::Object summaryObj;
-      json::Value summaryVal;
-      error = summaryVal.parse(summary);
-      if (error)
-      {
-         error.addProperty("description", "Failed to parse environment summary");
-         writeErrorResponse(pConnection, error);
-         return;
-      }
-      if (!summaryVal.isObject())
-      {
-         error = core::Error(boost::system::errc::invalid_argument,
-                             "Expected object for environment summary",
-                             ERROR_LOCATION);
-         writeErrorResponse(pConnection, error);
-         return;
-      }
-      summaryObj = summaryVal.getObject();
-      environmentObj["summary"] = summaryObj;
-   }
-
-   json::Object detailsObj;
-   detailsObj["script_output"] = scriptOutputObj;  
-   detailsObj["environment"] = environmentObj;
-
-   json::Object resultObj;
-   resultObj["audit_details"] = detailsObj;
-
-   json::JsonRpcResponse rpcResponse;
-   rpcResponse.setResult(resultObj);
-   json::setJsonRpcResponse(rpcResponse, &(pConnection->response()));
-
-   LOG_DEBUG_MESSAGE("Sending getAuditedJobDetails response " + auditedJobId + " for " +
-                     pConnection->request().debugInfo());
-
-   pConnection->writeResponse();
+   job_launcher::rpc::getAuditedJobDetailsFromApi(requestUser, auditedJobId, pConnection);
 }
 
 } // namespace api

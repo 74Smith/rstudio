@@ -147,10 +147,10 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
 
 
          std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
-         std::string finalJobState = job->toJson().write();
-
+         std::string finalJobState = job->toJson().write();      
+         
          // this could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
-         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id, finalJobState, true);
+         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().processJob(auditedJob.id, finalJobState);
          if (!auditedJobUpdateResult)
          {
             Error error = auditedJobUpdateResult.error();
@@ -158,7 +158,7 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
                LOG_DEBUG_MESSAGE("Job " + jobId + " already locked by another instance.");
                return false;
             } else {
-               error.addProperty("description", "Could not update job " + jobId + " to completed state");
+               error.addProperty("description", "Could not update job " + jobId + " to processed state");
                LOG_ERROR(error);
                return false;
             }
@@ -247,6 +247,14 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             return false;
          }
 
+         auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id);
+         if (!auditedJobUpdateResult)
+         {
+            error.addProperty("description", "Could not mark job " + jobId + " as completed");
+            LOG_ERROR(error);
+            return false;
+         }
+         
          return true;
 
       }, [](const core::Error& error) {

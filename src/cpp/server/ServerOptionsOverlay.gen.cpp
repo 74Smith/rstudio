@@ -287,6 +287,9 @@ void Options::addOverlayOptions(
       (kAuditedJobsSigningKeyPath,
       value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPath])->default_value(""),
       "Path to the key file used for signing audited job artifacts.")
+      (kAuditedJobsSigningKeyPaths,
+      value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPaths])->default_value(""),
+      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts.")
       (kAuditedJobsDetailsEnvironment,
       value<std::string>(&overlayOptions_[kAuditedJobsDetailsEnvironment])->default_value("1"),
       "Capture environment information as part of the audited jobs details.")

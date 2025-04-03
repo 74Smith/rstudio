@@ -288,7 +288,61 @@ core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& auditedJo
    }
 }
 
-core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id, std::string launcherData, bool optimisticLockByStatus)
+core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id)
+{
+   core::Result<boost::optional<AuditedJob>> jobResult = getJobById(id);
+   if (!jobResult)
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "Error getting job: " + id, ERROR_LOCATION));
+   }
+
+   boost::optional<AuditedJob> maybeJob = jobResult.value();
+   if (!maybeJob)
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "Job not found: " + id, ERROR_LOCATION));
+   }
+
+   const auto connection = getConnection_();
+   if (!connection)
+   {
+      return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
+         "Failed to get database connection",
+         ERROR_LOCATION));
+   }
+
+   std::string completedString = statusToString(AuditedJobStatus::COMPLETED);
+   const char* updateSQL = R"(
+         UPDATE audited_jobs
+         SET status = :status
+         WHERE id = :id;
+      )";
+
+   database::Query query = connection->query(updateSQL)
+      .withInput(completedString)
+      .withInput(id);
+
+   Error error = connection->execute(query);
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
+   AuditedJob originalJob = maybeJob.value();
+   struct AuditedJob finalJob = {
+      originalJob.id,
+      AuditedJobStatus::COMPLETED,
+      originalJob.userId,
+      originalJob.launcherJobId,
+      originalJob.launcherData,
+      originalJob.storageUri,
+      originalJob.createdTime
+   };
+
+   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to completed.");
+   return finalJob;
+}
+
+core::Result<AuditedJob> AuditedJobStore::processJob(std::string id, std::string launcherData)
 {
    core::Result<boost::optional<AuditedJob>> jobResult = getJobById(id);
    if (!jobResult)
@@ -311,31 +365,19 @@ core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id, std::strin
    }
 
    std::string pendingString = statusToString(AuditedJobStatus::PENDING);
-   std::string completedString = statusToString(AuditedJobStatus::COMPLETED);
+   std::string processingString = statusToString(AuditedJobStatus::PROCESSING);
 
-   const char* updateSQL;
-   if (optimisticLockByStatus) {
-      updateSQL = R"(
-         UPDATE audited_jobs
-         SET status = :status, launcher_data = :launcherData
-         WHERE id = :id AND status = :pendingStatus;
-      )";
-   } else {
-      updateSQL = R"(
-         UPDATE audited_jobs
-         SET status = :status, launcher_data = :launcherData
-         WHERE id = :id;
-      )";
-   }
+   const char* updateSQL = R"(
+      UPDATE audited_jobs
+      SET status = :status, launcher_data = :launcherData
+      WHERE id = :id AND status = :pendingStatus;
+   )";
 
    database::Query query = connection->query(updateSQL)
-      .withInput(completedString)
-      .withInput(launcherData)
-      .withInput(id);
-
-   if (optimisticLockByStatus) {
-      query.withInput(pendingString);
-   }
+      .withInput(processingString, "status")
+      .withInput(launcherData, "launcherData")
+      .withInput(id, "id")
+      .withInput(pendingString, "pendingStatus");
 
    Error error = connection->execute(query);
    if (error)
@@ -343,21 +385,19 @@ core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id, std::strin
       return Unexpected(error);
    }
 
-   if (optimisticLockByStatus) {
-      int affectedRows = query.getAffectedRows();
-      if (affectedRows == 0) {
-         Error error = systemError(boost::system::errc::resource_unavailable_try_again,
-            "Failed to update job " + id + " due to optimistic lock",
-            ERROR_LOCATION);
-         error.addProperty("already_locked", "true");
-         return Unexpected(error);
-      }
+   int affectedRows = query.getAffectedRows();
+   if (affectedRows == 0) {
+      Error error = systemError(boost::system::errc::resource_unavailable_try_again,
+         "Failed to update job " + id + " due to optimistic lock",
+         ERROR_LOCATION);
+      error.addProperty("already_locked", "true");
+      return Unexpected(error);
    }
 
    AuditedJob originalJob = maybeJob.value();
    struct AuditedJob finalJob = {
       originalJob.id,
-      AuditedJobStatus::COMPLETED,
+      AuditedJobStatus::PROCESSING,
       originalJob.userId,
       originalJob.launcherJobId,
       launcherData,
@@ -365,7 +405,7 @@ core::Result<AuditedJob> AuditedJobStore::completeJob(std::string id, std::strin
       originalJob.createdTime
    };
 
-   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to completed.");
+   LOG_DEBUG_MESSAGE("Updated job in audit store: " + id + " to processing.");
    return finalJob;
 }
 

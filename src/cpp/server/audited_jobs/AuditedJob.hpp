@@ -29,16 +29,19 @@ enum AuditedJobStatus
 {
    PENDING, // The default status of a new job. This is pending until the job is finished in launcher.
    COMPLETED, // When the job is finished in launcher - and the files are ported over - the job ends up in this status.
+   PROCESSING, // The job is in the process of being completed. This is used when the job is being processed in the audit store.
 };
 
 inline std::string statusToString(AuditedJobStatus status)
 {
    switch (status)
    {
+      case AuditedJobStatus::PROCESSING:
+         return "processing";
       case AuditedJobStatus::PENDING:
-          return "pending";
+         return "pending";
       case AuditedJobStatus::COMPLETED:
-          return "completed";
+         return "completed";
    }
    return std::string();
 }
@@ -53,6 +56,10 @@ inline core::Result<AuditedJobStatus> stringToStatus(const std::string& statusSt
    {
       return AuditedJobStatus::COMPLETED;
    } 
+   else if (statusStr == "processing")
+   {
+      return AuditedJobStatus::PROCESSING;
+   }
    return Unexpected(systemError(boost::system::errc::invalid_argument, "Invalid AuditedJobStatus string: " + statusStr, ERROR_LOCATION));
 }
 

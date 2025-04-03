@@ -17,6 +17,7 @@ import {
   IJob,
   IJobOutput,
   IJobResourceUtilization,
+  IAuditDetailsResult,
   IJobResult,
   IAuditedJobResult,
   IJobStatusUpdate,
@@ -615,11 +616,54 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     this.handleGetJob(id, 'get_job', onSuccess, onError);
   }
   
+  public getAuditedJobDetails(
+    auditedJobId: string,
+    onSuccess: (result: IAuditDetailsResult) => void,
+    onError: (error: string) => void
+  ): void {
+    const xhr = new XMLHttpRequest();
+    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_auditing_details`);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = () => {
+      handle401(xhr);
+  
+      let result: IAuditDetailsResult | null = null;
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch (e) {
+        const message = 'Could not parse audited job details: ' + xhr.responseText;
+        onError(message);
+        this.fire('error', new Error(message));
+        return;
+      }
+  
+      if (result !== null) {
+        onSuccess(result);
+      }
+    };
+    xhr.onerror = () => {
+      handle401(xhr);
+  
+      if (xhr.statusText !== 'abort') {
+        const message = `Could not get audited job details: ${xhr.status} - ${xhr.statusText}`;
+        onError(message);
+        this.fire('error', new Error(message));
+      }
+    };
+    this.sendRequest(
+      xhr,
+      JSON.stringify({
+        method: 'get_auditing_details',
+        params: [auditedJobId]
+      })
+    );
+  }
+
   public getAuditedJob(
     id: string,
     onSuccess: (result: IAuditedJobResult) => void,
     onError: (error: string) => void
-  ) {
+  ) {    
     this.handleGetJob(id, 'get_audited_job', onSuccess, onError);
   }
 

@@ -115,6 +115,7 @@
 #define kAuditedJobsDeletionExpiry                   "audited-jobs-deletion-expiry"
 #define kAuditedJobsVanillaRequired                  "audited-jobs-vanilla-required"
 #define kAuditedJobsSigningKeyPath                   "audited-jobs-signing-key"
+#define kAuditedJobsSigningKeyPaths                  "audited-jobs-signing-verification-keys"
 #define kAuditedJobsDetailsEnvironment               "audited-jobs-details-environment"
 #define kAuditedJobsDetailsUserDefined               "audited-jobs-details-user-defined"
 #define kAuditedJobsDeletionFrequency                "audited-jobs-deletion-frequency"

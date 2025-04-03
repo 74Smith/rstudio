@@ -544,6 +544,12 @@
             "description": "Path to the key file used for signing audited job artifacts."
          },
          {
+            "name": {"constant": "kAuditedJobsSigningKeyPaths", "value": "audited-jobs-signing-verification-keys"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Path(s) to the public key file(s) used for verfiying signed audited job artifacts."
+         },
+         {
             "name": {"constant": "kAuditedJobsDetailsEnvironment", "value": "audited-jobs-details-environment"},
             "type": "bool",
             "defaultValue": true,

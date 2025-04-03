@@ -505,7 +505,10 @@ input[type="checkbox"].task-checkbox
     vertical-align: middle;
 }
 
-.job-details tr th, .job-output-header h3, .job-output-header strong {
+.audited-job-details-tab th td
+.job-details tr th, 
+.job-output-header h3, 
+.job-output-header strong {
     padding-left: 0px;
     font-size: var(--font-size-small);
     text-transform: uppercase;

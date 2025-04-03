@@ -624,6 +624,14 @@ Path to the key file used for signing audited job artifacts.
 Type: string  
 Default: `<empty string>  `
   
+#### **audited-jobs-signing-verification-keys** 
+{{< tier Workbench >}}
+  
+Path(s) to the public key file(s) used for verfiying signed audited job artifacts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **audited-jobs-details-environment** 
 {{< tier Workbench >}}
   

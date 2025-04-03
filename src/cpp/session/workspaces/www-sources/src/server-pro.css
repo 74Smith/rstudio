@@ -2607,6 +2607,23 @@ table.contentListing.sortableColumns th.unsortable:hover {
   background-color: var(--lt-green);
 }
 
+.audited-job-details {
+  margin-bottom: 40px;
+}
+
+.audited-job-details .rstudio-tab-panel {
+  border: 1px solid var(--grey56);
+  border-radius: 4px;
+}
+
+.audited-job-details h3 {
+  margin-bottom: 10px;
+  padding-left: 0px;
+  font-size: var(--font-size-small);
+  text-transform: uppercase;
+  color: var(--grey40);
+}
+
 .job-details {
   border-bottom: 1px dotted var(--grey56);
   padding-bottom: 20px;
@@ -2616,12 +2633,39 @@ table.contentListing.sortableColumns th.unsortable:hover {
   border-bottom: 0;
 }
 
+.audited-job-details-tab td,
+.audited-job-details-tab th,
 .job-details td,
 .job-details th,
 .session-details td,
 .session-details th {
   padding: 10px;
   vertical-align: top;
+}
+
+.audited-job-details-tab th {
+  white-space: nowrap;
+  font-size: var(--font-size-small);
+  text-transform: uppercase;
+  color: var(--grey40);
+}
+
+.audited-job-details-tab td {
+  white-space: pre-wrap;
+  font-size: var(--font-size-small);
+  text-transform: uppercase;
+  color: var(--grey40);
+}
+
+.audited-job-details-signature {
+  word-break: break-all;
+}
+
+.job-details tr th, .job-output-header h3, .job-output-header strong {
+  padding-left: 0px;
+  font-size: var(--font-size-small);
+  text-transform: uppercase;
+  color: var(--grey40);
 }
 
 .session-details {

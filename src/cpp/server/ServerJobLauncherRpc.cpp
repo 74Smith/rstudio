@@ -19,6 +19,7 @@
 #include "shared_core/Error.hpp"
 #include <boost/system/detail/errc.hpp>
 #include <boost/system/detail/error_code.hpp>
+#include <core/FileUtils.hpp>
 #define RSTUDIO_DEBUG_MACROS_DISABLED
 
 #include "ServerJobLauncherRpc.hpp"
@@ -34,6 +35,8 @@
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/User.hpp>
+#include <core/Base64.hpp>
+#include <core/system/Crypto.hpp>
 
 #include <core/gatekeeper/GateFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
@@ -81,6 +84,12 @@ enum StreamType
 {
    DistEvtStream,
    HttpStream
+};
+
+enum ResponseFormat
+{
+   HTTP,
+   RPC
 };
 
 namespace rstudio {
@@ -2003,6 +2012,8 @@ void getAuditedJobState(const std::string& username,
       return;
    }
 
+   LOG_DEBUG_MESSAGE("Starting getAuditedJobState for: " + auditedJobId);
+
    core::Result<boost::optional<AuditedJob>> maybeAuditedJob = auditedJobStore().getJobById(auditedJobId, username /** withOwnerUsername */);
    if (!maybeAuditedJob)
    {
@@ -2015,6 +2026,8 @@ void getAuditedJobState(const std::string& username,
       onError(systemError(rstudio::job_launcher::client::errc::ObjectNotFound, ERROR_LOCATION));
       return;
    }
+
+   LOG_DEBUG_MESSAGE("Found getAuditedJobState " + auditedJobId);
 
    AuditedJob auditedJob = maybeAuditedJob.value().value();
    if (auditedJob.status == AuditedJobStatus::COMPLETED) {
@@ -2033,8 +2046,12 @@ void getAuditedJobState(const std::string& username,
       json::JsonRpcResponse result = maybeResult.value();
       json::setJsonRpcResponse(result, &pConnection->response());
       pConnection->writeResponse();
+
+      LOG_DEBUG_MESSAGE("Finished getAuditedJobState " + auditedJobId + " with data from database.");
+
       return;
    } else {
+      LOG_DEBUG_MESSAGE("Found getAuditedJobState " + auditedJobId + " retrieving job state from launcher job " + auditedJob.launcherJobId);
       auto onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
       {
          if (!pJob)
@@ -2042,7 +2059,7 @@ void getAuditedJobState(const std::string& username,
             onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
             return;
          }
-
+   
          JobJsonBuilderInput jobJsonBuilderInput(pJob, auditedJob);
          core::Result<json::JsonRpcResponse> maybeResult = jobToJsonRpcResponse(jobJsonBuilderInput);
          if (!maybeResult)
@@ -2053,6 +2070,8 @@ void getAuditedJobState(const std::string& username,
          json::JsonRpcResponse result = maybeResult.value();
          json::setJsonRpcResponse(result, &pConnection->response());
          pConnection->writeResponse();
+
+         LOG_DEBUG_MESSAGE("Finished getAuditedJobState " + auditedJobId + " with data from launcher job " + auditedJob.launcherJobId);
       };
    
       error = launcherClient()->getJobState(auditedJob.launcherJobId, {}, username, onComplete, onError);
@@ -2650,7 +2669,6 @@ void startAuditedJobStatusStream(const std::string& username,
       return;
    }
 
-
    core::Result<boost::optional<AuditedJob>> maybeAuditedJob = auditedJobStore().getJobById(auditedJobId, username /** withOwnerUsername */);
    if (!maybeAuditedJob)
    {
@@ -2671,13 +2689,14 @@ void startAuditedJobStatusStream(const std::string& username,
          return;
       }
 
-      json::JsonRpcResponse response;
-      response.setField("job_id", auditedJobId);
-      response.setField("status", "Finished");
-      response.setResult(true);
+      // create a finished payload for the tiniest stream ever
+      core::json::Object payload;
+      payload["id"] = auditedJobId;
+      payload["status"] = "Finished";
 
-      json::setJsonRpcResponse(response, &pConnection->response());
-      pConnection->writeResponse();
+      auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+      pContext->writeStreamResponse(payload, http::status::Ok);
+      sendHttpStreamFinalResponse(pContext);
       return;
    } else {
       // start a new connection context
@@ -2787,10 +2806,8 @@ void doAuditedJobOutputStream(const std::string& auditedJobId,
                               const std::string& username,
                               const std::string& sessionId,
                               boost::shared_ptr<core::http::AsyncConnection> pConnection) { 
+   LOG_DEBUG_MESSAGE("Starting getAuditedJobOutput for: " + auditedJobId);
 
-   // start a new connection context
-   auto pContext = initConnectionContext(pConnection, username, StreamType::HttpStream, s_jobOutputHttpConns, "job output");
-         
    auto onError = boost::bind(onLauncherRpcError, pConnection, _1);
    core::Result<boost::optional<AuditedJob>> result = auditedJobStore().getJobById(auditedJobId);
    if (!result)
@@ -2812,6 +2829,8 @@ void doAuditedJobOutputStream(const std::string& auditedJobId,
    AuditedJob auditedJob = maybeAuditedJob.value();
    if (auditedJob.status == AuditedJobStatus::COMPLETED)
    {
+      LOG_DEBUG_MESSAGE("Found getAuditedJobOutput " + auditedJobId);
+
       // If the job is completed, we get the job output from the AuditDetailsStore
       std::string rootJobPath = getDefaultJobAuditDetailsPath(auditedJob.id);
       auto result = getAuditDetails(rootJobPath);
@@ -2873,15 +2892,16 @@ void doAuditedJobOutputStream(const std::string& auditedJobId,
          }
       }
 
+      auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+
       for (json::Object& outputObj : outputObjs)
       {
          pContext->writeStreamResponse(outputObj, http::status::Ok);
-
-         if (pContext->isClosed())
-            removeConnectionContext(pContext, username, StreamType::HttpStream, s_jobOutputHttpConns, "job output");
       }
+
       sendHttpStreamFinalResponse(pContext);
-      LOG_DEBUG_MESSAGE("Send entire getAuditedJobOutput response " + auditedJobId + "for: " +
+
+      LOG_DEBUG_MESSAGE("Sent entire getAuditedJobOutput response " + auditedJobId + "for: " +
                         pConnection->request().debugInfo());
    }
    else
@@ -3582,6 +3602,219 @@ void sendLaunchSession(const std::string& username,
    }
 }
 
+void doGetAuditedJobDetails(const std::string& username,
+                            const std::string& auditedJobId, 
+                            const ResponseFormat& responseType,
+                            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+   LOG_DEBUG_MESSAGE("Getting audited job details for: " + auditedJobId);
+
+   auto result = auditedJobStore().getJobById(auditedJobId, username /** withOwnerUsername */);
+   if (!result)
+   {
+      onError(result.error());
+      return;
+   }
+
+   boost::optional<AuditedJob> maybeAuditedJob = result.value();
+   if (!maybeAuditedJob)
+   {
+      Error error = core::Error(boost::system::errc::invalid_argument,
+                          "Audited job not found: " + auditedJobId,
+                          ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   AuditedJob auditedJob = maybeAuditedJob.value();
+   if (auditedJob.status != AuditedJobStatus::COMPLETED)
+   {
+      // audit details can only be retrieved for completed jobs
+      Error error = core::Error(boost::system::errc::invalid_argument,
+                          "Audited job is not completed: " + auditedJobId,
+                          ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   std::string rootJobPath = getDefaultJobAuditDetailsPath(auditedJob.id);
+   auto detailsResult = getAuditDetails(rootJobPath);
+   if (!detailsResult)
+   {
+      onError(detailsResult.error());
+      return;
+   }
+   AuditDetails auditDetails = detailsResult.value();
+   std::string signature  = auditDetails.signature.empty() ? "" : auditDetails.signature;
+   std::string summary = auditDetails.environmentSummary.empty() ? "" : auditDetails.environmentSummary;
+   std::string userDefinedData = auditDetails.userDefinedData.empty() ? "" : auditDetails.userDefinedData;
+   
+   json::Object scriptOutputObj;
+   if (!signature.empty())
+   {
+      std::string signatureBase64;
+      Error error = core::base64::encode(signature, &signatureBase64);
+      if (error)
+      {
+         error.addProperty("description", "Failed to base64 encode signature.");
+         onError(error);
+         return;
+      }
+
+      // Over time there may be multiple valid public keys due to key rotation. So we check them all.
+      std::string publicKeyPaths = getServerStringOption(kAuditedJobsSigningKeyPaths);
+      std::vector<std::string> publicKeyPathList;
+      boost::split(publicKeyPathList, publicKeyPaths, boost::is_any_of(","));
+
+      bool verified = false;
+      std::string verificationError = "No public key found that matches the signature.";
+      std::string publicKeyId = "";
+      for (const std::string& publicKeyPath : publicKeyPathList)
+      {
+         FilePath publicKeyFilePath = FilePath(publicKeyPath);
+         if (!publicKeyFilePath.exists())
+         {
+            Error error = core::Error(boost::system::errc::invalid_argument,
+                              "Public key file not found: " + publicKeyPath,
+                              ERROR_LOCATION);
+            onError(error);
+            return;
+         }
+
+         std::string publicKey = file_utils::readFile(publicKeyFilePath);
+         Error error = core::system::crypto::rsaVerify(auditDetails.jobOutput, signature, publicKey);
+         if (error)
+         {
+            // if we fail to verify try the next key.
+            LOG_DEBUG_MESSAGE("Public key " + publicKeyPath + " does not match the signature of audited_job " + auditedJobId);
+            continue;
+         }
+
+         std::string publicKeyIdTmp;
+         error = core::system::crypto::sha256(publicKey, &publicKeyIdTmp);
+         if (error)
+         {
+            error.addProperty("description", "Failed to hash public key.");
+            onError(error);
+            return;
+         }
+         error = core::base64::encode(publicKeyIdTmp, &publicKeyIdTmp);
+         if (error)
+         {
+            error.addProperty("description", "Failed to base64 encode public key id.");
+            onError(error);
+            return;
+         }
+         
+         verified = true;
+         verificationError = "";
+         publicKeyId = publicKeyIdTmp;
+         LOG_DEBUG_MESSAGE("Public key " + publicKeyPath + " matches the signature of audited_job " + auditedJobId);
+         break;
+      }
+
+      json::Object signatureDetails;
+      signatureDetails["signature"] = signatureBase64;
+      signatureDetails["algorithm"] = "RSA-SHA256";
+      signatureDetails["verified"] = verified;
+      signatureDetails["public_key_id"] = publicKeyId;
+      signatureDetails["verification_error"] = verificationError;
+      
+      scriptOutputObj["signing"] = signatureDetails;
+   }
+   if (!userDefinedData.empty())
+   {
+      json::Value userDefinedDataVal;
+      Error error = userDefinedDataVal.parse(userDefinedData);
+      if (error)
+      {
+         error.addProperty("description", "Failed to parse user defined data");
+         onError(error);
+         return;
+      }
+      if (!userDefinedDataVal.isArray())
+      {
+         error = core::Error(boost::system::errc::invalid_argument,
+                             "Expected array for user defined data",
+                             ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+      json::Array userDefinedDataArr = userDefinedDataVal.getArray();
+      scriptOutputObj["user_defined_data"] = userDefinedDataArr;
+   }
+
+   json::Object environmentObj;
+   if (!summary.empty())
+   {
+      json::Object summaryObj;
+      json::Value summaryVal;
+      Error error = summaryVal.parse(summary);
+      if (error)
+      {
+         error.addProperty("description", "Failed to parse environment summary");
+         onError(error);
+         return;
+      }
+      if (!summaryVal.isObject())
+      {
+         error = core::Error(boost::system::errc::invalid_argument,
+                             "Expected object for environment summary",
+                             ERROR_LOCATION);
+         onError(error);
+         return;
+      }
+      summaryObj = summaryVal.getObject();
+      environmentObj["summary"] = summaryObj;
+   }
+
+   json::Object detailsObj;
+   detailsObj["script_output"] = scriptOutputObj;  
+   detailsObj["environment"] = environmentObj;
+
+   if (responseType == ResponseFormat::HTTP)
+   {
+      json::Object resultObj;
+      resultObj["audit_details"] = detailsObj;
+      json::setJsonRpcResult(resultObj, &pConnection->response());
+   } else {
+      json::JsonRpcResponse response;
+      response.setField("audit_details", detailsObj);
+      response.setResult(true);
+      json::setJsonRpcResponse(response, &pConnection->response());
+   }
+
+   LOG_DEBUG_MESSAGE("Sending getAuditedJobDetails response " + auditedJobId + " for " +
+                     pConnection->request().debugInfo());
+
+   pConnection->writeResponse();
+}
+
+
+void getAuditedJobDetailsFromApi(const std::string& username,
+                                 const std::string& auditedJobId, 
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   doGetAuditedJobDetails(username, auditedJobId, ResponseFormat::HTTP, pConnection);
+}
+
+void getAuditedJobDetails(const std::string& username,
+                          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string auditedJobId;
+   Error error = json::readParams(jsonRequest.params, &auditedJobId);
+   if (error)
+   {
+      onLauncherRpcError(pConnection, error);
+      return;
+   }
+   doGetAuditedJobDetails(username, auditedJobId, ResponseFormat::RPC, pConnection);
+}
 
 void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -3721,6 +3954,8 @@ Error initialize()
                                     boost::bind(&getJobState, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_audited_job",
                                     boost::bind(&getAuditedJobState, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_auditing_details",
+                                    boost::bind(&getAuditedJobDetails, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/control_job",
                                     boost::bind(&controlJob, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_user_details",

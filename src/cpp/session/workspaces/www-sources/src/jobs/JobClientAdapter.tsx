@@ -19,7 +19,8 @@ import {
   IAuditedJobResult,
   IJobResourceUtilization,
   IJobResult,
-  IJobStatusUpdate
+  IJobStatusUpdate,
+  IAuditDetailsResult,
 } from '../client/Interface';
 
 import HomepageClient from '../client/HomepageClient';
@@ -69,6 +70,19 @@ export default class JobClientAdapter {
       this.client.startAuditedJobResourceStream(jobId, callback);
     } else {
       this.client.startJobResourceStream(jobId, callback);
+    }
+  }
+
+  public getAuditedJobDetails(
+    auditedJobId: string,
+    onSuccess: (result: IAuditDetailsResult) => void,
+    onError: (error: string) => void
+  ): void {
+    if (this.isAudited) {
+      this.client.getAuditedJobDetails(auditedJobId, onSuccess, onError);
+    } else {
+      // If not an audited job, return nothing
+      onError('This is not an audited job. No details available.');
     }
   }
 

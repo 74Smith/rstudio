@@ -18,7 +18,9 @@ import {
   IJobOutput,
   IJobResourceUtilization,
   IJobResult,
-  IJobStatusUpdate
+  IJobStatusUpdate,
+  IAuditDetails,
+  IAuditDetailsResult,
 } from '../client/Interface';
 import React from 'react';
 import JobDetails from './JobDetails';
@@ -26,12 +28,15 @@ import JobOutput from './JobOutput';
 import JobResources from './JobResources';
 import LoadSpinner from '../LoadSpinner';
 import JobClientAdapter from './JobClientAdapter';
+import AuditDetails from './AuditDetails';
 import { Alerts, error as alertError } from '../alerts/Alerts';
 
 interface IJobPageState {
    job: IJob | null;
    output: IJobOutput[];
    resources: IJobResourceUtilization | null;
+   audit_details: IAuditDetails | null;
+   isReloading: boolean;
 }
 
 interface IJobPageProps {
@@ -67,7 +72,9 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
      this.state = {
        job: null,
        output: [],
-       resources: null
+       resources: null,
+       audit_details: null,
+       isReloading: false,
      };
    }
 
@@ -77,6 +84,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    public render() {
      const running = this.state.job === null ? false : this.state.job.status === 'Running';
      const outputRunning = running && !this.maxSizeReached;
+
      return this.state.job === null ?
        ( <LoadSpinner />) :
        ( <div id="view" className="jobs-page container">
@@ -85,16 +93,23 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
              <div>
                <JobDetails job={ this.state.job } embedded={ false } /> 
              </div>
-             <div className="job-output-header">
-               <h3>Output</h3>
-               { this.state.job.status === 'Running' && (
-                 <div className="resources">
-                   <JobResources resources={ this.state.resources } 
-                     running={ running }/> 
-                 </div>) }
-             </div>
-             <JobOutput ref={ this.output } output={ this.state.output } 
-               running={ outputRunning } reloading={ this.outputReloading } maxSizeReached={ this.maxSizeReached }/>
+             {this.props.audited && this.state.audit_details && (
+              <div>
+                <AuditDetails audit_details= { this.state.audit_details } />
+              </div>
+             )}
+            <div>
+              <div className="job-output-header">
+                <h3>Output</h3>
+                { this.state.job.status === 'Running' && (
+                  <div className="resources">
+                    <JobResources resources={ this.state.resources } 
+                      running={ running }/> 
+                  </div>) }
+              </div>
+              <JobOutput ref={ this.output } output={ this.state.output } 
+                running={ outputRunning } reloading={ this.state.isReloading } maxSizeReached={ this.maxSizeReached }/>
+            </div>
            </div>
          </div>
          <Alerts />
@@ -121,6 +136,40 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
      this.model.endJobStatusStream();
    }
 
+   private pollAuditedJob() {
+    const pollInterval = 1000; // Poll every 1 seconds
+  
+    const poll = () => {
+      this.model.getJob(
+        this.props.id,
+        (result: IJobResult) => {
+          const job = result.job;
+          if (job.auditing_status === 'completed') {
+            // Auditing is completed, fetch audit details
+            this.model.getAuditedJobDetails(
+              this.props.id,
+              (detailsResult: IAuditDetailsResult) => {
+                this.setState({ audit_details: detailsResult.audit_details });
+              },
+              (error: string) => {
+                alertError('Get Audited Job Details Error:', error);
+              }
+            );
+          } else {
+            // Continue polling after a delay
+            setTimeout(poll, pollInterval);
+          }
+        },
+        (error: string) => {
+          alertError('Get Audited Job Error:', error);
+        }
+      );
+    };
+  
+    // Start polling
+    poll();
+  }
+
    private beginStreams() {
      // Stream job status
      this.model.startJobStatusStream(this.props.id, (status: IJobStatusUpdate) => {
@@ -136,14 +185,19 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          this.setState({ 'job': job });
 
          // Can only get resource utilization when it's running
-	 if (job.status !== 'Running') {
-	   this.model.endJobResourceStream();
-	 }
+         if (job.status !== 'Running') {
+           this.model.endJobResourceStream();
+         }
+
          if (isCompletedStatus(job.status)) {
            // job status is done changing
            this.model.endJobStatusStream();
            // job output should close after loading the content (i.e. after 5secs)
            this.model.setOutputStreamIdleTimeout(5000);
+
+           if (this.props.audited) {
+            this.pollAuditedJob()
+          }
          }
        }
      });
@@ -161,6 +215,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
        const stream = this.state.output;
        const newSize = output.output.length;
        if (this.outputReloading) {
+         this.setState({ "isReloading": true }); 
          if (newSize + this.reloadSize >= this.outputSize) {
            stream.length = 0;
            for (let i = 0; i < this.reloadOutput.length; i++)
@@ -186,7 +241,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          this.maxSizeReached = true;
          this.model.endJobOutputStream();
        }
-       this.setState({ 'output': stream });
+       this.setState({ 'output': stream, "isReloading": false });
      },
      // close handler for when output stream connection is closed, either on the server or aborted here
      () => {
@@ -197,7 +252,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          this.reloadOutput.length = 0;
          this.reloadSize = 0;
        }
-
+      
        this.outputReloading = true;
      });
    }

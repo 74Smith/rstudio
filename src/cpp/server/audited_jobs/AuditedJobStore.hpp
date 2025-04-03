@@ -47,14 +47,22 @@ public:
    virtual core::Result<AuditedJob> createJob(const std::string& auditedJobId, const std::string& launcherJobId, const std::string& userName, const std::string& storageUri);
  
    /**
-    * @brief Sets a job in the database to completed.
+    * @brief Sets a job in the database to processing. This works through optomistic locking by moving a pending job to processing.
     *
     * @param id The id of the job to update
     * @param launcherData The data to update the job with
-    * @param optimisticLockByStatus Whether to use optimistic locking by status
     * @return A Result containing the updated job
    */
-   virtual core::Result<AuditedJob> completeJob(std::string id, std::string launcherData, bool optimisticLockByStatus = false);
+   virtual core::Result<AuditedJob> processJob(std::string id, std::string launcherData);
+
+   /**
+    * @brief Sets a job in the database to completed.
+    *
+    * @param id The id of the job to update
+    *
+    * @return A Result containing the updated job
+   */
+   virtual core::Result<AuditedJob> completeJob(std::string id);
 
    /**
     * @brief Deletes a job from the database
