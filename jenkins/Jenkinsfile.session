@@ -56,7 +56,7 @@ pipeline {
             checkout([$class: 'GitSCM',
                       branches: [[name: "${params.COMMIT_HASH}"]],
                       extensions: [],
-                      userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
+                      userRemoteConfigs: [[credentialsId: 'posit-jenkins-rstudio', url: GIT_URL ]]])
           }
         }
 
@@ -136,7 +136,7 @@ pipeline {
             }
 
             environment {
-              GITHUB_LOGIN = credentials('posit-jenkins')
+              GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
               ARCH_FOR_OS = utils.getArchForOs(env.OS, env.ARCH)
             }
 
@@ -200,7 +200,7 @@ pipeline {
                     
                   stage("Publish") {
                     environment {
-                      GITHUB_LOGIN = credentials('posit-jenkins')
+                      GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
                       DAILIES_PATH = "session/${OS}-${ARCH_FOR_OS}"
                     }
 

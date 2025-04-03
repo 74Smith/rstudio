@@ -141,7 +141,7 @@ pipeline {
 
           steps {
             dir(srcDir) {
-              withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+              withCredentials([usernamePassword(credentialsId: 'posit-jenkins-rstudio', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
                 script {
                   // Nestes string interpolation gets messy. Manually build the string by concatenating the version speperately"
                   def cmd = ''' \
