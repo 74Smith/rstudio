@@ -16,7 +16,6 @@ pipeline {
     RSTUDIO_VERSION_FLOWER = ''
     IS_PRO = false
     BASE_IMAGE = ""
-    BUILD = false
   }
 
   stages {
@@ -31,9 +30,6 @@ pipeline {
           RSTUDIO_VERSION_FLOWER = readFile(file: 'version/RELEASE').replaceAll(" ", "-").toLowerCase().trim()
           IS_PRO = JOB_URL.contains('Pro')
           BASE_IMAGE = "jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}"
-          
-          // Passing true makes this return true if there are any changes outside of 'docs'
-          BUILD = utils.hasChangesIn('docs/', true)
 
           // Set appropriate build flavor if unset
           if (FLAVOR == 'default') {
@@ -195,8 +191,13 @@ pipeline {
 
     stage('Build') {
       when {
-        expression {
-          return utils.hasChangesIn('src/|dependencies/')
+        anyOf {
+          expression {
+            return utils.hasChangesIn('src/')
+          }
+          expression {
+            return utils.hasChangesIn('dependencies/')
+          }
         }
       }
 
