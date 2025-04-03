@@ -106,8 +106,7 @@ export class ConfigClient {
     return { diffs, errors }
   }
 
-  deployValues() {
-    // TODO: Implement deploy
-    console.log("Deploying changes")
+  async deployValues() {
+    return this.apiClient.deployConfig()
   }
 }

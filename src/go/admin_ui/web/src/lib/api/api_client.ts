@@ -3,7 +3,7 @@ import { Config, ConfigSchema, ServerStatus } from "./types"
 
 const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
 
-export type ApiPaths = ["schema", "validate", "values", "status"]
+export type ApiPaths = ["schema", "validate", "values", "status", "reload"]
 
 export type ApiPath = ApiPaths[number]
 
@@ -114,6 +114,12 @@ export class ApiClient {
     return this.execute(API("values"), {
       method: "POST",
       body: JSON.stringify(config)
+    })
+  }
+
+  async deployConfig(): Promise<Config> {
+    return this.execute(API("reload"), {
+      method: "POST"
     })
   }
 }

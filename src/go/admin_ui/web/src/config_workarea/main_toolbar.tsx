@@ -43,10 +43,6 @@ export function MainToolbar({
     client.deployValues()
   }
 
-  const deployDescription = isDirty
-    ? "Are you sure you want to deploy the pending changes to the server?"
-    : "There are currently no pending changes to deploy. The current state of the configuration as displayed will be re-deployed to the server. Are you sure you want to perform this operation?"
-
   return (
     <div className={cn("bg-input-light z-50 flex h-9 items-center gap-1 rounded-md p-1", className)}>
       {previewingChanges ? (
@@ -76,13 +72,18 @@ export function MainToolbar({
           </div>
         </>
       ) : (
-        <Button variant="default" className="h-7" onClick={onPreview} aria-label="review changes">
+        <Button variant="default" className="h-7" onClick={onPreview} disabled={!isDirty} aria-label="review changes">
           Review Changes
         </Button>
       )}
       <OnSaveDialog
         title="Deploy changes"
-        description={deployDescription}
+        description={
+          <>
+            <p className="mb-2">The current state of the configuration as displayed will be deployed to the server.</p>
+            <p>Are you sure you want to perform this operation?</p>
+          </>
+        }
         confirmText="Deploy"
         onClose={(confirmed) => {
           if (!confirmed) {
@@ -91,14 +92,8 @@ export function MainToolbar({
           handleOnDeploy()
         }}
       >
-        <Button
-          variant="outline"
-          disabled={!previewingChanges && isDirty}
-          className="h-7"
-          onClick={handleOnDeploy}
-          aria-label="Deploy changes"
-        >
-          Deploy Changes
+        <Button variant="outline" disabled={isDirty} className="h-7" aria-label="Deploy changes">
+          Deploy
         </Button>
       </OnSaveDialog>
     </div>
@@ -116,7 +111,15 @@ interface SaveDialogProps {
 
 function OnSaveDialog({
   title = "Save changes",
-  description = "Are you sure you want to save changes?",
+  description = (
+    <>
+      <p className="mb-2">
+        The current set of changes will be saved to storage. A deploy operation will be required to activate the new
+        configuration state.
+      </p>
+      <p>Are you sure you want to save changes?</p>
+    </>
+  ),
   children,
   onClose,
   confirmText = "Save changes",
