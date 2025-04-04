@@ -98,6 +98,27 @@ ProgramStatus Options::read()
    optionsDesc.commandLine.add(options);
    optionsDesc.configFile.add(options);
 
+   // Read profile directories
+   FilePath profilesDir = core::system::xdg::findSystemConfigDirectory("VS Code profiles", "profiles_vscode");
+   if (profilesDir.exists() && profilesDir.isDirectory())
+   {
+      std::vector<FilePath> children;
+      Error error = profilesDir.getChildren(children);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Could not read VS Code profiles directory");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         for (const auto& child : children)
+         {
+            if (child.isDirectory())
+               profileDirs_.push_back(child);
+         }
+      }
+   }
+
    // read options
    bool help = false;
    const char* const argv[] = {"dummy", nullptr};

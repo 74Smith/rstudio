@@ -486,7 +486,6 @@ CodeServerVersion::CodeServerVersion()
    initialize(info);
 }
 
-
 CodeServerVersion codeServerVersion()
 {
    static CodeServerVersion version;

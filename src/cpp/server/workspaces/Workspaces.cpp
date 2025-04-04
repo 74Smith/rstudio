@@ -19,6 +19,7 @@
 
 #include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/User.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
@@ -35,6 +36,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionManager.hpp>
+#include <server/code_server/CodeServer.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/positron/Positron.hpp>
 
@@ -117,17 +119,45 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
             std::make_pair("--clear-vscode-db-on-logout", vscode::options().clearBrowserState() ? "1" : "0"));
          pProfile->config.args.push_back(
             std::make_pair("--vscode-session-timeout-kill-hours", std::to_string(vscode::options().sessionTimeoutKillHours())));
+
+         // locate profile dir for user   
+         FilePath profileDir;
+         core::system::User user;
+         Error error = core::system::getUserFromUsername(pProfile->context.username, user);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            code_server::getProfileDirForUser(user, vscode::options().profileDirs(), &profileDir);
+            pProfile->config.args.push_back(
+               std::make_pair("--vscode-profile-dir", profileDir.getAbsolutePath()));
+         }
       }
 
       if (positron::options().enabled())
       {
          pProfile->config.args.push_back(
              std::make_pair("--positron-session-timeout-kill-hours", std::to_string(positron::options().sessionTimeoutKillHours())));
-      }
-      if (positron::options().enabled())
-      {
+
          pProfile->config.args.push_back(
             std::make_pair("--clear-positron-db-on-logout", positron::options().clearBrowserState() ? "1" : "0"));
+
+         // locate profile dir for user   
+         FilePath profileDir;
+         core::system::User user;
+         Error error = core::system::getUserFromUsername(pProfile->context.username, user);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            code_server::getProfileDirForUser(user, positron::options().profileDirs(), &profileDir);
+            pProfile->config.args.push_back(
+               std::make_pair("--positron-profile-dir", profileDir.getAbsolutePath()));
+         }
       }
 
       // which type of session storage to use

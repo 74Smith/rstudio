@@ -20,6 +20,8 @@
 
 #include <core/ProgramOptions.hpp>
 
+#include <shared_core/FilePath.hpp>
+
 namespace rstudio {
 namespace server {
 namespace vscode {
@@ -51,6 +53,7 @@ public:
    const std::string& args() const { return args_; }
    const std::string& userDataDir() const { return userDataDir_; }
    const std::string& vscodeSessionPath() const { return vscodeSessionPath_; }
+   const std::vector<core::FilePath>& profileDirs() const { return profileDirs_; }
 
    const std::string& defaultSessionCluster() const { return defaultSessionCluster_; }
    const std::string& sessionClusters() const { return sessionClusters_; }
@@ -83,6 +86,7 @@ private:
    std::string sessionContainerImages_;
 
    std::string vscodeSessionPath_;
+   std::vector<core::FilePath> profileDirs_;
    bool sessionNoProfile_;
 
    bool allowFileDownloads_;

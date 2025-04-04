@@ -37,6 +37,10 @@ core::Error sessionPassword(const std::string& sessionId,
                             const std::string& username,
                             std::string* pPassword);
 
+core::Error getProfileDirForUser(const core::system::User& user,
+                                 const std::vector<core::FilePath>& directories,
+                                 core::FilePath* pFilePath);
+
 core::Error initialize();
 
 } // namespace code_server

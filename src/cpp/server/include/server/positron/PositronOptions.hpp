@@ -20,6 +20,8 @@
 
 #include <core/ProgramOptions.hpp>
 
+#include <shared_core/FilePath.hpp>
+
 namespace rstudio {
 namespace server {
 namespace positron {
@@ -51,6 +53,7 @@ public:
    const std::string& args() const { return args_; }
    const std::string& userDataDir() const { return userDataDir_; }
    const std::string& positronSessionPath() const { return positronSessionPath_; }
+   const std::vector<core::FilePath>& profileDirs() const { return profileDirs_; }
 
    void setUserDataDir(const std::string& userDataDir) { userDataDir_ = userDataDir; }
 
@@ -82,6 +85,8 @@ private:
    std::string sessionContainerImages_;
 
    std::string positronSessionPath_;
+   std::vector<core::FilePath> profileDirs_;
+
    bool sessionNoProfile_;
    bool allowFileDownloads_;
    bool allowFileUploads_;

@@ -25,6 +25,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
+#include <shared_core/FilePath.hpp>
 #include <shared_core/system/Crypto.hpp>
 
 #include <session/SessionWorkspaces.hpp>
@@ -220,6 +221,57 @@ Error sessionPassword(const std::string& sessionId,
    std::replace( encodedHash.begin(), encodedHash.end(), '-', 'd');
 
    *pPassword = encodedHash;
+   return Success();
+}
+
+Error getProfileDirForUser(const core::system::User& user, const std::vector<core::FilePath>& directories, FilePath* pFilePath)
+{
+   *pFilePath = FilePath(core::system::xdg::systemConfigDir());
+
+   FilePath groupProfileDir;
+   bool warningLogged = false;
+   for (const FilePath& profileDir : directories)
+   {
+      if (profileDir.isDirectory())
+      {
+         // if the profileDir starts with '@' then it signifies a group name,
+         // check if the current user is in that group
+         if (profileDir.getFilename().at(0) == '@' && !warningLogged)
+         {
+            std::string groupName = profileDir.getFilename().substr(1);
+            bool belongs = false;
+            Error error = core::system::userBelongsToGroup(user, groupName, &belongs);
+            if (error)
+               LOG_ERROR(error);
+            if (belongs)
+            {
+               if (groupProfileDir.isEmpty())
+                  groupProfileDir = profileDir;
+               else
+               {
+                  LOG_WARNING_MESSAGE("Multiple profile directories found for user " +
+                                      user.getUsername() + ". Using the first one found: " + 
+                                      groupProfileDir.getAbsolutePath());
+                  warningLogged = true;
+               }
+            }
+         }
+         else if (profileDir.getFilename() == user.getUsername())
+         {
+            *pFilePath = profileDir;
+            LOG_DEBUG_MESSAGE("Passing profile directory: " + pFilePath->getAbsolutePath() +
+                             " for user " + user.getUsername());
+            return Success();
+         }
+      }
+   }
+   
+   // prefer group profile over default profile
+   if (!groupProfileDir.isEmpty())
+      *pFilePath = groupProfileDir;
+
+   LOG_DEBUG_MESSAGE("Passing profile directory: " + pFilePath->getAbsolutePath() + " for user " +
+                     user.getUsername());
    return Success();
 }
 

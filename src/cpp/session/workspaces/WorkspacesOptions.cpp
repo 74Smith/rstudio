@@ -124,6 +124,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("positron-user-data-dir",
           value<std::string>(&positronUserDataDir)->default_value("~/.positron-server"),
           "path to Positron user data directory")
+         ("vscode-profile-dir",
+          value<std::string>(&vscodeProfileDir_)->default_value(""),
+          "path to vscode profile directory")
+         ("positron-profile-dir",
+          value<std::string>(&positronProfileDir_)->default_value(""),
+          "path to Positron profile directory")
          ("clear-vscode-db-on-logout",
           value<std::string>(&clearVSCodeDbOnLogout_)->default_value("1"),
           "whether to clear the user's browser state on logout")

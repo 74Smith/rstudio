@@ -108,6 +108,11 @@ FilePath systemConfigFile(const std::string& filename);
 // and why.
 FilePath findSystemConfigFile(const std::string& context, const std::string& filename);
 
+// Convenienvce method for finding a configuration directory. Given a context such as
+// "VS Code profiles", it will log, at the INFO level, where the config directory was found, where
+// it was expected to be found if it wasn't, and why.
+FilePath findSystemConfigDirectory(const std::string& context, const std::string& dirName);
+
 // Sets relevant XDG environment variables
 void forwardXdgEnvVars(Options *pEnvironment);
 

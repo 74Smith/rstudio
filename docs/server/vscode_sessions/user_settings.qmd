@@ -1,5 +1,5 @@
 ---
-title: "VS Code User Settings"
+title: "VS Code User and Group Settings"
 ide-name: "VS Code"
 ide-pathname: "vscode"
 ide-workbench-name: "vs code"

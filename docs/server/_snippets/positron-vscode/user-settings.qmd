@@ -1,5 +1,21 @@
-A `~` can be used to represent the user's home directory for the desired `user-data-dir` path.
+## User and group settings
 
-Whenever a {{< meta ide-name >}} session is launched, Workbench automatically merges the user settings template file at `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired {{< meta ide-name >}} user settings. Any matching settings that already exist in the user settings file are not overridden, allowing users the freedom to customize their environment. You should use the `{{< meta ide-pathname >}}-user-settings.json` file to provide them with a simple baseline configuration.
+{{< meta ide-name >}} sessions store user settings in a `settings.json` file within each user's data directory. Administrators can configure this file by creating different template files for users and groups. When a session is launched, Workbench selects the appropriate template using the methods described later in this section, and merges it with the user's `settings.json` file. Templates must be valid JSON files that contain desired user settings.
 
-A simple template is automatically created for you. It instructs {{< meta ide-name >}} to use the bash shell by default and to disable automatic extension updates, amongst other default settings. The generated `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` file looks like the following:
+The merge process ensures that settings in a user's `settings.json` file are never overridden by the template. This allows users to customize their environment without losing changes.
+
+However, once a setting from the template has been merged into a user's `settings.json` file, future changes to that setting in the template will not be applied to that user. As a result, template updates only affect users who do not already have the relevant settings defined. When updating a template, keep in mind that changes won't automatically propagate to users who already have those settings. To ensure the update takes effect, you'll need to notify affected users and provide instructions for updating their `settings.json` files manually.
+
+Administrators can configure multiple template files to be applied to different users and/or groups. The template configured at `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` is considered the default template, and will be applied for all users when there is not a corresponding user or group profile.
+
+### Configuring group settings
+
+To configure a template that should only be applied for a group of users, create a directory at `/etc/rstudio/profiles_{{< meta ide-pathname>}}/@<group-name>`, replacing `<group-name>` with the POSIX group. Save the template in that directory with the name `settings.json`. Users in this group will not have the default `{{< meta ide-pathname>}}-user-settings.json` template applied, so you might want to copy those settings into the group template.
+
+When settings are configured for multiple groups, and a user belongs to two or more of those groups, Workbench will select only one template file in an unpredictable order. To avoid this behavior, we recommend creating more minimal groups. If a user `settings.json` exists for a user, that template will be used in place of a group settings template.
+
+### Configuring user settings
+To configure a template that should only be applied for a specific user, create a directory at `/etc/rstudio/profiles_{{< meta ide-pathname>}}/<user-name>`, replacing `<user-name>` with the user's POSIX username. Save the template in that directory with the name `settings.json`. This user will not have the default `{{< meta ide-pathname>}}-user-settings.json` template or any group templates applied, so be sure all the desired settings are included within this file. 
+
+### Default settings
+Workbench provides a default template that instructs the IDE to use the bash shell, disable automatic extension updates, and more. The provided `/etc/rstudio/{{< meta ide-pathname >}}-user-settings.json` file looks like the following:

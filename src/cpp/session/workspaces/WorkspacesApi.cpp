@@ -191,7 +191,7 @@ struct SessionInfo
 void copyCodeServerUserSettingsTemplate(const std::string& context, const std::string& filename, const core::FilePath& dataDir)
 {
    // load user settings template
-   FilePath templatePath = core::system::xdg::findSystemConfigFile(context, filename);
+   FilePath templatePath(filename); 
    if (!templatePath.exists())
       return;
 
@@ -745,6 +745,17 @@ void cullInvalidSessions(const std::vector<boost::shared_ptr<r_util::ActiveSessi
       }
       END_LOCK_MUTEX
    }
+}
+
+std::string getSettingsFileFromProfileDir(const std::string& profileDir, const std::string& defaultFile)
+{
+   core::FilePath path = core::FilePath(profileDir).completeChildPath("settings.json");
+   if (!core::FilePath(path).exists())
+   {
+      path = core::FilePath(profileDir).completeChildPath(defaultFile);
+   }
+   LOG_DEBUG_MESSAGE("Merging settings template: " + path.getAbsolutePath());
+   return path.getAbsolutePath();
 }
 
 } // anonymous namespace
@@ -1683,14 +1694,14 @@ Error createNewSession(const std::string& hostPageUrl,
       {
          scope = r_util::SessionScope::vscodeSession(sessionId);
          copyCodeServerUserSettingsTemplate("VS Code user settings",
-                                            "vscode-user-settings.json",
+                                            getSettingsFileFromProfileDir(options().vscodeProfileDir(), "vscode-user-settings.json"),
                                             options().vscodeUserDataDir());
       }
       else if (workbench == kWorkbenchPositron)
       {
          scope = r_util::SessionScope::positronSession(sessionId);
          copyCodeServerUserSettingsTemplate("Positron user settings",
-                                            "positron-user-settings.json",
+                                            getSettingsFileFromProfileDir(options().positronProfileDir(), "positron-user-settings.json"),
                                             options().positronUserDataDir());
       }
    }
