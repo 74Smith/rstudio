@@ -52,7 +52,8 @@ function FieldEditor({
       onChange={(e) => {
         // TODO: this value is always defined, but this callback signature matches the FieldInput props.
         if (e) {
-          onChange({ ...e, remove: false })
+          // Field components can change to `null` values. Mark these fields for removal.
+          onChange({ ...e, remove: e.value === null })
         }
       }}
     />
