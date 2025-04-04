@@ -1011,7 +1011,27 @@ Error startAgent()
    paramsJson["processId"] = ::getpid();
    paramsJson["locale"] = prefs::userPrefs().uiLanguage();
    paramsJson["initializationOptions"] = initializationOptionsJson;
-   paramsJson["capabilities"] = json::Object();
+
+   std::string workspaceFolderURI;
+   if (prefs::userPrefs().copilotProjectWorkspace() && projects::projectContext().hasProject())
+   {
+      workspaceFolderURI = uriFromDocumentPath(projects::projectContext().directory().getAbsolutePath());
+   }
+
+   json::Object workspaceJson;
+   workspaceJson["workspaceFolders"] = !workspaceFolderURI.empty();
+   json::Object capabilitiesJson;
+   capabilitiesJson["workspace"] = workspaceJson;
+   paramsJson["capabilities"] = capabilitiesJson;
+
+   if (!workspaceFolderURI.empty())
+   {
+      json::Object workspaceFolderJson;
+      workspaceFolderJson["uri"] = workspaceFolderURI;
+      json::Array workspaceFoldersJsonArray;
+      workspaceFoldersJsonArray.push_back(workspaceFolderJson);
+      paramsJson["workspaceFolders"] = workspaceFoldersJsonArray;
+   }
    
    // set up continuation after we've finished initializing
    auto initializedCallback = [=](const Error& error, json::JsonRpcResponse* pResponse)
@@ -1085,26 +1105,6 @@ bool ensureAgentRunning(Error* pAgentLaunchError = nullptr)
    return error == Success();
 }
 
-void onDocAdded(boost::shared_ptr<source_database::SourceDocument> pDoc)
-{
-   if (!ensureAgentRunning())
-      return;
-   
-   if (!isIndexableDocument(pDoc))
-      return;
-   
-   json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocument(pDoc);
-   textDocumentJson["languageId"] = languageIdFromDocument(pDoc);
-   textDocumentJson["version"] = kCopilotDefaultDocumentVersion;
-   textDocumentJson["text"] = "";
-
-   json::Object paramsJson;
-   paramsJson["textDocument"] = textDocumentJson;
-
-   sendNotification("textDocument/didOpen", paramsJson);
-}
-
 std::string contentsFromDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
 {
    std::string contents = pDoc->contents();
@@ -1119,6 +1119,26 @@ std::string contentsFromDocument(boost::shared_ptr<source_database::SourceDocume
    }
    
    return contents;
+}
+
+void onDocAdded(boost::shared_ptr<source_database::SourceDocument> pDoc)
+{
+   if (!ensureAgentRunning())
+      return;
+   
+   if (!isIndexableDocument(pDoc))
+      return;
+   
+   json::Object textDocumentJson;
+   textDocumentJson["uri"] = uriFromDocument(pDoc);
+   textDocumentJson["languageId"] = languageIdFromDocument(pDoc);
+   textDocumentJson["version"] = kCopilotDefaultDocumentVersion;
+   textDocumentJson["text"] = contentsFromDocument(pDoc);
+
+   json::Object paramsJson;
+   paramsJson["textDocument"] = textDocumentJson;
+
+   sendNotification("textDocument/didOpen", paramsJson);
 }
 
 namespace file_monitor {
