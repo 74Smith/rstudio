@@ -41,6 +41,7 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Audited_Jobs, &error)) {
       LOG_DEBUG_MESSAGE("Audited jobs is not allowed at current license level.");
       writeErrorResponse(ptrConnection, error);
+      return;
    }
 
    if (getServerBoolOption(kFeatureAuditedJobs) == false)

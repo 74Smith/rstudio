@@ -1918,6 +1918,42 @@ void submitJobRpc(const std::string& username,
    submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */);
 }
 
+
+void submitAuditedJobRpc(const std::string& username,
+                         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   json::Object job;
+   Error error = json::readParams(jsonRequest.params, &job);
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Audited_Jobs, &error)) {
+      LOG_DEBUG_MESSAGE("Audited jobs is not allowed at current license level.");
+      onError(error);
+      return;
+   }
+
+   if (!getServerBoolOption(kFeatureAuditedJobs))
+   {
+      LOG_DEBUG_MESSAGE("Audited jobs is not enabled.");
+      error = core::Error(boost::system::errc::permission_denied,
+                  "Audited jobs is not enabled.", ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */, true /* isAudited */);
+}
+
 void apiSubmitJobRpc(const std::string& username,
                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -3946,6 +3982,8 @@ Error initialize()
                                     boost::bind(&getLauncherInfo, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/submit_job",
                                     boost::bind(&submitJobRpc, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/submit_audited_job",
+                                    boost::bind(&submitAuditedJobRpc, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/api_submit_job",
                                     boost::bind(&apiSubmitJobRpc, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_jobs",
