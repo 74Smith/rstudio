@@ -21,7 +21,8 @@
 - RStudio now properly displays R Markdown render errors with newer versions of the `rmarkdown` and `rlang` packages. (#15579)
 - An SELinux policy module is now available, allowing Workbench to run when enforcement is enabled. (#4937, rstudio-pro/#4749)
 - Migrated the Posit Workbench Admin Guide Hardening: Set Up SSL content into the Access and Security: Secure Sockets (SSL) topic to promote content discovery and single source of truth. (rstudio-pro#6098)
-- Adds secure browser storage to Positron and VS Code sessions. (vscode-server#181)
+- Adds secure browser storage to VS Code and Positron Pro sessions (vscode-server#174)
+- Implemented User and Group profiles for VS Code and Positron Pro sessions (rstudio-pro#7468)
 
 ### Fixed
 #### RStudio
@@ -49,6 +50,7 @@
 - Fixed an issue where .bib files with extra commas could be treated as binary files on RHEL9. (rstudio-pro/7521)
 - Update NO_PROXY domain filter to be less restrictive and allow for expressions like `.local` and `.sub.example.local` (#15607)
 - Fixed an issue where Copilot support on Apple Silicon Macs was running via Rosetta2 instead of natively. (#14156)
+- Fixed an issue where the Copilot process was being started twice per RStudio session. (#15858))
 - Fixed an issue where documents could open very slowly when many tabs were already open. (#15767)
 - Fixed an issue where the download of Rtools44 could fail when using Posit Package Manager as the default R package repository. (#15803)
 - Fixed an issue where messages produced by `rlang::inform()` were not separated by newlines.
