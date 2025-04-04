@@ -53,9 +53,6 @@
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
@@ -63,9 +60,6 @@
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
@@ -75,7 +69,7 @@
                       "constraints": {
                         "fromSections": "root.distributedWorkloads.local.resourceProfiles"
                       },
-                      "description": "Available resource profiles",
+                      "description": "Available resource profiles.",
                       "default": []
                     }
                   ]
@@ -171,9 +165,6 @@
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
@@ -181,9 +172,6 @@
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
@@ -205,67 +193,7 @@
                         "minimum": 0.0
                       },
                       "description":
-                      "Maximum number of GPUs that can be requested per a job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "default-gpus-nvidia",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Number of NVIDIA GPUs available to a job by default if not specified by the job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "max-gpus-nvidia",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Maximum number of NVIDIA GPUs that can be requested per a job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "default-gpus-amd",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Number of AMD GPUs available to a job by default if not specified by the job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "max-gpus-amd",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Maximum number of AMD GPUs that can be requested per a job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "default-gpus-intel",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Number of Intel GPUs available to a job by default if not specified by the job. 0.0 means no limit."
-                    },
-                    {
-                      "name": "max-gpus-intel",
-                      "type": "float",
-                      "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "description":
-                      "Maximum number of Intel GPUs that can be requested per a job. 0.0 means no limit."
+                      "Maximum number of GPUs that can be requested per job. 0.0 means no limit."
                     },
                     {
                       "name": "allowed-partitions",
@@ -275,7 +203,7 @@
                         "pattern": "^[^,]+$"
                       },
                       "description":
-                      "A comma-separated list of partitions that may be used to launch jobs."
+                      "A list of partitions that may be used to launch jobs. The partition(s) must be valid partitions as seen by your Slurm cluster from the sinfo command."
                     },
                     {
                       "name": "default-partition",
@@ -293,7 +221,7 @@
                       "constraints": {
                         "fromSections": "root.distributedWorkloads.slurm.resourceProfiles"
                       },
-                      "description": "Available resource profiles",
+                      "description": "Available resource profiles.",
                       "default": []
                     },
                     {
@@ -301,7 +229,7 @@
                       "type": "string",
                       "default": "",
                       "description":
-                      "Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images."
+                      "Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/)."
                     },
                     {
                       "name": "default-singularity-image",
@@ -361,33 +289,6 @@
                       "default": 0.0
                     },
                     {
-                      "name": "nvidia-gpus",
-                      "type": "float",
-                      "description": "Number of NVIDIA GPUs.",
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "default": 0.0
-                    },
-                    {
-                      "name": "amd-gpus",
-                      "type": "float",
-                      "description": "Number of AMD GPUs.",
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "default": 0.0
-                    },
-                    {
-                      "name": "intel-gpus",
-                      "type": "float",
-                      "description": "Number of Intel GPUs.",
-                      "constraints": {
-                        "minimum": 0.0
-                      },
-                      "default": 0.0
-                    },
-                    {
                       "name": "partition",
                       "type": "string",
                       "description": "The specific partition (queue) to use, if any.",
@@ -439,9 +340,6 @@
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
@@ -490,9 +388,6 @@
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "constraints": {
-                        "minimum": 0.0
-                      },
                       "description":
                       "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
@@ -576,7 +471,7 @@
                       "type": "boolean",
                       "default": true,
                       "description":
-                      "Whether or not to allow users to run any image they want within their job containers, or if they have to use the ones specified in container-images"
+                      "Whether or not to allow users to run any image they want within their job containers, or if they have to use the ones specified in container-images."
                     },
                     {
                       "name": "placement-constraints",
@@ -586,7 +481,7 @@
                         "pattern": "^[0-9a-z._:@/+=-]+$"
                       },
                       "description":
-                      "List of available placement constraints, each in the form \"key:value\"."
+                      "List of available placement constraints, each in the form \"key:value\", where the \":value\" part is optional to indicate free-form fields."
                     },
                     {
                       "name": "job-json-overrides",
@@ -600,7 +495,7 @@
                       "constraints": {
                         "fromSections": "root.distributedWorkloads.kubernetes.resourceProfiles"
                       },
-                      "description": "Available resource profiles",
+                      "description": "Available resource profiles.",
                       "default": []
                     }
                   ]
