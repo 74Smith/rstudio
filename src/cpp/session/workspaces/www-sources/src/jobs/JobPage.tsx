@@ -137,9 +137,21 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    }
 
    private pollAuditedJob() {
-    const pollInterval = 1000; // Poll every 1 seconds
+    const maxPollingTime = 15 * 60 * 1000; // 15 minutes in milliseconds
+    const initialPollInterval = 1000; // Start with 1 second
+    const maxPollInterval = 30000; // Maximum interval of 30 seconds
+    let pollInterval = initialPollInterval;
+    const startTime = Date.now();
   
     const poll = () => {
+      const elapsedTime = Date.now() - startTime;
+  
+      // Stop polling if the maximum polling time has been exceeded
+      if (elapsedTime > maxPollingTime) {
+        alertError('Polling Error:', 'Maximum polling time exceeded.');
+        return;
+      }
+  
       this.model.getJob(
         this.props.id,
         (result: IJobResult) => {
@@ -156,12 +168,19 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
               }
             );
           } else {
-            // Continue polling after a delay
+            // Increase the polling interval exponentially, up to the maximum interval
+            pollInterval = Math.min(pollInterval * 2, maxPollInterval);
+  
+            // Continue polling after the updated interval
             setTimeout(poll, pollInterval);
           }
         },
         (error: string) => {
           alertError('Get Audited Job Error:', error);
+  
+          // Continue polling even if there is an error, with exponential backoff
+          pollInterval = Math.min(pollInterval * 2, maxPollInterval);
+          setTimeout(poll, pollInterval);
         }
       );
     };
