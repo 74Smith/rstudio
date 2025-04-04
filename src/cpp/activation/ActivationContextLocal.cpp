@@ -15,7 +15,7 @@
 
 #include "ActivationContextLocal.hpp"
 
-#include <gsl/gsl>
+#include <gsl/gsl-lite.hpp>
 
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>

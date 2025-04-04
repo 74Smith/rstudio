@@ -16,7 +16,7 @@
 #include "ActivationContextFile.hpp"
 #include "ActivationEncryption.hpp"
 
-#include <gsl/gsl>
+#include <gsl/gsl-lite.hpp>
 
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
