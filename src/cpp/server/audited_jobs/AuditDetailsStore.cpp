@@ -453,6 +453,10 @@ void submitAuditDetails(const std::string& username, boost::shared_ptr<core::htt
 
 core::Error initialize()
 {
+   // get the base URI for the audited job output storage
+   std::string uri = getServerStringOption(kAuditedJobsStoragePath);
+   s_auditDetailsUri = core::FilePath(uri);
+
    // cache server user information
    core::Error error = system::User::getUserFromIdentifier(server::options().serverUser(),
                                                            s_serverUser);
@@ -463,14 +467,10 @@ core::Error initialize()
    {
       return systemError(
          boost::system::errc::not_supported,
-         "Unable to initialize audited job output storage",
+         "Unable to initialize audited job output storage at " + s_auditDetailsUri.getAbsolutePath(),
          error,
          ERROR_LOCATION);
    }
-
-   // get the base URI for the audited job output storage
-   std::string uri = getServerStringOption(kAuditedJobsStoragePath);
-   s_auditDetailsUri = core::FilePath(uri);
 
    // validate the storage location
    error = isValid();
@@ -478,7 +478,7 @@ core::Error initialize()
    {
       return systemError(
          boost::system::errc::not_supported,
-         "Unable to initialize audited job output storage",
+         "Unable to initialize audited job output storage at " + s_auditDetailsUri.getAbsolutePath(),
          error,
          ERROR_LOCATION);
    }
