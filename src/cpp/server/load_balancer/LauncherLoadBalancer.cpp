@@ -149,7 +149,14 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
          std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
          std::string finalJobState = job->toJson().write();      
          
-         // this could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
+         // If there's an error between  starting to process the job and updating the job state to completed we report the error but
+         // don't stop processing the rest of the data and marking the data collection as completed.
+         // This is done for two main reasons,
+         // 1. It allows for a more graceful failure - the job output + signing are just parts of th audited jobs date. So we collect as
+         //    much as we can without error.
+         // 2. There's no retry mechanism for jobs that fail to process.
+
+         // This could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
          core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().processJob(auditedJob.id, finalJobState);
          if (!auditedJobUpdateResult)
          {
@@ -213,29 +220,27 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
          // block until all getJobOutput finish execution - or we timeout.
          doJobLauncherOperations(pContext, workItem);
 
+         std::string jobOutputSignature = "";
          if (fetchOutputError) {
             fetchOutputError.addProperty("description", "Could not fetch job output for job " + jobId);
             LOG_ERROR(fetchOutputError);
-            return false;
-         }
-
-         std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsSigningKeyPath);
-         std::string jobOutputSignature = "";
-         if (!auditedJobKeyPath.empty()) {
-            std::string key;
-
-            Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
-            if (error) {
-               error.addProperty("description", "Could not read key file for job " + jobId + " at " + auditedJobKeyPath);
-               LOG_ERROR(error);
-               return false;
-            }
-
-            error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
-            if (error) {
-               error.addProperty("description", "Could not sign job output for job " + jobId);
-               LOG_ERROR(error);
-               return false;
+         } else {
+            std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsSigningKeyPath);
+            if (!auditedJobKeyPath.empty()) {
+               std::string key;
+   
+               Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
+               if (error) {
+                  error.addProperty("description", "Could not read key file for job " + jobId + " at " + auditedJobKeyPath);
+                  LOG_ERROR(error);
+               } else {
+                  error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
+                  if (error) {
+                     error.addProperty("description", "Could not sign job output for job " + jobId);
+                     LOG_ERROR(error);
+                  }
+               }
+   
             }
          }
          
@@ -244,7 +249,6 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
          if (error) {
             error.addProperty("description", "Could not store audit details for job " + jobId);
             LOG_ERROR(error);
-            return false;
          }
 
          auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id);
