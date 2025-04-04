@@ -2609,11 +2609,16 @@ table.contentListing.sortableColumns th.unsortable:hover {
 
 .audited-job-details {
   margin-bottom: 40px;
-}
-
-.audited-job-details .rstudio-tab-panel {
+  max-height: 33.33vh;
+  position: relative; 
   border: 1px solid var(--grey56);
   border-radius: 4px;
+  overflow: auto;
+}
+
+.audited-job-details .tab-wrapper {
+  border-radius: 4px;
+  overflow: hidden;
 }
 
 .audited-job-details h3 {
@@ -2653,7 +2658,6 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .audited-job-details-tab td {
   white-space: pre-wrap;
   font-size: var(--font-size-small);
-  text-transform: uppercase;
   color: var(--grey40);
 }
 
@@ -2661,7 +2665,10 @@ table.contentListing.sortableColumns th.unsortable:hover {
   word-break: break-all;
 }
 
-.job-details tr th, .job-output-header h3, .job-output-header strong {
+.audited-job-header h3,
+.job-details tr th, 
+.job-output-header h3, 
+.job-output-header strong {
   padding-left: 0px;
   font-size: var(--font-size-small);
   text-transform: uppercase;

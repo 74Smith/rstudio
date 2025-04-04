@@ -181,9 +181,13 @@ const AuditDetails: React.FC<AuditDetailsProps> = ({ audit_details }) => {
   }
 
   return (
-    <div className="audited-job-details">
-      <h3>Audit Details</h3>
-      <TabPanel>{tabs}</TabPanel>
+    <div>
+      <div className="audited-job-header">
+        <h3>Audit Details</h3>
+      </div>
+      <div className="audited-job-details">
+        <TabPanel>{tabs}</TabPanel>
+      </div>
     </div>
   );
 };
