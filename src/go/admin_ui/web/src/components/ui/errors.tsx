@@ -24,7 +24,7 @@ export const errorBackgrounds = {
 } as const
 
 export function Errors({ errors, className, ...props }: ErrorsProps) {
-  const sorted = sortErrors(errors)
+  const sorted = sortErrors(errors).filter((err) => err.type !== "version_mismatch")
 
   return (
     sorted.length > 0 && (

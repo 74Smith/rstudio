@@ -91,7 +91,7 @@ export function applyAndValidate(
       if (validator) {
         const result = validator.safeParse(value ?? undefined) // TODO: If we null-ish coalesce from null back to undefined, required works better
         if (!result.success) {
-          // TODO: return propert error types
+          // TODO: return proper error types
           errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
         }
       }
@@ -126,5 +126,6 @@ export function renameSection(section: DraftSection, value: string): DraftSectio
   } else {
     changed.errors = []
   }
+  changed.dirty = diffNode(changed).length > 0
   return changed
 }

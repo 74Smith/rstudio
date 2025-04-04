@@ -76,10 +76,15 @@ export function EditorPage() {
   return (
     <div className="flex px-12">
       <div className="w-60">
-        <div className="relative my-2 size-10 overflow-hidden">
+        <div className="relative my-2 size-10">
           <WorkbenchLogo hidePosit hideWorkbench size={null} className="absolute left-0 top-0 h-full" />
         </div>
-        <h1 className="w-50 pb-5 text-3xl">Configuration</h1>
+        <h1 className="w-50 relative pb-5 text-3xl">
+          Configuration
+          <div className="bg-primary text-primary-foreground absolute bottom-1 right-2 rounded-full px-2 py-[0.1rem] text-[0.75rem]">
+            PREVIEW
+          </div>
+        </h1>
         <Sidebar schema={schema} />
       </div>
       <div className="flex-1 pb-20">

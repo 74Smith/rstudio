@@ -78,7 +78,7 @@ export const useDataStore = () => {
 
 export function findDirtyNodes(nodes: DraftNode): DraftNode[] {
   return traverse(nodes, (node) => {
-    return Boolean(node.dirty) && !node.remove
+    return Boolean(node.dirty)
   })
 }
 

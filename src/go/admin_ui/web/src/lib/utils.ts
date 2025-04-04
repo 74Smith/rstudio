@@ -357,6 +357,7 @@ export interface DiffAction {
   action: "add" | "remove" | "update" | "rename"
   type?: FieldSchemaType
   description?: string
+  exclude?: boolean
   target: DraftNode
 }
 
@@ -477,13 +478,28 @@ export function diffConfig(target: DraftNode, parent: { key: string; title: stri
 
   const result = diffNode(target, parent)
   if (isDraftSection(target)) {
+    const diffs: DiffAction[] = []
     for (const item of target.fields ?? []) {
-      result.push(...diffConfig(item, path))
+      diffs.push(...diffConfig(item, path))
     }
     for (const item of target.sections ?? []) {
-      result.push(...diffConfig(item, path))
+      diffs.push(...diffConfig(item, path))
     }
+    // only stub for multiValued sections with child diffs
+    // do not stub an action if diff from current section has diffs already
+    if (diffs.length && !result.length && target.schema.multiValued) {
+      result.push({
+        path: path.map((x) => x.key),
+        title: path.map((x) => x.title),
+        action: "update",
+        target,
+        description: `Section "${targetName}" contains changes`,
+        exclude: true
+      })
+    }
+    result.push(...diffs)
   }
+
   return result
 }
 

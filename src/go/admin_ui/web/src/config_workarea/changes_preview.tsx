@@ -28,7 +28,7 @@ export function ChangesPreview() {
 
   const changes = [...results.diffs]
   const extraErrorNodes = [...results.errors.values()]
-  const count = changes.reduce((acc, [, diffs]) => acc + diffs.length, 0)
+  const count = changes.reduce((acc, [, diffs]) => acc + diffs.filter((diff) => !diff.exclude).length, 0)
 
   return (
     <div>

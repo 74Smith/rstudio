@@ -20,6 +20,7 @@ import {
 import { applyAndValidate, renameSection } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
+import { Pencil } from "@/icons/pencil"
 
 function FieldEditor({
   field,
@@ -65,11 +66,13 @@ function SectionEditor({
   schema,
   parent,
   onChange,
+  onRemove,
 
   editableName = false,
   showControls = true
 }: {
   onChange: (node: DraftSection) => void
+  onRemove?: (node: DraftSection) => void
   config: DraftSection
   schema: SectionSchema
   parent: string[]
@@ -103,20 +106,23 @@ function SectionEditor({
         <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-input-light")}>
           <div className="flex items-center justify-between gap-1">
             {editableName ? (
-              <Input
-                autoFocus={config.autoFocus}
-                onFocus={() => {
-                  // Only autoFocus once
-                  onChange({ ...config, autoFocus: false })
-                }}
-                type="text"
-                value={config.rename ?? config.key}
-                className="flex-1 border-0 font-medium outline-none focus-visible:ring-0 focus-visible:ring-transparent"
-                placeholder={`${config.schema.name} Name`}
-                onChange={(e) => {
-                  onChange(renameSection(config, e.target.value))
-                }}
-              />
+              <div className="relative flex-1">
+                <Input
+                  autoFocus={config.autoFocus}
+                  onFocus={() => {
+                    // Only autoFocus once
+                    onChange({ ...config, autoFocus: false })
+                  }}
+                  type="text"
+                  value={config.rename ?? config.key}
+                  className="peer border-0 font-medium outline-none focus-visible:ring-0 focus-visible:ring-transparent"
+                  placeholder={`${config.schema.name} Name`}
+                  onChange={(e) => {
+                    onChange(renameSection(config, e.target.value))
+                  }}
+                />
+                <Pencil className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-0 peer-hover:opacity-100" />
+              </div>
             ) : (
               <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config)}</h2>
             )}
@@ -132,6 +138,11 @@ function SectionEditor({
                   }
                 }}
                 onMarkClear={() => {
+                  // multiValued sections without a source call the parent to have itself removed
+                  if (config.schema.multiValued && !config.source) {
+                    onRemove?.(config)
+                    return
+                  }
                   onChange({ ...config, fields: [], sections: [], errors: [], dirty: true, remove: true })
                 }}
               />
@@ -314,6 +325,9 @@ function MultiValueSectionEditor({
             config={item} // multi-valued schemas are always sections
             schema={{ ...schema, name: key, key }}
             parent={parent}
+            onRemove={(section) => {
+              onChange({ ...config, sections: config.sections?.filter((s) => s.cid !== section.cid) })
+            }}
             onChange={(newSection) => {
               onChange({
                 ...config,
