@@ -935,7 +935,7 @@ void launchSession(const std::string& username,
             {
                // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
                // but just in case we did, we'll log an error and return an error
-               error.addProperty("licenseError", json::errc::InvalidLicense);
+               error.addProperty("licenseError", static_cast<int>(json::errc::InvalidLicense));
                LOG_ERROR(error);
                launchSessionResponseHandler(username, pConnection, false, error);
                return;
