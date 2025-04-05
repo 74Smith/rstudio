@@ -3699,7 +3699,7 @@ void doGetAuditedJobDetails(const std::string& username,
       }
 
       // Over time there may be multiple valid public keys due to key rotation. So we check them all.
-      std::string publicKeyPaths = getServerStringOption(kAuditedJobsSigningKeyPaths);
+      std::string publicKeyPaths = getServerStringOption(kAuditedJobsPublicKeyPaths);
       std::vector<std::string> publicKeyPathList;
       boost::split(publicKeyPathList, publicKeyPaths, boost::is_any_of(","));
 

@@ -23,6 +23,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/FileSerializer.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 
 #include "AuditDetailsStore.hpp"
@@ -493,6 +494,68 @@ core::Error initialize()
       new PeriodicCommand(boost::posix_time::seconds(secondBetweenRuns),
                           boost::bind(deleteOldAuditedJobs),
                           false)));
+
+   // initialize public + private signing keys if not already set.
+   if (isOptionDefault(kAuditedJobsPrivateKeyPath) && isOptionDefault(kAuditedJobsPublicKeyPaths))
+   {
+      FilePath privateKeyPath = getServerPathOption(kAuditedJobsPrivateKeyPath);
+      FilePath publicKeyPath = getServerPathOption(kAuditedJobsPublicKeyPaths);
+
+      std::string privateKey;
+      std::string publicKey;
+      Error error = core::system::crypto::generateRsaKeyPair(&publicKey, &privateKey);
+      if (error) {
+         LOG_ERROR_MESSAGE("Unable to generate RSA key pair for audited job signing keys: " + error.getSummary());
+      } else {
+         if (!privateKeyPath.exists())
+         {
+            error = core::writeStringToFile(privateKeyPath, privateKey);
+            if (error) {
+               LOG_ERROR_MESSAGE("Unable to write private key to file: " + error.getSummary());
+               return error;
+            }
+
+            // chown the private key to the server user
+            error = privateKeyPath.changeOwnership(s_serverUser);
+            if (error) {
+               LOG_ERROR_MESSAGE("Unable to change ownership of private key file: " + error.getSummary());
+               return error;
+            }
+
+            // set the private key to be read/write for the server user only
+            error = privateKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
+            if (error) {
+               LOG_ERROR_MESSAGE("Unable to change permissions of private key file: " + error.getSummary());
+               return error;
+            }
+
+         } else {
+            LOG_DEBUG_MESSAGE("Audited job signing private key already exists, not overwriting.");
+         }
+
+         if (!publicKeyPath.exists())
+         {
+            error = core::writeStringToFile(publicKeyPath, publicKey);
+            if (error) {
+               LOG_ERROR_MESSAGE("Unable to write public key to file: " + error.getSummary());
+               return error;
+            }
+
+            // chown the public key to the server user
+            error = publicKeyPath.changeOwnership(s_serverUser);
+            if (error) {
+               LOG_ERROR_MESSAGE("Unable to change ownership of public key file: " + error.getSummary());
+               return error;
+            }
+
+         } else {
+            LOG_DEBUG_MESSAGE("Audited job signing public key already exists, not overwriting.");
+         }
+      }
+   } else {
+      LOG_DEBUG_MESSAGE("Audited job signing keys are explicitly set using them.");
+   }
+
    return Success();
 }
 

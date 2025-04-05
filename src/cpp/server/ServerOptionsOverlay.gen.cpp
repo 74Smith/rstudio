@@ -284,9 +284,12 @@ void Options::addOverlayOptions(
       (kAuditedJobsVanillaRequired,
       value<std::string>(&overlayOptions_[kAuditedJobsVanillaRequired])->default_value("1"),
       "Whether --vanilla is required for audited jobs that run R.")
-      (kAuditedJobsSigningKeyPath,
-      value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPath])->default_value(""),
-      "Path to the key file used for signing audited job artifacts.")
+      (kAuditedJobsPrivateKeyPath,
+      value<std::string>(&overlayOptions_[kAuditedJobsPrivateKeyPath])->default_value("/etc/rstudio/audited-jobs-private-key.pem"),
+      "Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set.")
+      (kAuditedJobsPublicKeyPaths,
+      value<std::string>(&overlayOptions_[kAuditedJobsPublicKeyPaths])->default_value("/etc/rstudio/audited-jobs-public-key.pem"),
+      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set.")
       (kAuditedJobsSigningKeyPaths,
       value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPaths])->default_value(""),
       "Path(s) to the public key file(s) used for verfiying signed audited job artifacts.")

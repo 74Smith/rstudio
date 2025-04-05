@@ -114,7 +114,8 @@
 #define kAuditedJobs                                 "audited-jobs"
 #define kAuditedJobsDeletionExpiry                   "audited-jobs-deletion-expiry"
 #define kAuditedJobsVanillaRequired                  "audited-jobs-vanilla-required"
-#define kAuditedJobsSigningKeyPath                   "audited-jobs-signing-key"
+#define kAuditedJobsPrivateKeyPath                   "audited-jobs-private-key-path"
+#define kAuditedJobsPublicKeyPaths                   "audited-jobs-public-key-paths"
 #define kAuditedJobsSigningKeyPaths                  "audited-jobs-signing-verification-keys"
 #define kAuditedJobsDetailsEnvironment               "audited-jobs-details-environment"
 #define kAuditedJobsDetailsUserDefined               "audited-jobs-details-user-defined"
@@ -218,6 +219,8 @@
 #define kLicenseTypeRemote                           "remote"
 #define kLicenseTypeAdvanced                         "3"
 #define kDefaultOptionValue                          "DEFAULT"
+#define kDefaultAuditedJobsPrivateKeyPath            "/etc/rstudio/audited-jobs-private-key.pem"
+#define kDefaultAuditedJobsPublicKeyPaths            "/etc/rstudio/audited-jobs-public-key.pem"
 #define kWwwFrameOrigin                              "www-frame-origin"
 
 

@@ -23,6 +23,8 @@
          {"constant": "kLicenseTypeRemote", "value": "remote"},
          {"constant": "kLicenseTypeAdvanced", "value": "3"},
          {"constant": "kDefaultOptionValue", "value": "DEFAULT"},
+         {"constant": "kDefaultAuditedJobsPrivateKeyPath", "value": "/etc/rstudio/audited-jobs-private-key.pem"},
+         {"constant": "kDefaultAuditedJobsPublicKeyPaths", "value": "/etc/rstudio/audited-jobs-public-key.pem"},
          {"constant": "kWwwFrameOrigin", "value": "www-frame-origin"}
       ]
    },
@@ -538,10 +540,16 @@
             "description": "Whether --vanilla is required for audited jobs that run R."
          },
          {
-            "name": {"constant": "kAuditedJobsSigningKeyPath", "value": "audited-jobs-signing-key"},
+            "name": {"constant": "kAuditedJobsPrivateKeyPath", "value": "audited-jobs-private-key-path"},
             "type": "string",
-            "defaultValue": "",
-            "description": "Path to the key file used for signing audited job artifacts."
+            "defaultValue": "/etc/rstudio/audited-jobs-private-key.pem",
+            "description": "Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set."
+         },
+         {
+            "name": {"constant": "kAuditedJobsPublicKeyPaths", "value": "audited-jobs-public-key-paths"},
+            "type": "string",
+            "defaultValue": "/etc/rstudio/audited-jobs-public-key.pem",
+            "description": "Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set."
          },
          {
             "name": {"constant": "kAuditedJobsSigningKeyPaths", "value": "audited-jobs-signing-verification-keys"},

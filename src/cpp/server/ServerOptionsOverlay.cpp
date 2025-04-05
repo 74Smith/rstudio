@@ -105,6 +105,16 @@ void resolveOptionsDefaults(std::map<std::string, std::string>& overlayOptions)
       overlayOptions[kAuthPamSessionsEnabled] = launcherSessions ? "0" : "1";
       s_defaultedOptions.insert({kAuthPamSessionsEnabled, true});
    }
+
+   if (getServerStringOption(kAuditedJobsPrivateKeyPath) == kDefaultAuditedJobsPrivateKeyPath) {
+      overlayOptions[kAuditedJobsPrivateKeyPath] = kDefaultAuditedJobsPrivateKeyPath;
+      s_defaultedOptions.insert({kAuditedJobsPrivateKeyPath, true});
+   }
+
+   if (getServerStringOption(kAuditedJobsPublicKeyPaths) == kDefaultAuditedJobsPublicKeyPaths) {
+      overlayOptions[kAuditedJobsPublicKeyPaths] = kDefaultAuditedJobsPublicKeyPaths;
+      s_defaultedOptions.insert({kAuditedJobsPublicKeyPaths, true});
+   }
 }
 
 } // anonymous namespace
@@ -803,17 +813,39 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg = "Session stop hook must not include ':'.";
    }
 
-   // validate audited job signing key path
-   FilePath auditedJobSigningKey = getServerPathOption(kAuditedJobsSigningKeyPath);
-   if (!auditedJobSigningKey.isEmpty())
-   {
-      if (!auditedJobSigningKey.exists())
+   // validate audited job private key path
+   if (!isOptionDefault(kAuditedJobsPrivateKeyPath)) {
+      FilePath auditedJobSigningKey = getServerPathOption(kAuditedJobsPrivateKeyPath);
+      if (auditedJobSigningKey.exists())
       {
-         *pErrMsg = "The path for " + std::string(kAuditedJobsSigningKeyPath) + ":" + auditedJobSigningKey.getAbsolutePath() + " does not exist";
+         LOG_DEBUG_MESSAGE("Audited jobs private key path found " + auditedJobSigningKey.getAbsolutePath());
+      } else {
+         LOG_ERROR_MESSAGE("Value for audited-jobs-private-key-paths does not exist");
+         *pErrMsg = "Value audited-jobs-private-key-paths does not exist";
          return false;
       }
    }
+  
 
+   // validate audited jobs public key paths
+   if (!isOptionDefault(kAuditedJobsPublicKeyPaths))
+   {
+      // split the public key paths by comma
+      std::string auditedJobPublicKeys = getServerStringOption(kAuditedJobsPublicKeyPaths);
+      std::vector<std::string> publicKeyPaths;
+      boost::split(publicKeyPaths, auditedJobPublicKeys, boost::is_any_of(","));
+      for (const auto& publicKeyPath : publicKeyPaths)
+      {
+         FilePath publicKeyFilePath(publicKeyPath);
+         if (!publicKeyFilePath.exists())
+         {
+            LOG_ERROR_MESSAGE("Audited jobs public key path " + publicKeyFilePath.getAbsolutePath() + " does not exist");
+            return false;
+         } 
+      }
+      LOG_DEBUG_MESSAGE("Audited jobs public key paths found " + auditedJobPublicKeys);
+   }
+    
    return true;
 }
 

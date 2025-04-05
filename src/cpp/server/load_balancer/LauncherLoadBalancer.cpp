@@ -225,7 +225,7 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             fetchOutputError.addProperty("description", "Could not fetch job output for job " + jobId);
             LOG_ERROR(fetchOutputError);
          } else {
-            std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsSigningKeyPath);
+            std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
             if (!auditedJobKeyPath.empty()) {
                std::string key;
    
@@ -240,7 +240,6 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
                      LOG_ERROR(error);
                   }
                }
-   
             }
          }
          
