@@ -1,15 +1,8 @@
 import { ApiClient, BadRequestError, ConflictError, ValidationError } from "@/lib/api"
+import { DiffAction, diffConfig } from "@/lib/diff"
 import { mergeValidate } from "@/lib/merge_validate"
 import { DataStore } from "@/lib/store"
-import {
-  DiffAction,
-  DraftNode,
-  DraftSection,
-  diffConfig,
-  isDraftField,
-  mapDraftConfigToRequestBody,
-  traverse
-} from "@/lib/utils"
+import { DraftNode, DraftSection, isDraftField, mapDraftConfigToRequestBody, traverse } from "@/lib/utils"
 import { StoreApi } from "zustand"
 
 export class ConfigClient {

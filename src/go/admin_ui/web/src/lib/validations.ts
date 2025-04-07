@@ -1,6 +1,7 @@
 import { z, ZodType } from "zod"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { diffNode, DraftField, DraftSection, findDraftSection } from "./utils"
+import { DraftField, DraftSection, findDraftSection } from "./utils"
+import { diffNode } from "./diff"
 import { store } from "./store"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
