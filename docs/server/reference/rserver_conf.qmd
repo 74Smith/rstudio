@@ -574,7 +574,7 @@ Default: `<empty string>  `
 The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs.   
   
 Type: string  
-Default: `https://packagemanager.posit.co/pypi/latest/simple  `
+Default: `<empty string>  `
   
 #### **audited-jobs-storage-path** 
 {{< tier Workbench >}}
