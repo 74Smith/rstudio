@@ -285,6 +285,7 @@ describe("saveValues", () => {
       cid: expect.any(String) as string,
       type: "section",
       key: "workbench",
+      dirty: false,
       source: expect.anything() as DraftSection,
       fields: [
         {
@@ -295,6 +296,7 @@ describe("saveValues", () => {
           value: "bar",
           version: "baz",
           schema: fooSchema,
+          dirty: false,
           source: expect.anything() as DraftField
         }
       ],

@@ -99,6 +99,7 @@ export function isField(node: Field | Section): node is Field {
 
 export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = false): DraftField {
   const field: DraftField = {
+    dirty: false,
     ...value,
     cid: uuidv4(),
     type: "field"
@@ -113,6 +114,7 @@ export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = 
 
 export function buildSection(value: Omit<DraftSection, "cid" | "type">): DraftSection {
   const section: DraftSection = {
+    dirty: false,
     ...value,
     cid: uuidv4(),
     type: "section"
