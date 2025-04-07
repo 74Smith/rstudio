@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 export type ConfigSchema = SectionSchema
 
 export interface SourceSchema {
@@ -98,3 +100,88 @@ export interface ServerStatus {
   workbench: ProcessStatus
   launcher: ProcessStatus
 }
+
+const zodConstraintSchema = z.object({
+  fromUri: z.string().optional(),
+  fromConfig: z.string().optional(),
+  fromSections: z.string().optional(),
+  inList: z.array(z.string()).optional(),
+  minimum: z.number().optional(),
+  maximum: z.number().optional(),
+  pattern: z.string().optional(),
+  exclusiveMinimum: z.number().optional(),
+  exclusiveMaximum: z.number().optional(),
+  required: z.boolean().optional(),
+  dictKey: z.any().optional()
+})
+
+const zodFieldTypeSchema = z.enum([
+  "string",
+  "boolean",
+  "int",
+  "float",
+  "path",
+  "uri",
+  "enum",
+  "string-list",
+  "complex",
+  "dict"
+])
+
+const zodFieldSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  type: zodFieldTypeSchema,
+  default: z.any(),
+  locked: z.boolean().optional(),
+  source: z.boolean().optional(),
+  constraints: zodConstraintSchema.optional()
+})
+
+const zodBaseSectionSchema = z.object({
+  name: z.string(),
+  key: z.string(),
+  description: z.string().optional(),
+  fields: z.array(zodFieldSchema).optional(),
+  constraints: z.object({}).optional(),
+  multiValues: z.boolean().optional()
+})
+
+type ZodSectionSchema = z.infer<typeof zodBaseSectionSchema> & {
+  sections?: ZodSectionSchema[]
+}
+
+export const zodSectionSchema: z.ZodType<ZodSectionSchema> = zodBaseSectionSchema.extend({
+  sections: z.lazy(() => zodSectionSchema.array().optional())
+})
+
+const zodError = z.object({
+  level: z.string(),
+  message: z.string(),
+  type: z.string()
+})
+
+export const zodField = z.object({
+  key: z.string(),
+  rename: z.string().optional(),
+  errors: z.array(zodError).optional(),
+  remove: z.boolean().optional(),
+  version: z.string().or(z.null()),
+  value: z.any()
+})
+
+export const zodBaseSection = z.object({
+  key: z.string(),
+  rename: z.string().optional(),
+  errors: z.array(zodError).optional(),
+  remove: z.boolean().optional(),
+  fields: z.array(zodField).optional()
+})
+
+type ZodSection = z.infer<typeof zodBaseSection> & {
+  sections?: ZodSection[]
+}
+
+export const zodSection: z.ZodType<ZodSection> = zodBaseSection.extend({
+  sections: z.lazy(() => zodSection.array().optional())
+})

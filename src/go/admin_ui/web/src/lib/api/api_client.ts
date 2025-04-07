@@ -1,5 +1,6 @@
+import { ZodSchema } from "zod"
 import { BadRequestError, ConflictError, HttpError, UnauthorizedError } from "./errors"
-import { Config, ConfigSchema, ServerStatus } from "./types"
+import { Config, ConfigSchema, ServerStatus, zodSection, zodSectionSchema } from "./types"
 
 const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
 
@@ -18,7 +19,12 @@ export class ApiClient {
     this.onUnauthorized = onUnauthorized
   }
 
-  async execute<T>(path: string, init?: RequestInit, bypass: (code: number) => boolean = () => false): Promise<T> {
+  async execute<T>(
+    path: string,
+    init?: RequestInit,
+    schema?: ZodSchema,
+    bypass: (code: number) => boolean = () => false
+  ): Promise<T> {
     const options: RequestInit = {
       redirect: "manual",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -30,6 +36,15 @@ export class ApiClient {
       // 200-299: Success
       if (response.ok || bypass(response.status)) {
         const json = (await response.json()) as T
+        // On success, attempt to parse the response using zod.
+        // We do not want to use the parsed response, but can use the errors for debugging purposes.
+        if (schema) {
+          try {
+            schema.parse(json)
+          } catch (e) {
+            console.warn(e)
+          }
+        }
         return json
       }
 
@@ -73,14 +88,14 @@ export class ApiClient {
    * API call to fetch the Schema
    */
   async fetchSchema(): Promise<ConfigSchema> {
-    return this.execute(API("schema"))
+    return this.execute(API("schema"), undefined, zodSectionSchema)
   }
 
   /**
    * API call to fetch the Config
    */
   async fetchConfig(): Promise<Config> {
-    return this.execute(API("values"))
+    return this.execute(API("values"), undefined, zodSection)
   }
 
   /**
@@ -104,6 +119,7 @@ export class ApiClient {
         method: "POST",
         body: JSON.stringify(config)
       },
+      zodSection,
       // This endpoint returns a 400 status code if the Config is not valid. The
       // frontend does not treat this path any differently than a 200, so we
       // treat it identically. If a caller of this function needs to know if
@@ -120,10 +136,14 @@ export class ApiClient {
    * @throws
    */
   async saveConfig(config: Config): Promise<Config> {
-    return this.execute(API("values"), {
-      method: "POST",
-      body: JSON.stringify(config)
-    })
+    return this.execute(
+      API("values"),
+      {
+        method: "POST",
+        body: JSON.stringify(config)
+      },
+      zodSection
+    )
   }
 
   async deployConfig(): Promise<Config> {
