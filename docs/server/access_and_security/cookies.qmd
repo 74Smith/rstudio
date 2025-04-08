@@ -75,7 +75,7 @@ The `WORKBENCH_ENCRYPTION_KEY` environment variable must be set for both the `rs
 
     ```ini
     [Service]
-    Environment="WORKBENCH_ENCRYPTION_KEY=6a5468e675464d1eb2b0e1ca3d6706d6"
+    Environment="WORKBENCH_ENCRYPTION_KEY=<6a5468e675464d1eb2b0e1ca3d6706d6>"
     ```
 
 1. Save and close the editor.
