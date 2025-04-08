@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/flags"
@@ -57,6 +58,13 @@ func (s *IniStore) LoadFromSource(section *Section, sectionSchema *schema.Sectio
 
 func (s *IniStore) SaveToSource(section *Section, sectionSchema *schema.SectionSchema) error {
 	if len(section.Fields) == 0 && len(section.Sections) == 0 {
+		path := s.pathResolver.ResolvePath(s.source)
+		if _, err := os.Stat(path); err == nil {
+			err := os.Remove(path)
+			if err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 
@@ -105,7 +113,11 @@ func (s *IniStore) loadFile() error {
 		if err := s.calculateFileHash(); err != nil {
 			return err
 		}
-		iniCfg, err := ini.Load(s.pathResolver.ResolvePath(s.source))
+		iniCfg, err := ini.LoadSources(ini.LoadOptions{
+			IgnoreInlineComment:    true,
+			AllowShadows:           true,
+			AllowNonUniqueSections: true,
+		}, s.pathResolver.ResolvePath(s.source))
 		if err != nil {
 			return err
 		}
@@ -325,6 +337,19 @@ func (s *IniStore) getChildSections(key []string) []*ini.Section {
 	return s.iniFile.ChildSections(strings.Join(key, "."))
 }
 
+func parseBool(value string) (bool, error) {
+	if value == "1" {
+		return true, nil
+	} else if value == "0" {
+		return false, nil
+	}
+	return false, errors.New("invalid bool value")
+}
+
+func parseFloat(value string) (float64, error) {
+	return strconv.ParseFloat(value, 64)
+}
+
 // loadSectionFromSchema loads values from an ini.Section into a Section object based on a schema.
 // It processes each key in the ini section, comparing it against the provided schema:
 //   - If a key exists in the schema, it attempts to parse the value according to the schema's type
@@ -352,35 +377,28 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 		fieldSchemaMap[field.Name] = &field
 	}
 
-	for _, value := range iniSection.Keys() {
-		fieldSchema, ok := fieldSchemaMap[value.Name()]
-		if !ok {
-			slog.Debug(fmt.Sprintf("Field %s not found in schema", value.Name()))
-			section.Fields = append(section.Fields, &Field{
-				Key:        value.Name(),
-				FieldValue: schema.StringValue{Value: value.String()},
-				Version:    s.sha,
-			})
-		} else {
+	for _, key := range iniSection.Keys() {
+		for _, value := range key.ValueWithShadows() {
+			fieldSchema, ok := fieldSchemaMap[key.Name()]
+			if !ok {
+				slog.Debug(fmt.Sprintf("Field %s not found in schema", key.Name()))
+				section.Fields = append(section.Fields, &Field{
+					Key:        key.Name(),
+					FieldValue: schema.StringValue{Value: value},
+					Version:    s.sha,
+				})
+				continue
+			}
 			hasParseError := false
 			switch fieldSchema.ValueType {
 			case schema.StringType:
-				value := value.String()
 				section.Fields = append(section.Fields, &Field{
 					Key:        fieldSchema.Name,
 					FieldValue: schema.StringValue{Value: value},
 					Version:    s.sha,
 				})
 			case schema.BoolType:
-				// value.Bool() is too permissive
-				v, err := func() (bool, error) {
-					if value.String() == "1" {
-						return true, nil
-					} else if value.String() == "0" {
-						return false, nil
-					}
-					return false, errors.New("invalid bool value")
-				}()
+				v, err := parseBool(value)
 				if err == nil {
 					section.Fields = append(section.Fields, &Field{
 						Key:        fieldSchema.Name,
@@ -391,7 +409,7 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 					hasParseError = true
 				}
 			case schema.FloatType:
-				v, err := value.Float64()
+				v, err := parseFloat(value)
 				if err == nil {
 					section.Fields = append(section.Fields, &Field{
 						Key:        fieldSchema.Name,
@@ -402,7 +420,8 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 					hasParseError = true
 				}
 			case schema.StringListType:
-				value := value.Strings(",")
+				// naive split by comma, this matches the behavior of our C++ code
+				value := strings.Split(value, ",")
 				section.Fields = append(section.Fields, &Field{
 					Key:        fieldSchema.Name,
 					FieldValue: schema.StringListValue{Value: value},
@@ -410,10 +429,10 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 				})
 			}
 			if hasParseError {
-				slog.Error(fmt.Sprintf("Error parsing value %s for field %s", value.String(), fieldSchema.Name))
+				slog.Error(fmt.Sprintf("Error parsing value %s for field %s", value, fieldSchema.Name))
 				section.Fields = append(section.Fields, &Field{
 					Key:        fieldSchema.Name,
-					FieldValue: schema.StringValue{Value: value.String()},
+					FieldValue: schema.StringValue{Value: value},
 					Version:    s.sha,
 				})
 			}
@@ -431,11 +450,13 @@ func (s *IniStore) loadSection(section *Section, iniSection *ini.Section) {
 		return
 	}
 	for _, key := range iniSection.Keys() {
-		section.Fields = append(section.Fields, &Field{
-			Key:        key.Name(),
-			FieldValue: schema.StringValue{Value: key.String()},
-			Version:    s.sha,
-		})
+		for _, value := range key.ValueWithShadows() {
+			section.Fields = append(section.Fields, &Field{
+				Key:        key.Name(),
+				FieldValue: schema.StringValue{Value: value},
+				Version:    s.sha,
+			})
+		}
 	}
 }
 

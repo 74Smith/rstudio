@@ -1195,12 +1195,12 @@ func (s *ValidateSuite) TestDuplicateSectionKey(c *check.C) {
 	}
 
 	config, err := ValidateConfig(config, &testSchema)
-	c.Assert(err, check.NotNil)
+	c.Assert(err, check.IsNil)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 1)
-	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Warning))
 	c.Check(config.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(config.ValidationErrors[0].Message, check.Equals, "Duplicate section 'section1'.")
+	c.Check(config.ValidationErrors[0].Message, check.Equals, "Current configuration has a duplicate section \"section1\". Duplicate will be removed from the configuration by the next save.")
 	c.Assert(config.Sections, check.HasLen, 1)
 }
 
@@ -1232,12 +1232,12 @@ func (s *ValidateSuite) TestDuplicateFieldKey(c *check.C) {
 	}
 
 	config, err := ValidateConfig(config, &testSchema)
-	c.Assert(err, check.NotNil)
+	c.Assert(err, check.IsNil)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 1)
-	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Warning))
 	c.Check(config.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(config.ValidationErrors[0].Message, check.Equals, "Duplicate field 'field1'.")
+	c.Check(config.ValidationErrors[0].Message, check.Equals, "Current configuration has a duplicate field \"field1\". Duplicate will be removed from the configuration by the next save.")
 	c.Assert(config.Fields, check.HasLen, 1)
 }
 
@@ -1419,15 +1419,15 @@ func (s *ValidateSuite) TestDuplicateFieldKeyInMultiValuedSection(c *check.C) {
 	}
 
 	config, err := ValidateConfig(config, &testSchema)
-	c.Assert(err, check.NotNil)
+	c.Assert(err, check.IsNil)
 
 	c.Check(config.ValidationErrors, check.HasLen, 0)
 	c.Assert(config.Sections, check.HasLen, 2)
 	section := config.Sections[0]
 	c.Assert(section.ValidationErrors, check.HasLen, 1)
-	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Warning))
 	c.Check(section.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(section.ValidationErrors[0].Message, check.Equals, "Duplicate field 'field1'.")
+	c.Check(section.ValidationErrors[0].Message, check.Equals, "Current configuration has a duplicate field \"field1\". Duplicate will be removed from the configuration by the next save.")
 	section = config.Sections[1]
 	c.Assert(section.ValidationErrors, check.HasLen, 0)
 	c.Assert(section.Fields, check.HasLen, 1)

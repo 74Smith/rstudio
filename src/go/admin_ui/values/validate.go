@@ -105,9 +105,9 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 	configFieldsMap := make(map[string]*Field)
 	for _, field := range config.Fields {
 		if _, ok := configFieldsMap[field.Key]; ok {
+			// duplicates caught here will always be from the existing/input config
 			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("field", field.Key))
-			v.hasValidationErrors = true
+				messages.NewExistingDuplicateFieldWarning(field.Key))
 		}
 		configFieldsMap[field.Key] = field
 	}
@@ -143,9 +143,9 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 	sectionsMap := make(map[string]*Section)
 	for _, section := range config.Sections {
 		if _, ok := sectionsMap[section.Key]; ok {
+			// duplicates caught here will always be from the existing/input config
 			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("section", section.Key))
-			v.hasValidationErrors = true
+				messages.NewExistingDuplicateSectionWarning(section.Key))
 		}
 		sectionsMap[section.Key] = section
 	}

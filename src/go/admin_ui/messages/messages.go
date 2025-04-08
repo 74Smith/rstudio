@@ -53,10 +53,28 @@ func NewUnrecognizedKeyWarning(key_type string, key string) *validation_errors.V
 		"Unrecognized "+key_type+" '"+key+"'.")
 }
 
-func NewDuplicateKeyError(key_type string, key string) *validation_errors.ValidationError {
+func NewDuplicateFieldError(key string) *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.DuplicateKey),
-		"Duplicate "+key_type+" '"+key+"'.")
+		"Duplicate field \""+key+"\". Remove the field to resolve.")
+}
+
+func NewExistingDuplicateFieldWarning(key string) *validation_errors.ValidationError {
+	return NewValidationWarning(
+		validation_errors.ErrorType(validation_errors.DuplicateKey),
+		"Current configuration has a duplicate field \""+key+"\". Duplicate will be removed from the configuration by the next save.")
+}
+
+func NewDuplicateSectionError(key string) *validation_errors.ValidationError {
+	return NewValidationError(
+		validation_errors.ErrorType(validation_errors.DuplicateKey),
+		"Duplicate section \""+key+"\". Section name must be unique. Choose a different name or remove the duplicate section.")
+}
+
+func NewExistingDuplicateSectionWarning(key string) *validation_errors.ValidationError {
+	return NewValidationWarning(
+		validation_errors.ErrorType(validation_errors.DuplicateKey),
+		"Current configuration has a duplicate section \""+key+"\". Duplicate will be removed from the configuration by the next save.")
 }
 
 func NewMissingRenameKeyAppendError() *validation_errors.ValidationError {

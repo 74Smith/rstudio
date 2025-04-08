@@ -309,6 +309,176 @@ field2=1.0
 	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.FloatValue{Value: 1.0})
 }
 
+func (s *IniSuite) TestLoadDuplicateSections(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+[section1]
+field1=value3
+field2=value4
+`)
+
+	c.Assert(err, check.IsNil)
+	f.Close()
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+
+	c.Check(unprocessed, check.HasLen, 0)
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 2)
+	c.Check(section1.Fields[0].Key, check.Equals, "field1")
+	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section1.Fields[1].Key, check.Equals, "field2")
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	section2 := section.Sections[1]
+	c.Check(section2.Key, check.Equals, "section1")
+	c.Assert(section2.Fields, check.HasLen, 2)
+	c.Check(section2.Fields[0].Key, check.Equals, "field1")
+	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
+	c.Check(section2.Fields[1].Key, check.Equals, "field2")
+	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value4"})
+}
+
+func (s *IniSuite) TestLoadDuplicationMultiValued(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+[section1]
+field1=value3
+field2=value4
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 2)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 2)
+	c.Check(section1.Fields[0].Key, check.Equals, "field1")
+	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section1.Fields[1].Key, check.Equals, "field2")
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+	section2 := section.Sections[1]
+	c.Check(section2.Key, check.Equals, "section1")
+	c.Assert(section2.Fields, check.HasLen, 2)
+	c.Check(section2.Fields[0].Key, check.Equals, "field1")
+	c.Check(section2.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value3"})
+	c.Check(section2.Fields[1].Key, check.Equals, "field2")
+	c.Check(section2.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value4"})
+}
+
+func (s *IniSuite) TestLoadDuplicateKeys(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field1=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key: "section1",
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+	c.Check(section.Key, check.Equals, "iniSection")
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 1)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Assert(section1.Fields, check.HasLen, 2)
+	c.Check(section1.Fields[0].Key, check.Equals, "field1")
+	c.Check(section1.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value1"})
+	c.Check(section1.Fields[1].Key, check.Equals, "field1")
+	c.Check(section1.Fields[1].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
+}
+
 func (s *IniSuite) TestValueParsing(c *check.C) {
 	f, err := os.CreateTemp("", "test.ini")
 	c.Assert(err, check.IsNil)
@@ -1739,7 +1909,6 @@ field2=value2 # inline comment
 [section2]
 # field comment
 field1 = new value1
-# inline comment
 field2 = new value2
 `)
 }
@@ -1895,11 +2064,10 @@ field2=value2 # field2 comment
 	c.Assert(err, check.IsNil)
 	data, err := os.ReadFile(f.Name())
 	c.Assert(err, check.IsNil)
+	// Inline comments were treated as part of the value
 	c.Check(string(data), check.Equals, `# section comment
 [section2]
-# field1 comment
 field1 = new value1
-# field2 comment
 field2 = new value2
 `)
 }

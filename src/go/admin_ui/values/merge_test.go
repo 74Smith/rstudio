@@ -103,8 +103,8 @@ func (s *MergeSuite) TestFieldVersionMismatch(c *check.C) {
 		},
 	}
 
-	config, err := MergeUpdate(partialUpdate, config)
-	c.Assert(err, check.NotNil)
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, true)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 0)
 	c.Assert(config.Sections, check.HasLen, 2)
@@ -503,7 +503,8 @@ func (s *MergeSuite) TestDuplicateSectionKeyInUpdate(c *check.C) {
 				},
 			},
 			{
-				Key: "section1",
+				Key:    "",
+				Rename: "section1",
 				Fields: []*Field{
 					{
 						Key:        "field1",
@@ -514,13 +515,13 @@ func (s *MergeSuite) TestDuplicateSectionKeyInUpdate(c *check.C) {
 		},
 	}
 
-	config, err := MergeUpdate(partialUpdate, config)
-	c.Assert(err, check.NotNil)
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, true)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 1)
 	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(config.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(config.ValidationErrors[0].Message, check.Equals, "Duplicate section 'section1'.")
+	c.Check(config.ValidationErrors[0].Message, check.Equals, "Duplicate section \"section1\". Section name must be unique. Choose a different name or remove the duplicate section.")
 	c.Assert(config.Sections, check.HasLen, 1)
 }
 
@@ -564,13 +565,13 @@ func (s *MergeSuite) TestDuplicateSectionKeyInCurrentConfig(c *check.C) {
 		},
 	}
 
-	config, err := MergeUpdate(partialUpdate, config)
-	c.Assert(err, check.NotNil)
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, false)
 
-	c.Assert(config.ValidationErrors, check.HasLen, 1)
-	c.Check(config.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
-	c.Check(config.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(config.ValidationErrors[0].Message, check.Equals, "Duplicate section 'section1'.")
+	// We don't return validation errors from MergeUpdate for duplicates in the
+	// current config, we should have warned about it when validating the existing config,
+	// and here they'll just be ignored and removed once the save takes place.
+	c.Check(config.ValidationErrors, check.HasLen, 0)
 	c.Assert(config.Sections, check.HasLen, 1)
 }
 
@@ -609,8 +610,8 @@ func (s *MergeSuite) TestDuplicateFieldKeyInUpdate(c *check.C) {
 		},
 	}
 
-	config, err := MergeUpdate(partialUpdate, config)
-	c.Assert(err, check.NotNil)
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, true)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 0)
 	c.Assert(config.Sections, check.HasLen, 1)
@@ -618,7 +619,7 @@ func (s *MergeSuite) TestDuplicateFieldKeyInUpdate(c *check.C) {
 	c.Assert(section.ValidationErrors, check.HasLen, 1)
 	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(section.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(section.ValidationErrors[0].Message, check.Equals, "Duplicate field 'field1'.")
+	c.Check(section.ValidationErrors[0].Message, check.Equals, "Duplicate field \"field1\". Remove the field to resolve.")
 }
 
 func (s *MergeSuite) TestDuplicateFieldKeyInCurrentConfig(c *check.C) {
@@ -656,16 +657,16 @@ func (s *MergeSuite) TestDuplicateFieldKeyInCurrentConfig(c *check.C) {
 		},
 	}
 
-	config, err := MergeUpdate(partialUpdate, config)
-	c.Assert(err, check.NotNil)
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, false)
 
 	c.Assert(config.ValidationErrors, check.HasLen, 0)
 	c.Assert(config.Sections, check.HasLen, 1)
 	section := config.Sections[0]
-	c.Assert(section.ValidationErrors, check.HasLen, 1)
-	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
-	c.Check(section.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.DuplicateKey))
-	c.Check(section.ValidationErrors[0].Message, check.Equals, "Duplicate field 'field1'.")
+	// We don't return validation errors from MergeUpdate for duplicates in the
+	// current config, we should have warned about it when validating the existing config,
+	// and here they'll just be ignored and removed once the save takes place.
+	c.Check(section.ValidationErrors, check.HasLen, 0)
 }
 
 func TestMerge(t *testing.T) {

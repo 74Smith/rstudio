@@ -70,18 +70,13 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 	for _, field := range partialUpdate.Fields {
 		if field, ok := partialFieldsMap[field.Key]; ok {
 			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("field", field.Key))
+				messages.NewDuplicateFieldError(field.Key))
 			v.hasValidationErrors = true
 		}
 		partialFieldsMap[field.Key] = field
 	}
 	inFieldsMap := make(map[string]*Field)
 	for _, field := range inConfig.Fields {
-		if _, ok := inFieldsMap[field.Key]; ok {
-			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("field", field.Key))
-			v.hasValidationErrors = true
-		}
 		inFieldsMap[field.Key] = field
 	}
 
@@ -118,9 +113,6 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 	mappedInSections := make(map[string]*Section)
 	for _, section := range inConfig.Sections {
 		if _, ok := mappedInSections[section.Key]; ok {
-			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("section", section.Key))
-			v.hasValidationErrors = true
 			continue
 		}
 		mappedInSections[section.Key] = section
@@ -131,7 +123,7 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 		}
 		if hasDuplicates {
 			outConfig.ValidationErrors = append(outConfig.ValidationErrors,
-				messages.NewDuplicateKeyError("section", section.Key))
+				messages.NewDuplicateSectionError(section.Key))
 			v.hasValidationErrors = true
 		}
 		partialSection := partialUpdate.Sections[partialIdx]
@@ -152,7 +144,14 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 				continue
 			}
 			section.Key = section.Rename
-			outConfig.Sections = append(outConfig.Sections, section)
+			foundIndices, _ := findSectionByKey(outConfig.Sections, section.Key)
+			if foundIndices != -1 {
+				outConfig.ValidationErrors = append(outConfig.ValidationErrors,
+					messages.NewDuplicateSectionError(section.Key))
+				v.hasValidationErrors = true
+			} else {
+				outConfig.Sections = append(outConfig.Sections, section)
+			}
 		}
 	}
 }
