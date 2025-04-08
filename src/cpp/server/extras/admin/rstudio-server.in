@@ -175,9 +175,7 @@ installVSCodeExt() {
 }
 
 installPositronExt() {
-  # @TODO Uncomment when Positron is GA (https://github.com/rstudio/rstudio-pro/issues/7107)
-  # ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-positron-ext.sh "$@"
-  echo ""
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-positron-ext.sh "$@"
 }
 
 serverUser() {
