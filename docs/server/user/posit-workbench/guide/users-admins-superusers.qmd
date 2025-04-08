@@ -68,7 +68,7 @@ You are not responsible for and should avoid:
 - Installing new versions of Python or R.
 - Installing R or Python packages in the system library.
 
-For more information on Administrator Superusers, please refer to the [Posit Workbench Administrator Guide](../../../admin/administrative_dashboard.qmd#administrator-superusers).
+For more information on Administrator Superusers, please refer to the [Posit Workbench Administrator Guide](/admin/server_management/administrative_dashboard.qmd#administrator-superusers).
 
 ## Server Administrators
 

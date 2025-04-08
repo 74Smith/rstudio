@@ -31,11 +31,11 @@ Ensure the virtual machine instance is large enough to handle peak usage. The si
 
 #### CPU
 
-Workbench alone consumes only a small amount of system resources. However, when estimating needs, reserve two to six cores for Workbench itself, in addition to accounting for the Python and R processes running in user sessions or Workbench Jobs. Review the considerations in the [Number of users](../../index.qmd#number-of-users) section to estimate the total number of CPU cores needed.
+Workbench alone consumes only a small amount of system resources. However, when estimating needs, reserve two to six cores for Workbench itself, in addition to accounting for the Python and R processes running in user sessions or Workbench Jobs. Review the considerations in the [Number of users](../index.qmd#number-of-users) section to estimate the total number of CPU cores needed.
 
 #### RAM
 
-User sessions and Workbench Jobs consume memory. The number of users and how they typically work with their data dictate the amount of memory needed. Review the [Memory and disk requirements](../../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
+User sessions and Workbench Jobs consume memory. The number of users and how they typically work with their data dictate the amount of memory needed. Review the [Memory and disk requirements](../index.qmd#memory-and-disk-requirements) section to estimate the amount of memory needed.
 
 ### Database
 
