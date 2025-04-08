@@ -194,8 +194,23 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 				Key:  "section1",
 				Fields: []schema.FieldSchema{
 					{
-						Name:         "field1",
+						Name:         "floatField",
 						ValueType:    schema.ValueType(schema.FloatType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "stringField",
+						ValueType:    schema.ValueType(schema.StringType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "boolField",
+						ValueType:    schema.ValueType(schema.BoolType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "stringListField",
+						ValueType:    schema.ValueType(schema.StringListType),
 						DefaultValue: nil,
 					},
 				},
@@ -210,8 +225,20 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 				Key: "section1",
 				Fields: []*Field{
 					{
-						Key:        "field1",
+						Key:        "floatField",
 						FieldValue: schema.StringValue{Value: "value1"},
+					},
+					{
+						Key:        "stringField",
+						FieldValue: schema.FloatValue{Value: 1.23},
+					},
+					{
+						Key:        "boolField",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+					{
+						Key:        "stringListField",
+						FieldValue: schema.BoolValue{Value: true},
 					},
 				},
 			},
@@ -224,11 +251,23 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 	c.Assert(config.Sections, check.HasLen, 1)
 	section := config.Sections[0]
 	c.Assert(section.ValidationErrors, check.HasLen, 0)
-	c.Assert(section.Fields, check.HasLen, 1)
+	c.Assert(section.Fields, check.HasLen, 4)
 	field := section.Fields[0]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value1\" is invalid. Expected numeric value.")
+	field = section.Fields[1]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"1.23\" is invalid. Expected text value.")
+	field = section.Fields[2]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "Current value \"value1\" is invalid. Click the toggle to select a valid value.")
+	field = section.Fields[3]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"true\" is invalid. Expected text list value.")
 }
 
 func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {

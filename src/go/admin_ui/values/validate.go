@@ -23,6 +23,7 @@ import (
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values/validation_errors"
 )
 
 type Validate struct {
@@ -116,8 +117,15 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 		if field, ok := configFieldsMap[schemaField.Name]; ok {
 			delete(configFieldsMap, schemaField.Name)
 			if field.FieldValue.Type() != schemaField.ValueType {
-				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewInvalidFieldTypeError(field.FieldValue.String(), schemaField.ValueType.String()))
+				if schemaField.ValueType == schema.BoolType {
+					field.ValidationErrors = append(field.ValidationErrors,
+						messages.NewValidationError(
+							validation_errors.ErrorType(validation_errors.InvalidType),
+							"Current value \""+field.FieldValue.String()+"\" is invalid. Click the toggle to select a valid value."))
+				} else {
+					field.ValidationErrors = append(field.ValidationErrors,
+						messages.NewInvalidFieldTypeError(field.FieldValue.String(), schemaField.ValueType.String()))
+				}
 				v.hasValidationErrors = true
 			}
 			if schemaField.Constraints != nil {
