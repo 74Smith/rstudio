@@ -115,7 +115,7 @@ pipeline {
           // cooresponding flavor names in utils.getDocProperty()
           axis {
             name 'FLAVOR'
-            values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'user-workbench', 'licenses'
+            values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'licenses'
           }
         }
 

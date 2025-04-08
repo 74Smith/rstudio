@@ -678,15 +678,6 @@ def getDocProperty(String flavor, String property) {
       }
       break
         
-    case 'user-workbench':
-      switch (property) {
-        case 'buildDir': return 'docs/user/workbench/'
-        case 'uploadSrc': return 'docs/user/workbench/_site/'
-        case 'uploadDst': return 'ide/server-pro/user'
-        default: return null
-      }
-      break
-        
     case 'licenses':
       switch (property) {
         case 'buildDir': return 'docs/licenses/'
