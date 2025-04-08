@@ -79,13 +79,13 @@ type ValueType int
 func (v ValueType) String() string {
 	switch v {
 	case StringType:
-		return "string"
+		return "text"
 	case BoolType:
 		return "boolean"
 	case FloatType:
-		return "float"
+		return "numeric"
 	case StringListType:
-		return "[]string"
+		return "text list"
 	default:
 		return "unknown"
 	}

@@ -15,7 +15,9 @@
 package messages
 
 import (
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values/validation_errors"
@@ -60,19 +62,27 @@ func NewDuplicateKeyError(key_type string, key string) *validation_errors.Valida
 func NewMissingRenameKeyAppendError() *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.Any),
-		"To add a new section, the 'rename' key must be specified.")
+		"Section name must not be empty.")
 }
 
-func NewVersionMismatchError(fieldName string, expectedVersion string, actualVersion string) *validation_errors.ValidationError {
+func NewVersionMismatchError(expectedVersion string, actualVersion string) *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.VersionMismatch),
-		"Version mismatch for field '"+fieldName+"'. Expected "+expectedVersion+", got "+actualVersion+".")
+		"Version mismatch. Expected "+expectedVersion+", got "+actualVersion+".")
 }
 
-func NewInvalidFieldTypeError(fieldKey string, expectedType string, actualType string) *validation_errors.ValidationError {
+func NewInvalidFieldError(value string, errorType validation_errors.ErrorType, message string) *validation_errors.ValidationError {
 	return NewValidationError(
+		validation_errors.ErrorType(errorType),
+		"\""+value+"\" is invalid. "+message)
+}
+
+func NewInvalidFieldTypeError(value string, expectedType string) *validation_errors.ValidationError {
+	return NewInvalidFieldError(
+		value,
 		validation_errors.ErrorType(validation_errors.InvalidType),
-		"Field '"+fieldKey+"' has invalid type. Expected '"+expectedType+"', got '"+actualType+"'.")
+		"Expected "+expectedType+" value.",
+	)
 }
 
 func NewConstraintError(message string) *validation_errors.ValidationError {
@@ -92,52 +102,56 @@ func NewSectionsConstraintInvalidPathError(path string) *validation_errors.Valid
 		"Invalid path for sections constraint: "+path)
 }
 
-func NewSectionsConstraintError(fieldName string, expected string, actual string) *validation_errors.ValidationError {
-	return NewValidationError(
+func NewListConstraintError(value string, expected []string) *validation_errors.ValidationError {
+	expectedList := []string{}
+	for _, v := range expected {
+		expectedList = append(expectedList, fmt.Sprintf("\"%s\"", v))
+	}
+	return NewInvalidFieldError(
+		value,
 		validation_errors.ErrorType(validation_errors.Constraint),
-		"Invalid value for field '"+fieldName+"'. Expected one of: ["+expected+"], got '"+actual+"'.")
+		"Expected one of: "+strings.Join(expectedList, ", ")+".",
+	)
 }
 
-func NewListConstraintError(fieldName string, expected string, actual string) *validation_errors.ValidationError {
-	return NewValidationError(
-		validation_errors.ErrorType(validation_errors.Constraint),
-		"Invalid value for field '"+fieldName+"'. Expected one of: ["+expected+"], got '"+actual+"'.")
-}
-
-func NewValidationErrorFromError(err error) *validation_errors.ValidationError {
-	return NewValidationError(
-		validation_errors.ErrorType(validation_errors.Any), err.Error())
-}
-
-func NewRangeConstraintError(fieldName string, constraint schema.RangeConstraint) *validation_errors.ValidationError {
-	message := "Invalid value for field '" + fieldName + "'."
+func NewRangeConstraintError(value string, constraint schema.RangeConstraint) *validation_errors.ValidationError {
+	message := ""
 	if constraint.Min != nil {
-		message += " Value must be greater than or equal to " + strconv.FormatFloat(*constraint.Min, 'f', -1, 64)
+		message += "Value must be greater than or equal to " + strconv.FormatFloat(*constraint.Min, 'f', -1, 64)
 	} else if constraint.ExclusiveMin != nil {
-		message += " Value must be greater than " + strconv.FormatFloat(*constraint.ExclusiveMin, 'f', -1, 64)
+		message += "Value must be greater than " + strconv.FormatFloat(*constraint.ExclusiveMin, 'f', -1, 64)
 	}
 	if constraint.Max != nil {
 		if constraint.Min != nil || constraint.ExclusiveMin != nil {
 			message += " and "
 		} else {
-			message += " Value must be "
+			message += "Value must be "
 		}
 		message += "less than or equal to " + strconv.FormatFloat(*constraint.Max, 'f', -1, 64)
 	} else if constraint.ExclusiveMax != nil {
 		if constraint.Min != nil || constraint.ExclusiveMin != nil {
 			message += " and "
 		} else {
-			message += " Value must be "
+			message += "Value must be "
 		}
 		message += "less than " + strconv.FormatFloat(*constraint.ExclusiveMax, 'f', -1, 64)
 	}
 	message += "."
-	return NewValidationError(
-		validation_errors.ErrorType(validation_errors.Constraint), message)
+	return NewInvalidFieldError(
+		value,
+		validation_errors.ErrorType(validation_errors.Constraint),
+		message)
 }
 
-func NewPatternConstraintError(fieldName string, pattern string) *validation_errors.ValidationError {
-	return NewValidationError(
+func NewPatternConstraintError(value string, pattern string) *validation_errors.ValidationError {
+	return NewInvalidFieldError(
+		value,
 		validation_errors.ErrorType(validation_errors.Constraint),
-		"Invalid value for field '"+fieldName+"'. Value must match pattern '"+pattern+"'.")
+		"Value must match pattern '"+pattern+"'.",
+	)
+}
+
+func NewValidationErrorFromError(err error) *validation_errors.ValidationError {
+	return NewValidationError(
+		validation_errors.ErrorType(validation_errors.Any), err.Error())
 }

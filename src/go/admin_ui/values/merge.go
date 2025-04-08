@@ -95,7 +95,7 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 			}
 			if field.Version != partialField.Version {
 				partialField.ValidationErrors = append(partialField.ValidationErrors,
-					messages.NewVersionMismatchError(field.Key, field.Version, partialField.Version))
+					messages.NewVersionMismatchError(field.Version, partialField.Version))
 				v.hasValidationErrors = true
 			}
 			outConfig.Fields = append(outConfig.Fields, partialField)

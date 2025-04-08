@@ -228,7 +228,7 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 	field := section.Fields[0]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Field 'field1' has invalid type. Expected 'float', got 'string'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value1\" is invalid. Expected numeric value.")
 }
 
 func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
@@ -358,7 +358,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [4, 5], got 'value1'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value1\" is invalid. Expected one of: \"4\", \"5\".")
 	field = section.Fields[1]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
@@ -404,7 +404,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [], got 'section3'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"section3\" is invalid. Expected one of: .")
 }
 
 func (s *ValidateSuite) TestSectionsConstraintStringList(c *check.C) {
@@ -518,7 +518,7 @@ func (s *ValidateSuite) TestListConstraint(c *check.C) {
 	field := section.Fields[0]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Expected one of: [value1, value2], got 'value3'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value3\" is invalid. Expected one of: \"value1\", \"value2\".")
 }
 
 func (s *ValidateSuite) TestRangeConstraint(c *check.C) {
@@ -660,42 +660,42 @@ func (s *ValidateSuite) TestRangeConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'minField'. Value must be greater than or equal to 0.23.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"-1.23\" is invalid. Value must be greater than or equal to 0.23.")
 	field = section.Fields[1]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'maxField'. Value must be less than or equal to 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"11.23\" is invalid. Value must be less than or equal to 10.123.")
 	field = section.Fields[2]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'minMaxField'. Value must be greater than or equal to 0.23 and less than or equal to 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"-1.23\" is invalid. Value must be greater than or equal to 0.23 and less than or equal to 10.123.")
 	field = section.Fields[3]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'exclusiveMin'. Value must be greater than 0.23.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"0.23\" is invalid. Value must be greater than 0.23.")
 	field = section.Fields[4]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'exclusiveMax'. Value must be less than 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"10.23\" is invalid. Value must be less than 10.123.")
 	field = section.Fields[5]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'exclusiveMinMax'. Value must be greater than 0.23 and less than 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"0.23\" is invalid. Value must be greater than 0.23 and less than 10.123.")
 	field = section.Fields[6]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'inclusiveMinExclusiveMax'. Value must be greater than or equal to 0.23 and less than 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"-1.23\" is invalid. Value must be greater than or equal to 0.23 and less than 10.123.")
 	field = section.Fields[7]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'inclusiveMaxExclusiveMin'. Value must be greater than 0.23 and less than or equal to 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"0.23\" is invalid. Value must be greater than 0.23 and less than or equal to 10.123.")
 
 	// For some fields we need to check the other bound
 	config = &Section{
@@ -737,22 +737,22 @@ func (s *ValidateSuite) TestRangeConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'minMaxField'. Value must be greater than or equal to 0.23 and less than or equal to 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"11\" is invalid. Value must be greater than or equal to 0.23 and less than or equal to 10.123.")
 	field = section.Fields[1]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'exclusiveMinMax'. Value must be greater than 0.23 and less than 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"10.123\" is invalid. Value must be greater than 0.23 and less than 10.123.")
 	field = section.Fields[2]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'inclusiveMinExclusiveMax'. Value must be greater than or equal to 0.23 and less than 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"10.123\" is invalid. Value must be greater than or equal to 0.23 and less than 10.123.")
 	field = section.Fields[3]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'inclusiveMaxExclusiveMin'. Value must be greater than 0.23 and less than or equal to 10.123.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"11\" is invalid. Value must be greater than 0.23 and less than or equal to 10.123.")
 }
 
 func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
@@ -804,7 +804,7 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Value must match pattern '^[a-z]+$'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
 
 	config = &Section{
 		Key: "config",
@@ -887,7 +887,7 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field1'. Value must match pattern '^[a-z]+$'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
 
 }
 
@@ -1040,7 +1040,7 @@ func (s *ValidateSuite) TestValidateUpdateValidationErrors(c *check.C) {
 	section = config.Sections[1]
 	c.Assert(section.ValidationErrors, check.HasLen, 1)
 	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
-	c.Check(section.ValidationErrors[0].Message, check.Equals, "To add a new section, the 'rename' key must be specified.")
+	c.Check(section.ValidationErrors[0].Message, check.Equals, "Section name must not be empty.")
 }
 
 func (s *ValidateSuite) TestValidateUpdateUnparseableData(c *check.C) {
@@ -1314,7 +1314,7 @@ func (s *ValidateSuite) TestConstraintInMultiValuedSection(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Invalid value for field 'field2'. Expected one of: [value1, value2], got 'value3'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value3\" is invalid. Expected one of: \"value1\", \"value2\".")
 }
 
 func (s *ValidateSuite) TestUnexpectedFieldInMultiValuedSection(c *check.C) {

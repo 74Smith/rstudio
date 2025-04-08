@@ -119,7 +119,7 @@ func (s *MergeSuite) TestFieldVersionMismatch(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.VersionMismatch))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "Version mismatch for field 'field1'. Expected 12345, got 54321.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "Version mismatch. Expected 12345, got 54321.")
 	section2 := findSection(config.Sections, "section2")
 	c.Assert(section2, check.NotNil)
 	c.Assert(section2.ValidationErrors, check.HasLen, 0)

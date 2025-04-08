@@ -117,7 +117,7 @@ func (v *Validate) validate(config *Section, outConfig *Section, configSchema *s
 			delete(configFieldsMap, schemaField.Name)
 			if field.FieldValue.Type() != schemaField.ValueType {
 				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewInvalidFieldTypeError(field.Key, schemaField.ValueType.String(), field.FieldValue.Type().String()))
+					messages.NewInvalidFieldTypeError(field.FieldValue.String(), schemaField.ValueType.String()))
 				v.hasValidationErrors = true
 			}
 			if schemaField.Constraints != nil {
@@ -240,7 +240,7 @@ func (v *Validate) validateSectionsConstraint(field *Field, constraint schema.Se
 			})
 			if idx == -1 {
 				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewSectionsConstraintError(field.Key, strings.Join(sectionKeys, ", "), fieldValue))
+					messages.NewListConstraintError(fieldValue, sectionKeys))
 				v.hasValidationErrors = true
 			}
 		}
@@ -252,9 +252,14 @@ func (v *Validate) validateListConstraint(field *Field, constraint schema.ListCo
 	for _, key := range constraint.Values {
 		keysMap[key] = true
 	}
-	if _, ok := keysMap[field.FieldValue.String()]; !ok {
+	value := field.FieldValue.String()
+	if _, ok := keysMap[value]; !ok {
+		errorKeys := []string{}
+		for _, key := range constraint.Values {
+			errorKeys = append(errorKeys, "\""+key+"\"")
+		}
 		field.ValidationErrors = append(field.ValidationErrors,
-			messages.NewListConstraintError(field.Key, strings.Join(constraint.Values, ", "), field.FieldValue.String()))
+			messages.NewListConstraintError(value, constraint.Values))
 		v.hasValidationErrors = true
 	}
 }
@@ -282,7 +287,7 @@ func (v *Validate) validateRangeConstraint(field *Field, constraint schema.Range
 
 	if hasError {
 		field.ValidationErrors = append(field.ValidationErrors,
-			messages.NewRangeConstraintError(field.Key, constraint))
+			messages.NewRangeConstraintError(field.FieldValue.String(), constraint))
 		v.hasValidationErrors = true
 	}
 }
@@ -292,15 +297,16 @@ func (v *Validate) validatePatternConstraint(field *Field, constraint schema.Pat
 		for _, value := range field.FieldValue.(schema.StringListValue).Value {
 			if !constraint.Pattern.MatchString(value) {
 				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewPatternConstraintError(field.Key, constraint.Pattern.String()))
+					messages.NewPatternConstraintError(value, constraint.Pattern.String()))
 				v.hasValidationErrors = true
 				break
 			}
 		}
 	} else {
-		if !constraint.Pattern.MatchString(field.FieldValue.String()) {
+		value := field.FieldValue.String()
+		if !constraint.Pattern.MatchString(value) {
 			field.ValidationErrors = append(field.ValidationErrors,
-				messages.NewPatternConstraintError(field.Key, constraint.Pattern.String()))
+				messages.NewPatternConstraintError(value, constraint.Pattern.String()))
 			v.hasValidationErrors = true
 		}
 	}
