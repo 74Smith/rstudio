@@ -292,7 +292,6 @@ describe("saveValues", () => {
       fields: [
         {
           cid: expect.any(String) as string,
-          parent: expect.any(Function) as () => DraftSection,
           type: "field",
           key: "foo",
           value: "bar",

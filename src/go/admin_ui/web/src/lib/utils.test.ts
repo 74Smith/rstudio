@@ -18,6 +18,7 @@ import {
   mapSection,
   traverse
 } from "./utils"
+import { store } from "./store"
 
 function buildFieldSchema(name: string, value: Partial<FieldSchema> = {}): FieldSchema {
   return {
@@ -761,6 +762,7 @@ test("findParentIT", () => {
   }
 
   const node = mapSection(section, schema)
+  store.getState().setDraft(node)
 
   expect(findTitle(node)).toEqual("Root Config")
   const profilesSection = node.sections?.[0]

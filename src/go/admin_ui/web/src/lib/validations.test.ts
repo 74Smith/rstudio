@@ -623,7 +623,11 @@ describe("fromSections", () => {
 })
 
 describe("renameSection()", () => {
-  const section = buildSection({ key: "foo", schema: { key: "foo", name: "Section" } })
+  const section = buildSection({
+    key: "foo",
+    schema: { key: "foo", name: "Section", multiValued: true }
+  })
+  buildSection({ key: "parent", sections: [section], schema: { key: "parent", name: "Section" } })
 
   test.each(["*", "@posit-super-users", "jsmith"])("will not have any errors if the name is valid", (value) => {
     const newSection = renameSection(section, value)
@@ -649,5 +653,24 @@ describe("renameSection()", () => {
   test("will persist the dirty attribute", () => {
     const newSection = renameSection({ ...section, dirty: true }, "Hello")
     expect(newSection.dirty).toEqual(true)
+  })
+
+  test("uniqueness constraint on section names", () => {
+    const foo = buildSection({
+      key: "foo",
+      schema: { key: "foo", name: "Section", multiValued: true }
+    })
+    const bar = buildSection({
+      key: "bar",
+      schema: { key: "bar", name: "Section", multiValued: true }
+    })
+    const parent = buildSection({ key: "parent", sections: [foo, bar], schema: { key: "parent", name: "Section" } })
+    store.getState().setDraft(parent)
+
+    const fooRenamed = renameSection(foo, "bar")
+    expect(fooRenamed.errors).toHaveLength(1)
+    expect(fooRenamed.errors).toEqual([
+      { type: "duplicate_key", level: "error", message: expect.any(String) as string }
+    ])
   })
 })

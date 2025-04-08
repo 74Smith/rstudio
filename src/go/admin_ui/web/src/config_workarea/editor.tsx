@@ -281,8 +281,19 @@ function MultiValueSectionEditor({
   const onAdd = () => {
     console.log("onAdd")
     const newSections = [...(config.sections ?? [])]
-    newSections.push(buildSection({ key: "", fields: [], sections: [], schema, autoFocus: true, dirty: true }))
-    onChange({ ...config, sections: newSections })
+    const newConfig = { ...config, sections: newSections }
+    newSections.push(
+      buildSection({
+        key: "",
+        fields: [],
+        sections: [],
+        schema,
+        autoFocus: true,
+        dirty: true
+      })
+    )
+
+    onChange(newConfig)
   }
 
   // Filter the list of sections to show.

@@ -120,6 +120,7 @@ export function applyAndValidate(
 export function renameSection(section: DraftSection, value: string): DraftSection {
   const changed = { ...section, rename: value }
 
+  // Ensure the section key contains valid characters
   const schema = z.string().regex(/^(\*|@?[\d\w-]+)$/)
   const parsed = schema.safeParse(value)
   if (parsed.error) {
@@ -128,5 +129,24 @@ export function renameSection(section: DraftSection, value: string): DraftSectio
     changed.errors = []
   }
   changed.dirty = diffNode(changed).length > 0
+
+  // Ensure the section key is unique
+  const parent = store.getState().getParent(section)
+  if (
+    parent?.sections?.some(
+      (s) =>
+        s.cid != changed.cid && // Ignore itself
+        ((s.rename && s.rename === value) ?? // Prefer `rename` key if it exists.
+          (!s.rename && s.key === value)) // Fallback to `key` if section is not renamed.
+    )
+  ) {
+    changed.errors = [
+      {
+        type: "duplicate_key",
+        level: "error",
+        message: "Section name must be unique. Remove the section or choose a different name."
+      }
+    ]
+  }
   return changed
 }

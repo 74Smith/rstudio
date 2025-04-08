@@ -11,6 +11,7 @@ import {
   SectionSchema,
   ValidationError
 } from "./api"
+import { store } from "./store"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -24,7 +25,6 @@ export interface DraftNode {
   remove?: boolean
   rename?: string
   dirty?: boolean
-  parent?: () => DraftSection
   source?: DraftNode
   schema: FieldSchema | SectionSchema
   errors: ValidationError[]
@@ -131,7 +131,7 @@ export function buildSection(value: Partial<DraftSection> & Pick<DraftNode, "key
 /**
  * Combine a Config and SectionSchema into a DraftSection.
  */
-export function mapSection(config: Config, schema: SectionSchema, parent?: DraftSection): DraftSection {
+export function mapSection(config: Config, schema: SectionSchema): DraftSection {
   const newSection = buildSection({
     ...config,
     schema,
@@ -139,22 +139,10 @@ export function mapSection(config: Config, schema: SectionSchema, parent?: Draft
     sections: undefined
   })
 
-  // > Immer assumes your state to be a unidirectional tree. That is, no object
-  // > should appear twice in the tree, there should be no circular references.
-  // > There should be exactly one path from the root to any node of the tree.
-  // > https://immerjs.github.io/immer/pitfalls/#immer-only-supports-unidirectional-trees
-  //
-  // Unrelated: we use a function here to avoid a deep circular reference (in the children of the
-  // copied parent) because react-query will decimate the memory usage otherwise
-  if (parent) {
-    newSection.parent = () => parent
-  }
-
   newSection.fields =
     schema.fields
       ?.map((fieldSchema) => {
         const field = config.fields?.find((s) => s.key === fieldSchema.name)
-        const parent = () => newSection
 
         // If there is no Field, we'll build a stub
         if (!field) {
@@ -162,11 +150,10 @@ export function mapSection(config: Config, schema: SectionSchema, parent?: Draft
             key: fieldSchema.name,
             schema: fieldSchema,
             value: null,
-            version: null,
-            parent
+            version: null
           })
         }
-        return buildField({ ...field, schema: fieldSchema, parent }, true)
+        return buildField({ ...field, schema: fieldSchema }, true)
       })
       .filter(filterNotNull) ?? []
 
@@ -179,17 +166,22 @@ export function mapSection(config: Config, schema: SectionSchema, parent?: Draft
         if (!section) {
           if (sectionSchema.multiValued) {
             if (config.sections) {
-              return config.sections.map((x) => mapSection(x, sectionSchema, newSection))
+              return config.sections.map((x) => mapSection(x, sectionSchema))
             } else {
               return null
             }
           } else {
             // Build a stub
-            return buildSection({ key: sectionSchema.key, schema: sectionSchema, fields: [], sections: [] })
+            return buildSection({
+              key: sectionSchema.key,
+              schema: sectionSchema,
+              fields: [],
+              sections: []
+            })
           }
         }
 
-        return mapSection(section, sectionSchema, newSection)
+        return mapSection(section, sectionSchema)
       })
       .filter(filterNotNull) ?? []
 
@@ -395,8 +387,9 @@ export const findTitle = (node: DraftNode): string => {
 
   // If there is a parent title, prepend it. However, we stop if there is no
   // grandparent because we don't want to include the root node.
-  const parent = node.parent?.()
-  const grandparent = parent?.parent?.()
+
+  const parent = store.getState().getParent(node)
+  const grandparent = parent && store.getState().getParent(parent)
   if (parent && grandparent) {
     const parentTitle = findTitle(parent)
     if (parentTitle) {
