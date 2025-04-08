@@ -87,7 +87,7 @@ export function Field({
   changed,
   disableInput,
   onChange: onChangeProp,
-  errors = field.errors ?? [],
+  errors = field.errors,
   ...props
 }: FieldProps) {
   const schema = field.schema

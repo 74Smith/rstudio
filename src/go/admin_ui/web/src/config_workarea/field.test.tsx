@@ -66,7 +66,7 @@ test("field forwards changes", async () => {
       value: char,
       remove: false,
       dirty: true,
-      errors: undefined
+      errors: []
     })
   }
 })

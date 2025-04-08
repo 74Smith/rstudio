@@ -4,7 +4,7 @@ import { InputElementProps } from "./input"
 
 export function BooleanInput({ name, field, id, onChange, disabled, className }: InputElementProps<boolean | null>) {
   const value = field.value as boolean | null
-  const hasError = (field.errors?.length ?? 0) > 0
+  const hasError = field.errors.length > 0
   return (
     <SwitchTri
       id={id}

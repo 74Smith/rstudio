@@ -101,7 +101,7 @@ export function applyAndValidate(
 
   const changed: DraftField = {
     ...field,
-    errors: errors.length > 0 ? errors : undefined,
+    errors,
     remove: options.remove === true ? true : false,
     value
   }

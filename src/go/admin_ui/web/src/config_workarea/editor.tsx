@@ -46,8 +46,8 @@ function FieldEditor({
         if (source) {
           onChange({ ...source, source })
         } else {
-          // no source means also clear the value
-          onChange({ ...field, remove: false, dirty: false, value: null })
+          // no source means also reset its value and metadata
+          onChange({ ...field, errors: [], remove: false, dirty: false, value: null })
         }
       }}
       onChange={(e) => {
@@ -82,7 +82,7 @@ function SectionEditor({
   const currentPath = [...parent, schema.key]
 
   // TODO: take out the filtering step when we move to actual field-level versioning
-  const sortedErrors = sortErrors(config.errors ?? []).filter((e) => e.type !== "version_mismatch")
+  const sortedErrors = sortErrors(config.errors).filter((e) => e.type !== "version_mismatch")
 
   const dirty = findDirtyNodes(config).length > 0
 
@@ -95,7 +95,7 @@ function SectionEditor({
     // it has a description
     Boolean(schema.description) ||
     // it has any errors
-    (config.errors?.length ?? 0) > 0
+    config.errors.length > 0
 
   return (
     <>

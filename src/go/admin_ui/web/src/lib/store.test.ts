@@ -58,9 +58,11 @@ test("setConfig sets `config`", () => {
         type: "field",
         key: "bar",
         value: "baz",
-        version: "buz"
+        version: "buz",
+        errors: []
       }
-    ]
+    ],
+    errors: []
   }
 
   // config stores a "draft" copy in a different format

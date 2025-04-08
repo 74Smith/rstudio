@@ -76,8 +76,8 @@ export function validateChanges(config: DraftSection) {
 
   traverse(config, (node) => {
     // TODO: remove version_mismatch filter
-    const errs = node.errors?.filter((err) => err.type !== "version_mismatch")
-    if (errs?.length) {
+    const errs = node.errors.filter((err) => err.type !== "version_mismatch")
+    if (errs.length) {
       errors.set(node.cid, { ...node, errors: errs })
     }
     return false

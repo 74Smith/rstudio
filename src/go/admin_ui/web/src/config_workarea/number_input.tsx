@@ -78,7 +78,7 @@ export function NumberInput({ id, field, onChange, className, ...props }: InputE
     }
   }
 
-  const hasError = (field.errors?.length ?? 0) > 0
+  const hasError = field.errors.length > 0
 
   return (
     <div className="relative">

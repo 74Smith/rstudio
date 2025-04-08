@@ -27,7 +27,7 @@ export interface DraftNode {
   parent?: () => DraftSection
   source?: DraftNode
   schema: FieldSchema | SectionSchema
-  errors?: ValidationError[]
+  errors: ValidationError[]
 }
 
 export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
@@ -97,12 +97,16 @@ export function isField(node: Field | Section): node is Field {
   return "type" in node
 }
 
-export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = false): DraftField {
+export function buildField(
+  value: Partial<DraftField> & Pick<DraftField, "key" | "schema" | "value" | "version">,
+  addSource = false
+): DraftField {
   const field: DraftField = {
+    errors: [],
     dirty: false,
-    ...value,
     cid: uuidv4(),
-    type: "field"
+    type: "field",
+    ...value
   }
 
   if (addSource) {
@@ -112,12 +116,13 @@ export function buildField(value: Omit<DraftField, "cid" | "type">, addSource = 
   return field
 }
 
-export function buildSection(value: Omit<DraftSection, "cid" | "type">): DraftSection {
+export function buildSection(value: Partial<DraftSection> & Pick<DraftNode, "key" | "schema">): DraftSection {
   const section: DraftSection = {
+    errors: [],
     dirty: false,
-    ...value,
     cid: uuidv4(),
-    type: "section"
+    type: "section",
+    ...value
   }
 
   return section

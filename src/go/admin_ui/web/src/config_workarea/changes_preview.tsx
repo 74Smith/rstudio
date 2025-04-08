@@ -68,14 +68,14 @@ export function ChangesPreview() {
                     )}
                     <Updating className="justify-self-center" />
                     <div>{format(diff.type, diff.target.value)}</div>
-                    {!!diff.target.errors?.length && (
+                    {!!diff.target.errors.length && (
                       <Errors className="col-span-full -my-1 pl-4" errors={diff.target.errors} />
                     )}
                   </li>
                 ) : isDraftSection(diff.target) ? (
                   <li key={diff.target.cid} className="col-span-full">
                     {diff.description}
-                    {!!diff.target.errors?.length && (
+                    {!!diff.target.errors.length && (
                       <Errors className="col-span-full -my-1 pl-4" errors={diff.target.errors} />
                     )}
                   </li>

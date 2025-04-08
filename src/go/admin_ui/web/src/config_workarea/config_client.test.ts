@@ -220,9 +220,11 @@ describe("saveValues", () => {
           key: "foo",
           value: "bar",
           version: "baz",
-          schema: fooSchema
+          schema: fooSchema,
+          errors: []
         }
       ],
+      errors: [],
       schema
     }
 
@@ -297,9 +299,11 @@ describe("saveValues", () => {
           version: "baz",
           schema: fooSchema,
           dirty: false,
-          source: expect.anything() as DraftField
+          source: expect.anything() as DraftField,
+          errors: []
         }
       ],
+      errors: [],
       sections: [],
       schema
     }
@@ -318,9 +322,11 @@ describe("saveValues", () => {
           key: "foo",
           value: "buz",
           version: "baz",
-          schema: fooSchema
+          schema: fooSchema,
+          errors: []
         }
       ],
+      errors: [],
       schema
     }
 
@@ -345,9 +351,11 @@ describe("saveValues", () => {
           key: "foo",
           value: "buz",
           version: "baz",
-          schema: fooSchema
+          schema: fooSchema,
+          errors: []
         }
       ],
+      errors: [],
       schema
     }
 

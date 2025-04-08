@@ -107,7 +107,7 @@ test("merge validation result with draft config", () => {
 
   expect(willNotHaveErrors.length).toBe(3)
   for (const [index, node] of willNotHaveErrors.entries()) {
-    expect(node.errors).toBeUndefined()
+    expect(node.errors).toEqual([])
     expect(node.cid).toBe(previousCids[index])
     expect(allErrors.find((err) => err.cid === node.cid)).toBeUndefined()
   }

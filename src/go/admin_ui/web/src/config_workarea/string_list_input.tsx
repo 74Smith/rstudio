@@ -54,7 +54,7 @@ export function StringListInput({
     onChange?.(values.toSpliced(index, 1))
   }
 
-  const hasError = (field.errors?.length ?? 0) > 0
+  const hasError = field.errors.length > 0
 
   return (
     <div className={cn("relative", className)} {...props}>

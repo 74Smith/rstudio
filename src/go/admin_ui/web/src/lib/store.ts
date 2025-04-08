@@ -27,7 +27,8 @@ const initialConfig = (): DraftConfig => {
     key: "initial",
     schema: { key: "initial", name: "Workbench Configuration", sections: [] },
     sections: [],
-    fields: []
+    fields: [],
+    errors: []
   }
 }
 
@@ -123,7 +124,7 @@ export function useIsSectionDirty(section: SectionSchema): boolean {
 
 export function findErrorNodes(nodes: DraftNode): DraftNode[] {
   return traverse(nodes, (node) => {
-    return (node.errors?.length ?? 0) > 0
+    return node.errors.length > 0
   })
 }
 
@@ -142,7 +143,7 @@ export function useAnyErrorNodes() {
 
 export function useAnyVersionMismatchError() {
   const errors = useErrorNodes()
-  return errors.some((node) => node.errors?.some((error) => error.type === "version_mismatch"))
+  return errors.some((node) => node.errors.some((error) => error.type === "version_mismatch"))
 }
 
 export function useHighestErrorLevel() {

@@ -30,7 +30,7 @@ export function StringInput({
     }
   }
 
-  const hasError = (field.errors?.length ?? 0) > 0
+  const hasError = field.errors.length > 0
 
   return (
     <div className="relative">

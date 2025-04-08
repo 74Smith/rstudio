@@ -26,7 +26,7 @@ describe("required", () => {
 
     test.each([{ value: "A" }, { value: "Happy Path" }])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 
@@ -51,7 +51,7 @@ describe("required", () => {
 
     test.each([{ value: true }, { value: false }])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 
@@ -89,7 +89,7 @@ describe("required", () => {
       { value: Number.MIN_SAFE_INTEGER }
     ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 
@@ -124,7 +124,7 @@ describe("required", () => {
       { value: Number.MIN_VALUE } // The min value is okay for float, but not the max.
     ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 
@@ -151,7 +151,7 @@ describe("required", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -193,7 +193,7 @@ describe("minimum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -221,7 +221,7 @@ describe("minimum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -268,7 +268,7 @@ describe("exclusiveMinimum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -301,7 +301,7 @@ describe("exclusiveMinimum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -343,7 +343,7 @@ describe("maximum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -371,7 +371,7 @@ describe("maximum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -418,7 +418,7 @@ describe("exclusiveMaximum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -451,7 +451,7 @@ describe("exclusiveMaximum", () => {
       "with valid value: `$value`",
       ({ value }) => {
         const newField = applyAndValidate(field, schema, value)
-        expect(newField.errors).toBeUndefined()
+        expect(newField.errors).toEqual([])
       }
     )
   })
@@ -498,7 +498,7 @@ describe("pattern", () => {
 
     test.each([{ value: "A" }, { value: "HappyPath" }])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 })
@@ -570,7 +570,7 @@ describe("fromSections", () => {
       { value: ["foo", "bar", "baz"] }
     ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
 
     test("is valid if the referenced section is empty", () => {
@@ -594,7 +594,7 @@ describe("fromSections", () => {
       )
 
       const newField = applyAndValidate(field, schema, ["foo"])
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
 
     test("is valid if the referenced section does not exist", () => {
@@ -617,7 +617,7 @@ describe("fromSections", () => {
       )
 
       const newField = applyAndValidate(field, schema, ["foo"])
-      expect(newField.errors).toBeUndefined()
+      expect(newField.errors).toEqual([])
     })
   })
 })
