@@ -57,7 +57,7 @@ UV_INDEX_URL="primary.example.index.site" # <3>
  UV_EXTRA_INDEX_URL="backup.example.index.site" # <4>
 
 JobType: session
-Workbench: all # <5>
+Workbench: any # <5>
 Environment: PIP_TIMEOUT=60 # <6>
  UV_HTTP_TIMEOUT=60 # <7>
 ```
