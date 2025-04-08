@@ -49,6 +49,23 @@ install-code-server () {
   echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${VSCODE_DIR}"
 }
 
+install-positron() {
+  curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
+  mkdir -p "${POSITRON_DIR}"
+  tar zxf "/tmp/${POSITRON_ARCHIVE}" --strip 1 -C "${POSITRON_DIR}"
+  rm "/tmp/${POSITRON_ARCHIVE}"
+  echo "${CODE_SERVER_DIR} ${POSITRON_VERSION}-${ARCH} copied to ${POSITRON_DIR}"
+}
+
+install-extension() {
+  url="https://open-vsx.org/api/${publisher}/${name}/${version}/file/${extensionName}-${version}.vsix"
+  BOOTSTRAP_DIR="${POSITRON_DIR}/extensions/custom-bootstrap"
+  mkdir -p "${BOOTSTRAP_DIR}"
+
+  echo "Downloading extension from ${url} to ${BOOTSTRAP_DIR}/${extensionName}-${version}.vsix"
+  curl -L "${url}" -o "${BOOTSTRAP_DIR}/${extensionName}-${version}.vsix"
+}
+
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
 VSCODE_VERSION=2025.04-b11918
@@ -82,12 +99,17 @@ fi
 CODE_SERVER_DIR=positron-server
 POSITRON_VERSION=2025.04.0-250
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
-
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/dailies/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"
 
-curl -L "${POSITRON_URL}" -o "/tmp/${POSITRON_ARCHIVE}"
-mkdir -p "${POSITRON_DIR}"
-tar zxf "/tmp/${POSITRON_ARCHIVE}" --strip 1 -C "${POSITRON_DIR}"
-rm "/tmp/${POSITRON_ARCHIVE}"
-echo "${CODE_SERVER_DIR} ${POSITRON_VERSION}-${ARCH} copied to ${POSITRON_DIR}"
+install-positron
+
+section "Installing Positron extension(s)"
+
+# Download and install Workbench-specific bootstrap extensions
+publisher="posit"
+name="shiny"
+version="1.1.15"
+extensionName="${publisher}.${name}"
+
+install-extension
