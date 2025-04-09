@@ -452,7 +452,7 @@ void submitAuditDetails(const std::string& username, boost::shared_ptr<core::htt
 }
 
 
-core::Error initialize()
+core::Error initializeStore()
 {
    // get the base URI for the audited job output storage
    std::string uri = getServerStringOption(kAuditedJobsStoragePath);

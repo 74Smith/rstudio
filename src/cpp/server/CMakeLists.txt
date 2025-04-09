@@ -91,11 +91,13 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
-   audited_jobs/AuditedJobStore.cpp
    admin_ui/AdminUi.cpp
+   audited_jobs/AuditedJobStore.cpp
    audited_jobs/AuditDetailsStore.cpp
-   audited_jobs/OutputFileStorage.cpp
+   audited_jobs/AuditedJobsRpc.cpp
    audited_jobs/JobJsonBuilder.cpp
+   audited_jobs/OutputFileStorage.cpp
+   audited_jobs/ServerAuditedJobs.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp

@@ -50,7 +50,6 @@ boost::shared_ptr<IConnection> getTestDatabaseConnection()
    }
 }
 
-
 Error addTestUser() {
    boost::shared_ptr<core::database::IConnection> connection = getTestDatabaseConnection();
 
@@ -159,7 +158,6 @@ TEST_CASE("AuditedJobStore tests - deleteJob with invalid job id fails")
    
    SUCCEED();
 }
-
 
 TEST_CASE("AuditedJobStore tests - getJobById returns the correct job")
 {
@@ -280,7 +278,6 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs with no jobs returns an empty l
    REQUIRE(jobs.size() == 0);
 }
 
-
 TEST_CASE("AuditedJobStore tests - listUsersJobs does not return jobs for other users")
 {
    setupDb();
@@ -316,6 +313,115 @@ TEST_CASE("AuditedJobStore tests - listUsersJobs returns jobs for the correct us
    }
 
    auto jobsResult = store.listUsersJobs(TEST_USER_ID);
+   REQUIRE(jobsResult);
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 1);
+}
+
+TEST_CASE("AuditedJobStore tests - listUsersJobsPaginated with no jobs returns an empty list")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   auto jobsResult = store.listUsersJobsPaginated(1, 0, 10);
+   if (!jobsResult)
+   {
+      FAIL(jobsResult.error().asString());
+   }
+
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 0);
+}
+
+TEST_CASE("AuditedJobStore tests - listUsersJobsPaginated does not return jobs for other users")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId = "launcher-job-1";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto jobsResult = store.listUsersJobsPaginated(2, 0, 10);
+   REQUIRE(jobsResult);
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 0);
+}
+
+TEST_CASE("AuditedJobStore tests - listUsersJobsPaginated returns jobs for the correct user")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId = "launcher-job-1";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, TEST_USER_NAME, storageUri);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto jobsResult = store.listUsersJobsPaginated(TEST_USER_ID, 0, 10);
+   REQUIRE(jobsResult);
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 1);
+}
+
+TEST_CASE("AuditedJobStore tests - listUsersJobsPaginated returns jobs for the correct user with limit")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId1 = "launcher-job-1";
+   std::string launcherJobId2 = "launcher-job-2";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result1 = store.createJob(core::system::generateUuid(), launcherJobId1, TEST_USER_NAME, storageUri);
+   if (!result1)
+   {
+      FAIL(result1.error().asString());
+   }
+
+   auto result2 = store.createJob(core::system::generateUuid(), launcherJobId2, TEST_USER_NAME, storageUri);
+   if (!result2)
+   {
+      FAIL(result2.error().asString());
+   }
+
+   auto jobsResult = store.listUsersJobsPaginated(TEST_USER_ID, 0, 1);
+   REQUIRE(jobsResult);
+   auto jobs = jobsResult.value();
+   REQUIRE(jobs.size() == 1);
+}
+
+TEST_CASE("AuditedJobStore tests - listUsersJobsPaginated returns jobs for the correct user with offset")
+{
+   setupDb();
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId1 = "launcher-job-1";
+   std::string launcherJobId2 = "launcher-job-2";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result1 = store.createJob(core::system::generateUuid(), launcherJobId1, TEST_USER_NAME, storageUri);
+   if (!result1)
+   {
+      FAIL(result1.error().asString());
+   }
+
+   auto result2 = store.createJob(core::system::generateUuid(), launcherJobId2, TEST_USER_NAME, storageUri);
+   if (!result2)
+   {
+      FAIL(result2.error().asString());
+   }
+
+   auto jobsResult = store.listUsersJobsPaginated(TEST_USER_ID, 1, 10);
    REQUIRE(jobsResult);
    auto jobs = jobsResult.value();
    REQUIRE(jobs.size() == 1);
@@ -367,7 +473,6 @@ TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs")
    REQUIRE(jobs.size() == 1);
    REQUIRE(jobs[0].launcherJobId == launcherJobId1);
 }
-
 
 TEST_CASE("AuditedJobStore tests - listDeletableJobs returns correct jobs with 0 days old")
 {

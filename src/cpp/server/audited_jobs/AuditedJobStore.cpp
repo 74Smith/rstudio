@@ -220,7 +220,6 @@ core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobByLauncherJobId
    return job;
 }
 
-
 core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& auditedJobId, const std::string& launcherJobId, const std::string& userName, const std::string& storageUri)
 {
    const auto connection = getConnection_();
@@ -477,6 +476,49 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listUsersJobs(int userId)
    return jobs;
 }
 
+core::Result<std::vector<AuditedJob>> AuditedJobStore::listUsersJobsPaginated(const int userId,
+                                                                              const int offset,
+                                                                              const int limit)
+{
+   const auto connection = getConnection_();
+   if (!connection)
+   {
+      return Unexpected(
+         systemError(boost::system::errc::resource_unavailable_try_again,
+                     "Failed to get database connection",
+                     ERROR_LOCATION));
+   }
+
+   std::string selectSQL = BASE_SELECT + 
+                           " WHERE user_id = :userId "
+                           "ORDER BY created DESC "
+                           "LIMIT :limit OFFSET :offset";
+
+   auto query = connection->query(selectSQL)
+       .withInput(userId)
+       .withInput(limit)
+       .withInput(offset);
+
+   Rowset rows;
+   Error error = connection->execute(query, rows);
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
+   std::vector<AuditedJob> jobs;
+   for (const auto& row : rows)
+   {
+      core::Result <AuditedJob> jobResult = rowToJob(row);
+      if (!jobResult)
+      {
+         return Unexpected(jobResult.error());
+      }
+      jobs.emplace_back(jobResult.value());
+   }
+
+   return jobs;
+}
 
 core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int daysOld)
 {

@@ -81,6 +81,18 @@ public:
    virtual core::Result<std::vector<AuditedJob>> listUsersJobs(int userId);
   
    /**
+    * @brief Lists jobs for a user with pagination
+    *
+    * @param userId The id of the user to list jobs for
+    * @param offset The starting index for the query
+    * @param limit The maximum number of jobs to return
+    * @return A Result containing a vector of jobs
+    */
+   virtual core::Result<std::vector<AuditedJob>> listUsersJobsPaginated(const int userId,
+                                                                        const int offset,
+                                                                        const int limit);
+
+   /**
     * @brief Lists all deletable jobs
     *
     * @param daysOld The number of days old a job must be to be deletable
