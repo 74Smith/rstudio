@@ -58,6 +58,7 @@
 - Fixed an issue where the download of Rtools44 could fail when using Posit Package Manager as the default R package repository. (#15803)
 - Fixed an issue where messages produced by `rlang::inform()` were not separated by newlines.
 - Fixed an issue where the `modifyRange` API function was not available, even though such a function was provided by `rstudioapi`.
+- Fixed an issue where installing "required but not installed" packages could fail if those packages were available from an alternate (non-CRAN) package repository. (#10016)
 
 #### Posit Workbench
 - Fixed an issue where uploading a file to a directory containing an '&' character could fail. (#6830)
@@ -66,7 +67,7 @@
 ### Dependencies
 - Update Electron to version 34.5.0. (#15450)
 - Update Quarto to version 1.6.42. (#15460)
-- Copilot Language Server 1.297.0. (rstudio-pro#7450)
+- Copilot Language Server 1.298.0. (rstudio-pro#7450)
 - Updated Node in VS Code and Positron Pro sessions to 20.18.2 (rstudio-pro#7612)
 
 ### Deprecated / Removed
