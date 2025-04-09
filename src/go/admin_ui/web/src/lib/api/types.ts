@@ -25,6 +25,8 @@ export interface SectionSchema {
   sections?: SectionSchema[]
   constraints?: ConstraintSchema
   multiValued?: boolean // True if Section has fields and can repeat multiple times
+  docUrl?: string
+  docUrlLabel?: string
   fields?: FieldSchema[]
 }
 

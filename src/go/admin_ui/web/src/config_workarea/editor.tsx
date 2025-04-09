@@ -20,6 +20,7 @@ import {
 } from "@/lib/utils"
 import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection } from "@/lib/validations"
 import { produce } from "immer"
+import { InfoIcon } from "lucide-react"
 import { FieldControls } from "./field_controls"
 
 function FieldEditor({
@@ -154,6 +155,16 @@ function SectionEditor({
           {schema.description && (
             <div className="prose mb-6 max-w-2xl px-2">
               <Markdown>{schema.description}</Markdown>
+              {schema.docUrl && schema.docUrlLabel && (
+                <p>
+                  <a href={schema.docUrl} target="_blank">
+                    <Button variant={"outline"}>
+                      <InfoIcon className="inline h-4 w-4" />
+                      {schema.docUrlLabel}
+                    </Button>
+                  </a>
+                </p>
+              )}
             </div>
           )}
         </div>
