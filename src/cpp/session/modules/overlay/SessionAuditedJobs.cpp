@@ -31,7 +31,7 @@ namespace modules {
 namespace audited_jobs {
    
 bool s_auditedJobsEnabled = false;
-bool s_licenseTierChecked = false; // Have we tried to check databricks against the license tier yet?
+bool s_licenseTierChecked = false; // Have we tried to check audited jobs against the license tier yet?
 
 // only enable if we've also checked that databricks is supported by the license
 bool auditedJobsEnabled()
