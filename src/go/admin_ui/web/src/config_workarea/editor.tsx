@@ -4,6 +4,7 @@ import { Errors } from "@/components/ui/errors"
 import { Input } from "@/components/ui/input"
 import { Markdown } from "@/components/ui/markdown"
 import { Field as FieldComponent } from "@/config_workarea/field"
+import { Pencil } from "@/icons/pencil"
 import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
 import { findDirtyNodes } from "@/lib/store"
 import {
@@ -17,10 +18,9 @@ import {
   findSchemaNode,
   findTitle
 } from "@/lib/utils"
-import { applyAndValidate, renameSection } from "@/lib/validations"
+import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection } from "@/lib/validations"
 import { produce } from "immer"
 import { FieldControls } from "./field_controls"
-import { Pencil } from "@/icons/pencil"
 
 function FieldEditor({
   field,
@@ -215,7 +215,9 @@ function SectionEditor({
                 config={config}
                 schema={sectionSchema}
                 parent={currentPath}
-                onChange={onChange}
+                onChange={(newSection) => {
+                  onChange(clearDuplicateKeyErrorsIfNone(newSection))
+                }}
               />
             )
           }
@@ -337,7 +339,12 @@ function MultiValueSectionEditor({
             schema={{ ...schema, name: key, key }}
             parent={parent}
             onRemove={(section) => {
-              onChange({ ...config, sections: config.sections?.filter((s) => s.cid !== section.cid) })
+              const newSection = clearDuplicateKeyErrorsIfNone({
+                ...config,
+                sections: config.sections?.filter((s) => s.cid !== section.cid)
+              })
+
+              onChange(newSection)
             }}
             onChange={(newSection) => {
               onChange({

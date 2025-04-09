@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
-import { FieldSchema } from "./api"
+import { FieldSchema, ValidationError } from "./api"
 import { store } from "./store"
 import { buildField, buildSection } from "./utils"
-import { applyAndValidate, renameSection, validators } from "./validations"
+import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection, validators } from "./validations"
 
 describe("required", () => {
   describe("with a string", () => {
@@ -673,4 +673,34 @@ describe("renameSection()", () => {
       { type: "duplicate_key", level: "error", message: expect.any(String) as string }
     ])
   })
+})
+
+test("clearDuplicateKeyErrorsIfNone()", () => {
+  const foo = buildSection({
+    key: "foo",
+    schema: { key: "foo", name: "Section", multiValued: true }
+  })
+  const bar = buildSection({
+    key: "bar",
+    schema: { key: "bar", name: "Section", multiValued: true }
+  })
+  const errors: ValidationError[] = [
+    { level: "error", type: "duplicate_key", message: "Duplicate Key" },
+    { level: "error", type: "constraint", message: "Some constraint Error" }
+  ]
+  const parent = buildSection({
+    key: "parent",
+    sections: [foo, bar],
+    schema: { key: "parent", name: "Section" },
+    errors
+  })
+  store.getState().setDraft(parent)
+
+  // Starts with 2 errors: constraint and duplicate_key
+  expect(parent.errors.length).toBe(2)
+  const newParent = clearDuplicateKeyErrorsIfNone(parent)
+
+  // Ends with just 1 error: constraint. The duplicate_key error was removed
+  expect(newParent.errors.length).toBe(1)
+  expect(newParent.errors).toEqual([{ level: "error", type: "constraint", message: "Some constraint Error" }])
 })

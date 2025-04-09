@@ -1,8 +1,8 @@
 import { z, ZodType } from "zod"
 import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { DraftField, DraftSection, findDraftSection } from "./utils"
 import { diffNode } from "./diff"
 import { store } from "./store"
+import { DraftField, DraftSection, findDraftSection } from "./utils"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const validators: Record<FieldSchemaType, Record<string, (value?: any) => ZodType> | undefined> = {
@@ -149,4 +149,25 @@ export function renameSection(section: DraftSection, value: string): DraftSectio
     ]
   }
   return changed
+}
+
+/**
+ * This function will check its children for duplicate keys. If there are no
+ * duplicates, it'll filter out any `duplicate_key` errors the section has.
+ *
+ * This is not the prettiest solution, but it works for the specific case where
+ * a user adds a Section with a duplicate key, validates via the API, and then
+ * goes back and removes the duplicate section.
+ */
+export function clearDuplicateKeyErrorsIfNone(section: DraftSection) {
+  // Ensure the section key is unique
+  const keys = section.sections?.filter((s) => s.cid !== section.cid).map((s) => s.rename ?? s.key)
+  const keySet = new Set(keys)
+  if (keySet.size === keys?.length) {
+    return {
+      ...section,
+      errors: section.errors.filter((e) => e.type !== "duplicate_key")
+    }
+  }
+  return section
 }
