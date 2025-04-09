@@ -1,5 +1,5 @@
 import { z, ZodType } from "zod"
-import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
+import { FieldSchema, FieldSchemaType, FieldSchemaValue, PatternConstraint, ValidationError } from "./api"
 import { diffNode } from "./diff"
 import { store } from "./store"
 import { DraftField, DraftSection, findDraftSection } from "./utils"
@@ -8,8 +8,8 @@ import { DraftField, DraftSection, findDraftSection } from "./utils"
 export const validators: Record<FieldSchemaType, Record<string, (value?: any) => ZodType> | undefined> = {
   string: {
     required: () => z.string({ required_error: "String is required." }).min(1, "String is required."),
-    pattern: (pattern: string) =>
-      z.string().refine((value) => RegExp(pattern).test(value), { message: "Invalid string" })
+    pattern: (pattern: PatternConstraint) =>
+      z.string().refine((value) => RegExp(pattern.regexp).test(value), { message: pattern.error })
   },
   boolean: { required: () => z.boolean({ required_error: "Boolean is required." }) },
   int: {
@@ -68,7 +68,9 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
       // we can safely assume that allowedValues is not empty here because of the above check
       // and zod's enum type requires at least one value in the array
       return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
-    }
+    },
+    pattern: (pattern: PatternConstraint) =>
+      z.array(z.string().refine((value) => RegExp(pattern.regexp).test(value), { message: pattern.error }))
   },
   complex: {},
   dict: {}

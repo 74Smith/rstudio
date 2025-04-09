@@ -470,8 +470,36 @@ describe("pattern", () => {
     expect(validators.float?.pattern).toBeUndefined()
   })
 
-  test("are ignored by string-list", () => {
-    expect(validators["string-list"]?.pattern).toBeUndefined()
+  describe("with a string-list", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: "",
+      type: "string-list",
+      description: "A string list",
+      constraints: {
+        pattern: {
+          regexp: "^[a-zA-Z]+$",
+          error: "letters only",
+        },
+      }
+    }
+
+    const field = buildField({ key: "foo", value: "", version: null, schema })
+
+    test.each([
+      { value: null },
+      { value: ["Hello World"] }, // Includes a space
+      { value: ["a", "b,c"] }, // Includes a comma in the second entry
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([{ value: ["A", "B"] }, { value: ["HappyPath"] }])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toEqual([])
+    })
   })
 
   describe("with a string", () => {
@@ -481,7 +509,10 @@ describe("pattern", () => {
       type: "string",
       description: "A string",
       constraints: {
-        pattern: "^[a-zA-Z]+$"
+        pattern: {
+          regexp: "^[a-zA-Z]+$",
+          error: "letters only",
+        },
       }
     }
 

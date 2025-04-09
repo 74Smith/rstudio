@@ -44,6 +44,11 @@ export type FieldSchemaType =
 
 export type FieldSchemaValue = string | boolean | number | string[] | [string, string][] | null
 
+export interface PatternConstraint {
+  regexp: string
+  error: string
+}
+
 // For dicts, the constraints apply to the values.
 // To specify constraints for dict keys, see dictKey.
 export interface ConstraintSchema {
@@ -53,7 +58,7 @@ export interface ConstraintSchema {
   inList?: string[] // List of allowed values
   minimum?: number // Allowed values are >= minimum
   maximum?: number // Allowed values are <= maximum
-  pattern?: string
+  pattern?: PatternConstraint
   exclusiveMinimum?: number // Allowed values are > minimum
   exclusiveMaximum?: number // Allowed values are < maximum
   required?: boolean // Do not allow blank values
