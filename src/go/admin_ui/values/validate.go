@@ -305,7 +305,7 @@ func (v *Validate) validatePatternConstraint(field *Field, constraint schema.Pat
 		for _, value := range field.FieldValue.(schema.StringListValue).Value {
 			if !constraint.Pattern.Regexp.MatchString(value) {
 				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewPatternConstraintError(value, constraint.Pattern.Regexp.String()))
+					messages.NewPatternConstraintError(value, constraint.Pattern.Error))
 				v.hasValidationErrors = true
 				break
 			}
@@ -314,7 +314,7 @@ func (v *Validate) validatePatternConstraint(field *Field, constraint schema.Pat
 		value := field.FieldValue.String()
 		if !constraint.Pattern.Regexp.MatchString(value) {
 			field.ValidationErrors = append(field.ValidationErrors,
-				messages.NewPatternConstraintError(value, constraint.Pattern.Regexp.String()))
+				messages.NewPatternConstraintError(value, constraint.Pattern.Error))
 			v.hasValidationErrors = true
 		}
 	}

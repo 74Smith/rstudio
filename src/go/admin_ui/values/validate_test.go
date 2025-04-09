@@ -846,7 +846,7 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. lowercase only")
 
 	config = &Section{
 		Key: "config",
@@ -932,8 +932,7 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
-
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. lowercase only")
 }
 
 func (s *ValidateSuite) TestValidateUpdate(c *check.C) {

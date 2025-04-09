@@ -161,11 +161,11 @@ func NewRangeConstraintError(value string, constraint schema.RangeConstraint) *v
 		message)
 }
 
-func NewPatternConstraintError(value string, pattern string) *validation_errors.ValidationError {
+func NewPatternConstraintError(value string, message string) *validation_errors.ValidationError {
 	return NewInvalidFieldError(
 		value,
 		validation_errors.ErrorType(validation_errors.Constraint),
-		"Value must match pattern '"+pattern+"'.",
+		message,
 	)
 }
 
