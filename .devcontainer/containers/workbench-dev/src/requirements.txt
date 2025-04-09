@@ -1,3 +1,6 @@
 requests
 configupdater
 supervisor
+jupyterlab==4.2.5
+notebook
+pwb_jupyterlab~=1.0

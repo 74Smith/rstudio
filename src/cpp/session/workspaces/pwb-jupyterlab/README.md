@@ -45,7 +45,7 @@ To install the extension for development run the following commands in `./extens
 
 ```
 # install dependencies and the server component
-pip install -ve .
+pip install [--break-system-packages] -ve .
 
 # create a symlink to track development changes to the extension
 jupyter labextension develop --overwrite .
@@ -62,7 +62,7 @@ After running the above commands, you can iterate on the extension in several wa
 #### Iterating Manually
 
 To rebuild the frontend re-run `jlpm run build`. 
-To rebuild the server extension re-run `pip install -ve .`. 
+To rebuild the server extension re-run `pip install [--break-system-packages] -ve .`. 
 
 #### Iterating with `watch`
 

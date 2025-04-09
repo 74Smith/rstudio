@@ -18,6 +18,9 @@ ARG KUBERNETES_API_URL
 ARG KUBERNETES_NAMESPACE
 ARG KUBERNETES_TOKEN
 ARG PWB_SESSION_IMAGE
+ARG DEFAULT_PYTHON_VERSION="3.13"
+ARG PYTHON_VERSIONS="3.13 3.12 3.11 3.10"
+ARG R_VERSIONS="4.4 4.3 4.2 4.1 4.0"
 
 # Create the user
 RUN groupadd --gid $USER_GID $USERNAME \
@@ -44,17 +47,19 @@ RUN if [[ -e /var/lib/rstudio-server/*.lic ]]; then chmod 600 /var/lib/rstudio-s
 COPY src/* /pwb/
 RUN chown -R ${USERNAME}:${USERNAME} /pwb
 
-# Install pip
-RUN chmod +x /pwb/install-pip.sh
-RUN /pwb/install-pip.sh && rm /pwb/install-pip.sh
+RUN chmod +x /pwb/install-r.sh
+RUN /pwb/install-r.sh ${R_VERSIONS} >> /tmp/install-r.log 2>&1
 
-# Install Python packages in virtual environment
-RUN python3 -m pip install --upgrade pip
-RUN pip install -r /pwb/requirements.txt > /tmp/pip.log
-RUN python3 /pwb/install-pwb.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/pwb.log
+RUN chmod +x /pwb/install-python.sh
+RUN /pwb/install-python.sh >> /tmp/install-python.log 2>&1
+
+ENV PATH="/opt/python/${DEFAULT_PYTHON_VERSION}/bin:/root/.local/bin:$PATH"
+
+RUN python /pwb/install-pwb.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/pwb.log
 
 RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio | :
 RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server | :
+RUN chown -R ${USERNAME}:${USERNAME} /opt/python | :
 
 RUN touch /usr/share/man/man8/rstudio-server.8
 RUN chown ${USERNAME}:${USERNAME} /usr/share/man/man8/rstudio-server.8

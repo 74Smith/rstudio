@@ -114,6 +114,20 @@ if os.getenv("POSTGRES_USER"):
             f.seek(0)
             f.write(database_config.__str__().split("\n", 1)[1])
 
+with open("/etc/rstudio/jupyter.conf", "w") as f:
+    f.write(
+        f"""jupyter-exe=/opt/python/{os.getenv("DEFAULT_PYTHON_VERSION")}/bin/jupyter
+labs-enabled=1
+default-session-cluster=Local
+"""
+    )
+
+with open("/etc/rstudio/positron.conf", "w") as f:
+    f.write(
+        """enabled=1
+"""
+    )
+
 if os.getenv("KUBERNETES_API_URL"):
     image_tag = os.getenv("PWB_SESSION_IMAGE")
     with open("/etc/rstudio/launcher.conf", "a+") as f:
@@ -146,7 +160,7 @@ Path: /home
 MountPath: /home
 """
         )
-    
+
     with open("/etc/rstudio/launcher.kubernetes.profiles.conf", "a+") as f:
         k8s_profiles = ConfigUpdater()
         k8s_profiles.read_string(f.read())
