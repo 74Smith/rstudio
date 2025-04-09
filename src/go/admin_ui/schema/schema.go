@@ -220,9 +220,14 @@ type RangeConstraint struct {
 
 func (c RangeConstraint) GetType() ConstraintType { return RangeConstraintType }
 
+type PatternConstraintDefinition struct {
+	Regexp *regexp.Regexp `json:"regexp"`
+	Error  string         `json:"error"`
+}
+
 type PatternConstraint struct {
 	RequiredConstraint
-	Pattern *regexp.Regexp `json:"pattern"`
+	Pattern PatternConstraintDefinition `json:"pattern"`
 }
 
 func (c PatternConstraint) GetType() ConstraintType { return PatternConstraintType }
@@ -294,17 +299,32 @@ func parseConstraintsSchema(m *map[string]any) (ConstraintsSchema, error) {
 		f, _ = reflect.TypeFor[PatternConstraint]().FieldByName("Pattern")
 		patternTag := f.Tag.Get("json")
 		if _, isPattern := constraints[patternTag]; isPattern {
-			pattern, ok := constraints[patternTag].(string)
+			patternDef, ok := constraints[patternTag].(map[string]any)
 			if !ok {
-				return nil, &AttributeTypeError{Attribute: patternTag, ExpectedType: "string", ActualValue: pattern}
+				return nil, &AttributeTypeError{Attribute: patternTag, ExpectedType: "object", ActualValue: patternDef}
+			}
+			regexpField, _ := reflect.TypeFor[PatternConstraintDefinition]().FieldByName("Regexp")
+			regexpTag := regexpField.Tag.Get("json")
+			pattern, ok := patternDef[regexpTag].(string)
+			if !ok {
+				return nil, &AttributeTypeError{Attribute: regexpTag, ExpectedType: "string", ActualValue: pattern}
 			}
 			patternRegexp, err := regexp.Compile(pattern)
 			if err != nil {
 				return nil, err
 			}
+			errorField, _ := reflect.TypeFor[PatternConstraintDefinition]().FieldByName("Error")
+			errorTag := errorField.Tag.Get("json")
+			errorMessage, ok := patternDef[errorTag].(string)
+			if !ok {
+				return nil, &AttributeTypeError{Attribute: regexpTag, ExpectedType: "string", ActualValue: errorMessage}
+			}
 			return PatternConstraint{
 				RequiredConstraint: RequiredConstraint{Required: required},
-				Pattern:            patternRegexp,
+				Pattern:            PatternConstraintDefinition{
+					Regexp: patternRegexp,
+					Error: errorMessage,
+				},
 			}, nil
 		}
 

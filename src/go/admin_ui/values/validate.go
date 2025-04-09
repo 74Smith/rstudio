@@ -303,18 +303,18 @@ func (v *Validate) validateRangeConstraint(field *Field, constraint schema.Range
 func (v *Validate) validatePatternConstraint(field *Field, constraint schema.PatternConstraint) {
 	if field.FieldValue.Type() == schema.StringListType {
 		for _, value := range field.FieldValue.(schema.StringListValue).Value {
-			if !constraint.Pattern.MatchString(value) {
+			if !constraint.Pattern.Regexp.MatchString(value) {
 				field.ValidationErrors = append(field.ValidationErrors,
-					messages.NewPatternConstraintError(value, constraint.Pattern.String()))
+					messages.NewPatternConstraintError(value, constraint.Pattern.Regexp.String()))
 				v.hasValidationErrors = true
 				break
 			}
 		}
 	} else {
 		value := field.FieldValue.String()
-		if !constraint.Pattern.MatchString(value) {
+		if !constraint.Pattern.Regexp.MatchString(value) {
 			field.ValidationErrors = append(field.ValidationErrors,
-				messages.NewPatternConstraintError(value, constraint.Pattern.String()))
+				messages.NewPatternConstraintError(value, constraint.Pattern.Regexp.String()))
 			v.hasValidationErrors = true
 		}
 	}

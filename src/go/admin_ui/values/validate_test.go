@@ -808,7 +808,10 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 						ValueType:    schema.ValueType(schema.StringType),
 						DefaultValue: nil,
 						Constraints: schema.PatternConstraint{
-							Pattern: regexp.MustCompile(`^[a-z]+$`),
+							Pattern: schema.PatternConstraintDefinition{
+								Regexp: regexp.MustCompile(`^[a-z]+$`),
+								Error: "lowercase only",
+							},
 						},
 					},
 				},
@@ -883,7 +886,10 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 				ValueType:    schema.ValueType(schema.StringListType),
 				DefaultValue: nil,
 				Constraints: schema.PatternConstraint{
-					Pattern: regexp.MustCompile(`^[a-z]+$`),
+					Pattern: schema.PatternConstraintDefinition{
+						Regexp: regexp.MustCompile(`^[a-z]+$`),
+						Error: "lowercase only",
+					},
 				},
 			},
 		},

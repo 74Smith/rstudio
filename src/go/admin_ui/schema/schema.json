@@ -200,7 +200,10 @@
                       "type": "string-list",
                       "default": [],
                       "constraints": {
-                        "pattern": "^[^,]+$"
+                        "pattern": {
+                          "regexp": "^[^,]+$",
+                          "error": "Value must not contain commas (,)"
+                        }
                       },
                       "description":
                       "A list of partitions that may be used to launch jobs. The partition(s) must be valid partitions as seen by your Slurm cluster from the sinfo command."
@@ -210,7 +213,10 @@
                       "type": "string",
                       "default": "",
                       "constraints": {
-                        "pattern": "^[^,]+$"
+                        "pattern": {
+                          "regexp": "^[^,]+$",
+                          "error": "Value must not contain commas (,)"
+                        }
                       },
                       "description":
                       "The default partition for jobs."
@@ -293,7 +299,10 @@
                       "type": "string",
                       "description": "The specific partition (queue) to use, if any.",
                       "constraints": {
-                        "pattern": "^[^,]+$"
+                        "pattern": {
+                          "regexp": "^[^,]+$",
+                          "error": "Value must not contain commas (,)"
+                        }
                       },
                       "default": ""
                     }
@@ -453,7 +462,10 @@
                       "type": "string-list",
                       "default": [],
                       "constraints": {
-                        "pattern": "^[0-9a-z._:@/+=-]+$"
+                        "pattern": {
+                          "regexp": "^[0-9a-z._:@/+=-]+$",
+                          "error": "Value must contain only lowercase letters, numbers, and the following special characters: ._:@/+=-"
+                        }
                       },
                       "description": "Comma-separated string of allowed images that users may see and run."
                     },
@@ -462,7 +474,10 @@
                       "type": "string",
                       "default": "",
                       "constraints": {
-                        "pattern": "^[0-9a-z._:@/+=-]+$"
+                        "pattern": {
+                          "regexp": "^[0-9a-z._:@/+=-]+$",
+                          "error": "Value must contain only lowercase letters, numbers, and the following special characters: ._:@/+=-"
+                        }
                       },
                       "description": "The default container image to use for the Job if none is specified."
                     },
@@ -478,7 +493,10 @@
                       "type": "string-list",
                       "default": null,
                       "constraints": {
-                        "pattern": "^[0-9a-z._:@/+=-]+$"
+                        "pattern": {
+                          "regexp": "^[0-9a-z._:@/+=-]+$",
+                          "error": "Value must contain only lowercase letters, numbers, and the following special characters: ._:@/+=-"
+                        }
                       },
                       "description":
                       "List of available placement constraints, each in the form \"key:value\", where the \":value\" part is optional to indicate free-form fields."
@@ -580,10 +598,12 @@
                       "type": "string-list",
                       "default": null,
                       "constraints": {
-                        "pattern": "^[^,]+(?::[^,]+)?$"
+                        "pattern": {
+                          "regexp": "^[^,]+(?::[^,]+)?$",
+                          "error": "Value must not contain commas (,) or end with a colon (:)"
+                        }
                       },
-                      "description":
-                      "Any placement constraints, each in the form \"key:value\"."
+                      "description": "Any placement constraints, each in the form \"key:value\"."
                     }
                   ]
                 }
