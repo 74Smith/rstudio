@@ -17,12 +17,15 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
+
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.widget.SlidingLayoutPanel;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.jobs.JobsConstants;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
@@ -38,12 +41,14 @@ public class JobsPaneWidgets implements JobsPaneOperations
    public JobsPaneWidgets(Commands commands,
                           EventBus events,
                           UserPrefs userPrefs,
-                          JobsList list)
+                          JobsList list,
+                          Provider<Session> pSession)
    {
       commands_ = commands;
       events_ = events;
       userPrefs_ = userPrefs;
       list_ = list;
+      pSession_ = pSession;
 
       toolbar_ = new Toolbar(constants_.backgroundJobsTabLabel());
       
@@ -88,7 +93,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
             toolbar_.removeLeftWidget(progress_);
          
          // show progress
-         progress_ = new JobProgress(events_);
+         progress_ = new JobProgress(events_, pSession_.get());
          toolbar_.addLeftWidget(progress_);
          toolbar_.setLeftWidgetWidth(progress_, "100%");
          progress_.showJob(job);
@@ -147,7 +152,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
    {
       if (progress_ == null)
       {
-         progress_ = new JobProgress(events_);
+         progress_ = new JobProgress(events_, pSession_.get());
          toolbar_.addLeftWidget(progress_);
       }
       if (job.completed > 0)
@@ -256,5 +261,6 @@ public class JobsPaneWidgets implements JobsPaneOperations
    private final EventBus events_;
    private final UserPrefs userPrefs_;
    private final JobsList list_;
+   private final Provider<Session> pSession_;
    private static final JobsConstants constants_ = GWT.create(JobsConstants.class);
 }

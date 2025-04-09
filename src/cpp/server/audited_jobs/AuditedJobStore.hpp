@@ -31,6 +31,7 @@ namespace audited_jobs {
 
 // audited job
 static constexpr const char* kAuditedJobTag = "pwb-audited-job";
+static constexpr const char* kAuditedJobIdTag = "pwb-audited-job-id";
 
 class AuditedJobStore 
 {

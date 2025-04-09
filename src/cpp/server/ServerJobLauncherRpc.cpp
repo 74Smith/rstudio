@@ -1815,7 +1815,8 @@ void submitJob(const std::string& username,
    if (isAudited)
    {
       pJob->environment.push_back(std::make_pair("PWB_AUDITED_JOB_ID", uuid));
-      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":true");
+      pJob->tags.push_back(std::string(kAuditedJobTag) + ":true");
+      pJob->tags.push_back(std::string(kAuditedJobIdTag) + ":" + uuid);
    } else {
       pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
    }
