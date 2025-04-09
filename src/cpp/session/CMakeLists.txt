@@ -384,6 +384,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/AdminNotification.cpp
       modules/overlay/JobLauncher.cpp
       modules/overlay/CloudCredentials.cpp
+      modules/overlay/SessionAuditedJobs.cpp
       modules/overlay/SessionDatabricks.cpp
       modules/overlay/GitCredentials.cpp
       SessionMainOverlay.cpp

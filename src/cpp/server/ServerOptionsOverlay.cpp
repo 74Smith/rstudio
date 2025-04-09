@@ -962,6 +962,9 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    // sessions.
    pArgs->push_back(std::make_pair("--" kDatabricksEnabled,
                                    databricks::enabled() ? "1" : "0"));
+
+   pArgs->push_back(std::make_pair("--" kAuditedJobsEnabled,
+                                   getServerBoolOption(kAuditedJobs) ? "1" : "0"));
 }
 
 bool loadBalanceWorkspaces()

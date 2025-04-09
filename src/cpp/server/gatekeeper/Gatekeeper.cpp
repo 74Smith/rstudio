@@ -17,6 +17,7 @@
 #include <core/activation/Activation.hpp>
 
 #include <server/gatekeeper/Gatekeeper.hpp>
+#include <server/gatekeeper/feature_gates/AuditedJobGate.hpp>
 #include <server/gatekeeper/feature_gates/AuditRConsoleGate.hpp>
 #include <server/gatekeeper/feature_gates/AuditRSessionsGate.hpp>
 #include <server/gatekeeper/feature_gates/DatabricksGate.hpp>
@@ -59,6 +60,7 @@ Gatekeeper::Gatekeeper()
     gates_(),
     mutex_()
 {
+   gates_[Audited_Jobs] = std::shared_ptr<FeatureGate>(new AuditedJobGate());
    gates_[Auditing_RConsole] = std::shared_ptr<FeatureGate>(new AuditRConsoleGate());
    gates_[Auditing_RSessions] = std::shared_ptr<FeatureGate>(new AuditRSessionsGate());
    gates_[Databricks] = std::shared_ptr<FeatureGate>(new DatabricksGate());
