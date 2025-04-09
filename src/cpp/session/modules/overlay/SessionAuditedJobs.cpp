@@ -31,9 +31,9 @@ namespace modules {
 namespace audited_jobs {
    
 bool s_auditedJobsEnabled = false;
-bool s_licenseTierChecked = false; // Have we tried to check databricks against the license tier yet?
+bool s_licenseTierChecked = false; // Have we tried to check audited jobs against the license tier yet?
 
-// only enable if we've also checked that databricks is supported by the license
+// only enable if we've also checked that audited jobs is supported by the license
 bool auditedJobsEnabled()
 {
    return s_licenseTierChecked && s_auditedJobsEnabled;
@@ -81,7 +81,7 @@ core::Error initialize()
 {
    s_auditedJobsEnabled = session::options().getBoolOverlayOption(kAuditedJobsEnabled);
 
-   // Only bother checking if license allows databricks if it's been enabled
+   // Only bother checking if license allows audited jobs if it's been enabled
    if (s_auditedJobsEnabled)
    {
       std::string method("/feature_allowed");
@@ -104,7 +104,7 @@ core::Error initialize()
          {
             // Note: this handler is for errors in the RPC layer, not error RPC
             // responses. Not much we can do but log. In theory one could
-            // circumvent the license check for the Databricks pane by
+            // circumvent the license check for the audited jobs check by
             // intentionally misconfiguring Workbench's
             // launcher-callback-address setting, but this would break other
             // advanced features so I'm not sure it's worth worrying about.
