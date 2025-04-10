@@ -51,7 +51,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN repositories
 
-By default, RStudio Pro sessions use Posit Public Package Manager's CRAN repository. Package Manager delivers Posit-built binary CRAN packages. Binary packages are recommended when available for your Linux distribution, as they are faster to install than source packages and don't require most additional build dependencies. Visit [Posit Public Package Mananger](https://packagemanager.posit.co/client/#/) for more information.
+By default, RStudio Pro sessions use Posit Public Package Manager's (3PM) CRAN repository. Package Manager delivers Posit-built binary CRAN packages. Binary packages are recommended when available for your Linux distribution, as they are faster to install than source packages and usually don't require additional build dependencies. Visit [Posit Public Package Mananger](https://packagemanager.posit.co/client/#/) for more information.
 
 However, you can override the default CRAN repository. Configure this with the `r-cran-repos` settings. For example:
 

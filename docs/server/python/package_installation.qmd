@@ -4,7 +4,12 @@ title: "Package Installation"
 
 {{< tier Workbench >}} 
 
-This section focuses on `pip` and `uv` for installing Python packages. Other tools may follow similar configuration patterns.
+This section focuses on `pip` and `uv` for installing Python packages across all session types. Other tools may follow similar configuration patterns.
+
+For session-specific Python package features and configuration, see the Python package installation page for each session type
+
+- [Positron Pro](../positron_sessions/package_installation.qmd#python-packages)
+- [RStudio Pro](../rstudio_pro_sessions/package_installation.qmd#python-packages)
 
 ## Setting a Python package index for sessions
 
