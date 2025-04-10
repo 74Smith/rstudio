@@ -21,6 +21,8 @@
 #include <shared_core/Error.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include "AuditedJobStore.hpp"
+
 namespace rstudio {
 namespace server {
 namespace audited_jobs {
@@ -30,6 +32,7 @@ namespace audited_jobs {
  * 
  * @param username The username of the user whose completed audited jobs are being requested.
  * @param pConnection A pointer to the connection used for the request.
+ * @param store The store used to retrieve the audited jobs.
  * 
  * This function is a handler for a JSON-RPC request to the server to retrieve
  * completed audited jobs for a specific user. It supports pagination.
@@ -48,7 +51,16 @@ namespace audited_jobs {
  * 
  */
 void getCompletedAuditedJobsHandler(const std::string& username,
-                                    boost::shared_ptr<core::http::AsyncConnection> pConnection);
+                                    boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                    IAuditedJobStore& store);
+
+/**
+ * @brief Gets completed audited jobs for a given userId. Added for ease of testing.
+ */
+void getCompletedAuditedJobsForUserId(const int userId,
+                                      const std::string& username,
+                                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                      IAuditedJobStore& store);
 
 } // namespace audited_jobs
 } // namespace server

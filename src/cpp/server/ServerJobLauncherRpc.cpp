@@ -54,8 +54,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
-#include "./audited_jobs/AuditedJobStore.hpp"
-#include "./audited_jobs/AuditedJob.hpp"
+#include "./audited_jobs/ServerAuditedJobs.hpp"
 #include "./audited_jobs/AuditDetailsStore.hpp"
 #include "./audited_jobs/JobJsonBuilder.hpp"
 

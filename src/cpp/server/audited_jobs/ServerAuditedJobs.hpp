@@ -18,9 +18,16 @@
 
 #include <shared_core/Error.hpp>
 
+#include "AuditedJobStore.hpp"
+
 namespace rstudio {
 namespace server {
 namespace audited_jobs {
+
+/**
+ * @brief Retrieves the audited jobs store.
+ */
+IAuditedJobStore& auditedJobStore();
 
 core::Error initialize();
 

@@ -87,7 +87,8 @@ core::Result<AuditedJob> rowToJob(const Row& row)
    return AuditedJob{id, status.value(), userId, launcherJobId, launcherData, storageUri, created};
 }
 
-AuditedJobStore::AuditedJobStore(DatabaseConnectionFactory getConnection): getConnection_(getConnection) {};
+AuditedJobStore::AuditedJobStore(DatabaseConnectionFactory getConnection)
+    : getConnection_(std::move(getConnection)) {};
 
 core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobById(const std::string& id, const std::string withOwnerUsername)
 {
@@ -562,14 +563,6 @@ core::Result<std::vector<AuditedJob>> AuditedJobStore::listDeletableJobs(int day
    }
 
    return jobs;
-}
-
-AuditedJobStore& auditedJobStore()
-{
-   static const auto getConnection = []()
-   { return server_core::database::getConnection(); };
-   static AuditedJobStore store(getConnection);
-   return store;
 }
 
 } // namespace audited_jobs

@@ -18,6 +18,7 @@
 #include "AuditDetailsStore.hpp"
 #include "AuditedJobsRpc.hpp"
 
+#include <server_core/ServerDatabase.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
 using namespace rstudio::core;
@@ -25,6 +26,14 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace audited_jobs {
+
+IAuditedJobStore& auditedJobStore()
+{
+static const auto getConnection = []()
+{ return server_core::database::getConnection(); };
+static AuditedJobStore store(getConnection);
+return store;
+}
 
 core::Error initialize()
 {
@@ -39,7 +48,7 @@ core::Error initialize()
       [](const std::string& username,
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
    {
-      return getCompletedAuditedJobsHandler(username, pConnection);
+      return getCompletedAuditedJobsHandler(username, pConnection, auditedJobStore());
    };
 
    session_rpc::addHttpProxyHandler("/get_completed_audited_jobs", handleGetCompletedJobs);

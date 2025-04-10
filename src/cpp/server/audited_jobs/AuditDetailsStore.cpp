@@ -28,7 +28,7 @@
 
 #include "AuditDetailsStore.hpp"
 #include "OutputFileStorage.hpp"
-#include "AuditedJobStore.hpp"
+#include "ServerAuditedJobs.hpp"
 
 using namespace rstudio::core;
 

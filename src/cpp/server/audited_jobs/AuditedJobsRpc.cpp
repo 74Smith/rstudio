@@ -19,8 +19,6 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 
-#include "AuditedJob.hpp"
-#include "AuditedJobStore.hpp"
 #include "JobJsonBuilder.hpp"
 
 using namespace rstudio::core;
@@ -117,11 +115,11 @@ void writeErrorResponse(
 
 } // anonymous namespace
 
-void getCompletedAuditedJobsHandler(const std::string& username,
-                                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getCompletedAuditedJobsForUserId(const int userId,
+                                      const std::string& username,
+                                      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                      IAuditedJobStore& store)
 {
-   LOG_DEBUG_MESSAGE("Handling list audited jobs RPC request for user: " + username);
-
    json::JsonRpcRequest rpcRequest;
    const std::string& body = pConnection->request().body();
    Error error = json::parseJsonRpcRequest(body, &rpcRequest);
@@ -159,23 +157,9 @@ void getCompletedAuditedJobsHandler(const std::string& username,
       return;
    }
 
-   auto idResult = auth::handler::getUserId(username);
-   if (!idResult)
-   {
-      error = Error(json::errc::ExecutionError,
-                    "Failed to get audited jobs for user " + username + ", error getting user id",
-                    idResult.error(),
-                    ERROR_LOCATION);
-      writeErrorResponse(pConnection, error);
-      return;
-   }
-
    LOG_DEBUG_MESSAGE("Getting audited jobs for user: " + username);
 
-   auto userId = idResult.value();
-   auto listJobsResult = auditedJobStore().listUsersJobsPaginated(userId,
-                                                                  params.offset,
-                                                                  params.limit);
+   auto listJobsResult = store.listUsersJobsPaginated(userId, params.offset, params.limit);
    if (!listJobsResult)
    {
       error = Error(json::errc::ExecutionError,
@@ -186,17 +170,9 @@ void getCompletedAuditedJobsHandler(const std::string& username,
       return;
    }
 
+   json::Array auditedJobsArray;
    json::JsonRpcResponse response;
    std::vector<AuditedJob> jobs = listJobsResult.value();
-   if (jobs.empty())
-   {
-      response.setResult(false);
-      json::setJsonRpcResponse(response, &(pConnection->response()));
-      pConnection->writeResponse();
-      return;
-   }
-
-   json::Array auditedJobsArray;
    for (const auto& job : jobs)
    {
       if (job.status == AuditedJobStatus::COMPLETED)
@@ -225,20 +201,33 @@ void getCompletedAuditedJobsHandler(const std::string& username,
       }
    }
 
-   if (auditedJobsArray.isEmpty())
-   {
-      response.setResult(false);
-      json::setJsonRpcResponse(response, &(pConnection->response()));
-      pConnection->writeResponse();
-      return;
-   }
-
    LOG_DEBUG_MESSAGE("Returning completed audited jobs for user: " + username);
 
    response.setResult(true);
    response.setField("audited_jobs", auditedJobsArray);
    json::setJsonRpcResponse(response, &(pConnection->response()));
    pConnection->writeResponse();
+}
+
+void getCompletedAuditedJobsHandler(const std::string& username,
+                                    boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                    IAuditedJobStore& store)
+{
+   LOG_DEBUG_MESSAGE("Handling list audited jobs RPC request for user: " + username);
+
+   auto idResult = auth::handler::getUserId(username);
+   if (!idResult)
+   {
+      Error error = Error(json::errc::ExecutionError,
+                    "Failed to get audited jobs for user " + username + ", error getting user id",
+                    idResult.error(),
+                    ERROR_LOCATION);
+      writeErrorResponse(pConnection, error);
+      return;
+   }
+
+   const int userId = idResult.value();
+   getCompletedAuditedJobsForUserId(userId, username, pConnection, store);
 }
 
 } // namespace audited_jobs

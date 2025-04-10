@@ -19,8 +19,7 @@
 #include <server/auth/api/AuthTokenStore.hpp>
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <../audited_jobs/AuditedJob.hpp>
-#include <../audited_jobs/AuditedJobStore.hpp>
+#include <../audited_jobs/ServerAuditedJobs.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 #include <core/r_util/RSessionContext.hpp>

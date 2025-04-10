@@ -515,6 +515,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
      audited_jobs/AuditedJobStoreTests.cpp
+     audited_jobs/AuditedJobsRpcTests.cpp
      audited_jobs/OutputFileStorageTests.cpp
      audited_jobs/JobJsonBuilderTests.cpp
      vscode/VSCodeTests.cpp

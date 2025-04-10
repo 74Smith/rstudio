@@ -21,8 +21,7 @@
 #include "../ServerJobLauncher.hpp"
 #include "../ServerJobLauncherRpc.hpp"
 #include "../audited_jobs/AuditDetailsStore.hpp"
-#include "../audited_jobs/AuditedJob.hpp"
-#include "../audited_jobs/AuditedJobStore.hpp"
+#include "../audited_jobs/ServerAuditedJobs.hpp"
 
 using namespace rstudio::server::audited_jobs;
 
