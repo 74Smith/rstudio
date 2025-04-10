@@ -184,7 +184,17 @@ Error initialize()
    const auto adminEnabled = getServerBoolOption(kAdminEnabled);
    const auto shouldEnable = shouldEnableAdminUi();
    const auto forceEnabled = getServerBoolOption(kForceAdminUiEnabled);
-   if ((!shouldEnable || !forceEnabled) && !adminEnabled)
+   if (adminEnabled && (shouldEnable || forceEnabled))
+   {
+      uri_handlers::add(kAdminApiConfigUri,
+                        auth::secureAsyncHttpHandler(
+                            proxyAdminApiRequest, true, true, false));
+      uri_handlers::add(
+          kAdminUiConfigUri,
+          auth::secureAsyncHttpHandler(proxyAdminUiRequest, true, true, false));
+      registerWorkbenchAdminProcess();
+   }
+   else
    {
       LOG_INFO_MESSAGE("Disabling Admin UI.");
       const auto disabledMessage =
@@ -235,16 +245,6 @@ Error initialize()
                  true,
                  false));
       }
-   }
-   else
-   {
-      uri_handlers::add(kAdminApiConfigUri,
-                        auth::secureAsyncHttpHandler(
-                            proxyAdminApiRequest, true, true, false));
-      uri_handlers::add(
-          kAdminUiConfigUri,
-          auth::secureAsyncHttpHandler(proxyAdminUiRequest, true, true, false));
-      registerWorkbenchAdminProcess();
    }
    return Success();
 }
