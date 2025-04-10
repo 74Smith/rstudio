@@ -576,86 +576,6 @@ The Python package index to use when installing packages with `pip` or `uv`. Def
 Type: string  
 Default: `<empty string>  `
   
-#### **audited-jobs-storage-path** 
-{{< tier Workbench >}}
-  
-Specifies the path to the directory where audited job data is stored.  
-  
-Type: string  
-Default: `/var/lib/rstudio-server/shared-storage/audited-jobs  `
-  
-#### **audited-jobs-log-limit** 
-{{< tier Workbench >}}
-  
-Specifies the maximum number of audit log entries to keep.  
-  
-Type: int  
-Default: `10000  `
-  
-#### **audited-jobs** 
-{{< tier Workbench >}}
-  
-Indicates whether or not to enable support for audited jobs.  
-  
-Type: bool  
-Default: `0  `
-  
-#### **audited-jobs-deletion-expiry** 
-{{< tier Workbench >}}
-  
-Number of days before completed audited jobs are deleted.  
-  
-Type: int  
-Default: `90  `
-  
-#### **audited-jobs-vanilla-required** 
-{{< tier Workbench >}}
-  
-Whether --vanilla is required for audited jobs that run R.  
-  
-Type: bool  
-Default: `1  `
-  
-#### **audited-jobs-private-key-path** 
-{{< tier Workbench >}}
-  
-Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set.  
-  
-Type: string  
-Default: `/etc/rstudio/audited-jobs-private-key.pem  `
-  
-#### **audited-jobs-public-key-paths** 
-{{< tier Workbench >}}
-  
-Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set.  
-  
-Type: string  
-Default: `/etc/rstudio/audited-jobs-public-key.pem  `
-  
-#### **audited-jobs-signing-verification-keys** 
-{{< tier Workbench >}}
-  
-Path(s) to the public key file(s) used for verfiying signed audited job artifacts.  
-  
-Type: string  
-Default: `<empty string>  `
-  
-#### **audited-jobs-details-environment** 
-{{< tier Workbench >}}
-  
-Capture environment information as part of the audited jobs details.  
-  
-Type: bool  
-Default: `1  `
-  
-#### **audited-jobs-details-user-defined** 
-{{< tier Workbench >}}
-  
-Capture user defined as part of the audited jobs details.  
-  
-Type: bool  
-Default: `1  `
-  
 
 ### *www* Settings
 
@@ -1674,6 +1594,89 @@ Default: `0  `
 {{< tier Workbench >}}
   
 When enabled, allows Workbench to automatically refresh the list of Snowflake roles for a user when they log in.  
+  
+Type: bool  
+Default: `1  `
+  
+
+### *auditing* Settings
+
+#### **audited-jobs-storage-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to the directory where audited job data is stored.  
+  
+Type: string  
+Default: `/var/lib/rstudio-server/shared-storage/audited-jobs  `
+  
+#### **audited-jobs-log-limit** 
+{{< tier Workbench >}}
+  
+Specifies the maximum number of audit log entries to keep.  
+  
+Type: int  
+Default: `10000  `
+  
+#### **audited-jobs** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable support for audited jobs.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **audited-jobs-deletion-expiry** 
+{{< tier Workbench >}}
+  
+Number of days before completed audited jobs are deleted.  
+  
+Type: int  
+Default: `90  `
+  
+#### **audited-jobs-vanilla-required** 
+{{< tier Workbench >}}
+  
+Whether --vanilla is required for audited jobs that run R.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **audited-jobs-private-key-path** 
+{{< tier Workbench >}}
+  
+Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set.  
+  
+Type: string  
+Default: `/etc/rstudio/audited-jobs-private-key.pem  `
+  
+#### **audited-jobs-public-key-paths** 
+{{< tier Workbench >}}
+  
+Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set.  
+  
+Type: string  
+Default: `/etc/rstudio/audited-jobs-public-key.pem  `
+  
+#### **audited-jobs-signing-verification-keys** 
+{{< tier Workbench >}}
+  
+Path(s) to the public key file(s) used for verfiying signed audited job artifacts.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **audited-jobs-details-environment** 
+{{< tier Workbench >}}
+  
+Capture environment information as part of the audited jobs details.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **audited-jobs-details-user-defined** 
+{{< tier Workbench >}}
+  
+Capture user defined as part of the audited jobs details.  
   
 Type: bool  
 Default: `1  `
