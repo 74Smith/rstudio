@@ -24,8 +24,8 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-#include <core/system/Xdg.hpp>
 #include <core/system/Container.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
 
@@ -101,9 +101,8 @@ void proxyAdminApiRequest(
    pClient->execute(handleResponse, handleError);
 }
 
-void proxyAdminUiRequest(
-   const std::string& userIdentifier,
-   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+void proxyAdminUiRequest(const std::string& userIdentifier,
+                         boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    const auto adminUserResult = admin::validateAdminRequest(userIdentifier);
    if (!adminUserResult)
@@ -138,14 +137,13 @@ void proxyAdminUiRequest(
    pClient->execute(handleResponse, handleError);
 }
 
-
 bool shouldEnableAdminUi()
 {
    bool shouldEnable = true;
    if (load_balancer::isLoadBalanced())
    {
-      LOG_INFO_MESSAGE(
-          "Admin UI is not currently supported in load-balanced configurations.");
+      LOG_INFO_MESSAGE("Admin UI is not currently supported in load-balanced "
+                       "configurations.");
       shouldEnable = false;
    }
 
@@ -173,10 +171,9 @@ bool shouldEnableAdminUi()
    }
    if (core::system::container::isRunningInContainer())
    {
-      LOG_INFO_MESSAGE(
-          "Admin UI is not currently supported in containerized "
-          "configurations.");
-          shouldEnable = false;
+      LOG_INFO_MESSAGE("Admin UI is not currently supported in containerized "
+                       "configurations.");
+      shouldEnable = false;
    }
    return shouldEnable;
 }
@@ -184,52 +181,69 @@ bool shouldEnableAdminUi()
 
 Error initialize()
 {
-   if (!shouldEnableAdminUi() && !getServerBoolOption(kForceAdminUiEnabled))
+   const auto adminEnabled = getServerBoolOption(kAdminEnabled);
+   const auto shouldEnable = shouldEnableAdminUi();
+   const auto forceEnabled = getServerBoolOption(kForceAdminUiEnabled);
+   if ((!shouldEnable || !forceEnabled) && !adminEnabled)
    {
       LOG_INFO_MESSAGE("Disabling Admin UI.");
+      const auto disabledMessage =
+          shouldEnable || forceEnabled
+              ? "Admin UI is disabled. Enable it by setting "
+                "admin-enabled=1 in the server configuration file."
+              : "Admin UI is disabled. Consult the Posit Workbench "
+                "server logs for more information.";
       uri_handlers::add(
           kAdminApiConfigUri,
           auth::secureAsyncHttpHandler(
-              [](const std::string& userIdentifier,
-                 boost::shared_ptr<http::AsyncConnection> ptrConnection)
+              [disabledMessage](
+                  const std::string& userIdentifier,
+                  boost::shared_ptr<http::AsyncConnection> ptrConnection)
               {
                  ptrConnection->response().setStatusCode(
                      http::status::NotFound);
-                 ptrConnection->response().setBody(
-                     "Admin UI is disabled. Consult the Posit Workbench server "
-                     "logs for more information.");
+                 ptrConnection->response().setBody(disabledMessage);
                  ptrConnection->writeResponse();
               },
               true,
               true,
               false));
-      uri_handlers::add(
-          kAdminUiConfigUri,
-          auth::secureAsyncHttpHandler(
-              [](const std::string& userIdentifier,
-                 boost::shared_ptr<http::AsyncConnection> ptrConnection)
-              {
-                 admin::showErrorPage(userIdentifier,
-                                      "Admin UI is disabled",
-                                      "Consult the Posit Workbench server logs "
-                                      "for more information.",
-                                      http::status::NotFound,
-                                      ptrConnection->request(),
-                                      ptrConnection->response());
-                 ptrConnection->writeResponse();
-              },
-              true,
-              true,
-              false));
+      if (shouldEnable || forceEnabled)
+      {
+         uri_handlers::addBlocking(
+             kAdminUiConfigUri,
+             auth::secureHttpHandler(admin::handleAdminDisabled, true));
+      }
+      else
+      {
+         uri_handlers::add(
+             kAdminUiConfigUri,
+             auth::secureAsyncHttpHandler(
+                 [disabledMessage](
+                     const std::string& userIdentifier,
+                     boost::shared_ptr<http::AsyncConnection> ptrConnection)
+                 {
+                    admin::showErrorPage(userIdentifier,
+                                         "Admin UI is disabled",
+                                         disabledMessage,
+                                         http::status::NotFound,
+                                         ptrConnection->request(),
+                                         ptrConnection->response());
+                    ptrConnection->writeResponse();
+                 },
+                 true,
+                 true,
+                 false));
+      }
    }
    else
    {
       uri_handlers::add(kAdminApiConfigUri,
                         auth::secureAsyncHttpHandler(
                             proxyAdminApiRequest, true, true, false));
-      uri_handlers::add(kAdminUiConfigUri,
-                        auth::secureAsyncHttpHandler(
-                           proxyAdminUiRequest, true, true, false));
+      uri_handlers::add(
+          kAdminUiConfigUri,
+          auth::secureAsyncHttpHandler(proxyAdminUiRequest, true, true, false));
       registerWorkbenchAdminProcess();
    }
    return Success();
