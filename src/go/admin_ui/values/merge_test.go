@@ -244,6 +244,96 @@ func (s *MergeSuite) TestRenameSection(c *check.C) {
 	c.Check(sectionTwo.Fields[0].FieldValue, check.Equals, schema.StringValue{Value: "value2"})
 }
 
+func (s *MergeSuite) TestRenameSectionInvalidKey(c *check.C) {
+	config := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+				},
+			},
+		},
+	}
+
+	partialUpdate := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key:    "section1",
+				Rename: "section1.invalid",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value"},
+					},
+				},
+			},
+		},
+	}
+
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, true)
+
+	c.Check(config.ValidationErrors, check.HasLen, 0)
+	c.Assert(config.Sections, check.HasLen, 1)
+	sectionOne := findSection(config.Sections, "section1.invalid")
+	c.Assert(sectionOne, check.NotNil)
+	c.Assert(sectionOne.ValidationErrors, check.HasLen, 1)
+	c.Check(sectionOne.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(sectionOne.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.InvalidKey))
+	c.Check(sectionOne.ValidationErrors[0].Message, check.Equals, "Invalid key.")
+}
+
+func (s *MergeSuite) TestNewSectionInvalidKey(c *check.C) {
+	config := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key: "section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+				},
+			},
+		},
+	}
+
+	partialUpdate := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key:    "",
+				Rename: "new.invalid",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value"},
+					},
+				},
+			},
+		},
+	}
+
+	config, hasValidationErrors := MergeUpdate(partialUpdate, config)
+	c.Assert(hasValidationErrors, check.Equals, true)
+
+	c.Check(config.ValidationErrors, check.HasLen, 0)
+	c.Assert(config.Sections, check.HasLen, 2)
+	newSection := findSection(config.Sections, "new.invalid")
+	c.Assert(newSection, check.NotNil)
+	c.Assert(newSection.ValidationErrors, check.HasLen, 1)
+	c.Check(newSection.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(newSection.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.InvalidKey))
+	c.Check(newSection.ValidationErrors[0].Message, check.Equals, "Invalid key.")
+}
+
 func (s *MergeSuite) TestRemoveSection(c *check.C) {
 	config := &Section{
 		Key: "config",

@@ -71,6 +71,12 @@ func NewDuplicateSectionError(key string) *validation_errors.ValidationError {
 		"Duplicate section \""+key+"\". Section name must be unique. Choose a different name or remove the duplicate section.")
 }
 
+func NewInvalidSectionKeyError(key string) *validation_errors.ValidationError {
+	return NewValidationError(
+		validation_errors.ErrorType(validation_errors.InvalidKey),
+		"Invalid key.")
+}
+
 func NewExistingDuplicateSectionWarning(key string) *validation_errors.ValidationError {
 	return NewValidationWarning(
 		validation_errors.ErrorType(validation_errors.DuplicateKey),
