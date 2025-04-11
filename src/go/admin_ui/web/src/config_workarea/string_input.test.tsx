@@ -33,8 +33,7 @@ test("smoke test", () => {
   const field = buildField({
     schema,
     key: schema.name,
-    value: "",
-    version: null
+    value: ""
   })
   render(<StringInput field={field} />)
 })
@@ -43,8 +42,7 @@ test.each([null, "Hello"])("default value %s", (defaultValue) => {
   const field = buildField({
     schema: { ...schema, default: defaultValue },
     key: schema.name,
-    value: null,
-    version: null
+    value: null
   })
 
   const { getByRole } = render(<StringInput field={field} />)
@@ -61,8 +59,7 @@ test("sanitizes input from \\r and \\n", async () => {
   const field = buildField({
     schema,
     key: schema.name,
-    value: null,
-    version: null
+    value: null
   })
   const onChange = vitest.fn()
   const { findByRole } = render(<Wrapper onChange={onChange} field={field} />)
@@ -98,8 +95,7 @@ test.each([
   const field = buildField({
     schema,
     key: schema.name,
-    value: title,
-    version: null
+    value: title
   })
   const { findByRole } = render(<Wrapper field={field} />)
   const input = await findByRole("textbox")
@@ -121,8 +117,7 @@ test.each([
   const field = buildField({
     schema,
     key: schema.name,
-    value: null,
-    version: null
+    value: null
   })
 
   const { findByRole } = render(<Wrapper field={field} onChange={onChange} />)
@@ -147,8 +142,7 @@ test("clearing the value should set the value to null", async () => {
   const field = buildField({
     schema,
     key: schema.name,
-    value: "a",
-    version: null
+    value: "a"
   })
 
   const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)
@@ -168,8 +162,7 @@ test.each([{ input: "\r" }, { input: "\n" }])(
     const field = buildField({
       schema,
       key: schema.name,
-      value: "",
-      version: null
+      value: ""
     })
     const { findByRole } = render(<StringInput field={field} onChange={onChange} />)
     const element = await findByRole("textbox")

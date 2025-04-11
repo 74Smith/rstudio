@@ -12,7 +12,6 @@ const fieldSchema = (): FieldSchema => ({
 
 const newField = (): DraftField => ({
   cid: "a",
-  version: null,
   type: "field",
   value: null,
   key: "",
@@ -184,7 +183,6 @@ const sectionSchema = (key = "section"): SectionSchema => ({
 
 const newSection = (): DraftSection => ({
   cid: "a",
-  version: null,
   type: "section",
   key: "",
   fields: [],

@@ -288,6 +288,9 @@ func (s *IniStore) updateHashVisitor(section *Section, sectionSchema *schema.Sec
 	if sectionSchema.Source != "" && sectionSchema.Source != expectedSource {
 		return
 	}
+	if sectionSchema.MultiValued {
+		section.Version = s.sha
+	}
 	for _, field := range section.Fields {
 		field.Version = s.sha
 	}
@@ -371,6 +374,11 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 	if iniSection == nil {
 		return
 	}
+
+	if sectionSchema.MultiValued {
+		section.Version = s.sha
+	}
+
 	fieldSchemaMap := make(map[string]*schema.FieldSchema)
 	for _, field := range sectionSchema.Fields {
 		fieldSchemaMap[field.Name] = &field

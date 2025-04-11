@@ -21,7 +21,7 @@ export function diffNode(target: DraftNode, parent: { key: string; title: string
   const schemaType = schemaNodeIsField(schema) ? schema.type : undefined
 
   // DraftFields that have no value or version are client-side only and can be ignored
-  if (isDraftField(target) && target.version === null && target.value === null) {
+  if (isDraftField(target) && target.version === undefined && target.value === null) {
     return []
   }
 

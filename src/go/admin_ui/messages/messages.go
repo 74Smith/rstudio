@@ -89,10 +89,10 @@ func NewMissingRenameKeyAppendError() *validation_errors.ValidationError {
 		"Section name must not be empty.")
 }
 
-func NewVersionMismatchError(expectedVersion string, actualVersion string) *validation_errors.ValidationError {
+func NewVersionMismatchError(fieldName string, keyType string, expectedVersion string, actualVersion string) *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.VersionMismatch),
-		"Version mismatch. Expected "+expectedVersion+", got "+actualVersion+".")
+		"Version mismatch for "+keyType+" '"+fieldName+"'. Expected "+expectedVersion+", got "+actualVersion+".")
 }
 
 func NewInvalidFieldError(value string, errorType validation_errors.ErrorType, message string) *validation_errors.ValidationError {

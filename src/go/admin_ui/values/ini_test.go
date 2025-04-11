@@ -604,6 +604,57 @@ field2=value2
 	}
 }
 
+func (s *IniSuite) TestMultiValuedSectionVersions(c *check.C) {
+	f, err := os.CreateTemp("", "test.ini")
+	c.Assert(err, check.IsNil)
+	defer os.Remove(f.Name())
+
+	_, err = f.WriteString(`
+[section1]
+field1=value1
+field2=value2
+`)
+	c.Assert(err, check.IsNil)
+	f.Close()
+
+	hash, err := getFileHash(f.Name())
+	c.Assert(err, check.IsNil)
+	store := &IniStore{
+		source:       f.Name(),
+		pathResolver: &MockPathResolver{path: f.Name()},
+	}
+
+	section := &Section{}
+	sectionSchema := &schema.SectionSchema{
+		Key: "iniSection",
+		Sections: []schema.SectionSchema{
+			{
+				Key:         "",
+				MultiValued: true,
+				Fields: []schema.FieldSchema{
+					{
+						Name:      "field1",
+						ValueType: schema.StringType,
+					},
+					{
+						Name:      "field2",
+						ValueType: schema.StringType,
+					},
+				},
+			},
+		},
+	}
+
+	unprocessed, err := store.LoadFromSource(section, sectionSchema)
+	c.Assert(err, check.IsNil)
+	c.Check(unprocessed, check.HasLen, 0)
+	c.Assert(section.Fields, check.HasLen, 0)
+	c.Assert(section.Sections, check.HasLen, 1)
+	section1 := section.Sections[0]
+	c.Check(section1.Key, check.Equals, "section1")
+	c.Check(section1.Version, check.Equals, hash)
+}
+
 func (s *IniSuite) TestUnprocessedSections(c *check.C) {
 	rootIni, err := os.CreateTemp("", "test.ini")
 	c.Assert(err, check.IsNil)
@@ -951,7 +1002,8 @@ field1=value1`)
 		Key: "iniSection",
 		Sections: []schema.SectionSchema{
 			{
-				Key: "section1",
+				Key:         "",
+				MultiValued: true,
 				Fields: []schema.FieldSchema{
 					{
 						Name:      "field1",
@@ -963,15 +1015,6 @@ field1=value1`)
 					},
 				},
 			},
-			{
-				Key: "section2",
-				Fields: []schema.FieldSchema{
-					{
-						Name:      "field1",
-						ValueType: schema.StringType,
-					},
-				},
-			},
 		},
 	}
 
@@ -979,7 +1022,8 @@ field1=value1`)
 		Key: "iniSection",
 		Sections: []*Section{
 			{
-				Key: "section1",
+				Key:     "section1",
+				Version: "some_old_hash",
 				Fields: []*Field{
 					{
 						Key:        "field1",
@@ -994,7 +1038,8 @@ field1=value1`)
 				},
 			},
 			{
-				Key: "section2",
+				Key:     "section2",
+				Version: "some_old_hash",
 				Fields: []*Field{
 					{
 						Key:        "field1",
@@ -1024,6 +1069,9 @@ field1            = new value1
 	// section should have the updated version hash
 	hash, err := getFileHash(f.Name())
 	c.Assert(err, check.IsNil)
+
+	c.Check(section.Sections[0].Version, check.Equals, hash)
+	c.Check(section.Sections[1].Version, check.Equals, hash)
 
 	for _, field := range section.Sections[0].Fields {
 		c.Check(field.Version, check.Equals, hash)

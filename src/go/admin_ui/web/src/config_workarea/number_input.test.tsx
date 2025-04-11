@@ -39,8 +39,7 @@ test("smoke test", () => {
   const field = buildField({
     schema: intSchema,
     key: intSchema.name,
-    value: 0,
-    version: null
+    value: 0
   })
   render(<NumberInput field={field} />)
 })
@@ -52,8 +51,7 @@ test.each([
   const field = buildField({
     schema: { ...intSchema, default: defaultValue },
     key: intSchema.name,
-    value: null,
-    version: null
+    value: null
   })
 
   const { getByRole } = render(<NumberInput field={field} />)
@@ -70,8 +68,7 @@ test("spinner buttons have aria-controls attribute", () => {
   const field = buildField({
     schema: intSchema,
     key: intSchema.name,
-    value: 0,
-    version: null
+    value: 0
   })
   const output = render(<NumberInput id="number" field={field} />)
 
@@ -91,8 +88,7 @@ describe("sanitizes input from non-numeric characters", () => {
     const field = buildField({
       schema,
       key: intSchema.name,
-      value: null,
-      version: null
+      value: null
     })
     const onChange = vitest.fn()
     const output = render(<Wrapper onChange={onChange} field={field} />)
@@ -118,8 +114,7 @@ describe("arrow keys increment and decrement the value", () => {
     const field = buildField({
       schema: intSchema,
       key: intSchema.name,
-      value: from,
-      version: null
+      value: from
     })
 
     const onChange = vitest.fn()
@@ -139,8 +134,7 @@ test("clearing the value should set the value to null", async () => {
   const field = buildField({
     schema: intSchema,
     key: intSchema.name,
-    value: 1,
-    version: null
+    value: 1
   })
 
   const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)
@@ -178,8 +172,7 @@ test.each([
   const field = buildField({
     schema,
     key: intSchema.name,
-    value,
-    version: null
+    value
   })
   const { findByRole } = render(<Wrapper field={field} />)
 
@@ -225,8 +218,7 @@ test.each([
     const field = buildField({
       schema,
       key: intSchema.name,
-      value: null,
-      version: null
+      value: null
     })
     const onChange = vitest.fn()
 
@@ -252,8 +244,7 @@ test.each([{ input: "The Great Gatsby" }, { input: "\n", onChangeTimes: 0 }])(
     const field = buildField({
       schema: intSchema,
       key: intSchema.name,
-      value: 0,
-      version: null
+      value: 0
     })
     const onChange = vitest.fn()
 

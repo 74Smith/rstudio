@@ -38,8 +38,7 @@ describe("<BooleanInput />", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value,
-      version: null
+      value
     })
     const onChange = vitest.fn()
     const { findByRole } = render(<BooleanInput field={field} onChange={onChange} />)
@@ -60,8 +59,7 @@ describe("<BooleanInput />", () => {
       const field = buildField({
         schema,
         key: schema.name,
-        value: from,
-        version: null
+        value: from
       })
       const onChange = vitest.fn()
       const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)

@@ -188,7 +188,7 @@ function SectionEditor({
           let stub = false
           if (!field) {
             stub = true
-            field = buildField({ key, schema: fieldSchema, version: null, value: null })
+            field = buildField({ key, schema: fieldSchema, value: null })
           }
 
           return (

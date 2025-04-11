@@ -12,6 +12,7 @@ import {
   ValidationError
 } from "./api"
 import { store } from "./store"
+import { diffNode } from "./diff"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -21,7 +22,7 @@ export interface DraftNode {
   cid: string
   type: "field" | "section"
   key: string
-  version?: string | null
+  version?: string
   remove?: boolean
   rename?: string
   dirty?: boolean
@@ -30,12 +31,11 @@ export interface DraftNode {
   errors: ValidationError[]
 }
 
-export type DraftField = Omit<DraftNode, "type" | "value" | "version"> & {
+export type DraftField = Omit<DraftNode, "type" | "value"> & {
   type: "field"
   schema: FieldSchema
   source?: DraftField
   value: FieldSchemaValue
-  version: Field["version"]
 }
 export type DraftSection = Omit<DraftNode, "type" | "value"> & {
   type: "section"
@@ -149,8 +149,7 @@ export function mapSection(config: Config, schema: SectionSchema): DraftSection 
           return buildField({
             key: fieldSchema.name,
             schema: fieldSchema,
-            value: null,
-            version: null
+            value: null
           })
         }
         return buildField({ ...field, schema: fieldSchema }, true)
@@ -293,24 +292,59 @@ export function findSchemaNode(
 export const mapDraftConfigToRequestBody = mapDraftSectionToRequestBody
 
 function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
-  if (field.version === null && field.value === null) {
+  const dirty = diffNode(field).length > 0
+  if (import.meta.env.MODE !== "test" && !!field.dirty !== dirty) {
+    console.warn(
+      `stored dirty state for "${field.rename ?? field.key}" is inconsistent with its current computed state`
+    )
+  }
+
+  if (!(dirty || field.dirty)) {
+    return
+  }
+
+  if (field.version === undefined && field.value === null) {
     return
   }
 
   return {
     key: field.key,
     value: field.value,
-    version: field.version,
-    remove: field.remove,
-    rename: field.rename
+    ...(field.version && { version: field.version }),
+    ...(field.remove && { remove: field.remove }),
+    ...(field.rename && { rename: field.rename })
   }
 }
 
-function mapDraftSectionToRequestBody(section: DraftSection): Config {
+function mapDraftSectionToRequestBody(section: DraftSection): Config | undefined {
   const body: Config = {
     key: section.key,
-    fields: section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter(filterDefined) ?? [],
-    sections: section.sections?.map((s) => mapDraftSectionToRequestBody(s)) ?? []
+    version: section.version
+  }
+
+  const hasDiffs = diffNode(section).length
+
+  const fields = section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter(filterDefined)
+  const sections = section.sections?.map((s) => mapDraftSectionToRequestBody(s)).filter(filterDefined)
+
+  const dirty = !!fields?.length || !!sections?.length || hasDiffs
+
+  if (import.meta.env.MODE !== "test" && !!section.dirty !== dirty) {
+    console.warn(
+      `stored dirty state "${section.rename ?? section.key}" is inconsistent with its current computed state`
+    )
+  }
+
+  if (!(dirty || section.dirty)) {
+    return
+  }
+
+  if (fields?.length) {
+    body.fields = fields
+  }
+
+  if (sections?.length) {
+    body.sections = sections
   }
 
   if (section.remove) {

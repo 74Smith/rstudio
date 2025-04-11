@@ -129,6 +129,81 @@ func (s *MergeSuite) TestFieldVersionMismatch(c *check.C) {
 	c.Check(fields2[1].ValidationErrors, check.HasLen, 0)
 }
 
+func (s *MergeSuite) TestSectionVersionMismatch(c *check.C) {
+	config := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key:     "section1",
+				Version: "12345",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+				},
+			},
+			{
+				Key:     "section2",
+				Version: "54321",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+					{
+						Key:        "field2",
+						FieldValue: schema.StringValue{Value: "value2"},
+					},
+				},
+			},
+		},
+	}
+
+	partialUpdate := &Section{
+		Key: "config",
+		Sections: []*Section{
+			{
+				Key:     "section1",
+				Version: "54321",
+				Rename:  "new_section1",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value"},
+					},
+				},
+			},
+			{
+				Key:     "section2",
+				Version: "54321",
+				Rename:  "new_section2",
+				Fields: []*Field{
+					{
+						Key:        "field1",
+						FieldValue: schema.StringValue{Value: "new value"},
+					},
+				},
+			},
+		},
+	}
+
+	config, err := MergeUpdate(partialUpdate, config)
+	c.Assert(err, check.NotNil)
+
+	c.Assert(config.ValidationErrors, check.HasLen, 0)
+	c.Assert(config.Sections, check.HasLen, 2)
+	section := findSection(config.Sections, "new_section1")
+	c.Assert(section, check.NotNil)
+	c.Assert(section.ValidationErrors, check.HasLen, 1)
+	c.Check(section.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(section.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.VersionMismatch))
+	c.Check(section.ValidationErrors[0].Message, check.Equals, "Version mismatch for section 'section1'. Expected 12345, got 54321.")
+	section2 := findSection(config.Sections, "new_section2")
+	c.Assert(section2, check.NotNil)
+	c.Assert(section2.ValidationErrors, check.HasLen, 0)
+}
+
 func (s *MergeSuite) TestAddSection(c *check.C) {
 
 	config := &Section{

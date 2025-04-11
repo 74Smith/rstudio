@@ -168,7 +168,6 @@ describe("getParent()", () => {
     const baz = buildField({
       key: "baz",
       value: "",
-      version: null,
       schema: { default: "", description: "A string", type: "string", name: "baz" }
     })
     // Parent

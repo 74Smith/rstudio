@@ -81,6 +81,13 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 		outConfig.oldKey = inConfig.Key
 	}
 
+	if partialUpdate.Version != inConfig.Version {
+		outConfig.ValidationErrors = append(outConfig.ValidationErrors,
+			messages.NewVersionMismatchError(inConfig.Key, "section", inConfig.Version, partialUpdate.Version))
+		v.hasValidationErrors = true
+	}
+	outConfig.Version = partialUpdate.Version
+
 	// Collect fields from both sources
 	partialFieldsMap := make(map[string]*Field)
 	for _, field := range partialUpdate.Fields {
@@ -106,7 +113,7 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 			}
 			if field.Version != partialField.Version {
 				partialField.ValidationErrors = append(partialField.ValidationErrors,
-					messages.NewVersionMismatchError(field.Version, partialField.Version))
+					messages.NewVersionMismatchError(field.Key, "field", field.Version, partialField.Version))
 				v.hasValidationErrors = true
 			}
 			outConfig.Fields = append(outConfig.Fields, partialField)

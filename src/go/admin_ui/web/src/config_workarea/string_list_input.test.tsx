@@ -33,8 +33,7 @@ test("smoke test", () => {
   const field = buildField({
     schema,
     key: schema.name,
-    value: [""],
-    version: null
+    value: [""]
   })
   render(<StringListInput field={field} />)
 })
@@ -44,8 +43,7 @@ describe("default and empty states", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: null,
-      version: null
+      value: null
     })
     const { container } = render(<StringListInput field={field} />)
 
@@ -58,8 +56,7 @@ describe("default and empty states", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: [],
-      version: null
+      value: []
     })
     const { container } = render(<StringListInput field={field} />)
 
@@ -72,8 +69,7 @@ describe("default and empty states", () => {
     const field = buildField({
       schema: { ...schema, default: value },
       key: schema.name,
-      value: null,
-      version: null
+      value: null
     })
     const { container } = render(<StringListInput field={field} />)
 
@@ -86,8 +82,7 @@ describe("default and empty states", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: [""],
-      version: null
+      value: [""]
     })
     const { container } = render(<StringListInput field={field} />)
 
@@ -100,8 +95,7 @@ describe("default and empty states", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: ["abc", "c"],
-      version: null
+      value: ["abc", "c"]
     })
     const onChange = vitest.fn()
     const user = userEvent.setup()
@@ -129,8 +123,7 @@ describe("adding, updating, and removing items", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: [],
-      version: null
+      value: []
     })
     const onChange = vitest.fn()
     const { getByLabelText } = render(<StringListInput onChange={onChange} field={field} />)
@@ -148,8 +141,7 @@ describe("adding, updating, and removing items", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: ["a", "b"],
-      version: null
+      value: ["a", "b"]
     })
     const onChange = vitest.fn()
     const { getByLabelText } = render(<StringListInput field={field} onChange={onChange} />)
@@ -167,8 +159,7 @@ describe("adding, updating, and removing items", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: ["a", "b", "c"],
-      version: null
+      value: ["a", "b", "c"]
     })
     const onChange = vitest.fn()
     const { container } = render(<StringListInput field={field} onChange={onChange} />)
@@ -185,8 +176,7 @@ describe("adding, updating, and removing items", () => {
     const field = buildField({
       schema,
       key: schema.name,
-      value: ["a", "b", "c"],
-      version: null
+      value: ["a", "b", "c"]
     })
     const onChange = vitest.fn()
     const { container } = render(<StringListInput field={field} onChange={onChange} />)

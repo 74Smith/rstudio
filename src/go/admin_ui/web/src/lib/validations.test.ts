@@ -16,7 +16,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     test.each([{ value: null }, { value: "" }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -41,7 +41,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: false, version: null, schema })
+    const field = buildField({ key: "foo", value: false, schema })
 
     test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -66,7 +66,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: null },
@@ -104,7 +104,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: null }, { value: Number.MAX_VALUE }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -139,7 +139,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: [], version: null, schema })
+    const field = buildField({ key: "foo", value: [], schema })
 
     test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -181,7 +181,7 @@ describe("minimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([{ value: -1 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -209,7 +209,7 @@ describe("minimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -251,7 +251,7 @@ describe("exclusiveMinimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -284,7 +284,7 @@ describe("exclusiveMinimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -331,7 +331,7 @@ describe("maximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -359,7 +359,7 @@ describe("maximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -401,7 +401,7 @@ describe("exclusiveMaximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -434,7 +434,7 @@ describe("exclusiveMaximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -479,17 +479,17 @@ describe("pattern", () => {
       constraints: {
         pattern: {
           regexp: "^[a-zA-Z]+$",
-          error: "letters only",
-        },
+          error: "letters only"
+        }
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     test.each([
       { value: null },
       { value: ["Hello World"] }, // Includes a space
-      { value: ["a", "b,c"] }, // Includes a comma in the second entry
+      { value: ["a", "b,c"] } // Includes a comma in the second entry
     ])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toBeDefined()
@@ -511,12 +511,12 @@ describe("pattern", () => {
       constraints: {
         pattern: {
           regexp: "^[a-zA-Z]+$",
-          error: "letters only",
-        },
+          error: "letters only"
+        }
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     test.each([
       { value: null },
@@ -561,7 +561,7 @@ describe("fromSections", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     // Setup the config:
     // root -> [foo] -> [foo, bar, baz]

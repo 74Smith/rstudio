@@ -86,7 +86,6 @@ describe("buttons behavior when there are any errors in the draft", () => {
             errors: [{ type: "any", message: "this is an error", level: "error" }],
             value: 0,
             key: "",
-            version: null,
             schema: { name: "mock-field", description: "mock", default: 0, type: "int" }
           })
         ]
@@ -140,7 +139,6 @@ describe("buttons behavior when there are any errors in the draft", () => {
             errors: [{ type: "any", message: "this is a warning", level: "warning" }],
             value: 0,
             key: "",
-            version: null,
             schema: { name: "mock-field", description: "mock", default: 0, type: "int" }
           })
         ]
