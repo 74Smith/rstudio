@@ -4,6 +4,7 @@ import { buildField, buildSection, DraftConfig, DraftField, DraftSection, mapSec
 import { render } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
+import { BrowserRouter } from "react-router"
 import { expect, Mock, test, vitest } from "vitest"
 
 test("EditorPage filters", () => {
@@ -67,7 +68,8 @@ test("EditorPage filters", () => {
   const onChange = () => void 0
 
   const { rerender, getByLabelText } = render(
-    <ConfigEditor config={config} schema={schema} filter={["workbench", "foo"]} onChange={onChange} />
+    <ConfigEditor config={config} schema={schema} filter={["workbench", "foo"]} onChange={onChange} />,
+    { wrapper: BrowserRouter }
   )
 
   // There should be an input for each field
@@ -199,7 +201,8 @@ test.each<{
 
   // Render the editor with the initial config
   const { getByLabelText, container } = render(
-    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />
+    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />,
+    { wrapper: BrowserRouter }
   )
 
   // Get InputComponent
@@ -265,7 +268,8 @@ test.each<{
 
   // Render the editor with the initial config
   const { getByLabelText, container } = render(
-    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />
+    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />,
+    { wrapper: BrowserRouter }
   )
 
   // Get InputComponent
@@ -325,7 +329,9 @@ test.each<{
   const onChange = vitest.fn()
 
   // Render the editor with the initial config
-  const { container } = render(<WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />)
+  const { container } = render(<WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />, {
+    wrapper: BrowserRouter
+  })
 
   const addButton = container.querySelector("[aria-label='Add item']")
   if (!addButton) {
@@ -495,7 +501,8 @@ test.each<{
 
   // Render the editor with the initial config
   const { getByText, container } = render(
-    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />
+    <WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />,
+    { wrapper: BrowserRouter }
   )
 
   const addButton = getByText("Add New Multivalued Section")
@@ -668,7 +675,9 @@ test.each<{
   const onChange = vitest.fn()
 
   // Render the editor with the initial config
-  const { container } = render(<WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />)
+  const { container } = render(<WrapperEditor initialConfig={draft} schema={draft.schema} onChangeSpy={onChange} />, {
+    wrapper: BrowserRouter
+  })
 
   const removeButton = container.querySelector("[aria-label='Clear field']")
   if (!removeButton) {

@@ -382,7 +382,7 @@ export function nodeTitle(target: DraftNode): string {
  * Returns the DraftSection title with a breadcrumb of parent titles. The
  * breadcrumb omits the root DraftSection.
  */
-export const findTitle = (node: DraftNode): string => {
+export const findTitle = (node: DraftNode, stop?: DraftNode): string => {
   const targetTitle = nodeTitle(node)
 
   // If there is a parent title, prepend it. However, we stop if there is no
@@ -390,8 +390,13 @@ export const findTitle = (node: DraftNode): string => {
 
   const parent = store.getState().getParent(node)
   const grandparent = parent && store.getState().getParent(parent)
+
   if (parent && grandparent) {
-    const parentTitle = findTitle(parent)
+    if (parent.cid === stop?.cid || node.cid === stop?.cid) {
+      return targetTitle
+    }
+
+    const parentTitle = findTitle(parent, stop)
     if (parentTitle) {
       return `${parentTitle} : ${targetTitle}`
     }
