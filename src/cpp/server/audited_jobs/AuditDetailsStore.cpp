@@ -254,13 +254,12 @@ core::Error storeAuditDetails(const std::string& rootJobPath,
    return core::Success();
 }
 
-core::Error deleteAuditDetails(const std::string& rootJobPath) {
-   core::FilePath uri = s_auditDetailsUri.completePath(rootJobPath);
-   core::Error error = uri.removeIfExists();
+core::Error deleteAuditDetails(const FilePath& rootJobPath) {
+   core::Error error = rootJobPath.removeIfExists();
    if (error)
       return error;
 
-   LOG_DEBUG_MESSAGE("Deleted audit details for job: " + rootJobPath);
+   LOG_DEBUG_MESSAGE("Deleted audit details for job: " + rootJobPath.getAbsolutePath());
 
    return core::Success();
 }
@@ -309,17 +308,16 @@ bool deleteOldAuditedJobs()
          continue;
       }
 
-      std::string storageUri = job.storageUri.value();
-      std::string filePath;
-      const std::string filePrefix = "file://";
-      if (storageUri.compare(0, filePrefix.length(), filePrefix) == 0)
+      core::Result<FilePath> filePath = storageUriToFilePath(job);
+      if (!filePath)
       {
-         filePath = storageUri.substr(filePrefix.length());
-      } else {
-         filePath = storageUri;
+         error = filePath.error();
+         error.addProperty("description", "Failed to convert audited job storage URI to file path for job " + job.id);
+         LOG_ERROR(error);
+         continue;
       }
 
-      error = deleteAuditDetails(filePath);
+      error = deleteAuditDetails(filePath.value());
       if (error)
       {
          error.addProperty("description", "Failed to delete audited job output " + job.storageUri.value());

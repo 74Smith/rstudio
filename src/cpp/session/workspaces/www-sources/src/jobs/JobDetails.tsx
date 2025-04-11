@@ -17,10 +17,13 @@ import { IJob } from '../client/Interface';
 import React from 'react';
 import { jobStatus } from '../client/Status';
 import { openJobDetails } from '../client/Navigation';
+import { DownloadAuditDetailsButton } from './AuditDetails';
 
 interface IJobDetailsProps {
    job: IJob;
    embedded: boolean;
+   audited: boolean;
+   auditedJobId: string | null;
 }
 
 export default class JobDetails extends React.Component<IJobDetailsProps> {
@@ -57,22 +60,30 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
     const submitted = new Date(job.submissionTime);
 
     const status = jobStatus(job);
+    const showDownloadButton = !this.props.embedded &&
+      this.props.audited &&
+      this.props.auditedJobId &&
+      job.status.toLowerCase() === "finished";
 
     return (
       <div 
         className="job-details"
         data-job-id={ job.id }
       >
-        <div className="job-status-badge">
-          <div 
-            className={ 'job-status ' + job.status }
-            style={ { backgroundColor: status.color } }
-          >
+        <div className="job-status-badge" style={ { 
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end'
+        } }>
+            <div
+              className={ 'job-status ' + job.status }
+              style={ { backgroundColor: status.color } }
+            >
             { job.status }
-          </div>
+            </div>
           { this.props.embedded && (
             <button 
-              style={ { marginTop: '4px', fontSize: 'var(--font-regular)' } }
+              style={ { marginTop: '4px', fontSize: 'var(--font-regular)', alignSelf: 'stretch' } }
               className="btn btn-default"
               title={ `Job details for ${job.name}` } 
               onClick={ this.navigate }
@@ -80,7 +91,12 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
               Details <span className="glyphicon bi-window" />
             </button>
           ) }
+
+          { showDownloadButton && (
+            <DownloadAuditDetailsButton auditedJobId={ this.props.auditedJobId } style={ { marginTop: '4px' } }/>
+          ) }
         </div>
+
         <h3>{ job.name }</h3>
         <table>
           <tbody>

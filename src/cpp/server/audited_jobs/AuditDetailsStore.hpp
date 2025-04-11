@@ -69,7 +69,7 @@ std::string getDefaultJobAuditDetailsPath(const std::string& jobId);
  * @param rootJobPath The root path of the job for which to delete audit details.
  * @return core::Error indicating the success or failure of the operation.
  */
-core::Error deleteAuditDetails(const std::string& rootJobPath);
+core::Error deleteAuditDetails(const core::FilePath& rootJobPath);
 
 /**
  * @brief Initializes the AuditDetailsStore.

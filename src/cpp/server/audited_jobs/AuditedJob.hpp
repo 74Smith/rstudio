@@ -13,8 +13,14 @@
  *
  */
 
+#include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 #include <shared_core/json/Json.hpp>
 #include <core/Result.hpp>
+
+#include <boost/optional.hpp>
+
+#include <string>
 
 #ifndef AUDITED_JOB_HPP
 #define AUDITED_JOB_HPP
@@ -49,17 +55,12 @@ inline std::string statusToString(AuditedJobStatus status)
 inline core::Result<AuditedJobStatus> stringToStatus(const std::string& statusStr)
 {
    if (statusStr == "pending")
-   {
       return AuditedJobStatus::PENDING;
-   }
    else if (statusStr == "completed")
-   {
       return AuditedJobStatus::COMPLETED;
-   } 
    else if (statusStr == "processing")
-   {
       return AuditedJobStatus::PROCESSING;
-   }
+
    return Unexpected(systemError(boost::system::errc::invalid_argument, "Invalid AuditedJobStatus string: " + statusStr, ERROR_LOCATION));
 }
 
@@ -87,6 +88,22 @@ inline core::Result<json::Object> launcherDataToJson(const AuditedJob& auditedJo
       return Unexpected(err);
    }
    return parsedData;
+}
+
+inline core::Result<core::FilePath> storageUriToFilePath(const AuditedJob& auditedJob)
+{
+   if (!auditedJob.storageUri)
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "AuditedJob does not have storageUri", ERROR_LOCATION));
+
+   std::string storageUri = auditedJob.storageUri.value();
+   if (storageUri.empty())
+      return Unexpected(systemError(boost::system::errc::invalid_argument, "AuditedJob storageUri is empty", ERROR_LOCATION));
+
+   // Remove the "file://" prefix if it exists
+   const std::string filePrefix = "file://";
+   bool hasPrefix = (storageUri.compare(0, filePrefix.length(), filePrefix) == 0);
+
+   return core::FilePath(hasPrefix ? storageUri.substr(filePrefix.length()) : storageUri);
 }
 
 }
