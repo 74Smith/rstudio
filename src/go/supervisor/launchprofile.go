@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"os/user"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -33,6 +35,9 @@ type LaunchProfile struct {
 	ExecutablePath string         `json:"executablePath"`
 	Config         ProcessConfig  `json:"config"`
 }
+
+// Define a regex for bash reserved characters
+var bashReservedChar = regexp.MustCompile(`[!$&'()*,:;<=>?@[\\\]^|{}~]`)
 
 // ReadLaunchProfile reads a launch profile from a reader, usually standard
 // input. In addition to the input itself, some environment variables control
@@ -109,17 +114,32 @@ func (p *LaunchProfile) ForwardEnv(environ []string) {
 	}
 }
 
-// Command generates the final exec.Cmd structure for the given launch profile.
-func (p *LaunchProfile) Command(dir string) *exec.Cmd {
+// AdhocJobCommand generates the final exec.Cmd structure for the given launch profile.
+func (p *LaunchProfile) AdhocJobCommand(lgr *slog.Logger, dir string) *exec.Cmd {
 	dir = expandAndResolve(dir, p.Config.Env)
 	if dir != "" {
 		p.Config.Env["PWD"] = dir
 	}
+
 	args := p.Config.Args
 	for i := range args {
 		args[i] = expandAndResolve(args[i], p.Config.Env)
 	}
-	cmd := exec.Command(p.ExecutablePath, args...)
+
+	initScript := findInitScript(lgr, p.Config.Env)
+	adhocJobCommand := buildAdhocJobCommand(lgr, p.Config.Env, p.ExecutablePath, args)
+
+	// assemble args
+	var cmdArgs []string
+	if initScript != "" {
+		cmdArgs = append(cmdArgs, "--rcfile", initScript)
+	}
+	cmdArgs = append(cmdArgs, "-l")
+	cmdArgs = append(cmdArgs, "-c", adhocJobCommand)
+
+	// assmeble the command
+	lgr.Debug("Job command", "command", adhocJobCommand, "cmdArgs", cmdArgs)
+	cmd := exec.Command("/bin/bash", cmdArgs...)
 	cmd.Env = environ(p.Config.Env)
 	cmd.Dir = dir
 	if p.Config.Stdin != "" {
@@ -239,4 +259,66 @@ func getentHomeDir(username string) (string, error) {
 		return "", fmt.Errorf("malformed getent output: %q", string(out))
 	}
 	return f[5], nil
+}
+
+// escapeBashArgs escapes bash reserved characters in the given arguments
+func escapeBashArgs(args []string) []string {
+	escapedArgs := make([]string, len(args))
+	for i, arg := range args {
+		if arg == "" {
+			escapedArgs[i] = ""
+			continue
+		}
+		escaped := bashReservedChar.ReplaceAllStringFunc(arg, func(match string) string {
+			return `\` + match
+		})
+		if strings.Contains(escaped, " ") {
+			escaped = fmt.Sprintf(`"%s"`, escaped)
+		}
+		escapedArgs[i] = escaped
+	}
+
+	return escapedArgs
+}
+
+// builds the command to run the job
+func buildAdhocJobCommand(lgr *slog.Logger, env map[string]string, executablePath string, args []string) string {
+	var shellCommands []string
+	if module, ok := env["RSTUDIO_R_MODULE"]; ok {
+		lgr.Debug("Found RSTUDIO_R_MODULE, adding to shell command: " + module)
+		shellCommands = append(shellCommands, fmt.Sprintf("module load %s", module))
+	}
+
+	escapedArgs := escapeBashArgs(args)
+	if len(shellCommands) > 0 {
+		// prepend each shell command to the command
+		shellCommands = append(shellCommands, fmt.Sprintf("exec %s %s", executablePath, strings.Join(escapedArgs, " ")))
+		return strings.Join(shellCommands, " && ")
+	} else if len(escapedArgs) > 0 {
+		// no shell commands, just return the command
+		return fmt.Sprintf("%s %s", executablePath, strings.Join(escapedArgs, " "))
+	} else {
+		// no shell commands and no args, just return the command
+		return executablePath
+	}
+}
+
+// findInitScript checks for the presence of .bashrc in the users home or a file defined by RSTUDIO_R_MODULE_SCRIPT
+func findInitScript(lgr *slog.Logger, env map[string]string) string {
+	if scriptPath, ok := env["RSTUDIO_R_MODULE_SCRIPT"]; ok {
+		if _, err := os.Stat(scriptPath); err == nil {
+			lgr.Debug("Found RSTUDIO_R_MODULE_SCRIPT, adding to shell command: " + scriptPath)
+			return scriptPath
+		} else {
+			lgr.Error("RSTUDIO_R_MODULE_SCRIPT does not exist", "path", scriptPath)
+		}
+	}
+
+	homeBashRcPath := env["HOME"] + "/.bashrc"
+	if _, err := os.Stat(homeBashRcPath); err == nil {
+		lgr.Debug("Found " + homeBashRcPath + " adding to shell command.")
+		return homeBashRcPath
+	}
+
+	return ""
 }

@@ -293,7 +293,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          {
             scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
          }
-
+         
          profile.config.args = new String[]{
             "--slave", "--no-save", "--no-restore", "-f", scriptPath,
          };
@@ -354,50 +354,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       vertPanel.add(infoContainer_);
 
       return vertPanel;
-   }
-
-   /**
-    * Constructs a shell command to start R
-    *
-    * @param workingDir The working directory to start R in
-    *
-    * @param version The version of R to start
-    *
-    * @return A string containing the shell command
-    */
-   private String getLaunchRCommand(String workingDir, RVersionSpec version)
-   {
-      StringBuilder rCommand = new StringBuilder();
-
-      if (!StringUtil.isNullOrEmpty(workingDir))
-      {
-         rCommand.append("cd ");
-         rCommand.append(StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/));
-         rCommand.append(" && ");
-      }
-
-      if (version != null)
-      {
-         if (!StringUtil.isNullOrEmpty(version.getModule()))
-         {
-            // Module versions require loading /etc/profile and the RSTUDIO_R_MODULE_SCRIPT
-            rCommand.append("if test -e /etc/profile; then source /etc/profile; fi; ");
-            rCommand.append("if test -e ${RSTUDIO_R_MODULE_SCRIPT} ; ");
-            rCommand.append("then source ${RSTUDIO_R_MODULE_SCRIPT}; ");
-            rCommand.append("else echo 'WARNING: Could not locate module init script'; fi; ");
-            rCommand.append("module load ${RSTUDIO_R_MODULE}; ");
-         }
-         else if (!StringUtil.isNullOrEmpty(version.getRHome()))
-         {
-            rCommand.append(StringUtil.escapeBashPath(version.getRHome(),
-                                                      false /*encodeLeadingTilde*/));
-            rCommand.append( "/bin/");
-         }
-      }
-
-      rCommand.append("R --slave --no-save --no-restore");
-
-      return rCommand.toString();
    }
 
    private String transformPath(String path, JsArray<SessionServerPathMapping> pathMappings)
