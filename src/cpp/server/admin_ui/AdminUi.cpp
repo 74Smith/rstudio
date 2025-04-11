@@ -25,6 +25,7 @@
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/system/Container.hpp>
+#include <core/system/Environment.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <shared_core/Error.hpp>
@@ -62,6 +63,18 @@ void registerWorkbenchAdminProcess()
    env.emplace_back(
        kAdminServiceSocketPathEnvVar,
        serverTmpDir().completeChildPath(kAdminServiceSocket).getAbsolutePath());
+
+   const auto rstudioConfigDir = core::system::getenv("RSTUDIO_CONFIG_DIR");
+   if (!rstudioConfigDir.empty())
+   {
+      env.emplace_back("RSTUDIO_CONFIG_DIR", rstudioConfigDir);
+   }
+
+   const auto xdgConfigDirs = core::system::getenv("XDG_CONFIG_DIRS");
+   if (!xdgConfigDirs.empty())
+   {
+      env.emplace_back("XDG_CONFIG_DIRS", xdgConfigDirs);
+   }
 
    const auto serverUser = options().serverUser();
 
