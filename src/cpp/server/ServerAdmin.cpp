@@ -43,6 +43,7 @@
 #include "ServerActivation.hpp"
 #include "ServerJobLauncher.hpp"
 #include "admin/include/admin/AdminConstants.hpp"
+#include "admin_ui/AdminUi.hpp"
 #include "monitor/MonitorConstants.hpp"
 
 using namespace rstudio::core;
@@ -438,6 +439,7 @@ void handleServer(const std::string& username,
    vars["csrf_token"] =
        string_utils::htmlEscape(csrfToken, true /* isAttribute */);
    vars["csrf_token_meta"] = kCSRFTokenCookie;
+   vars["enable_config"] = rstudio::server::admin_ui::enabled();
    std::ostringstream pageStream;
    FilePath adminPath = getServerPathOption(kAdminWwwPath);
    FilePath indexTemplate =
@@ -575,6 +577,9 @@ Error initialize()
       args.push_back(
           job_launcher::launcherSessionsEnabled(false /*checkLicense*/) ? "1"
                                                                         : "0");
+      
+      args.push_back("--" kAdminEnableConfigUi);
+      args.push_back(rstudio::server::admin_ui::enabled() ? "1" : "0");
 
       // environment
       core::system::Options environment;

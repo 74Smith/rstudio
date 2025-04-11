@@ -110,6 +110,11 @@ public:
    {
       return launcherSessions_;
    }
+   
+   bool enableConfigUi() const
+   {
+      return enableConfigUi_;
+   }
 
    const std::string& rpcSharedSecret() const
    {
@@ -127,6 +132,7 @@ private:
    std::string upstreamVersion_;
    bool monitorLogUseServerTimeZone_;
    bool launcherSessions_;
+   bool enableConfigUi_;
    std::string rpcSharedSecret_;
 };
 

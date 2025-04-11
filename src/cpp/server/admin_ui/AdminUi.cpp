@@ -55,6 +55,8 @@ static constexpr std::array kSupportedConfigFiles{
     "launcher.local.profiles.conf",
     "launcher.local.resources.conf"};
 
+static boost::optional<bool> enabled_ = boost::none;
+
 void registerWorkbenchAdminProcess()
 {
    core::system::Options env;
@@ -192,12 +194,22 @@ bool shouldEnableAdminUi()
 }
 } // anonymous namespace
 
-Error initialize()
-{
+bool enabled() {
+   if (enabled_.is_initialized()) {
+      return enabled_.get();
+   }
    const auto adminEnabled = getServerBoolOption(kAdminEnabled);
    const auto shouldEnable = shouldEnableAdminUi();
    const auto forceEnabled = getServerBoolOption(kForceAdminUiEnabled);
-   if (adminEnabled && (shouldEnable || forceEnabled))
+   enabled_ = adminEnabled && (shouldEnable || forceEnabled);
+   return enabled_.get();
+}
+
+Error initialize()
+{
+   const auto shouldEnable = shouldEnableAdminUi();
+   const auto forceEnabled = getServerBoolOption(kForceAdminUiEnabled);
+   if (enabled())
    {
       uri_handlers::add(kAdminApiConfigUri,
                         auth::secureAsyncHttpHandler(
