@@ -221,6 +221,9 @@ export default class DisplayModel extends EventTarget {
     // sort jobs into active/completed
     this.sortJobs(model);
 
+    // filter jobs
+    this.filterJobs(model);
+
     // mark presence/absence
     model.has_sessions       = model.sessions.length > 0;
     model.has_projects       = model.projects.length > 0;
@@ -315,6 +318,14 @@ export default class DisplayModel extends EventTarget {
       }
     }
     return false;
+  }
+
+  public filterJobs(model: IModel): void {
+    // filter out jobs that have the 'Finished' status and the 'audited-job:true' tag
+    // from the completed jobs list
+    model.completed_jobs = model.completed_jobs.filter(job => {
+      return !(job.status === 'Finished' && job.tags.includes('pwb-audited-job:true'));
+    });
   }
 
   /**

@@ -2851,6 +2851,10 @@ table.contentListing.sortableColumns th.unsortable:hover {
   margin-right: 6px;
 }
 
+#completedJobsRadioLabel {
+  margin-right: 6px;
+}
+
 .btn-primary {
   background-color: var(--primary);
   color: var(--primary-fg);

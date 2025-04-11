@@ -194,6 +194,12 @@ export interface IAuditedJobResult {
   audited_job: IJob;
 }
 
+export interface IAuditedJobsResult {
+  error?: IError;
+  result: boolean;
+  audited_jobs?: IJob[];
+}
+
 export interface IJobOutput {
   output: string;
   outputType: string;
