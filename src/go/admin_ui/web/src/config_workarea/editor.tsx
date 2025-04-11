@@ -162,7 +162,7 @@ function SectionEditor({
                   <a href={schema.docUrl} target="_blank">
                     <Button variant={"outline"}>
                       <InfoIcon className="inline h-4 w-4" />
-                      {schema.docUrlLabel}
+                      Documentation: {schema.docUrlLabel}
                     </Button>
                   </a>
                 </p>
