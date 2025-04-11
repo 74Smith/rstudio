@@ -90,7 +90,7 @@ void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> 
    std::string authUser;
    // requires a user api token for the request user or admin privs to stop any session
    if (!api::validateRequest(pConnection, requestUser, Permission::WRITE, AccessLevel::USER,
-                             false /* impersonate */, false /* allow cookie */, &authUser))
+                             false /* impersonate */, false /* allow cookie */, true /* require user */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();

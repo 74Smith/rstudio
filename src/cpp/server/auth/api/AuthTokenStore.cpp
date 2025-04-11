@@ -117,6 +117,7 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
                                         const Permission perm,
                                         const AccessLevel accessLevel, /* user or admin */
                                         bool impersonate, /* user where usernameParam does not match token user (requires super-admin) */
+                                        bool requireUser,
                                         std::string* pTokenUser,
                                         std::string* pRequestUser)
 {
@@ -168,7 +169,7 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
 
    if (username.empty())
    {
-      if (token.username.empty())
+      if (requireUser && token.username.empty())
       {
          LOG_WARNING_MESSAGE("No user provided either in the api or api token: " + tokenInfo + " in request: " + request.debugInfo());
          return false;
@@ -177,8 +178,11 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
    }
    if (token.username == username)
    {
-      LOG_DEBUG_MESSAGE("Api token: " + tokenInfo + " valid for request with matching user: " + username + " for: " +
-                        request.debugInfo());
+      if (username.empty() && !requireUser)
+         LOG_DEBUG_MESSAGE("Api token: " + tokenInfo + " valid for request allowed with no user for: " + request.debugInfo());
+      else
+         LOG_DEBUG_MESSAGE("Api token: " + tokenInfo + " valid for request with matching user: " + username + " for: " +
+                           request.debugInfo());
    }
    else if (token.apiTokenType == ApiTokenType::SUPER_ADMIN_API)
    {
@@ -216,16 +220,21 @@ bool AuthTokenStore::validateApiRequest(const http::Request& request,
       if (username.empty())
          username = *pTokenUser;
 
-      core::system::User user;
-      Error error = core::system::User::getUserFromIdentifier(username, user);
-      if (error)
+      if (!username.empty())
       {
-         error.addProperty("description", "Error finding system account with username: " + username +
-                           " for valid api request" + request.debugInfo());
-         LOG_ERROR(error);
-         return false;
+         core::system::User user;
+         Error error = core::system::User::getUserFromIdentifier(username, user);
+         if (error)
+         {
+            error.addProperty("description", "Error finding system account with username: " + username +
+                              " for valid api request" + request.debugInfo());
+            LOG_ERROR(error);
+            return false;
+         }
+         *pRequestUser = user.getUsername(); // Returning canonical username in case given an alias
       }
-      *pRequestUser = user.getUsername(); // Returning canonical username in case given an alias
+      else
+         *pRequestUser = "";
    }
    return true;
 }

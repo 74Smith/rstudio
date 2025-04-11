@@ -67,7 +67,7 @@ void handleGetJobOutputRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    std::string authUser;
    // requires matching user or admin privs
    if (!api::validateRequest(pConnection, requestUser, Permission::WRITE, AccessLevel::USER,
-                             false /* impersonate */, false /* allow cookie */, &authUser))
+                             false /* impersonate */, false /* allow cookie */, true /* require user */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();
