@@ -435,8 +435,14 @@ if (UNIX AND NOT APPLE)
    # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
    #         DESTINATION ${RSERVER_CONF_DIR})
    
-   # rstudio-server man page (not for session-only builds)
-   if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
+   # rstudio-server man page
+   if(RSTUDIO_DEVELOPMENT_BUILD OR RSTUDIO_CONFIG_SESSION_ONLY)
+      set(RSTUDIO_INSTALL_MANUALS FALSE)
+   else()
+      set(RSTUDIO_INSTALL_MANUALS TRUE)
+   endif()
+
+   if (RSTUDIO_INSTALL_MANUALS)
 
       # add internal copy of pandoc to CMAKE find_program search path (so add_pandoc_man can find it)
       if(EXISTS "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")

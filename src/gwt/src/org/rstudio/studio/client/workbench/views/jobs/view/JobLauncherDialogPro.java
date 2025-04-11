@@ -311,6 +311,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       jobSpec.exe = "/usr/lib/rstudio-server/bin/pwb-supervisor";
       jobSpec.args = args.toArray(new String[0]);
       jobSpec.stdin = JSON.stringify(profile);
+      jobSpec.audited = envControls_.includeAuditDetails();
 
       return jobSpec;
    }

@@ -135,10 +135,10 @@ public class RemoteServerPro extends RemoteServer
    @Override
    public void submitLauncherJob(LauncherJob launcherJob, ServerRequestCallback<LauncherJob> callback)
    {
+      String endpoint = launcherJob.audited ? "submit_audited_job" : "submit_job";
       JSONArray params = new JSONArray();
       params.set(0, new JSONObject(AdaptObject.fromJsInterop(launcherJob)));
-      sendRequest(JOB_LAUNCHER_RPC_SCOPE, "submit_job", params, null, "job",
-                  new ServerRequestCallback<JsObject>()
+      sendRequest(JOB_LAUNCHER_RPC_SCOPE, endpoint, params, null, "job", new ServerRequestCallback<JsObject>()
       {
          @Override
          public void onResponseReceived(JsObject response)

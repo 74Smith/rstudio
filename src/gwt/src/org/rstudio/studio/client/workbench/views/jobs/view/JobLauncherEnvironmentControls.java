@@ -19,9 +19,11 @@ import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.FileChooserTextBox;
+import org.rstudio.core.client.widget.FormCheckBox;
 import org.rstudio.core.client.widget.TextBoxWithButton;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
@@ -29,6 +31,7 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.RVersionSpec;
@@ -80,10 +83,15 @@ public class JobLauncherEnvironmentControls extends Composite
                rVersionsInfo.getAvailableRVersions(),
                true, true, false, false,
                rVersionsInfo.getRVersionSpec());
+         
+         rVersion_.getElement().getStyle().setPaddingTop(6, Unit.PX);
+         rVersion_.getLabel().getElement().getStyle().setMarginRight(6, Unit.PX);
 
-         rVersion_.addChangeHandler(new ChangeHandler() {
+         rVersion_.addChangeHandler(new ChangeHandler()
+         {
             @Override
-            public void onChange(ChangeEvent event) {
+            public void onChange(ChangeEvent event) 
+            {
                rHome_.setVisible(rVersion_.isUserSpecified());
             } 
          });
@@ -123,6 +131,10 @@ public class JobLauncherEnvironmentControls extends Composite
       {
          shareCredentials_.setValue(true);
       }
+      
+      // Show auditing UI only if enabled
+      auditPanel_.setVisible(sessionInfo.getAuditedJobsEnabled());
+      includeAuditDetails_.setValue(sessionInfo.getAuditedJobsEnabled());
    }
 
    public void setScriptPath(FileSystemItem path)
@@ -148,6 +160,11 @@ public class JobLauncherEnvironmentControls extends Composite
    public String workingDir()
    {
       return dir_.getText();
+   }
+   
+   public boolean includeAuditDetails()
+   {
+      return includeAuditDetails_.getValue();
    }
 
    public RVersionSpec getRVersion()
@@ -215,11 +232,14 @@ public class JobLauncherEnvironmentControls extends Composite
       return shareCredentials_.getValue();
    }
  
+   @UiField Label rVersionWarning_;
+   @UiField Label credentialsHeader_;
+   @UiField FormCheckBox shareCredentials_;
+   @UiField VerticalPanel auditPanel_;
+   @UiField FormCheckBox includeAuditDetails_;
+   
    @UiField(provided=true) FileChooserTextBox file_;
    @UiField(provided=true) DirectoryChooserTextBox dir_;
-   @UiField Label rVersionWarning_;
    @UiField(provided=true) RVersionSelectWidget rVersion_;
    @UiField(provided=true) TextBoxWithButton rHome_;
-   @UiField CheckBox shareCredentials_;
-   @UiField Label credentialsHeader_;
 }

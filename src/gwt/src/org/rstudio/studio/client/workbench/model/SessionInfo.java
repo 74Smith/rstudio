@@ -729,6 +729,10 @@ public class SessionInfo extends JavaScriptObject
    public final native boolean getJobSupervisorEnabled() /*-{
       return this.job_supervisor_enabled;
    }-*/;
+   
+   public final native boolean getAuditedJobsEnabled() /*-{
+      return this.audited_jobs_enabled;
+   }-*/;
 
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);
 }
