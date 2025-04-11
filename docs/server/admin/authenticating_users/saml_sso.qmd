@@ -1,7 +1,8 @@
 ---
-title: "SAML Single Sign-On Authentication"
+title: SAML Single Sign-On Authentication
 aliases:
-  - /authenticating-users.html#saml-single-sign-on-authentication
+- /authenticating-users.html#saml-single-sign-on-authentication
+- /authenticating_users/saml_sso.html
 ---
 
 {{< tier Workbench >}}

@@ -1,7 +1,8 @@
 ---
-title: "Configuration"
+title: Configuration
 aliases:
-  - /tutorial-api.html#configuration-1
+- /tutorial-api.html#configuration-1
+- /tutorial_api/configuration.html
 ---
 {{< tier Workbench >}}
 

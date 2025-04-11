@@ -1,7 +1,8 @@
 ---
-title: "Proxied Authentication"
+title: Proxied Authentication
 aliases:
-  - /authenticating-users.html#proxied-authentication
+- /authenticating-users.html#proxied-authentication
+- /authenticating_users/proxied_authentication.html
 ---
 
 {{< tier Workbench >}}

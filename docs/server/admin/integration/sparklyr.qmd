@@ -1,5 +1,7 @@
 ---
-title: "Integrate Workbench with Spark and sparklyr"
+title: Integrate Workbench with Spark and sparklyr
+aliases:
+- /integration/sparklyr.html
 ---
 {{< tier Workbench >}}
 

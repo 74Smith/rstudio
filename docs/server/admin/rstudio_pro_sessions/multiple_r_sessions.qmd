@@ -1,9 +1,10 @@
 ---
-title: "Multiple RStudio Pro Sessions"
+title: Multiple RStudio Pro Sessions
 aliases:
-  - /r-sessions.html#multiple-r-sessions
-  - /r_sessions/multiple_r_sessions.html
-  - /r_sessions/multiple_r_sessions
+- /r-sessions.html#multiple-r-sessions
+- /r_sessions/multiple_r_sessions.html
+- /r_sessions/multiple_r_sessions
+- /rstudio_pro_sessions/multiple_r_sessions.html
 ---
 {{< tier Workbench >}}
 

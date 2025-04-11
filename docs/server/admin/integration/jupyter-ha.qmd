@@ -1,5 +1,7 @@
 ---
 title: Integrate Workbench with Jupyter Notebook on a Load-balanced Cluster
+aliases:
+- /integration/jupyter-ha.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

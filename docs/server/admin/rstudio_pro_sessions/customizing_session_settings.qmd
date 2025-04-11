@@ -1,9 +1,10 @@
 ---
-title: "Customizing Sessions Settings"
+title: Customizing Sessions Settings
 aliases:
-    - /r-sessions.html#customizing-session-settings
-    - /r_sessions/customizing_session_settings.html
-    - /r_sessions/customizing_session_settings
+- /r-sessions.html#customizing-session-settings
+- /r_sessions/customizing_session_settings.html
+- /r_sessions/customizing_session_settings
+- /rstudio_pro_sessions/customizing_session_settings.html
 ---
 
 All of the session settings file locations described in this section conform to the [XDG Base Directory Specification](https://standards.freedesktop.org/basedir-spec/basedir-spec-latest.html). They are configurable using environment variables:

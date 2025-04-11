@@ -1,5 +1,7 @@
 ---
 title: Architecture FAQs
+aliases:
+- /reference-architectures/architecture-faqs.html
 ---
 
 ## General

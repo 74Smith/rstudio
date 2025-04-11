@@ -1,8 +1,9 @@
 ---
-title: "Job Launcher" 
+title: Job Launcher
 aliases:
-  - /job-launcher.html
-  - /job-launcher.html#overview-5
+- /job-launcher.html
+- /job-launcher.html#overview-5
+- /job_launcher/job_launcher.html
 ---
 {{< tier Workbench >}}
 

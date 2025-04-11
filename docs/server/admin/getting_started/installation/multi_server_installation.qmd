@@ -1,6 +1,8 @@
 ---
 title: Multi-server Installation
 description-meta: How to configure high availability with local launcher in Workbench.
+aliases:
+- /getting_started/installation/multi_server_installation.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

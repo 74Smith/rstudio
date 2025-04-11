@@ -1,8 +1,9 @@
 ---
-title: "Jupyter Troubleshooting"
+title: Jupyter Troubleshooting
 aliases:
-  - /jupyter-sessions.html#troubleshooting-3
-  - /jupyter-sessions.html#jupyter-troubleshooting
+- /jupyter-sessions.html#troubleshooting-3
+- /jupyter-sessions.html#jupyter-troubleshooting
+- /jupyter_sessions/troubleshooting.html
 ---
 {{< tier Workbench >}}
 

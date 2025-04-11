@@ -1,7 +1,8 @@
 ---
-title: "Server Management"
+title: Server Management
 aliases:
-  - /server-management.html
+- /server-management.html
+- /server_management/server_management.html
 ---
 
 ## Overview

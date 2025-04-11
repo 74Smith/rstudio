@@ -1,5 +1,7 @@
 ---
-title: "Integration with Azure"
+title: Integration with Azure
+aliases:
+- /user_provisioning/azure.html
 ---
 
 {{< tier Workbench >}}

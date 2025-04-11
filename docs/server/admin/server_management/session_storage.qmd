@@ -1,7 +1,8 @@
 ---
-title: "Session Storage" 
-aliases: 
-  - /server-management.html#session-storage
+title: Session Storage
+aliases:
+- /server-management.html#session-storage
+- /server_management/session_storage.html
 ---
 
 ## Session Storage {.preview-header}

@@ -1,7 +1,8 @@
 ---
-title: "Interface"
+title: Interface
 aliases:
-   - /tutorial-api.html#interface
+- /tutorial-api.html#interface
+- /tutorial_api/interface.html
 ---
 {{< tier Workbench >}}
 

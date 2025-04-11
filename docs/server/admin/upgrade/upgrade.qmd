@@ -1,7 +1,8 @@
 ---
-title: "Upgrade"
+title: Upgrade
 aliases:
-  - /upgrade.html#upgrade
+- /upgrade.html#upgrade
+- /upgrade/upgrade.html
 ---
 {{< tier Workbench >}}
 

@@ -1,7 +1,8 @@
 ---
-title: "Requirements"
+title: Requirements
 aliases:
-  - /requirements.html
+- /requirements.html
+- /getting_started/requirements.html
 ---
 
 The following page lists detailed information on the supported server and browser platforms, recommended minimal CPU, RAM, and disk storage, and other requirements.

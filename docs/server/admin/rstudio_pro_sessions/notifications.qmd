@@ -1,9 +1,10 @@
 ---
-title: "Notifications"
+title: Notifications
 aliases:
-   - /r-sessions.html#notifications
-   - /r_sessions/notifications.html
-   - /r_sessions/notifications
+- /r-sessions.html#notifications
+- /r_sessions/notifications.html
+- /r_sessions/notifications
+- /rstudio_pro_sessions/notifications.html
 ---
 
 {{< tier Workbench >}}

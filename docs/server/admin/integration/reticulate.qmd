@@ -1,5 +1,7 @@
 ---
-title: "Integrate Workbench with `reticulate` and Python"
+title: Integrate Workbench with `reticulate` and Python
+aliases:
+- /integration/reticulate.html
 ---
 
 These instructions describe how to use the `reticulate` R package with Posit Workbench to interface with Python.

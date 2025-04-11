@@ -1,5 +1,7 @@
 ---
-title: "Workbench API" 
+title: Workbench API
+aliases:
+- /workbench_api/workbench_api.html
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}
 

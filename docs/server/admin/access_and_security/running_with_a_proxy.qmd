@@ -1,7 +1,8 @@
 ---
-title: "Running with a Proxy"
+title: Running with a Proxy
 aliases:
-  - /access-and-security.html#running-with-a-proxy
+- /access-and-security.html#running-with-a-proxy
+- /access_and_security/running_with_a_proxy.html
 page-navigation: false
 ---
 

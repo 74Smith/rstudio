@@ -1,9 +1,10 @@
 ---
-title: "Session Initialization"
+title: Session Initialization
 aliases:
-  - /r-versions-1.html#session-initialization
-  - /r_versions/session_initialization.html
-  - /r_versions/session_initialization
+- /r-versions-1.html#session-initialization
+- /r_versions/session_initialization.html
+- /r_versions/session_initialization
+- /r/session_initialization.html
 ---
 {{< tier Workbench >}}
 

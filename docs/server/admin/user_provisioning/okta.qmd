@@ -1,5 +1,7 @@
 ---
-title: "Integration with Okta"
+title: Integration with Okta
+aliases:
+- /user_provisioning/okta.html
 ---
 
 {{< tier Workbench >}}

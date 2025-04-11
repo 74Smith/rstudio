@@ -1,7 +1,8 @@
 ---
-title: "Prometheus Metrics" 
-aliases: 
-  - /auditing-and-monitoring.html#prometheus-metrics
+title: Prometheus Metrics
+aliases:
+- /auditing-and-monitoring.html#prometheus-metrics
+- /auditing_and_monitoring/prometheus_metrics.html
 ---
 
 {{< tier Workbench >}} \| {{< tier Enhanced >}} {{< tier Advanced >}}

@@ -1,10 +1,12 @@
 ---
-title: "Interpreter Settings"
-ide-name: "Positron Pro"
-ide-pathname: "positron"
-ide-workbench-name: "positron"
-ide-server-path: "positron-server/bin/positron-server"
-ide-config: "positron.conf"
+title: Interpreter Settings
+ide-name: Positron Pro
+ide-pathname: positron
+ide-workbench-name: positron
+ide-server-path: positron-server/bin/positron-server
+ide-config: positron.conf
+aliases:
+- /positron_sessions/interpreter_settings.html
 ---
 
 {{< tier Workbench >}} | {{< tier Preview >}}

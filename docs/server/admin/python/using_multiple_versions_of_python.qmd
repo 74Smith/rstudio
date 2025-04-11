@@ -1,5 +1,7 @@
 ---
 title: Using Multiple Versions of Python Concurrently
+aliases:
+- /python/using_multiple_versions_of_python.html
 ---
 {{< tier Workbench >}}
 

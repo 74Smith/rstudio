@@ -1,8 +1,9 @@
 ---
-title: "launcher.conf"
+title: launcher.conf
 aliases:
-  - /rstudio-configuration-1.html#launcher.conf
-  - /rstudio_server_configuration/launcher_conf
+- /rstudio-configuration-1.html#launcher.conf
+- /rstudio_server_configuration/launcher_conf
+- /reference/launcher_conf.html
 ---
 
 The following is a list of available options that can be specified in the `launcher.conf` configuration file, which controls behavior of the `rstudio-launcher` process, and its clusters.

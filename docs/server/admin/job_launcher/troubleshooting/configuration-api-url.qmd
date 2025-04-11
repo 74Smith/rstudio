@@ -3,6 +3,8 @@ title: Step 9. Verify Kubernetes Certificate Configuration
 subtitle: Kubernetes plugin configuration issues
 step: 9
 description: You're unable to start new remote sessions in Kubernetes.
+aliases:
+- /job_launcher/troubleshooting/configuration-api-url.html
 ---
 {{< tier Workbench >}}
 

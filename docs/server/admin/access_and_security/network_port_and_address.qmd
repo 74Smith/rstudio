@@ -1,7 +1,8 @@
 ---
-title: "Network Port and Address"
+title: Network Port and Address
 aliases:
-  - /access-and-security.html#network-port-and-address
+- /access-and-security.html#network-port-and-address
+- /access_and_security/network_port_and_address.html
 ---
 
 {{< include ../_snippets/default-ports.qmd >}}

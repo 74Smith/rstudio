@@ -1,7 +1,8 @@
 ---
-title: "Configuration"
+title: Configuration
 aliases:
-   - /load-balancing.html#lb-configuration
+- /load-balancing.html#lb-configuration
+- /load_balancing/configuration.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

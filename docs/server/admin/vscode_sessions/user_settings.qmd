@@ -1,10 +1,12 @@
 ---
-title: "VS Code User and Group Settings"
-ide-name: "VS Code"
-ide-pathname: "vscode"
-ide-workbench-name: "vs code"
-ide-server-path: "pwb-code-server/bin/code-server"
-ide-config: "vscode.conf"
+title: VS Code User and Group Settings
+ide-name: VS Code
+ide-pathname: vscode
+ide-workbench-name: vs code
+ide-server-path: pwb-code-server/bin/code-server
+ide-config: vscode.conf
+aliases:
+- /vscode_sessions/user_settings.html
 ---
 
 {{< include ../_snippets/positron-vscode/user-data-dir.qmd >}}

@@ -1,9 +1,10 @@
 ---
-title: "RStudio Pro Sessions"
+title: RStudio Pro Sessions
 aliases:
-  - /r-sessions.html
-  - /r_sessions/r_sessions.html
-  - /r_sessions/r_sessions
+- /r-sessions.html
+- /r_sessions/r_sessions.html
+- /r_sessions/r_sessions
+- /rstudio_pro_sessions/index.html
 ---
 
 ## Overview

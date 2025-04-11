@@ -1,8 +1,9 @@
 ---
-title: "VS Code Sessions"
+title: VS Code Sessions
 aliases:
-  - /vs-code-sessions.html
-  - /vs-code-sessions.html#overview-8
+- /vs-code-sessions.html
+- /vs-code-sessions.html#overview-8
+- /vscode_sessions/vs_code_sessions.html
 ---
 {{< tier Workbench >}}
 

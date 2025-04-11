@@ -1,5 +1,7 @@
 ---
-title: "Integrate Workbench with Snowflake"
+title: Integrate Workbench with Snowflake
+aliases:
+- /integration/snowflake.html
 ---
 
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}

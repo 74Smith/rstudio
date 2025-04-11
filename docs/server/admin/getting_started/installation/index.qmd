@@ -1,5 +1,7 @@
 ---
-title: "Installation"
+title: Installation
+aliases:
+- /getting_started/installation/index.html
 ---
 
 ## Overview 

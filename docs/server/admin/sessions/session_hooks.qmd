@@ -1,5 +1,7 @@
 ---
-title: "Session Hooks"
+title: Session Hooks
+aliases:
+- /sessions/session_hooks.html
 ---
 {{< tier Workbench >}}
 

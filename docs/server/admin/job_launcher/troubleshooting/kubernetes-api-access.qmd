@@ -3,6 +3,8 @@ title: Step 11. Verify Kubernetes API Access
 subtitle: Kubernetes configuration and environment issues
 step: 11
 description: You're unable to start new remote sessions in Kubernetes.
+aliases:
+- /job_launcher/troubleshooting/kubernetes-api-access.html
 ---
 {{< tier Workbench >}}
 

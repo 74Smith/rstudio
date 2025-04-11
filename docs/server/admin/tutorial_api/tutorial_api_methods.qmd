@@ -1,7 +1,8 @@
 ---
-title: "Tutorial API Methods"
+title: Tutorial API Methods
 aliases:
-  - /tutorial-api.html#tutorial-api-methods
+- /tutorial-api.html#tutorial-api-methods
+- /tutorial_api/tutorial_api_methods.html
 ---
 {{< tier Workbench >}}
 

@@ -1,5 +1,7 @@
 ---
 title: Configure RStudio on SageMaker
+aliases:
+- /integration/configure-sagemaker.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

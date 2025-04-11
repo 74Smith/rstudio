@@ -1,7 +1,8 @@
 ---
-title: "Launcher Administration"
+title: Launcher Administration
 aliases:
-  - /job-launcher.html#launcher-administration
+- /job-launcher.html#launcher-administration
+- /job_launcher/launcher_administration.html
 ---
 {{< tier Workbench >}}
 

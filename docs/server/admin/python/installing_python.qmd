@@ -1,5 +1,7 @@
 ---
-title: "Installing Python"
+title: Installing Python
+aliases:
+- /python/installing_python.html
 ---
 {{< tier Workbench >}}
 

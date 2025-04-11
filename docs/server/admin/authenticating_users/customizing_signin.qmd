@@ -1,7 +1,8 @@
 ---
-title: "Customizing the Sign-In Page"
-aliases:    
-    - /authenticating-users.html#customizing-the-sign-in-page
+title: Customizing the Sign-In Page
+aliases:
+- /authenticating-users.html#customizing-the-sign-in-page
+- /authenticating_users/customizing_signin.html
 ---
 
 You can customize the content and appearance of the Posit Workbench sign-in page by including custom HTML within the page. This is accomplished by either:

@@ -1,7 +1,8 @@
 ---
-title: "Hardening"
+title: Hardening
 aliases:
-  - /hardening.html
+- /hardening.html
+- /hardening/hardening.html
 ---
 
 ## Overview

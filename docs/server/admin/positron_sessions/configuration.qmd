@@ -1,10 +1,12 @@
 ---
-title: "Positron Pro Configuration"
-ide-name: "Positron Pro"
-ide-pathname: "positron"
-ide-workbench-name: "positron"
-ide-server-path: "positron-server/bin/positron-server"
-ide-config: "positron.conf"
+title: Positron Pro Configuration
+ide-name: Positron Pro
+ide-pathname: positron
+ide-workbench-name: positron
+ide-server-path: positron-server/bin/positron-server
+ide-config: positron.conf
+aliases:
+- /positron_sessions/configuration.html
 ---
 
 {{< tier Workbench >}} | {{< tier Preview >}}

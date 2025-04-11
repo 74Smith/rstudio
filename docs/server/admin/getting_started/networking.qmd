@@ -1,7 +1,8 @@
 ---
 title: Configuring Network products
 aliases:
-  - /index.html#networking
+- /index.html#networking
+- /getting_started/networking.html
 ---
 
 {{< include ../_snippets/default-ports.qmd >}}

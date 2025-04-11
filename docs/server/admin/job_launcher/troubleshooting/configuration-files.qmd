@@ -2,7 +2,10 @@
 title: Step 6. Verify Configuration Files
 subtitle: Launcher configuration issues
 step: 6
-description: You're unable to access the Workbench home page and/or unable to start new remote sessions in Kubernetes.
+description: You're unable to access the Workbench home page and/or unable to start
+  new remote sessions in Kubernetes.
+aliases:
+- /job_launcher/troubleshooting/configuration-files.html
 ---
 {{< tier Workbench >}}
 

@@ -1,7 +1,8 @@
 ---
-title: "Authentication Migration"
+title: Authentication Migration
 aliases:
-    - /authenticating-users.html#authentication-migration
+- /authenticating-users.html#authentication-migration
+- /authenticating_users/authentication_migration.html
 ---
 
 It is possible to migrate between the supported authentication mechanisms.

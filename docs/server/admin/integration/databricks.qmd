@@ -1,8 +1,10 @@
 ---
-title: "Integrate Workbench with Databricks"
+title: Integrate Workbench with Databricks
 format:
   html:
     toc-depth: 4
+aliases:
+- /integration/databricks.html
 ---
 
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}

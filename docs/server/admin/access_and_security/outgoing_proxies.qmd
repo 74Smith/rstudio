@@ -1,5 +1,7 @@
 ---
-title: "Outgoing Proxies"
+title: Outgoing Proxies
+aliases:
+- /access_and_security/outgoing_proxies.html
 ---
 
 ## Overview

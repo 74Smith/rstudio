@@ -1,11 +1,12 @@
 ---
-title: "License Management"
+title: License Management
 aliases:
-  - /license-management.html
-  - floating_licensing.html
-  - license_activation_and_details.qmd
-  - license_status.qmd
-  - userspace_licensing.qmd
+- /license-management.html
+- floating_licensing.html
+- license_activation_and_details.qmd
+- license_status.qmd
+- userspace_licensing.qmd
+- /license_management/license_management.html
 ---
 {{< tier Workbench >}}
 

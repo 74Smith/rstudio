@@ -1,5 +1,7 @@
 ---
-title: "User Provisioning and License Limits"
+title: User Provisioning and License Limits
+aliases:
+- /user_provisioning/license_limits.html
 ---
 
 {{< tier Workbench >}}

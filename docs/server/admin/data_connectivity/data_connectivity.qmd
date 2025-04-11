@@ -1,7 +1,8 @@
 ---
-title: "Data Connectivity"
+title: Data Connectivity
 aliases:
-  - /data-connectivity.html
+- /data-connectivity.html
+- /data_connectivity/data_connectivity.html
 ---
 
 ## Overview

@@ -1,9 +1,10 @@
 ---
-title: "First Project Template"
+title: First Project Template
 aliases:
-  - /r-sessions.html#first-project-template
-  - /r_sessions/first_project_template.html
-  - /r_sessions/first_project_template
+- /r-sessions.html#first-project-template
+- /r_sessions/first_project_template.html
+- /r_sessions/first_project_template
+- /rstudio_pro_sessions/first_project_template.html
 ---
 
 

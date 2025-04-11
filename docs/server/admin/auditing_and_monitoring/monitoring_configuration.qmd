@@ -1,7 +1,8 @@
 ---
-title: "Monitoring Configuration"
+title: Monitoring Configuration
 aliases:
-  - /auditing-and-monitoring.html#monitoring-configuration
+- /auditing-and-monitoring.html#monitoring-configuration
+- /auditing_and_monitoring/monitoring_configuration.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

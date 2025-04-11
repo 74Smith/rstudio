@@ -1,7 +1,8 @@
 ---
-title: "OpenID Connect Authentication"
+title: OpenID Connect Authentication
 aliases:
-  - /authenticating-users.html#openid-connect-authentication
+- /authenticating-users.html#openid-connect-authentication
+- /authenticating_users/openid_connect_authentication.html
 ---
 
 {{< tier Workbench >}}

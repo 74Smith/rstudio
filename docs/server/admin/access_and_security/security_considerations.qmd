@@ -1,11 +1,12 @@
 ---
-title: "Security Considerations"
+title: Security Considerations
 aliases:
-  - /access-and-security.html#additional-security-considerations
-  - /access-and-security.html#security-considerations
-  - /access-and-security.html#ip-access-rules
-  - /access-and-security.html#frame-origin
-  - /access-and-security.html#additional-headers
+- /access-and-security.html#additional-security-considerations
+- /access-and-security.html#security-considerations
+- /access-and-security.html#ip-access-rules
+- /access-and-security.html#frame-origin
+- /access-and-security.html#additional-headers
+- /access_and_security/security_considerations.html
 ---
 
 

@@ -1,5 +1,7 @@
 ---
-title: "Just-in-Time Provisioning"
+title: Just-in-Time Provisioning
+aliases:
+- /user_provisioning/just_in_time_provisioning.html
 ---
 
 {{< tier Workbench >}}

@@ -1,9 +1,10 @@
 ---
-title: "Feature Limits"
-aliases: 
-  - /r-sessions.html#feature-limits
-  - /r_sessions/feature_limits.html
-  - /r_sessions/feature_limits
+title: Feature Limits
+aliases:
+- /r-sessions.html#feature-limits
+- /r_sessions/feature_limits.html
+- /r_sessions/feature_limits
+- /rstudio_pro_sessions/feature_limits.html
 ---
 {{< tier Workbench >}}
 

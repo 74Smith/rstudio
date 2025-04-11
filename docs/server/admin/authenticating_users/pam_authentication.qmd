@@ -1,8 +1,9 @@
 ---
-title: "PAM Authentication"
+title: PAM Authentication
 aliases:
-  - /authenticating-users.html#pam-authentication
-  - /authenticating-users.html#pam-basics
+- /authenticating-users.html#pam-authentication
+- /authenticating-users.html#pam-basics
+- /authenticating_users/pam_authentication.html
 ---
 
 ### PAM basics

@@ -2,7 +2,10 @@
 title: Step 13. Verify Kubernetes Worker Nodes
 subtitle: Kubernetes configuration and environment issues
 step: 13
-description: New remote sessions in Kubernetes appear to start, but are stuck in PENDING status.
+description: New remote sessions in Kubernetes appear to start, but are stuck in PENDING
+  status.
+aliases:
+- /job_launcher/troubleshooting/worker-nodes.html
 ---
 {{< tier Workbench >}}
 

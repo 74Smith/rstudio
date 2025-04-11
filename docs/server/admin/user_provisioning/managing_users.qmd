@@ -1,5 +1,7 @@
 ---
-title: "Managing Users with SCIM"
+title: Managing Users with SCIM
+aliases:
+- /user_provisioning/managing_users.html
 ---
 
 {{< tier Workbench >}}

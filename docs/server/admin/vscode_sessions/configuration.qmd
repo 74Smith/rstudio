@@ -1,12 +1,13 @@
 ---
-title: "VS Code Configuration"
-ide-name: "VS Code"
-ide-pathname: "vscode"
-ide-workbench-name: "vs code"
-ide-server-path: "pwb-code-server/bin/code-server"
-ide-config: "vscode.conf"
+title: VS Code Configuration
+ide-name: VS Code
+ide-pathname: vscode
+ide-workbench-name: vs code
+ide-server-path: pwb-code-server/bin/code-server
+ide-config: vscode.conf
 aliases:
-  - /vs-code-sessions.html#configuration-3
+- /vs-code-sessions.html#configuration-3
+- /vscode_sessions/configuration.html
 ---
 
 {{< tier Workbench >}}

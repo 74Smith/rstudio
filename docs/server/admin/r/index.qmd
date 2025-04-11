@@ -1,9 +1,10 @@
 ---
-title: "R Versions"
+title: R Versions
 aliases:
-  - /r-versions-1.html
-  - /r_versions/r_versions.html
-  - /r_versions/r_versions
+- /r-versions-1.html
+- /r_versions/r_versions.html
+- /r_versions/r_versions
+- /r/index.html
 ---
 {{< tier Workbench >}}
 

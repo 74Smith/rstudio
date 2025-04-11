@@ -1,7 +1,8 @@
 ---
-title: "Tutorial API Callbacks"
+title: Tutorial API Callbacks
 aliases:
-  - /tutorial-api.html#tutorial-api-callbacks
+- /tutorial-api.html#tutorial-api-callbacks
+- /tutorial_api/tutorial_api_callbacks.html
 ---
 {{< tier Workbench >}}
 

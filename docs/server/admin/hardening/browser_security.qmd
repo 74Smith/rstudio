@@ -1,7 +1,8 @@
 ---
-title: "Browser Security"
+title: Browser Security
 aliases:
-  - /hardening.html#browser-security
+- /hardening.html#browser-security
+- /hardening/browser_security.html
 ---
 
 This section summarizes the recommendations in the [Access and Security](../access_and_security/access_and_security.qmd) section.

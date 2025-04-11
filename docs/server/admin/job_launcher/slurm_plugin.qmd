@@ -1,10 +1,11 @@
 ---
-title: "Slurm Plugin"
+title: Slurm Plugin
 aliases:
-  - /job-launcher.html#slurm-plugin
+- /job-launcher.html#slurm-plugin
+- /job_launcher/slurm_plugin.html
 resources-filename: /etc/rstudio/launcher.slurm.resources.conf
 profiles-filename: /etc/rstudio/launcher.slurm.profiles.conf
-profiles-link: "#slurm-profiles"
+profiles-link: '#slurm-profiles'
 ---
 
 {{< tier Workbench >}} \| {{< tier Advanced >}}

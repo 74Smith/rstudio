@@ -1,5 +1,7 @@
 ---
-title: "Integrate Workbench and Jupyter with PySpark"
+title: Integrate Workbench and Jupyter with PySpark
+aliases:
+- /integration/pyspark.html
 ---
 {{< tier Workbench >}}
 

@@ -1,7 +1,8 @@
 ---
-title: "Load Balancing vs. Job Launcher"
+title: Load Balancing vs. Job Launcher
 aliases:
-  - /load-balancing.html#load-balancing-vs.-job-launcher
+- /load-balancing.html#load-balancing-vs.-job-launcher
+- /load_balancing/load_balancing_vs_job_launcher.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

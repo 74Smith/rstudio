@@ -1,5 +1,7 @@
 ---
-title: "Extension Configuration"
+title: Extension Configuration
+aliases:
+- /vscode_sessions/extension_configuration.html
 ---
 {{< tier Workbench >}}
 

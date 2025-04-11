@@ -1,7 +1,8 @@
 ---
-title: "Creating Plugins"
+title: Creating Plugins
 aliases:
-  - /job-launcher.html#creating-plugins
+- /job-launcher.html#creating-plugins
+- /job_launcher/creating_plugins.html
 ---
 {{< tier Workbench >}}
 

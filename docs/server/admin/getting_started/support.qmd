@@ -1,9 +1,10 @@
 ---
-title: "Support"
+title: Support
 aliases:
-   - /index.html#professional-support
-   - /index.html#support
-   - /index.html#community-resources
+- /index.html#professional-support
+- /index.html#support
+- /index.html#community-resources
+- /getting_started/support.html
 ---
 
 ### Community resources

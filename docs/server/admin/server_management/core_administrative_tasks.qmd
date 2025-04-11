@@ -1,7 +1,8 @@
 ---
-title: "Core Administrative Tasks"
+title: Core Administrative Tasks
 aliases:
-  - /server-management.html#core-administrative-tasks
+- /server-management.html#core-administrative-tasks
+- /server_management/core_administrative_tasks.html
 ---
 
 ### Configuration files

@@ -1,9 +1,10 @@
 ---
-title: "Workspace Management"
+title: Workspace Management
 aliases:
-  - /r-sessions.html#workspace-management
-  - /r_sessions/workspace_management.html
-  - /r_sessions/workspace_management
+- /r-sessions.html#workspace-management
+- /r_sessions/workspace_management.html
+- /r_sessions/workspace_management
+- /rstudio_pro_sessions/workspace_management.html
 ---
 
 ### Default save action

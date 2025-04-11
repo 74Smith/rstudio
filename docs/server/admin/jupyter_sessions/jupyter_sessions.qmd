@@ -1,8 +1,9 @@
 ---
-title: "Jupyter Sessions"
+title: Jupyter Sessions
 aliases:
-  - /jupyter-sessions.html
-  - /jupyter-sessions.html#overview-7
+- /jupyter-sessions.html
+- /jupyter-sessions.html#overview-7
+- /jupyter_sessions/jupyter_sessions.html
 ---
 {{< tier Workbench >}}
 

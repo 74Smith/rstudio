@@ -1,5 +1,7 @@
 ---
-title: "Active Directory"
+title: Active Directory
+aliases:
+- /authenticating_users/active_directory.html
 ---
 
 This document describes the process of integrating Workbench with AD using `realmd` and `sssd`. For alternative methods of configuration, refer to the [Red Hat](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/introduction) and [Ubuntu](https://ubuntu.com/server/docs/service-sssd) documentation.

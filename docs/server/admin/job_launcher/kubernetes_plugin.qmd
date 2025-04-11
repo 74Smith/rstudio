@@ -1,10 +1,11 @@
 ---
-title: "Kubernetes Plugin"
+title: Kubernetes Plugin
 aliases:
-  - /job-launcher.html#kubernetes-plugin
+- /job-launcher.html#kubernetes-plugin
+- /job_launcher/kubernetes_plugin.html
 resources-filename: /etc/rstudio/launcher.kubernetes.resources.conf
 profiles-filename: /etc/rstudio/launcher.kubernetes.profiles.conf
-profiles-link: "#kube-profiles"
+profiles-link: '#kube-profiles'
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

@@ -1,7 +1,8 @@
 ---
-title: "Accessing the Server"
+title: Accessing the Server
 aliases:
-  - /index.html#accessing-the-server
+- /index.html#accessing-the-server
+- /getting_started/accessing_the_server.html
 ---
 
 ### Logging in

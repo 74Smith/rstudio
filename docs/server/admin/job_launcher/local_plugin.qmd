@@ -1,7 +1,8 @@
 ---
-title: "Local Plugin"
+title: Local Plugin
 aliases:
-  - /job-launcher.html#local-plugin
+- /job-launcher.html#local-plugin
+- /job_launcher/local_plugin.html
 ---
 {{< tier Workbench >}}
 

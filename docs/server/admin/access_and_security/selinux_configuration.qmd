@@ -1,5 +1,7 @@
 ---
-title: "SELinux Configuration"
+title: SELinux Configuration
+aliases:
+- /access_and_security/selinux_configuration.html
 ---
 
 {{< tier Workbench >}}

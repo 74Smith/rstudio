@@ -1,5 +1,7 @@
 ---
 title: Install Jupyter
+aliases:
+- /integration/jupyter.html
 ---
 
 If you plan to use Jupyter Sessions, install and configure Jupyter with Posit Workbench first.

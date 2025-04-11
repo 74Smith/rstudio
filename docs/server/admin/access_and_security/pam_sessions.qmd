@@ -1,14 +1,15 @@
 ---
-title: "PAM Sessions & Kerberos"
+title: PAM Sessions & Kerberos
 aliases:
-    - /r-sessions.html#pam-sessions
-    - /r_sessions/pam_sessions.html
-    - /r_sessions/pam_sessions
-    - /r-sessions.html#kerberos
-    - /r_sessions/kerberos.html
-    - /r_sessions/kerberos
-    - /rstudio_pro_sessions/pam_sessions.html
-    - /rstudio_pro_sessions/kerberos.html
+- /r-sessions.html#pam-sessions
+- /r_sessions/pam_sessions.html
+- /r_sessions/pam_sessions
+- /r-sessions.html#kerberos
+- /r_sessions/kerberos.html
+- /r_sessions/kerberos
+- /rstudio_pro_sessions/pam_sessions.html
+- /rstudio_pro_sessions/kerberos.html
+- /access_and_security/pam_sessions.html
 ---
 
 {{< tier Workbench >}}

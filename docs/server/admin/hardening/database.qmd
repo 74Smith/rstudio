@@ -1,7 +1,8 @@
 ---
-title: "Database"
+title: Database
 aliases:
-  - /hardening.html#database
+- /hardening.html#database
+- /hardening/database.html
 ---
 
 This section describes how to secure information described in Posit Workbench's internal database.

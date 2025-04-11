@@ -1,8 +1,9 @@
 ---
 title: AWS EKS
 description: Posit Workbench AWS EKS
-aliases: 
-  - ../aws-eks.html
+aliases:
+- ../aws-eks.html
+- /reference-architectures/aws/aws-eks.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

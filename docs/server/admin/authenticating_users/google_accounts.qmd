@@ -1,7 +1,8 @@
 ---
-title: "Google Accounts (deprecated)"
+title: Google Accounts (deprecated)
 aliases:
-    - /authenticating-users.html#google-accounts-deprecated
+- /authenticating-users.html#google-accounts-deprecated
+- /authenticating_users/google_accounts.html
 ---
 
 {{< tier Workbench >}}

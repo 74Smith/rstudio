@@ -1,5 +1,7 @@
 ---
 title: Python
+aliases:
+- /python/index.html
 ---
 {{< tier Workbench >}}
 

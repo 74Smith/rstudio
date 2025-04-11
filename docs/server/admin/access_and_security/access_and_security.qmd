@@ -1,8 +1,9 @@
 ---
-title: "Access and Security"
+title: Access and Security
 aliases:
-  - /access-and-security.html
-  - /access-and-security.html#access-and-security
+- /access-and-security.html
+- /access-and-security.html#access-and-security
+- /access_and_security/access_and_security.html
 ---
 
 ## Overview

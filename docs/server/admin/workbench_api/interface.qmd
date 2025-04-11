@@ -1,5 +1,7 @@
 ---
-title: "Interface"
+title: Interface
+aliases:
+- /workbench_api/interface.html
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}
 

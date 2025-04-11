@@ -1,9 +1,9 @@
 ---
-title: "Package Installation"
+title: Package Installation
 aliases:
-  - /jupyter-sessions.html#package-installation
-  - /jupyter_sessions/package_installation.html
-  - /jupyter_sessions/package_installation
+- /jupyter-sessions.html#package-installation
+- /jupyter_sessions/package_installation.html
+- /jupyter_sessions/package_installation
 ---
 {{< tier Workbench >}}
 

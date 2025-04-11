@@ -1,7 +1,8 @@
 ---
-title: "Backup Guide"
+title: Backup Guide
 aliases:
-  - /server-management.html#backup-guide
+- /server-management.html#backup-guide
+- /server_management/backup_guide.html
 ---
 
 This section documents how to backup Posit Workbench state. You may wish to perform backups of Posit Workbench as part of your regular system backups or prior to upgrading or migrating your Posit Workbench installation.

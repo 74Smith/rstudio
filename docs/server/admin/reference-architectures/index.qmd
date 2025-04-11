@@ -1,5 +1,7 @@
 ---
 title: Selecting the Right Architecture for Posit Workbench
+aliases:
+- /reference-architectures/index.html
 ---
 
 The right architecture for your deployment of Posit Workbench depends on your team and use case. Before you can decide on the right architecture, you must understand how your team uses or will use Workbench, and how Workbench fits into your existing patterns for deploying and maintaining applications.

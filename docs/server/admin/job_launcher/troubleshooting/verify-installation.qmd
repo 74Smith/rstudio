@@ -1,8 +1,11 @@
 ---
-title: "Step 2. Verify Installation"
-subtitle: "Log files & diagnostic tools"
+title: Step 2. Verify Installation
+subtitle: Log files & diagnostic tools
 step: 2
-description: Run the verification process and identify any configuration issues in your environment.
+description: Run the verification process and identify any configuration issues in
+  your environment.
+aliases:
+- /job_launcher/troubleshooting/verify-installation.html
 ---
 {{< tier Workbench >}}
 

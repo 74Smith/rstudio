@@ -1,7 +1,8 @@
 ---
-title: "Load Balancing"
+title: Load Balancing
 aliases:
-  - /load-balancing.html
+- /load-balancing.html
+- /load_balancing/load_balancing.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

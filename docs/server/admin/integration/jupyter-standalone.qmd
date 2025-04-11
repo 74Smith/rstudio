@@ -1,5 +1,7 @@
 ---
 title: Integrate Workbench with Jupyter via JupyterLab on a Single Server
+aliases:
+- /integration/jupyter-standalone.html
 ---
 {{< tier Workbench >}}
 

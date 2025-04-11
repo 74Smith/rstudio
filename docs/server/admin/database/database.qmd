@@ -1,7 +1,8 @@
 ---
-title: "Database"
+title: Database
 aliases:
-  - /database.html
+- /database.html
+- /database/database.html
 ---
 
 ## Overview

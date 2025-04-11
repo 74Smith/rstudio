@@ -1,8 +1,9 @@
 ---
-title: "Launcher Load Balancing"
+title: Launcher Load Balancing
 aliases:
-  - /job-launcher.html#load-balancing-1
-  - /job-launcher.html#launcher-load-balancing
+- /job-launcher.html#load-balancing-1
+- /job-launcher.html#launcher-load-balancing
+- /job_launcher/load_balancing.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

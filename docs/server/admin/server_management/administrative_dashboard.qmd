@@ -1,7 +1,8 @@
 ---
-title: "Administrative Dashboard"
+title: Administrative Dashboard
 aliases:
-  - /server-management.html#administrative-dashboard
+- /server-management.html#administrative-dashboard
+- /server_management/administrative_dashboard.html
 ---
 
 {{< tier Workbench >}}

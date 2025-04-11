@@ -1,7 +1,8 @@
 ---
-title: "Launcher Configuration"
+title: Launcher Configuration
 aliases:
-  - /job-launcher.html#launcher-configuration
+- /job-launcher.html#launcher-configuration
+- /job_launcher/configuration.html
 ---
 {{< tier Workbench >}}
 

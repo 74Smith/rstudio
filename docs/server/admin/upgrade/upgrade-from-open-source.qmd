@@ -1,7 +1,8 @@
 ---
-title: "Upgrade RStudio Server to Workbench"
+title: Upgrade RStudio Server to Workbench
 aliases:
-  - /upgrade.html#upgrade
+- /upgrade.html#upgrade
+- /upgrade/upgrade-from-open-source.html
 ---
 {{< tier Workbench >}}
 

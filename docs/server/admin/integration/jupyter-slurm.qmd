@@ -1,5 +1,7 @@
 ---
-title: "Integrating Posit Workbench with Jupyter Notebook, Launcher, and Slurm"
+title: Integrating Posit Workbench with Jupyter Notebook, Launcher, and Slurm
+aliases:
+- /integration/jupyter-slurm.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

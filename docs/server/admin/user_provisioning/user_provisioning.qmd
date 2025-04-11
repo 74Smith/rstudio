@@ -1,5 +1,7 @@
 ---
-title: "User Provisioning"
+title: User Provisioning
+aliases:
+- /user_provisioning/user_provisioning.html
 ---
 
 {{< tier Workbench >}}

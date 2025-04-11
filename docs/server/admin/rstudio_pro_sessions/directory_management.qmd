@@ -1,9 +1,10 @@
 ---
-title: "Directory Management"
+title: Directory Management
 aliases:
-  - /r-sessions.html#directory-management
-  - /r_sessions/directory_management.html
-  - /r_sessions/directory_management
+- /r-sessions.html#directory-management
+- /r_sessions/directory_management.html
+- /r_sessions/directory_management
+- /rstudio_pro_sessions/directory_management.html
 ---
 
 ### Working Directories

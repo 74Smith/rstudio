@@ -1,7 +1,8 @@
 ---
-title: "Other"
+title: Other
 aliases:
-  - /hardening.html#other
+- /hardening.html#other
+- /hardening/other.html
 ---
 
 ### Enforce group requirement

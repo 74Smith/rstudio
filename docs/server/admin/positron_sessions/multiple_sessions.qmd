@@ -1,7 +1,8 @@
 ---
-title: "Multiple Sessions"
+title: Multiple Sessions
 aliases:
-  - /positron-sessions.html#multiple-sessions
+- /positron-sessions.html#multiple-sessions
+- /positron_sessions/multiple_sessions.html
 ide-name: Positron Pro
 ---
 {{< tier Workbench >}} | {{< tier Preview >}}

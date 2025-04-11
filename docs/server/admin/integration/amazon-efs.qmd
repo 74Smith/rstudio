@@ -1,5 +1,7 @@
 ---
-title: "Integrate Workbench with Amazon EFS"
+title: Integrate Workbench with Amazon EFS
+aliases:
+- /integration/amazon-efs.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

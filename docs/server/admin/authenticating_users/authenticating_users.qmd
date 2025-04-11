@@ -1,7 +1,8 @@
 ---
-title: "Authenticating Users"
+title: Authenticating Users
 aliases:
-  - /authenticating-users.html
+- /authenticating-users.html
+- /authenticating_users/authenticating_users.html
 ---
 
 ## Overview

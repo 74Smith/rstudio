@@ -1,9 +1,10 @@
 ---
-title: "Project Sharing"
+title: Project Sharing
 aliases:
-  - /r-sessions.html#project-sharing
-  - /r_sessions/project_sharing.html
-  - /r_sessions/project_sharing
+- /r-sessions.html#project-sharing
+- /r_sessions/project_sharing.html
+- /r_sessions/project_sharing
+- /rstudio_pro_sessions/project_sharing.html
 ---
 
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}

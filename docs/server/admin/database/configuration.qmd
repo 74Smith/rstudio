@@ -1,7 +1,8 @@
 ---
-title: "Configuration"
+title: Configuration
 aliases:
-  - /database.html#configuration-4
+- /database.html#configuration-4
+- /database/configuration.html
 ---
 
 In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain sensitive information, such as a password or access token, this file must be user read/write **only** (file mask `600`) and should be owned by `root`. On start up, Posit Workbench will attempt to set the permissions of the *database.conf* file to `root:root 600`.

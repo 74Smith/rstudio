@@ -1,7 +1,8 @@
 ---
-title: "Access and Availability"
+title: Access and Availability
 aliases:
-  - /load-balancing.html#access-and-availability
+- /load-balancing.html#access-and-availability
+- /load_balancing/access_and_availability.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

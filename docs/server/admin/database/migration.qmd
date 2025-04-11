@@ -1,7 +1,8 @@
 ---
-title: "Database Provider Migration"
+title: Database Provider Migration
 aliases:
-  - /database.html#migration
+- /database.html#migration
+- /database/migration.html
 ---
 
 When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss.

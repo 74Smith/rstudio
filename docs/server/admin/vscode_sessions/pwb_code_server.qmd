@@ -1,6 +1,8 @@
 ---
-title: "Posit Workbench Code Server"
+title: Posit Workbench Code Server
 toc-depth: 4
+aliases:
+- /vscode_sessions/pwb_code_server.html
 ---
 
 {{< tier Workbench >}}

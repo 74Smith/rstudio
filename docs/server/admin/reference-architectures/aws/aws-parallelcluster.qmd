@@ -1,8 +1,9 @@
 ---
 title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
-aliases: 
-  - ../aws-parallelcluster.html
+aliases:
+- ../aws-parallelcluster.html
+- /reference-architectures/aws/aws-parallelcluster.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

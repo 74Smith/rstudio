@@ -1,8 +1,10 @@
 ---
-title: "Extension Configuration"
+title: Extension Configuration
 code-overflow: wrap
 toc: true
 toc-expand: 1
+aliases:
+- /positron_sessions/extension_configuration.html
 ---
 
 {{< tier Workbench >}} | {{< tier Preview >}}

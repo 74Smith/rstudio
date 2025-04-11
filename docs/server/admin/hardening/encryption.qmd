@@ -1,5 +1,7 @@
 ---
-title: "Encryption"
+title: Encryption
+aliases:
+- /hardening/encryption.html
 ---
 
 Posit Workbench uses AES for encryption to safeguard its internal data. You can configure Workbench to use different AES sizes as described below.

@@ -1,7 +1,8 @@
 ---
-title: "Transferring Existing Users"
+title: Transferring Existing Users
 aliases:
-  - /user_provisioning/migrating_existing_users.html
+- /user_provisioning/migrating_existing_users.html
+- /user_provisioning/transferring_existing_users.html
 ---
 
 {{< tier Workbench >}}

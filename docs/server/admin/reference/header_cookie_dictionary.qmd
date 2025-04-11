@@ -1,9 +1,10 @@
 ---
-title: "Header and Cookie Dictionary"
+title: Header and Cookie Dictionary
 aliases:
-  - /header-and-cookie-dictionary.html
-  - /access_and_security/header_cookie_dictionary
-  - /access_and_security/header_cookie_dictionary.html
+- /header-and-cookie-dictionary.html
+- /access_and_security/header_cookie_dictionary
+- /access_and_security/header_cookie_dictionary.html
+- /reference/header_cookie_dictionary.html
 ---
 
 Posit Workbench relies on non-standard HTTP headers and browser cookies to pass and store information for several product features. Customers using external proxy services may restrict which headers and cookies pass through their proxy, and when doing so should allow the following headers and cookies to pass through to prevent unexpected results and failures.

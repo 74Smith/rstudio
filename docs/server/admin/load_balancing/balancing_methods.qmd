@@ -1,7 +1,8 @@
 ---
-title: "Balancing Methods"
+title: Balancing Methods
 aliases:
-  - /load-balancing.html#balancing-methods
+- /load-balancing.html#balancing-methods
+- /load_balancing/balancing_methods.html
 ---
 {{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 

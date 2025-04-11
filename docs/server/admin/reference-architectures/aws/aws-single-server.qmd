@@ -1,8 +1,9 @@
 ---
 title: AWS Single Server
 description: Posit Workbench AWS Single Server
-aliases: 
-  - ../aws-single-server.html
+aliases:
+- ../aws-single-server.html
+- /reference-architectures/aws/aws-single-server.html
 ---
 
 You can configure Posit Workbench to run on a single server, without requiring any additional storage resources, by hosting both Workbench and user sessions on the same server. This architecture is designed to provide a simple, cost-effective way to run Workbench for small teams or organizations.

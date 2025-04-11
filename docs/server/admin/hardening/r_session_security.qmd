@@ -1,7 +1,8 @@
 ---
-title: "RStudio Pro Session Security"
+title: RStudio Pro Session Security
 aliases:
-  - /hardening.html#r-session-security
+- /hardening.html#r-session-security
+- /hardening/r_session_security.html
 ---
 
 Posit Workbench includes a number of options which can help harden the surface of the RStudio Pro IDE itself. The settings in this section all apply to the IDE's user interface for RStudio Pro Sessions. 

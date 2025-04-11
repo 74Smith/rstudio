@@ -1,5 +1,7 @@
 ---
 title: Generic Architectures for Posit Workbench
+aliases:
+- /reference-architectures/generic-architectures.html
 ---
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.

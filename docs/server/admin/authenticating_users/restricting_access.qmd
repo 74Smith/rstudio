@@ -1,7 +1,8 @@
 ---
-title: "Restricting Access to Specific Users"
+title: Restricting Access to Specific Users
 aliases:
-  - /authenticating-users.html#restricting-access-to-specific-users
+- /authenticating-users.html#restricting-access-to-specific-users
+- /authenticating_users/restricting_access.html
 ---
 
 ### Minimum user id

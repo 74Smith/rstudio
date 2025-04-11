@@ -1,5 +1,7 @@
 ---
 title: Enable RStudio on SageMaker
+aliases:
+- /integration/aws-sagemaker.html
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 

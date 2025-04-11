@@ -1,9 +1,10 @@
 ---
-title: "Cookies"
+title: Cookies
 aliases:
-  - /access-and-security.html#cookies
-  - /access-and-security.html#same-site-cookies
-  - /access-and-security.html#compatibility-with-safari-13
+- /access-and-security.html#cookies
+- /access-and-security.html#same-site-cookies
+- /access-and-security.html#compatibility-with-safari-13
+- /access_and_security/cookies.html
 ---
 
 ### Secure cookies

@@ -1,7 +1,8 @@
 ---
-title: "Authorization Timeout"
+title: Authorization Timeout
 aliases:
-  - /authenticating-users.html#authorization-timeout
+- /authenticating-users.html#authorization-timeout
+- /authenticating_users/authorization_timeout.html
 ---
 
 ### Inactivity timeout

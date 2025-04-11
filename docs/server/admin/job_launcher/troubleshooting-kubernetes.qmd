@@ -1,19 +1,23 @@
 ---
-title: "Troubleshooting Launcher and Kubernetes"
+title: Troubleshooting Launcher and Kubernetes
 aliases:
-  - /job-launcher.html#launcher-troubleshooting
-  - /job-launcher.html#job-launcher-troubleshooting
-  - /job_launcher/troubleshooting.qmd
-  - /job_launcher/troubleshooting.html
+- /job-launcher.html#launcher-troubleshooting
+- /job-launcher.html#job-launcher-troubleshooting
+- /job_launcher/troubleshooting.qmd
+- /job_launcher/troubleshooting.html
+- /job_launcher/troubleshooting-kubernetes.html
 listing:
-  contents: "troubleshooting/*.qmd"
+  contents: troubleshooting/*.qmd
   type: table
   sort-ui: false
   sort: step asc
   filter-ui: false
-  fields: [title, subtitle, description]
-  field-display-names: 
-    subtitle: "Category"
+  fields:
+  - title
+  - subtitle
+  - description
+  field-display-names:
+    subtitle: Category
   table-hover: true
 ---
 {{< tier Workbench >}}

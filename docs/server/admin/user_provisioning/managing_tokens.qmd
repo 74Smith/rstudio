@@ -1,5 +1,7 @@
 ---
-title: "Managing Tokens"
+title: Managing Tokens
+aliases:
+- /user_provisioning/managing_tokens.html
 ---
 
 {{< tier Workbench >}}
