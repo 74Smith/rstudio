@@ -23,6 +23,9 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.a11y.A11y;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.resources.SvgImageResource;
+
+import com.google.gwt.resources.client.DataResource;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.workbench.views.jobs.events.JobSelectionEvent;
@@ -63,6 +66,9 @@ public class LauncherJobItem extends Composite implements JobItemView
 
       @Source("cancel_2x.png")
       ImageResource jobCancel();
+
+      @Source("audited.svg")
+      DataResource jobAudited();
    }
    
    public interface Styles extends CssResource
@@ -103,6 +109,21 @@ public class LauncherJobItem extends Composite implements JobItemView
       spinner_.setResource(new ImageResource2x(RESOURCES.jobSpinner()));
       A11y.setDecorativeImage(spinner_.getElement());
       jobDetail_.setText(job.cluster);
+
+      audited_.setResource(new SvgImageResource(RESOURCES.jobAudited()));
+      audited_.setAltText("Audited Job");
+      if (job.tags != null)
+      {
+         for (int i = 0; i < job.tags.length(); i++)
+         {
+            String tag = job.tags.get(i);
+            if (tag.equals("pwb-audited-job:false"))
+            {
+               audited_.setVisible(false);
+               break;
+            }
+         }
+      }
       
       ImageResource2x detailsImage = new ImageResource2x(RESOURCES.jobSelect());
       if (JsArrayUtil.jsArrayStringContains(job.actions, JobConstants.ACTION_INFO))
@@ -220,6 +241,7 @@ public class LauncherJobItem extends Composite implements JobItemView
    
    @UiField Image select_;
    @UiField Image spinner_;
+   @UiField Image audited_;
    @UiField Label jobDetail_;
    @UiField Label elapsed_;
    @UiField Label name_;
