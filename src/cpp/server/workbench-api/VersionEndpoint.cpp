@@ -137,6 +137,7 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
                              AccessLevel::USER,
                              false /* impersonate */,
                              true /* allow cookie */,
+                             false /* require user */,
                              &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);

@@ -77,6 +77,7 @@ bool validateRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnectio
                      auth::api::AccessLevel accessLevel,
                      bool impersonate,
                      bool allowAuthCookie,
+                     bool requireUser,
                      std::string* pAuthUser);
 
 

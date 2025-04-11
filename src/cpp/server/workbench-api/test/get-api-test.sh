@@ -64,6 +64,8 @@ testGetApi "get_users" "$USER_TOKEN" 401
 
 testGetApi "get_users" "$ADMIN_TOKEN"
 
+testGetApi "get_users" "$NOUSER_TOKEN"
+
 testGetApi "get_users" "$ADMIN_READ_ONLY_TOKEN"
 
 testGetApi "get_users" "$SUPER_ADMIN_TOKEN"

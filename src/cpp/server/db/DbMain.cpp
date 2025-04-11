@@ -862,7 +862,7 @@ int listApiTokens(int argc, char * const argv[])
     }
 
     std::cout << std::endl;
-    std::cout << std::setw(14) << std::left << "Type"
+    std::cout << std::setw(18) << std::left << "Type"
               << std::setw(longestName) << std::left << "Name"
               << std::setw(22) << std::left << "Username"
               << std::setw(34) << std::left << "Token"
@@ -876,6 +876,9 @@ int listApiTokens(int argc, char * const argv[])
     {
        json::Object tokenObj = val.getObject();
        std::string type = tokenObj["apiTokenType"].getString();
+       std::string permission = tokenObj["permission"].getString();
+       if (permission != "WRITE")
+          type = type + "(read only)";
        std::string name = tokenObj["name"].getString();
        std::string username = tokenObj["username"].getString();
        std::string token = tokenObj["token"].getString();
@@ -884,7 +887,7 @@ int listApiTokens(int argc, char * const argv[])
        std::string lastUsed = tokenObj["last_used"].getString();
        std::string path =
            tokenObj.hasMember("path") ? tokenObj["path"].getString() : "";
-       std::cout << std::setw(14) << std::left << type
+       std::cout << std::setw(18) << std::left << type 
                  << std::setw(longestName) << std::left << name
                  << std::setw(22) << std::left << username
                  << std::setw(34) << std::left << token

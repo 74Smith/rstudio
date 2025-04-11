@@ -206,6 +206,8 @@ basicRSessionTest()
    testApi "get_compute_envs" '' "$USER_TOKEN"
    testApi "get_compute_envs" '' "$BAD_TOKEN" 401
 
+   testApi "get_compute_envs" '' "$NOUSER_TOKEN" 401
+
    testApi "get_compute_envs" "{\"user\":\"${SESSION_USER1}\"}" "$USER_TOKEN" 200
    testApi "get_compute_envs" "{\"user\":\"${SESSION_USER2}\"}" "$USER_TOKEN" 401
    testApi "get_compute_envs" "{\"user\":\"${SESSION_USER2}\"}" "$ADMIN_TOKEN" 200
