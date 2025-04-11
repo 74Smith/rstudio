@@ -327,7 +327,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 						Key:  "3",
 						Sections: []schema.SectionSchema{
 							{
-								Name:        "",
+								Name:        "Something",
 								Key:         "",
 								MultiValued: true,
 							},
@@ -443,7 +443,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"section3\" is invalid. Expected one of: .")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"section3\" is invalid. Add at least one Something to define a valid option.")
 }
 
 func (s *ValidateSuite) TestSectionsConstraintStringList(c *check.C) {
@@ -810,7 +810,7 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 						Constraints: schema.PatternConstraint{
 							Pattern: schema.PatternConstraintDefinition{
 								Regexp: regexp.MustCompile(`^[a-z]+$`),
-								Error: "lowercase only",
+								Error:  "lowercase only",
 							},
 						},
 					},
@@ -888,7 +888,7 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 				Constraints: schema.PatternConstraint{
 					Pattern: schema.PatternConstraintDefinition{
 						Regexp: regexp.MustCompile(`^[a-z]+$`),
-						Error: "lowercase only",
+						Error:  "lowercase only",
 					},
 				},
 			},

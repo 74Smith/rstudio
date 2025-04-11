@@ -100,6 +100,8 @@ func (s *SchemaSuite) TestConfigSchemaSection(c *check.C) {
 				"key": "sectionName",
 				"source": "test.conf",
 				"description": "Section Description",
+				"docUrl": "https://example.com",
+				"docUrlLabel": "Documentation",
 				"constraints": {
 					"fromSections": "schemaName.sectionName"
 				},
@@ -118,6 +120,8 @@ func (s *SchemaSuite) TestConfigSchemaSection(c *check.C) {
 	c.Check(section.Key, check.Equals, "sectionName")
 	c.Check(section.Source, check.Equals, "test.conf")
 	c.Check(section.Description, check.Equals, "Section Description")
+	c.Check(section.DocUrl, check.Equals, "https://example.com")
+	c.Check(section.DocUrlLabel, check.Equals, "Documentation")
 	sectionConstraint := section.Constraints.(SectionsConstraint)
 	c.Check(sectionConstraint.Key, check.Equals, "schemaName.sectionName")
 	c.Check(sectionConstraint.IsRequired(), check.Equals, false)

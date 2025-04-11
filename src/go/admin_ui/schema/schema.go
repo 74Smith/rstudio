@@ -473,6 +473,8 @@ type SectionSchema struct {
 	Key         string            `json:"key,required"`
 	Source      string            `json:"source"`
 	Description string            `json:"description"`
+	DocUrl      string            `json:"docUrl"`
+	DocUrlLabel string            `json:"docUrlLabel"`
 	Sections    []SectionSchema   `json:"sections"`
 	Constraints ConstraintsSchema `json:"-" field:"constraints"`
 	MultiValued bool              `json:"multiValued"`

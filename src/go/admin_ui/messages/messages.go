@@ -126,6 +126,14 @@ func NewSectionsConstraintInvalidPathError(path string) *validation_errors.Valid
 		"Invalid path for sections constraint: "+path)
 }
 
+func NewSectionsConstraintEmptyKeysError(value string, parentSectionName string) *validation_errors.ValidationError {
+	return NewInvalidFieldError(
+		value,
+		validation_errors.ErrorType(validation_errors.Constraint),
+		"Add at least one "+parentSectionName+" to define a valid option.",
+	)
+}
+
 func NewListConstraintError(value string, expected []string) *validation_errors.ValidationError {
 	expectedList := []string{}
 	for _, v := range expected {

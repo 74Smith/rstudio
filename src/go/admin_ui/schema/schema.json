@@ -5,22 +5,27 @@
     {
       "name": "Distributed Workloads",
       "key": "distributedWorkloads",
+      "description": "Posit Workbench can start processes within local infrastructure, or various batch processing systems (e.g., Slurm) and container orchestration platforms (e.g., Kubernetes).\n\nUsers can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs either locally or on these external platforms.",
       "sections": [
         {
           "name": "Local",
           "key": "local",
+          "description": "Local server profiles enable you to tailor the user experience when launching sessions on a global, per-user, per-group basis on a shared Posit Workbench server. Profiles can define global resource limits as server defaults and apply specific Profiles, Resource Profiles or Resource Limits to individual users or user groups.\n\nTo use resource limits with the Local plugin, your Linux distribution must support `cgroupsv2` and `enable-cgroups=1` must be set in your `launcher.conf` file.",
           "sections": [
             {
-              "name": "Resource Limits",
-              "key": "resourceLimits",
+              "name": "User and Group Profiles",
+              "key": "userGroupProfiles",
+              "description": "Local server Profiles apply resource limits and specific Resource Profiles to improve the user experience while supporting variable user computation needs on a shared Posit Workbench server. \n\nProfiles are applied via three defined profiles:\n\n1. Global (`*`) - Available to entire server and user base as defaults\n2. Per-group: (`@groupname`) - Apply to specific authentication group(s), can override Global\n3. Per-user (`username`) - Apply to individual account(s), can override Global or Per-group profiles",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/local_plugin.html#local-profiles",
+              "docUrlLabel": "Local Plugin User and Group Profiles",
               "source": "launcher.local.profiles.conf",
               "sections": [
                 {
-                  "name": "Limit Profile",
+                  "name": "Local User/Group Profile",
                   "key": "",
                   "multiValued": true,
                   "constraints": {
-                    "fromUri": "/completions/workbench/distributedWorkloads/resourceLimits"
+                    "fromUri": "/completions/workbench/distributedWorkloads/userGroupProfiles"
                   },
                   "fields": [
                     {
@@ -36,8 +41,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "default-mem-mb",
@@ -46,22 +50,19 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
+                      "description": "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
+                      "description": "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "resource-profiles",
@@ -79,18 +80,20 @@
             {
               "name": "Resource Profiles",
               "key": "resourceProfiles",
+              "description": "Resource Profiles simplify specifying the resources available to a specific user session. They use user-friendly names for various combinations of resource limits. \n\nResource Profiles can be applied by name globally, per-group, or per-user as defined in the User and Group Profiles section.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/local_plugin.html#local-resource-profiles",
+              "docUrlLabel": "Local Plugin Resource Profiles",
               "source": "launcher.local.resources.conf",
               "sections": [
                 {
-                  "name": "Resource Profile",
+                  "name": "Local Resource Profile",
                   "key": "",
                   "multiValued": true,
                   "fields": [
                     {
                       "name": "name",
                       "type": "string",
-                      "description":
-                      "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
+                      "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
                       "default": ""
                     },
                     {
@@ -121,18 +124,22 @@
         {
           "name": "Slurm",
           "key": "slurm",
+          "description": "The Slurm plugin lets you define global resource limits as server defaults and apply specific Profiles, Resource Profiles, or Resource Limits to individual users or user groups.",
           "sections": [
             {
-              "name": "Resource Limits",
-              "key": "resourceLimits",
+              "name": "User and Group Profiles",
+              "key": "userGroupProfiles",
+              "description": "Slurm profiles enable you to tailor the user experience when launching sessions on a global, per-user, or per-group basis on a shared Posit Workbench cluster. Profiles can define computational resources, placement constraints, GPU access, and available container images.\n\nProfiles are applied via three defined profiles:\n\n1. Global (`*`) - available to entire server as defaults\n2. Per-group (`@groupname`) - apply to specific authentication groups, can override Global\n3. Per-user (`username`) - apply to individual accounts, can override Global or Per-group profiles",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html#slurm-profiles",
+              "docUrlLabel": "Slurm Plugin User and Group Profiles",
               "source": "launcher.slurm.profiles.conf",
               "sections": [
                 {
-                  "name": "Limit Profile",
+                  "name": "Slurm User/Group Profile",
                   "key": "",
                   "multiValued": true,
                   "constraints": {
-                    "fromUri": "/completions/workbench/distributedWorkloads/resourceLimits"
+                    "fromUri": "/completions/workbench/distributedWorkloads/userGroupProfiles"
                   },
                   "fields": [
                     {
@@ -148,8 +155,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "default-mem-mb",
@@ -158,22 +164,19 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
+                      "description": "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
+                      "description": "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "default-gpus",
@@ -182,8 +185,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of GPUs available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of GPUs available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "max-gpus",
@@ -192,8 +194,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Maximum number of GPUs that can be requested per job. 0.0 means no limit."
+                      "description": "Maximum number of GPUs that can be requested per job. 0.0 means no limit."
                     },
                     {
                       "name": "allowed-partitions",
@@ -205,8 +206,7 @@
                           "error": "Value must not contain commas (,)"
                         }
                       },
-                      "description":
-                      "A list of partitions that may be used to launch jobs. The partition(s) must be valid partitions as seen by your Slurm cluster from the sinfo command."
+                      "description": "A list of partitions that may be used to launch jobs. The partition(s) must be valid partitions as seen by your Slurm cluster from the sinfo command."
                     },
                     {
                       "name": "default-partition",
@@ -218,8 +218,7 @@
                           "error": "Value must not contain commas (,)"
                         }
                       },
-                      "description":
-                      "The default partition for jobs."
+                      "description": "The default partition for jobs."
                     },
                     {
                       "name": "resource-profiles",
@@ -234,15 +233,13 @@
                       "name": "singularity-image-directory",
                       "type": "string",
                       "default": "",
-                      "description":
-                      "Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/)."
+                      "description": "Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/)."
                     },
                     {
                       "name": "default-singularity-image",
                       "type": "string",
                       "default": "default.simg",
-                      "description":
-                      "Default Singularity image name."
+                      "description": "Default Singularity image name."
                     }
                   ]
                 }
@@ -251,18 +248,20 @@
             {
               "name": "Resource Profiles",
               "key": "resourceProfiles",
+              "description": "Resource profiles simplify assigning CPU and memory to a specific user session. They use user-friendly names for various combinations of defined CPU counts or memory limits. \n\nResource Profiles can be applied globally, per-group or per-user, as defined in the User and Group Profiles section.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html#slurm-resource-profiles",
+              "docUrlLabel": "Slurm Plugin Resource Profiles",
               "source": "launcher.slurm.resources.conf",
               "sections": [
                 {
-                  "name": "Resource Profile",
+                  "name": "Slurm Resource Profile",
                   "key": "",
                   "multiValued": true,
                   "fields": [
                     {
                       "name": "name",
                       "type": "string",
-                      "description":
-                      "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
+                      "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
                       "default": ""
                     },
                     {
@@ -315,18 +314,22 @@
         {
           "name": "Kubernetes",
           "key": "kubernetes",
+          "description": "The Kubernetes plugin lets you define global resource limits as server defaults and apply specific Profiles, Resource Profiles, or Resource Limits to individual users or user groups.",
           "sections": [
             {
-              "name": "Resource Limits",
-              "key": "resourceLimits",
+              "name": "User and Group Profiles",
+              "key": "userGroupProfiles",
+              "description": "Kubernetes profiles enable you to tailor the user experience when launching sessions on a global, per-user, or per-group basis on a shared Posit Workbench cluster. Profiles can define computational resources, placement constraints, GPU access, and available container images.\n\nProfiles are applied via three defined profiles:\n\n1. Global (`*`) - available to entire server as defaults\n2. Per-group (`@groupname`) - apply to specific authentication groups, can override Global\n3. Per-user (`username`) - apply to individual accounts, can override Global or Per-group profiles",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles",
+              "docUrlLabel": "Kubernetes Plugin User and Group Profiles",
               "source": "launcher.kubernetes.profiles.conf",
               "sections": [
                 {
-                  "name": "Limit Profile",
+                  "name": "Kubernetes User/Group Profile",
                   "key": "",
                   "multiValued": true,
                   "constraints": {
-                    "fromUri": "/completions/workbench/distributedWorkloads/resourceLimits"
+                    "fromUri": "/completions/workbench/distributedWorkloads/userGroupProfiles"
                   },
                   "fields": [
                     {
@@ -342,15 +345,13 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of CPUs available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "max-cpus",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
+                      "description": "Maximum number of CPUs available to a job. Setting this to a negative value will disable setting CPUs on a job. If set, the value of default-cpus will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "max-cpus-request",
@@ -359,8 +360,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Maximum number of CPUs that can be requested. 0.0 means no limit."
+                      "description": "Maximum number of CPUs that can be requested. 0.0 means no limit."
                     },
                     {
                       "name": "cpu-request-ratio",
@@ -370,8 +370,7 @@
                         "exclusiveMinimum": 0.0,
                         "maximum": 1.0
                       },
-                      "description":
-                      "Ratio within the range (0.0, 1.0] representing the Kubernetes container resource request to set for the CPU. This will be the ratio of the limit amount specified by the user when creating the job if no request was specified and no default was determined via profile settings."
+                      "description": "Ratio within the range (0.0, 1.0] representing the Kubernetes container resource request to set for the CPU. This will be the ratio of the limit amount specified by the user when creating the job if no request was specified and no default was determined via profile settings."
                     },
                     {
                       "name": "default-mem-mb",
@@ -380,8 +379,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of MB of RAM available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "default-mem-mb-request",
@@ -390,15 +388,13 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Number of MB of RAM requested to be available to a job by default if not specified by the job. 0.0 means no limit."
+                      "description": "Number of MB of RAM requested to be available to a job by default if not specified by the job. 0.0 means no limit."
                     },
                     {
                       "name": "max-mem-mb",
                       "type": "float",
                       "default": 0.0,
-                      "description":
-                      "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
+                      "description": "Maximum number of MB of RAM available to a job. Setting this to a negative value will disable setting memory on a job. If set, the value of default-mem-mb will always be used. 0.0 means no limit."
                     },
                     {
                       "name": "max-mem-mb-request",
@@ -407,8 +403,7 @@
                       "constraints": {
                         "minimum": 0.0
                       },
-                      "description":
-                      "Maximum number of MB of RAM that can be requested. 0.0 means no limit."
+                      "description": "Maximum number of MB of RAM that can be requested. 0.0 means no limit."
                     },
                     {
                       "name": "memory-request-ratio",
@@ -418,8 +413,7 @@
                         "exclusiveMinimum": 0.0,
                         "maximum": 1.0
                       },
-                      "description":
-                      "Ratio within the range (0.0, 1.0] representing the Kubernetes container resource request to set for the memory. This will be the ratio of the limit amount specified by the user when creating the job if no request was specified and no default was determined via profile settings."
+                      "description": "Ratio within the range (0.0, 1.0] representing the Kubernetes container resource request to set for the memory. This will be the ratio of the limit amount specified by the user when creating the job if no request was specified and no default was determined via profile settings."
                     },
                     {
                       "name": "default-nvidia-gpus",
@@ -485,8 +479,7 @@
                       "name": "allow-unknown-images",
                       "type": "boolean",
                       "default": true,
-                      "description":
-                      "Whether or not to allow users to run any image they want within their job containers, or if they have to use the ones specified in container-images."
+                      "description": "Whether or not to allow users to run any image they want within their job containers, or if they have to use the ones specified in container-images."
                     },
                     {
                       "name": "placement-constraints",
@@ -498,8 +491,7 @@
                           "error": "Value must contain only lowercase letters, numbers, and the following special characters: ._:@/+=-"
                         }
                       },
-                      "description":
-                      "List of available placement constraints, each in the form \"key:value\", where the \":value\" part is optional to indicate free-form fields."
+                      "description": "List of available placement constraints, each in the form \"key:value\", where the \":value\" part is optional to indicate free-form fields."
                     },
                     {
                       "name": "job-json-overrides",
@@ -523,18 +515,20 @@
             {
               "name": "Resource Profiles",
               "key": "resourceProfiles",
+              "description": "Resource profiles simplify assigning CPU and memory to a specific user session. They use user-friendly names for various combinations of defined CPU counts or memory limits. \n\nResource Profiles can be applied globally, per-group or per-user, as defined in the User and Group Profiles section.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-resource-profiles",
+              "docUrlLabel": "Kubernetes Plugin Resource Profiles",
               "source": "launcher.kubernetes.resources.conf",
               "sections": [
                 {
-                  "name": "Resource Profile",
+                  "name": "Kubernetes Resource Profile",
                   "key": "",
                   "multiValued": true,
                   "fields": [
                     {
                       "name": "name",
                       "type": "string",
-                      "description":
-                      "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
+                      "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
                       "default": ""
                     },
                     {

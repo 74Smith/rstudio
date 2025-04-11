@@ -29,6 +29,7 @@ import (
 type Validate struct {
 	hasValidationErrors bool
 	rootConfig          *Section
+	rootSchema          *schema.SectionSchema
 }
 
 // ValidateUpdate processes an update to a configuration section. It takes the raw update data,
@@ -91,6 +92,7 @@ func ValidateConfig(config *Section, configSchema *schema.SectionSchema) (*Secti
 	v := &Validate{
 		hasValidationErrors: false,
 		rootConfig:          config,
+		rootSchema:          configSchema,
 	}
 	v.validate(config, outConfig, configSchema)
 	if v.hasValidationErrors {
@@ -229,12 +231,49 @@ func (v *Validate) extractChildSectionKeysFromPath(path []string, section *Secti
 	return nil
 }
 
+func (v *Validate) extractMultiValuedSectionNameFromPath(path []string, sectionSchema *schema.SectionSchema) *string {
+	if len(path) == 0 && path[0] != sectionSchema.Key {
+		return nil
+	}
+
+	if len(path) == 1 {
+		if path[0] != sectionSchema.Key {
+			return nil
+		}
+		for _, childSection := range sectionSchema.Sections {
+			if childSection.MultiValued {
+				return &childSection.Name
+			}
+		}
+		return nil
+	}
+
+	for _, childSection := range sectionSchema.Sections {
+		name := v.extractMultiValuedSectionNameFromPath(path[1:], &childSection)
+		if name != nil {
+			return name
+		}
+	}
+	return nil
+}
+
 func (v *Validate) validateSectionsConstraint(field *Field, constraint schema.SectionsConstraint) {
-	sectionKeys := v.extractChildSectionKeysFromPath(strings.Split(constraint.Key, "."), v.rootConfig)
+	sectionKeysPath := strings.Split(constraint.Key, ".")
+	sectionKeys := v.extractChildSectionKeysFromPath(sectionKeysPath, v.rootConfig)
+	multiValueSectionName := v.extractMultiValuedSectionNameFromPath(sectionKeysPath, v.rootSchema)
 	if sectionKeys == nil {
 		field.ValidationErrors = append(field.ValidationErrors,
 			messages.NewSectionsConstraintInvalidPathError(constraint.Key))
 		v.hasValidationErrors = true
+	} else if len(sectionKeys) == 0 {
+		v.hasValidationErrors = true
+		if multiValueSectionName != nil {
+			field.ValidationErrors = append(field.ValidationErrors,
+				messages.NewSectionsConstraintEmptyKeysError(field.FieldValue.String(), *multiValueSectionName))
+		} else {
+			field.ValidationErrors = append(field.ValidationErrors,
+				messages.NewSectionsConstraintInvalidPathError(constraint.Key))
+		}
 	} else {
 		fieldsToCheck := []string{}
 		if field.FieldValue.Type() == schema.StringListType {
