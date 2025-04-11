@@ -10,6 +10,7 @@ import {
   DialogTrigger
 } from "@/components/ui/dialog"
 import { ChevronLarge } from "@/icons/chev_lg"
+import { HttpError, ValidationError } from "@/lib/api"
 import { useDeployConfig, useIsSaveConfigMutating, useIsValidateConfigFetching } from "@/lib/queries"
 import { useAnyDirtyNodes, useHighestErrorLevel } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -49,8 +50,13 @@ export function MainToolbar({
     try {
       await doDeploy()
       toast.success("Changes deployed successfully.", { richColors: true })
-    } catch (_) {
-      toast.error("There was an unexpected error deploying your changes.", { richColors: true })
+    } catch (e) {
+      let description: string | undefined = undefined
+      if (e instanceof HttpError) {
+        const json = e.details as ValidationError | undefined
+        description = json?.message
+      }
+      toast.error("There was an unexpected error deploying your changes.", { richColors: true, description })
     }
   }
 
