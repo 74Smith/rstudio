@@ -1,5 +1,8 @@
 def utils
 
+def DOCS_S3_BUCKET = 'docs.rstudio.com'
+def draftName = ''
+
 pipeline {
   agent {
     label 'linux-4x && x86_64'
@@ -58,6 +61,14 @@ pipeline {
       }
     }
 
+    stage('Check for draft docs') {
+      steps {
+        script {
+          draftName = utils.getDocsDraftName(env.CHANGE_BRANCH)
+        }
+      }
+    }
+
     // Initializes the pending checks for the PR so they show up in progress
     stage('Initialize Pending Checks') {
       steps {
@@ -87,9 +98,8 @@ pipeline {
     stage('Documentation') {
       when {
         anyOf {
-          expression {
-            return utils.hasChangesIn('docs/')
-          }
+          expression { return utils.hasChangesIn('docs/') }
+          expression { return draftName != '' }
         }
       }
       stages {
@@ -138,7 +148,7 @@ pipeline {
               }
             }
 
-            stages {    
+            stages {
               stage ('Build and Test Docs') {
                 environment {
                   DOCS_VERSION="2099.99.9999"
@@ -148,17 +158,25 @@ pipeline {
                 steps {
                   script {
                     utils.postReviewCheck(title: "docs-tests-${DOC_FLAVOR}")
+                    utils.postReviewCheck(title: "Upload ${DOC_FLAVOR} Draft Docs")
                     def buildDir = utils.getDocProperty(DOC_FLAVOR, 'buildDir')
                     echo "Building ${DOC_FLAVOR} doc in directory: ${buildDir}"
-                    
+
+                    // Calculate the revision
+                    def baseCommit = "${utils.getBaseCommit()}"
+                    def docRevision = sh(
+                      script: "git rev-list ${baseCommit}..HEAD --count --no-merges -- ${buildDir}",
+                      returnStdout: true
+                    ).trim()
+
                     utils.postReviewCheck(
                       title: "docs-tests-${DOC_FLAVOR}",
                       status: 'in_progress',
                       summary: utils.getResultsMarkdownLink('Build Docs', STAGE_NODE_URL),
                     )
-                    
+
                     dir (buildDir) {
-                      sh "RSTUDIO_BUILD_TYPE=PR DOCS_REVISION=${env.DOC_REVISION}  RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make test"
+                      sh "RSTUDIO_BUILD_TYPE=PR DOCS_REVISION=${docRevision} RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make test"
                     }
                   }
                 }
@@ -179,6 +197,36 @@ pipeline {
                         status: 'failure',
                         details: "${DOC_FLAVOR} build failed",
                       )
+                    }
+                  }
+                }
+              }
+              stage ('Upload Docs') {
+                when {
+                  expression { return draftName != '' }
+                }
+                environment {
+                  uploadSrc = utils.getDocProperty(DOC_FLAVOR, 'uploadSrc')
+                  uploadDst = utils.getDocProperty(DOC_FLAVOR, 'uploadDst')
+                }
+                steps {
+                  script {
+                    utils.postReviewCheck(title: "Upload ${DOC_FLAVOR} Draft Docs", status: 'in_progress')
+
+                    withAWS(role: 'ide-build') {
+                      s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/draft/${draftName}")
+                    }
+                  }
+                }
+                post {
+                  success {
+                    script {
+                      utils.postReviewCheck(title: "Upload ${DOC_FLAVOR} Draft Docs", status: 'success', details: "uploaded to https://docs.posit.co/${uploadDst}/draft/${draftName}")
+                    }
+                  }
+                  failure {
+                    script {
+                      utils.postReviewCheck(title: "Upload ${DOC_FLAVOR} Draft Docs", status: 'failure')
                     }
                   }
                 }
@@ -325,7 +373,7 @@ pipeline {
                   environment {
                     STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
                   }
-                  when { expression { return FLAVOR == 'Server' && IS_PRO } } 
+                  when { expression { return FLAVOR == 'Server' && IS_PRO } }
                   steps {
                     catchError(buildResult: null, stageResult: 'FAILURE') {
                       dir ("src/rust/user_service_nss") {

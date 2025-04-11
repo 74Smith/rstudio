@@ -6,7 +6,7 @@
     * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
     * Install the Quarto R Package with `install.packages("quarto")`
 2. Clone [rstudio-pro](https://github.com/rstudio/rstudio-pro)
-3. Open up `rstudio-pro/docs/server` in your favorite IDE (or `rstudio-pro/docs/desktop` to work on the desktop admin guide). 
+3. Open up `rstudio-pro/docs/server` in your favorite IDE (or `rstudio-pro/docs/desktop` to work on the desktop admin guide).
     * There is an Rproj file in `rstudio-pro/docs/server` and in `rstudio-pro/docs/desktop`. Also, the daily build of RStudio has nice support for developing in Quarto.
 4. Serve the project.
     * From RStudio, enter `quarto::quarto_preview()`
@@ -66,7 +66,7 @@ The final version number will be made from these variables and will show up in `
 
 ### <a id="local-run"></a>Run the build
 
-Afterwards, exit the container, reenter the container from the project root directory, and `cd` back to the Quarto docs directory before running `make` to mimic the build pipeline on Jenkins: 
+Afterwards, exit the container, reenter the container from the project root directory, and `cd` back to the Quarto docs directory before running `make` to mimic the build pipeline on Jenkins:
 
 ```shell
 ## Exit container & cd to root directory in order to test build in proper directory
@@ -85,3 +85,7 @@ Broken links are also checked on doc builds. If your PR broke a link, it's your 
 ## <a id="test-build-server"></a>Testing against the build server
 
 You can run `pro-docs-pipeline` against your branch by going to the [Jenkins Dashboard](https://build.rstudioservices.com/job/IDE/job/pro-docs-pipeline/build?delay=0sec) and putting the name of your branch in the `branch_name` field (and the `git_revision` build to be safe)
+
+## <a id="preview-draft"></a>Previewing docs in a live environment
+
+Name your git branch like `docs-draft-<name>` to have CI upload a draft to the docs website. When the build is complete, you can find the docs at `https://docs.posit.co/ide/server-pro/draft/<name>` for Workbench.
