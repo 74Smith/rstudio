@@ -24,6 +24,7 @@ services:
                 - POSTGRES_DB=${POSTGRES_DB}
                 - KUBERNETES_NAMESPACE=${KUBERNETES_NAMESPACE}
                 - KUBERNETES_API_URL=${KUBERNETES_API_URL}
+                - LMOD_MODULES=${LMOD_MODULES}
                 - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
         environment:

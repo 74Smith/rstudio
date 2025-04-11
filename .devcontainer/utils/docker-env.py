@@ -70,6 +70,10 @@ k8s = config.get("kubernetes")
 if k8s and k8s.get("enabled"):
     setup_k8s(env, os_arch, branch_name)
 
+lmod = config.get("lmod")
+if lmod:
+    env['LMOD_MODULES'] = ",".join(lmod.get("modules")) or "testmodule"
+
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:
     print("Usage: {} <OS-ARCH>".format(sys.argv[0]))

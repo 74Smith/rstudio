@@ -195,3 +195,40 @@ MountPath: /home
         rserver_config["*"]["launcher-sessions-container-image"] = image_tag
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])
+
+if os.getenv("LMOD_MODULES"):
+    lmodModules = os.getenv("LMOD_MODULES")
+    lmodModules = lmodModules.split(",")
+
+    # install lmod
+    os.system("sudo apt install -y lmod")
+    
+    # create dummy lmod modules that just set an env variable
+    for module in lmodModules:
+        with open(f"/etc/lmod/modules/{module}.lua", "w") as f:
+            f.write(
+                f"""
+whatis("Sets {module.upper()}_ENABLED to true")
+setenv("{module.upper()}_ENABLED", "true")
+""")
+            
+    # set modules-bin-path in rserver.conf
+    with open("/etc/rstudio/rserver.conf", "a+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["modules-bin-path"] = "/usr/share/lmod/lmod/init/sh"
+        rserver_config["*"]["r-versions-scan"] = 0
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])
+
+    
+    # set r-versions for each module
+    with open(f"/etc/rstudio/r-versions", "w") as f:
+        for module in lmodModules:
+                f.write(
+                    f"""
+Path: /opt/R/4.4.3/lib
+Module: {module}
+
+""")
+                
