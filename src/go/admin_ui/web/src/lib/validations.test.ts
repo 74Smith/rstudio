@@ -489,14 +489,19 @@ describe("pattern", () => {
     test.each([
       { value: null },
       { value: ["Hello World"] }, // Includes a space
-      { value: ["a", "b,c"] } // Includes a comma in the second entry
+      { value: ["a", "b,c"] }, // Includes a comma in the second entry
+      { value: ["A", "B", " "] } // Patterns are not applied to empty strings
     ])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toBeDefined()
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: ["A", "B"] }, { value: ["HappyPath"] }])("with valid value: `$value`", ({ value }) => {
+    test.each([
+      { value: ["A", "B"] }, // 1 character
+      { value: ["HappyPath"] }, // More than 1 character
+      { value: ["A", "B", ""] } // Patterns are not applied to empty strings
+    ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toEqual([])
     })
@@ -519,7 +524,6 @@ describe("pattern", () => {
     const field = buildField({ key: "foo", value: "", schema })
 
     test.each([
-      { value: null },
       { value: "Hello World" } // Includes a space
     ])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -527,7 +531,12 @@ describe("pattern", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: "A" }, { value: "HappyPath" }])("with valid value: `$value`", ({ value }) => {
+    test.each([
+      { value: "A" },
+      { value: "HappyPath" },
+      { value: "" }, // Patterns are not applied to empty strings
+      { value: null } // Patterns are not applied to null values
+    ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toEqual([])
     })

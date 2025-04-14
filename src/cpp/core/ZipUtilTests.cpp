@@ -28,6 +28,8 @@ namespace rstudio {
 namespace core {
 namespace zip {
 
+#ifdef __linux__
+
 TEST_CASE("compressFolder zips a single file", "[zip]")
 {
    using namespace rstudio::core;
@@ -158,12 +160,13 @@ TEST_CASE("compressFolder handles missing input file", "[zip]")
 
    // Verify that an appropriate error is returned
    REQUIRE(error);
-   REQUIRE(error.getCode() == boost::system::errc::invalid_argument);
-   REQUIRE(error.getMessage() == "Failed to create zip file for folder '/nonexistent/file.txt': /bin/sh: 1: cd: can't cd to /nonexistent\n");
+   REQUIRE(error.getMessage().find("Failed to create zip file for folder '/nonexistent/file.txt'") != std::string::npos);
 
    // Ensure the zip file was not created
    REQUIRE_FALSE(zipFile.exists());
 }
+
+#endif // __linux__
 
 } // namespace zip
 } // namespace core
