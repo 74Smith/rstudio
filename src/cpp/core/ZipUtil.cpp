@@ -148,7 +148,7 @@ Error createZip(const FilePath& path,
 #ifdef __linux__
    if (path.isEmpty())
       return systemError(
-         ENOENT,
+         boost::system::errc::invalid_argument,
          "Cannot create zip file for empty folder path: " + path.getAbsolutePath(),
          ERROR_LOCATION);
 
