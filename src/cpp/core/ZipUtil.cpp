@@ -63,8 +63,7 @@ struct is_error_code_enum<rstudio::core::zip::errc::errc_t> : std::true_type {};
 namespace rstudio {
 namespace core {
 namespace zip {
-   
-namespace {
+
 class ZipErrorCategory : public boost::system::error_category
 {
 public:
@@ -123,13 +122,6 @@ const boost::system::error_category& zip_category()
    return instance;
 }
 
-Error zipError(errc::errc_t code, const std::string& description, const ErrorLocation& location)
-{
-   return Error(code, description, location);
-}
-
-} // anonymous namespace
-
 namespace errc {
 
 boost::system::error_code make_error_code(errc_t e)
@@ -138,7 +130,15 @@ boost::system::error_code make_error_code(errc_t e)
 }
 
 } // namespace errc
+   
+namespace {
 
+Error zipError(errc::errc_t code, const std::string& description, const ErrorLocation& location)
+{
+   return Error(code, description, location);
+}
+
+} // anonymous namespace
 
 
 Error createZip(const FilePath& path,
