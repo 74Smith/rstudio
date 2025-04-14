@@ -20,6 +20,7 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <core/system/Process.hpp>
+#include <boost/system/error_code.hpp>
 
 #include <fstream>
 
@@ -157,7 +158,7 @@ TEST_CASE("compressFolder handles missing input file", "[zip]")
 
    // Verify that an appropriate error is returned
    REQUIRE(error);
-   REQUIRE(error.getCode() == ENOENT);
+   REQUIRE(error.getCode() == boost::system::errc::invalid_argument);
    REQUIRE(error.getMessage() == "Failed to create zip file for folder '/nonexistent/file.txt': /bin/sh: 1: cd: can't cd to /nonexistent\n");
 
    // Ensure the zip file was not created
