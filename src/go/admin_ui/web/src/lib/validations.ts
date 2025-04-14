@@ -9,7 +9,16 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
   string: {
     required: () => z.string({ required_error: "String is required." }).min(1, "String is required."),
     pattern: (pattern: PatternConstraint) =>
-      z.string().refine((value) => RegExp(pattern.regexp).test(value), { message: pattern.error })
+      z
+        .string()
+        .refine(
+          (value) =>
+            value === ""
+              ? true // Ignore empty strings
+              : RegExp(pattern.regexp).test(value),
+          { message: pattern.error }
+        )
+        .optional()
   },
   boolean: { required: () => z.boolean({ required_error: "Boolean is required." }) },
   int: {
@@ -70,7 +79,18 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
       return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
     },
     pattern: (pattern: PatternConstraint) =>
-      z.array(z.string().refine((value) => RegExp(pattern.regexp).test(value), { message: pattern.error }))
+      z.array(
+        z
+          .string()
+          .refine(
+            (value) =>
+              value === ""
+                ? true // Ignore empty strings
+                : RegExp(pattern.regexp).test(value),
+            { message: pattern.error }
+          )
+          .optional()
+      )
   },
   complex: {},
   dict: {}
