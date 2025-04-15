@@ -1981,7 +1981,20 @@ void submitAuditedJobRpc(const std::string& username,
       onError(error);
       return;
    }
+   
+   // this is done here instead of in convertJobToPwbSupervisor because the pwb-supervisor is built in the IDE's java code.
+   json::Array finalArgs;
+   json::readObject(job, "args", finalArgs);
 
+   if (getServerBoolOption(kAuditedJobsDetailsEnvironment)) {
+      finalArgs.push_back("--audit-details-environment");
+   }
+   if (getServerBoolOption(kAuditedJobsDetailsUserDefined)){
+      finalArgs.push_back("--audit-details-user-defined");
+   }
+
+   job["args"] = finalArgs;
+   
    submitJob(username, pConnection, job, true /*applyConfigSettings*/, false /* jsonRpcResponse */, true /* isAudited */);
 }
 
@@ -3862,6 +3875,9 @@ void doGetAuditedJobDetails(const std::string& username,
       scriptOutputObj["user_defined_data"] = userDefinedDataArr;
    }
 
+   json::Object detailsObj;
+   detailsObj["script_output"] = scriptOutputObj;  
+
    json::Object environmentObj;
    if (!summary.empty())
    {
@@ -3884,11 +3900,8 @@ void doGetAuditedJobDetails(const std::string& username,
       }
       summaryObj = summaryVal.getObject();
       environmentObj["summary"] = summaryObj;
+      detailsObj["environment"] = environmentObj;
    }
-
-   json::Object detailsObj;
-   detailsObj["script_output"] = scriptOutputObj;  
-   detailsObj["environment"] = environmentObj;
 
    if (responseType == ResponseFormat::HTTP)
    {
