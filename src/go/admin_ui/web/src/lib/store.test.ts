@@ -2,7 +2,7 @@ import { store, useAnyDirtyNodes, useAnyVersionMismatchError, useIsSectionDirty 
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, test } from "vitest"
 import { Config, FieldSchema, SectionSchema } from "./api"
-import { buildSection, DraftSection } from "./utils"
+import { buildField, buildSection, DraftSection } from "./utils"
 
 // Reset store between each test. This is important because the store is a
 // singleton and we need to make sure that each test starts with a clean state.
@@ -156,5 +156,37 @@ describe("discover any version mismatch errors", () => {
     store.getState().setConfig(config, fooSchema)
     const { result: dirty } = renderHook(() => useAnyVersionMismatchError())
     expect(dirty.current).toBe(result)
+  })
+})
+
+describe("getParent()", () => {
+  test("returns the parent", () => {
+    // 2 child Sections
+    const foo = buildSection({ key: "foo", schema: { key: "foo", name: "Foo Section" } })
+    const bar = buildSection({ key: "bar", schema: { key: "bar", name: "Foo Section" } })
+    // 1 child Field
+    const baz = buildField({
+      key: "baz",
+      value: "",
+      schema: { default: "", description: "A string", type: "string", name: "baz" }
+    })
+    // Parent
+    const parent = buildSection({
+      key: "parent",
+      schema: { key: "parent", name: "Parent Section" },
+      sections: [foo, bar],
+      fields: [baz]
+    })
+    store.getState().setDraft(parent)
+
+    expect(store.getState().getParent(foo)).toEqual(parent)
+    expect(store.getState().getParent(bar)).toEqual(parent)
+    expect(store.getState().getParent(baz)).toEqual(parent)
+    expect(store.getState().getParent(parent)).toBeUndefined()
+  })
+
+  test("returns undefined if no parent", () => {
+    const foo = buildSection({ key: "foo", schema: { key: "foo", name: "Foo Section" } })
+    expect(store.getState().getParent(foo)).toBeUndefined()
   })
 })

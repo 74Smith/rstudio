@@ -18,6 +18,7 @@ import {
   mapSection,
   traverse
 } from "./utils"
+import { store } from "./store"
 
 function buildFieldSchema(name: string, value: Partial<FieldSchema> = {}): FieldSchema {
   return {
@@ -526,8 +527,7 @@ describe("map draft config to request body", () => {
         {
           key: "baz",
           // New field (no version)
-          value: "baz",
-          version: null
+          value: "baz"
         },
         {
           key: "buz",
@@ -544,8 +544,7 @@ describe("map draft config to request body", () => {
             {
               key: "pong",
               // New field (no version)
-              value: null,
-              version: null
+              value: null
             }
           ]
         }
@@ -553,29 +552,22 @@ describe("map draft config to request body", () => {
     }
 
     // Util function to setup test
-    const markDirty = (key: string, nodes: DraftSection) => {
-      const node = nodes.fields?.find((n) => n.key === key)
-      if (node) {
-        node.dirty = true
+    const change = <T extends DraftField | DraftNode>(key: string[], nodes: DraftSection, updates: Partial<T>) => {
+      const node = findDraft(nodes, key)
+      if (!node) {
+        return
       }
 
-      const node2 = nodes.sections?.find((n) => n.key === key)
-      if (node2) {
-        node2.dirty = true
-      }
+      Object.assign(node, updates)
     }
 
     // Config -> DraftNode
     const x = mapSection(config, schema)
 
     // Mark fields dirty
-    markDirty("bar", x)
-    markDirty("baz", x)
-    markDirty("buz", x)
-    const ping: DraftSection | undefined = x.sections?.find((n) => n.key === "ping")
-    if (ping) {
-      markDirty("pong", ping)
-    }
+    change(["foo", "bar"], x, { value: "new bar" }) // change the value
+    change(["foo", "baz"], x, { rename: "baz", key: "", source: undefined }) // this is what a new field looks like
+    change(["foo", "buz"], x, { remove: true }) // remove an existing field
 
     expect(mapDraftConfigToRequestBody(x)).toMatchObject({
       key: "foo",
@@ -583,17 +575,18 @@ describe("map draft config to request body", () => {
         {
           key: "bar",
           // Field with a value
-          value: "baz",
+          value: "new bar",
           version: "1234"
         },
         {
-          key: "baz",
+          key: "",
+          rename: "baz",
           // New field (no version)
-          value: "baz",
-          version: null
+          value: "baz"
         },
         {
           key: "buz",
+          remove: true,
           // Deleting a field (version present, no value)
           value: null,
           version: "1234"
@@ -605,7 +598,8 @@ describe("map draft config to request body", () => {
   test("mapDraftConfigToRequestBody round-trip", () => {
     const draft = mapSection(MOCK_VALUES, MOCK_SCHEMA) // DraftConfig
     const end = mapDraftConfigToRequestBody(draft) // Config
-    expect(end).toMatchObject(MOCK_VALUES)
+    // there are no changes in this object to it should be undefined
+    expect(end).toBe(undefined)
   })
 })
 
@@ -646,27 +640,27 @@ describe("descriptive printing function outputs", () => {
 })
 
 test("traverse can find all dirty nodes", () => {
-  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
-  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false, schema: buildFieldSchema("bar") })
-  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
+  const bar = buildField({ key: "bar", value: 42, dirty: true, schema: buildFieldSchema("bar") })
+  const baz = buildField({ key: "baz", value: 42, dirty: false, schema: buildFieldSchema("bar") })
+  const buz = buildField({ key: "buz", value: 42, dirty: true, schema: buildFieldSchema("bar") })
   const nestedBar = buildField({
     key: "nested-bar",
     value: 42,
-    version: null,
+
     dirty: true,
     schema: buildFieldSchema("nested-bar")
   })
   const nestedBaz = buildField({
     key: "nested-baz",
     value: 42,
-    version: null,
+
     dirty: false,
     schema: buildFieldSchema("nested-baz")
   })
   const nestedBuz = buildField({
     key: "nested-buz",
     value: 42,
-    version: null,
+
     dirty: true,
     schema: buildFieldSchema("nested-buz")
   })
@@ -693,9 +687,9 @@ test("traverse can find all dirty nodes", () => {
 })
 
 test("traverse can find dirty schemas", () => {
-  const bar = buildField({ key: "bar", value: 42, version: null, dirty: true, schema: buildFieldSchema("bar") })
-  const baz = buildField({ key: "baz", value: 42, version: null, dirty: false, schema: buildFieldSchema("baz") })
-  const buz = buildField({ key: "buz", value: 42, version: null, dirty: true, schema: buildFieldSchema("buz") })
+  const bar = buildField({ key: "bar", value: 42, dirty: true, schema: buildFieldSchema("bar") })
+  const baz = buildField({ key: "baz", value: 42, dirty: false, schema: buildFieldSchema("baz") })
+  const buz = buildField({ key: "buz", value: 42, dirty: true, schema: buildFieldSchema("buz") })
   const config: DraftSection = buildSection({
     key: "foo",
     fields: [bar, baz, buz],
@@ -761,6 +755,7 @@ test("findParentIT", () => {
   }
 
   const node = mapSection(section, schema)
+  store.getState().setDraft(node)
 
   expect(findTitle(node)).toEqual("Root Config")
   const profilesSection = node.sections?.[0]

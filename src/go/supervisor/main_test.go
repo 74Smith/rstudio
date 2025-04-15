@@ -68,11 +68,11 @@ func TestSignalPropagation(t *testing.T) {
 }
 
 func TestGracePeriod(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.TODO(), time.Millisecond*100)
+	ctx, cancel := context.WithTimeout(context.TODO(), time.Millisecond*300)
 	defer cancel()
 	cmd := exec.Command("bash", "-c", `trap 'sleep 1s' SIGTERM exit; wait`)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
-	err, code := RunChildCmd(ctx, discardLogger, cmd, time.Millisecond*100)
+	err, code := RunChildCmd(ctx, discardLogger, cmd, time.Millisecond*300)
 	if err != nil {
 		t.Errorf("expected no error, got: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestGracePeriod(t *testing.T) {
 func TestNoRPCRun(t *testing.T) {
 	options := &Options{}
 	profile := &LaunchProfile{}
-	code := Run(context.TODO(), discardLogger, options, profile, nil, nil,
+	code := RunAdhocJob(context.TODO(), discardLogger, options, profile, nil, nil,
 		nil)
 	if code != 1 {
 		t.Errorf("expected exit code %v, got: %v", 1, code)
@@ -97,7 +97,7 @@ func TestNoRuntimeDirRun(t *testing.T) {
 	t.Setenv("RS_SERVER_ADDRESS", "http://localhost:8787")
 	options := &Options{}
 	profile := &LaunchProfile{}
-	code := Run(context.TODO(), discardLogger, options, profile, nil, nil,
+	code := RunAdhocJob(context.TODO(), discardLogger, options, profile, nil, nil,
 		nil)
 	if code != 1 {
 		t.Errorf("expected exit code %v, got: %v", 1, code)
@@ -109,7 +109,7 @@ func TestBadRuntimeDirRun(t *testing.T) {
 	t.Setenv("RS_SERVER_ADDRESS", "http://localhost:31231")
 	options := &Options{RuntimeDir: "/doesnotexist"}
 	profile := &LaunchProfile{}
-	code := Run(context.TODO(), discardLogger, options, profile, nil, nil,
+	code := RunAdhocJob(context.TODO(), discardLogger, options, profile, nil, nil,
 		nil)
 	if code != 1 {
 		t.Errorf("expected exit code %v, got: %v", 1, code)
@@ -131,7 +131,7 @@ func TestBasicRun(t *testing.T) {
 	}
 	stdout := bytes.Buffer{}
 	environ := []string{"MSG=hello"}
-	code := Run(context.TODO(), discardLogger, options, profile, &stdout,
+	code := RunAdhocJob(context.TODO(), discardLogger, options, profile, &stdout,
 		nil, environ)
 	if code != 0 {
 		t.Errorf("expected exit code %v, got: %v", 0, code)

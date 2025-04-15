@@ -16,6 +16,8 @@ package org.rstudio.studio.client.workbench.views.jobs.view;
 
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
+
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
@@ -115,7 +117,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             toolbar_.removeLeftWidget(progress_);
          
          // show progress
-         progress_ = new JobProgress(events_);
+         progress_ = new JobProgress(events_, session_);
          toolbar_.addLeftWidget(progress_);
          progress_.showJob(job);
       }
@@ -208,7 +210,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    {
       if (progress_ == null)
       {
-         progress_ = new JobProgress(events_);
+         progress_ = new JobProgress(events_, session_);
          toolbar_.addLeftWidget(progress_);
       }
       progress_.showJob(job);

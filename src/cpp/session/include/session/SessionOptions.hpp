@@ -64,7 +64,8 @@ public:
 
    void addOverlayOptions(boost::program_options::options_description* pMisc,
                           boost::program_options::options_description* pWww,
-                          boost::program_options::options_description* pDatabricks);
+                          boost::program_options::options_description* pDatabricks,
+                          boost::program_options::options_description* pAuditedJobs);
 
    static std::string parseReposConfig(core::FilePath reposFile);
 

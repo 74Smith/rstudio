@@ -91,11 +91,13 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncher.cpp
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
-   audited_jobs/AuditedJobStore.cpp
    admin_ui/AdminUi.cpp
+   audited_jobs/AuditedJobStore.cpp
    audited_jobs/AuditDetailsStore.cpp
-   audited_jobs/OutputFileStorage.cpp
+   audited_jobs/AuditedJobsRpc.cpp
    audited_jobs/JobJsonBuilder.cpp
+   audited_jobs/OutputFileStorage.cpp
+   audited_jobs/ServerAuditedJobs.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp
@@ -433,8 +435,14 @@ if (UNIX AND NOT APPLE)
    # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
    #         DESTINATION ${RSERVER_CONF_DIR})
    
-   # rstudio-server man page (not for session-only builds)
-   if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
+   # rstudio-server man page
+   if(RSTUDIO_DEVELOPMENT_BUILD OR RSTUDIO_CONFIG_SESSION_ONLY)
+      set(RSTUDIO_INSTALL_MANUALS FALSE)
+   else()
+      set(RSTUDIO_INSTALL_MANUALS TRUE)
+   endif()
+
+   if (RSTUDIO_INSTALL_MANUALS)
 
       # add internal copy of pandoc to CMAKE find_program search path (so add_pandoc_man can find it)
       if(EXISTS "${RSTUDIO_TOOLS_ROOT}/pandoc/${PANDOC_VERSION}")
@@ -513,6 +521,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp
      audited_jobs/AuditedJobStoreTests.cpp
+     audited_jobs/AuditedJobsRpcTests.cpp
      audited_jobs/OutputFileStorageTests.cpp
      audited_jobs/JobJsonBuilderTests.cpp
      vscode/VSCodeTests.cpp

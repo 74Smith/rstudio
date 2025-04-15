@@ -50,7 +50,7 @@ void handleGetUsersRequest(boost::shared_ptr<core::http::AsyncConnection> pConne
 
    // Requires admin level read-only permissions
    if (!api::validateRequest(pConnection, std::string(), Permission::READ, AccessLevel::ADMIN,
-                             false /* impersonate */, false /* allow cookie */, &authUser))
+                             false /* impersonate */, false /* allow cookie */, false /* require user */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();

@@ -36,6 +36,9 @@ export class ConfigClient {
   async saveValues() {
     const { config, schema } = this.store.getState()
     const body = mapDraftConfigToRequestBody(config)
+    if (!body) {
+      return
+    }
     try {
       const draft = await this.apiClient.saveConfig(body)
       this.store.getState().setConfig(draft, schema)
@@ -58,6 +61,9 @@ export class ConfigClient {
     const { config } = this.store.getState()
 
     const body = mapDraftConfigToRequestBody(config)
+    if (!body) {
+      return
+    }
     const validated = await this.apiClient.validateConfig(body)
 
     const merged = mergeValidate(validated, config)

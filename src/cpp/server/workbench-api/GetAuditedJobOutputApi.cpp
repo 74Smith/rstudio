@@ -21,8 +21,7 @@
 #include "../ServerJobLauncher.hpp"
 #include "../ServerJobLauncherRpc.hpp"
 #include "../audited_jobs/AuditDetailsStore.hpp"
-#include "../audited_jobs/AuditedJob.hpp"
-#include "../audited_jobs/AuditedJobStore.hpp"
+#include "../audited_jobs/ServerAuditedJobs.hpp"
 
 using namespace rstudio::server::audited_jobs;
 
@@ -77,7 +76,7 @@ void handleGetAuditedJobOutputRequest(boost::shared_ptr<core::http::AsyncConnect
 
    std::string authUser;
    if (!api::validateRequest(pConnection, requestUser, Permission::READ, AccessLevel::USER,
-                             false /* impersonate */, false /* allow cookie */, &authUser))
+                             false /* impersonate */, false /* allow cookie */, true /* require user */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();

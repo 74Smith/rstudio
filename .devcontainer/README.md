@@ -140,6 +140,9 @@ token = "token"
 driver = "postgres"
 user = "username"
 password = "password"
+
+[lmod]
+modules = ['testmodule1', "testmodule2"]
 ```
 
 ## Proxied Authentication
@@ -161,6 +164,53 @@ github-client-secret = "client-secret"
 ```
 
 When the dev container is built, the Caddy and GitHub auth service containers will be started alongside the Workbench container. Workbench's `rserver.conf` will be configured to use proxied authentication.
+
+## lmod modules
+
+`lmod` is a tool which use used to manage environments modules. We integrate with it directly to support [adjusting to different environemnts and R versions](https://docs.posit.co/ide/server-pro/r/using_multiple_versions_of_r.html#extended-r-version-definitions) in the ide.
+
+A minimal config will just produce a single module called `testmodule`.
+
+``` toml
+[lmod]
+```
+
+Additionally this supports multiple modules though the contents are very similar.
+
+``` toml
+[lmod]
+modules = ['testmodule1', "testmodule2"]
+```
+
+A test script which is helpful for viewing relevant variables in the IDE + workbench jobs is as follows.
+
+``` R
+# a flag that should be set if the test module is run
+print(Sys.getenv("TESTMODULE_ENABLED"))
+
+# the init script being run if modules-bin-path is set it should display your init file. If it's blank it's running ~/.bashrc the default. 
+print(Sys.getenv("RSTUDIO_R_MODULE_SCRIPT"))
+
+# the module that's loaded - note that the R version with the module must be selected when dispatching the job for this to show up.
+print(Sys.getenv("RSTUDIO_R_MODULE"))
+```
+
+If you need to debug module loading the following commands can be helpful,
+
+``` bash
+# these commands load an initialize script provided by lmod as --rcfile this script is sourced prior to running any module 
+# commands in workbench
+
+# show availible modules
+/bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module avail"
+
+# check the environment variable associated 
+/bin/bash --rcfile /usr/share/lmod/lmod/init/bash -l -c "module load testmodule; env | grep TESTMODULE_ENABLED"
+
+# configure lmod to run for your current user
+source /usr/share/lmod/lmod/init/bash
+module avail
+```
 
 ## Kubernetes
 

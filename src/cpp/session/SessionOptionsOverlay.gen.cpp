@@ -23,7 +23,8 @@ namespace session {
 void Options::addOverlayOptions(
       boost::program_options::options_description* pMisc,
       boost::program_options::options_description* pWww,
-      boost::program_options::options_description* pDatabricks)
+      boost::program_options::options_description* pDatabricks,
+      boost::program_options::options_description* pAuditedJobs)
 {
    using namespace boost::program_options;
 
@@ -98,6 +99,11 @@ void Options::addOverlayOptions(
       (kDatabricksEnabled,
       value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
       "Indicates whether or not to allow Databricks integration by the administrator.");
+
+   pAuditedJobs->add_options()
+      (kAuditedJobsEnabled,
+      value<std::string>(&overlayOptions_[kAuditedJobsEnabled])->default_value("0"),
+      "Indicates whether or not to allow audited jobs by the administrator.");
 }
 
 } // namespace session

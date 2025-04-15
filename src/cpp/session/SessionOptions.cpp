@@ -145,6 +145,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description user("user");
    options_description copilot("copilot");
    options_description databricks("databricks");
+   options_description auditedJobs("auditedJobs");
    options_description misc("misc");
    
    std::string saveActionDefault;
@@ -156,7 +157,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                       &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
-   addOverlayOptions(&misc, &www, &databricks);
+   addOverlayOptions(&misc, &www, &databricks, &auditedJobs);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(version);
@@ -176,6 +177,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(user);
    optionsDesc.commandLine.add(copilot);
    optionsDesc.commandLine.add(databricks);
+   optionsDesc.commandLine.add(auditedJobs);
    optionsDesc.commandLine.add(misc);
 
    // define groups included in config-file processing

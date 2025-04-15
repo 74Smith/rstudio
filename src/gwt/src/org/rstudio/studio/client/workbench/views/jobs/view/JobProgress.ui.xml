@@ -47,5 +47,6 @@
          <rw:ToolbarButton ui:field="replay_"></rw:ToolbarButton>
       </g:HTMLPanel>
       <g:Label styleName="{style.elapsed}" ui:field="elapsed_"></g:Label>
+      <g:Anchor ui:field="jobDetailsLink_" text="View More Details" />
    </g:HTMLPanel>
 </ui:UiBinder>

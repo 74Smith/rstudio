@@ -31,12 +31,15 @@ namespace audited_jobs {
 
 // audited job
 static constexpr const char* kAuditedJobTag = "pwb-audited-job";
+static constexpr const char* kAuditedJobIdTag = "pwb-audited-job-id";
 
-class AuditedJobStore 
+class IAuditedJobStore
 {
-public:
+ public:
+   virtual ~IAuditedJobStore() = default;
+
    /**
-    * @brief Creates a new job in the database
+    * @brief Creates a new job in the database.
     *
     * @param auditedJobId The id that should be used for the job in the job store.
     * @param launcherJobId The id of the job in the launcher
@@ -44,17 +47,21 @@ public:
     * @param storageUri The uri of the storage location for the job
     * @return A Result containing the created job
    */
-   virtual core::Result<AuditedJob> createJob(const std::string& auditedJobId, const std::string& launcherJobId, const std::string& userName, const std::string& storageUri);
- 
+   virtual core::Result<AuditedJob> createJob(const std::string& auditedJobId,
+                                              const std::string& launcherJobId,
+                                              const std::string& userName,
+                                              const std::string& storageUri) = 0;
+
    /**
-    * @brief Sets a job in the database to processing. This works through optomistic locking by moving a pending job to processing.
+    * @brief Sets a job in the database to processing. This works through optomistic
+    * locking by moving a pending job to processing.
     *
     * @param id The id of the job to update
     * @param launcherData The data to update the job with
     * @return A Result containing the updated job
    */
-   virtual core::Result<AuditedJob> processJob(std::string id, std::string launcherData);
-
+   virtual core::Result<AuditedJob> processJob(std::string id, std::string launcherData) = 0;
+ 
    /**
     * @brief Sets a job in the database to completed.
     *
@@ -62,63 +69,100 @@ public:
     *
     * @return A Result containing the updated job
    */
-   virtual core::Result<AuditedJob> completeJob(std::string id);
-
+   virtual core::Result<AuditedJob> completeJob(std::string id) = 0;
+   
    /**
-    * @brief Deletes a job from the database
+    * @brief Deletes a job from the database.
     *
     * @param id The id of the job to delete
     * @return An Error if the job could not be deleted
    */
-   virtual core::Error deleteJob(const std::string id);
- 
+   virtual core::Error deleteJob(const std::string id) = 0;
+
    /**
-    * @brief Lists all jobs for a user
+    * @brief Lists all jobs for a user.
     *
     * @param userId The id of the user to list jobs for
     * @return A Result containing a vector of jobs
    */
-   virtual core::Result<std::vector<AuditedJob>> listUsersJobs(int userId);
-  
+   virtual core::Result<std::vector<AuditedJob>> listUsersJobs(int userId) = 0;
+   
    /**
-    * @brief Lists all deletable jobs
+    * @brief Lists jobs for a user with pagination.
+    *
+    * @param userId The id of the user to list jobs for
+    * @param offset The starting index for the query
+    * @param limit The maximum number of jobs to return
+    * @return A Result containing a vector of jobs
+    */
+   virtual core::Result<std::vector<AuditedJob>> listUsersJobsPaginated(const int userId,
+                                                                        const int offset,
+                                                                        const int limit) = 0;
+
+   /**
+    * @brief Lists all deletable jobs.
     *
     * @param daysOld The number of days old a job must be to be deletable
     * @return A Result containing a vector of jobs
    */
-   virtual core::Result<std::vector<AuditedJob>> listDeletableJobs(int daysOld);
-  
+   virtual core::Result<std::vector<AuditedJob>> listDeletableJobs(int daysOld) = 0;
+
    /**
-    * @brief Gets a job by its id
+    * @brief Gets a job by its id.
     *
     * @param id The id of the job to get
     * @param withOwnerUsername Return only jobs with the specified owner
     * @return A Result containing the job
    */
-   virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id, const std::string withOwnerUsername = "");
+   virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id,
+                                                                const std::string withOwnerUsername = "") = 0;
 
    /**
-    * @brief Gets a job by its launcher job id
+    * @brief Gets a job by its launcher job id.
     *
     * @param launcherJobId The job id returned by launcher.
     * @return A Result containing the job
    */
-   virtual core::Result<boost::optional<AuditedJob>> getJobByLauncherJobId(const std::string& launcherJobId);
+   virtual core::Result<boost::optional<AuditedJob>> getJobByLauncherJobId(const std::string& launcherJobId) = 0;
+};
 
-
+class AuditedJobStore : public IAuditedJobStore
+{
+public:
    /**
-    * @brief Constructs a AuditedJobStore
+    * @brief Constructs an AuditedJobStore.
     * 
     * @param getConnection A function that returns a connection to the database
     * 
    */
    AuditedJobStore(core::database::DatabaseConnectionFactory getConnection);
 
+   virtual core::Result<AuditedJob> createJob(const std::string& auditedJobId,
+                                              const std::string& launcherJobId,
+                                              const std::string& userName,
+                                              const std::string& storageUri) override;
+
+   virtual core::Result<AuditedJob> processJob(std::string id, std::string launcherData) override;
+
+   virtual core::Result<AuditedJob> completeJob(std::string id) override;
+
+   virtual core::Error deleteJob(const std::string id) override;
+
+   virtual core::Result<std::vector<AuditedJob>> listUsersJobs(int userId) override;
+
+   virtual core::Result<std::vector<AuditedJob>> listUsersJobsPaginated(const int userId,
+                                                                        const int offset,
+                                                                        const int limit) override;
+   
+   virtual core::Result<std::vector<AuditedJob>> listDeletableJobs(int daysOld) override;
+
+   virtual core::Result<boost::optional<AuditedJob>> getJobById(const std::string& id,
+                                                                const std::string withOwnerUsername = "") override;
+
+   virtual core::Result<boost::optional<AuditedJob>> getJobByLauncherJobId(const std::string& launcherJobId) override;
 private:
    core::database::DatabaseConnectionFactory getConnection_;
 };
-
-AuditedJobStore& auditedJobStore();
 
 } // namespace audited_job
 } // namespace server

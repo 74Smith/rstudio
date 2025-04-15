@@ -15,5 +15,7 @@ ADMIN_TOKEN=adminTokenThatIsExactly32Letters
 ADMIN_READ_ONLY_TOKEN=rd-adminOnlyTokenThatIs32Letters
 SUPER_ADMIN_TOKEN=sadminTokenThatHasExactly32Chars
 
+NOUSER_TOKEN=noUserTokenForTestingNoUserAuths
+
 # anything but a valid token
 BAD_TOKEN=anythingWeWantInExactly32Letters

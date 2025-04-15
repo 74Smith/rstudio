@@ -227,7 +227,7 @@ void handleLaunchSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
    // (i.e. impersonate = true)
    // Note however that stopping a session only requires admin (write, impersonate = false)
    if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
-                             true /* impersonate */, false /* allow cookie */, &authUser))
+                             true /* impersonate */, false /* allow cookie */, true /* request user */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();

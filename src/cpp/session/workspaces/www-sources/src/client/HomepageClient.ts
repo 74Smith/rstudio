@@ -20,6 +20,7 @@ import {
   IAuditDetailsResult,
   IJobResult,
   IAuditedJobResult,
+  IAuditedJobsResult,
   IJobStatusUpdate,
   ILaunchError,
   IModel,
@@ -50,6 +51,7 @@ import positronLogo from '../images/positron.svg';
 import { Evt } from './evt';
 import { LaunchSpec } from 'launcher/LauncherModel';
 import { SessionExpiration } from './SessionExpiration';
+import Formatter from './Formatter';
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
   [RStudio]?: number
@@ -152,12 +154,16 @@ interface StreamData {
  * of the server communication and synchronization to the model.
  */
 export default class HomepageClient extends Evt<HomepageClientEvents> {
+  private static formatter = new Formatter();
+
   private timestamp: number;
   private activeUpdate: XMLHttpRequest | null;
   private statusStream: HttpStream<IJobStatusUpdate> | null;
   private statusStreamTimer = 0;
   private hasActiveJobs = false;
   private newSessionLaunch = false;
+
+  private completedAuditedJobs: IJob[] = [];
 
   private lastStatusStreamStart = 0;
   private statusStreamScheduled = false;
@@ -616,6 +622,61 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     this.handleGetJob(id, 'get_job', onSuccess, onError);
   }
   
+  public async getAuditedJobs(offset = 0, limit = 5): Promise<IJob[]> {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
+
+    // Query Workbench to get the user's audited jobs
+    const response = await fetch(`${this.rpcUrlPrefix}/get_completed_audited_jobs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'get_completed_audited_jobs',
+        params: [
+          {
+            offset,
+            limit
+          }
+        ]
+      })
+    });
+
+    handle401(response);
+
+    let result: IAuditedJobsResult;
+    try {
+      result = await response.json();
+    } catch (e) {
+      const message = 'Could not parse audited job list';
+      throw Error(message);
+    }
+
+    if (result.error) {
+      const message = `Could not get audited job list: ${result.error?.message}`;
+      throw Error(message);
+    }
+
+    if (!result.result || !result.audited_jobs) {
+      return [];
+    }
+
+    const auditedJobs: IJob[] = result.audited_jobs;
+    HomepageClient.formatter.apply(auditedJobs, 'submissionTime', HomepageClient.formatter.formatTime());
+    HomepageClient.formatter.apply(auditedJobs, 'lastUpdateTime', HomepageClient.formatter.formatTime());
+
+    auditedJobs.sort((a, b) => new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime());
+    
+    return auditedJobs;
+  }
+
+  public getCompletedAuditedJobs(): IJob[] {
+    return this.completedAuditedJobs;
+  }
+
   public getAuditedJobDetails(
     auditedJobId: string,
     onSuccess: (result: IAuditDetailsResult) => void,

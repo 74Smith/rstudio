@@ -53,6 +53,7 @@ set(CORE_SOURCE_FILES
    Trace.cpp
    WaitUtils.cpp
    YamlUtil.cpp
+   ZipUtil.cpp
    ZlibUtil.cpp
    file_lock/FileLock.cpp
    file_lock/AdvisoryFileLock.cpp

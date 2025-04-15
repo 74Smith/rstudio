@@ -100,6 +100,8 @@ func (s *SchemaSuite) TestConfigSchemaSection(c *check.C) {
 				"key": "sectionName",
 				"source": "test.conf",
 				"description": "Section Description",
+				"docUrl": "https://example.com",
+				"docUrlLabel": "Documentation",
 				"constraints": {
 					"fromSections": "schemaName.sectionName"
 				},
@@ -118,6 +120,8 @@ func (s *SchemaSuite) TestConfigSchemaSection(c *check.C) {
 	c.Check(section.Key, check.Equals, "sectionName")
 	c.Check(section.Source, check.Equals, "test.conf")
 	c.Check(section.Description, check.Equals, "Section Description")
+	c.Check(section.DocUrl, check.Equals, "https://example.com")
+	c.Check(section.DocUrlLabel, check.Equals, "Documentation")
 	sectionConstraint := section.Constraints.(SectionsConstraint)
 	c.Check(sectionConstraint.Key, check.Equals, "schemaName.sectionName")
 	c.Check(sectionConstraint.IsRequired(), check.Equals, false)
@@ -503,7 +507,10 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 						"description": "Regexp Pattern Field Description",
 						"type": "string",
 						"constraints": {
-							"pattern": "^ab*c$"
+							"pattern": {
+								"regexp": "^ab*c$",
+								"error": "Must be ab*c"
+							}
 						},
 						"default": "abbbc"
 					}
@@ -600,10 +607,13 @@ func (s *SchemaSuite) TestConfigSchemaConstraints(c *check.C) {
 	c.Check(fields[8].Constraints.GetType(), check.Equals, PatternConstraintType)
 	patternConstraint := fields[8].Constraints.(PatternConstraint)
 	c.Check(patternConstraint.Pattern, check.NotNil)
+	c.Check(patternConstraint.Pattern.Regexp, check.NotNil)
 	patternDefault := fields[8].DefaultValue.(*StringValue).Value
 	c.Check(patternDefault, check.Equals, "abbbc")
-	match := patternConstraint.Pattern.MatchString(patternDefault)
+	match := patternConstraint.Pattern.Regexp.MatchString(patternDefault)
 	c.Check(match, check.Equals, true)
+	c.Check(patternConstraint.Pattern.Error, check.NotNil)
+	c.Check(patternConstraint.Pattern.Error, check.Equals, "Must be ab*c")
 }
 
 func (s *SchemaSuite) TestConfigSchemaInvalidPatternConstraint(c *check.C) {

@@ -30,6 +30,8 @@ import org.rstudio.studio.client.workbench.views.jobs.events.JobExecuteActionEve
 import org.rstudio.studio.client.workbench.views.jobs.model.Job;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobConstants;
 import org.rstudio.studio.client.workbench.views.jobs.model.LocalJobProgress;
+import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
 
 import com.google.inject.Inject;
 import com.google.gwt.core.client.GWT;
@@ -37,7 +39,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.Widget;
+import com.google.inject.Provider;
 
 public class JobProgress extends Composite
                          implements JobProgressPresenter.Display
@@ -50,7 +54,8 @@ public class JobProgress extends Composite
    }
 
    @Inject
-   public JobProgress(EventBus eventBus)
+   public JobProgress(EventBus eventBus, 
+                      Session session)
    {
       // buttons must be defined before calling createAndBindUi
       stop_ = new ToolbarButton(ToolbarButton.NoText,
@@ -68,6 +73,9 @@ public class JobProgress extends Composite
       progress_.setHeight("10px");
       stop_.setVisible(false);
       replay_.setVisible(false);
+
+      // Set the session provider
+      session_ = session;
    }
    
    @Override
@@ -89,6 +97,29 @@ public class JobProgress extends Composite
    {
       name_.setText(job.name);
       progress_.setLabel(job.name);
+
+      // the url back to workbench is different for audited jobs - the audited job id is
+      // present as a tag pwb-audited-job-id:<UUID>
+      String auditedJobId = null;
+      if (job.tags != null)
+      {
+          for (int i = 0; i < job.tags.length(); i++)
+          {
+              String tag = job.tags.get(i);
+              if (tag.startsWith("pwb-audited-job-id:"))
+              {
+                  auditedJobId = tag.substring("pwb-audited-job-id:".length());
+              }
+          }
+      }
+      
+      SessionInfo sessionInfo = session_.getSessionInfo();
+      String baseUrl = sessionInfo.getUserHomePageUrl();
+      String jobParm =  auditedJobId != null ? "auditedJob=" + auditedJobId : "job=" + job.id;
+
+      // Set the job details link
+      jobDetailsLink_.setHref(baseUrl + "?" + jobParm);
+      jobDetailsLink_.setTarget("_blank"); // Open in a new tab
 
       String status = JobConstants.stateDescription(job.state);
 
@@ -176,7 +207,9 @@ public class JobProgress extends Composite
    @UiField(provided=true) ToolbarButton stop_;
    @UiField(provided=true) ToolbarButton replay_;
    @UiField Label status_;
+   @UiField Anchor jobDetailsLink_;
 
+   private final Session session_;
    private HandlerRegistrations registrations_;
    private final EventBus eventBus_;
    private LocalJobProgress jobProgress_;

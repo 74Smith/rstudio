@@ -26,6 +26,7 @@
 #define kServerAdminSocketPathEnvVar       "RS_SERVER_ADMIN_SOCKET_PATH"
 #define kAdminMonitorMinuteArchiveDays     "admin-monitor-minute-archive-days"
 #define kAdminMonitorLogUseServerTimeZone  "admin-monitor-log-use-server-time-zone"
+#define kAdminEnableConfigUi               "enable-config-ui"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 

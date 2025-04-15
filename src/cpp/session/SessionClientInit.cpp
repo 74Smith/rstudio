@@ -80,6 +80,7 @@
 #include <session/projects/SessionProjects.hpp>
 
 #include "session-config.h"
+#include "session/SessionOptionsOverlay.gen.hpp"
 
 #ifdef RSTUDIO_SERVER
 #include <server_core/UrlPorts.hpp>
@@ -614,6 +615,8 @@ void handleClientInit(const boost::function<void()>& initFunction,
 
    sessionInfo["workbench_jobs_enabled"] = modules::overlay::workbenchJobsFeatureDisplayed();
 
+   sessionInfo["audited_jobs_enabled"] = options.getBoolOverlayOption(kAuditedJobsEnabled);
+
    json::Object packageDependencies;
    error = modules::dependency_list::getDependencyList(&packageDependencies);
    if (error)
@@ -660,7 +663,11 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["session_node"] = session::modules::overlay::sessionNode();
    
    // copilot
+#ifdef COPILOT_ENABLED
    sessionInfo["copilot_enabled"] = options.copilotEnabled();
+#else
+   sessionInfo["copilot_enabled"] = false;
+#endif
    
    // automation
    sessionInfo["is_automation_host"] = options.runAutomation();
@@ -677,7 +684,11 @@ void handleClientInit(const boost::function<void()>& initFunction,
       else
       {
          json::Object copilotOptionsJson;
+#ifdef COPILOT_ENABLED
          copilotOptionsJson["copilot_enabled"] = options.copilotEnabled;
+#else
+         copilotOptionsJson["copilot_enabled"] = false;
+#endif
          copilotOptionsJson["copilot_indexing_enabled"] = options.copilotIndexingEnabled;
          sessionInfo["copilot_project_options"] = copilotOptionsJson;
       }

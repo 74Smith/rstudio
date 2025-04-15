@@ -82,7 +82,8 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
    // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
    // whereas stopping a session only requires admin
    if (!api::validateRequest(ptrConnection, requestUser, Permission::WRITE, AccessLevel::USER,
-                             true /* impersonate */, false /* allow cookie */, &authUser) || authUser.empty())
+                             true /* impersonate */, false /* allow cookie */,
+                             true /* require user */, &authUser) || authUser.empty())
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();

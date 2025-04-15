@@ -53,6 +53,7 @@
 #include <admin/users/UsersPage.hpp>
 
 #include <admin/AdminConstants.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
@@ -102,6 +103,8 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    vars["page_contents"] = ostr.str();
    vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
    vars["csrf_token_meta"] = kCSRFTokenCookie;
+   vars["enable_config"] = rstudio::admin::options().enableConfigUi() ? "initial" : "none";
+
    std::ostringstream pageStream;
    FilePath indexTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/index.html");
    rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);

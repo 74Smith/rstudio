@@ -68,6 +68,12 @@
 #define kCopilotDefaultDocumentVersion (0)
 #define kMaxIndexingFileSize (1048576)
 
+// completion was triggered explicitly by a user gesture
+#define kCopilotCompletionTriggerUserInvoked (1)
+
+// completion was triggered automatically while editing
+#define kCopilotCompletionTriggerAutomatic (2)
+
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
@@ -398,6 +404,8 @@ FilePath copilotLanguageServerPath()
 
 bool isCopilotEnabled()
 {
+#ifdef COPILOT_ENABLED
+
    // Check administrator option
    if (!session::options().copilotEnabled())
    {
@@ -432,6 +440,11 @@ bool isCopilotEnabled()
    }
    
    return true;
+
+#else // RStudio built without Copilot support
+   s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledByAdministrator;
+   return false;
+#endif
 }
 
 bool isCopilotIndexingEnabled()
@@ -1363,10 +1376,10 @@ void onBackgroundProcessing(bool isIdle)
                if (kindJson.isString())
                   kind = kindJson.getString();
 
-                if (boost::iequals(kind, "Error"))
-                  ELOG("didChangeStatus: '{}'", message);
-                else if (boost::iequals(kind, "Warning") || boost::iequals(kind, "Inactive"))
-                  WLOG("didChangeStatus: '{}'", message);
+                // Log at debug level to avoid spamming the logs with things such as
+                // "You are not signed into GitHub."
+                // https://github.com/rstudio/rstudio/issues/15910
+                DLOG("didChangeStatus: '{}: {}'", kind, message);
             }
             continue;
          }
@@ -1618,6 +1631,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
    std::string documentId;
    std::string documentPath;
    bool isUntitled;
+   bool autoInvoked;
    int cursorRow, cursorColumn;
 
    Error error = core::json::readParams(
@@ -1625,6 +1639,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
             &documentId,
             &documentPath,
             &isUntitled,
+            &autoInvoked,
             &cursorRow,
             &cursorColumn);
    
@@ -1664,16 +1679,21 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
    positionJson["character"] = cursorColumn;
 
    json::Object docJson;
-   docJson["position"] = positionJson;
    docJson["uri"] = uriFromDocument(pDoc);
    docJson["version"] = kCopilotDefaultDocumentVersion;
 
+   json::Object contextJson;
+   contextJson["triggerKind"] = autoInvoked ? 
+         kCopilotCompletionTriggerAutomatic : kCopilotCompletionTriggerUserInvoked;
+
    json::Object paramsJson;
-   paramsJson["doc"] = docJson;
+   paramsJson["textDocument"] = docJson;
+   paramsJson["position"] = positionJson;
+   paramsJson["context"] = contextJson;
 
    // Send the request
    std::string requestId = core::system::generateUuid();
-   sendRequest("getCompletions", requestId, paramsJson, CopilotContinuation(continuation));
+   sendRequest("textDocument/inlineCompletion", requestId, paramsJson, CopilotContinuation(continuation));
 
    return Success();
 }
@@ -1791,6 +1811,31 @@ Error copilotDocFocused(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error copilotDidShowCompletion(const json::JsonRpcRequest& request,
+                               json::JsonRpcResponse* pResponse)
+{
+   // Make sure copilot is running
+   if (!ensureAgentRunning())
+   {
+      // nothing to do if we can't connect to the agent
+      return Success();
+   }
+
+   // Read params
+   json::Object completionJson;
+   Error error = core::json::readParams(request.params, &completionJson);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   json::Object paramsJson;
+   paramsJson["item"] = completionJson;
+   sendNotification("textDocument/didShowCompletion", paramsJson);
+   return Success();
+}
+
 } // end anonymous namespace
 
 
@@ -1839,6 +1884,7 @@ Error initialize()
          (bind(registerAsyncRpcMethod, "copilot_sign_out", copilotSignOut))
          (bind(registerAsyncRpcMethod, "copilot_status", copilotStatus))
          (bind(registerRpcMethod, "copilot_doc_focused", copilotDocFocused))
+         (bind(registerRpcMethod, "copilot_did_show_completion", copilotDidShowCompletion))
          (bind(sourceModuleRFile, "SessionCopilot.R"))
          ;
    return initBlock.execute();

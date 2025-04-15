@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw"
 import { setupServer } from "msw/node"
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import { ConfigClient, getChanges } from "./config_client"
+import { produce } from "immer"
 
 // Reset store between each test. This is important because the store is a
 // singleton and we need to make sure that each test starts with a clean state.
@@ -195,7 +196,6 @@ describe("saveValues", () => {
     // Setup
     const apiClient = new ApiClient()
     const client = new ConfigClient(apiClient, store)
-    const config: Config = { key: "workbench", fields: [{ key: "foo", value: "bar", version: "baz" }] }
 
     const fooSchema: FieldSchema = {
       name: "foo",
@@ -221,16 +221,15 @@ describe("saveValues", () => {
           value: "bar",
           version: "baz",
           schema: fooSchema,
-          errors: []
+          errors: [],
+          dirty: true
         }
       ],
       errors: [],
       schema
     }
 
-    client.store.getState().setConfig(config, schema)
-
-    expect(client.store.getState().config).toMatchObject(draft)
+    client.store.getState().setDraft(draft)
 
     await client.saveValues()
 
@@ -292,7 +291,6 @@ describe("saveValues", () => {
       fields: [
         {
           cid: expect.any(String) as string,
-          parent: expect.any(Function) as () => DraftSection,
           type: "field",
           key: "foo",
           value: "bar",
@@ -522,7 +520,15 @@ describe("validateValues", () => {
     const client = new ConfigClient(apiClient, store)
 
     store.getState().setSchema(rootSchema)
-    store.getState().setConfig(mockResponse, rootSchema)
+
+    store.getState().setDraft(
+      produce(store.getState().config, (draft: DraftConfig) => {
+        const node = findDraftField(draft, ["workbench", "foo", "bar"])
+        if (node) {
+          node.dirty = true
+        }
+      })
+    )
 
     // ConfigClient.validateValues() returns the new state
     await expect(client.validateValues()).resolves.toBeDefined()

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"reflect"
 	"runtime"
 	"strings"
 	"syscall"
@@ -510,14 +511,12 @@ func TestProfileCommandBuilder(t *testing.T) {
 			},
 			Dir: "~",
 			Expected: &exec.Cmd{
-				Path: "/usr/bin/R",
+				Path: "/bin/bash",
 				Args: []string{
-					"/usr/bin/R",
-					"--slave",
-					"--no-save",
-					"--no-restore",
-					"-f",
-					"/home/doesnotexist/script.R",
+					"/bin/bash",
+					"-l",
+					"-c",
+					"/usr/bin/R --slave --no-save --no-restore -f /home/doesnotexist/script.R",
 				},
 				Env: []string{
 					"HOME=/home/doesnotexist",
@@ -553,16 +552,12 @@ func TestProfileCommandBuilder(t *testing.T) {
 				},
 			},
 			Expected: &exec.Cmd{
-				Path: "/usr/bin/R",
+				Path: "/bin/bash",
 				Args: []string{
-					"/usr/bin/R",
-					"--slave",
-					"--no-save",
-					"--no-restore",
-					"-f",
-					"/tmp/script.R",
-					"-f",
-					"/home/doesnotexist/script.R",
+					"/bin/bash",
+					"-l",
+					"-c",
+					"/usr/bin/R --slave --no-save --no-restore -f /tmp/script.R -f /home/doesnotexist/script.R",
 				},
 				Env: []string{
 					"HOME=/home/doesnotexist",
@@ -593,17 +588,133 @@ func TestProfileCommandBuilder(t *testing.T) {
 				},
 			},
 			Expected: &exec.Cmd{
-				Path: "/usr/bin/R",
+				Path: "/bin/bash",
 				Args: []string{
-					"/usr/bin/R",
-					"--slave",
-					"--no-save",
-					"--no-restore",
+					"/bin/bash",
+					"-l",
+					"-c",
+					"/usr/bin/R --slave --no-save --no-restore",
 				},
 				Env: []string{
 					"HOME=/home/doesnotexist",
 				},
 				Stdin: strings.NewReader("1 + 1"),
+			},
+		},
+		{
+			Name: "No RSTUDIO_R_MODULE, no args",
+			Input: &LaunchProfile{
+				Context: SessionContext{
+					Username:  "doesnotexist",
+					ProjectID: ProjectScript,
+				},
+				ExecutablePath: "/usr/bin/my-executable",
+				Config: ProcessConfig{
+					Args: []string{},
+					Env: map[string]string{
+						"HOME": "/home/doesnotexist",
+					},
+				},
+			},
+			Expected: &exec.Cmd{
+				Path: "/bin/bash",
+				Args: []string{
+					"/bin/bash",
+					"-l",
+					"-c",
+					"/usr/bin/my-executable",
+				},
+				Env: []string{
+					"HOME=/home/doesnotexist",
+				},
+			},
+		},
+		{
+			Name: "RSTUDIO_R_MODULE set",
+			Input: &LaunchProfile{
+				Context: SessionContext{
+					Username:  "doesnotexist",
+					ProjectID: ProjectScript,
+				},
+				ExecutablePath: "/usr/bin/my-executable",
+				Config: ProcessConfig{
+					Args: []string{"arg1", "arg2"},
+					Env: map[string]string{
+						"HOME":             "/home/doesnotexist",
+						"RSTUDIO_R_MODULE": "test-module",
+					},
+				},
+			},
+			Expected: &exec.Cmd{
+				Path: "/bin/bash",
+				Args: []string{
+					"/bin/bash",
+					"-l",
+					"-c",
+					"module load test-module && exec /usr/bin/my-executable arg1 arg2",
+				},
+				Env: []string{
+					"HOME=/home/doesnotexist",
+					"RSTUDIO_R_MODULE=test-module",
+				},
+			},
+		},
+		{
+			Name: "Arguments with special characters",
+			Input: &LaunchProfile{
+				Context: SessionContext{
+					Username:  "doesnotexist",
+					ProjectID: ProjectScript,
+				},
+				ExecutablePath: "/usr/bin/my-executable",
+				Config: ProcessConfig{
+					Args: []string{"arg$", "arg&", "arg*"},
+					Env: map[string]string{
+						"HOME": "/home/doesnotexist",
+					},
+				},
+			},
+			Expected: &exec.Cmd{
+				Path: "/bin/bash",
+				Args: []string{
+					"/bin/bash",
+					"-l",
+					"-c",
+					"/usr/bin/my-executable arg\\$ arg\\& arg\\*",
+				},
+				Env: []string{
+					"HOME=/home/doesnotexist",
+				},
+			},
+		},
+		{
+			Name: "RSTUDIO_R_MODULE and special characters in args",
+			Input: &LaunchProfile{
+				Context: SessionContext{
+					Username:  "doesnotexist",
+					ProjectID: ProjectScript,
+				},
+				ExecutablePath: "/usr/bin/my-executable",
+				Config: ProcessConfig{
+					Args: []string{"arg$", "arg&", "arg*"},
+					Env: map[string]string{
+						"HOME":             "/home/doesnotexist",
+						"RSTUDIO_R_MODULE": "test-module",
+					},
+				},
+			},
+			Expected: &exec.Cmd{
+				Path: "/bin/bash",
+				Args: []string{
+					"/bin/bash",
+					"-l",
+					"-c",
+					"module load test-module && exec /usr/bin/my-executable arg\\$ arg\\& arg\\*",
+				},
+				Env: []string{
+					"HOME=/home/doesnotexist",
+					"RSTUDIO_R_MODULE=test-module",
+				},
 			},
 		},
 	}
@@ -612,7 +723,7 @@ func TestProfileCommandBuilder(t *testing.T) {
 			// Note: we can't diff the actual exec.Cmd{} structure
 			// due to some of its internal fields. So we just check
 			// what's important.
-			cmd := tc.Input.Command(tc.Dir)
+			cmd := tc.Input.AdhocJobCommand(discardLogger, tc.Dir)
 			if d := cmp.Diff(tc.Expected.Path, cmd.Path); d != "" {
 				t.Errorf("test %d path: (-want +got):\n%s", i, d)
 			}
@@ -735,5 +846,53 @@ func getEnvFromMap(env map[string]string) func(string) string {
 			return ""
 		}
 		return env[k]
+	}
+}
+
+func TestEscapeBashArgs(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    []string
+		expected []string
+	}{
+		{
+			name:     "No special characters",
+			input:    []string{"arg1", "arg2", "arg3"},
+			expected: []string{"arg1", "arg2", "arg3"},
+		},
+		{
+			name:     "Special characters",
+			input:    []string{"arg$", "arg&", "arg*"},
+			expected: []string{"arg\\$", "arg\\&", "arg\\*"},
+		},
+		{
+			name:     "Mixed characters",
+			input:    []string{"arg1", "arg$"},
+			expected: []string{"arg1", "arg\\$"},
+		},
+		{
+			name:     "Empty arguments",
+			input:    []string{"", "arg$", ""},
+			expected: []string{"", "arg\\$", ""},
+		},
+		{
+			name:     "Only special characters",
+			input:    []string{"$", "&", "*", "!", "~"},
+			expected: []string{"\\$", "\\&", "\\*", "\\!", "\\~"},
+		},
+		{
+			name:     "With spaces",
+			input:    []string{"arg 1", "arg$ 2", "arg& 3"},
+			expected: []string{"\"arg 1\"", "\"arg\\$ 2\"", "\"arg\\& 3\""},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result := escapeBashArgs(tc.input)
+			if !reflect.DeepEqual(result, tc.expected) {
+				t.Errorf("escapeBashArgs(%v) = %v; want %v", tc.input, result, tc.expected)
+			}
+		})
 	}
 }

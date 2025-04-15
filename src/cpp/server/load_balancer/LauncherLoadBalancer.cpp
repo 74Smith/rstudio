@@ -27,8 +27,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include <../audited_jobs/AuditDetailsStore.hpp>
-#include <../audited_jobs/AuditedJob.hpp>
-#include <../audited_jobs/AuditedJobStore.hpp>
+#include <../audited_jobs/ServerAuditedJobs.hpp>
 
 #include "Config.hpp"
 #include "LoadBalancer.hpp"

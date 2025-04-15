@@ -25,6 +25,8 @@ export interface SectionSchema {
   sections?: SectionSchema[]
   constraints?: ConstraintSchema
   multiValued?: boolean // True if Section has fields and can repeat multiple times
+  docUrl?: string
+  docUrlLabel?: string
   fields?: FieldSchema[]
 }
 
@@ -42,6 +44,11 @@ export type FieldSchemaType =
 
 export type FieldSchemaValue = string | boolean | number | string[] | [string, string][] | null
 
+export interface PatternConstraint {
+  regexp: string
+  error: string
+}
+
 // For dicts, the constraints apply to the values.
 // To specify constraints for dict keys, see dictKey.
 export interface ConstraintSchema {
@@ -51,7 +58,7 @@ export interface ConstraintSchema {
   inList?: string[] // List of allowed values
   minimum?: number // Allowed values are >= minimum
   maximum?: number // Allowed values are <= maximum
-  pattern?: string
+  pattern?: PatternConstraint
   exclusiveMinimum?: number // Allowed values are > minimum
   exclusiveMaximum?: number // Allowed values are < maximum
   required?: boolean // Do not allow blank values
@@ -78,16 +85,17 @@ export interface Field {
   key: string
   rename?: string // only POSTed during field renames
   errors?: ValidationError[]
-  remove?: boolean // used during updates to mark field for clearing
-  version: string | null // the version property may be null if the field does not yet exist
-  value: FieldSchemaValue | null // pass in null to explicitly clear a field
+  remove?: boolean // used during updates to mark field for removal from storage
+  version?: string // the version property is omitted if the field does not yet exist in storage
+  value: FieldSchemaValue | null
   cid?: string
 }
 export interface Section {
   key: string // server can generate random values if necessary
   rename?: string // human-readable name, fallback to key if not defined
   errors?: ValidationError[]
-  remove?: boolean // used during updates to mark section for clear
+  remove?: boolean // used during updates to mark section (and all its fields) for removal from storage
+  version?: string // the version property is omitted if the section does not yet exist in storage
   sections?: Section[]
   fields?: Field[]
   cid?: string
@@ -108,7 +116,10 @@ const zodConstraintSchema = z.object({
   inList: z.array(z.string()).optional(),
   minimum: z.number().optional(),
   maximum: z.number().optional(),
-  pattern: z.string().optional(),
+  pattern: z.object({
+    regexp: z.string(),
+    error: z.string()
+  }).optional(),
   exclusiveMinimum: z.number().optional(),
   exclusiveMaximum: z.number().optional(),
   required: z.boolean().optional(),
@@ -166,7 +177,7 @@ export const zodField = z.object({
   rename: z.string().optional(),
   errors: z.array(zodError).optional(),
   remove: z.boolean().optional(),
-  version: z.string().or(z.null()),
+  version: z.string().optional(),
   value: z.any()
 })
 
@@ -175,7 +186,8 @@ export const zodBaseSection = z.object({
   rename: z.string().optional(),
   errors: z.array(zodError).optional(),
   remove: z.boolean().optional(),
-  fields: z.array(zodField).optional()
+  fields: z.array(zodField).optional(),
+  version: z.string().optional()
 })
 
 type ZodSection = z.infer<typeof zodBaseSection> & {

@@ -31,6 +31,7 @@ var (
 	UnrecognizedKey ErrorType = "unrecognized_key"
 	DuplicateKey    ErrorType = "duplicate_key"
 	InvalidType     ErrorType = "invalid_type"
+	InvalidKey      ErrorType = "invalid_key"
 )
 
 type ValidationError struct {

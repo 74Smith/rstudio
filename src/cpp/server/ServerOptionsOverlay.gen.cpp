@@ -31,7 +31,8 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pMetrics,
       boost::program_options::options_description* pDatabricks,
       boost::program_options::options_description* pUserProvisioning,
-      boost::program_options::options_description* pSnowflake)
+      boost::program_options::options_description* pSnowflake,
+      boost::program_options::options_description* pAuditing)
 {
    using namespace boost::program_options;
 
@@ -269,39 +270,6 @@ void Options::addOverlayOptions(
       (kWorkbenchAdminPath,
       value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
       "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
-      (kAuditedJobsStoragePath,
-      value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
-      "Specifies the path to the directory where audited job data is stored.")
-      (kAuditedJobsLogLimit,
-      value<std::string>(&overlayOptions_[kAuditedJobsLogLimit])->default_value("10000"),
-      "Specifies the maximum number of audit log entries to keep.")
-      (kAuditedJobs,
-      value<std::string>(&overlayOptions_[kAuditedJobs])->default_value("0"),
-      "Indicates whether or not to enable support for audited jobs.")
-      (kAuditedJobsDeletionExpiry,
-      value<std::string>(&overlayOptions_[kAuditedJobsDeletionExpiry])->default_value("90"),
-      "Number of days before completed audited jobs are deleted.")
-      (kAuditedJobsVanillaRequired,
-      value<std::string>(&overlayOptions_[kAuditedJobsVanillaRequired])->default_value("1"),
-      "Whether --vanilla is required for audited jobs that run R.")
-      (kAuditedJobsPrivateKeyPath,
-      value<std::string>(&overlayOptions_[kAuditedJobsPrivateKeyPath])->default_value("/etc/rstudio/audited-jobs-private-key.pem"),
-      "Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set.")
-      (kAuditedJobsPublicKeyPaths,
-      value<std::string>(&overlayOptions_[kAuditedJobsPublicKeyPaths])->default_value("/etc/rstudio/audited-jobs-public-key.pem"),
-      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set.")
-      (kAuditedJobsSigningKeyPaths,
-      value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPaths])->default_value(""),
-      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts.")
-      (kAuditedJobsDetailsEnvironment,
-      value<std::string>(&overlayOptions_[kAuditedJobsDetailsEnvironment])->default_value("1"),
-      "Capture environment information as part of the audited jobs details.")
-      (kAuditedJobsDetailsUserDefined,
-      value<std::string>(&overlayOptions_[kAuditedJobsDetailsUserDefined])->default_value("1"),
-      "Capture user defined as part of the audited jobs details.")
-      (kAuditedJobsDeletionFrequency,
-      value<std::string>(&overlayOptions_[kAuditedJobsDeletionFrequency])->default_value("3600"),
-      "Seconds between job deletion job runs.")
       (kForceAdminUiEnabled,
       value<std::string>(&overlayOptions_[kForceAdminUiEnabled])->default_value("0"),
       "Dev-only option to force the admin UI to be enabled.");
@@ -659,6 +627,41 @@ void Options::addOverlayOptions(
       (kAllowRefreshSnowflakeRoles,
       value<std::string>(&overlayOptions_[kAllowRefreshSnowflakeRoles])->default_value("1"),
       "When enabled, allows Workbench to automatically refresh the list of Snowflake roles for a user when they log in.");
+
+   pAuditing->add_options()
+      (kAuditedJobsStoragePath,
+      value<std::string>(&overlayOptions_[kAuditedJobsStoragePath])->default_value("/var/lib/rstudio-server/shared-storage/audited-jobs"),
+      "Specifies the path to the directory where audited job data is stored.")
+      (kAuditedJobsLogLimit,
+      value<std::string>(&overlayOptions_[kAuditedJobsLogLimit])->default_value("10000"),
+      "Specifies the maximum number of audit log entries to keep.")
+      (kAuditedJobs,
+      value<std::string>(&overlayOptions_[kAuditedJobs])->default_value("0"),
+      "Indicates whether or not to enable support for audited jobs.")
+      (kAuditedJobsDeletionExpiry,
+      value<std::string>(&overlayOptions_[kAuditedJobsDeletionExpiry])->default_value("90"),
+      "Number of days before completed audited jobs are deleted.")
+      (kAuditedJobsVanillaRequired,
+      value<std::string>(&overlayOptions_[kAuditedJobsVanillaRequired])->default_value("1"),
+      "Whether --vanilla is required for audited jobs that run R.")
+      (kAuditedJobsPrivateKeyPath,
+      value<std::string>(&overlayOptions_[kAuditedJobsPrivateKeyPath])->default_value("/etc/rstudio/audited-jobs-private-key.pem"),
+      "Path to the private key file used for signing audited job artifacts. If this is set audited-jobs-public-key-paths should also be set.")
+      (kAuditedJobsPublicKeyPaths,
+      value<std::string>(&overlayOptions_[kAuditedJobsPublicKeyPaths])->default_value("/etc/rstudio/audited-jobs-public-key.pem"),
+      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts. If this is set audited-jobs-private-key-path should also be set.")
+      (kAuditedJobsSigningKeyPaths,
+      value<std::string>(&overlayOptions_[kAuditedJobsSigningKeyPaths])->default_value(""),
+      "Path(s) to the public key file(s) used for verfiying signed audited job artifacts.")
+      (kAuditedJobsDetailsEnvironment,
+      value<std::string>(&overlayOptions_[kAuditedJobsDetailsEnvironment])->default_value("1"),
+      "Capture environment information as part of the audited jobs details.")
+      (kAuditedJobsDetailsUserDefined,
+      value<std::string>(&overlayOptions_[kAuditedJobsDetailsUserDefined])->default_value("1"),
+      "Capture user defined as part of the audited jobs details.")
+      (kAuditedJobsDeletionFrequency,
+      value<std::string>(&overlayOptions_[kAuditedJobsDeletionFrequency])->default_value("3600"),
+      "Seconds between job deletion job runs.");
 }
 
 } // namespace server

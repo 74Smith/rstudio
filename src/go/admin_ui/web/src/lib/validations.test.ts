@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
-import { FieldSchema } from "./api"
+import { FieldSchema, ValidationError } from "./api"
 import { store } from "./store"
 import { buildField, buildSection } from "./utils"
-import { applyAndValidate, renameSection, validators } from "./validations"
+import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection, validators } from "./validations"
 
 describe("required", () => {
   describe("with a string", () => {
@@ -16,7 +16,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     test.each([{ value: null }, { value: "" }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -41,7 +41,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: false, version: null, schema })
+    const field = buildField({ key: "foo", value: false, schema })
 
     test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -66,7 +66,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: null },
@@ -104,7 +104,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: null }, { value: Number.MAX_VALUE }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -139,7 +139,7 @@ describe("required", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: [], version: null, schema })
+    const field = buildField({ key: "foo", value: [], schema })
 
     test.each([{ value: null }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -181,7 +181,7 @@ describe("minimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([{ value: -1 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -209,7 +209,7 @@ describe("minimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: -2.0 }, { value: Number.MIN_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -251,7 +251,7 @@ describe("exclusiveMinimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -284,7 +284,7 @@ describe("exclusiveMinimum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -331,7 +331,7 @@ describe("maximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -359,7 +359,7 @@ describe("maximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([{ value: 1 }, { value: Number.MAX_SAFE_INTEGER }])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -401,7 +401,7 @@ describe("exclusiveMaximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -434,7 +434,7 @@ describe("exclusiveMaximum", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: 0.0, version: null, schema })
+    const field = buildField({ key: "foo", value: 0.0, schema })
 
     test.each([
       { value: -0 }, // Exclusive
@@ -470,8 +470,41 @@ describe("pattern", () => {
     expect(validators.float?.pattern).toBeUndefined()
   })
 
-  test("are ignored by string-list", () => {
-    expect(validators["string-list"]?.pattern).toBeUndefined()
+  describe("with a string-list", () => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: "",
+      type: "string-list",
+      description: "A string list",
+      constraints: {
+        pattern: {
+          regexp: "^[a-zA-Z]+$",
+          error: "letters only"
+        }
+      }
+    }
+
+    const field = buildField({ key: "foo", value: "", schema })
+
+    test.each([
+      { value: null },
+      { value: ["Hello World"] }, // Includes a space
+      { value: ["a", "b,c"] }, // Includes a comma in the second entry
+      { value: ["A", "B", " "] } // Patterns are not applied to empty strings
+    ])("Invalid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toBeDefined()
+      expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
+    })
+
+    test.each([
+      { value: ["A", "B"] }, // 1 character
+      { value: ["HappyPath"] }, // More than 1 character
+      { value: ["A", "B", ""] } // Patterns are not applied to empty strings
+    ])("with valid value: `$value`", ({ value }) => {
+      const newField = applyAndValidate(field, schema, value)
+      expect(newField.errors).toEqual([])
+    })
   })
 
   describe("with a string", () => {
@@ -481,14 +514,16 @@ describe("pattern", () => {
       type: "string",
       description: "A string",
       constraints: {
-        pattern: "^[a-zA-Z]+$"
+        pattern: {
+          regexp: "^[a-zA-Z]+$",
+          error: "letters only"
+        }
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     test.each([
-      { value: null },
       { value: "Hello World" } // Includes a space
     ])("Invalid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
@@ -496,7 +531,12 @@ describe("pattern", () => {
       expect(newField.errors).toMatchObject([{ level: "error", message: expect.any(String) as string }])
     })
 
-    test.each([{ value: "A" }, { value: "HappyPath" }])("with valid value: `$value`", ({ value }) => {
+    test.each([
+      { value: "A" },
+      { value: "HappyPath" },
+      { value: "" }, // Patterns are not applied to empty strings
+      { value: null } // Patterns are not applied to null values
+    ])("with valid value: `$value`", ({ value }) => {
       const newField = applyAndValidate(field, schema, value)
       expect(newField.errors).toEqual([])
     })
@@ -530,7 +570,7 @@ describe("fromSections", () => {
       }
     }
 
-    const field = buildField({ key: "foo", value: "", version: null, schema })
+    const field = buildField({ key: "foo", value: "", schema })
 
     // Setup the config:
     // root -> [foo] -> [foo, bar, baz]
@@ -623,7 +663,11 @@ describe("fromSections", () => {
 })
 
 describe("renameSection()", () => {
-  const section = buildSection({ key: "foo", schema: { key: "foo", name: "Section" } })
+  const section = buildSection({
+    key: "foo",
+    schema: { key: "foo", name: "Section", multiValued: true }
+  })
+  buildSection({ key: "parent", sections: [section], schema: { key: "parent", name: "Section" } })
 
   test.each(["*", "@posit-super-users", "jsmith"])("will not have any errors if the name is valid", (value) => {
     const newSection = renameSection(section, value)
@@ -650,4 +694,53 @@ describe("renameSection()", () => {
     const newSection = renameSection({ ...section, dirty: true }, "Hello")
     expect(newSection.dirty).toEqual(true)
   })
+
+  test("uniqueness constraint on section names", () => {
+    const foo = buildSection({
+      key: "foo",
+      schema: { key: "foo", name: "Section", multiValued: true }
+    })
+    const bar = buildSection({
+      key: "bar",
+      schema: { key: "bar", name: "Section", multiValued: true }
+    })
+    const parent = buildSection({ key: "parent", sections: [foo, bar], schema: { key: "parent", name: "Section" } })
+    store.getState().setDraft(parent)
+
+    const fooRenamed = renameSection(foo, "bar")
+    expect(fooRenamed.errors).toHaveLength(1)
+    expect(fooRenamed.errors).toEqual([
+      { type: "duplicate_key", level: "error", message: expect.any(String) as string }
+    ])
+  })
+})
+
+test("clearDuplicateKeyErrorsIfNone()", () => {
+  const foo = buildSection({
+    key: "foo",
+    schema: { key: "foo", name: "Section", multiValued: true }
+  })
+  const bar = buildSection({
+    key: "bar",
+    schema: { key: "bar", name: "Section", multiValued: true }
+  })
+  const errors: ValidationError[] = [
+    { level: "error", type: "duplicate_key", message: "Duplicate Key" },
+    { level: "error", type: "constraint", message: "Some constraint Error" }
+  ]
+  const parent = buildSection({
+    key: "parent",
+    sections: [foo, bar],
+    schema: { key: "parent", name: "Section" },
+    errors
+  })
+  store.getState().setDraft(parent)
+
+  // Starts with 2 errors: constraint and duplicate_key
+  expect(parent.errors.length).toBe(2)
+  const newParent = clearDuplicateKeyErrorsIfNone(parent)
+
+  // Ends with just 1 error: constraint. The duplicate_key error was removed
+  expect(newParent.errors.length).toBe(1)
+  expect(newParent.errors).toEqual([{ level: "error", type: "constraint", message: "Some constraint Error" }])
 })

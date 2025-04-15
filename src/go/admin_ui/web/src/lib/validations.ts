@@ -1,56 +1,66 @@
 import { z, ZodType } from "zod"
-import { FieldSchema, FieldSchemaType, FieldSchemaValue, ValidationError } from "./api"
-import { DraftField, DraftSection, findDraftSection } from "./utils"
+import { FieldSchema, FieldSchemaType, FieldSchemaValue, PatternConstraint, ValidationError } from "./api"
 import { diffNode } from "./diff"
 import { store } from "./store"
+import { DraftField, DraftSection, findDraftSection } from "./utils"
+
+const MESSAGES = {
+  duplicateSectionKey: "Section name must be unique. Choose a different name or remove the duplicate section.",
+  invalidKey: "Invalid key",
+  required: "Field is required."
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const validators: Record<FieldSchemaType, Record<string, (value?: any) => ZodType> | undefined> = {
   string: {
-    required: () => z.string({ required_error: "String is required." }).min(1, "String is required."),
-    pattern: (pattern: string) =>
-      z.string().refine((value) => RegExp(pattern).test(value), { message: "Invalid string" })
+    required: () => z.string({ required_error: MESSAGES.required }).min(1, MESSAGES.required),
+    pattern: (pattern: PatternConstraint) =>
+      z
+        .string()
+        .refine(
+          (value) =>
+            value === ""
+              ? true // Ignore empty strings
+              : RegExp(pattern.regexp).test(value),
+          { message: pattern.error }
+        )
+        .optional()
   },
-  boolean: { required: () => z.boolean({ required_error: "Boolean is required." }) },
+  boolean: { required: () => z.boolean({ required_error: MESSAGES.required }) },
   int: {
     required: () =>
       z
-        .number({ required_error: "Number is required." })
-        .int({ message: "Number is required." })
-        .safe({ message: "Number is required." }),
+        .number({ required_error: MESSAGES.required })
+        .int({ message: MESSAGES.required })
+        .safe({ message: MESSAGES.required }),
     exclusiveMinimum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).gt(value)),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).gt(value)),
     exclusiveMaximum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).lt(value)),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).lt(value)),
     minimum: (value: number) =>
-      z.optional(
-        z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).min(value)
-      ),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).min(value)),
     maximum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).max(value))
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).max(value))
   },
   float: {
-    required: () => z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }),
+    required: () => z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }),
     exclusiveMinimum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).gt(value)),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).gt(value)),
     exclusiveMaximum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).lt(value)),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).lt(value)),
     minimum: (value: number) =>
-      z.optional(
-        z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).min(value)
-      ),
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).min(value)),
     maximum: (value: number) =>
-      z.optional(z.number({ required_error: "Number is required." }).safe({ message: "Number is required" }).max(value))
+      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).max(value))
   },
   path: {},
   uri: {},
   enum: {},
   "string-list": {
     required: () =>
-      z.array(
-        z.string({ required_error: "At least one string is required." }).min(1, "At least one string is required."),
-        { required_error: "At least one string is required." }
-      ),
+      z.array(z.string({ required_error: MESSAGES.required }).min(1, MESSAGES.required), {
+        required_error: MESSAGES.required
+      }),
     fromSections: (key: string) => {
       const section = findDraftSection(store.getState().config, key.split("."))
       const allowedValues = section?.sections?.map((s) => s.key)
@@ -68,7 +78,20 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
       // we can safely assume that allowedValues is not empty here because of the above check
       // and zod's enum type requires at least one value in the array
       return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
-    }
+    },
+    pattern: (pattern: PatternConstraint) =>
+      z.array(
+        z
+          .string()
+          .refine(
+            (value) =>
+              value === ""
+                ? true // Ignore empty strings
+                : RegExp(pattern.regexp).test(value),
+            { message: pattern.error }
+          )
+          .optional()
+      )
   },
   complex: {},
   dict: {}
@@ -120,13 +143,54 @@ export function applyAndValidate(
 export function renameSection(section: DraftSection, value: string): DraftSection {
   const changed = { ...section, rename: value }
 
+  // Ensure the section key contains valid characters
   const schema = z.string().regex(/^(\*|@?[\d\w-]+)$/)
   const parsed = schema.safeParse(value)
   if (parsed.error) {
-    changed.errors = [{ type: "constraint", level: "error", message: "Invalid key" }]
+    changed.errors = [{ type: "constraint", level: "error", message: MESSAGES.invalidKey }]
   } else {
     changed.errors = []
   }
   changed.dirty = diffNode(changed).length > 0
+
+  // Ensure the section key is unique
+  const parent = store.getState().getParent(section)
+  if (
+    parent?.sections?.some(
+      (s) =>
+        s.cid != changed.cid && // Ignore itself
+        ((s.rename && s.rename === value) ?? // Prefer `rename` key if it exists.
+          (!s.rename && s.key === value)) // Fallback to `key` if section is not renamed.
+    )
+  ) {
+    changed.errors = [
+      {
+        type: "duplicate_key",
+        level: "error",
+        message: MESSAGES.duplicateSectionKey
+      }
+    ]
+  }
   return changed
+}
+
+/**
+ * This function will check its children for duplicate keys. If there are no
+ * duplicates, it'll filter out any `duplicate_key` errors the section has.
+ *
+ * This is not the prettiest solution, but it works for the specific case where
+ * a user adds a Section with a duplicate key, validates via the API, and then
+ * goes back and removes the duplicate section.
+ */
+export function clearDuplicateKeyErrorsIfNone(section: DraftSection) {
+  // Ensure the section key is unique
+  const keys = section.sections?.filter((s) => s.cid !== section.cid).map((s) => s.rename ?? s.key)
+  const keySet = new Set(keys)
+  if (keySet.size === keys?.length) {
+    return {
+      ...section,
+      errors: section.errors.filter((e) => e.type !== "duplicate_key")
+    }
+  }
+  return section
 }

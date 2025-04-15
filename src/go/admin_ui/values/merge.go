@@ -14,7 +14,13 @@
  */
 package values
 
-import "github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
+import (
+	"log/slog"
+	"regexp"
+
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
+	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values/validation_errors"
+)
 
 // MergeUpdate merges a partial update with an existing config into a new config object.
 //
@@ -46,8 +52,13 @@ import "github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
 //   - A boolean indicating if any validation errors were encountered
 func MergeUpdate(partialUpdate *Section, inConfig *Section) (*Section, bool) {
 	outConfig := &Section{}
+	sectionKeyRegex, err := regexp.Compile(`^(\*|@?[\d\w-]+)$`)
+	if err != nil {
+		slog.Error("failed to compile section key regex, validation of section keys will not work correctly", "error", err)
+	}
 	v := &Merge{
 		hasValidationErrors: false,
+		sectionKeyRegex:     sectionKeyRegex,
 	}
 	v.mergePartialUpdate(partialUpdate, inConfig, outConfig)
 	return outConfig, v.hasValidationErrors
@@ -55,15 +66,27 @@ func MergeUpdate(partialUpdate *Section, inConfig *Section) (*Section, bool) {
 
 type Merge struct {
 	hasValidationErrors bool
+	sectionKeyRegex     *regexp.Regexp
 }
 
 func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, outConfig *Section) {
 
 	outConfig.Key = inConfig.Key
 	if partialUpdate.Rename != "" {
+		err := v.validateSectionKey(partialUpdate.Rename)
+		if err != nil {
+			outConfig.ValidationErrors = append(outConfig.ValidationErrors, err)
+		}
 		outConfig.Key = partialUpdate.Rename
 		outConfig.oldKey = inConfig.Key
 	}
+
+	if partialUpdate.Version != inConfig.Version {
+		outConfig.ValidationErrors = append(outConfig.ValidationErrors,
+			messages.NewVersionMismatchError(inConfig.Key, "section", inConfig.Version, partialUpdate.Version))
+		v.hasValidationErrors = true
+	}
+	outConfig.Version = partialUpdate.Version
 
 	// Collect fields from both sources
 	partialFieldsMap := make(map[string]*Field)
@@ -90,7 +113,7 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 			}
 			if field.Version != partialField.Version {
 				partialField.ValidationErrors = append(partialField.ValidationErrors,
-					messages.NewVersionMismatchError(field.Version, partialField.Version))
+					messages.NewVersionMismatchError(field.Key, "field", field.Version, partialField.Version))
 				v.hasValidationErrors = true
 			}
 			outConfig.Fields = append(outConfig.Fields, partialField)
@@ -143,6 +166,10 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 				v.hasValidationErrors = true
 				continue
 			}
+			err := v.validateSectionKey(section.Rename)
+			if err != nil {
+				section.ValidationErrors = append(section.ValidationErrors, err)
+			}
 			section.Key = section.Rename
 			foundIndices, _ := findSectionByKey(outConfig.Sections, section.Key)
 			if foundIndices != -1 {
@@ -154,4 +181,12 @@ func (v *Merge) mergePartialUpdate(partialUpdate *Section, inConfig *Section, ou
 			}
 		}
 	}
+}
+
+func (v *Merge) validateSectionKey(key string) *validation_errors.ValidationError {
+	if v.sectionKeyRegex != nil && !v.sectionKeyRegex.MatchString(key) {
+		v.hasValidationErrors = true
+		return messages.NewInvalidSectionKeyError(key)
+	}
+	return nil
 }

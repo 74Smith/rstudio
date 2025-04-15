@@ -194,8 +194,23 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 				Key:  "section1",
 				Fields: []schema.FieldSchema{
 					{
-						Name:         "field1",
+						Name:         "floatField",
 						ValueType:    schema.ValueType(schema.FloatType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "stringField",
+						ValueType:    schema.ValueType(schema.StringType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "boolField",
+						ValueType:    schema.ValueType(schema.BoolType),
+						DefaultValue: nil,
+					},
+					{
+						Name:         "stringListField",
+						ValueType:    schema.ValueType(schema.StringListType),
 						DefaultValue: nil,
 					},
 				},
@@ -210,8 +225,20 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 				Key: "section1",
 				Fields: []*Field{
 					{
-						Key:        "field1",
+						Key:        "floatField",
 						FieldValue: schema.StringValue{Value: "value1"},
+					},
+					{
+						Key:        "stringField",
+						FieldValue: schema.FloatValue{Value: 1.23},
+					},
+					{
+						Key:        "boolField",
+						FieldValue: schema.StringValue{Value: "value1"},
+					},
+					{
+						Key:        "stringListField",
+						FieldValue: schema.BoolValue{Value: true},
 					},
 				},
 			},
@@ -224,11 +251,23 @@ func (s *ValidateSuite) TestInvalidFieldType(c *check.C) {
 	c.Assert(config.Sections, check.HasLen, 1)
 	section := config.Sections[0]
 	c.Assert(section.ValidationErrors, check.HasLen, 0)
-	c.Assert(section.Fields, check.HasLen, 1)
+	c.Assert(section.Fields, check.HasLen, 4)
 	field := section.Fields[0]
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"value1\" is invalid. Expected numeric value.")
+	field = section.Fields[1]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"1.23\" is invalid. Expected text value.")
+	field = section.Fields[2]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "Current value \"value1\" is invalid. Click the toggle to select a valid value.")
+	field = section.Fields[3]
+	c.Assert(field.ValidationErrors, check.HasLen, 1)
+	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"true\" is invalid. Expected text list value.")
 }
 
 func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
@@ -288,7 +327,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 						Key:  "3",
 						Sections: []schema.SectionSchema{
 							{
-								Name:        "",
+								Name:        "Something",
 								Key:         "",
 								MultiValued: true,
 							},
@@ -404,7 +443,7 @@ func (s *ValidateSuite) TestSectionsConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"section3\" is invalid. Expected one of: .")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"section3\" is invalid. Add at least one Something to define a valid option.")
 }
 
 func (s *ValidateSuite) TestSectionsConstraintStringList(c *check.C) {
@@ -769,7 +808,10 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 						ValueType:    schema.ValueType(schema.StringType),
 						DefaultValue: nil,
 						Constraints: schema.PatternConstraint{
-							Pattern: regexp.MustCompile(`^[a-z]+$`),
+							Pattern: schema.PatternConstraintDefinition{
+								Regexp: regexp.MustCompile(`^[a-z]+$`),
+								Error:  "lowercase only",
+							},
 						},
 					},
 				},
@@ -804,7 +846,7 @@ func (s *ValidateSuite) TestPatternConstraint(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. lowercase only")
 
 	config = &Section{
 		Key: "config",
@@ -844,7 +886,10 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 				ValueType:    schema.ValueType(schema.StringListType),
 				DefaultValue: nil,
 				Constraints: schema.PatternConstraint{
-					Pattern: regexp.MustCompile(`^[a-z]+$`),
+					Pattern: schema.PatternConstraintDefinition{
+						Regexp: regexp.MustCompile(`^[a-z]+$`),
+						Error:  "lowercase only",
+					},
 				},
 			},
 		},
@@ -887,8 +932,7 @@ func (s *ValidateSuite) TestPatternConstraintStringList(c *check.C) {
 	c.Assert(field.ValidationErrors, check.HasLen, 1)
 	c.Check(field.ValidationErrors[0].Level, check.Equals, validation_errors.ErrorLevel(validation_errors.Error))
 	c.Check(field.ValidationErrors[0].Type, check.Equals, validation_errors.ErrorType(validation_errors.Constraint))
-	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. Value must match pattern '^[a-z]+$'.")
-
+	c.Check(field.ValidationErrors[0].Message, check.Equals, "\"123\" is invalid. lowercase only")
 }
 
 func (s *ValidateSuite) TestValidateUpdate(c *check.C) {

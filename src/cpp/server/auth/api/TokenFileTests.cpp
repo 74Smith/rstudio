@@ -64,6 +64,7 @@ namespace {
                                       const Permission perm,
                                       const AccessLevel accessLevel,
                                       bool impersonate,
+                                      bool requireUser,
                                       std::string* pTokenName,
                                       std::string* pRequestName) override
       {

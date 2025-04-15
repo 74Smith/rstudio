@@ -78,6 +78,7 @@ type Section struct {
 	Key              string                               `json:"key"`
 	Rename           string                               `json:"rename,omitempty"`
 	Remove           bool                                 `json:"remove,omitempty"`
+	Version          string                               `json:"version,omitempty"`
 	Fields           []*Field                             `json:"fields,omitempty"`
 	Sections         []*Section                           `json:"sections,omitempty"`
 	ValidationErrors []*validation_errors.ValidationError `json:"errors,omitempty"`

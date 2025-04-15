@@ -166,7 +166,17 @@
             "defaultValue": false,
             "description": "Indicates whether or not to allow Databricks integration by the administrator."
          }
-      ]
+      ],
+      "auditedJobs": [
+        {
+           "name": {"constant": "kAuditedJobsEnabled", "value": "audited-jobs-enabled"},
+           "type": "bool",
+           "isHidden": true,
+           "memberName": "auditedJobsEnabled_",
+           "defaultValue": false,
+           "description": "Indicates whether or not to allow audited jobs by the administrator."
+        }
+     ]
    }
 }
 

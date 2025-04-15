@@ -47,6 +47,7 @@
 #define kSessionSslCertOption               "cert"
 #define kSessionSslCertKeyOption            "cert-key"
 #define kDatabricksEnabled                  "databricks-enabled"
+#define kAuditedJobsEnabled                 "audited-jobs-enabled"
 #define kRStudioRVersionsJson               "RS_R_VERSIONS_JSON"
 #define kRVersionsJson                      "r-versions-json"
 

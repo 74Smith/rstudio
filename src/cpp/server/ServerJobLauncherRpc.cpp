@@ -37,6 +37,7 @@
 #include <core/system/User.hpp>
 #include <core/Base64.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/ZipUtil.hpp>
 
 #include <core/gatekeeper/GateFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
@@ -54,8 +55,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
-#include "./audited_jobs/AuditedJobStore.hpp"
-#include "./audited_jobs/AuditedJob.hpp"
+#include "./audited_jobs/ServerAuditedJobs.hpp"
 #include "./audited_jobs/AuditDetailsStore.hpp"
 #include "./audited_jobs/JobJsonBuilder.hpp"
 
@@ -1815,7 +1815,8 @@ void submitJob(const std::string& username,
    if (isAudited)
    {
       pJob->environment.push_back(std::make_pair("PWB_AUDITED_JOB_ID", uuid));
-      pJob->tags.push_back(std::string(rstudio::server::audited_jobs::kAuditedJobTag) + ":true");
+      pJob->tags.push_back(std::string(kAuditedJobTag) + ":true");
+      pJob->tags.push_back(std::string(kAuditedJobIdTag) + ":" + uuid);
    } else {
       pJob->tags.push_back(std::string(kAuditedJobTag) + ":false");
    }
@@ -3682,9 +3683,9 @@ void doGetAuditedJobDetails(const std::string& username,
       return;
    }
    AuditDetails auditDetails = detailsResult.value();
-   std::string signature  = auditDetails.signature.empty() ? "" : auditDetails.signature;
-   std::string summary = auditDetails.environmentSummary.empty() ? "" : auditDetails.environmentSummary;
-   std::string userDefinedData = auditDetails.userDefinedData.empty() ? "" : auditDetails.userDefinedData;
+   const std::string& signature  = auditDetails.signature;
+   const std::string& summary = auditDetails.environmentSummary;
+   const std::string& userDefinedData = auditDetails.userDefinedData;
    
    json::Object scriptOutputObj;
    if (!signature.empty())
@@ -3827,6 +3828,87 @@ void doGetAuditedJobDetails(const std::string& username,
    pConnection->writeResponse();
 }
 
+void doDownloadAuditedJobDetails(const std::string& username,
+   const std::string& auditedJobId, 
+   const ResponseFormat& responseType,
+   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+   LOG_DEBUG_MESSAGE("Downloading audited job details for: " + auditedJobId);
+
+   auto result = auditedJobStore().getJobById(auditedJobId, username /** withOwnerUsername */);
+   if (!result)
+   {
+      onError(result.error());
+      return;
+   }
+
+   boost::optional<AuditedJob> maybeAuditedJob = result.value();
+   if (!maybeAuditedJob)
+   {
+      Error error = core::Error(boost::system::errc::invalid_argument,
+      "Audited job not found: " + auditedJobId,
+      ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   AuditedJob auditedJob = maybeAuditedJob.value();
+   if (auditedJob.status != AuditedJobStatus::COMPLETED)
+   {
+      // audit details can only be retrieved for completed jobs
+      Error error = core::Error(boost::system::errc::invalid_argument,
+      "Audited job is not completed: " + auditedJobId,
+      ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   auto storagePath = storageUriToFilePath(auditedJob);
+   if (!storagePath)
+   {
+      onError(storagePath.error());
+      return;
+   }
+
+   // Compress the entire job folder
+   FilePath zipFilePath;
+   Error error = FilePath::tempFilePath(".zip", zipFilePath);
+
+   error = zip::createZip(
+      storagePath.value(),
+      zipFilePath.getAbsolutePath(),
+      false /* includeRootDir */);
+   
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+
+   // Read the compressed file content
+   std::string zipContent = file_utils::readFile(zipFilePath);
+   if (zipContent.empty())
+   {
+      error = core::Error(boost::system::errc::no_such_file_or_directory,
+         "Failed to read zip file: " + zipFilePath.getAbsolutePath(),
+         ERROR_LOCATION);
+      onError(error);
+      return;
+   }
+
+   // Set the response headers and body
+   http::Response& response = pConnection->response();
+   response.setHeader("Content-Type", "application/zip");
+   response.setHeader("Content-Disposition", "attachment; filename=\"audited_job_details-" + auditedJobId + ".zip\"");
+   response.setHeader("Content-Length", std::to_string(zipContent.size()));
+   response.setBody(zipContent);
+
+   LOG_DEBUG_MESSAGE("Sending downloadAuditedJobDetails response " + auditedJobId + " for " +
+                     pConnection->request().debugInfo());
+
+   pConnection->writeResponse();
+}
 
 void getAuditedJobDetailsFromApi(const std::string& username,
                                  const std::string& auditedJobId, 
@@ -3851,6 +3933,26 @@ void getAuditedJobDetails(const std::string& username,
    }
    doGetAuditedJobDetails(username, auditedJobId, ResponseFormat::RPC, pConnection);
 }
+
+
+void downloadAuditedJobDetails(const std::string& username,
+   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+      return;
+
+   std::string auditedJobId;
+   Error error = json::readParams(jsonRequest.params, &auditedJobId);
+   if (error)
+   {
+      onLauncherRpcError(pConnection, error);
+      return;
+   }
+
+   doDownloadAuditedJobDetails(username, auditedJobId, ResponseFormat::RPC, pConnection);
+}
+
 
 void handleGetComputeEnvs(const std::string& username, boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -3994,6 +4096,8 @@ Error initialize()
                                     boost::bind(&getAuditedJobState, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_auditing_details",
                                     boost::bind(&getAuditedJobDetails, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/download_audited_job_details",
+                                    boost::bind(&downloadAuditedJobDetails, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/control_job",
                                     boost::bind(&controlJob, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_user_details",

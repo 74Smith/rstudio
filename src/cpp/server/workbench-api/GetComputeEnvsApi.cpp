@@ -56,7 +56,7 @@ void handleGetComputeEnvsRequest(boost::shared_ptr<core::http::AsyncConnection> 
          writeErrorResponse(pConnection, error);
    }
    if (!api::validateRequest(pConnection, requestUser, Permission::READ, AccessLevel::USER,
-                             false /* impersonate */, true /* allow cookie */, &authUser))
+                             false /* impersonate */, true /* allow cookie */, true /* require user */, &authUser))
    {
       pConnection->response().setStatusCode(http::status::Unauthorized);
       pConnection->writeResponse();

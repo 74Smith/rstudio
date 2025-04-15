@@ -58,6 +58,10 @@ interface IHomepageState {
    sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
    errorExpanded: boolean
+   completedAuditedJobs: IJob[];
+   // Track pagination state for audited jobs list
+   auditedJobsPage: number;
+   maybeHasMoreJobs: boolean;
 }
 
 interface ISessionMap {
@@ -91,6 +95,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
     // inaccuracies
     this.state = {
       jobShow: 'current',
+      completedAuditedJobs: [],
+      auditedJobsPage: 0,
+      maybeHasMoreJobs: true,
       suspending: {},
       launcherDialogProps: { 
         title: 'New Session',
@@ -206,15 +213,56 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
     );
   }
 
-  public setJobShow(evt: React.ChangeEvent<HTMLInputElement>) {
-    this.setState({
-      jobShow: evt.currentTarget.value
-    });
+  public async fetchMoreAuditedJobs() {
+    const { auditedJobsPage, completedAuditedJobs } = this.state;
+  
+    try {
+      const nextPage = auditedJobsPage + 1;
+      const limit = 5; // Number of jobs to fetch per page
+      const newJobs = await this.props.client.getAuditedJobs(nextPage * limit, limit);
+  
+      this.setState({
+        completedAuditedJobs: [...completedAuditedJobs, ...newJobs],
+        auditedJobsPage: nextPage,
+        maybeHasMoreJobs: newJobs.length === limit
+      });
+    } catch (error) {
+      console.error('Error fetching more audited jobs:', error);
+    }
+  }
+
+  public async setJobShow(evt: React.ChangeEvent<HTMLInputElement>) {
+    const jobShow = evt.currentTarget.value;
+  
+    this.setState({ jobShow });
+  
+    if (jobShow === 'audited') {
+      try {
+        const limit = 5; // Number of jobs to fetch per page
+        const auditedJobs = await this.props.client.getAuditedJobs(0, limit);
+
+        this.setState({
+          completedAuditedJobs: auditedJobs,
+          auditedJobsPage: 0,
+          maybeHasMoreJobs: auditedJobs.length === limit
+        });
+      } catch (error) {
+        console.error('Error fetching completed audited jobs:', error);
+      }
+    }
   }
 
   public async componentDidMount() {
     if (this.props.client.getClearVSCodeDbOnLogout() && !localStorage.getItem('vscodeDataLoaded')) {
       this.props.client.loadVSCodeState();
+    }
+
+    // Fetch completed audited jobs
+    try {
+      const auditedJobs = await this.props.client.getAuditedJobs();
+      this.setState({ completedAuditedJobs: auditedJobs });
+    } catch (error) {
+      console.error('Error fetching completed audited jobs:', error);
     }
   }
 
@@ -425,6 +473,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                   model={ model } 
                   jobShow={ this.state.jobShow }
                   onSetJobShow={ this.setJobShow }
+                  completedAuditedJobs={ this.state.completedAuditedJobs }
+                  fetchMoreAuditedJobs={ () => this.fetchMoreAuditedJobs() }
+                  maybeHasMoreJobs={ this.state.maybeHasMoreJobs }
                 />
                 <HomepageProjects
                   model={ model }

@@ -245,7 +245,7 @@ void handleGetSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrC
 
    std::string authUser;
    if (!api::validateRequest(ptrConnection, username, Permission::READ, AccessLevel::USER,
-                             false /* impersonate */, false /* allow cookie */, &authUser))
+                             false /* impersonate */, false /* allow cookie */, true /* require user */, &authUser))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();

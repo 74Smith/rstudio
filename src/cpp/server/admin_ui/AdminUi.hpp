@@ -21,7 +21,8 @@ namespace core {
 class Error;
 }
 namespace server::admin_ui {
-
+    
+bool enabled();
 core::Error initialize();
 
 } // namespace server::admin_ui

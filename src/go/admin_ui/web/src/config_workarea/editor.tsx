@@ -1,9 +1,11 @@
+import { useActiveSidebar } from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Errors } from "@/components/ui/errors"
 import { Input } from "@/components/ui/input"
 import { Markdown } from "@/components/ui/markdown"
 import { Field as FieldComponent } from "@/config_workarea/field"
+import { Pencil } from "@/icons/pencil"
 import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
 import { findDirtyNodes } from "@/lib/store"
 import {
@@ -17,10 +19,10 @@ import {
   findSchemaNode,
   findTitle
 } from "@/lib/utils"
-import { applyAndValidate, renameSection } from "@/lib/validations"
+import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection } from "@/lib/validations"
 import { produce } from "immer"
+import { InfoIcon } from "lucide-react"
 import { FieldControls } from "./field_controls"
-import { Pencil } from "@/icons/pencil"
 
 function FieldEditor({
   field,
@@ -79,6 +81,7 @@ function SectionEditor({
   editableName?: boolean
   showControls?: boolean
 }) {
+  const activeSection = useActiveSidebar()
   const currentPath = [...parent, schema.key]
 
   // TODO: take out the filtering step when we move to actual field-level versioning
@@ -124,7 +127,7 @@ function SectionEditor({
                 <Pencil className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-0 peer-hover:opacity-100" />
               </div>
             ) : (
-              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config)}</h2>
+              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, activeSection)}</h2>
             )}
             {showControls && (
               <FieldControls
@@ -154,6 +157,16 @@ function SectionEditor({
           {schema.description && (
             <div className="prose mb-6 max-w-2xl px-2">
               <Markdown>{schema.description}</Markdown>
+              {schema.docUrl && schema.docUrlLabel && (
+                <p>
+                  <a href={schema.docUrl} target="_blank">
+                    <Button variant={"outline"}>
+                      <InfoIcon className="inline h-4 w-4" />
+                      Documentation: {schema.docUrlLabel}
+                    </Button>
+                  </a>
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -175,7 +188,7 @@ function SectionEditor({
           let stub = false
           if (!field) {
             stub = true
-            field = buildField({ key, schema: fieldSchema, version: null, value: null })
+            field = buildField({ key, schema: fieldSchema, value: null })
           }
 
           return (
@@ -215,7 +228,9 @@ function SectionEditor({
                 config={config}
                 schema={sectionSchema}
                 parent={currentPath}
-                onChange={onChange}
+                onChange={(newSection) => {
+                  onChange(clearDuplicateKeyErrorsIfNone(newSection))
+                }}
               />
             )
           }
@@ -281,8 +296,19 @@ function MultiValueSectionEditor({
   const onAdd = () => {
     console.log("onAdd")
     const newSections = [...(config.sections ?? [])]
-    newSections.push(buildSection({ key: "", fields: [], sections: [], schema, autoFocus: true, dirty: true }))
-    onChange({ ...config, sections: newSections })
+    const newConfig = { ...config, sections: newSections }
+    newSections.push(
+      buildSection({
+        key: "",
+        fields: [],
+        sections: [],
+        schema,
+        autoFocus: true,
+        dirty: true
+      })
+    )
+
+    onChange(newConfig)
   }
 
   // Filter the list of sections to show.
@@ -326,7 +352,12 @@ function MultiValueSectionEditor({
             schema={{ ...schema, name: key, key }}
             parent={parent}
             onRemove={(section) => {
-              onChange({ ...config, sections: config.sections?.filter((s) => s.cid !== section.cid) })
+              const newSection = clearDuplicateKeyErrorsIfNone({
+                ...config,
+                sections: config.sections?.filter((s) => s.cid !== section.cid)
+              })
+
+              onChange(newSection)
             }}
             onChange={(newSection) => {
               onChange({

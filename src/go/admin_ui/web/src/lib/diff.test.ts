@@ -12,11 +12,11 @@ const fieldSchema = (): FieldSchema => ({
 
 const newField = (): DraftField => ({
   cid: "a",
-  version: null,
   type: "field",
   value: null,
   key: "",
-  schema: fieldSchema()
+  schema: fieldSchema(),
+  errors: []
 })
 
 const existingField = (): DraftField => ({
@@ -26,13 +26,15 @@ const existingField = (): DraftField => ({
   version: "1",
   schema: fieldSchema(),
   value: "value",
+  errors: [],
   source: {
     type: "field",
     cid: "a",
     key: "field",
     version: "1",
     schema: fieldSchema(),
-    value: "value"
+    value: "value",
+    errors: []
   }
 })
 
@@ -181,12 +183,12 @@ const sectionSchema = (key = "section"): SectionSchema => ({
 
 const newSection = (): DraftSection => ({
   cid: "a",
-  version: null,
   type: "section",
   key: "",
   fields: [],
   sections: [],
-  schema: sectionSchema()
+  schema: sectionSchema(),
+  errors: []
 })
 
 const existingSection = (key = "section"): DraftSection => ({
@@ -197,6 +199,7 @@ const existingSection = (key = "section"): DraftSection => ({
   schema: sectionSchema(key),
   fields: [],
   sections: [],
+  errors: [],
   source: {
     type: "section",
     cid: "b",
@@ -204,7 +207,8 @@ const existingSection = (key = "section"): DraftSection => ({
     version: "1",
     schema: sectionSchema(key),
     fields: [],
-    sections: []
+    sections: [],
+    errors: []
   }
 })
 

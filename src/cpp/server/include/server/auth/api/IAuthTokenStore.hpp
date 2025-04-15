@@ -84,6 +84,7 @@ class IAuthTokenStore
                                    const Permission readWrite,
                                    const AccessLevel accessLevel, /* user, admin */
                                    bool impersonate, /* for user requests to act as others */
+                                   bool requireUser, /* require a valid username or token.username */
                                    std::string* pTokenName,
                                    std::string* pRequestName = nullptr) = 0;
 

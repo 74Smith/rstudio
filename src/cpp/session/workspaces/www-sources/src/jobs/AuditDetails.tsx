@@ -192,4 +192,56 @@ const AuditDetails: React.FC<AuditDetailsProps> = ({ audit_details }) => {
   );
 };
 
+interface DownloadAuditDetailsButtonProps extends React.HTMLProps<HTMLDivElement> {
+  auditedJobId: string;
+}
+
+export const DownloadAuditDetailsButton: React.FC<DownloadAuditDetailsButtonProps> = ({ auditedJobId, ...props }) => {
+  const handleDownload = async () => {
+    try {
+      // Fetch the CSRF token from the meta tag
+      const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
+
+      if (!token) {
+        console.error('CSRF token not found');
+        return 
+      }
+
+      const response = await fetch(`/job_launcher_rpc/download_audited_job_details`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/octet-stream',
+          'X-Rs-Csrf-Token': token,
+        },
+        body: JSON.stringify({ method: 'download_audited_job_details', params: [ auditedJobId ]}),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download audited job details');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `audited_job_details_${auditedJobId}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading audited job details:', error);
+    }
+  };
+
+  return (
+    <div id="audited-job-download" {...props}>
+      <button className="btn-default btn" onClick={handleDownload}>
+      Download Audit Details
+      </button>
+    </div>
+  );
+};
+
 export default AuditDetails;

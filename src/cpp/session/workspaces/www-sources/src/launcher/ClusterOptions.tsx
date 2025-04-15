@@ -8,7 +8,7 @@ import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
 import { idName } from './LauncherClient';
 import { Select } from '../comps/Select';
-import { Positron } from '../client/Workbenches';
+import { Positron, VSCode } from '../client/Workbenches';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -107,7 +107,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   return (!cluster || !hasOptions) ? null : (
     <fieldset id="rstudio_label_cluster_options">
       <legend className="options">Cluster Options</legend>
-      <Show when={ workbench === Positron && cluster.resourceLimits?.length }>
+      <Show when={ (workbench === Positron || workbench == VSCode) && cluster.resourceLimits?.length }>
         <div style={ { marginTop: '2rem', marginBottom: '0.2rem', color: 'color-mix(in srgb, var(--black) 30%, var(--gold))' } }>
           When selecting a memory amount, use at least 4 GB
         </div>

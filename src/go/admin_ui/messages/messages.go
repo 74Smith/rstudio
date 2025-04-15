@@ -71,6 +71,12 @@ func NewDuplicateSectionError(key string) *validation_errors.ValidationError {
 		"Duplicate section \""+key+"\". Section name must be unique. Choose a different name or remove the duplicate section.")
 }
 
+func NewInvalidSectionKeyError(key string) *validation_errors.ValidationError {
+	return NewValidationError(
+		validation_errors.ErrorType(validation_errors.InvalidKey),
+		"Invalid key.")
+}
+
 func NewExistingDuplicateSectionWarning(key string) *validation_errors.ValidationError {
 	return NewValidationWarning(
 		validation_errors.ErrorType(validation_errors.DuplicateKey),
@@ -83,10 +89,10 @@ func NewMissingRenameKeyAppendError() *validation_errors.ValidationError {
 		"Section name must not be empty.")
 }
 
-func NewVersionMismatchError(expectedVersion string, actualVersion string) *validation_errors.ValidationError {
+func NewVersionMismatchError(fieldName string, keyType string, expectedVersion string, actualVersion string) *validation_errors.ValidationError {
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.VersionMismatch),
-		"Version mismatch. Expected "+expectedVersion+", got "+actualVersion+".")
+		"Version mismatch for "+keyType+" '"+fieldName+"'. Expected "+expectedVersion+", got "+actualVersion+".")
 }
 
 func NewInvalidFieldError(value string, errorType validation_errors.ErrorType, message string) *validation_errors.ValidationError {
@@ -118,6 +124,14 @@ func NewSectionsConstraintInvalidPathError(path string) *validation_errors.Valid
 	return NewValidationError(
 		validation_errors.ErrorType(validation_errors.Constraint),
 		"Invalid path for sections constraint: "+path)
+}
+
+func NewSectionsConstraintEmptyKeysError(value string, parentSectionName string) *validation_errors.ValidationError {
+	return NewInvalidFieldError(
+		value,
+		validation_errors.ErrorType(validation_errors.Constraint),
+		"Add at least one "+parentSectionName+" to define a valid option.",
+	)
 }
 
 func NewListConstraintError(value string, expected []string) *validation_errors.ValidationError {
@@ -161,11 +175,11 @@ func NewRangeConstraintError(value string, constraint schema.RangeConstraint) *v
 		message)
 }
 
-func NewPatternConstraintError(value string, pattern string) *validation_errors.ValidationError {
+func NewPatternConstraintError(value string, message string) *validation_errors.ValidationError {
 	return NewInvalidFieldError(
 		value,
 		validation_errors.ErrorType(validation_errors.Constraint),
-		"Value must match pattern '"+pattern+"'.",
+		message,
 	)
 }
 

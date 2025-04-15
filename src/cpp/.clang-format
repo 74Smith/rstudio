@@ -2,7 +2,22 @@
 BasedOnStyle: LLVM
 IndentWidth: 3
 UseTab: Never
-BreakBeforeBraces: Allman
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterNamespace: false
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterObjCDeclaration: true
+  AfterStruct: true
+  AfterUnion: true
+  AfterExternBlock: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: true
+  BeforeWhile: true
 AllowShortIfStatementsOnASingleLine: false
 IndentCaseLabels: false
 SpaceAfterCStyleCast: true

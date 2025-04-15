@@ -55,6 +55,7 @@ public class LauncherJob
    public String user;
    public String workingDirectory;
    public String resourceProfile;
+   public boolean audited;
    
    @JsOverlay
    public final void setEnvironmentValue(EnvironmentValue envVar)

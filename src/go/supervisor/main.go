@@ -56,6 +56,10 @@ func main() {
 }
 
 func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (int, error) {
+	if profile.Config.Env["RSTUDIO_R_MODULE"] != "" {
+		lgr.Info("Using environment module", "module", profile.Config.Env["RSTUDIO_R_MODULE"], "module_script", profile.Config.Env["RSTUDIO_R_MODULE_SCRIPT"])
+	}
+
 	var code int
 	if options.UserDefinedAuditDetails || options.EnvironmentAuditDetails {
 		var auditedJobId = os.Getenv("PWB_AUDITED_JOB_ID")
@@ -96,14 +100,14 @@ func StartAdhocJob(lgr *slog.Logger, options *Options, profile *LaunchProfile) (
 			profile.Config.Env["AUDIT_DETAILS_PATH"] = userAuditDetailsPath
 		}
 
-		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
+		code = RunAdhocJob(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
 
 		err = auditor.SendAuditDetails(auditedJobId, envSummary, userAuditDetailsPath)
 		if err != nil {
 			return -1, err
 		}
 	} else {
-		code = Run(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
+		code = RunAdhocJob(context.Background(), lgr, options, profile, os.Stdout, os.Stderr, os.Environ())
 	}
 
 	return code, nil
@@ -220,7 +224,7 @@ func CopyFile(s1, s2 string) error {
 	return err
 }
 
-func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {
+func RunAdhocJob(ctx context.Context, lgr *slog.Logger, options *Options, profile *LaunchProfile, stdout io.Writer, stderr io.Writer, environ []string) int {
 	// Catch SIGINT/SIGTERM so that we can propagate them to the child
 	// process.
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -253,7 +257,7 @@ func Run(ctx context.Context, lgr *slog.Logger, options *Options, profile *Launc
 		return 1
 	}
 
-	cmd := profile.Command(options.WorkingDir)
+	cmd := profile.AdhocJobCommand(lgr, options.WorkingDir)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	err, code := RunChildCmd(ctx, lgr, cmd, time.Second*30)
 	if err != nil {

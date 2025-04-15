@@ -132,6 +132,16 @@ test_context("Feature Gating")
       });
    }
 
+   test_that("Audited Job is Feature Gated")
+   {
+      check(core::gatekeeper::Audited_Jobs, {
+         LicenseFeaturePair(activation::RSPLegacy, true),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, false),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
+
    test_that("Delegated Credentials is Feature Gated")
    {
       check(core::gatekeeper::DelegatedCredentials, {

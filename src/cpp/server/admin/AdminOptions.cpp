@@ -74,7 +74,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "use server time zone when displaying monitor log")
       (kLauncherSessionsEnabled,
        value<bool>(&launcherSessions_),
-       "whether launcher sessions are in use");
+       "whether launcher sessions are in use")
+      (kAdminEnableConfigUi,
+       value<bool>(&enableConfigUi_),
+       "whether to enable the config UI");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

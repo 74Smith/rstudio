@@ -4,7 +4,7 @@ export type Project = {
 }
 
 export const MANAGED_PROJECTS: Project[] = [
-  { 
+  {
     name: 'Workbench Homepage',
     path: './src/cpp/session/workspaces/www-sources',
   },
@@ -35,6 +35,34 @@ export const MANAGED_PROJECTS: Project[] = [
   {
     name: 'Workbench User Service',
     path: './src/go/user_service'
+  },
+  {
+    name: 'Workbench Admin UI',
+    path: './src/go/admin_ui'
+  },
+  {
+    name: 'Workbench Go Common',
+    path: './src/go/common'
+  },
+  {
+    name: 'Workbench Git Credential Helper',
+    path: './src/go/git-credential'
+  },
+  {
+    name: 'Workbench DB Migrate Tool',
+    path: './src/go/db_migrate'
+  },
+  {
+    name: 'Workbench Slogger',
+    path: './src/go/slogger'
+  },
+  {
+    name: 'Workbench Go RPC',
+    path: './src/go/rpc'
+  },
+  {
+    name: 'Workbench Supervisor',
+    path: './src/go/supervisor'
   },
   {
     name: 'Workbench NSS Module',

@@ -1,4 +1,3 @@
-<!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
    xmlns:g="urn:import:com.google.gwt.user.client.ui"
    xmlns:rw="urn:import:org.rstudio.core.client.widget"
@@ -29,21 +28,36 @@
       }
    </ui:style>
    <g:VerticalPanel styleName="{style.outer}" width="350px">
+   
       <g:Label styleName="{style.header}" text="Script Paths"></g:Label>
       <rw:FileChooserTextBox styleName="{style.spaced}" ui:field="file_"></rw:FileChooserTextBox>
       <rw:DirectoryChooserTextBox styleName="{style.spaced}" ui:field="dir_"></rw:DirectoryChooserTextBox>
+      
       <g:Label styleName="{style.ltgrey}" ui:field="rVersionWarning_"></g:Label>
       <ra:RVersionSelectWidget styleName="{style.spaced}" ui:field="rVersion_"></ra:RVersionSelectWidget>
       <rw:TextBoxWithButton ui:field="rHome_"></rw:TextBoxWithButton>
-      <g:Label styleName="{style.header}" text="Managed Credentials"
-               ui:field="credentialsHeader_">
-        <ui:attribute name="text" key="credentialsHeaderText"/>
+      
+      <g:Label styleName="{style.header}" text="Managed Credentials" ui:field="credentialsHeader_">
+         <ui:attribute name="text" key="credentialsHeaderText"/>
       </g:Label>
-      <rw:FormCheckBox styleName="gwt-CheckBox {style.check} {style.spaced}"
-                  elementId="{ElementIds.getShareManagedCredentials}"
-                  text="Share Workbench-managed credentials with this job"
-                  ui:field="shareCredentials_">
-        <ui:attribute name="text" key="shareCredentialsText"/>
+      
+      <rw:FormCheckBox
+            styleName="gwt-CheckBox {style.check} {style.spaced}"
+            elementId="{ElementIds.getShareManagedCredentials}"
+            text="Share Workbench-managed credentials with this job"
+            ui:field="shareCredentials_">
+         <ui:attribute name="text" key="shareCredentialsText"/>
       </rw:FormCheckBox>
+      
+      <g:VerticalPanel ui:field="auditPanel_">
+         <g:Label styleName="{style.header}" text="Auditing"></g:Label>
+         <rw:FormCheckBox
+               styleName="gwt-CheckBox {style.check} {style.spaced}"
+               elementId="{ElementIds.getIncludeAuditDetails}"
+               text="Include auditing details with this job"
+               ui:field="includeAuditDetails_">
+         </rw:FormCheckBox>
+      </g:VerticalPanel>
+      
    </g:VerticalPanel>
 </ui:UiBinder>

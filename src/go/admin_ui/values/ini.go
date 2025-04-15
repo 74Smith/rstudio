@@ -26,7 +26,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/rstudio/rstudio-pro/src/go/admin_ui/flags"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"golang.org/x/sys/unix"
 	"gopkg.in/ini.v1"
@@ -289,6 +288,9 @@ func (s *IniStore) updateHashVisitor(section *Section, sectionSchema *schema.Sec
 	if sectionSchema.Source != "" && sectionSchema.Source != expectedSource {
 		return
 	}
+	if sectionSchema.MultiValued {
+		section.Version = s.sha
+	}
 	for _, field := range section.Fields {
 		field.Version = s.sha
 	}
@@ -372,6 +374,11 @@ func (s *IniStore) loadSectionFromSchema(section *Section, sectionSchema *schema
 	if iniSection == nil {
 		return
 	}
+
+	if sectionSchema.MultiValued {
+		section.Version = s.sha
+	}
+
 	fieldSchemaMap := make(map[string]*schema.FieldSchema)
 	for _, field := range sectionSchema.Fields {
 		fieldSchemaMap[field.Name] = &field
@@ -529,16 +536,13 @@ type PathResolver interface {
 type DefaultPathResolver struct{}
 
 func resolvePath(path string) (string, bool) {
-	if testConfigDir := os.Getenv("RSTUDIO_CONFIG_DIR"); flags.DEV && testConfigDir != "" {
-		fullPath := filepath.Join(testConfigDir, path)
+	if rstudioConfigDir := os.Getenv("RSTUDIO_CONFIG_DIR"); rstudioConfigDir != "" {
+		fullPath := filepath.Join(rstudioConfigDir, path)
 		_, err := os.Stat(fullPath)
 		return fullPath, err == nil
 	}
 
-	configDirs := append(
-		[]string{os.Getenv("RSTUDIO_CONFIG_DIR")},
-		strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")...,
-	)
+	configDirs := strings.Split(os.Getenv("XDG_CONFIG_DIRS"), ":")
 	configDirs = append(configDirs, "/etc")
 	writablePath := ""
 

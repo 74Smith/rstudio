@@ -1,6 +1,6 @@
 import { ConfigSchema, SectionSchema } from "@/lib/api"
-import { useIsSectionDirty } from "@/lib/store"
-import { cn } from "@/lib/utils"
+import { useDataStore, useIsSectionDirty } from "@/lib/store"
+import { cn, findDraft } from "@/lib/utils"
 import { Link, useLocation, useSearchParams } from "react-router"
 
 interface SidebarProps {
@@ -16,6 +16,18 @@ const useIsActiveEditorKey = (key: string[]) => {
 
   // Use this value to know this is the actively selected key.
   return location.pathname === "/editor" && searchParams.get("key") === key.join(".")
+}
+
+export const useActiveSidebar = () => {
+  const { config } = useDataStore()
+  const [searchParams] = useSearchParams()
+  const key = searchParams.get("key")
+  if (key) {
+    const active = findDraft(config, key.split("."))
+    return active
+  }
+
+  return undefined
 }
 
 function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; section: SectionSchema }) {

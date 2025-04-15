@@ -3,7 +3,16 @@ import { useMemo } from "react"
 import { useStore } from "zustand"
 import { createStore } from "zustand/vanilla"
 import { Config, SectionSchema, ServerStatus, sortErrors } from "./api"
-import { DraftConfig, DraftNode, filterDefined, findDraft, mapSection, traverse } from "./utils"
+import {
+  DraftConfig,
+  DraftNode,
+  DraftSection,
+  filterDefined,
+  findDraft,
+  isDraftSection,
+  mapSection,
+  traverse
+} from "./utils"
 
 interface DataStoreProperties {
   schema: SectionSchema
@@ -17,6 +26,7 @@ export interface DataStore extends DataStoreProperties {
   setDraft: (config: DraftConfig) => void
   setServerStatus: (serverStatus: Partial<ServerStatus>) => void
   setDirty: (node: string[], dirty?: boolean) => void
+  getParent: (node: DraftNode) => DraftSection | undefined
   reset: () => void
 }
 
@@ -38,7 +48,7 @@ const DEFAULT_STATE: DataStoreProperties = {
   serverStatus: { workbench: "active", launcher: "active" }
 }
 
-export const store = createStore<DataStore>((set) => ({
+export const store = createStore<DataStore>((set, get) => ({
   ...DEFAULT_STATE,
   setSchema: (schema: SectionSchema) => {
     set(() => ({ schema }))
@@ -67,6 +77,24 @@ export const store = createStore<DataStore>((set) => ({
       const newStatus = { ...state.serverStatus, ...serverStatus }
       return { ...state, serverStatus: newStatus }
     })
+  },
+  getParent: (node: DraftNode) => {
+    const config = get().config
+    const parents = traverse(config, (n) => {
+      if (isDraftSection(n)) {
+        if (n.sections?.some((x) => x.cid === node.cid)) {
+          return true
+        }
+        if (n.fields?.some((x) => x.cid === node.cid)) {
+          return true
+        }
+      }
+
+      return false
+    })
+
+    // Only DraftSections can be parents.
+    return parents[0] as DraftSection | undefined
   },
   reset: () => {
     set(DEFAULT_STATE)
