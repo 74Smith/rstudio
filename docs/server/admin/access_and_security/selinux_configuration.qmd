@@ -4,7 +4,9 @@ aliases:
 - /access_and_security/selinux_configuration.html
 ---
 
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+{{< include "../_preview_text.qmd" >}}
 
 To support SELinux enforcing mode with Posit Workbench, you must install an SELinux policy module. This policy module defines the set of permissions that the software requires to function.
 
