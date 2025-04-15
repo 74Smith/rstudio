@@ -375,7 +375,7 @@ website:
             href: user/posit-workbench/guide/python.qmd
           - section: "Managed Credentials"
             contents:
-              - posit-workbench/managed-credentials/managed-credentials.qmd
+              - user/posit-workbench/managed-credentials/managed-credentials.qmd
               - text: "AWS"
                 href: user/posit-workbench/managed-credentials/aws.qmd
               - text: "Databricks"
