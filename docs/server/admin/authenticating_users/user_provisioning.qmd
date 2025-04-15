@@ -1,4 +1,8 @@
-## User provisioning with `sssd`
+---
+title: User provisioning with `sssd`
+aliases:
+- /authenticating_users/user_provisioning.html
+---
 
 ::: {.callout-warning}
 It is recommended that Posit Workbench's native user provisioning capabilities be used to provision and manage users. See [User provisioning](../user_provisioning/user_provisioning.qmd) for more information.
