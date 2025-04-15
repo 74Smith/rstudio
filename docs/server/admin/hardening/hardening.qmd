@@ -1,0 +1,28 @@
+---
+title: Hardening
+aliases:
+- /hardening.html
+- /hardening/hardening.html
+---
+
+## Overview
+
+Posit Workbench uses secure defaults wherever possible, but for maximal security hardening it's necessary to use values that make stronger assumptions or require additional configuration. This section of the Administration Guide demonstrates the use of these more secure configuration values and describes other security considerations. 
+
+
+## Considerations
+
+The following methods are important to consider for inclusion in your hardened environment:
+
+
+- [SSL/TLS](../access_and_security/secure_sockets.qmd)
+- [Encryption](encryption.qmd)
+- [Browser Security](browser_security.qmd)
+- [RStudio Pro Session Security](r_session_security.qmd)
+- [Database](database.qmd)
+- [Other](other.qmd)
+
+### Example configuration files
+
+A summary of these recommendations in the form of a set of example configuration files is presented at the end of this section: [Example Secure Configuration](example_secure_configuration.qmd)
+

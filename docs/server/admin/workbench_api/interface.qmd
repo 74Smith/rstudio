@@ -1,0 +1,10 @@
+---
+title: Interface
+aliases:
+- /workbench_api/interface.html
+---
+{{< tier Workbench >}} | {{< tier Preview >}}
+
+## Workbench API
+
+{{< include "interface_api.gen.qmd" >}}

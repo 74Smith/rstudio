@@ -1,0 +1,19 @@
+---
+title: Use Workbench in Snowflake
+aliases:
+- /integration/snowflake/native-app/install.html
+- /integration/snowflake/native-app/administration.html
+- /integration/snowflake/native-app/security.html
+- /integration/snowflake/native-app/architecture.html
+- /integration/snowflake/native-app/limitations.html
+- /integration/snowflake/native-app/troubleshooting.html
+- /integration/snowflake/native-app/releases.html
+- /integration/snowflake/native-app/faq.html
+- /integration/snowflake/native-app/index.html
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+::: {.callout-important appearance="simple"}
+The Snowflake Native App documentation is available on our [Posit Partnerships](https://docs.posit.co/partnerships/snowflake/) site.
+:::
+

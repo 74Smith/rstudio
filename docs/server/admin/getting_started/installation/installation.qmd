@@ -1,0 +1,159 @@
+---
+title: Install Posit Workbench
+aliases:
+- /index.html#installation
+- /getting_started/installation/installation.html
+---
+
+These instructions describe how to install Workbench on a Linux server.
+
+{{< include ../../_snippets/install-paths.qmd >}}
+
+{{< include ../../_snippets/eula.qmd >}}
+
+## Prerequisites
+
+- Review and meet the [requirements](../requirements.qmd)
+
+  :::{.callout-important}
+  Several requirements must be satisfied before installing Workbench, such as [Database Connectivity](../requirements.qmd#database-connectivity). Review the [Requirements](../requirements.qmd) page before proceeding with the installation.
+  :::
+
+- Install R (required)
+- Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
+
+
+## Step 1. Install R & Python {#install-r-python}
+
+### Install R
+
+*Installing R is required.*
+
+- Install a version of R on the server following the steps to [Install R](https://docs.posit.co/resources/install-r/).
+
+  :::{.callout-note}
+  Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
+  :::
+
+### Install Python
+
+Installing Python is optional unless you need to integrate Workbench with VS Code and/or Jupyter.
+
+- Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
+
+  :::{.callout-note}
+  RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice and the option to develop in Python and/or R.
+  :::
+
+## Step 2. Download and install {#download-and-install}
+
+- If you need to use Workbench with SELinux in enforcing mode, follow the steps provided in the [Access and Security - SELinux Configuration](../../access_and_security/selinux_configuration.qmd) documentation to install the SELinux policy module.
+
+- Download and install Workbench version {{< var version >}}:
+
+  ::: {.panel-tabset}
+  ## RHEL
+  ###### RHEL 9
+  ```bash
+  curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+  sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+  ```
+
+  ###### RHEL 8
+  ```bash
+  curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+  sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+  ```
+
+  ## Ubuntu
+  ###### Ubuntu 24 / 22 | Debian 12
+  ```bash
+  sudo apt-get install gdebi-core
+  curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+  sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+  ```
+
+  ###### Ubuntu 20 / Debian 11
+  ```bash
+  sudo apt-get install gdebi-core
+  curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+  sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+  ```
+
+  ## SUSE 15 SP6 / openSUSE 15.6
+  ```bash
+  curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+  sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
+  ```
+  :::
+
+  Upon installation, Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
+
+  We strongly recommend running Workbench on a secured network or enabling TLS/SSL. Please review the [Secure Sockets (SSL)](../../access_and_security/secure_sockets.qmd) documentation before proceeding with the installation.
+
+## Step 3. Activate license {#activate-license}
+
+- Run the following command to determine the status of your license and verify
+that your evaluation license is active:
+
+  ```bash
+  sudo rstudio-server license-manager status
+  ```
+
+  :::{.callout-note collapse="true"}
+  ## Using online activation
+  If you already have a license key and your server is in an online environment, you can activate the license using the following command:
+
+    ```bash
+    sudo rstudio-server license-manager activate <LICENSE-KEY>
+    ```
+
+  where `<LICENSE-KEY>` is the license key that was provided to you.
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using offline activation
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#offline-activation).
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using a floating license server
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
+
+  For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
+  :::
+
+## Step 4. Verify installation
+
+- Now, view Workbench in a browser at `http://<SERVER-ADDRESS>:8787`, replacing `<SERVER-ADDRESS>` with the DNS name or IP address of the server.
+
+## Next steps
+
+### Jupyter configuration
+
+Posit is prioritizing JupyterLab sessions as the main IDE for native Jupyter tooling. JupyterLab is a better fit for using Jupyter Notebooks on Posit Workbench, given the more advanced and full-featured IDE experience compared to Notebook Classic.
+
+JupyterLab is enabled by default for new installs via the `labs-enabled=1` setting that's placed in the default version of `jupyter.conf`.
+
+:::{.callout-note}
+We have deprecated JupyterLab 3 now that maintenance support for that version has ended.
+:::
+
+Classic Jupyter Notebook IDE sessions outside of JupyterLab are disabled by default, however they can be re-enabled by setting `notebooks-enabled=1` in `jupyter.conf`.
+
+For additional Jupyter configuration options, follow the process most appropriate for your installation type:
+
+  - [On a Single Server](../../integration/jupyter-standalone.qmd)
+  - [On a Load-balanced Cluster](../../integration/jupyter-ha.qmd)
+  - [On a Slurm cluster](../../integration/jupyter-slurm.qmd)
+  - [On a Kubernetes cluster](../../integration/jupyter-kubernetes.qmd)
+
+### IDE selection
+
+- RStudio Pro: Is installed and enabled by default.
+- VS Code: Is installed and enabled by default.
+- Jupyter: See [Jupyter configuration](#jupyter-configuration) section above.
+
+### Quarto
+
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.

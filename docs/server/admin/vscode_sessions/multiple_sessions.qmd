@@ -1,0 +1,10 @@
+---
+title: Multiple Sessions
+aliases:
+- /vs-code-sessions.html#multiple-sessions
+- /vscode_sessions/multiple_sessions.html
+ide-name: VS Code
+---
+{{< tier Workbench >}}
+
+{{< include ../_snippets/multiple-sessions.qmd >}}

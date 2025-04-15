@@ -1,0 +1,8 @@
+---
+title: "Other Resources for Posit Workbench"
+---
+
+In addition to the resources on this site, you may find these helpful:
+
+- [Posit Workbench Administration Guide](../../../admin/index.qmd)
+- [All Documentation for Posit Workbench](https://docs.posit.co/pwb/documentation)

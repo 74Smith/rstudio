@@ -1,0 +1,11 @@
+---
+title: Command Line Interface
+aliases:
+- /rstudio-server-cli.html
+- rstudio_server_cli/rstudio_server_cli
+- /reference/rstudio_server_cli.html
+---
+
+```{r, child="../../../../src/cpp/server/extras/man/rstudio-server.8.md"}
+
+```

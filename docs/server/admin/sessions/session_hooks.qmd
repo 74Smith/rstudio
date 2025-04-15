@@ -1,0 +1,78 @@
+---
+title: Session Hooks
+aliases:
+- /sessions/session_hooks.html
+---
+{{< tier Workbench >}}
+
+Session hooks provide you with the ability to inject custom behavior at different points in a sessions lifecycle. 
+Define the custom behavior in a shell script and source this file at the appropriate time in a sessions
+lifecycle. The following server settings control session hook behavior:
+
+* `session-hooks-enabled`: Enables session hooks.
+* `session-hooks-path`: Defines the location of the shell scripts which are available as session hooks.
+* `session-hooks-start`: A list of shell scripts to execute when the session starts.
+* `session-hooks-stop`: A list of shell scripts to execute when the session stops.
+
+For more information, see these settings in the rserver.conf reference documentation.
+
+The shell scripts themselves must be executable at `session-hooks-path` for both Workbench and the session. If provided, the shell script must run successfully for the session to start/stop. 
+
+### Example configuration
+
+Assuming that there are two shell scripts (`start.sh` and `stop.sh`) stored at `/tmp/mysessionhooks`, a valid `rserver.conf` configuration to enable these scripts globally is:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+session-hooks-enabled=1
+session-hooks-path=/tmp/mysessionhooks
+session-hooks-start=start.sh
+session-hooks-stop=stop.sh
+```
+
+Using the Workbench API, you can trigger more nuanced behavior, and trigger a session hook only for the session created
+via a particular API call (assuming the same two scripts at the same location this configuration would make them available):
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+session-hooks-enabled=1
+session-hooks-path=/tmp/mysessionhooks
+```
+
+Then using the Workbench API a launch session call could trigger `start.sh` for the launched sessions:
+
+```bash
+{
+  "method": "launch_session",
+  "kwparams": {
+    "workbench": "RStudio",
+      "name": "My RStudio Session",
+      "start_hooks": [
+         {"exe": "start.sh"}
+      ],
+      ... other contents ...
+  }
+}
+```
+
+Combining the two approaches or using multiple scripts, works as you expect. Assuming we added a third script `other-start.sh` to `/tmp/mysessionhooks`, we could trigger `start.sh` and `stop.sh`
+all the time but only `other-start.sh` by API call:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+session-hooks-enabled=1
+session-hooks-path=/tmp/mysessionhooks
+session-hooks-start=start.sh
+session-hooks-stop=stop.sh
+```
+
+```bash
+{
+  "method": "launch_session",
+  "kwparams": {
+    "workbench": "RStudio",
+      "name": "My RStudio Session",
+      "start_hooks": [
+         {"exe": "other-start.sh"}
+      ],
+      ... other contents ...
+  }
+}
+```

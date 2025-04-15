@@ -1,0 +1,73 @@
+--- 
+title: "Posit Workbench Administrator Guide"
+subtitle: "Posit Workbench is a secure and scalable developer platform for data science in R and Python."
+date: today
+description: "Version {{< var revision >}}"
+aliases:
+  - /getting_started/introduction
+---
+
+Posit Workbench allows users to:
+
+- Launch jobs into remote or local clusters using Workbench Jobs.
+- Run multiple-concurrent sessions.
+- Use multiple different versions of R and Python.
+- Collaborate on projects.
+- Easily connect to shared resources such as databases or mounted file systems.
+- Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
+- Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
+
+Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between five different sessions to integrate with Workbench, and the following buttons link to the applicable documentation:
+
+```{=html}
+
+<ul class="doc-buttons">
+  <li class="doc-icons">
+    <a class="nav-link" href="positron_sessions/index.qmd">
+      <img src="images/positron-logo.png" style="width:55px; margin: 26px;" fig-alt="Positron Pro logo">Positron Pro sessions
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="rstudio_pro_sessions/index.qmd">
+      <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio Pro sessions
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="vscode_sessions/vs_code_sessions.qmd">
+      <img src="images/vscode-logo.png" style="width:55px; margin: 26px;"fig-alt="VS Code logo"><br>VS Code sessions
+    </a>
+  </li>
+  <li class="doc-icons">
+    <a class="nav-link" href="jupyter_sessions/jupyter_sessions.qmd">
+      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter" ><br>Jupyter sessions
+    </a>
+  </li>
+</ul>
+```
+
+### About this guide
+
+This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
+
+- The ability to run multiple concurrent sessions per user.
+- Support for RStudio Pro sessions, Positron Pro sessions, VS Code sessions, Jupyter (JupyterLab and Jupyter Notebook editor) sessions.
+- Flexible use of multiple versions of R and Python on the same server.
+- The ability to run sessions on external cluster nodes, such as Kubernetes or Slurm.
+- Project sharing for easy collaboration within workgroups.
+- Load balancing for increased capacity and higher availability.
+- An administrative dashboard that provides insight into active sessions, server health, and monitoring of system-wide and per-user performance and resource metrics;
+- Authentication using system accounts, Active Directory, LDAP, SAML, OpenID, or Google Accounts;
+- Full support for PAM (including PAM sessions for dynamically provisioning user resources);
+- Ability to establish per-user or per-group CPU priorities and memory limits;
+- HTTP enhancements including support for SSL and keep-alive for improved performance;
+- Ability to restrict access to the server by IP;
+- Customizable server health checks; and
+- Suspend, terminate, or assume control of user sessions; Impersonate users for assistance and troubleshooting.
+
+#### Intended audience
+
+The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro) unless the section is specifically marked {{< tier Workbench >}}, in which case it only applies to Posit Workbench.
+
+:::{.callout-note}
+This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](../user/). For more information on running Posit Workbench in your organization, please visit <https://posit.co/products/enterprise/workbench/>.
+:::
