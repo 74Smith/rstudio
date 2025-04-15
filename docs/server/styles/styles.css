@@ -19,14 +19,14 @@
 .doc-icons {
   text-align: center !important;
   margin: 10px !important;
-  width: 160px;
-  height: 150px;
+  width: 160px !important;
+  height: 150px !important;
   font-size: 0.8em;
   font-weight: 600 !important;
   background-color: #ffffff;
   border-radius: 10px;
   z-index: 10;
-  padding: 10px !important
+
 }
 
 .doc-icons .nav-link {
