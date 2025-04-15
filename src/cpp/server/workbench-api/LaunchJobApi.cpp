@@ -103,8 +103,6 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
    if (!finalJob.hasMember("user"))
       finalJob["user"] = authUser;
 
-   LOG_DEBUG_MESSAGE("In submitJobFromApi: " + finalJob.writeFormatted());
-
    job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, finalJob, applyConfigSettings, false /* audit */);
 }
 
