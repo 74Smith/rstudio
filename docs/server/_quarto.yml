@@ -506,6 +506,7 @@ format:
     css: styles/styles.css
     grid:
       sidebar-width: 350px
+    lightbox: true
 
 version-badge:
   version: 1.4
