@@ -2103,6 +2103,9 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .listItem .itemImage.jobR {
   background-image: url(./images/jobR.svg);
 }
+.listItem .itemImage.jobAudited {
+  background-image: url(./images/jobAudited.svg);
+}
 .listItem .itemImage.jobPython {
   background-image: url(./images/jobPython.svg);
 }
@@ -2129,6 +2132,10 @@ table.contentListing.sortableColumns th.unsortable:hover {
   color: var(--grey18);
   font-size: var(--font-regular);
   position: relative;
+}
+.listItem .itemDetails .itemMeta .itemInfo.audited {
+  display: flex;
+  align-items: center;
 }
 .listItem .itemDetails .itemMeta .itemInfo .chunk {
   margin-bottom: 3px;
