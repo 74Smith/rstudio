@@ -121,11 +121,20 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
    json::Array queues;
    Error error = json::readObject(params,
          "cluster",               (pOut->cluster_),
-         "name",                  (pOut->name_),
-         "resource_limits",       limits,
-         "placement_constraints", constraints,
-         "queues",                queues);
+         "name",                  (pOut->name_));
 
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "resource_limits", json::Array(), &limits);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "placement_constraints", json::Array(), &constraints);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "queues", json::Array(), &queues);
    if (error)
       return error;
 
