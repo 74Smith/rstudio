@@ -134,7 +134,6 @@ public class JobLauncherEnvironmentControls extends Composite
       
       // Show auditing UI only if enabled
       auditPanel_.setVisible(sessionInfo.getAuditedJobsEnabled());
-      includeAuditDetails_.setValue(sessionInfo.getAuditedJobsEnabled());
    }
 
    public void setScriptPath(FileSystemItem path)
