@@ -1,0 +1,14 @@
+---
+title: VS Code Troubleshooting
+aliases:
+- /vs-code-sessions.html#troubleshooting-4
+- /vs-code-sessions.html#-vs-code-troubleshooting
+- /vscode_sessions/troubleshooting.html
+ide-name: VS Code
+ide-diagnostics: vscode-diagnostics
+ide-session-log-strace: vscode-session.log.strace
+ide-session-log: vscode-session.log
+---
+{{< tier Workbench >}}
+
+{{< include ../_snippets/positron-vscode-troubleshooting.qmd >}}

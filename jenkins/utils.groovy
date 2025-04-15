@@ -659,7 +659,7 @@ def getDocProperty(String flavor, String property) {
         default: return null
       }
       break
-        
+
     case 'admin-workbench':
       switch (property) {
         case 'buildDir': return 'docs/server/'
@@ -668,7 +668,7 @@ def getDocProperty(String flavor, String property) {
         default: return null
       }
       break
-        
+
     case 'user-rstudio':
       switch (property) {
         case 'buildDir': return 'docs/user/rstudio/'
@@ -677,16 +677,7 @@ def getDocProperty(String flavor, String property) {
         default: return null
       }
       break
-        
-    case 'user-workbench':
-      switch (property) {
-        case 'buildDir': return 'docs/user/workbench/'
-        case 'uploadSrc': return 'docs/user/workbench/_site/'
-        case 'uploadDst': return 'ide/server-pro/user'
-        default: return null
-      }
-      break
-        
+
     case 'licenses':
       switch (property) {
         case 'buildDir': return 'docs/licenses/'
@@ -695,10 +686,25 @@ def getDocProperty(String flavor, String property) {
         default: return null
       }
       break
-        
+
     default:
       return null
   }
 }
+
+/**
+ * Checks if this is a docs draft PR and returns its name
+ * @param branchName the name of the branch being built
+ * @return An empty string for a prod build, or the name of the draft build
+ */
+def getDocsDraftName(String branchName) {
+  def DRAFT_PREFIX = 'docs-draft-'
+
+  if (branchName.startsWith(DRAFT_PREFIX)) {
+    return draftName = branchName.substring(DRAFT_PREFIX.length())
+  }
+  return ""
+}
+
 
 return this

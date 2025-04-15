@@ -1,0 +1,10 @@
+---
+title: Data Connectivity
+aliases:
+- /data-connectivity.html
+- /data_connectivity/data_connectivity.html
+---
+
+## Overview
+
+You can set up connections to shared data sources which will be available to users in the Connections pane of the RStudio Pro IDE.

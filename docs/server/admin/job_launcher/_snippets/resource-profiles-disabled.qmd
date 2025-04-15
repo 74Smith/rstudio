@@ -1,0 +1,5 @@
+#### Disabled Profiles 
+
+Profiles are disabled in the launcher if you specify limit values that are beyond the values in the `{{< meta profiles-filename >}}` file. This prevents users from starting sessions that launcher would reject as invalid, but it can also lead to some confusion. An example of a misconfiguration would be setting `max-mem-mb=1024` in the `profiles` file, but setting `mem-mb=2048` in the `resources` file for one of the resource profiles. Be sure to double check after making configuration changes that all profiles appear as expected in the launcher UI on the Homepage.
+
+![Disabled profiles in the Launcher UI](/admin/images/disabled-profiles.png)

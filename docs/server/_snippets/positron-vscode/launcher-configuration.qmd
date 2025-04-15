@@ -1,9 +1,0 @@
-When creating containerized {{< meta ide-name >}} sessions via the Job Launcher, you need to specify mount points as appropriate to mount the users' home drives and any other desired paths. For sessions to run properly within containers, it is required to mount the home directories into the containers.
-
-To configure mount entries that should only be mounted for {{< meta ide-name >}} sessions, enter `{{< meta ide-workbench-name >}}` as the workbench mount type in the `Workbench` field.
-
-For more information, see [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) documentation.
-
-::: callout-note
-Only a user's home folder is visible within {{< meta ide-name >}} sessions. To access other folders, create symbolic links to them within the home folder.
-:::

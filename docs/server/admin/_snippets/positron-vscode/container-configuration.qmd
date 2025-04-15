@@ -1,0 +1,13 @@
+When running {{< meta ide-name >}} sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch {{< meta ide-name >}} sessions have the Posit Workbench session binaries available at runtime.
+
+For containers within Kubernetes, we recommend using the `rstudio/workbench-session` Docker image as a base for any {{< meta ide-name >}} session images you create. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/workbench-session).
+
+When using the `rstudio/workbench-session` image on Kubernetes, the session init container should be enabled to ensure that Workbench session components are copied to the session container at runtime:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-auto-update=1
+```
+
+See the [Session init container](/admin/job_launcher/configuration.qmd#session-init-container) section for more information.
+
+When using a container-based job system other than Kubeneretes, we recommend using the `rstudio/r-session-complete` Docker image. This image includes the Workbench session components in the image directly. This image is available on [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).

@@ -1,0 +1,10 @@
+---
+title: "VS Code Settings"
+settings-file: .vscode-server/settings.json
+ide: VS Code
+ide-file: vscode
+ide-filename: vs-code
+admin-guide-url: ../../../admin/vscode_sessions/user_settings.qmd
+---
+
+{{< include ../../_snippets/positron-vscode/settings.qmd >}}

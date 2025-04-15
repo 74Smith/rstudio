@@ -1,0 +1,65 @@
+---
+title: VS Code Configuration
+ide-name: VS Code
+ide-pathname: vscode
+ide-workbench-name: vs code
+ide-server-path: pwb-code-server/bin/code-server
+ide-config: vscode.conf
+aliases:
+- /vs-code-sessions.html#configuration-3
+- /vscode_sessions/configuration.html
+---
+
+{{< tier Workbench >}}
+
+The configuration of VS Code sessions is handled via the configuration file: `/etc/rstudio/vscode.conf`.
+
+The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
+
+| Config Option | Description | Default Value |
+|:----------------|------------------------------------|------------------|
+| enabled | Enables launching of VS Code sessions. | 0 (disabled) |
+| exe | Path to the PWB Code Server executable. Default value points to the binary bundled with Workbench, and shouldn't normally need to be changed. | /usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server |
+| args | Arguments to be passed to the code server launch command. You can supply an `--extensions-dir=` to point to previously installed extensions via this parameter. If no `--host` argument is supplied, a default of `--host=0.0.0.0` will be assumed. | `--host=0.0.0.0` |
+| default-session-container-image | The default container image to use when launching a containerized VS Code session. |  |
+| session-container-images | Comma-delimited list of images that may be used for running VS Code sessions. |  |
+| vscode-session-path | Path to the VS Code Session launcher executable/script. It is recommended that you do not change this unless you know what you're doing, and you need to point to a different script. | /usr/lib/rstudio-server/bin/vscode-session-run |
+| session-no-profile | Enables/disables running of bash profile scripts when starting VS Code sessions. | 0 (run profile scripts) |
+| user-data-dir | Path for the user data directory for VS Code sessions. | \~/.vscode-server |
+| allow-file-downloads | Enables/disables downloading files or saving files from a VS Code session to a local machine | 1 (downloads allowed) |
+| allow-file-uploads | Enables/disables uploading files from a local machine into a VS Code session | 1 (uploads allowed) |
+| session-clusters | Deprecated in favor of `launcher-sessions-clusters`. Comma-delimited list of available Job Launcher clusters for launching VS Code sessions. | `launcher-sessions-clusters` in `rserver.conf` |
+| default-session-cluster | Deprecated in favor of `launcher-default-cluster`. The default Job Launcher cluster to use when launching a VS Code session. | `launcher-default-cluster` in `rserver.conf` |
+| session-timeout-kill-hours | Specifies the amount of hours to wait before forcefully killing a running session after it has been idle. | 0 (disabled) |
+: {.sm .striped}
+
+For example, your `vscode.conf` file might look like the following:
+
+``` ini
+# /etc/rstudio/vscode.conf
+exe=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
+enabled=1
+default-session-cluster=Kubernetes
+default-session-container-image=rstudio:vscode-session
+```
+
+#### SSL configuration
+
+{{< include ../_snippets/positron-vscode/ssl-configuration.qmd >}}
+
+#### Idle session timeout
+
+{{< include ../_snippets/positron-vscode/session-timeout-killl-hours.qmd >}}
+
+### VS Code user settings
+
+To configure user settings, refer to the [VS Code User Settings](./user_settings.qmd) documentation.
+
+
+### Launcher configuration
+
+{{< include ../_snippets/positron-vscode/launcher-configuration.qmd >}}
+
+### Container configuration
+
+{{< include ../_snippets/positron-vscode/container-configuration.qmd >}}

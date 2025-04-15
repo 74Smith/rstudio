@@ -1,0 +1,13 @@
+---
+title: Auditing and Monitoring
+aliases:
+- /auditing-and-monitoring.html
+- /auditing_and_monitoring/auditing_and_monitoring.html
+---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
+
+## Overview
+
+Posit Workbench can be configured to audit R console input and output for per user and session. It can monitor runtime resource use via the Administrative Dashboard or through integration with a system like Graphite. 
+
+Additionally, Posit Workbench can be configured to emit [Prometheus metrics](https://prometheus.io/) to enable advanced system usage monitoring.
