@@ -32,7 +32,13 @@ export function handle401(response: Response | XMLHttpRequest) {
 }
 
 export function openJobDetails(job: IJob) {
-  const href = window.location.pathname + '?job=' + encodeURIComponent(job.id);
+  let href;
+
+  if (job.tags.includes('pwb-audited-job:true')) {
+    href = window.location.pathname + '?auditedJob=' + encodeURIComponent(job.id);
+  } else {
+    href = window.location.pathname + '?job=' + encodeURIComponent(job.id);
+  }
 
   if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE?.closed) {
     window.JOB_WINDOW_HANDLE = window.open(href, '_blank');

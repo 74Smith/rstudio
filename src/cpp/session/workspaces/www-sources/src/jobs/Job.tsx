@@ -36,6 +36,8 @@ export default class Job extends React.Component<IJobProps> {
 
     const status = jobStatus(job);
 
+    const isAudited = job.tags.includes('pwb-audited-job:true');
+
     return (
       <div
         role="listitem"
@@ -52,9 +54,16 @@ export default class Job extends React.Component<IJobProps> {
           </div>
 
           <div className="itemMeta">
-            <div className="itemInfo">
-              <StatusIndicator status={ status }/>
-            </div>
+            { isAudited ?
+              <div className="itemInfo audited">
+                <StatusIndicator status={ status }/>
+                <div className="itemImage jobAudited" />
+              </div>
+              :
+              <div className="itemInfo">
+                <StatusIndicator status={ status }/>
+              </div>
+            }
 
             <div className="itemInfo">
               <span className="chunk uppercased">
