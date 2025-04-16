@@ -88,4 +88,7 @@ fi
 # Run the htmltest binary from the current directory
 pushd "$test_dir" > /dev/null
 "$htmltest_binary" -c "$config_file"
+exit_code=$?
 popd > /dev/null
+
+exit $exit_code
