@@ -21,12 +21,14 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/julienschmidt/httprouter"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/launcherclient"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/messages"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/schema"
 	"github.com/rstudio/rstudio-pro/src/go/admin_ui/values"
+	ve "github.com/rstudio/rstudio-pro/src/go/admin_ui/values/validation_errors"
 )
 
 type ConfigApiHandler func(*schema.SectionSchema, *values.Config) error
@@ -138,6 +140,41 @@ func SetValues() httprouter.Handle {
 
 func ValidateValues() httprouter.Handle {
 	return validateMiddleware(nil)
+}
+
+func TranslateReloadErrors(errs []launcherclient.ReloadError) ve.ValidationError {
+	lines := []string{}
+	errType := ve.LauncherGeneric
+	genericError := false
+	for _, e := range errs {
+		line := fmt.Sprintf("When reloading cluster '%v': %v", e.Cluster, e.ErrorMessage)
+		lines = append(lines, line)
+		thisErrType := ve.LauncherGeneric
+		if e.ErrorType == launcherclient.ErrLoad {
+			thisErrType = ve.LauncherLoad
+		} else if e.ErrorType == launcherclient.ErrValidate {
+			thisErrType = ve.LauncherValidate
+		} else if e.ErrorType == launcherclient.ErrSave {
+			thisErrType = ve.LauncherSave
+		}
+
+		if errType == ve.LauncherGeneric && !genericError {
+			errType = thisErrType
+			genericError = errType == ve.LauncherGeneric
+		} else if errType != thisErrType {
+			errType = ve.LauncherGeneric
+			genericError = true
+		}
+	}
+	level := ve.ErrorLevel(ve.Error)
+	if errType == ve.LauncherSave {
+		level = ve.ErrorLevel(ve.Warning)
+	}
+	return ve.ValidationError{
+		Level: level,
+		Type: ve.ErrorType(errType),
+		Message: strings.Join(lines, "\n"),
+	}
 }
 
 func ReloadConfig() httprouter.Handle {
