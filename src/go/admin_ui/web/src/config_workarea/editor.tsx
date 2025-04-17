@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Markdown } from "@/components/ui/markdown"
 import { Field as FieldComponent } from "@/config_workarea/field"
 import { Pencil } from "@/icons/pencil"
-import { ConfigSchema, FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
+import { FieldSchema, SectionSchema, sortErrors } from "@/lib/api"
 import { findDirtyNodes } from "@/lib/store"
 import {
   buildField,
@@ -16,7 +16,6 @@ import {
   DraftField,
   DraftSection,
   findDraftSection,
-  findSchemaNode,
   findTitle
 } from "@/lib/utils"
 import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection } from "@/lib/validations"
@@ -389,31 +388,16 @@ function MultiValueSectionEditor({
 
 export function ConfigEditor({
   config: configProp,
-  schema: schemaProp,
   filter,
   onChange
 }: {
   onChange: (node: DraftConfig) => void
   config: DraftConfig
-  schema: ConfigSchema
   filter: string[]
 }) {
-  const schema = findSchemaNode(schemaProp, filter) as SectionSchema | undefined
-  if (!schema) {
-    console.log("ConfigEditor: no schema")
-    return
-  }
-
-  // If Config cannot be found, fallback to an empty section.
-  const config =
-    findDraftSection(configProp, filter) ??
-    // Stub Config fallback
-    buildSection({
-      key: filter.slice(1)[0],
-      sections: [],
-      fields: [],
-      schema
-    })
+  // If Config cannot be found, fallback to the root
+  const config = findDraftSection(configProp, filter) ?? configProp
+  const schema = config.schema
 
   return (
     <SectionEditor

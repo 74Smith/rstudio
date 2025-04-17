@@ -12,7 +12,6 @@ import {
   DraftSection,
   fieldValueToString,
   findDraft,
-  findSchemaNode,
   findTitle,
   mapDraftConfigToRequestBody,
   mapSection,
@@ -421,52 +420,6 @@ describe("findDraft tests", () => {
   })
 })
 
-test("findSchema can find a schema given its path", () => {
-  const BAR_SCHEMA: FieldSchema = {
-    name: "name",
-    type: "string",
-    default: 0,
-    description: "Des"
-  }
-
-  const FOO_SCHEMA: SectionSchema = {
-    name: "Foo",
-    key: "foo",
-    fields: [BAR_SCHEMA]
-  }
-
-  const schema: ConfigSchema = {
-    name: "Test Schema",
-    key: "test",
-    sections: [FOO_SCHEMA]
-  }
-
-  expect(findSchemaNode(schema, ["test", "foo"])).toEqual(FOO_SCHEMA)
-})
-
-test("findSchemaNode using the mock schema", () => {
-  const schema = MOCK_SCHEMA
-
-  const s = findSchemaNode(schema, ["workbench", "distributedWorkloads"])
-
-  expect(s).toEqual(MOCK_SCHEMA.sections?.[1])
-
-  expect(findSchemaNode(schema, ["workbench", "distributedWorkloads", "local", "resourceLimits"])).toEqual(
-    MOCK_SCHEMA.sections?.[1].sections?.[0].sections?.[0]
-  )
-
-  expect(
-    findSchemaNode(schema, [
-      "workbench",
-      "distributedWorkloads",
-      "local",
-      "resourceLimits",
-      "", // notice the empty key for multi-valued section
-      "allow-custom-resources"
-    ])
-  ).toEqual(MOCK_SCHEMA.sections?.[1].sections?.[0].sections?.[0].sections?.[0].fields?.[0])
-})
-
 describe("map draft config to request body", () => {
   test("mapDraftConfigToRequestBody with a Config", () => {
     const titleistSchema = buildFieldSchema("titleist")
@@ -627,21 +580,16 @@ describe("map draft config to request body", () => {
       fields: [
         {
           key: "foo",
-          remove: undefined,
-          rename: undefined,
           value: null,
           version: "1234"
         },
         {
           key: "baz",
-          remove: undefined,
-          rename: undefined,
           value: ["baz"],
           version: "1234"
         }
       ],
-      key: "root",
-      sections: []
+      key: "root"
     })
   })
 })

@@ -25,13 +25,17 @@ var (
 type ErrorType string
 
 var (
-	Any             ErrorType = "any"
-	VersionMismatch ErrorType = "version_mismatch"
-	Constraint      ErrorType = "constraint"
-	UnrecognizedKey ErrorType = "unrecognized_key"
-	DuplicateKey    ErrorType = "duplicate_key"
-	InvalidType     ErrorType = "invalid_type"
-	InvalidKey      ErrorType = "invalid_key"
+	Any              ErrorType = "any"
+	VersionMismatch  ErrorType = "version_mismatch"
+	Constraint       ErrorType = "constraint"
+	UnrecognizedKey  ErrorType = "unrecognized_key"
+	DuplicateKey     ErrorType = "duplicate_key"
+	InvalidType      ErrorType = "invalid_type"
+	InvalidKey       ErrorType = "invalid_key"
+	LauncherGeneric  ErrorType = "launcher_generic"
+	LauncherLoad     ErrorType = "launcher_load"
+	LauncherValidate ErrorType = "launcher_validate"
+	LauncherSave     ErrorType = "launcher_save"
 )
 
 type ValidationError struct {

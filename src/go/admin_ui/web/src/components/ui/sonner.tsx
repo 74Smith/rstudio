@@ -8,6 +8,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      toastOptions={{classNames: {
+        "description": "!whitespace-pre-line"
+      }}}
       style={
         {
           "--normal-bg": "var(--popover)",

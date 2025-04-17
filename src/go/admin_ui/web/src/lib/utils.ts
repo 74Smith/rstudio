@@ -253,32 +253,6 @@ function multiValued(node: SectionSchema | FieldSchema): boolean {
   return false
 }
 
-export function findSchemaNode(
-  data: SectionSchema | FieldSchema,
-  keys: string[]
-): SectionSchema | FieldSchema | undefined {
-  if (keys.length === 1 && keys[0] === schemaNodeKey(data)) {
-    return data
-  }
-
-  if (!multiValued(data) && keys[0] !== schemaNodeKey(data)) {
-    return
-  }
-
-  if (!schemaNodeIsSection(data)) {
-    return
-  }
-
-  if (data.sections?.length || data.fields?.length) {
-    for (const item of [...(data.sections ?? []), ...(data.fields ?? [])]) {
-      const found = findSchemaNode(item, keys.slice(1))
-      if (found) {
-        return found
-      }
-    }
-  }
-}
-
 /**
  * Transform the DraftConfig type to a Config type.
  *
