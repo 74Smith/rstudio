@@ -1619,10 +1619,12 @@ Error setProfile(const std::string& sessionUrl,
       if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
       {
          pProfile->config.environment.push_back(
-            std::make_pair("SPARK_CONNECT_USER_AGENT",
-                           "posit-workbench-jupyter/" RSTUDIO_VERSION));
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-jupyter"));
       }
 
+      // Identify to Snowflake that requests are coming from Jupyter on Workbench
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_jupyter"));
       return Success();
    }
 
@@ -1760,9 +1762,13 @@ Error setProfile(const std::string& sessionUrl,
       if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
       {
          pProfile->config.environment.push_back(
-            std::make_pair("SPARK_CONNECT_USER_AGENT",
-                           "posit-workbench-vscode/" RSTUDIO_VERSION));
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-vscode"));
       }
+
+      // Identify to Snowflake that requests are coming from VSCode on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_vscode"));
 
       return Success();
    }
@@ -1856,6 +1862,19 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.environment.push_back({kPositronBaseUrlEnvVar, baseUrl + sessionPrefix });
+
+      // Identify to Databricks that requests are coming from Positron on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-positron"));
+      }
+      // Identify to Snowflake that requests are coming from Positron on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_positron"));
 
       return Success();
    }
