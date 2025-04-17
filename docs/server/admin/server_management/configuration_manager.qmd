@@ -110,8 +110,8 @@ To revert to the last known good configuration, copy the backup file to the orig
 
 - Then, restart the service to apply the changes:
 
-     ```bash
-     sudo systemctl restart rstudio-launcher
+    ```bash
+    sudo systemctl restart rstudio-launcher
     ```
 
 ### Configuration comments
