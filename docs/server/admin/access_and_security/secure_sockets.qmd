@@ -3,8 +3,7 @@ title: Secure Sockets (SSL)
 aliases:
 - /access-and-security.html#secure-sockets-ssl
 - /access-and-security.html#ssl-ports
-- /hardening.html#set-up-ssl
-- /hardening/set_up_ssl.qmd
+- /admin/hardening/set_up_ssl.html
 - /access_and_security/secure_sockets.html
 toc-depth: 4
 toc-expand: 2
