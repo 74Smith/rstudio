@@ -163,6 +163,7 @@ func ReloadConfig() httprouter.Handle {
 				return
 			}
 			writeResponse(body, res, http.StatusUnprocessableEntity)
+			return
 		}
 		writeResponse(body, res, http.StatusOK)
 	}

@@ -30,6 +30,20 @@ export function StringInput({
     }
   }
 
+  /**
+   * On blur, trim the input
+   */
+  const handleOnBlur = () => {
+    if (!value) {
+      return
+    }
+
+    const trimmed = value.trim()
+    if (trimmed !== value) {
+      onChange?.(trimmed)
+    }
+  }
+
   const hasError = field.errors.length > 0
 
   return (
@@ -42,6 +56,7 @@ export function StringInput({
         onChange={(e) => {
           handleOnChange(e.target.value)
         }}
+        onBlur={handleOnBlur}
         placeholder={(schema.default as string | undefined) ?? ""}
         disabled={disabled}
         className={cn(

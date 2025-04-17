@@ -23,8 +23,10 @@ func mockCmdRunner(command string, args ...string) (string, error) {
 			return "                 version\nRcpp            1.0.14\ndplyr           1.1.0\n", nil
 		} else if args[1] == "cat(.libPaths())" {
             return "/usr/local/lib/R/site-library\n/usr/lib/R/library\n", nil
-        } else if args[1] == "cat(paste(sessionInfo()$BLAS, sessionInfo()$LAPACK, sep=' '))" {
-            return "/usr/lib/libblas.so.3 /usr/lib/liblapack.so.3", nil
+        } else if args[1] == "sessionInfo()$BLAS" {
+            return "/usr/lib/libblas.so.3", nil
+        } else if args[1] == "sessionInfo()$LAPACK" {
+            return "/usr/lib/liblapack.so.3", nil
         }
 	} else if command == "python" {
 		if args[0] == "--version" {

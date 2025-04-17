@@ -307,9 +307,14 @@ function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
     return
   }
 
+  let value = field.value
+  if (field.schema.type === "string-list") {
+    value = (field.value as string[]).filter((x) => x !== "")
+  }
+
   return {
     key: field.key,
-    value: field.value,
+    value,
     ...(field.version && { version: field.version }),
     ...(field.remove && { remove: field.remove }),
     ...(field.rename && { rename: field.rename })

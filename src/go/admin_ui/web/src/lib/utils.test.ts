@@ -601,6 +601,49 @@ describe("map draft config to request body", () => {
     // there are no changes in this object to it should be undefined
     expect(end).toBe(undefined)
   })
+
+  test("mapDraftConfigToRequestBody with a null string and null string-list", () => {
+    const draft: DraftSection = buildSection({
+      key: "root",
+      schema: { key: "root", name: "Root Schema" },
+      fields: [
+        buildField({
+          key: "foo",
+          schema: { name: "foo", type: "string", default: null, description: "Foo Value" },
+          value: null,
+          version: "1234"
+        }),
+        buildField({
+          key: "baz",
+          schema: { name: "baz", type: "string-list", default: null, description: "Baz Value" },
+          value: ["", "baz"],
+          version: "1234"
+        })
+      ]
+    })
+
+    const value = mapDraftConfigToRequestBody(draft)
+    expect(value).toEqual({
+      fields: [
+        {
+          key: "foo",
+          remove: undefined,
+          rename: undefined,
+          value: null,
+          version: "1234"
+        },
+        {
+          key: "baz",
+          remove: undefined,
+          rename: undefined,
+          value: ["baz"],
+          version: "1234"
+        }
+      ],
+      key: "root",
+      sections: []
+    })
+  })
 })
 
 describe("descriptive printing function outputs", () => {

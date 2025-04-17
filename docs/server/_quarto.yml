@@ -414,6 +414,26 @@ website:
             contents:
               - text: "Other Resources"
                 href: user/positron/reference/other-resources.qmd
+      - section: "RStudio Pro"
+        contents:
+        - text: "Getting Started"
+          href: user/rstudio-pro/getting-started/index.qmd
+        - text: Multiple R Versions
+          href: user/rstudio-pro/guide/multiple-r-versions.qmd
+        - text: Project Sharing
+          href: user/rstudio-pro/guide/project-sharing.qmd
+        - text: Workbench Jobs
+          href: user/rstudio-pro/guide/workbench-jobs.qmd
+        - text: Using Managed Credentials
+          href: user/rstudio-pro/guide/using-managed-credentials.qmd
+        - text: Databricks
+          href: user/rstudio-pro/guide/databricks.qmd
+        - section: "Reference"
+          contents:
+            - text: FAQ
+              href: user/rstudio-pro/reference/faq.qmd
+            - text: Other Resources
+              href: user/rstudio-pro/reference/other-resources.qmd
       - section: "VS Code"
         contents:
           - text: "Getting Started"

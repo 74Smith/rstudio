@@ -189,3 +189,28 @@ describe("adding, updating, and removing items", () => {
     expect(onChange).toHaveBeenCalledWith(["ad", "b", "c"])
   })
 })
+
+test("whitespace is trimmed on blur", async () => {
+  const field = buildField({
+    schema,
+    key: schema.name,
+    value: [""]
+  })
+  const onChange = vitest.fn()
+  const { container } = render(<Wrapper field={field} onChange={onChange} />)
+
+  const input = container.querySelector("input")
+  if (!input) throw new Error("Input not found")
+
+  // User interaction
+  await userEvent.type(input, "   Hello world!   ")
+
+  // onChange is called with the whitespace while the user is typing
+  expect(onChange).toHaveBeenLastCalledWith(["   Hello world!   "])
+
+  // Change focus (blur event fired)
+  await userEvent.tab()
+
+  // onChange is called with the whitespace trimmed
+  expect(onChange).toHaveBeenLastCalledWith(["Hello world!"])
+})
