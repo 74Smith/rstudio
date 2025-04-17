@@ -1,116 +1,128 @@
 ---
-title: "Configuration Workspace"
+title: "Configuration Manager"
 aliases:
-  - /server-management/administrative-dashboard.html#configuration_workspace
+  - /server-management/administrative-dashboard.html#configuration_manager
+format:
+  html:
+    code-overflow: wrap
 ---
 
 {{< tier Workbench >}} | {{< tier Preview >}}
 
-::: {.callout-warning title="Preview feature"}
-This feature is in preview. Preview features are unsupported and may face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes.
-
-We encourage customers to try these features and we welcome any feedback via Posit Support, but we recommend that the feature not be used in production until it is in general availability (i.e., officially released as a full feature). To provide feedback, please email your Posit Customer Success representative or [sales@posit.co](mailto:sales@posit.co) and specify that you are trialing this feature.
-:::
-
-The configuration workspace, found in the **Configuration** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. The administrative dashboard must be enabled for this feature. Refer to the [Enabling the dashboard](../server_management/administrative_dashboard.qmd#enabling-the-dashboard) section of this guide for instructions. The **Configuration** tab is automatically disabled in certain environments. See [Unsupported environments](#unsupported-environments) for more details.
-
-<!--- describe limitations in another callout here? --->
+{{< include ../_preview_text.qmd >}}
 
 ## Overview
 
-<!---
-Updating and saving the config
-How the preview works
-Deploying/reloading the config
-The Admin UI docs describes the rollback process
-NOTE: Based on the current implementation, there is no built-in rollback process; it would require manually overwriting the last known good config file that launcher creates. Unclear if this will change by the time we release. --->
+The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
 
-Settings able to be managed in the configuration workspace:
+### Requirements
+
+- Workbench must not be running in a:
+  - Container (e.g., Docker, Kubernetes, Singularity).
+  - Load-balanced cluster.
+- The administrative dashboard must be enabled. Refer to the [Enabling the dashboard](../server_management/administrative_dashboard.qmd#enabling-the-dashboard) section of this guide for instructions.  
+
+:::{.callout-note}
+If any files the Configuration Manager can modify are read-only, the Configuration Manager will be disabled. The Workbench server logs will indicate the reasons it was disabled.
+:::
+
+### Manageable settings
+
+The Configuration Manager can modify the following settings:
 
 - [Distributed workloads](#distributed-workloads)
 
-<!--- Added this assuming the feature will grow. This list would expand and leave room for more settings to be added. --->
+#### Distributed workloads
 
-### Distributed workloads
+Posit Workbench users can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs. For more details, refer to the [Job Launcher](../job_launcher/job_launcher.qmd) section of this guide. 
 
-Posit Workbench users can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs, either locally or on platforms like Slurm and Kubernetes. For more details, refer to the [Job Launcher](../job_launcher/job_launcher.qmd) section of this guide. You can assign limits for memory and storage usage per user, called resource limits. You can also create groups and assign limits to multiple users at once with resource profiles. This overall function is referred to as distributed workloads.
+Distributed workloads allow you to set limits to Workbench jobs using:
 
-The configuration workspace enables you to easily configure resource limits and resource profiles for users and groups running on Kubernetes, Slurm, or locally. Rather than making configuration changes on the server, the configuration workspace allows you to easily add or remove groups, set titles for new and existing groups, plus more, directly in the Workbench UI.
+- Resource limits: define memory and storage usage limits per user 
+- Resource profiles: assign resource limits for one or more users
 
-## Making configuration changes
+With the Configuration Manager, you can easily:
 
-You can make changes to your Workbench configuration using the **Configuration** tab of the administrative dashboard. After making changes you must then save and finally deploy your changes.
+- Configure resource limits and resource profiles for users and groups
+- Add or remove groups, set titles for new and existing groups, plus more
 
-When editing a field, there are two additional controls to "clear" and "reset changes". The "reset changes" button will revert the field to the last known value. If a field is cleared then it will be deleted and your Workbench Configuration will fallback to using the system default. There is also a question mark icon next to each field, which you can click to find out more information about a field including its default value.
+## Using the Configuration Manager
 
-Some configurations allow you to add, remove, or rename sections. For more information about the expected section names, consult the documentation for that configuration area.
+There are three general steps to using the Configuration Manager: 
 
-## Saving and previewing your changes
+1. Make changes
+2. Review changes
+3. Deploy changes 
 
-Once your changes have been made, you may click "Review Changes" to view a summary of your changes including any new, updated, or removed sections and fields. The system will also validate these changes for correctness and highlight any errors that must be corrected before continuing. If you are happy with the changes then click "Save Changes" to persist the changes to disk. These changes are not automatically applied to your running system.
+:::{.callout-note}
+When the Configuration Manager deploys changes, Launcher will reload its configuration files without restarting. In the event that Launcher detects a problem with the new configuration, no changes will be applied to the running system.
+:::
 
-## Deploying your changes
+### UI elements 
 
-After making changes and saving your configuration, the values are not immediately applied to your system. Click "Deploy Changes" to make your changes take effect.
+The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator is using the Configuration Manager to make changes to a Slurm resource profile:
 
-<!-- We currently have a limitation where we don't let the user know if their changes are deployed. Should we encourage them to deploy? Are there any dangers in deploying? E.g. if people are using it, does it break anything? -->
+![](../images/configuration_manager_UI.png){fig-alt="Configuration Manager screenshot showing a screen to make changes to a Slurm User/Group profile, with numbers highlighting the UI elements" width="640" class="border"}
 
-<!-- Since the admin ui only touches launcher configuration files at this time, we can be pretty direct here with our messaging. We'll have to think about how to be more general when our supported configuration spans more than just launcher. and also if services need restarted vs. reloaded to apply changes. -->
+| UI element|       Function          |
+|-----------|-------------------------|
+| **Clear**  <img src="../images/configuration_manager_clear.png" alt="icon" style="height: 2em;"> | Removes any user-input data from the field. If a field is cleared, your configuration will fall back to using the system default. |
+| **Reset changes** <img src="../images/configuration_manager_reset.png" alt="icon" style="height: 2em;"> | Reverts the field back to the last known value. |
+| **Question mark** <img src="../images/configuration_manager_questionmark.png" alt="icon" style="height: 2em;"> | Provides more information about the field, including its default value. |
+| **Add New**      | Adds new configuration sections (only available in some configurations). |
+| **Review Changes**| Allows you to view and save a summary of your changes, including any new, updated, or removed sections and fields. The system will also validate these changes for correctness and highlight any errors that must be corrected before continuing. |
+| **Deploy**       | Makes your changes take effect. |
 
-When changes are deployed via the **Configuration** tab, Launcher will reload its configuration files without restarting. In the event that Launcher detects a problem with the new configuration, no changes will be applied to the running system.
+### Troubleshooting
 
-## What to do if things go wrong?
+By design, the Configuration Manager only allows users to enter correct values. At no time should a service crash as a result of using the Configuration Manager. If you make a mistake, you should be able to correct it, save, and deploy your changes.
 
-<!-- Should this be renamed to Troubleshooting? -->
+#### Known limitations 
+ 
+Limitations to consider when using the Configuration Manager include: 
 
-The **Configuration** tab is designed such that users should only be allowed to enter correct values. At no time should a service crash as a result of using the **Configuration** tab. If you make a mistake then you should be able to correct it, save, and deploy your changes.
+- If you have custom configuration values in the `.conf` files (i.e., values the Configuration Manager is not designed to modify), the Configuration Manager will show a warning that the key is unrecognized. Custom configuration values can only be modified using the command line. 
+- The Configuration Manager is unable to determine whether the displayed changes shown in the UI are currently deployed.
+- Existing comments in the configuration files could be lost when using the Configuration Manager. Refer to the [Configuration comments](#configuration-comments) section for more details.
 
-### Rolling back changes
+#### Rolling back changes
 
-If for whatever reason you are unable to revert changes using the **Configuration** tab then you can manually update the configuration files. If you are uncertain what values to change then you can revert any changes by copying a backup. 
+If you are unable to revert changes using the Configuration Manager, you can manually update the configuration files. If you are uncertain what values to change, you can roll back changes by copying a backup.
 
-When changes are successfully deployed from the configuration workspace, or when the server is successfully started/restarted, the system creates a backup of each active configuration file with a `.` prefix and a `.active` suffix in the `/etc/rstudio/` directory or wherever you store your configuration files. E.g. `launcher.local.profiles.conf` will be backed up to `.launcher.local.profiles.conf.active`.
+##### Step 1. Locate backup configuration file {#locate-backup-file}
 
-If at any point you need to revert to the last known good configuration, you can copy the backup file back to the original file name. For example, to revert the `launcher.local.profiles.conf` file, run the following command:
+When the Configuration Manager deploys changes, or when the server starts/restarts, the system creates a backup of each active configuration file. This file:
 
-```bash
-sudo cp /etc/rstudio/.launcher.local.profiles.conf.active /etc/rstudio/launcher.local.profiles.conf
-```
+- Is in the `/etc/rstudio/` directory (or wherever your configuration files are stored)
+- Has a `.` prefix and an `.active` suffix. 
 
-Then, restart the service to apply the changes:
+For example, `launcher.local.profiles.conf` will be backed up to `.launcher.local.profiles.conf.active`.
 
-```bash
-sudo systemctl restart rstudio-launcher
-```
+##### Step 2. Copy backup configuration file {#copy-backup-file}
 
-## Limitations
+To revert to the last known good configuration, copy the backup file to the original file name. 
 
-- The **Configuration** tab currently only supports fields related to distributed workflows.
-- If a field is not available in the **Configuration** tab, the field can still be managed independently via manually updating configuration files. However, the **Configuration** tab will show a warning that the key is unrecognized.
-- The **Configuration** tab is unable to determine whether the current changes have been deployed.
-- Existing comments in the configuration files may be lost when using the **Configuration** tab. See [Configuration comments](#configuration-comments) for more details.
-- The **Configuration** tab is automatically disabled in certain environments. See [Unsupported environments](#unsupported-environments) for more details.
+- For example, to revert the `launcher.local.profiles.conf` file, run the following command:
 
-### Unsupported environments
+    ```bash
+    sudo cp /etc/rstudio/.launcher.local.profiles.conf.active /etc/rstudio/launcher.local.profiles.conf
+    ```
 
-The **Configuration** tab is currently not supported in the following environments:
+- Then, restart the service to apply the changes:
 
-- Workbench running in a Load Balanced cluster
-- Workbench running in a containerized environment (e.g. Docker, Kubernetes, Singularity)
-  - As long as Workbench itself is not running in a container, the **Configuration** tab is supported.
-- If any configuration files managed by the **Configuration** tab are read-only
-
-Workbench automatically disables the **Configuration** tab if any of the above conditions are met on server startup. In this case, the Workbench server logs will contain info level messages indicating the reasons for disabling the tab.
+     ```bash
+     sudo systemctl restart rstudio-launcher
+    ```
 
 ### Configuration comments
 
-Since files managed by the **Configuration** tab can also be managed directly by system administrators, there may be comments in the configuration files that have been added manually. Changes automatically saved by the **Configuration** tab attempt to preserve comments where possible. However, there are some limitations to this:
+The configuration files may contain manually added comments, since files managed by the Configuration Manager can also be managed directly by system administrators. When the Configuration Manager saves changes, it attempts to preserve comments where possible. However, there are some limitations:
 
 - If a section is deleted, all section and field comments associated with that section are deleted.
 - If a field is cleared, any comments associated with that field are deleted.
 - Any comments at the end of the file will not be preserved.
 
-Comments that are above a section header will be treated as a section comment. Comments that are above a field are treated as field comments. For example:
+The Configuration Manager treats comments above a section header are as a section comment, and comments above a field as field comments. For example:
 
 ```ini
 # This comment is attached to the section
@@ -151,10 +163,4 @@ cpus   = 2
 mem-mb = 2048
 ```
 
-Changes saved by the **Configuration** tab may also result in whitespace changes.
-
-## Troubleshooting
-
-<!---The Admin UI docs describes common errors and how to resolve them
-How to fix problems that can't be resolved via the UI (manual file intervention)
-The docs describe the expected behavior with preserving INI comments in configuration files managed by the UI --->
+Saved Configuration Manager changes may also cause whitespace changes.

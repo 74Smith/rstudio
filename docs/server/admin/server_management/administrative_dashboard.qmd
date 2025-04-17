@@ -15,7 +15,7 @@ Posit Workbench includes an administrative dashboard with the following features
 4. Historical system statistics (CPU, memory, active sessions, system load)
 5. Searchable Workbench server log (view all messages or just those for individual users)
 6. The ability to lock users, preventing them from signing in to Workbench
-7. The ability to configure distributed workloads for users and groups (for more information, refer to the [configuration workspace](./configuration_workspace.qmd) section)
+7. The ability to configure distributed workloads for users and groups (for more information, refer to the [Configuration Manager](./configuration_manager.qmd) section)
 
 The dashboard can be an invaluable tool in understanding Workbench server usage and capacity as well as to diagnose and resolve problems.
 
@@ -47,7 +47,7 @@ Note that changes to the configuration will not take effect until the Workbench 
 
 ## Administrator superusers
 
-You can further designate a certain user or group of users as administrative "superusers". Superusers have the following additional privileges:
+You can further designate a certain user or group of users as administrative "superusers." Superusers have the following additional privileges:
 
 1) Suspend or terminate active sessions
 2) Assume control of active sessions (e.g. for troubleshooting)
