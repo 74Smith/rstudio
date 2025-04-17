@@ -45,6 +45,17 @@ export function StringListInput({
     onChange?.(value)
   }
 
+  const handleOnBlur = () => {
+    const trimmed = values.map((value) => value.trim())
+
+    // Use `join("")` to serialize the comparisons
+    if (trimmed.join("") === values.join("")) {
+      return
+    }
+
+    onChange?.(trimmed)
+  }
+
   const handleOnAdd = () => {
     onChange?.(values.concat(""))
     setFocusLast(true)
@@ -73,6 +84,7 @@ export function StringListInput({
             onChange={(e) => {
               handleOnChange(index, e.target.value)
             }}
+            onBlur={handleOnBlur}
             autoFocus={focusLast && index === values.length - 1}
             onFocus={() => {
               setFocusLast(false)
