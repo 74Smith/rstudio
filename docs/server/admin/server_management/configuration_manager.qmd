@@ -104,15 +104,15 @@ To revert to the last known good configuration, copy the backup file to the orig
 
 - For example, to revert the `launcher.local.profiles.conf` file, run the following command:
 
-    ```bash
-    sudo cp /etc/rstudio/.launcher.local.profiles.conf.active /etc/rstudio/launcher.local.profiles.conf
-    ```
+  ```bash
+  sudo cp /etc/rstudio/.launcher.local.profiles.conf.active /etc/rstudio/launcher.local.profiles.conf
+  ```
 
 - Then, restart the service to apply the changes:
 
-    ```bash
-    sudo systemctl restart rstudio-launcher
-    ```
+  ```bash
+  sudo systemctl restart rstudio-launcher
+  ```
 
 ### Configuration comments
 
