@@ -121,6 +121,8 @@ If a user launches a JupyterLab Session without the extension installed, Posit W
 
 The JupyterLab extension can be installed using `pip`, and it must be installed within the same Python environment that JupyterLab is installed in. Additionally, the extension must be installed on the node that hosts the user's sessions (e.g. ,the docker image used by a pod in a Kubernetes cluster). When configuring JupyterLab 4 environments, install the extension `pwb_jupyterlab`.
 
+If you previously had JupyterLab 3 configured, you need to pip uninstall `workbench_jupyterlab`
+
 ::: {.callout-important}
 ## JupyterLab 3 is deprecated
 
