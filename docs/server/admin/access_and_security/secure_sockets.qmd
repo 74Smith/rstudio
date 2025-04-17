@@ -4,6 +4,7 @@ aliases:
 - /access-and-security.html#secure-sockets-ssl
 - /access-and-security.html#ssl-ports
 - /admin/hardening/set_up_ssl.html
+- /hardening/set_up_ssl.html
 - /access_and_security/secure_sockets.html
 toc-depth: 4
 toc-expand: 2
