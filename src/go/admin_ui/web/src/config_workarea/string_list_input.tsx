@@ -96,6 +96,7 @@ export function StringListInput({
               variant="fieldControl"
               size="icon"
               aria-label={`Remove item ${(index + 1).toString()}`}
+              title={`Remove item ${(index + 1).toString()}`}
               className="absolute right-0 top-0 opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100"
               disabled={disabled}
               onClick={() => {
@@ -111,6 +112,7 @@ export function StringListInput({
         variant="fieldControl"
         size="icon"
         aria-label="Add item"
+        title="Add item"
         disabled={disabled}
         onClick={() => {
           handleOnAdd()

@@ -108,12 +108,26 @@ function DialogTitle({
 
 function DialogDescription({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Description>) {
+  // If the description is not a string, render it inside a <div>
+  if (typeof children !== "string") {
+    return (
+      <div
+        data-slot="dialog-description"
+        className={cn("text-muted-foreground text-sm", className)}
+        children={children}
+        {...props}
+      />
+    )
+  }
+
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn("text-muted-foreground text-sm", className)}
+      children={children}
       {...props}
     />
   )

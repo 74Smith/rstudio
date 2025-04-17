@@ -197,7 +197,7 @@ test("preview mode shows back and save buttons", async () => {
     </QueryClientProvider>
   )
 
-  const backButton = output.getByLabelText("back to editor")
+  const backButton = output.getByLabelText("Back to editor")
   const reloadButton = output.getByLabelText("validate and save changes to server")
 
   expect(backButton).not.toBeNull()

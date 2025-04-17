@@ -35,6 +35,7 @@ export function FieldControls({
           variant="fieldControl"
           size="icon"
           aria-label="Clear field"
+          title="Clear field"
           className={cn(
             markCleared && "bg-destructive text-destructive-foreground hover:bg-destructive/80 opacity-100"
           )}
@@ -46,7 +47,14 @@ export function FieldControls({
       {!showUndo ? (
         <div className="size-9" />
       ) : (
-        <Button disabled={!enableUndo} aria-label="Reset changes" variant="fieldControl" size="icon" onClick={onUndo}>
+        <Button
+          disabled={!enableUndo}
+          title="Reset changes"
+          aria-label="Reset changes"
+          variant="fieldControl"
+          size="icon"
+          onClick={onUndo}
+        >
           <Undo size="sm" />
         </Button>
       )}
