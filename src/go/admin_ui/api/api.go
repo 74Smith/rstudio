@@ -142,7 +142,7 @@ func ValidateValues() httprouter.Handle {
 	return validateMiddleware(nil)
 }
 
-func TranslateReloadErrors(errs []launcherclient.ReloadError) ve.ValidationError {
+func translateReloadErrors(errs []launcherclient.ReloadError) ve.ValidationError {
 	lines := []string{}
 	errType := ve.LauncherGeneric
 	genericError := false
@@ -193,7 +193,8 @@ func ReloadConfig() httprouter.Handle {
 
 		body := []byte("{\"success\":true}")
 		if len(reloadErrs) > 0 {
-			body, err = json.Marshal(reloadErrs)
+			translated := translateReloadErrors(reloadErrs)
+			body, err = json.Marshal(translated)
 			if err != nil {
 				res.WriteHeader(http.StatusInternalServerError)
 				logErrorMessage("Error marshalling response", err, req, params)

@@ -32,7 +32,7 @@ func (s *ApiSuite) TestTranslateLoadError(c *check.C) {
 	}]`))
 	c.Assert(err, check.IsNil)
 
-	res := TranslateReloadErrors(errs)
+	res := translateReloadErrors(errs)
 	c.Check(res.Level, check.Equals, ve.Error)
 	c.Check(res.Type, check.Equals, ve.LauncherLoad)
 	c.Check(res.Message, check.Equals, "When reloading cluster 'foo': test")
@@ -46,7 +46,7 @@ func (s *ApiSuite) TestTranslateSaveWarning(c *check.C) {
 	}]`))
 	c.Assert(err, check.IsNil)
 
-	res := TranslateReloadErrors(errs)
+	res := translateReloadErrors(errs)
 	c.Check(res.Level, check.Equals, ve.Warning)
 	c.Check(res.Type, check.Equals, ve.LauncherSave)
 	c.Check(res.Message, check.Equals, "When reloading cluster 'foo': test")
@@ -64,7 +64,7 @@ func (s *ApiSuite) TestTranslateTwoValidateErrors(c *check.C) {
 	}]`))
 	c.Assert(err, check.IsNil)
 
-	res := TranslateReloadErrors(errs)
+	res := translateReloadErrors(errs)
 	c.Check(res.Level, check.Equals, ve.Error)
 	c.Check(res.Type, check.Equals, ve.LauncherValidate)
 	c.Check(res.Message, check.Equals, "When reloading cluster 'foo': test\nWhen reloading cluster 'bar': other")
@@ -82,7 +82,7 @@ func (s *ApiSuite) TestTranslateMixedErrors(c *check.C) {
 	}]`))
 	c.Assert(err, check.IsNil)
 
-	res := TranslateReloadErrors(errs)
+	res := translateReloadErrors(errs)
 	c.Check(res.Level, check.Equals, ve.Error)
 	c.Check(res.Type, check.Equals, ve.LauncherGeneric)
 	c.Check(res.Message, check.Equals, "When reloading cluster 'foo': test\nWhen reloading cluster 'bar': other")
