@@ -267,11 +267,6 @@ export const mapDraftConfigToRequestBody = mapDraftSectionToRequestBody
 
 function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
   const dirty = diffNode(field).length > 0
-  if (import.meta.env.MODE !== "test" && !!field.dirty !== dirty) {
-    console.warn(
-      `stored dirty state for "${field.rename ?? field.key}" is inconsistent with its current computed state`
-    )
-  }
 
   if (!(dirty || field.dirty)) {
     return
@@ -301,18 +296,12 @@ function mapDraftSectionToRequestBody(section: DraftSection): Config | undefined
     version: section.version
   }
 
-  const hasDiffs = diffNode(section).length
+  const hasDiffs = diffNode(section).length > 0
 
   const fields = section.fields?.map((f) => mapDraftFieldToRequestBody(f)).filter(filterDefined)
   const sections = section.sections?.map((s) => mapDraftSectionToRequestBody(s)).filter(filterDefined)
 
   const dirty = !!fields?.length || !!sections?.length || hasDiffs
-
-  if (import.meta.env.MODE !== "test" && !!section.dirty !== dirty) {
-    console.warn(
-      `stored dirty state "${section.rename ?? section.key}" is inconsistent with its current computed state`
-    )
-  }
 
   if (!(dirty || section.dirty)) {
     return
