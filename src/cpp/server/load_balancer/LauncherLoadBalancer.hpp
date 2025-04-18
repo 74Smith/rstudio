@@ -33,6 +33,11 @@ void monitorLauncher();
 void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess = boost::function<void()>(),
                                        const core::http::ErrorHandler& onError = core::http::ErrorHandler());
 
+// this function is exposed for testing
+std::string truncateJobOutput(const std::string& output, 
+                              int maxLogCount, 
+                              int logCount);
+
 } // namespace load_balancer
 } // namespace server
 } // namespace rstudio

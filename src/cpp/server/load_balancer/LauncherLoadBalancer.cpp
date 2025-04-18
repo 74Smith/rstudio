@@ -198,18 +198,37 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
                return false;
             }
 
-            std::string output = outputObj.write();
-            jobOutput += output + "\n";
+            // Parse the output and outputType from the JSON object
+            std::string output;
+            std::string outputType;
+            Error parseError = json::readObject(outputObj, 
+                                           "output", output,
+                                           "outputType", outputType);
             
-            // keep track of the number of log lines processed so far and exit if you exceed it.
-            logCount += std::count(output.begin(), output.end(), '\n');
-            if (logCount >= maxLogCount) {
-               LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+            if (parseError) {
+               parseError.addProperty("description", "Could not parse job output for job " + jobId + " - " + parseError.getMessage());
+               parseError.addProperty("output", outputObj.write());
+               LOG_ERROR(parseError);
                timer.cancel();
                return false;
             }
-
-            return true;
+            
+            // Count lines in the actual output content - each newline represents one line
+            int lineCount = std::count(output.begin(), output.end(), '\n');
+            if (logCount + lineCount > maxLogCount) {
+               LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+               jobOutput += truncateJobOutput(output, maxLogCount, logCount);
+               json::Object truncatedOutputObj;
+               truncatedOutputObj["outputType"] = outputType;
+               truncatedOutputObj["output"] = jobOutput;
+               jobOutput += truncatedOutputObj.write() + "\n";
+               timer.cancel();
+               return false;
+            } else {
+               logCount += lineCount;
+               jobOutput += outputObj.write() + "\n";
+               return true;
+            }
          },
          [workItem, &fetchOutputError](const Error& error) {
             fetchOutputError = error;
@@ -269,6 +288,38 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
 }
 
 } // anonymous namespace
+
+
+// Added for testability - Extract the job output truncation logic into a separate function
+std::string truncateJobOutput(const std::string& output, 
+                              int maxLogCount, 
+                              int logCount) 
+{
+   int lineCount = std::count(output.begin(), output.end(), '\n');
+   if (logCount + lineCount <= maxLogCount) {
+      return output; 
+   }
+   
+   int remainingLines = maxLogCount - logCount;
+   size_t pos = 0;
+   for (int i = 0; i < remainingLines && pos != std::string::npos; i++) {
+      pos = output.find('\n', pos);
+      if (pos != std::string::npos) {
+         pos++;
+      }
+   }
+   
+   std::string truncatedContent;
+   if (pos != std::string::npos) {
+      truncatedContent = output.substr(0, pos);
+      truncatedContent += "...\n";
+      truncatedContent += "Job output truncated to " + std::to_string(maxLogCount) + " lines.\n";
+   } else {
+      truncatedContent = output;
+   }
+   
+   return truncatedContent;
+}
 
 void monitorLauncher()
 {
