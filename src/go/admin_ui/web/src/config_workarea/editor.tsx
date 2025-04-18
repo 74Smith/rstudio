@@ -410,17 +410,16 @@ export function ConfigEditor({
           // immer to perform the update.
           produce(configProp, (draft: DraftConfig) => {
             // Find the slice
-            const slice = findDraftSection(draft, filter)
+            const slice = findDraftSection(draft, filter) ?? draft
             // Update its value
-            if (slice) {
-              // TODO this seems weird
-              slice.sections = newSection.sections
-              slice.fields = newSection.fields
-              slice.rename = newSection.rename
-              slice.remove = newSection.remove
-              slice.dirty = newSection.dirty
-              slice.errors = newSection.errors
-            }
+
+            // TODO this seems weird
+            slice.sections = newSection.sections
+            slice.fields = newSection.fields
+            slice.rename = newSection.rename
+            slice.remove = newSection.remove
+            slice.dirty = newSection.dirty
+            slice.errors = newSection.errors
           })
         )
       }}
