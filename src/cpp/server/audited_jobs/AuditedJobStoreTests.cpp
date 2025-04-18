@@ -81,6 +81,25 @@ void setupDb()
    }
 }
 
+TEST_CASE("AuditedJobStore tests - create job fails if user does not exist") 
+{
+   setupDb();
+
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   std::string launcherJobId = "launcher-job-1";
+
+   std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(), launcherJobId, "fake_user", storageUri);
+
+   if (result)
+   {
+      FAIL("Expected error but got audited job: " + result.value().id);
+   }
+
+   REQUIRE(result.error().getMessage() == "User fake_user does not exist");
+}
+
 TEST_CASE("AuditedJobStore tests - createJob creates a job successfully")
 {
    setupDb();

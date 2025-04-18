@@ -243,7 +243,7 @@ core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& auditedJo
    }
 
    // query the database to get back the user id for the username supplied
-   int userId;
+   int userId = -1;
    std::string selectSQL = "SELECT id FROM licensed_users WHERE user_name = :username OR posix_name = :username";
    database::Query query = connection->query(selectSQL)
       .withInput(userName, "username")
@@ -254,6 +254,10 @@ core::Result<AuditedJob> AuditedJobStore::createJob(const std::string& auditedJo
    {
       return Unexpected(error);
    }
+   if (userId == -1)
+      return Unexpected(Error(boost::system::errc::invalid_argument,
+                              "User " + userName + " does not exist",
+                              ERROR_LOCATION));
 
    query = connection->query(
        "INSERT INTO audited_jobs (id, launcher_job_id, user_id, status, storage_uri) "
