@@ -38,6 +38,8 @@ you are using:
     sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab4Version >}} notebook pwb_jupyterlab~={{< var jlab4ExtVersion >}}
     ```
 
+- When running commands to install Python and Jupyter packages as `root`, in a globally accessible location for all users, ensure an appropriate `root` `umask`, such as `0022`, is in effect. This allows non-root users read and execute access to the files and directories. Set the `umask` using the command: `umask 0022`.
+
 ## Step 3. Configure Launcher with Jupyter {#configure-launcher-with-jupyter}
 
 - Add the following lines to the Launcher Jupyter configuration file:

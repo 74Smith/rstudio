@@ -67,6 +67,7 @@
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/job_launcher/LauncherConfigValidator.hpp>
+#include "./audited_jobs/AuditedJobStore.hpp"
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -100,6 +101,7 @@
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace boost::placeholders;
+using namespace rstudio::server::audited_jobs;
 
 namespace rstudio {
 namespace server {
@@ -1440,7 +1442,10 @@ Error submitJob(const std::string& username,
       applyConfiguredExposedPorts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
    }
 
-   if (getServerBoolOption(kLauncherSessionsAutoUpdate))
+   // Audited jobs require pwb-supervisor to run - so we need to add the init container in that case.
+   // Workbench jobs don't require this.
+   std::string tagName = std::string(kAuditedJobTag) + ":true";
+   if (getServerBoolOption(kLauncherSessionsAutoUpdate) && job.hasTag(tagName))
    {
       std::string sessionType = "adhoc";
       addInitContainer(&job, sessionType);

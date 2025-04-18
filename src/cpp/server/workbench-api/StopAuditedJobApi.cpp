@@ -43,7 +43,7 @@ void handleStopAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection> 
       writeErrorResponse(pConnection, error);
    }
 
-   if (getServerBoolOption(kAuditedJobs) == false)
+   if (!getServerBoolOption(kAuditedJobs))
    {
       LOG_DEBUG_MESSAGE("Audited jobs is not enabled.");
       error = core::Error(boost::system::errc::permission_denied,

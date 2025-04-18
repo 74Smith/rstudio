@@ -2,7 +2,7 @@
 title: "Posit Workbench User Guide"
 subtitle: "Posit Workbench is a cloud development environment for data scientists."
 date: today
-description: "Revision {{< var revision >}}"
+description: Version {{< var buildType >}} {{< var version >}} <br> Revision {{< var revision >}}
 ---
 
 Posit Workbench also allows users to:

@@ -20,8 +20,10 @@ import { jobStatus } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
 import { openJobDetails } from '../client/Navigation';
 
+import auditedIcon from '../images/jobAudited.svg';
+
 interface IJobProps {
-   job: IJob;
+  job: IJob;
 }
 
 export default class Job extends React.Component<IJobProps> {
@@ -54,17 +56,21 @@ export default class Job extends React.Component<IJobProps> {
           </div>
 
           <div className="itemMeta">
-            { isAudited ?
-              <div className="itemInfo audited">
-                <StatusIndicator status={ status }/>
-                <div className="itemImage jobAudited" />
-              </div>
-              :
-              <div className="itemInfo">
-                <StatusIndicator status={ status }/>
-              </div>
-            }
-
+            <div className={`itemInfo ${isAudited ? 'audited' : ''}`}>
+              <StatusIndicator status={status} />
+              {isAudited && (
+                <svg
+                  viewBox="0 0 16 16"
+                  style={{
+                    height: '1.75em',
+                    width: '1.75em',
+                    fill: 'var(--black)',
+                  }}
+                >
+                  <use href={`${auditedIcon}#audited`} />
+                </svg>
+              )}
+            </div>
             <div className="itemInfo">
               <span className="chunk uppercased">
                 <span className="label">

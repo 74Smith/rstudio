@@ -579,9 +579,6 @@ void onAuditedJobsRpcError(boost::shared_ptr<core::http::AsyncConnection> pConne
       )
    );
 
-   LOG_DEBUG_MESSAGE("Response status code set: " + 
-                     std::to_string(pConnection->response().statusCode()));
-
    pConnection->writeResponse();
 }
 

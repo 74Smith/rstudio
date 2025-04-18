@@ -18,6 +18,7 @@
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/auth/api/AuthToken.hpp>
 #include <server/auth/api/AuthTokenStore.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include <session/SessionWorkspaces.hpp>
@@ -88,7 +89,7 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       return;
    }
 
-   if (getServerBoolOption(kAuditedJobsVanillaRequired) == true)
+   if (getServerBoolOption(kAuditedJobsVanillaRequired))
    {
       std::string exe;
       error = json::getOptionalParam(job, "exe", std::string(""), &exe);
@@ -171,6 +172,26 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       LOG_DEBUG_MESSAGE("Missing 'user' field in job or auth token");
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
+   }
+
+   auto idResult = auth::handler::getUserId(authUser);
+   if (!idResult)
+   {
+      Error error = idResult.error();
+      if (error.getCode() == boost::system::errc::invalid_argument)
+      {
+         ptrConnection->response().setStatusCode(http::status::BadRequest);
+         error = Error(boost::system::errc::invalid_argument,
+                       "Cannot launch audited job for user that does not exist: " + authUser,
+                       ERROR_LOCATION);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Cannot launch audited job for user " + authUser + ", failed to get user id");
+         ptrConnection->response().setStatusCode(http::status::InternalServerError);
+      }
+      writeErrorResponse(ptrConnection, error);
+      return;
    }
 
    job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, finalJob, applyConfigSettings, true /* audit */);
