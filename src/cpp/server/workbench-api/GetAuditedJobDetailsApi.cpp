@@ -33,7 +33,7 @@ void handleGetAuditedJobDetailsRequest(boost::shared_ptr<core::http::AsyncConnec
    json::JsonRpcRequest request;
 
    Error error;
-   if (getServerBoolOption(kAuditedJobs) == false)
+   if (!getServerBoolOption(kAuditedJobs))
    {
       error = core::Error(boost::system::errc::permission_denied,
                           "Audited jobs is not enabled.",

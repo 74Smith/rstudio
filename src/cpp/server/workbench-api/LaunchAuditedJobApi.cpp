@@ -88,7 +88,7 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       return;
    }
 
-   if (getServerBoolOption(kAuditedJobsVanillaRequired) == true)
+   if (getServerBoolOption(kAuditedJobsVanillaRequired))
    {
       std::string exe;
       error = json::getOptionalParam(job, "exe", std::string(""), &exe);

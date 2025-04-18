@@ -266,7 +266,7 @@ core::Error deleteAuditDetails(const FilePath& rootJobPath) {
 
 bool deleteOldAuditedJobs()
 {
-   if (getServerBoolOption(kAuditedJobs) == false)
+   if (!getServerBoolOption(kAuditedJobs))
    {
       LOG_DEBUG_MESSAGE("Delete Old Audited Job - disabled stopping monitoring old audited jobs.");
       return false;
@@ -347,7 +347,7 @@ void submitAuditDetails(const std::string& username, boost::shared_ptr<core::htt
       writeErrorResponse(pConnection, error);
    }
 
-   if (getServerBoolOption(kAuditedJobs) == false)
+   if (!getServerBoolOption(kAuditedJobs))
    {
       LOG_DEBUG_MESSAGE("Audited jobs is not enabled.");
       error = core::Error(boost::system::errc::permission_denied,
