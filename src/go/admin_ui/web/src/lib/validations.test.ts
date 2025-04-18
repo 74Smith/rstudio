@@ -4,6 +4,42 @@ import { store } from "./store"
 import { buildField, buildSection } from "./utils"
 import { applyAndValidate, clearDuplicateKeyErrorsIfNone, renameSection, validators } from "./validations"
 
+describe("float and int overflows", () => {
+  test.each([parseFloat("78978978978978942293424343204323429432")])("overly large nubers are invaid", (value) => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "float",
+      description: "A float",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0.0, schema })
+    const newField = applyAndValidate(field, schema, value)
+    expect(newField.errors).toBeDefined()
+    expect(newField.errors).toMatchObject([{ level: "error", message: "A valid number is required" }])
+  })
+
+  test.each([parseInt("78978978978978942293424343204323429432")])("overly large nubers are invaid", (value) => {
+    const schema: FieldSchema = {
+      name: "foo",
+      default: 0.0,
+      type: "int",
+      description: "An int",
+      constraints: {
+        required: true
+      }
+    }
+
+    const field = buildField({ key: "foo", value: 0, schema })
+    const newField = applyAndValidate(field, schema, value)
+    expect(newField.errors).toBeDefined()
+    expect(newField.errors).toMatchObject([{ level: "error", message: "A valid number is required" }])
+  })
+})
+
 describe("required", () => {
   describe("with a string", () => {
     const schema: FieldSchema = {

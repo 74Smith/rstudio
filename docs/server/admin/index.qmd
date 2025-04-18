@@ -2,7 +2,7 @@
 title: "Posit Workbench Administrator Guide"
 subtitle: "Posit Workbench is a secure and scalable developer platform for data science in R and Python."
 date: today
-description: "Version {{< var revision >}}"
+description: Version {{< var buildType >}} {{< var version >}} <br> Revision {{< var revision >}}
 aliases:
   - /getting_started/introduction
 ---

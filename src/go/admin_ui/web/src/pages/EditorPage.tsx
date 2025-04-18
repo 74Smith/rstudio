@@ -109,7 +109,6 @@ export function EditorPage() {
         ) : (
           <ConfigEditor
             config={config}
-            schema={schema}
             filter={key?.split(".") ?? []}
             onChange={(s) => {
               setDraft(s)

@@ -24,7 +24,7 @@ export function SchemaInfo({ schema, onSetToDefault }: SchemaInfoProps) {
   return (
     <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="fieldControl" size="icon">
+        <Button variant="fieldControl" size="icon" title="More info" aria-label="More info">
           <Info />
         </Button>
       </PopoverTrigger>

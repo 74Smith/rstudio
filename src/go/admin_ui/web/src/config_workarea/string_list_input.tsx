@@ -45,6 +45,17 @@ export function StringListInput({
     onChange?.(value)
   }
 
+  const handleOnBlur = () => {
+    const trimmed = values.map((value) => value.trim())
+
+    // Use `join("")` to serialize the comparisons
+    if (trimmed.join("") === values.join("")) {
+      return
+    }
+
+    onChange?.(trimmed)
+  }
+
   const handleOnAdd = () => {
     onChange?.(values.concat(""))
     setFocusLast(true)
@@ -73,6 +84,7 @@ export function StringListInput({
             onChange={(e) => {
               handleOnChange(index, e.target.value)
             }}
+            onBlur={handleOnBlur}
             autoFocus={focusLast && index === values.length - 1}
             onFocus={() => {
               setFocusLast(false)
@@ -84,6 +96,7 @@ export function StringListInput({
               variant="fieldControl"
               size="icon"
               aria-label={`Remove item ${(index + 1).toString()}`}
+              title={`Remove item ${(index + 1).toString()}`}
               className="absolute right-0 top-0 opacity-0 focus:opacity-100 group-hover:opacity-100 peer-focus:opacity-100"
               disabled={disabled}
               onClick={() => {
@@ -99,6 +112,7 @@ export function StringListInput({
         variant="fieldControl"
         size="icon"
         aria-label="Add item"
+        title="Add item"
         disabled={disabled}
         onClick={() => {
           handleOnAdd()

@@ -161,7 +161,7 @@ const AuditDetails: React.FC<AuditDetailsProps> = ({ audit_details }) => {
   }
 
   // Conditionally add the "User Defined Data" tab
-  if (script_output.user_defined_data.length > 0) {
+  if (script_output.user_defined_data && script_output.user_defined_data.length > 0) {
     tabs.push(
       <Tab title="User Defined Data" key="user-defined-data">
         <div className="audited-job-details-tab">

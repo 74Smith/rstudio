@@ -25,7 +25,7 @@ import (
 
 type ValidateSuite struct{}
 
-func (s *MergeSuite) TestConfigSchemaOrdering(c *check.C) {
+func (s *ValidateSuite) TestConfigSchemaOrdering(c *check.C) {
 	// Partial updates can be ordered in any way, but the validated config should always be returned in the order of the schema on sections and fields
 	testSchema := schema.SectionSchema{
 		Name: "config",

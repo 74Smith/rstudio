@@ -240,81 +240,172 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
       }
 
-      ArrayList<String> args = new ArrayList<String>();
-      args.add("--forward-environment=1");
-      args.add("--working-dir");
-      args.add(workingDir);
+      if (!StringUtil.isNullOrEmpty(launcherSpec.resource_profile))
+      {
+         jobSpec.resourceProfile = launcherSpec.resource_profile;
+      }
 
       // Use the new supervisor binary for scripts if enabled.
-      SessionInfo sessionInfo = RStudioGinjector.INSTANCE.getSession()
-         .getSessionInfo();
-      if (sessionInfo.getJobSupervisorEnabled())
-      {
-         if (envControls_.shareCredentials())
+      SessionInfo sessionInfo = RStudioGinjector.INSTANCE.getSession().getSessionInfo();
+      if (envControls_.includeAuditDetails() || sessionInfo.getJobSupervisorEnabled()) {
+         ArrayList<String> args = new ArrayList<String>();
+         args.add("--forward-environment=1");
+         args.add("--working-dir");
+         args.add(workingDir);
+
+         if (sessionInfo.getJobSupervisorEnabled())
          {
-            if (!sessionInfo.getAwsRoleArn().isEmpty())
+            if (envControls_.shareCredentials())
             {
-               args.add("--aws-role-arn");
-               args.add(sessionInfo.getAwsRoleArn());
-               args.add("--aws-role-session-name");
-               args.add(sessionInfo.getAwsRoleSessionName());
-            }
-            if (!sessionInfo.getSnowflakeRole().isEmpty())
-            {
-               args.add("--snowflake-role");
-               args.add(sessionInfo.getSnowflakeRole());
-               args.add("--snowflake-account");
-               args.add(sessionInfo.getSnowflakeAccount());
-            }
-            if (!sessionInfo.getDatabricksInstance().isEmpty())
-            {
-               args.add("--databricks-instance");
-               args.add(sessionInfo.getDatabricksInstance());
+               if (!sessionInfo.getAwsRoleArn().isEmpty())
+               {
+                  args.add("--aws-role-arn");
+                  args.add(sessionInfo.getAwsRoleArn());
+                  args.add("--aws-role-session-name");
+                  args.add(sessionInfo.getAwsRoleSessionName());
+               }
+               if (!sessionInfo.getSnowflakeRole().isEmpty())
+               {
+                  args.add("--snowflake-role");
+                  args.add(sessionInfo.getSnowflakeRole());
+                  args.add("--snowflake-account");
+                  args.add(sessionInfo.getSnowflakeAccount());
+               }
+               if (!sessionInfo.getDatabricksInstance().isEmpty())
+               {
+                  args.add("--databricks-instance");
+                  args.add(sessionInfo.getDatabricksInstance());
+               }
             }
          }
-      }
 
-      LaunchProfile profile = LaunchProfile.create(
-         user_, LaunchProfile.LaunchProfileKind.R_SCRIPT);
+         LaunchProfile profile = LaunchProfile.create(
+            user_, LaunchProfile.LaunchProfileKind.R_SCRIPT);
 
-      if (!StringUtil.isNullOrEmpty(rVersion.getRHome()))
-      {
-         profile.executablePath = rVersion.getRHome() + "/bin/R";
-      }
-      else
-      {
-         profile.executablePath = "R";
-      }
-
-      if (code_ == null)
-      {
-         String scriptPath = envControls_.scriptPath();
-         if (transformPaths)
+         if (!StringUtil.isNullOrEmpty(rVersion.getRHome()))
          {
-            scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+            profile.executablePath = rVersion.getRHome() + "/bin/R";
          }
+         else
+         {
+            profile.executablePath = "R";
+         }
+
+         if (code_ == null)
+         {
+            String scriptPath = envControls_.scriptPath();
+            if (transformPaths)
+            {
+               scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+            }
+            
+            profile.config.args = new String[]{
+               "--no-echo", "--no-save", "--no-restore", "-f", scriptPath,
+            };
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+         }
+         else
+         {
+            profile.config.args = new String[]{
+               "--no-echo", "--no-save", "--no-restore",
+            };
+            profile.config.stdInput = code_;
+            jobSpec.tags = new String[] {"rstudio-r-code-job"};
+         }
+
+         jobSpec.exe = "/usr/lib/rstudio-server/bin/pwb-supervisor";
+         jobSpec.args = args.toArray(new String[0]);
+         jobSpec.stdin = JSON.stringify(profile);
+         jobSpec.audited = envControls_.includeAuditDetails();
+
+         return jobSpec;
+      } else {
+         String rCommand = getLaunchRCommand(workingDir, rVersion);
+
+         if (code_ == null)
+         {
+            String scriptPath = envControls_.scriptPath(); 
+            if (!scriptPath.isEmpty())
+            {
+               if (transformPaths)
+               {
+                  scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+               }
+   
+   
+               scriptPath = StringUtil.escapeBashPath(scriptPath,
+                                                      false /*encodeLeadingTilde*/);
+               jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+               rCommand += " -f " + scriptPath;
+            }
+            else
+            {
+               // use this to signal "no script selected"
+               rCommand = "";
+            }
+         }
+         else
+         {
+            jobSpec.tags = new String[] {"rstudio-r-code-job"};
+            jobSpec.stdin = code_;
+         }
+
+         if (!StringUtil.isNullOrEmpty(rCommand))
+            jobSpec.args = new String[] {"-c", rCommand};
+         else
+            jobSpec.args = new String[]{};
+   
+         jobSpec.exe = "/bin/bash";
          
-         profile.config.args = new String[]{
-            "--slave", "--no-save", "--no-restore", "-f", scriptPath,
-         };
-         jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+         return jobSpec;
       }
-      else
-      {
-         profile.config.args = new String[]{
-            "--slave", "--no-save", "--no-restore",
-         };
-         profile.config.stdInput = code_;
-         jobSpec.tags = new String[] {"rstudio-r-code-job"};
-      }
-
-      jobSpec.exe = "/usr/lib/rstudio-server/bin/pwb-supervisor";
-      jobSpec.args = args.toArray(new String[0]);
-      jobSpec.stdin = JSON.stringify(profile);
-      jobSpec.audited = envControls_.includeAuditDetails();
-
-      return jobSpec;
    }
+
+   /**
+   * Constructs a shell command to start R
+   *
+   * @param workingDir The working directory to start R in
+   *
+   * @param version The version of R to start
+   *
+   * @return A string containing the shell command
+   */
+   private String getLaunchRCommand(String workingDir, RVersionSpec version)
+   {
+      StringBuilder rCommand = new StringBuilder();
+
+
+      if (!StringUtil.isNullOrEmpty(workingDir))
+      {
+         rCommand.append("cd ");
+         rCommand.append(StringUtil.escapeBashPath(workingDir, false /*encodeLeadingTilde*/));
+         rCommand.append(" && ");
+      }
+
+      if (version != null)
+      {
+         if (!StringUtil.isNullOrEmpty(version.getModule()))
+         {
+            // Module versions require loading /etc/profile and the RSTUDIO_R_MODULE_SCRIPT
+            rCommand.append("if test -e /etc/profile; then source /etc/profile; fi; ");
+            rCommand.append("if test -e ${RSTUDIO_R_MODULE_SCRIPT} ; ");
+            rCommand.append("then source ${RSTUDIO_R_MODULE_SCRIPT}; ");
+            rCommand.append("else echo 'WARNING: Could not locate module init script'; fi; ");
+            rCommand.append("module load ${RSTUDIO_R_MODULE}; ");
+         }
+         else if (!StringUtil.isNullOrEmpty(version.getRHome()))
+         {
+            rCommand.append(StringUtil.escapeBashPath(version.getRHome(),
+                                                      false /*encodeLeadingTilde*/));
+            rCommand.append("/bin/");
+         }
+      }
+
+      rCommand.append("R --no-echo --no-save --no-restore");
+
+      return rCommand.toString();
+   }
+
 
    @Override
    protected boolean validate(LauncherJob launcherJobSpec)

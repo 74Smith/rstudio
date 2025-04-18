@@ -48,11 +48,11 @@ type PythonEnvironment struct {
 }
 
 type REnvironment struct {
-	Version  string    `json:"version"`
-	LibPaths []string  `json:"lib_paths"`
-	BlasLib string     `json:"blas_lib"`
-	LapackLib string   `json:"lapack_lib"`
-	Packages []Package `json:"packages"`
+	Version   string    `json:"version"`
+	LibPaths  []string  `json:"lib_paths"`
+	BlasLib   string    `json:"blas_lib"`
+	LapackLib string    `json:"lapack_lib"`
+	Packages  []Package `json:"packages"`
 }
 
 type Package struct {
@@ -163,19 +163,20 @@ func (b *auditor) SummarizeEnvironment() (*EnvironmentSummary, error) {
 		}
 		rEnvironment.LibPaths = strings.Split(rLibPaths, " ")
 
-		rBlasLib, err := b.cmdRunner(rBin, "-e", "cat(paste(sessionInfo()$BLAS, sessionInfo()$LAPACK, sep=' '))", "--quiet", "--no-echo", "--vanilla")
+		rBlasLib, err := b.cmdRunner(rBin, "-e", "cat(sessionInfo()$BLAS)", "--quiet", "--no-echo", "--vanilla")
 		if err != nil {
-			slog.Error("Failed to get R BLAS and LAPACK libraries: ", "error", err)
+			slog.Error("Failed to get R BLAS library: ", "error", err)
 			return nil, err
 		}
-		blasLibs := strings.Split(rBlasLib, " ")
-		if len(blasLibs) == 2 {
-			rEnvironment.BlasLib = blasLibs[0]
-			rEnvironment.LapackLib = blasLibs[1]
-		} else {
-			slog.Error("Failed to parse R BLAS and LAPACK libraries: ", "libs", rBlasLib)
-			return nil, fmt.Errorf("failed to parse R BLAS and LAPACK libraries")
+
+		rLapackLib, err := b.cmdRunner(rBin, "-e", "cat(sessionInfo()$LAPACK)", "--quiet", "--no-echo", "--vanilla")
+		if err != nil {
+			slog.Error("Failed to get R LAPACK library: ", "error", err)
+			return nil, err
 		}
+		
+		rEnvironment.BlasLib = rBlasLib
+		rEnvironment.LapackLib = rLapackLib
 	}
 
 	var pythonEnvironment = PythonEnvironment{}

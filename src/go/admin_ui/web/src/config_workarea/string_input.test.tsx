@@ -155,6 +155,30 @@ test("clearing the value should set the value to null", async () => {
   expect(onChange).toHaveBeenLastCalledWith(null)
 })
 
+test("whitespace is trimmed on blur", async () => {
+  const onChange = vitest.fn()
+  const field = buildField({
+    schema,
+    key: schema.name,
+    value: null
+  })
+
+  const { getByRole } = render(<Wrapper field={field} onChange={onChange} />)
+  const element = getByRole("textbox")
+
+  // User interaction
+  await userEvent.type(element, "   Hello, world!   ")
+
+  // onChange is called with the whitespace while the user is typing
+  expect(onChange).toHaveBeenLastCalledWith("   Hello, world!   ")
+
+  // Change focus (blur event fired)
+  await userEvent.tab()
+
+  // onChange is called with the whitespace trimmed
+  expect(onChange).toHaveBeenLastCalledWith("Hello, world!")
+})
+
 test.each([{ input: "\r" }, { input: "\n" }])(
   "StringInput does not call onChange with invalid input `$input`",
   async ({ input }) => {

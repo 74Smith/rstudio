@@ -49,7 +49,11 @@ export class ApiClient {
       }
 
       // 30X: Redirects
-      if (response.status >= 300 && response.status <= 399) {
+      if (
+        response.type === "opaqueredirect" ||
+        response.redirected ||
+        (response.status >= 300 && response.status <= 399)
+      ) {
         this.onUnauthorized?.()
         throw new UnauthorizedError()
       }

@@ -2665,7 +2665,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
 .audited-job-details-tab td {
   white-space: pre-wrap;
   font-size: var(--font-size-small);
-  color: var(--grey40);
+  color: var(--black);
 }
 
 .audited-job-details-signature {

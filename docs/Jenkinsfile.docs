@@ -4,6 +4,7 @@ def utils
 
 def DOCS_S3_BUCKET = 'docs.rstudio.com'
 def versionFlower = ""
+def docRevisions = [:]
 
 pipeline {
 
@@ -68,7 +69,7 @@ pipeline {
           versionFlower = utils.getFlower()
           BASE_COMMIT="${utils.getBaseCommit()}"
           currentBuild.displayName = "${DOCS_VERSION}"
-          currentBuild.description = "${versionFlower}"  
+          currentBuild.description = "${versionFlower}"
         }
         echo "Base Commit: ${BASE_COMMIT}"
         echo "Version Flower: ${versionFlower}"
@@ -119,11 +120,7 @@ pipeline {
           }
         }
 
-        environment {
-          DOC_REVISION = ""
-        }
-
-        stages {    
+        stages {
           stage ('Build Docs') {
             steps {
               script {
@@ -131,15 +128,15 @@ pipeline {
                 echo "Building ${FLAVOR} doc in directory: ${buildDir}"
 
                 // Calculate the revision and store it in the environment variable
-                env.DOC_REVISION = sh(
+                docRevisions[FLAVOR] = sh(
                   script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${buildDir}",
                   returnStdout: true
                 ).trim()
-                
-                buildType = readFile(file: 'version/BUILDTYPE').trim()
-              
+
+                def buildType = readFile(file: 'version/BUILDTYPE').trim()
+
                 dir (buildDir) {
-                  sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${env.DOC_REVISION}  RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make build"
+                  sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${docRevisions[FLAVOR]}  RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make build"
                 }
               }
             }
@@ -167,10 +164,10 @@ pipeline {
                 def uploadDst = utils.getDocProperty(FLAVOR, 'uploadDst')
 
                 withAWS(role: 'ide-build') {
-                  s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/${DOCS_VERSION}/${env.DOC_REVISION}")
+                  s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/${DOCS_VERSION}/${docRevisions[FLAVOR]}")
                   s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}/${DOCS_VERSION}")
                 }
-              
+
                 if (params.RELEASE) {
                   withAWS(role: 'ide-build') {
                     s3Upload(file:"${uploadSrc}", bucket:"${DOCS_S3_BUCKET}", path: "${uploadDst}")

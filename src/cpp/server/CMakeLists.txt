@@ -524,6 +524,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      audited_jobs/AuditedJobsRpcTests.cpp
      audited_jobs/OutputFileStorageTests.cpp
      audited_jobs/JobJsonBuilderTests.cpp
+     load_balancer/LauncherLoadBalancerTests.cpp
      vscode/VSCodeTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )

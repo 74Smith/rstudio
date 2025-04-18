@@ -7,7 +7,8 @@ import { DraftField, DraftSection, findDraftSection } from "./utils"
 const MESSAGES = {
   duplicateSectionKey: "Section name must be unique. Choose a different name or remove the duplicate section.",
   invalidKey: "Invalid key",
-  required: "Field is required."
+  required: "Field is required.",
+  invalidNumber: "A valid number is required"
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,18 +110,42 @@ export function applyAndValidate(
   options: ApplyAndValidateOptions = {}
 ): DraftField {
   const errors: ValidationError[] = []
-  Object.entries(schema.constraints ?? {}).forEach(([key, enabled]) => {
-    if (enabled !== undefined) {
-      const validator = validators[schema.type]?.[key]?.(enabled)
-      if (validator) {
-        const result = validator.safeParse(value ?? undefined) // TODO: If we null-ish coalesce from null back to undefined, required works better
-        if (!result.success) {
-          // TODO: return proper error types
-          errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
+
+  if (schema.type === "float") {
+    const floatSchema = z
+      .number({ required_error: MESSAGES.invalidNumber })
+      .safe({ message: MESSAGES.invalidNumber })
+      .nullish()
+    const result = floatSchema.safeParse(value)
+    if (result.error) {
+      errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
+    }
+  } else if (schema.type === "int") {
+    const intSchema = z
+      .number({ required_error: MESSAGES.invalidNumber })
+      .int({ message: MESSAGES.invalidNumber })
+      .safe({ message: MESSAGES.invalidNumber })
+      .nullish()
+    const result = intSchema.safeParse(value)
+    if (result.error) {
+      errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
+    }
+  }
+
+  if (errors.length === 0) {
+    Object.entries(schema.constraints ?? {}).forEach(([key, enabled]) => {
+      if (enabled !== undefined) {
+        const validator = validators[schema.type]?.[key]?.(enabled)
+        if (validator) {
+          const result = validator.safeParse(value ?? undefined) // TODO: If we null-ish coalesce from null back to undefined, required works better
+          if (!result.success) {
+            // TODO: return proper error types
+            errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
+          }
         }
       }
-    }
-  })
+    })
+  }
 
   const changed: DraftField = {
     ...field,

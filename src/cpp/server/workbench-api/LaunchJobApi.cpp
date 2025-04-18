@@ -82,15 +82,6 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
       return;
    }
 
-   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, authUser);
-   if (!result)
-   {
-      writeErrorResponse(ptrConnection, result.error());
-      return;
-   }
-   json::Object finalJob = result.value();
-
-
    // Is there a use case where we should just look at the auth-token
    if (authUser.empty())
    {
@@ -100,10 +91,10 @@ void handleLaunchJobRequest(boost::shared_ptr<core::http::AsyncConnection> ptrCo
    }
 
    // Fill in auth user in the job 
-   if (!finalJob.hasMember("user"))
-      finalJob["user"] = authUser;
+   if (!job.hasMember("user"))
+      job["user"] = authUser;
 
-   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, finalJob, applyConfigSettings, false /* audit */);
+   job_launcher::rpc::submitJobFromApi(authUser, ptrConnection, job, applyConfigSettings, false /* audit */);
 }
 
 } // namespace api

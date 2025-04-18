@@ -64,7 +64,13 @@ export function MainToolbar({
     <div className={cn("bg-input-light z-50 flex h-9 items-center gap-1 rounded-md p-1", className)}>
       {previewingChanges ? (
         <>
-          <Button variant="ghost" className="size-7" onClick={onClosePreview} aria-label="back to editor">
+          <Button
+            variant="ghost"
+            className="size-7"
+            onClick={onClosePreview}
+            title="Back to editor"
+            aria-label="Back to editor"
+          >
             <ChevronLarge className="-rotate-90" />
           </Button>
           <div className="flex items-center gap-[1px]">

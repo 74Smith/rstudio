@@ -68,7 +68,7 @@ test("EditorPage filters", () => {
   const onChange = () => void 0
 
   const { rerender, getByLabelText } = render(
-    <ConfigEditor config={config} schema={schema} filter={["workbench", "foo"]} onChange={onChange} />,
+    <ConfigEditor config={config} filter={["workbench", "foo"]} onChange={onChange} />,
     { wrapper: BrowserRouter }
   )
 
@@ -82,7 +82,7 @@ test("EditorPage filters", () => {
   expect(goodbyeWorld.getAttribute("value")).toEqual("1")
 
   // Using a different filter
-  rerender(<ConfigEditor config={config} schema={schema} filter={["workbench", "bar"]} onChange={onChange} />)
+  rerender(<ConfigEditor config={config} filter={["workbench", "bar"]} onChange={onChange} />)
 
   // There should be an input for each field
   const ping = getByLabelText("ping")
@@ -152,7 +152,7 @@ const WrapperEditor = ({
     onChangeSpy(updatedConfig) // for testing purposes
     setConfig(updatedConfig)
   }
-  return <ConfigEditor config={config} schema={schema} filter={[schema.key]} onChange={onChange} />
+  return <ConfigEditor config={config} filter={[schema.key]} onChange={onChange} />
 }
 
 test.each<{

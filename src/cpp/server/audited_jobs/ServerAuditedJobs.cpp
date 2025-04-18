@@ -18,6 +18,8 @@
 #include "AuditDetailsStore.hpp"
 #include "AuditedJobsRpc.hpp"
 
+#include <server/ServerOptionsOverlay.hpp>
+
 #include <server_core/ServerDatabase.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
@@ -37,6 +39,12 @@ return store;
 
 core::Error initialize()
 {
+   if (!getServerBoolOption(kAuditedJobs))
+   {
+      LOG_DEBUG_MESSAGE("Audited jobs is not enabled");
+      return Success();
+   }
+
    // initialize storage for audited jobs output
    Error error = initializeStore();
    if (error)

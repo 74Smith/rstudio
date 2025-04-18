@@ -67,6 +67,7 @@
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/job_launcher/LauncherConfigValidator.hpp>
+#include "./audited_jobs/AuditedJobStore.hpp"
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -100,6 +101,7 @@
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace boost::placeholders;
+using namespace rstudio::server::audited_jobs;
 
 namespace rstudio {
 namespace server {
@@ -1137,6 +1139,28 @@ std::string convertToUnixGroupName(std::string groupName, GidType groupId)
    return groupName;
 }
 
+void addInitContainer(rstudio::job_launcher::impls::Job* pJob, const std::string sessionType) {
+   rstudio::job_launcher::impls::Mount emptyDirMount;
+   emptyDirMount.mountPath = "/usr/lib/rstudio-server";
+   emptyDirMount.name = "session-init";
+   emptyDirMount.mountSource.type = "emptyDir";
+   pJob->mounts.push_back(emptyDirMount);
+
+   rstudio::job_launcher::impls::InitContainer initContainer;
+   initContainer.image =
+         getServerStringOption(kLauncherSessionsInitContainerImageName) +
+         ":" +
+         getServerStringOption(kLauncherSessionsInitContainerImageTag);
+   initContainer.name = "session-init";
+   initContainer.environment.push_back(std::make_pair("PWB_SESSION_TYPE", sessionType));
+   rstudio::job_launcher::impls::Mount initContainerMount;
+   initContainerMount.mountPath = "/mnt/init";
+   initContainerMount.name = "session-init";
+   initContainerMount.mountSource.type = "emptyDir";
+   initContainer.mounts.push_back(initContainerMount);
+   pJob->initContainers.push_back(initContainer);
+}
+
 } // anonymous namespace
 
 std::set<std::string> getConfiguredSessionContainerImages()
@@ -1418,6 +1442,15 @@ Error submitJob(const std::string& username,
       applyConfiguredExposedPorts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
    }
 
+   // Audited jobs require pwb-supervisor to run - so we need to add the init container in that case.
+   // Workbench jobs don't require this.
+   std::string tagName = std::string(kAuditedJobTag) + ":true";
+   if (getServerBoolOption(kLauncherSessionsAutoUpdate) && job.hasTag(tagName))
+   {
+      std::string sessionType = "adhoc";
+      addInitContainer(&job, sessionType);
+   }
+
    return launcherClient->submitJob(username, job, onComplete, onError);
 }
 
@@ -1591,10 +1624,12 @@ Error setProfile(const std::string& sessionUrl,
       if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
       {
          pProfile->config.environment.push_back(
-            std::make_pair("SPARK_CONNECT_USER_AGENT",
-                           "posit-workbench-jupyter/" RSTUDIO_VERSION));
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-jupyter"));
       }
 
+      // Identify to Snowflake that requests are coming from Jupyter on Workbench
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_jupyter"));
       return Success();
    }
 
@@ -1732,9 +1767,13 @@ Error setProfile(const std::string& sessionUrl,
       if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
       {
          pProfile->config.environment.push_back(
-            std::make_pair("SPARK_CONNECT_USER_AGENT",
-                           "posit-workbench-vscode/" RSTUDIO_VERSION));
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-vscode"));
       }
+
+      // Identify to Snowflake that requests are coming from VSCode on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_vscode"));
 
       return Success();
    }
@@ -1828,6 +1867,19 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.environment.push_back({kPositronBaseUrlEnvVar, baseUrl + sessionPrefix });
+
+      // Identify to Databricks that requests are coming from Positron on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT", "posit-workbench-positron"));
+      }
+      // Identify to Snowflake that requests are coming from Positron on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_positron"));
 
       return Success();
    }
@@ -2169,17 +2221,6 @@ void constructJob(const std::string& sessionUrl,
       if (getServerBoolOption(kLauncherSessionsAutoUpdate))
       {
          pJob->exe = getServerStringOption(kPwbSupervisorPath);
-         rstudio::job_launcher::impls::Mount emptyDirMount;
-         emptyDirMount.mountPath = "/usr/lib/rstudio-server";
-         emptyDirMount.name = "session-init";
-         emptyDirMount.mountSource.type = "emptyDir";
-         pJob->mounts.push_back(emptyDirMount);
-         rstudio::job_launcher::impls::InitContainer initContainer;
-         initContainer.image =
-             getServerStringOption(kLauncherSessionsInitContainerImageName) +
-             ":" +
-             getServerStringOption(kLauncherSessionsInitContainerImageTag);
-         initContainer.name = "session-init";
          std::string sessionType = "";
          if (isJupyter)
             sessionType = "jupyter";
@@ -2189,14 +2230,8 @@ void constructJob(const std::string& sessionUrl,
             sessionType = "positron";
          else
             sessionType = "rstudio";
-         initContainer.environment.push_back(
-             std::make_pair("PWB_SESSION_TYPE", sessionType));
-         rstudio::job_launcher::impls::Mount initContainerMount;
-         initContainerMount.mountPath = "/mnt/init";
-         initContainerMount.name = "session-init";
-         initContainerMount.mountSource.type = "emptyDir";
-         initContainer.mounts.push_back(initContainerMount);
-         pJob->initContainers.push_back(initContainer);
+
+         addInitContainer(pJob, sessionType);
       }
    }
 
