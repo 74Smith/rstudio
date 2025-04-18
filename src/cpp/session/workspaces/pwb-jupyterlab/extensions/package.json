@@ -1,6 +1,6 @@
 {
   "name": "pwb_jupyterlab",
-  "version": "0.2.0",
+  "version": "1.1.0",
   "description": "Enhance experience of running JupyterLab 4 in Posit Workbench.",
   "keywords": [
     "jupyter",
@@ -52,11 +52,11 @@
     "watch:src": "tsc -w --sourceMap"
   },
   "dependencies": {
-    "@jupyterlab/application": "^4.0.11",
-    "@jupyterlab/apputils": "^4.1.11",
+    "@jupyterlab/application": "^4.2.0",
+    "@jupyterlab/apputils": "^4.3.0",
     "@jupyterlab/buildutils": "^4.0.5",
     "@jupyterlab/coreutils": "^6.0.11",
-    "@jupyterlab/notebook": "^4.0.11",
+    "@jupyterlab/notebook": "^4.2.0",
     "@jupyterlab/services": "^7.0.12",
     "@jupyterlab/ui-components": "^4.0.11",
     "@lumino/signaling": "^2.0.0",
