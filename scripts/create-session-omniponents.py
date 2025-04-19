@@ -42,7 +42,7 @@ def main():
   platforms = response.json()["session"]["platforms"]
 
   # filter out the platforms that are not the same as the architecture
-  platforms = {k: v for k, v in platforms.items() if v["architecture"] == arch}
+  platforms = {k: v for k, v in platforms.items() if v["architecture"] == arch and not "multi" in k}
 
   print(f"Creating session components omni-package for: {platforms.keys()}")
 
