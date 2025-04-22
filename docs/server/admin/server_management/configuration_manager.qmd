@@ -41,10 +41,7 @@ Distributed workloads allow you to set limits to Workbench jobs using:
 - Resource limits: define memory and storage usage limits per user 
 - Resource profiles: assign resource limits for one or more users
 
-With the Configuration Manager, you can easily:
-
-- Configure resource limits and resource profiles for users and groups
-- Add or remove groups, set titles for new and existing groups, plus more
+With the Configuration Manager, you can easily configure resource limits and resource profiles for users and groups.
 
 ## Using the Configuration Manager
 
