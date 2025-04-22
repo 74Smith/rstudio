@@ -268,11 +268,7 @@ When specifying paths to R installation directories, ensure that the interpreter
 
 For example, consider a scenario where the R installation directory is `/custom/R/location/4.2.0` and the R binary is located at `/custom/R/location/4.2.0/bin/R`.
 
-In order for {{< meta ide-name >}} to find the interpreter, one of the following should be used:
-
-- `/custom/R/location`,
-- `/custom/R/location/4.2.0`, or
-- `/custom/R/location/4.2.0/bin/R`
+In order for {{< meta ide-name >}} to find the interpreter, the folder containing the installation directory must be specified: `/custom/R/location`.
 
 Specifying `/custom/R` or `/custom/R/location/4.2.0/bin` will not result in the interpreter being discovered.
 :::
