@@ -63,9 +63,9 @@ The Configuration Manager is designed to be intuitive with easy-to-use UI elemen
 
 | UI element|       Function          |
 |-----------|-------------------------|
-| **Clear**  <img src="../images/configuration_manager_clear.png" alt="icon" style="height: 2em;"> | Removes any user-input data from the field. If a field is cleared, your configuration will fall back to using the system default. |
-| **Reset changes** <img src="../images/configuration_manager_reset.png" alt="icon" style="height: 2em;"> | Reverts the field back to the last known value. |
-| **Question mark** <img src="../images/configuration_manager_questionmark.png" alt="icon" style="height: 2em;"> | Provides more information about the field, including its default value. |
+| **Clear**  <img src="../images/admin_ui/configuration_manager_clear.png" alt="icon" style="height: 1em;"> | Removes any user-input data from the field. If a field is cleared, your configuration will fall back to using the system default. |
+| **Reset changes** <img src="../images/admin_ui/configuration_manager_reset.png" alt="icon" style="height: 1em;"> | Reverts the field back to the last known value. |
+| **Question mark** <img src="../images/admin_ui/configuration_manager_questionmark.png" alt="icon" style="height: 1em;"> | Provides more information about the field, including its default value. |
 | **Add New**      | Adds new configuration sections (only available in some configurations). |
 | **Review Changes**| Allows you to view and save a summary of your changes, including any new, updated, or removed sections and fields. The system will also validate these changes for correctness and highlight any errors that must be corrected before continuing. |
 | **Deploy**       | Makes your changes take effect. |
