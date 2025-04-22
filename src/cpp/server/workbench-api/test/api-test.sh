@@ -103,6 +103,8 @@ testApi()
      # non rpc responses
      if [ "$method" == "get_job_output" ] ; then
         cat $TEST_RESP_OUT
+     elif [ "$method" == "get_audited_job_output" ] ; then
+        cat $TEST_RESP_OUT
      # json rpc responses
      else
         if [ "$JSON_VERBOSE" == "true" ] ; then
@@ -129,6 +131,12 @@ testApi()
      fi
      if [ "$method" == "launch_job" ] ; then
         LAST_JOB_ID=$(jq -r '.result.job.id' < $TEST_RESP_OUT)
+        if [ "$LAST_JOB_ID" != "" ] ; then
+           echo "Started job id: $LAST_JOB_ID"
+        fi
+     fi
+     if [ "$method" == "launch_audited_job" ] ; then
+        LAST_JOB_ID=$(jq -r '.result.audited_job.id' < $TEST_RESP_OUT)
         if [ "$LAST_JOB_ID" != "" ] ; then
            echo "Started job id: $LAST_JOB_ID"
         fi
@@ -452,6 +460,7 @@ pwbJobsStartOutput()
    CURRENT_TEST=workbenchJobsTest
 
    # This is the launch_job api with minimal args. The one in StartStop has the set of args that are used by the homepage.
+   #testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"], \"environment\":[{\"name\":\"HOME\", \"value\":\"/home/jvroom\"}]}}" $USER_TOKEN 200
    testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
@@ -472,11 +481,35 @@ pwbJobsStartOutput()
    #testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
 }
 
+pwbAuditedJobsStartOutput()
+{
+   CURRENT_TEST=workbenchJobsTest
+
+   testApi "launch_audited_job" "{\"audited_job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
+
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
+
+   echo "Launched job: $LAST_JOB_ID"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_JOB_ID:Running"
+
+   # will block until the job finishes so stop job will fail always if done after so test these separately
+   testApi "get_audited_job_output" "{\"audited_job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
+
+ 
+   #echo "Stopping job: $LAST_JOB_ID"
+
+   #testApi "stop_job" "{\"job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
+
+   #sleep 1 
+
+   #testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
+}
+
 pwbJobsStartStop()
 {
    CURRENT_TEST=workbenchJobsTest
 
-   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"placementConstraints\":[], \"queues\":[], \"name\":\"JobTest.R\", \"resourceLimits\":[], \"user\":\"$SESSION_USER1\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest.R\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
    testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
 
@@ -509,8 +542,10 @@ basicJupyterSessionTest
 suspendSessionTest
 
 forceQuitTest
+#
 
-# Requires workbench-apis for jobs post CH
+pwbAuditedJobsStartOutput
+
 pwbJobsStartOutput
 
 pwbJobsStartStop

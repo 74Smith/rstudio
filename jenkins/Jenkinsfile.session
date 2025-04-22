@@ -233,7 +233,8 @@ pipeline {
                 booleanParam(name: "DAILY", value: params.DAILY),
                 booleanParam(name: "PUBLISH", value: params.PUBLISH),
                 string(name: "ARCH_FILTER", value: params.ARCH_FILTER),
-                string(name: "SLACK_CHANNEL", value: params.SLACK_CHANNEL)
+                string(name: "SLACK_CHANNEL", value: params.SLACK_CHANNEL),
+                gitParameter(name: "COMMIT_HASH", value: params.COMMIT_HASH),
               ]
       }
     }

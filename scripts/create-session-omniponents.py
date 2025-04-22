@@ -42,7 +42,7 @@ def main():
   platforms = response.json()["session"]["platforms"]
 
   # filter out the platforms that are not the same as the architecture
-  platforms = {k: v for k, v in platforms.items() if v["architecture"] == arch}
+  platforms = {k: v for k, v in platforms.items() if v["architecture"] == arch and not "multi" in k}
 
   print(f"Creating session components omni-package for: {platforms.keys()}")
 
@@ -57,7 +57,9 @@ def main():
   for platform in platforms.keys():
     os.makedirs(f"./{platform}", exist_ok=True)
     print(f"Extracting {platform}")
-    subprocess.run(['tar', '-xzf', f"rsp-session-{platform}.tar.gz", '-C', f"./{platform}", '--strip-components', '1'])
+    result = subprocess.run(['tar', '-xzf', f"rsp-session-{platform}.tar.gz", '-C', f"./{platform}", '--strip-components', '1'])
+    if result.returncode != 0:
+        raise RuntimeError(f"Failed to extract rsp-session-{platform}.tar.gz for platform {platform}")
 
   # use filecmp.dircmp to determine platform specific binaries by comparing the files in each platform
   platform_specific_binaries = []

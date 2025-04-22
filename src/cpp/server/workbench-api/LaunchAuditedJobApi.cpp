@@ -147,14 +147,6 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       }
    }
 
-   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, requestUser, true /* isAudited */);
-   if (!result)
-   {
-      writeErrorResponse(ptrConnection, result.error());
-      return;
-   }
-   json::Object finalJob = result.value();
-
    std::string authUser;
    // Because this api starts a new job for a user, it requires impersonate - i.e. super-admin privs 
    // whereas stopping a session only requires admin
@@ -166,6 +158,14 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       return;
    }
 
+   core::Result<core::json::Object> result = convertJobToPwbSupervisor(job, authUser, true /* isAudited */);
+   if (!result)
+   {
+      writeErrorResponse(ptrConnection, result.error());
+      return;
+   }
+   json::Object finalJob = result.value();
+
    // Is there a use case where we should just look at the auth-token
    if (authUser.empty())
    {
@@ -173,6 +173,10 @@ void handleLaunchAuditedJobRequest(boost::shared_ptr<core::http::AsyncConnection
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();
    }
+
+   // Fill in auth user in the job 
+   if (!finalJob.hasMember("user"))
+      finalJob["user"] = authUser;
 
    auto idResult = auth::handler::getUserId(authUser);
    if (!idResult)

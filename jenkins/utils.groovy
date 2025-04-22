@@ -566,7 +566,10 @@ def runCmd(String cmd) {
 
   def file = "${UUID.randomUUID()}"
   def status = sh(
-    script: "#!/usr/bin/env bash\n${cmd} 2>&1 | tee ${file}",
+    script: """#!/usr/bin/env bash
+set -o pipefail
+${cmd} 2>&1 | tee ${file}
+""",
     returnStatus: true
   )
   def output = fileExists(file) ? readFile(file: file) : '<no output available>'
