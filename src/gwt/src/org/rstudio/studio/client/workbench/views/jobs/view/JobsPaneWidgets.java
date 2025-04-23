@@ -93,7 +93,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
             toolbar_.removeLeftWidget(progress_);
          
          // show progress
-         progress_ = new JobProgress(events_, pSession_.get());
+         progress_ = new JobProgress(events_, pSession_.get(), false);
          toolbar_.addLeftWidget(progress_);
          toolbar_.setLeftWidgetWidth(progress_, "100%");
          progress_.showJob(job);
@@ -152,7 +152,7 @@ public class JobsPaneWidgets implements JobsPaneOperations
    {
       if (progress_ == null)
       {
-         progress_ = new JobProgress(events_, pSession_.get());
+         progress_ = new JobProgress(events_, pSession_.get(), false);
          toolbar_.addLeftWidget(progress_);
       }
       if (job.completed > 0)

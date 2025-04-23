@@ -52,10 +52,10 @@ public class JobProgress extends Composite
    interface JobProgressUiBinder extends UiBinder<Widget, JobProgress>
    {
    }
-
-   @Inject
+   
    public JobProgress(EventBus eventBus, 
-                      Session session)
+                      Session session,
+                      boolean isLauncherJob)
    {
       // buttons must be defined before calling createAndBindUi
       stop_ = new ToolbarButton(ToolbarButton.NoText,
@@ -69,6 +69,7 @@ public class JobProgress extends Composite
       complete_ = false;
       registrations_ = new HandlerRegistrations();
       id_ = "";
+      isLauncherJob_ = isLauncherJob;
       
       progress_.setHeight("10px");
       stop_.setVisible(false);
@@ -78,6 +79,14 @@ public class JobProgress extends Composite
       session_ = session;
    }
    
+
+   @Inject
+   public JobProgress(EventBus eventBus, 
+                      Session session)
+   {
+      this(eventBus, session, false);
+   }
+
    @Override
    public void showProgress(LocalJobProgress progress)
    {
@@ -120,6 +129,7 @@ public class JobProgress extends Composite
       // Set the job details link
       jobDetailsLink_.setHref(baseUrl + "?" + jobParm);
       jobDetailsLink_.setTarget("_blank"); // Open in a new tab
+      jobDetailsLink_.setVisible(isLauncherJob_);
 
       String status = JobConstants.stateDescription(job.state);
 
@@ -215,5 +225,6 @@ public class JobProgress extends Composite
    private LocalJobProgress jobProgress_;
    private boolean complete_;
    private String id_;
+   private boolean isLauncherJob_ = false;
    private static final JobsConstants constants_ = GWT.create(JobsConstants.class);
 }

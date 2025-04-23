@@ -117,7 +117,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
             toolbar_.removeLeftWidget(progress_);
          
          // show progress
-         progress_ = new JobProgress(events_, session_);
+         progress_ = new JobProgress(events_, session_, true);
          toolbar_.addLeftWidget(progress_);
          progress_.showJob(job);
       }
@@ -210,7 +210,7 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
    {
       if (progress_ == null)
       {
-         progress_ = new JobProgress(events_, session_);
+         progress_ = new JobProgress(events_, session_, true);
          toolbar_.addLeftWidget(progress_);
       }
       progress_.showJob(job);
