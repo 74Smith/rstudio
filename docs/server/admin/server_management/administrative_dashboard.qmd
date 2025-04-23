@@ -139,7 +139,7 @@ There are three general steps to using the Configuration Manager:
 3. Deploy changes 
 
 :::{.callout-note}
-When the Configuration Manager deploys changes, Launcher will reload its configuration files without restarting. In the event that Launcher detects a problem with the new configuration, no changes will be applied to the running system.
+When the Configuration Manager deploys changes, Launcher reloads its configuration files without restarting. If Launcher detects a problem with the new configuration, no changes apply to the running system.
 :::
 
 ### UI elements 
