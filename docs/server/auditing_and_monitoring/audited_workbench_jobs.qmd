@@ -106,7 +106,7 @@ If successful, the output reports `Verified OK`.
 
 #### Key rotation
 
-The private key can be safely replaced with a new signing key, which will be used for future digital signatures. Previously created digital signatures will require the old public key in order to continue verifying the digital signature. 
+The private key can be safely replaced with a new signing key, which is used for future digital signatures. Previously created digital signatures require the old public key to verify the digital signature. 
 
 To add a new key, create a public and private key. Then, adjust the `rserver.conf` file to use the new keys, as well as the old public key. The old private key is safe to delete.
 
