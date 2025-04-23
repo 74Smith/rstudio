@@ -171,14 +171,14 @@ Limitations to consider when using the Configuration Manager include:
 
 #### Rolling back changes
 
-If you are unable to revert changes using the Configuration Manager, you can manually update the configuration files. If you are uncertain what values to change, you can roll back changes by copying a backup.
+If you are unable to revert changes using the Configuration Manager, you can manually update the configuration files. If you are uncertain what values to change, you can roll back changes by copying a backup file. Workbench automatically creates these backup files, as outlined in step 1.
 
 ##### Step 1. Locate backup configuration file {#locate-backup-file}
 
 When the Configuration Manager deploys changes, or when the server starts/restarts, the system creates a backup of each active configuration file. This file:
 
 - Is in the `/etc/rstudio/` directory (or wherever your configuration files are stored)
-- Has a `.` prefix and an `.active` suffix. 
+- Has a `.` prefix and an `.active` suffix 
 
 For example, `launcher.local.profiles.conf` will be backed up to `.launcher.local.profiles.conf.active`.
 
@@ -202,8 +202,8 @@ To revert to the last known good configuration, copy the backup file to the orig
 
 The configuration files may contain manually added comments, since files managed by the Configuration Manager can also be managed directly by system administrators. When the Configuration Manager saves changes, it attempts to preserve comments where possible. However, there are some limitations:
 
-- If a section is deleted, all section and field comments associated with that section are deleted.
-- If a field is cleared, any comments associated with that field are deleted.
+- If a section is deleted via the Configuration Manager, all section and field comments associated with that section are deleted.
+- If a field is cleared via the Configuration Manager, any comments associated with that field are deleted.
 - Any comments at the end of the file will not be preserved.
 
 The Configuration Manager treats comments above a section header are as a section comment, and comments above a field as field comments. For example:
@@ -226,7 +226,7 @@ mem-mb=2048
 # This comment will not be preserved
 ```
 
-In the above example, if the `mem-mb` field is cleared from the `small` section, the resulting configuration file would be:
+In the above example, if the `mem-mb` field is cleared via the Configuration Manager from the `small` section, the resulting configuration file would be:
 
 ```ini
 # This comment is attached to the section
@@ -239,7 +239,7 @@ cpus   = 2
 mem-mb = 2048
 ```
 
-If the `small` section is deleted, the resulting configuration file would be:
+If the `small` section is deleted via the Configuration Manager, the resulting configuration file would be:
 
 ```ini
 [medium]
