@@ -136,7 +136,7 @@ R and Python detection requires the audited job's executable (exe) to be set to 
 
 ### User-defined information
 
-The code running in an audited Workbench job can also write custom files to be included as part of the audit record. This allows users to customize auditing for their particular environment. During execution, a temporary directory is created for user-defined files. This directory is exposed to the script through the environment variable `AUDIT_DETAILS_PATH`. Files written to that directory are captured as part of the audit details of the job. 
+The code running in an audited Workbench job can also write custom files to be included in the audit record, allowing users to customize auditing for their particular environment. During execution, a temporary directory is created for user-defined files. This directory is exposed to the script through the environment variable `AUDIT_DETAILS_PATH`. Files written to that directory are captured as part of the audit details of the job. 
 
 Here is an example script that captures a file called `hello-world.txt`:
 
