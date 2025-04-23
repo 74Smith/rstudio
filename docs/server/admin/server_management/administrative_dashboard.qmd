@@ -15,7 +15,7 @@ Posit Workbench includes an administrative dashboard with the following features
 4. Historical system statistics (CPU, memory, active sessions, system load)
 5. Searchable Workbench server log (view all messages or just those for individual users)
 6. The ability to lock users, preventing them from signing in to Workbench
-7. The ability to configure distributed workloads for users and groups (for more information, refer to the [Configuration Manager](./configuration_manager.qmd) section)
+7. The ability to configure select Workbench settings directly in the UI (for more information, refer to the [Configuration Manager](./configuration_manager.qmd) section)
 
 The dashboard can be an invaluable tool in understanding Workbench server usage and capacity as well as to diagnose and resolve problems.
 

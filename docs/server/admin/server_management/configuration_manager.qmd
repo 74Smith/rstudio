@@ -15,15 +15,18 @@ format:
 
 The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
 
-### Requirements
+You must enable the administrative dashboard to use the Configuration Manager. Refer to the [Enabling the dashboard](../server_management/administrative_dashboard.qmd#enabling-the-dashboard) section of this guide for instructions.  
 
-- Workbench must not be running in a:
-  - Container (e.g., Docker, Kubernetes, Singularity).
-  - Load-balanced cluster.
-- The administrative dashboard must be enabled. Refer to the [Enabling the dashboard](../server_management/administrative_dashboard.qmd#enabling-the-dashboard) section of this guide for instructions.  
+### Unsupported environments
+
+The Configuration Manager is disabled if:
+
+  - Workbench is running in a container (e.g., Docker, Kubernetes, Singularity)
+  - Workbench is running in a load-balanced cluster
+  - Any of the files the Configuration Manager can modify are read-only
 
 :::{.callout-note}
-If any files the Configuration Manager can modify are read-only, the Configuration Manager will be disabled. The Workbench server logs will indicate the reasons it was disabled.
+The Workbench server logs indicate the reasons the Configuration Manager is disabled if any of the above conditions are met.
 :::
 
 ### Manageable settings
@@ -59,7 +62,7 @@ When the Configuration Manager deploys changes, Launcher will reload its configu
 
 The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator is using the Configuration Manager to make changes to a Slurm resource profile:
 
-![](../images/configuration_manager_UI.png){fig-alt="Configuration Manager screenshot showing a screen to make changes to a Slurm User/Group profile, with numbers highlighting the UI elements" width="640" class="border"}
+![](../images/configuration_manager_UI.png){fig-alt="Configuration Manager screenshot showing a screen to make changes to a Slurm User/Group profile" width="640" class="border"}
 
 | UI element|       Function          |
 |-----------|-------------------------|
