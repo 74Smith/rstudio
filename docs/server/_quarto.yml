@@ -87,11 +87,7 @@ website:
             href: admin/server_management/server_management.qmd
           - admin/server_management/core_administrative_tasks.qmd
           - admin/server_management/logging.qmd
-          - section: "Administrative Dashboard"
-            href: admin/server_management/administrative_dashboard.qmd
-            contents:
-               - text: "Configuration Manager"
-                 href: admin/server_management/configuration_manager.qmd 
+          - admin/server_management/administrative_dashboard.qmd
           - admin/server_management/automated_crash_reporting.qmd
           - admin/server_management/session_storage.qmd
           - admin/server_management/backup_guide.qmd
