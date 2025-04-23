@@ -115,8 +115,8 @@
     },
     {
       "name": "launch_job",
-      "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.",
-      "description": "```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
+      "summary": "Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner. For containerized jobs a container image must be provided.",
+      "description": "```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"R\",\n         \"args\": [\"-f\", \"JobTest.R\"]\n      }\n   }\n}\n```\n\n```bash\nPOST /api/launch_job {\n   \"method\": \"launch_job\",\n   \"kwparams\": {\n      \"job\": {\n         \"cluster\": \"Local\",\n         \"container\": {\"image\": \"posit/r-base:4.3-jammy\"},\n         \"name\": \"Job Test\",\n         \"exe\": \"R\",\n         \"args\": [\"-f\", \"JobTest.R\"]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
       "params": [
         {
@@ -160,6 +160,9 @@
                 "user": "jvroom",
                 "queues": [],
                 "workingDirectory": "",
+                "container": {
+                  "image": "posit/r-base:4.3-jammy"
+                },
                 "host": "localhost",
                 "status": "Pending",
                 "pid": 729383,
@@ -191,8 +194,8 @@
     },
     {
       "name": "launch_audited_job",
-      "summary": "Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.",
-      "description": "```bash\nPOST /api/launch_audited_job {\n   \"method\": \"launch_audited_job\",\n   \"kwparams\": {\n      \"audited_job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"/bin/bash\",\n         \"args\": [\"-c\", \"R -f JobTest.R\"]\n      }\n   }\n}\n```\n\n",
+      "summary": "Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner. For containerized jobs a container image must be provided.",
+      "description": "```bash\nPOST /api/launch_audited_job {\n   \"method\": \"launch_audited_job\",\n   \"kwparams\": {\n      \"audited_job\": {\n         \"cluster\": \"Local\",\n         \"name\": \"Job Test\",\n         \"exe\": \"R\",\n         \"args\": [\"-f\", \"JobTest.R\"]\n      }\n   }\n}\n```\n\n```bash\nPOST /api/launch_audited_job {\n   \"method\": \"launch_audited_job\",\n   \"kwparams\": {\n      \"audited_job\": {\n         \"cluster\": \"Kubernetes\",\n         \"container\": {\"image\": \"posit/r-base:4.3-jammy\"},\n         \"name\": \"Job Test\",\n         \"exe\": \"R\",\n         \"args\": [\"-f\", \"JobTest.R\"]\n      }\n   }\n}\n```\n\n",
       "paramStructure": "by-name",
       "params": [
         {
@@ -236,6 +239,9 @@
                 "user": "jvroom",
                 "queues": [],
                 "workingDirectory": "",
+                "container": {
+                  "image": "posit/r-base:4.3-jammy"
+                },
                 "host": "localhost",
                 "status": "Pending",
                 "pid": 729383,
