@@ -8,7 +8,13 @@ aliases:
 
 ## Overview
 
-Workbench can be configured to automatically manage local accounts for users that authenticate via an external identity provider (IdP) that supports the System for Cross-domain Identity Management (SCIM) protocol. Reference the [SCIM: System for Cross-domain Identity Management](https://scim.cloud/) documentation for additional information on the SCIM specification.
+Posit Workbench can be configured to automatically manage local accounts for users that authenticate via an external identity provider (IdP).
+
+Workbench supports two methods of native user provisioning:
+
+- Users are provisioned externally by an IdP via the System for Cross-domain Identity Management (SCIM) protocol. Reference the [SCIM: System for Cross-domain Identity Management](https://scim.cloud/) documentation for additional information on the SCIM specification.
+- Users are provisioned via Just-in-Time (JIT) provisioning. Reference the [Just-in-Time Provisioning](./just_in_time_provisioning.qmd) section of this guide for more information on configuring JIT.
+
 
 ## Supported IdPs
 

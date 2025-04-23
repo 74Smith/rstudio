@@ -67,7 +67,7 @@ auth-pam-sessions-enabled=0
 Although you may disable PAM sessions completely with this setting, in most cases we recommend using a [custom, slimmed-down PAM profile](#using-a-custom-profile) instead. If you are not certain, please contact [Posit support](https://support.posit.co/hc/en-us).
 
 ::: {.callout-important}
-When using SSSD to automatically provision local system accounts using LDAP or Active Directory, Workbench relies on PAM sessions configured with [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) (or equivalent) to create the home directories of users that have never logged in to the server. Entirely disabling PAM sessions in this scenario may cause permission errors when starting sessions.
+When using Workbench or SSSD to automatically provision local system accounts using native Workbench User Provisioning, LDAP, or Active Directory, Workbench relies on PAM sessions configured with [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) (or equivalent) to create the home directories of users that have never logged in to the server. Entirely disabling PAM sessions in this scenario may cause permission errors when starting sessions.
 :::
 
 ### PAM session profiles

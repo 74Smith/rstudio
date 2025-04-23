@@ -20,9 +20,11 @@ To get started with OpenID Connect for Workbench, you need:
 ::: {.callout-important}
 OpenID Connect authentication requires that users have a corresponding local system account. There are a few ways to achieve this:
 
-- Workbench can create these accounts automatically. Refer to [Just-in-Time Provisioning](../user_provisioning/just_in_time_provisioning.qmd).
+- You can use [PAM Sessions](../access_and_security/pam_sessions.html) and Workbench User Provisioning to automatically create local system accounts. Refer to [User Provisioning](../user_provisioning/user_provisioning.qmd).
 - You can use [PAM Sessions](../access_and_security/pam_sessions.html) and `sssd` to automatically create local system accounts from an LDAP provider.
 - Local system accounts can be created manually. However, we do not recommend this in production deployments.
+
+For methods of user provisioning that use PAM Sessions, PAM is responsible for the creation of user home directories via the `pam_mkhomedir` or `pam_oddjob_mkhomedir` module. 
 :::
 
 ## Supported Features
