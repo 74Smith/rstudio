@@ -21,7 +21,7 @@ audited-jobs=1
 
 ## File storage
 
- Workbench stores audited job details at `audited-jobs-storage-path`, which defaults to your server's shared storage. This location can only be modified by the `rstudio-server` user, and is not accessible to end users. 
+Workbench stores audited job details at `audited-jobs-storage-path`, which defaults to your server's shared storage. The `rstudio-server` user is the only user that can modify this location, and is not accessible to end users. 
 
 Before enabling audited jobs and using them at scale, Posit recommends that you determine whether there is sufficient space in shared storage to support your usage. If not, then set the `audited-jobs-storage-path` to a better location.
 
