@@ -75,7 +75,7 @@ Returns a result object with ID, URL, and project_id properties identifying the 
 
 ### Method launch_job
 
-Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.
+Launches a Posit Workbench Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner. For containerized jobs a container image must be provided.
 
 ```bash
 POST /api/launch_job {
@@ -84,8 +84,23 @@ POST /api/launch_job {
       "job": {
          "cluster": "Local",
          "name": "Job Test",
-         "exe": "/bin/bash",
-         "args": ["-c", "R -f JobTest.R"]
+         "exe": "R",
+         "args": ["-f", "JobTest.R"]
+      }
+   }
+}
+```
+
+```bash
+POST /api/launch_job {
+   "method": "launch_job",
+   "kwparams": {
+      "job": {
+         "cluster": "Local",
+         "container": {"image": "posit/r-base:4.3-jammy"},
+         "name": "Job Test",
+         "exe": "R",
+         "args": ["-f", "JobTest.R"]
       }
    }
 }
@@ -131,6 +146,9 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
         "user": "jvroom",
         "queues": [],
         "workingDirectory": "",
+        "container": {
+          "image": "posit/r-base:4.3-jammy"
+        },
         "host": "localhost",
         "status": "Pending",
         "pid": 729383,
@@ -167,7 +185,7 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 ### Method launch_audited_job
 
-Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner.
+Launches a Posit Workbench Audited Job on behalf of the username provided in the parameters or the auth cookie. A super-admin API token is required to launch a job on behalf of a different user than the API token owner. For containerized jobs a container image must be provided.
 
 ```bash
 POST /api/launch_audited_job {
@@ -176,8 +194,23 @@ POST /api/launch_audited_job {
       "audited_job": {
          "cluster": "Local",
          "name": "Job Test",
-         "exe": "/bin/bash",
-         "args": ["-c", "R -f JobTest.R"]
+         "exe": "R",
+         "args": ["-f", "JobTest.R"]
+      }
+   }
+}
+```
+
+```bash
+POST /api/launch_audited_job {
+   "method": "launch_audited_job",
+   "kwparams": {
+      "audited_job": {
+         "cluster": "Kubernetes",
+         "container": {"image": "posit/r-base:4.3-jammy"},
+         "name": "Job Test",
+         "exe": "R",
+         "args": ["-f", "JobTest.R"]
       }
    }
 }
@@ -223,6 +256,9 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
         "user": "jvroom",
         "queues": [],
         "workingDirectory": "",
+        "container": {
+          "image": "posit/r-base:4.3-jammy"
+        },
         "host": "localhost",
         "status": "Pending",
         "pid": 729383,
