@@ -124,7 +124,7 @@ Posit Workbench users can run computationally expensive or long-running R or Pyt
 
 Distributed workloads allow you to set limits to Workbench jobs using:
 
-- Resource limits: define memory and storage usage limits per user 
+- User and group profiles: define memory and storage usage limits per user or per group
 - Resource profiles: assign resource limits for one or more users
 
 With the Configuration Manager, you can easily configure resource limits and resource profiles for users and groups.
@@ -143,7 +143,7 @@ When the Configuration Manager deploys changes, Launcher reloads its configurati
 
 ### UI elements 
 
-The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator is using the Configuration Manager to make changes to a Slurm resource profile:
+The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator uses the Configuration Manager to make changes to a Slurm resource profile:
 
 ![](../images/configuration_manager_UI.png){fig-alt="Configuration Manager screenshot showing a screen to make changes to a Slurm User/Group profile" width="640" class="border"}
 
@@ -153,7 +153,7 @@ The Configuration Manager is designed to be intuitive with easy-to-use UI elemen
 | **Reset changes** <img src="../images/admin_ui/configuration_manager_reset.png" alt="icon" style="height: 1em;"> | Reverts the field back to the last known value. |
 | **Question mark** <img src="../images/admin_ui/configuration_manager_questionmark.png" alt="icon" style="height: 1em;"> | Provides more information about the field, including its default value. |
 | **Add New**      | Adds new configuration sections (only available in some configurations). |
-| **Review Changes**| Allows you to view and save a summary of your changes, including any new, updated, or removed sections and fields. The system will also validate these changes for correctness and highlight any errors that must be corrected before continuing. |
+| **Review Changes**| Allows you to view a summary of your changes before saving, including any new, updated, or removed sections and fields. The system also validates these changes for correctness and highlights any errors that must be corrected before saving. |
 | **Deploy**       | Makes your changes take effect. |
 
 ### Troubleshooting
@@ -164,7 +164,7 @@ By design, the Configuration Manager only allows users to enter correct values. 
  
 Limitations to consider when using the Configuration Manager include: 
 
-- If you have custom configuration values in the `.conf` files (i.e., values the Configuration Manager is not designed to modify), the Configuration Manager shows a warning that the key is unrecognized. This warning does not affect the Configuration Manager's ability to modify other values. The warning can be ignored. If you need to modify custom configuration values, you must use the command line.
+- The Configuration Manager can only modify fields it recognizes. Unrecognized fields generate warnings that do not prevent saving and deploying. Unrecognized fields can only be modified by editing the configuration file directly. This is common for Slurm configurations that specify GPU limits with dynamic field names. See the `max-gpus-<type>` field in Slurm [User and group profiles](../job_launcher/slurm_plugin.qmd#slurm-profiles) for more information.
 - The Configuration Manager is unable to determine whether the displayed changes shown in the UI are currently deployed.
 - Existing comments in the configuration files could be lost when using the Configuration Manager. Refer to the [Configuration comments](#configuration-comments) section for more details.
 
@@ -194,7 +194,7 @@ To revert to the last known good configuration, copy the backup file to the orig
 - Then, restart the service to apply the changes:
 
   ```bash
-  sudo systemctl restart rstudio-launcher
+  sudo rstudio-launcher restart
   ```
 
 ### Configuration comments
@@ -205,7 +205,7 @@ The configuration files may contain manually added comments, since files managed
 - If a field is cleared via the Configuration Manager, any comments associated with that field are deleted.
 - Any comments at the end of the file will not be preserved.
 
-The Configuration Manager treats comments above a section header are as a section comment, and comments above a field as field comments. For example:
+The Configuration Manager treats comments above a section header as section comments, and comments above a field as field comments. For example:
 
 ```ini
 # This comment is attached to the section
