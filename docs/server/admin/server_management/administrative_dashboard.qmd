@@ -9,18 +9,19 @@ aliases:
 
 Posit Workbench includes an administrative dashboard with the following features:
 
-1. Monitoring of active sessions and their CPU and memory utilization;
-2. The ability to suspend, forcibly terminate, or assume control of any active session;
-3. Historical usage data for individual Workbench users (session time, memory, CPU, logs);
-4. Historical system statistics (CPU, memory, active sessions, system load); and
+1. Monitoring of active sessions and their CPU and memory utilization
+2. The ability to suspend, forcibly terminate, or assume control of any active session
+3. Historical usage data for individual Workbench users (session time, memory, CPU, logs)
+4. Historical system statistics (CPU, memory, active sessions, system load)
 5. Searchable Workbench server log (view all messages or just those for individual users)
 6. The ability to lock users, preventing them from signing in to Workbench
+7. The ability to configure select Workbench settings directly in the UI (for more information, refer to the [Configuration Manager](#configuration-manager) section)
 
 The dashboard can be an invaluable tool in understanding Workbench server usage and capacity as well as to diagnose and resolve problems.
 
 Note that at this time, historical monitoring is not available for sessions spawned via the Job Launcher.
 
-### Enabling the dashboard
+## Enabling the dashboard
 
 The administrative dashboard is accessed at the following URL:
 
@@ -44,9 +45,9 @@ admin-group=server-admins,rstudio-admins,domain-admins
 
 Note that changes to the configuration will not take effect until the Workbench server process is restarted. 
 
-### Administrator superusers
+## Administrator superusers
 
-You can further designate a certain user or group of users as administrative "superusers". Superusers have the following additional privileges:
+You can further designate a certain user or group of users as administrative "superusers." Superusers have the following additional privileges:
 
 1) Suspend or terminate active sessions
 2) Assume control of active sessions (e.g. for troubleshooting)
@@ -73,7 +74,7 @@ Changes to the configuration will not take effect until the Workbench server pro
 
 The ability to login as other users and assume control of existing sessions is not available if you are authenticating with [SAML SSO](../authenticating_users/saml_sso.qmd), [Google Accounts](../authenticating_users/google_accounts.qmd), [OpenID](../authenticating_users/openid_connect_authentication.qmd), or [Proxied Authentication](../authenticating_users/proxied_authentication.qmd). This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
-### Workbench log time zone
+## Workbench log time zone
 
 You can control the time zone in which the Workbench server logs are displayed in the admin dashboard by the use of the `admin-monitor-log-use-server-time-zone` option. For example:
 
@@ -83,7 +84,7 @@ admin-monitor-log-use-server-time-zone=1
 
 Setting this option to `1` will display the Workbench server logs in the system's time zone. The default value of `0` will display the log times in UTC.
 
-### Licensing considerations
+## Licensing considerations
 
 If you have been granted a license which has a limit on the total number of users that may use Workbench (i.e. named user licensing), you will need to control user access to Workbench. Each unique user that signs in to Workbench will count against your available user limit. If too many users sign in and attempt to use Workbench, new users will be denied, as the license limit will be reached. 
 
@@ -91,3 +92,160 @@ If this occurs, please contact <sales@posit.co> to purchase additional users.
 
 For more information on licensing, see [License management](../license_management/license_management.qmd).
 
+## Configuration Manager
+
+{{< tier Preview >}}
+
+{{< include ../_preview_text.qmd >}}
+
+The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
+
+### Unsupported environments
+
+The Configuration Manager is unavailable if Workbench is running behind a proxy.
+
+The Configuration Manager is disabled if:
+
+  - Workbench is running in a container (e.g., Docker, Kubernetes, Singularity)
+  - Workbench is running in a load-balanced cluster
+  - Any of the files the Configuration Manager can modify are read-only
+
+:::{.callout-note}
+The Workbench server logs indicate the reasons the Configuration Manager is disabled.
+:::
+
+### Manageable settings
+
+The Configuration Manager can modify the following settings:
+
+- [Distributed workloads](#distributed-workloads)
+
+#### Distributed workloads
+
+Posit Workbench users can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs. For more details, refer to the [Job Launcher](../job_launcher/job_launcher.qmd) section of this guide. 
+
+Distributed workloads allow you to set limits to Workbench jobs using:
+
+- User and group profiles: define memory and storage usage limits per user or per group
+- Resource profiles: assign resource limits for one or more users
+
+With the Configuration Manager, you can easily configure resource limits and resource profiles for users and groups.
+
+## Using the Configuration Manager
+
+There are three general steps to using the Configuration Manager: 
+
+1. Make changes
+2. Review changes
+3. Deploy changes 
+
+:::{.callout-note}
+When the Configuration Manager deploys changes, Launcher reloads its configuration files without restarting. If Launcher detects a problem with the new configuration, no changes apply to the running system.
+:::
+
+### UI elements 
+
+The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator uses the Configuration Manager to make changes to a Slurm resource profile:
+
+![](../images/configuration_manager_UI.png){fig-alt="Configuration Manager screenshot showing a screen to make changes to a Slurm User/Group profile" width="640" class="border"}
+
+| UI element|       Function          |
+|-----------|-------------------------|
+| **Clear**  <img src="../images/admin_ui/configuration_manager_clear.png" alt="icon" style="height: 1em;"> | Removes any user-input data from the field. If a field is cleared, your configuration will fall back to using the system default. |
+| **Reset changes** <img src="../images/admin_ui/configuration_manager_reset.png" alt="icon" style="height: 1em;"> | Reverts the field back to the last known value. |
+| **Question mark** <img src="../images/admin_ui/configuration_manager_questionmark.png" alt="icon" style="height: 1em;"> | Provides more information about the field, including its default value. |
+| **Add New**      | Adds new configuration sections (only available in some configurations). |
+| **Review Changes**| Allows you to view a summary of your changes before saving, including any new, updated, or removed sections and fields. The system also validates these changes for correctness and highlights any errors that must be corrected before saving. |
+| **Deploy**       | Makes your changes take effect. |
+
+### Troubleshooting
+
+By design, the Configuration Manager only allows users to enter correct values. At no time should a service crash as a result of using the Configuration Manager. If you make a mistake, you should be able to correct it, save, and deploy your changes.
+
+#### Known limitations 
+ 
+Limitations to consider when using the Configuration Manager include: 
+
+- The Configuration Manager can only modify fields it recognizes. Unrecognized fields generate warnings that do not prevent saving and deploying. Unrecognized fields can only be modified by editing the configuration file directly. This is common for Slurm configurations that specify GPU limits with dynamic field names. See the `max-gpus-<type>` field in Slurm [User and group profiles](../job_launcher/slurm_plugin.qmd#slurm-profiles) for more information.
+- The Configuration Manager is unable to determine whether the displayed changes shown in the UI are currently deployed.
+- Existing comments in the configuration files could be lost when using the Configuration Manager. Refer to the [Configuration comments](#configuration-comments) section for more details.
+
+#### Rolling back changes
+
+If you are unable to revert changes using the Configuration Manager, you can manually update the configuration files. If you are uncertain what values to change, you can roll back changes by copying a backup file. Workbench automatically creates these backup files, as outlined in step 1.
+
+##### Step 1. Locate backup configuration file {#locate-backup-file}
+
+When the Configuration Manager deploys changes, or when the server starts/restarts, the system creates a backup of each active configuration file. This file:
+
+- Is in the `/etc/rstudio/` directory (or wherever your configuration files are stored)
+- Has a `.` prefix and an `.active` suffix 
+
+For example, `launcher.local.profiles.conf` will be backed up to `.launcher.local.profiles.conf.active`.
+
+##### Step 2. Copy backup configuration file {#copy-backup-file}
+
+To revert to the last known good configuration, copy the backup file to the original file name. 
+
+- For example, to revert the `launcher.local.profiles.conf` file, run the following command:
+
+  ```bash
+  sudo cp /etc/rstudio/.launcher.local.profiles.conf.active /etc/rstudio/launcher.local.profiles.conf
+  ```
+
+- Then, restart the service to apply the changes:
+
+  ```bash
+  sudo rstudio-launcher restart
+  ```
+
+### Configuration comments
+
+The configuration files may contain manually added comments, since files managed by the Configuration Manager can also be managed directly by system administrators. When the Configuration Manager saves changes, it attempts to preserve comments where possible. However, there are some limitations:
+
+- If a section is deleted via the Configuration Manager, all section and field comments associated with that section are deleted.
+- If a field is cleared via the Configuration Manager, any comments associated with that field are deleted.
+- Any comments at the end of the file will not be preserved.
+
+The Configuration Manager treats comments above a section header as section comments, and comments above a field as field comments. For example:
+
+```ini
+# This comment is attached to the section
+# This section defines the small resource profile
+
+[small]
+cpus=1
+# This is a field comment
+# mem-mb defines the memory limit
+mem-mb=1024
+
+[medium]
+cpus=2
+mem-mb=2048
+
+# This is a comment at the end of the file
+# This comment will not be preserved
+```
+
+In the above example, if the `mem-mb` field is cleared via the Configuration Manager from the `small` section, the resulting configuration file would be:
+
+```ini
+# This comment is attached to the section
+# This section defines the small resource profile
+[small]
+cpus = 1
+
+[medium]
+cpus   = 2
+mem-mb = 2048
+```
+
+If the `small` section is deleted via the Configuration Manager, the resulting configuration file would be:
+
+```ini
+[medium]
+cpus   = 2
+mem-mb = 2048
+```
+
+Saved Configuration Manager changes may also cause whitespace changes.
