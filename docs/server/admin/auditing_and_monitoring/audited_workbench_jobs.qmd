@@ -50,7 +50,7 @@ Audited Workbench jobs compute a digital signature of the job's output. This dig
 In an audited Workbench job, the digital signature is computed as follows:
 
 - Workbench computes a sha256 digest for the job's output after the job has finished running.
-- Then, it uses a private key located at `audited-jobs-signing-key`, to encrypt the digest with the RSA and stores the result as part of the audit details.
+- Then, it uses a private key located at `audited-jobs-private-key-path`, to encrypt the digest with the RSA and stores the result as part of the audit details.
 
 By default, a private and public signing key is created in `/etc/rstudio` if one is not present.
 
@@ -58,13 +58,13 @@ By default, a private and public signing key is created in `/etc/rstudio` if one
 
 ##### Creating a private key
 
-Workbench needs a private key located at `audited-jobs-signing-key` to successfully compute a digital signature. To create a new private key, use `openssl`:
+Workbench needs a private key located at `audited-jobs-private-key-path` to successfully compute a digital signature. To create a new private key, use `openssl`:
 
 ```bash
-openssl genpkey -algorithm RSA -out /etc/rstudio/audit_signing_private.pem
+openssl genpkey -algorithm RSA -out /etc/rstudio/audited-jobs-private-key.pem
 ```
 
-You must set permissions for the `auidted-jobs-signing-key` file to be visible to `rstudio-server`. For example:
+You must set permissions for the `audited-jobs-private-key.pem` file to be visible to `rstudio-server`. For example:
 
 ```bash
 ubuntu@ip-172-98-2-32:~$ ls -la /etc/rstudio
@@ -87,7 +87,7 @@ The following three components verify the digital signature:
 To create the public key, run:
 
 ```bash
-openssl rsa -pubout -in /etc/rstudio/audit_signing_private.pem -out /etc/rstudio/audit_signing_public.pem
+openssl rsa -pubout -in /etc/rstudio/audited-jobs-private-key.pem -out /etc/rstudio/audited-jobs-private-key.pem
 ```
 
 Run the following command to verify the digital signature:

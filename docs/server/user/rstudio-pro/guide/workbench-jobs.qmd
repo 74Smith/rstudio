@@ -30,7 +30,7 @@ You can also monitor the status of running and completed Workbench Jobs on the P
 
 ### Audited Workbench jobs
 
-Audited Workbench jobs capture information on a Workbench job's output, including digital signatures, environment information, and custom information configured by users. Create audited Workbench jobs by selecting the **Including audited details with this job** check box when dispatching a Workbench job.
+Audited Workbench jobs capture information on a Workbench job's output, including digital signatures, environment information, and custom information configured by users. Create audited Workbench jobs by selecting the **Include auditing details with this job** check box when dispatching a Workbench job.
 
 ![](../../images/rstudio/rstudio-workbench-audited-job-launch.png){fig-alt="Check box to launch audited job." width="450"}
 
