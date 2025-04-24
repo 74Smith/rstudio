@@ -90,7 +90,7 @@ export class LicenseEngine extends EventEmitter {
             this.emitLaunchError(message);
         }
       })
-      .catch((err) => {
+      .catch((_err) => {
         logger().logError('detectLicense() failure');
       });
   }
@@ -293,7 +293,7 @@ export class LicenseEngine extends EventEmitter {
    */
   private async onUpdateLicenseState() {
     if (await this.allowProductUsage()) {
-      if (this.mainWindow) this.updateLicenseWarningBar();
+      if (this.mainWindow) void this.updateLicenseWarningBar();
       return;
     }
 
@@ -307,7 +307,7 @@ export class LicenseEngine extends EventEmitter {
     const retryDelay = getLicenseRetryDelaySeconds();
     for (let retryAttempt = 1; retryAttempt <= 5; retryAttempt++) {
       if (await this.allowProductUsage()) {
-        if (this.mainWindow) this.updateLicenseWarningBar();
+        if (this.mainWindow) void this.updateLicenseWarningBar();
         this.licenseTimer.start();
         return;
       }
@@ -462,7 +462,7 @@ export class LicenseEngine extends EventEmitter {
             // inform main window that the license state may have changed (e.g. we potentially
             // went from a state where a warning bar was shown, to not needing the warning bar, or
             // in rare cases, the message changed)
-            this.updateLicenseWarningBar();
+            void this.updateLicenseWarningBar();
           }
         } else {
           this.showLicenseDialog();

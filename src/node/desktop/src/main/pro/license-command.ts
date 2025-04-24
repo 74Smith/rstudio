@@ -75,7 +75,6 @@ export class LicenseCommand {
    * or the license-manager cannot be executed, LicError.FAIL is returned along with a message if
    * available.
    */
-  // eslint-disable-next-line max-len
   async runLicenseJSONCommand(
     command: string,
     args: string[] = [],

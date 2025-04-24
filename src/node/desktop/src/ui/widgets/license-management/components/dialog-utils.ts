@@ -12,6 +12,8 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import i18next from 'i18next';
 import { changeLanguage, initI18n as initI18next } from '../../../../main/i18n-manager';
 
@@ -46,8 +48,9 @@ export function addApplicableDefaultOptions(options: DialogMessageOptions): Dial
 
 export function initI18n(): void {
   initI18next();
-  changeLanguage((window as any).licenseDialogCallbacks.getLanguage())
-    .catch((err: any) => (window as any).desktopLogger.logError(err));
+  changeLanguage((window as any).licenseDialogCallbacks.getLanguage()).catch((err: any) =>
+    (window as any).desktopLogger.logError(err),
+  );
 }
 
 function getConfirmButton(dialogType: DialogType): string | undefined {
