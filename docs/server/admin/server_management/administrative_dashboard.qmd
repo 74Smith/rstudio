@@ -92,7 +92,6 @@ If this occurs, please contact <sales@posit.co> to purchase additional users.
 
 For more information on licensing, see [License management](../license_management/license_management.qmd).
 
-
 ## Configuration Manager
 
 {{< tier Preview >}}
@@ -165,7 +164,7 @@ By design, the Configuration Manager only allows users to enter correct values. 
  
 Limitations to consider when using the Configuration Manager include: 
 
-- If you have custom configuration values in the `.conf` files (i.e., values the Configuration Manager is not designed to modify), the Configuration Manager will show a warning that the key is unrecognized. Custom configuration values can only be modified using the command line. 
+- If you have custom configuration values in the `.conf` files (i.e., values the Configuration Manager is not designed to modify), the Configuration Manager shows a warning that the key is unrecognized. This warning does not affect the Configuration Manager's ability to modify other values. The warning can be ignored. If you need to modify custom configuration values, you must use the command line.
 - The Configuration Manager is unable to determine whether the displayed changes shown in the UI are currently deployed.
 - Existing comments in the configuration files could be lost when using the Configuration Manager. Refer to the [Configuration comments](#configuration-comments) section for more details.
 
@@ -248,4 +247,3 @@ mem-mb = 2048
 ```
 
 Saved Configuration Manager changes may also cause whitespace changes.
-
