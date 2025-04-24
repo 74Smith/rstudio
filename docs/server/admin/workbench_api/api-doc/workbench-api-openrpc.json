@@ -81,7 +81,7 @@
           "required": false, 
           "summary": "Provides environment variables that should be added to the session.",
           "schema": {
-            "ref": "#/components/schemas/Environment"
+            "ref": "#/components/schemas/EnvironmentVariable"
           }
         }
       ],
