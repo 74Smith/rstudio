@@ -81,7 +81,7 @@
           "required": false, 
           "summary": "Provides environment variables that should be added to the session.",
           "schema": {
-            "ref": "#/components/schemas/Environment"
+            "ref": "#/components/schemas/EnvironmentVariable"
           }
         }
       ],
@@ -864,10 +864,7 @@
         "descripion": "Includes placement constraints, container images, selection of a backend session env (cluster), resource limits, queues, and roles for external services.",
         "required": [
           "name",
-          "cluster",
-          "resource_limits",
-          "placement_constraints",
-          "queues"
+          "cluster"
         ],
         "properties": {
           "name": {
