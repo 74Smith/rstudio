@@ -122,13 +122,13 @@ Audited Workbench jobs can capture information about the environment used to run
 - Operating systems information
 - R or Python versions, as well as installed packages
 - Select environment variables that typically impact R or Python execution:
-	- R_HOME
-	- R_SHARE_DIR
-	- R_INCLUDE_DIR
-	- R_DOC_DIR
-	- LD_LIBRARY_PATH
-	- PYTHONPATH
-	- PYTHONHOME
+	- `R_HOME`
+	- `R_SHARE_DIR`
+	- `R_INCLUDE_DIR`
+	- `R_DOC_DIR`
+	- `LD_LIBRARY_PATH`
+	- `PYTHONPATH`
+	- `PYTHONHOME`
 
 ::: {.callout-note}
 R and Python detection requires the audited job's executable (exe) to be set to either R or Python. Use a relative path such as `R` or a full path such as `/usr/lib/R`.
