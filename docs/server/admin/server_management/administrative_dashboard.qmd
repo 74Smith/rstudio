@@ -102,6 +102,8 @@ The Configuration Manager, located in the **Config** tab of the administrative d
 
 ### Unsupported environments
 
+The Configuration Manager is unavailable if Workbench is running behind a proxy.
+
 The Configuration Manager is disabled if:
 
   - Workbench is running in a container (e.g., Docker, Kubernetes, Singularity)
@@ -109,7 +111,7 @@ The Configuration Manager is disabled if:
   - Any of the files the Configuration Manager can modify are read-only
 
 :::{.callout-note}
-The Workbench server logs indicate the reasons the Configuration Manager is disabled if any of the above conditions are met.
+The Workbench server logs indicate the reasons the Configuration Manager is disabled.
 :::
 
 ### Manageable settings
