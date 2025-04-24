@@ -53,6 +53,25 @@ sc <- spark_connect(
 )
 ```
 
+:::{.callout-note}
+
+### Writing data into Databricks with sparklyr
+
+To write tables into Databricks with `sparkylr`, use `copy_to()` and `spark_write_table()`:
+
+```r
+test_df <- data.frame("A" = rep(1,5,1), "B" = rep(1,5,1))
+
+spark_tbl_test_df <- copy_to(sc, test_df, "spark_test_df")
+
+spark_tbl_test_df  %>%
+  spark_write_table(
+    name = in_catalog("demo", "default", "test_df")
+  )
+```
+
+:::
+
 `odbc` version 1.4.0 or higher provides `odbc::databricks()`, which automatically handles many common authentication scenarios. Pair `odbc` with `DBI` to write your own SQL:
 
 ```r
@@ -70,6 +89,32 @@ dbGetQuery(con, "
   GROUP BY passenger_count
 ")
 ```
+
+:::{.callout-note}
+
+### Writing data into Databricks with odbc
+
+To write tables into Databricks with `odbc` use `dbWriteTable()` with `useNativeQuery = FALSE` in `dbConnect()`:
+
+```r
+library(DBI)
+
+con <- dbConnect(
+  odbc::databricks(),
+  httpPath = "value found under ⁠Advanced Options > JDBC/ODBC⁠ in the Databricks UI",
+  useNativeQuery = FALSE
+)
+
+test_df <- data.frame("A" = rep(1,5,1), "B" = rep(1,5,1))
+
+DBI::dbWriteTable(
+  con,
+  DBI::Id("demo", "default", "test_df"),
+  test_df
+)
+```
+
+:::
 
 Or use `dbplyr` to generate SQL from your `dplyr` code:
 

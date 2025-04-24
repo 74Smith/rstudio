@@ -47,17 +47,18 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include "./audited_jobs/AuditDetailsStore.hpp"
+#include "./audited_jobs/JobJsonBuilder.hpp"
+#include "./audited_jobs/ServerAuditedJobs.hpp"
+#include "./job_launcher/ConfigConstants.hpp"
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerPaths.hpp>
 #include <server/ServerPasswordManager.hpp>
+#include <server/ServerPaths.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/session/ServerSessionManager.hpp>
-#include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
-#include "./audited_jobs/ServerAuditedJobs.hpp"
-#include "./audited_jobs/AuditDetailsStore.hpp"
-#include "./audited_jobs/JobJsonBuilder.hpp"
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -4119,6 +4120,27 @@ bool isLocalClusterName(const std::string& name)
       LOG_ERROR(error);
    }
    return !error && isLocalClusterType(clusterType);
+}
+
+bool isKubernetesClusterType(const std::string& clusterType)
+{
+   std::string lowerType = boost::to_lower_copy(clusterType);
+   return lowerType == kLauncherPluginTypeKubernetes;
+}
+
+
+bool isKubernetesClusterName(const std::string& name)
+{
+   std::string clusterType;
+   Error error = getTypeForClusterName(name, clusterType);
+   if (error)
+   {
+      error.addProperty(
+          "description",
+          "Cluster type not found in cache for isKubernetesCluster");
+      LOG_ERROR(error);
+   }
+   return !error && isKubernetesClusterType(clusterType);
 }
 
 std::vector<std::string> getPluginTypes()

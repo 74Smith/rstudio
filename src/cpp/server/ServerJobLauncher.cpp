@@ -1445,7 +1445,8 @@ Error submitJob(const std::string& username,
    // Audited jobs require pwb-supervisor to run - so we need to add the init container in that case.
    // Workbench jobs don't require this.
    std::string tagName = std::string(kAuditedJobTag) + ":true";
-   if (getServerBoolOption(kLauncherSessionsAutoUpdate) && job.hasTag(tagName))
+   if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
+       job.hasTag(tagName) && rpc::isKubernetesClusterName(job.cluster))
    {
       std::string sessionType = "adhoc";
       addInitContainer(&job, sessionType);

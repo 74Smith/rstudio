@@ -32,6 +32,8 @@ std::vector<std::string> getPluginTypes();
 
 bool isLocalClusterName(const std::string& clusterName);
 bool isLocalClusterType(const std::string& clusterType);
+bool isKubernetesClusterType(const std::string& clusterType);
+bool isKubernetesClusterName(const std::string& clusterName);
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         core::json::JsonRpcRequest* pOutRequest = nullptr);
