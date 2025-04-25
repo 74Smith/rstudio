@@ -217,10 +217,10 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
             int lineCount = std::count(output.begin(), output.end(), '\n');
             if (logCount + lineCount > maxLogCount) {
                LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
-               jobOutput += truncateJobOutput(output, maxLogCount, logCount);
+               auto truncatedOutput = truncateJobOutput(output, maxLogCount, logCount);
                json::Object truncatedOutputObj;
                truncatedOutputObj["outputType"] = outputType;
-               truncatedOutputObj["output"] = jobOutput;
+               truncatedOutputObj["output"] = truncatedOutput;
                jobOutput += truncatedOutputObj.write() + "\n";
                timer.cancel();
                return false;
