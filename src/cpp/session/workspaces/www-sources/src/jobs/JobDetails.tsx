@@ -18,12 +18,14 @@ import React from 'react';
 import { jobStatus } from '../client/Status';
 import { openJobDetails } from '../client/Navigation';
 import { DownloadAuditDetailsButton } from './AuditDetails';
+import JobClientAdapter from './JobClientAdapter';
 
 interface IJobDetailsProps {
    job: IJob;
    embedded: boolean;
    audited: boolean;
    auditedJobId: string | null;
+   model: JobClientAdapter | null;
 }
 
 export default class JobDetails extends React.Component<IJobDetailsProps> {
@@ -92,8 +94,8 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
             </button>
           ) }
 
-          { showDownloadButton && (
-            <DownloadAuditDetailsButton auditedJobId={ this.props.auditedJobId } style={ { marginTop: '4px' } }/>
+          { showDownloadButton && this.props.model && (
+            <DownloadAuditDetailsButton auditedJobId={ this.props.auditedJobId } model={ this.props.model } style={ { marginTop: '4px' } }/>
           ) }
         </div>
 

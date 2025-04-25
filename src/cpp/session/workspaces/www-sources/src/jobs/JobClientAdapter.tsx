@@ -102,4 +102,10 @@ export default class JobClientAdapter {
     this.client.setOutputStreamIdleTimeout(timeout);
   }
 
+  public async downloadAuditDetails(
+    auditedJobId: string
+  ) {
+    return this.client.downloadAuditDetails(auditedJobId);
+  }
+
 }

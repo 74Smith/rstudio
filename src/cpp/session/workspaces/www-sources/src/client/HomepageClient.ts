@@ -720,6 +720,38 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     );
   }
 
+
+  public async downloadAuditDetails(auditedJobId: string) {
+    const response = await fetch(`${this.rpcUrlPrefix}job_launcher_rpc/download_audited_job_details`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/octet-stream',
+        'X-Rs-Csrf-Token': this.getCsrfToken(),
+      },
+      body: JSON.stringify({ method: 'download_audited_job_details', params: [ auditedJobId ]}),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to download audited job details');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+      
+    // Create a temporary link element to trigger the download
+    const a = document.createElement('a');
+    a.style.display = 'none'; // Make it invisible
+    a.href = url;
+    a.download = `audited_job_details_${auditedJobId}.zip`;
+    a.click();
+
+    // Clean up the URL object after the download
+    setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 100);
+  }
+
   public getAuditedJob(
     id: string,
     onSuccess: (result: IAuditedJobResult) => void,

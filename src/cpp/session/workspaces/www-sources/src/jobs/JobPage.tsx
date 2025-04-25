@@ -91,7 +91,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          <div className="row">
            <div>
              <div>
-               <JobDetails job={ this.state.job } embedded={ false } audited={ this.props.audited } auditedJobId={ this.props.id }/> 
+               <JobDetails job={ this.state.job } embedded={ false } model={ this.model } audited={ this.props.audited } auditedJobId={ this.props.id }/> 
              </div>
              {this.props.audited && this.state.audit_details && (
               <div>
