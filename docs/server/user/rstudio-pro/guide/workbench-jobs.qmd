@@ -18,7 +18,7 @@ Depending on how your administrator has set up Posit Workbench, different option
 
 ![](../../images/rstudio/rstudio-workbench-job-option.png){fig-alt="Workbench job option dialog" width="550"}
 
-### Monitoring Workbench Jobs
+### Monitoring Workbench jobs
 
 Once a Workbench Job is created, jobs can be monitored from the **Workbench Jobs** tab of any RStudio Pro session, which shows all of your jobs (not just those launched from the current session). You can safely quit your R session without affecting any currently running Workbench Jobs.
 
@@ -27,6 +27,34 @@ Once a Workbench Job is created, jobs can be monitored from the **Workbench Jobs
 You can also monitor the status of running and completed Workbench Jobs on the Posit Workbench home page:
 
 ![](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench home page section showing executing Workbench Jobs" width="450"}
+
+### Audited Workbench jobs
+
+Audited Workbench jobs capture information on a Workbench job's output, including digital signatures, environment information, and custom information configured by users. Create audited Workbench jobs by selecting the **Include auditing details with this job** check box when dispatching a Workbench job.
+
+![](../../images/rstudio/rstudio-workbench-audited-job-launch.png){fig-alt="Check box to launch audited job." width="450"}
+
+#### Audit details
+
+After an audited Workbench job finishes running, view the details in the **Audit Details** section of the job details page:
+
+![](../../images/rstudio/rstudio-workbench-audited-job-details.png){fig-alt="Details about an audited job run." width="850"}
+
+##### Custom user information
+
+To add custom information to the audit details, add the files you wish to include to the audit details directory. For example, this script captures a file called `hello-world.txt`:
+
+```r
+path = Sys.getenv("AUDIT_DETAILS_PATH")
+file_path = paste(path, "hello-world.txt", sep="/")
+fileConn = file(file_path, "w")
+writeLines(c("Hello World!"), fileConn)
+close(fileConn)
+```
+
+After the job finishes running, the files you have included appear as part of the audit details in the **User Defined Data** tab.
+
+![](../../images/rstudio/rstudio-workbench-audited-job-user-details.png){fig-alt="User defined audit details." width="850"}
 
 ## Workbench Jobs vs Background Jobs {#workbench-jobs-vs-background-jobs}
 
@@ -41,7 +69,7 @@ Local [Background Jobs](https://docs.posit.co/ide/user/ide/guide/tools/jobs.html
 +--------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | Visibility         | Only see the job status in the Background Job pane from the session that initiated the job.                                                                                                | View the job status from the Workbench Workspaces page or from the Workbench Jobs pane from *any* RStudio Pro session or the Workbench extension in *any* VS Code session. |
 +--------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Lifetime           | If you close the working session, the job terminates.                                                                                                                                      | Because it is a separate process from the session that launched it, you can close the working session and still have your Workbench Job run.                           |
+| Lifetime           | If you close the working session, the job terminates.                                                                                                                                      | Because it is a separate process from the session that launched it, you can close the working session and still have your Workbench Job run.                               |
 |                    |                                                                                                                                                                                            |                                                                                                                                                                            |
 |                    | In the RStudio Desktop, you will be warned if you attempt to close the window while the background job is still running.                                                                   |                                                                                                                                                                            |
 |                    |                                                                                                                                                                                            |                                                                                                                                                                            |

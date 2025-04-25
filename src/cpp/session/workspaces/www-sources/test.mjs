@@ -1,21 +1,37 @@
 import { exec } from 'child_process'
 
 const runTests = async() => {
-  const outputRaw = await new Promise(resolve => {
-    exec('./node_modules/.bin/jest --ci --json', (err, stdout) => {
-      resolve(stdout)
+  const { outputRaw, errorOutput } = await new Promise(resolve => {
+    exec('./node_modules/.bin/jest --ci --json', (err, stdout, stderr) => {
+      // Pass along all output in real-time to see test progress
+      process.stdout.write(stdout)
+      if (stderr) {
+        process.stderr.write(stderr)
+      }
+      
+      resolve({ 
+        outputRaw: stdout,
+        errorOutput: stderr,
+        error: err
+      })
     })
   })
 
   if (!outputRaw) {
     process.stderr.write('\n\tjest did not output test information\n\n')
+    if (errorOutput) {
+      process.stderr.write(`Error output from Jest:\n${errorOutput}\n`)
+    }
     process.exit(1)
   }
 
   try {
+    // Show a divider to separate raw output from summary
+    process.stdout.write('\n----- Test Summary -----\n')
+    
     const output = JSON.parse(outputRaw)
     if (output.numFailedTestSuites || output.numFailedTests) {
-      process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed:\n`)
+      process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed and ${output.numFailedTestSuites > 1 ? 's' : ''} failed\n`)
       for (const result of output.testResults) {
         for (const assertion of result.assertionResults) {
           if (assertion.status.toLowerCase() === 'failed') {

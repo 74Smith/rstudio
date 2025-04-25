@@ -56,6 +56,7 @@ export default function JobList({
         embedded={ true } 
         audited={ false }
         auditedJobId={ null }
+        model={ null }
       />;
     }) } 
   </div>;
