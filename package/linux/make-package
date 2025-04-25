@@ -130,6 +130,9 @@ build-selinux () {
   fi
 
   OUTPUT_PATH="${PACKAGE_DIR}/${BUILD_DIR}/selinux"
+  if [ -e $SOURCE_DIR ]; then
+    rm -rf $OUTPUT_PATH
+  fi
   mkdir -p $OUTPUT_PATH
   ls -d rstudio-workbench-selinux-*
   if [ "$PACKAGE_TARGET" == "RPM" ]; then
