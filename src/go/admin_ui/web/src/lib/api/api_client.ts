@@ -1,8 +1,9 @@
 import { ZodSchema } from "zod"
 import { BadRequestError, ConflictError, HttpError, UnauthorizedError } from "./errors"
 import { Config, ConfigSchema, ServerStatus, zodSection, zodSectionSchema } from "./types"
+import { env } from "@/env"
 
-const API_PREFIX = import.meta.env.VITE_CONFIG_API_PATH_PREFIX ?? "/api/dev/"
+const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
 
 export type ApiPaths = ["schema", "validate", "values", "status", "reload"]
 

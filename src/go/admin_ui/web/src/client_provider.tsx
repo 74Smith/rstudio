@@ -3,6 +3,7 @@ import { Client } from "@/lib/client"
 import { store } from "@/lib/store"
 import { JSX, PropsWithChildren, createContext, useContext } from "react"
 import { callIfHasBeenNSeconds } from "./lib/utils"
+import { env } from "@/env"
 
 declare global {
   interface Window {
@@ -13,7 +14,7 @@ declare global {
 const apiClient = new ApiClient({
   onUnauthorized: () => {
     // Build the redirect path
-    const path = import.meta.env.VITE_AUTH_SIGN_IN_PATH
+    const path = env.PUBLIC_AUTH_SIGN_IN_PATH
     const appUri = encodeURIComponent(window.location.pathname)
     if (path) {
       // Add guard to ensure we do not create an infinite loop redirecting

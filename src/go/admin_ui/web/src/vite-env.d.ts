@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
-  VITE_CONFIG_API_PATH_PREFIX?: string
-  VITE_AUTH_SIGN_IN_PATH?: string
+  PUBLIC_CONFIG_API_PATH_PREFIX?: string
+  PUBLIC_AUTH_SIGN_IN_PATH?: string
 }
