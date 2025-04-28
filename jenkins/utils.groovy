@@ -471,18 +471,25 @@ synchronized boolean postReviewCheck(Map args) {
     check.details = args.details
   }
 
-  text = check.details.trim()
+  def text = check.details.trim()
     .replaceAll('^"', '')
     .replaceAll('"$', '')
     .replaceAll("'", "\\'")
     .replaceAll("\"", "\\\"")
     .replaceAll(/\R/, "\\\n")
     .replaceAll(/\\n/, "\\\n")
+    
+  // If text has more than 65000 characters, truncate it to 65000
+  // GitHub API has a limit of 65536 characters for the text field
+  if (text.length() > 65000) {
+    text = text.substring(0, 65000)
+    text += "\n\n[truncated]. See the full output in the Jenkins build log."
+  }
 
   if (text) {
     text = "```bash\n${text}\n```"
   }
-  output = [
+  def output = [
     "title": check.title,
     "summary": check.summary,
     "text": "${text}",
@@ -512,7 +519,6 @@ synchronized boolean postReviewCheck(Map args) {
   def payload = writeJSON(json: payloadDict, returnText: true)
 
   // archive the file
-  sh "echo Sending check for ${check.title} with payload ${payload}"
   def response = checkRunsRequestWithRetry('POST', payload)
 
   if (response.status == 201) {
@@ -543,7 +549,7 @@ def finishReviewChecks(String buildResult) {
         continue
       }
 
-      checkResponse = readJSON(text: response.content)
+      def checkResponse = readJSON(text: response.content)
       check.status = checkResponse.status
 
       if (check.status == 'in_progress') {
@@ -593,7 +599,7 @@ def runCheckCmd(String cmd, String checkName, String stageUrl, boolean hideDetai
   success = exitCode == 0
 
   status = success ? "success" : "failure"
-  text = hideDetails ? '<details hidden>' : out
+  def text = hideDetails ? '<details hidden>' : out
 
   postReviewCheck([
     title: checkName,
