@@ -135,7 +135,7 @@ fi
 # if channel is undefined, we'll just use version/BUILDTYPE. If it is provided,
 # we make sure there's no typos in the channel name
 if [ ! -z $channel ]; then
-    if [[ ! "$channel" =~ ^(Hourly|Daily|Preview|Release)$ ]]; then 
+    if [[ ! "$channel" =~ ^(Hourly|Daily|Preview|Release)$ ]]; then
         echo "Channel should be one of Hourly, Daily, Preview, or Release (case sensitive)"
         exit 1
     fi
@@ -217,6 +217,7 @@ payload="{\"message\":\"Add $flower build $version in $build\",\"content\":\"$ba
 echo "Sending to Github: $payload"
 httpCode=$(curl \
    -X PUT \
+   -w %{http_code} \
    -o $curlOutFname \
    -H "Accept: application/vnd.github.v3+json" \
    -H "Authorization: token $pat" \
@@ -241,9 +242,10 @@ if [[ $httpCode -eq 422 ]]; then
    fileSha=$(echo $getShaResponse | jq -r .sha)
 
    payload="{\"message\":\"Update $flower build $version in $build\",\"content\":\"$base64_contents\",\"sha\":\"$fileSha\"}"
-   
+
    httpCode=$(curl \
       -X PUT \
+      -w %{http_code} \
       -o $curlOutFname \
       -H "Accept: application/vnd.github.v3+json" \
       -H "Authorization: token $pat" \
@@ -255,7 +257,7 @@ if [[ $httpCode -eq 422 ]]; then
    cat $curlOutFname
 fi
 
-# Retry, sleeping for random 
+# Retry, sleeping for random
 if [[ $httpCode -eq 409 ]]; then
 
    retry_count=0
@@ -268,6 +270,7 @@ if [[ $httpCode -eq 409 ]]; then
 
        httpCode=$(curl \
         -X PUT \
+        -w %{http_code} \
         -o $curlOutFname \
         -H "Accept: application/vnd.github.v3+json" \
         -H "Authorization: token $pat" \
