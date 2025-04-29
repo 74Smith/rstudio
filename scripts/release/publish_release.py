@@ -3,6 +3,7 @@ import argparse
 import os
 import time
 import yaml
+import re
 
 from datetime import date
 
@@ -20,30 +21,18 @@ from release_common import (
     insert_after,
     insert_before,
     run_jenkins_build,
-    run_github_actions_workflow,
-    github_boolean,
-    numstring_boolean,
     read_env_jenkins_token,
     read_env_jenkins_username,
-    read_env_slack_webhook,
     push_branch,
-    open_pr,
     open_draft_pr,
     os_tag_name,
     read_env_github_token,
-    read_env_jenkins_token,
-    read_env_jenkins_username,
     release_version_from_repo,
     release_branch,
     release_number,
-    release_date,
     short_version,
     version_build_number,
     version_pro_number,
-    CONNECT_REPO_NAME,
-    CONNECT_BOTS_CHANNEL,
-    CONNECT_CHANNEL,
-    SUPPORT_CHANNEL,
     LocalRepo,
     OutputWriter,
 )
@@ -56,6 +45,7 @@ CI_POLL_INTERVAL = 10
 #RSTUDIO_DOCS_REPO = LocalRepo("skyeturriff/docs.rstudio.com", "main")
 #RSTUDIO_DASH_COM_REPO = LocalRepo("skyeturriff/rstudio-com", "master")
 #RSTUDIO_AWS_MAIN_REPO = LocalRepo("skyeturriff/aws-main", "main")
+#RSTUDIO_LATEST_BUILDS_REPO = LocalRepo("skyeturriff/latest-builds", "main")
 
 RSTUDIO_REPO = LocalRepo("rstudio/rstudio", "main")
 RSTUDIO_PRO_REPO = LocalRepo("rstudio/rstudio-pro", "main")
@@ -72,8 +62,9 @@ DOCS_VARS_PATH = "_variables.yml"
 DOCS_PREVIOUS_VERSIONS_PATH = "previous-versions/rstudio.md"
 DOCS_FILES = [DOCS_VARS_PATH, DOCS_PREVIOUS_VERSIONS_PATH]
 
-ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH = "docs/server/upgrade/upgrade.qmd"
-ADMIN_GUIDE_FILES = [ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH]
+ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH = "docs/server/admin/upgrade/upgrade.qmd"
+ADMIN_GUIDE_SLURM_INTEGRATION_PATH = "docs/server/admin/integration/launcher-slurm.qmd"
+ADMIN_GUIDE_FILES = [ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH, ADMIN_GUIDE_SLURM_INTEGRATION_PATH]
 
 DASH_COM_BUILDS_PATH = "data/builds.yaml"
 DASH_COM_FILES = [DASH_COM_BUILDS_PATH]
@@ -84,8 +75,10 @@ AWS_MAIN_FILES = [AWS_MAIN_REDIRECTS_PATH]
 RSTUDIO_LATEST_BUILDS_RELEASE_PATH_TEMPLATE="content/rstudio/{flower_name}/release/{release}.md"
 
 # point to experimental jobs for testing change once done testing
-#JENKINS_DEPLOY_DOWNLOADS_JOB="IDE/experiments/skye_release-automation_deploy-downloads"
-#JENKINS_STABLE_BUILD_DEPLOY_JOB="IDE/experiments/skye_release-automation_stable-build-deploy"
+#JENKINS_DEPLOY_DOWNLOADS_JOB="IDE/experiments/ReleaseAutomationTesting/deploy-downloads"
+#JENKINS_STABLE_BUILD_DEPLOY_JOB="IDE/experiments/ReleaseAutomationTesting/stable-build-deploy"
+#JENKINS_EXCROW_PRO_JOB="IDE/experiments/ReleaseAutomationTesting/rstudio-pro-escrow"
+#JENKINS_PROMOTE_DOCS_JOB_TEMPLATE="IDE/experiments/ReleaseAutomationTesting/docs-pipeline/{release_branch}"
 
 # https://build.posit.it/job/sites/job/rstudio.com/job/deploy-downloads.json/
 JENKINS_DEPLOY_DOWNLOADS_JOB="Sites/rstudio.com/deploy-downloads.json"
@@ -96,10 +89,17 @@ JENKINS_STABLE_BUILD_DEPLOY_JOB="IDE/stable-build-deploy"
 # https://build.posit.it/job/IDE/job/rstudio-pro-escrow/
 JENKINS_EXCROW_PRO_JOB="IDE/rstudio-pro-escrow"
 
-DOCS_INSTALLATION_URL = "https://docs.posit.co/rsc/installation/"
+# https://build.posit.it/job/IDE/job/docs-pipeline/
+JENKINS_PROMOTE_DOCS_JOB_TEMPLATE="IDE/docs-pipeline/{release_branch}"
+
+# Not yet in use
+#SLACK_CHANNELS = [CONNECT_BOTS_CHANNEL, CONNECT_CHANNEL, SUPPORT_CHANNEL]
 
 
-SLACK_CHANNELS = [CONNECT_BOTS_CHANNEL, CONNECT_CHANNEL, SUPPORT_CHANNEL]
+# **********************************
+# TEMPLATES
+# **********************************
+
 
 # rstudio/docs/news/index.qmd
 RELEASE_NOTES_TEMPLATE = """
@@ -116,24 +116,18 @@ RELEASE_NOTES_TEMPLATE = """
 PREVIOUS_VERSIONS_TEMPLATE = """
 ### {short_release}
 
-??? info "Documentation"
+:::{{.callout-note}}
+## Documentation
+- [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/{short_release}/)
+- [Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/)
+- [Workbench User Guide](https://docs.posit.co/ide/server-pro/user/{short_release}/)
+- [IDE - User Guide](https://docs.posit.co/ide/user/{short_release}/)
+:::
 
-    - [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/{short_release}/)
-    - [RStudio Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/)
-    - [User Guide](https://docs.posit.co/ide/server-pro/user/{short_release}/)
-    - [IDE - User Guide](https://docs.posit.co/ide/user/{short_release}/)
-
-??? abstract "Installers"
-
-    - [Installers](https://dailies.rstudio.com/version/{release}/)
-"""
-
-
-# docs.rstudio.com/docs/rsw/upgrade/
-DOCS_UPGRADE_PROCEDURES_TEMPLATE = """### Upgrading to Version {short_release}+
-
-There are no additional requirements to upgrade to version {short_release}+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
+:::{{.callout-note appearance="simple" collapse="true"}}
+## Installers
+- [Installers](https://dailies.rstudio.com/version/{release}/)
+:::
 """
 
 
@@ -227,14 +221,11 @@ Updates for IDE / Workbench release {release}.
 
 :warning: **Before converting from Draft PR:** :warning:
 
-This draft only needs become a PR if there are any upgrade steps required with this release. If there are no upgrade steps, this PR can simply be closed.
+This PR requires manual steps. Before adding reviewers and converting from Draft, make the following updates as needed. If no changes are needed at all, you can simply close this PR.:
 
-:warning: **Only continue with these following steps if there are steps or updates you need to include:** :warning:
-
-Before adding reviewers and converting from Draft, make the following updates as needed. If no changes are needed at all, you can simply close this PR.:
-- [ ] Installation code snippets
-- [ ] Upgrade steps
-- [ ] Requirements page
+- [ ] Update `upgrade.qmd` with any new steps or changes needed for this release. If no special upgrade steps are needed for this release, you can remove the stub that was added by the release script.
+- [ ] Verify the release script has correctly updated the `PWB_VERSION` variable in the `launcher-slurm.qmd` file with the new version number.
+- [ ] Make any other adhoc changes relevant for this release, such as updates to the Requirements page, installation code snippets etc.
 """
 
 
@@ -265,10 +256,10 @@ This change has been generated by the rstudio/rstudio-pro release script.
 # **********************************
 
 
-# SLACK ANNOUNCEMENTS
+# SLACK ANNOUNCEMENTS (Not yet in use)
 
 
-def announce_release_publishing_start(
+""" def announce_release_publishing_start(
     output_writer, step_num, env_slack_webhook, release, **kw
 ):
     output_writer.begin(step_num, "Announcing start of release on Slack")
@@ -289,7 +280,7 @@ def announce_release_publishing_complete(
         slack_notification(env_slack_webhook, msg, channels=SLACK_CHANNELS)
         output_writer.success()
     except Exception as exc:
-        output_writer.failure("Slack notification failed", exc)
+        output_writer.failure("Slack notification failed", exc) """
 
 
 # JENKINS STABLE-BUILD-DEPLOY
@@ -306,6 +297,109 @@ def run_jenkins_build_deploy(
         JENKINS_STABLE_BUILD_DEPLOY_JOB,
         RSTUDIO_VERSION=release,
     )
+
+
+# RSTUDIO-DASH-COM
+
+
+def rstudio_dash_com_clone(output_writer, step_num, rstudio_dash_com_repo, **kw):
+    clone_repo(output_writer, step_num, rstudio_dash_com_repo)
+
+
+def get_rstudio_dash_com_branch_name(release):
+    short_release = short_version(release)
+    return f"workbench-ide-{short_release}-rstudio-dash-com"
+
+
+def rstudio_dash_com_checkout(
+    output_writer, step_num, rstudio_dash_com_repo, release, **kw
+):
+    checkout_new_branch(
+        output_writer,
+        step_num,
+        rstudio_dash_com_repo,
+        get_rstudio_dash_com_branch_name(release),
+        get_head_commit(rstudio_dash_com_repo),
+    )
+
+
+def rstudio_dash_com_update_builds(
+    output_writer, step_num, rstudio_dash_com_repo, release, **kw
+):
+    output_writer.begin(step_num, f"Updating {DASH_COM_BUILDS_PATH}")
+
+    try:
+        filename = rstudio_dash_com_repo.file_path(DASH_COM_BUILDS_PATH)
+        with open(filename, "r") as f:
+            contents = f.read()
+
+        data = yaml.safe_load(contents)
+        data["rstudio"]["open_source"]["stable"]["desktop"]["ver"] = release
+        data["rstudio"]["open_source"]["stable"]["server"]["ver"] = release
+        data["rstudio"]["open_source"]["preview"]["ver"] = release
+        data["rstudio"]["pro"]["stable"]["desktop"]["ver"] = release
+        data["rstudio"]["pro"]["stable"]["server"]["ver"] = release
+        data["rstudio"]["pro"]["stable"]["session"]["ver"] = release
+
+        contents = yaml.dump(data, indent=2, default_flow_style=False)
+        with open(filename, "w") as f:
+            f.write(contents)
+        output_writer.success()
+    except Exception as exc:
+        output_writer.failure("Error updating builds.yaml", exc)
+
+
+def rstudio_dash_com_commit(
+    output_writer, step_num, rstudio_dash_com_repo, release, **kw
+):
+    commit_branch(
+        output_writer, step_num, rstudio_dash_com_repo, DASH_COM_FILES, release
+    )
+
+
+def rstudio_dash_com_push(output_writer, step_num, rstudio_dash_com_repo, **kw):
+    push_branch(output_writer, step_num, rstudio_dash_com_repo)
+
+
+def rstudio_dash_com_open_pr(output_writer, step_num, rstudio_dash_com_repo, release, **kw):
+    pr_description = DASH_COM_PR_TEMPLATE.format(release=release)
+    open_draft_pr(output_writer, step_num, rstudio_dash_com_repo, release, body=pr_description)
+
+
+def wait_for_rstudio_dash_com_prs_to_merge(
+    output_writer, step_num, rstudio_dash_com_repo, release, **kw,
+):
+    pr_branches = [
+        (rstudio_dash_com_repo, get_rstudio_dash_com_branch_name(release), False),
+    ]
+    wait_for_pull_requests_to_merge(output_writer, step_num, pr_branches)
+
+
+# JENKINS DEPLOY-DOWNLOADS
+
+
+def _run_jenkins_download(output_writer, jenkins_username, jenkins_token, for_real):
+    run_jenkins_build(
+        output_writer,
+        jenkins_username,
+        jenkins_token,
+        JENKINS_DEPLOY_DOWNLOADS_JOB,
+        GIT_SYNC=for_real,
+    )
+
+
+def run_jenkins_download_dryrun(
+    output_writer, step_num, env_jenkins_username, env_jenkins_token, **kw
+):
+    output_writer.begin(step_num, "Deploying downloads page (dry-run)")
+    _run_jenkins_download(output_writer, env_jenkins_username, env_jenkins_token, False)
+
+
+def run_jenkins_download_real(
+    output_writer, step_num, env_jenkins_username, env_jenkins_token, **kw
+):
+    output_writer.begin(step_num, "Deploying downloads page")
+    _run_jenkins_download(output_writer, env_jenkins_username, env_jenkins_token, True)
 
 
 # RELEASE NOTES
@@ -428,6 +522,7 @@ def rstudio_open_pr(
 
 # RSTUDIO-PRO ADMIN GUIDE
 
+
 def rstudio_pro_clone(output_writer, step_num, rstudio_pro_repo, **kw):
     clone_repo(output_writer, step_num, rstudio_pro_repo)
 
@@ -438,9 +533,11 @@ def rstudio_pro_checkout_release_branch(
     rel_branch_name = release_branch(flower_name)
     checkout_branch(output_writer, step_num, rstudio_pro_repo, rel_branch_name)
 
+
 def get_rstudio_pro_admin_guide_branch_name(release):
     short_release = short_version(release)
     return f"workbench-{short_release}-admin-guide-updates"
+
 
 def rstudio_pro_checkout_admin_guide_branch(
     output_writer, step_num, rstudio_pro_repo, release, **kw
@@ -453,7 +550,8 @@ def rstudio_pro_checkout_admin_guide_branch(
         get_head_commit(rstudio_pro_repo)
     )
 
-def rstudio_pro_update_admin_guide(
+
+def rstudio_pro_update_admin_guide_update_procedures(
     output_writer, step_num, rstudio_pro_repo, release, flower_name, **kw
 ):
     output_writer.begin(step_num, f"Updating {ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH}")
@@ -475,6 +573,27 @@ def rstudio_pro_update_admin_guide(
         output_writer.success()
     except Exception as exc:
         output_writer.failure(f"Error updating {ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH}", exc)
+
+
+def rstudio_pro_update_admin_guide_slurm_integration(
+    output_writer, step_num, rstudio_pro_repo, release, flower_name, **kw
+):
+    output_writer.begin(step_num, f"Updating {ADMIN_GUIDE_SLURM_INTEGRATION_PATH}")
+
+    try:
+        filename = rstudio_pro_repo.file_path(ADMIN_GUIDE_SLURM_INTEGRATION_PATH)
+        with open(filename, "r") as f:
+            contents = f.read()
+
+        pwb_version = file_version(release)
+        to_add = f"export PWB_VERSION={pwb_version}"
+        contents = re.sub(r"export PWB_VERSION=.*", to_add, contents)
+
+        with open(filename, "w") as f:
+            f.write(contents)
+        output_writer.success()
+    except Exception as exc:
+        output_writer.failure(f"Error updating {ADMIN_GUIDE_SLURM_INTEGRATION_PATH}", exc)
 
 
 def rstudio_pro_commit(output_writer, step_num, rstudio_pro_repo, release, **kw):
@@ -592,71 +711,36 @@ def rstudio_docs_open_pr(output_writer, step_num, rstudio_docs_repo, release, **
     open_draft_pr(output_writer, step_num, rstudio_docs_repo, release, body=pr_description)
 
 
-# RSTUDIO-DASH-COM
+# PROMOTE DOCS
 
 
-def rstudio_dash_com_clone(output_writer, step_num, rstudio_dash_com_repo, **kw):
-    clone_repo(output_writer, step_num, rstudio_dash_com_repo)
-
-
-def get_rstudio_dash_com_branch_name(release):
-    short_release = short_version(release)
-    return f"workbench-ide-{short_release}-rstudio-dash-com"
-
-
-def rstudio_dash_com_checkout(
-    output_writer, step_num, rstudio_dash_com_repo, release, **kw
+def wait_for_docs_prs_to_merge(
+    output_writer, step_num, release, rstudio_repo, rstudio_pro_repo, rstudio_docs_repo, **kw
 ):
-    checkout_new_branch(
+    pr_branches = [
+        (rstudio_repo, get_rstudio_branch_name(release), True),
+        (rstudio_docs_repo, get_docs_branch_name(release), True),
+        (rstudio_pro_repo, get_rstudio_pro_admin_guide_branch_name(release), False),
+    ]
+    wait_for_pull_requests_to_merge(output_writer, step_num, pr_branches)
+
+
+def run_jenkins_promote_docs(
+    output_writer, step_num, env_jenkins_username, env_jenkins_token, release, flower_name, **kw
+):
+    output_writer.begin(step_num, "Promoting docs")
+    jenkins_job = JENKINS_PROMOTE_DOCS_JOB_TEMPLATE.format(
+        release_branch=release_branch(flower_name)
+    )
+    run_jenkins_build(
         output_writer,
-        step_num,
-        rstudio_dash_com_repo,
-        get_rstudio_dash_com_branch_name(release),
-        get_head_commit(rstudio_dash_com_repo),
+        env_jenkins_username,
+        env_jenkins_token,
+        jenkins_job,
+        RSTUDIO_VERSION=short_version(release),
+        PUBLISH=True,
+        RELEASE=True,
     )
-
-
-def rstudio_dash_com_update_builds(
-    output_writer, step_num, rstudio_dash_com_repo, release, **kw
-):
-    output_writer.begin(step_num, f"Updating {DASH_COM_BUILDS_PATH}")
-
-    try:
-        filename = rstudio_dash_com_repo.file_path(DASH_COM_BUILDS_PATH)
-        with open(filename, "r") as f:
-            contents = f.read()
-
-        data = yaml.safe_load(contents)
-        data["rstudio"]["open_source"]["stable"]["desktop"]["ver"] = release
-        data["rstudio"]["open_source"]["stable"]["server"]["ver"] = release
-        data["rstudio"]["open_source"]["preview"]["ver"] = release
-        data["rstudio"]["pro"]["stable"]["desktop"]["ver"] = release
-        data["rstudio"]["pro"]["stable"]["server"]["ver"] = release
-        data["rstudio"]["pro"]["stable"]["session"]["ver"] = release
-
-        contents = yaml.dump(data, indent=2, default_flow_style=False)
-        with open(filename, "w") as f:
-            f.write(contents)
-        output_writer.success()
-    except Exception as exc:
-        output_writer.failure("Error updating builds.yaml", exc)
-
-
-def rstudio_dash_com_commit(
-    output_writer, step_num, rstudio_dash_com_repo, release, **kw
-):
-    commit_branch(
-        output_writer, step_num, rstudio_dash_com_repo, DASH_COM_FILES, release
-    )
-
-
-def rstudio_dash_com_push(output_writer, step_num, rstudio_dash_com_repo, **kw):
-    push_branch(output_writer, step_num, rstudio_dash_com_repo)
-
-
-def rstudio_dash_com_open_pr(output_writer, step_num, rstudio_dash_com_repo, release, **kw):
-    pr_description = DASH_COM_PR_TEMPLATE.format(release=release)
-    open_draft_pr(output_writer, step_num, rstudio_dash_com_repo, release, body=pr_description)
 
 
 # RSTUDIO AWS-MAIN
@@ -726,6 +810,7 @@ def rstudio_aws_main_open_pr(output_writer, step_num, rstudio_aws_main_repo, rel
 
 # LATEST BUILDS (dailies.rstudio.com)
 
+
 def rstudio_latest_builds_clone(output_writer, step_num, rstudio_latest_builds_repo, **kw):
     clone_repo(output_writer, step_num, rstudio_latest_builds_repo)
 
@@ -794,27 +879,39 @@ def rstudio_latest_builds_open_pr(output_writer, step_num, rstudio_latest_builds
         )
     open_draft_pr(output_writer, step_num, rstudio_latest_builds_repo, release, body=pr_description)
 
+
+def wait_for_update_links_prs_to_merge(
+    output_writer, step_num, release, rstudio_aws_main_repo, rstudio_latest_builds_repo, **kw
+):
+    pr_branches = [
+        (rstudio_aws_main_repo, get_rstudio_aws_main_branch_name(release), True),
+        (rstudio_latest_builds_repo, get_rstudio_latest_builds_branch_name(release), True),
+    ]
+    wait_for_pull_requests_to_merge(output_writer, step_num, pr_branches)
+
+
 # PR MERGE
 
 
-def wait_for_pull_requests_to_merge(
-    output_writer, step_num, rstudio_repo, rstudio_pro_repo, rstudio_dash_com_repo, rstudio_aws_main_repo, rstudio_docs_repo, rstudio_latest_builds_repo, release, **kw,
-):
+def wait_for_pull_requests_to_merge(output_writer, step_num,pr_branches, **kw):
+    """
+    Waits for the specified pull requests to merge.
 
-    # Sometime PRs don't need to merge if we don't need to add anything. Adding a flag at the end
-    # of tuples below to indicate when a closed PR should be considered successful
-    # (repo, branch name to watch, closed PR (without merge) counts as successful)
-    pr_branches = [
-        (rstudio_repo, get_rstudio_branch_name(release), True),
-        (rstudio_docs_repo, get_docs_branch_name(release), True),
-        (rstudio_pro_repo, get_rstudio_pro_admin_guide_branch_name(release), False),
-        (rstudio_dash_com_repo, get_rstudio_dash_com_branch_name(release), True),
-        (rstudio_aws_main_repo, get_rstudio_aws_main_branch_name(release), True),
-        (rstudio_latest_builds_repo, get_rstudio_latest_builds_branch_name(release), True)
-    ]
+    This function continuously checks the status of the provided pull requests
+    and waits until all of them are either merged or closed. If a pull request
+    is flagged as merge required, but is closed without being merged, it logs
+    a failure message.
 
+    Args:
+        pr_branches (list): A list of tuples, where each tuple contains:
+            - repo (Repository): The repository object.
+            - branch (str): The branch name associated with the pull request.
+            - requires_merged_at (bool): A flag indicating if the pull request must be merged.
+
+    Raises:
+        Exception: If a pull request is closed without being merged when it is required to be merged.
+        """
     output_writer.begin(step_num, f"Waiting for you to merge the {len(pr_branches)} PRs")
-
     while pr_branches != []:
         for repo, branch, requires_merged_at in pr_branches:
             pr = repo.get_pull_request_for_branch(branch)
@@ -822,7 +919,6 @@ def wait_for_pull_requests_to_merge(
                 output_writer.failure(
                     f"Couldn't get PR for branch {branch} in {repo.repo}"
                 )
-
             url = pr["html_url"]
             if pr["state"] == "closed":
                 if pr.get("merged_at") is None and requires_merged_at is not False:
@@ -834,33 +930,6 @@ def wait_for_pull_requests_to_merge(
             else:
                 time.sleep(CI_POLL_INTERVAL)
     output_writer.success()
-
-
-# JENKINS DEPLOY-DOWNLOADS
-
-
-def _run_jenkins_download(output_writer, jenkins_username, jenkins_token, for_real):
-    run_jenkins_build(
-        output_writer,
-        jenkins_username,
-        jenkins_token,
-        JENKINS_DEPLOY_DOWNLOADS_JOB,
-        GIT_SYNC=for_real,
-    )
-
-
-def run_jenkins_download_dryrun(
-    output_writer, step_num, env_jenkins_username, env_jenkins_token, **kw
-):
-    output_writer.begin(step_num, "Deploying downloads page (dry-run)")
-    _run_jenkins_download(output_writer, env_jenkins_username, env_jenkins_token, False)
-
-
-def run_jenkins_download_real(
-    output_writer, step_num, env_jenkins_username, env_jenkins_token, **kw
-):
-    output_writer.begin(step_num, "Deploying downloads page")
-    _run_jenkins_download(output_writer, env_jenkins_username, env_jenkins_token, True)
 
 
 # OS - PRO SYNC
@@ -888,6 +957,7 @@ def wait_for_os_pro_sync(
 
 
 # RELEASE TAGGING
+
 
 def rstudio_check_tag_commit(output_writer, step_num, rstudio_repo, tagname, os_tag_commit, release, **kw):
     os_tagname = os_tag_name(tagname)
@@ -953,7 +1023,7 @@ def rstudio_pro_push_tags(output_writer, step_num, rstudio_pro_repo, tagname, **
     output_writer.success(f"Tag {tagname}: {tag_url}")
 
 
-def verify_docs_installation_page(output_writer, step_num, release, **kw):
+""" def verify_docs_installation_page(output_writer, step_num, release, **kw):
     output_writer.begin(step_num, "Waiting for docs installation page to update")
     expected = f"rsc-installer.sh {release}"
 
@@ -970,7 +1040,7 @@ def verify_docs_installation_page(output_writer, step_num, release, **kw):
         retries -= 1
         time.sleep(interval)
 
-    output_writer.failure(f"Could not find '{expected}' in {DOCS_INSTALLATION_URL}")
+    output_writer.failure(f"Could not find '{expected}' in {DOCS_INSTALLATION_URL}") """
 
 
 # ESCROW
@@ -1004,18 +1074,44 @@ def escrow_source_code(output_writer, step_num, env_jenkins_username, env_jenkin
     _run_escrow(output_writer, env_jenkins_username, env_jenkins_token, tagname, False)
 
 
-PUBLISHING_START_STEPS = [announce_release_publishing_start]
+# **********************************
+# ASSEMBLE STEPS FOR PUBLISHING
+# **********************************
 
 
-# STEPS
+#PUBLISHING_START_STEPS = [announce_release_publishing_start]
 
+## STAGE 1: Update the stable version and deploy downloads
 
 PROMOTE_STABLE_VERSION_STEPS = [
     # Trigger the stable-build-deploy Jenkins pipeline, which will update
-    # the current.ver buckets, copy binaries to the s3 release buckets,
-    # and promote admin/user guides to the unversioned, top-level doc paths
+    # the current.ver buckets and copy the binaries to the s3 release buckets
     run_jenkins_build_deploy,
 ]
+
+RSTUDIO_DASH_COM_STEPS = [
+    # Update IDE version in the rstudio/rstudio-com repository (this is used
+    # to generate the downloads.json and propagates to the public site)
+    rstudio_dash_com_clone,
+    rstudio_dash_com_checkout,
+    rstudio_dash_com_update_builds,
+    rstudio_dash_com_commit,
+    rstudio_dash_com_push,
+    rstudio_dash_com_open_pr,
+]
+
+RSTUDIO_DASH_COM_MERGE_STEPS = [
+    # Don't run deploy-downloads job until the PRs are merged
+    wait_for_rstudio_dash_com_prs_to_merge
+]
+
+DEPLOY_DOWNLOADS_STEPS = [
+    # Trigger the Jenkins jobs to rebuild downloads.json
+    run_jenkins_download_dryrun,
+    run_jenkins_download_real,
+]
+
+## STAGE 2: Now that links are live (or should be soon), update release notes and docs
 
 RSTUDIO_RELEASE_NOTES_STEPS = [
     # Update release notes on release branch
@@ -1029,7 +1125,7 @@ RSTUDIO_RELEASE_NOTES_STEPS = [
 ]
 
 RSTUDIO_DOCS_STEPS = [
-    # Bump docs version, update Previous Versions page, update Upgrade Workbench page
+    # Bump docs version, update Previous Versions page
     rstudio_docs_clone,
     rstudio_docs_checkout,
     rstudio_docs_update_vars,
@@ -1044,26 +1140,28 @@ RSTUDIO_ADMIN_GUIDE_STEPS = [
     rstudio_pro_clone,
     rstudio_pro_checkout_release_branch,
     rstudio_pro_checkout_admin_guide_branch,
-    rstudio_pro_update_admin_guide,
+    rstudio_pro_update_admin_guide_update_procedures,
+    rstudio_pro_update_admin_guide_slurm_integration,
     rstudio_pro_commit,
     rstudio_pro_push,
     rstudio_pro_open_admin_guide_pr
 ]
 
-RSTUDIO_DASH_COM_STEPS = [
-    # Update IDE version in the rstudio/rstudio-com repository (which
-    # generates downloads.json and propagates to the public site)
-    rstudio_dash_com_clone,
-    rstudio_dash_com_checkout,
-    rstudio_dash_com_update_builds,
-    rstudio_dash_com_commit,
-    rstudio_dash_com_push,
-    rstudio_dash_com_open_pr,
+DOCS_MERGE_STEPS = [
+    # Don't run the Docs pipeline until the PRs are merged
+    wait_for_docs_prs_to_merge
 ]
 
+PROMOTE_DOCS_STEP = [
+    # Trigger the Jenkins job to promote the docs
+    run_jenkins_promote_docs
+]
+
+## STAGE 3: Update AWS redirects and add release to the dailies site
+
 RSTUDIO_AWS_MAIN_STEPS = [
-    # Add release version to rstudio/aws-main repository to redirect requests to the
-    # short release download URL to the correct location.
+    # Add release version to rstudio/aws-main repository to redirect requests to
+    # the short release download URL to the correct location.
     rstudio_aws_main_clone,
     rstudio_aws_main_checkout,
     rstudio_aws_main_update_redirects,
@@ -1083,13 +1181,15 @@ RSTUDIO_LATEST_BUILDS_STEPS = [
     rstudio_latest_builds_open_pr,
 ]
 
-GITHUB_STEPS = RSTUDIO_RELEASE_NOTES_STEPS + RSTUDIO_DOCS_STEPS + RSTUDIO_ADMIN_GUIDE_STEPS + RSTUDIO_DASH_COM_STEPS + RSTUDIO_AWS_MAIN_STEPS + RSTUDIO_LATEST_BUILDS_STEPS
+UPDATE_LINKS_MERGE_STEPS = [
+    # the release isn't complete until the PRs are merged
+    wait_for_update_links_prs_to_merge
+]
 
-# the release isn't complete until the PRs are merged
-GITHUB_MERGE_STEPS = [wait_for_pull_requests_to_merge]
+## STAGE 4: Tag and escrow
 
-# Tag the release in the Open Source and Pro repositories
 OS_RELEASE_TAG_STEPS = [
+    # Tag the release in the Open Source repo
     rstudio_check_tag_commit,
     rstudio_checkout_hash,
     rstudio_verify_tag_commit,
@@ -1099,6 +1199,7 @@ OS_RELEASE_TAG_STEPS = [
 ]
 
 PRO_RELEASE_TAG_STEPS = [
+    # Tag the release in the Pro repo
     rstudio_pro_check_tag_commit,
     rstudio_pro_checkout_hash,
     rstudio_pro_verify_tag_commit,
@@ -1107,30 +1208,21 @@ PRO_RELEASE_TAG_STEPS = [
     rstudio_pro_checkout_release_branch
 ]
 
-RSTUDIO_RELEASE_TAG_STEPS = OS_RELEASE_TAG_STEPS + PRO_RELEASE_TAG_STEPS
-
 ESCROW_STEPS = [
     # Escrow source code
     escrow_source_code_dryrun,
     escrow_source_code,
 ]
 
-
-DOCS_VERIFY_STEPS = [
+#DOCS_VERIFY_STEPS = [
     # Verify install instructions on docs.posit.co
-    verify_docs_installation_page,
-]
-
-DEPLOY_DOWNLOADS_STEPS = [
-    # Only run Jenkins deployment after PRs are merged
-    run_jenkins_download_dryrun,
-    run_jenkins_download_real,
-]
+#    verify_docs_installation_page,
+#]
 
 # don't deploy news until Pro is UTD with OS
-OS_PRO_SYNC_STEPS = [wait_for_os_pro_sync]
+#OS_PRO_SYNC_STEPS = [wait_for_os_pro_sync]
 
-RSTUDIO_NEWS_PIPELINE_STEPS = [
+#RSTUDIO_NEWS_PIPELINE_STEPS = [
     #TODO: Once Release Notes PR is merged into open source
     #  1. Pull OS release branch into OS main
     #       - checkout rstudio main
@@ -1146,16 +1238,25 @@ RSTUDIO_NEWS_PIPELINE_STEPS = [
     #
     # Instead... get hash of last commit on OS release branch (the last commit we made was 
     # for the release notes) detect once that commit is found on Pro main branch, and then proceed?
-]
+#]
+
+UPDATE_DOCS_STEPS = RSTUDIO_RELEASE_NOTES_STEPS + RSTUDIO_DOCS_STEPS + RSTUDIO_ADMIN_GUIDE_STEPS
+UPDATE_LINKS_STEPS = RSTUDIO_AWS_MAIN_STEPS + RSTUDIO_LATEST_BUILDS_STEPS
+RSTUDIO_RELEASE_TAG_STEPS = OS_RELEASE_TAG_STEPS + PRO_RELEASE_TAG_STEPS
 
 STEPS = (
     #PUBLISHING_START_STEPS
     PROMOTE_STABLE_VERSION_STEPS
-    + GITHUB_STEPS
-    + GITHUB_MERGE_STEPS
+    + RSTUDIO_DASH_COM_STEPS
+    + RSTUDIO_DASH_COM_MERGE_STEPS
     + DEPLOY_DOWNLOADS_STEPS
+    + UPDATE_DOCS_STEPS
+    + UPDATE_LINKS_STEPS
     + RSTUDIO_RELEASE_TAG_STEPS
     + ESCROW_STEPS
+    + DOCS_MERGE_STEPS
+    + PROMOTE_DOCS_STEP
+    + UPDATE_LINKS_MERGE_STEPS
     #+ OS_PRO_SYNC_STEPS
     #+ RSTUDIO_NEWS_PIPELINE_STEPS
     #+ DOCS_VERIFY_STEPS
