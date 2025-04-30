@@ -100,14 +100,17 @@ Depending on what steps of the script have completed, you will also need to:
 
 The publish script performs the following steps:
 
-- Triggers the `stable-build-deploy` [Jenkins pipeline](https://build.posit.it/job/IDE/job/stable-build-deploy/). This updates the `current.ver` in our s3 buckets and copies over the binaries to the release buckets. It also promotes the release Admin and User guides to be current on docs.posit.co.
+- Triggers the `stable-build-deploy` [Jenkins pipeline](https://build.posit.it/job/IDE/job/stable-build-deploy/). This updates the `current.ver` in our s3 buckets and copies over the binaries to the release buckets.
+- Opens a PR in [rstudio/rstudio-com](https://github.com/rstudio/rstudio-com) to bump the IDE version used when generating the `downloads.json` file (used by the public web site).
+- Waits for the PR to be merged.
+- Triggers the `deploy-downloads` [Jenkins pipeline](https://build.posit.it/job/sites/job/rstudio.com/job/deploy-downloads.json/). This causes the `downloads.json` to be rebuilt, updating the download pages on the public site. This step triggers a dry run of the pipeline first, to validate the new `downloads.json` file. If successful, it re-runs to deploy the new file.
 - Opens a PR against the release branch in the open source repo to update the release notes. This inserts the contents of the versioned NEWS file (i.e., `version/news/NEWS-{release_version}-{flower_name}.md`) into the release notes file at `docs/news/index.qmd` and updates the headers with the release version and flower name.
 - Opens a PR in the [rstudio/docs.rstudio.com](https://github.com/rstudio/docs.rstudio.com) repo to bump to docs version, update the version in the installation code snippets, adds a listing to the Previous Versions page.
-- Opens a PR in the [rstudio/rstudio-pro](https://github.com/rstudio/rstudio-pro) repo to add an Upgrade procedures section for this release in the admin guide
-- Opens a PR in [rstudio/rstudio-com](https://github.com/rstudio/rstudio-com) to bump the IDE version used when generating the `downloads.json` file (used by the public web site).
+- Opens a PR in the [rstudio/rstudio-pro](https://github.com/rstudio/rstudio-pro) repo to add an Upgrade procedures section for this release in the admin guide, and update the Slurm Integration article.
 - Opens a PR in [rstudio/aws-main](https://github.com/rstudio/aws-main) to add the release version to the `download2_redirects.json` file used to redirect the install URLs. 
 - Opens a PR in [rstudio/latest-builds](https://github.com/rstudio/latest-builds) to add the release to the releases page.
-- Waits for the PRs to be merged.
-- Triggers the `deploy-downloads` [Jenkins pipeline](https://build.posit.it/job/sites/job/rstudio.com/job/deploy-downloads.json/). This causes the `downloads.json` to be rebuilt, updating the download pages on the public site. This step triggers a dry run of the pipeline first, to validate the new `downloads.json` file. If successful, it re-runs to deploy the new file.
 - Tags the open source and pro repos at the git commit hashes provided as arguments to the release scripts and pushes them to the repos
-- Triggers the `escrow` [Jenkins pipelins](https://build.posit.it/job/IDE/job/rstudio-pro-escrow/)
+- Triggers the `escrow` [Jenkins pipelins](https://build.posit.it/job/IDE/job/rstudio-pro-escrow/).
+- Waits for the docs PRs to be merged.
+- Once the docs PRs have all been merged, triggers the [Jenkins job](https://build.posit.it/job/IDE/job/docs-pipeline/) to promote the docs.
+- Wait for remaining PRs to be merged.
