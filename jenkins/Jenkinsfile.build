@@ -1,7 +1,6 @@
 def utils
 
 def labelForOS = [
-  'focal':      'linux',
   'jammy':      'linux',
   'rhel8':      'linux',
   'rhel9':      'linux',
@@ -110,7 +109,7 @@ pipeline {
         axes {
           axis {
             name 'os'
-            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36', 'al2'
+            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36', 'al2'
           }
           axis {
             name 'arch'
