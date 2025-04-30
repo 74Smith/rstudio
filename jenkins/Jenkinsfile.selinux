@@ -2,7 +2,6 @@ def utils
 
 def ext_map =
 [
-  'focal':      'deb',
   'jammy':      'deb',
   'rhel8':      'rpm',
   'rhel9':      'rpm',
@@ -10,7 +9,6 @@ def ext_map =
 
 def package_os =
 [
-  'focal':      'Ubuntu Focal',
   'jammy':      'Ubuntu Jammy',
   'rhel8':      'RHEL 8',
   'rhel9':      'RHEL 9',
@@ -126,7 +124,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'focal', 'jammy', 'rhel8', 'rhel9'
+            values 'jammy', 'rhel8', 'rhel9'
           }
         }
 

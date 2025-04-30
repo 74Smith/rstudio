@@ -11,7 +11,7 @@ def labelForOS = [
   'macos':      'macos'
 ]
 
-def selinuxOSFilter = ['rhel8', 'rhel9', 'focal', 'jammy', 'all']
+def selinuxOSFilter = ['rhel8', 'rhel9', 'jammy', 'all']
 def selinuxArchFilter = ['x86_64', 'all']
 
 pipeline {
