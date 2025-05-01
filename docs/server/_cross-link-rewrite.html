@@ -7,7 +7,14 @@
     //currentUrl = "https://docs.posit.co/ide/server-pro/";
     //currentUrl = "https://docs.posit.co/ide/server-pro/2023.03.0%2B386.pro1/r_sessions/r_sessions.html"
     //currentUrl = "https://docs.posit.co/ide/server-pro/daily/"
+    //currentUrl = "https://docs.posit.co/ide/licenses/"    
 
+
+    // Redirect /ide/licenses to /ide/server-pro/licenses
+    if (currentUrl === "https://docs.posit.co/ide/licenses" || currentUrl === "https://docs.posit.co/ide/licenses/") {
+        window.location.href = "https://docs.posit.co/ide/server-pro/licenses";
+    }
+    
     const dailyRegex = new RegExp("\/daily\/");
     const dailyMatch = currentUrl.match(dailyRegex);
     const versionRegex = new RegExp("\/([0-9]+?\.[0-9]\.+?.+?\.pro[0-9]+?)\/");
