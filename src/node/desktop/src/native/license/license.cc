@@ -28,22 +28,22 @@
 
 namespace {
 
-  class BIOFreeAllScope
+class BIOFreeAllScope
+{
+public:
+  explicit BIOFreeAllScope(BIO* pMem)
+      : pMem_(pMem)
   {
-  public:
-    explicit BIOFreeAllScope(BIO* pMem)
-        : pMem_(pMem)
-    {
-    }
+  }
 
-    ~BIOFreeAllScope()
-    {
-        ::BIO_free_all(pMem_);
-    }
+  ~BIOFreeAllScope()
+  {
+      ::BIO_free_all(pMem_);
+  }
 
-  private:
-    BIO* pMem_;
-  };
+private:
+  BIO* pMem_;
+};
 
 }
 
