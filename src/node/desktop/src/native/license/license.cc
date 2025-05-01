@@ -15,10 +15,10 @@
 
 #include <napi.h>
 
-#include <openssl/hmac.h>
-#include <boost/utility.hpp>
 #include <algorithm>
 #include <iterator>
+
+#include <openssl/hmac.h>
 
 namespace {
   #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
@@ -26,7 +26,8 @@ namespace {
     Napi::String::New(env, __NAME__),              \
     Napi::Function::New(env, __FUNCTION__)         \
   )
-  class BIOFreeAllScope : boost::noncopyable
+
+  class BIOFreeAllScope
   {
   public:
     explicit BIOFreeAllScope(BIO* pMem)
@@ -38,6 +39,10 @@ namespace {
     {
         ::BIO_free_all(pMem_);
     }
+
+    BIOFreeAllScope(const BIOFreeAllScope&) = delete;
+    BIOFreeAllScope& operator=(const BioFreeAllScope&) = delete;
+
   private:
     BIO* pMem_;
   };
@@ -73,7 +78,7 @@ std::vector<unsigned char> computeSignatureImpl(const std::string& message)
 
    if (pResult == nullptr)
       return std::vector<unsigned char>();
-    
+
    pHMAC.resize(md_len);
    std::vector<unsigned char> result;
    int dataSize = static_cast<int>(pHMAC.size());
@@ -86,7 +91,7 @@ Napi::Value computeSignature(const Napi::CallbackInfo& info)
 {
    std::string message = info[0].As<Napi::String>().Utf8Value();
    std::vector<unsigned char> signature = computeSignatureImpl(message);
-   
+
    return Napi::Buffer<unsigned char>::Copy(info.Env(), signature.data(), signature.size());
 }
 
