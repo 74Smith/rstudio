@@ -1,7 +1,7 @@
 /*
  * license.cc
  *
-  * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -20,12 +20,13 @@
 
 #include <openssl/hmac.h>
 
-namespace {
-  #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
+#define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
   exports.Set(                                     \
     Napi::String::New(env, __NAME__),              \
     Napi::Function::New(env, __FUNCTION__)         \
   )
+
+namespace {
 
   class BIOFreeAllScope
   {
@@ -40,12 +41,10 @@ namespace {
         ::BIO_free_all(pMem_);
     }
 
-    BIOFreeAllScope(const BIOFreeAllScope&) = delete;
-    BIOFreeAllScope& operator=(const BioFreeAllScope&) = delete;
-
   private:
     BIO* pMem_;
   };
+
 }
 
 namespace rstudio {
