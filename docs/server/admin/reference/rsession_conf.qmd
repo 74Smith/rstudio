@@ -1,9 +1,10 @@
 ---
-title: rsession.conf
+title: "rsession.conf"
 aliases:
-- /rstudio-configuration-1.html#rsession.conf
-- /rstudio_server_configuration/rsession_conf
-- /reference/rsession_conf.html
+  - /rstudio-configuration-1.html#rsession.conf
+  - /rstudio_server_configuration/rsession_conf
+  - /reference/rsession_conf.html
+
 ---
 
 The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various RStudio Pro Session parameters.
@@ -560,6 +561,12 @@ Default: `<empty string>  `
   
 #### **copilot-auth-provider**   
 The URL to the authentication provider to be used by GitHub Copilot.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-proxy-kerberos-service-principal**   
+The Kerberos service principal to use for authenticating GitHub Copilot with the proxy.  
   
 Type: string  
 Default: `<empty string>  `
