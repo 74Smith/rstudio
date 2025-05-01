@@ -33,7 +33,7 @@ By following the instructions in the [Configuring interpreter startup](https://p
 
 Per-language interpreter startup behavior can be set using the `[language]` key in the settings.
 
-For example, if the team mainly uses Python, set the R interpreter startup behavior to `manual` to prevent R from starting automatically but still allow team members to start an R interpreter manually.
+For example, if a user or group mainly uses Python, set the R interpreter startup behavior to `manual` to prevent R from starting automatically but still allow team members to start an R interpreter manually.
 
 ```json
 "[r]": {
@@ -41,12 +41,18 @@ For example, if the team mainly uses Python, set the R interpreter startup behav
 }
 ```
 
-Alternatively, if your team doesn't use Python, set the Python startup behavior to `disabled` to hide Python interpreters from {{< meta ide-name >}}:
+Alternatively, if a user or group doesn't use one of R or Python, set the corresponding startup behavior to `disabled` to hide those interpreters from {{< meta ide-name >}}:
 
-```json
+``` json
+// Disable Python
 "[python]": {
     "interpreters.startupBehavior": "disabled"
-}
+},
+
+// Disable R
+"[r]": {
+  "interpreters.startupBehavior": "disabled"
+},
 ```
 
 ### General interpreter startup behavior
