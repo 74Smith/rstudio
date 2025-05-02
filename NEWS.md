@@ -18,6 +18,7 @@
 
 - Fixed an issue where the "Save As" dialog would not be visible when trying to save an older git revision of a file (#15955)
 - Fixed an issue where code indentation stopped working following code chunks containing only Quarto comments (#15879)
+- Fixed an issue where RStudio could hang when attempting to execute notebook chunks without a registered handler (#15979)
 
 #### Posit Workbench
 
@@ -26,7 +27,7 @@
 ### Dependencies
 
 - Copilot Language Server 1.311.0 (#15935)
-- Electron 36.0.1 (#15933)
+- Electron 36.1.0 (#15933)
 - Quarto 1.7.29 (#15934)
 
 ### Deprecated / Removed
