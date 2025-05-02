@@ -876,7 +876,7 @@
             "name": {"constant": "kAuthSamlSpNameIdFormat", "value": "auth-saml-sp-name-id-format"},
             "type": "string",
             "defaultValue": "",
-            "description": "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined."
+            "description": "Requests that the NameID Format be one of \"unspecified\", \"emailaddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined."
          },
          {
             "name": {"constant": "kAuthSamlSpAttributeUsername", "value": "auth-saml-sp-attribute-username"},

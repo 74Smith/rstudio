@@ -451,7 +451,7 @@ void Options::addOverlayOptions(
       "Indicates whether \"sha1\", \"sha256\", or \"sha512\" is used to sign SAML requests. If not defined, the SAML requests will not be signed.")
       (kAuthSamlSpNameIdFormat,
       value<std::string>(&overlayOptions_[kAuthSamlSpNameIdFormat])->default_value(""),
-      "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
+      "Requests that the NameID Format be one of \"unspecified\", \"emailaddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
       (kAuthSamlSpAttributeUsername,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])->default_value("Username"),
       "Specifies the name of the attribute in the SAML assertion used to define the username.")
