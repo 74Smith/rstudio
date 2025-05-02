@@ -62,3 +62,4 @@ venv/
 .venv/
 
 docs/**/tmp
+boost-tempdir
