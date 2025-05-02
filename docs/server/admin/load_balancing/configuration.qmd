@@ -76,13 +76,13 @@ After resetting the keys, restart the servers and sessions.
 
 To view the nodes and their current statuses in the load balancer cluster, on a running workbench node run the shell command `rstudio-server list-nodes`. This will display all nodes in the cluster database, ordered by whether or not they are online and the node's ID. It shows the status, health, and last seen time for each node using the server's local time zone.
 
-When a node is Online and healthy, it updates its last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests for some period of time. 
+When a node is Online and healthy, it updates its last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests for some period of time.
 
 If you see the "Missed check-in" status, it may be a valid cluster node that has stopped and did not shutdown cleanly, a node that is running that cannot connect to the database, or a stale node that did not shutdown cleanly before it was removed from the cluster.
 
 If it is running, look in the rserver.log file for errors related to the database when updating the last seen time.
 
-If this is a stale node that did not shutdown cleanly, use `rstudio-server list-nodes` to find the node's ID, and use `rstudio-server delete-node`. 
+If this is a stale node that did not shutdown cleanly, use `rstudio-server list-nodes` to find the node's ID, and use `rstudio-server delete-node`.
 
 To see a specific node's view of the online nodes and the sessions allocated, run the command: `rstudio-server node-status`. It returns a formatted JSON object containing each online node and local session running on that node. This is the data used by the balancing algorithm for choosing where to start a new session.
 
@@ -153,7 +153,7 @@ The following table lists the various configuration options that are available t
 |                            |                                                                                                                                                                                                                                                                                                                                                                                             |                    |                                                                              |
 |                            |                                                                                                                                                                                                                                                                                                                                                                                             | `custom`           |                                                                              |
 +----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| delete-node-on-exit        | Set to 1 to automatically manage the nodes database for environments where node addresses change, like when running Workbench in a Kubernetes pod. When set to 1, this node's entry will be removed from the database when the service is stopped. Set this to 1 to avoid stale entries in the database when pods are stopped and restarted with a new address.                             | 0 or 1             | 0                                                                            |
+| delete-node-on-exit        | Set to 1 to automatically manage the nodes database for environments where node addresses change, like when running Workbench in a Kubernetes Pod. When set to 1, this node's entry will be removed from the database when the service is stopped. Set this to 1 to avoid stale entries in the database when Pods are stopped and restarted with a new address.                             | 0 or 1             | 0                                                                            |
 +----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
 | diagnostics                | Enables detailed diagnostic logging for load balancing traffic and state.                                                                                                                                                                                                                                                                                                                   | `tmp`              | Not set, detailed diagnostics are not available.                             |
 |                            |                                                                                                                                                                                                                                                                                                                                                                                             |                    |                                                                              |
@@ -248,7 +248,7 @@ In order to synchronize the creation of sessions across multiple nodes, Posit Wo
 
 The first node you execute the utility from should indicate the types of locks it was able to acquire, for example:
 
-```         
+```
 * Acquired advisory lock
 * Acquired link-based lock
 ```
@@ -257,7 +257,7 @@ After the message is printed the process will pause so that it can retain the lo
 
 The second and subsequent nodes you execute the utility will attempt to acquire the lock. A message will be printed to the console indicating which type of locks are supported, for example:
 
-```         
+```
 * Acquired advisory lock
 * Unable to acquire link-based lock
 
@@ -403,7 +403,7 @@ Nodes
 ID  Host                          IPv4            Port    Status
 1   rsw-primaryyy                                 8787    Failed to resolve
 2   rsw-secondary                 123.456.78.100  8787    Online
-3   rsw-primary                   123.456.78.101  8787    Online                     
+3   rsw-primary                   123.456.78.101  8787    Online
 
 sudo rstudio-server delete-node 1
 Node 1 deleted.
@@ -429,7 +429,7 @@ Nodes
 ID  Host                          IPv4            Port    Status
 1   rsw-primaryyy                                 8787    Failed to resolve
 2   rsw-secondary                 123.456.78.100  8787    Online
-3   rsw-primary                   123.456.78.101  8787    Online                     
+3   rsw-primary                   123.456.78.101  8787    Online
 
 sudo rstudio-server delete-node 1
 Node 1 deleted.

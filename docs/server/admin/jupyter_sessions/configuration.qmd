@@ -119,7 +119,7 @@ Posit Workbench JupyterLab Sessions should be configured to run with the Posit W
 
 If a user launches a JupyterLab Session without the extension installed, Posit Workbench will attempt to install the extension while launching the session. In most configurations, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To provide the best user experience, admins should pre-install the extension before users run JupyterLab sessions. If you are going to rely on Workbench to install the extension, it must be able to download from [www.pypi.org](https://pypi.org/).
 
-The JupyterLab extension can be installed using `pip`, and it must be installed within the same Python environment that JupyterLab is installed in. Additionally, the extension must be installed on the node that hosts the user's sessions (e.g. ,the docker image used by a pod in a Kubernetes cluster). When configuring JupyterLab 4 environments, install the extension `pwb_jupyterlab`.
+The JupyterLab extension can be installed using `pip`, and it must be installed within the same Python environment that JupyterLab is installed in. Additionally, the extension must be installed on the node that hosts the user's sessions (e.g. ,the docker image used by a Pod in a Kubernetes cluster). When configuring JupyterLab 4 environments, install the extension `pwb_jupyterlab`.
 
 If you previously had JupyterLab 3 configured, you need to pip uninstall `workbench_jupyterlab`
 
