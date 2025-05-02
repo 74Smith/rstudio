@@ -76,7 +76,7 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'hunspell', // not found there's at least 1 vuln, can't tell if we're affected, it's low severity looks like
     path: 'build/_deps/hunspell-src',
-    version: 'unknown',
+    version: '1.7.2',
     disabled: true
   },
   {
