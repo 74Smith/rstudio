@@ -2,6 +2,7 @@ import os
 import sys
 import tomllib
 from setup_k8s import setup_k8s
+from add_launch_configs import add_launch_configs
 
 # Create .env file for docker-compose
 
@@ -33,6 +34,9 @@ if dev_container:
     hot_reload_port = dev_container.get("hot-reload-port")
     if hot_reload_port:
         env['EXTERNAL_HOT_RELOAD_PORT'] = hot_reload_port
+    add_launch_configurations = dev_container.get("add-launch-configurations", True)
+    if add_launch_configurations:
+        add_launch_configs()
 
 env['AUTH_PROXY_SERVICE'] = "../docker-compose.yml"
 env['GITHUB_AUTH_SERVICE'] = "../docker-compose.yml"
