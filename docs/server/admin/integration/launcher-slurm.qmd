@@ -210,7 +210,7 @@ on each Slurm compute node:
 First, select which version of Workbench to use:
 
 ``` {.bash}
-export PWB_VERSION=2024.12.1-563.pro5
+export PWB_VERSION=2025.05.0-496.pro5
 ```
 
 Then run the install commands for your OS:
