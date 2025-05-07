@@ -39,16 +39,10 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 # this script directly in whichever branch you need to change.
 RSTUDIO_SUFFIX=(
   # OS Desktop
-  "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #debian10
-  "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #ubuntu20
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #debian12
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu24
-  "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm"
-  "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm" #opensuse15.4
-  "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm" #opensuse15.5
-  "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm" #opensuse15.6
   # OSS
   "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
   "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
@@ -61,16 +55,10 @@ RSTUDIO_SUFFIX=(
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm" #opensuse15.5
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm" #opensuse15.6
   # Desktop Pro
-  "electron/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
-  "electron/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian12
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu24
-  "electron/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  "electron/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #opensuse15.4
-  "electron/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #opensuse15.5
-  "electron/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #opensuse15.6
   # Workbench
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
@@ -86,16 +74,10 @@ RSTUDIO_SUFFIX=(
 
 RSTUDIO_REPO=(
   # OS Desktop
-  "posit/open/debian/buster"
-  "posit/open/ubuntu/focal"
   "posit/open/debian/bookworm"
   "posit/open/ubuntu/jammy"
   "posit/open/ubuntu/noble"
-  "posit/open/el/8"
   "posit/open/el/9"
-  "posit/open/opensuse/15.4"
-  "posit/open/opensuse/15.5"
-  "posit/open/opensuse/15.6"
   # OSS
   "posit/open/debian/buster"
   "posit/open/ubuntu/focal"
@@ -108,16 +90,10 @@ RSTUDIO_REPO=(
   "posit/open/opensuse/15.5"
   "posit/open/opensuse/15.6"
   # Desktop Pro
-  "posit/pro/debian/buster"
-  "posit/pro/ubuntu/focal"
   "posit/pro/debian/bookworm"
   "posit/pro/ubuntu/jammy"
   "posit/pro/ubuntu/noble"
-  "posit/pro/el/8"
   "posit/pro/el/9"
-  "posit/pro/opensuse/15.4"
-  "posit/pro/opensuse/15.5"
-  "posit/pro/opensuse/15.6"
   # Workbench
   "posit/pro/debian/buster"
   "posit/pro/ubuntu/focal"
