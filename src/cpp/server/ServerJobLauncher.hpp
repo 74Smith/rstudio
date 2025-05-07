@@ -41,6 +41,7 @@ constexpr const char* kVSCodeUserExtensionConfigEnvVar = "RS_VSCODE_USER_EXT";
 constexpr const char* kPositronUserExtensionConfigEnvVar = "RS_POSITRON_USER_EXT";
 constexpr const char* kPositronBaseUrlEnvVar = "WORKBENCH_WEB_BASE_URL";
 constexpr const char* kPositronLicenseKeyEnvVar = "POSITRON_LICENSE_KEY";
+constexpr const char* kVSCodeUserDataDirEnvVar = "RS_VSCODE_USER_DATA_DIR";
 
 // VS Code environment variables that correspond to code-server variables
 // These names must match the variables used by code-server exactly

@@ -1800,6 +1800,13 @@ Error setProfile(const std::string& sessionUrl,
          args.push_back({userDataDir, std::string()});
       }
 
+      // Positron needs VSCode's user-data-dir for the Settings Import feature
+      std::string vsCodeUserDataDir = vscode::options().userDataDir();
+      if (!vsCodeUserDataDir.empty())
+      {
+         pProfile->config.environment.push_back({kVSCodeUserDataDirEnvVar, vsCodeUserDataDir});
+      }
+
       std::string baseUrl, sessionPrefix, urlWithoutPrefix;
       setUrlEnvironmentVariables(sessionUrl, isSecureRequest, &baseUrl, &sessionPrefix, &urlWithoutPrefix, pProfile);
 
