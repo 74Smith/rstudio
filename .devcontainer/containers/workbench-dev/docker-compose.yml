@@ -3,6 +3,7 @@ include:
     - ${AUTH_PROXY_SERVICE}
     - ${POSTGRES_SERVICE}
     - ${EXTERNAL_PROXY_SERVICE}
+    - ${PACKAGE_MANAGER_SERVICE}
 name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
 services:
     workbench:

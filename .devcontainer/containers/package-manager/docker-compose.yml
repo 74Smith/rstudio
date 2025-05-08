@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  package-manager:
+    image: rstudio/rstudio-package-manager:ubuntu2204
+    platform: linux/amd64
+    container_name: ${CONTAINER_PREFIX}rstudio-package-manager-${OS_ARCH}
+    ports:
+      - "4242:4242"
+    volumes:
+      - ./ppm.lic:/etc/rstudio-pm/license.lic
+      - ./init-ppm.sh:/etc/rstudio-pm/init-ppm.sh

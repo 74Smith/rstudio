@@ -212,6 +212,31 @@ source /usr/share/lmod/lmod/init/bash
 module avail
 ```
 
+## Package Manager
+
+This adds a package manager instance to the dev container environment,
+
+``` toml
+[package-manager]
+enabled = true
+```
+
+In addition to the config you also need a package manager license this must be stored at,
+
+`./devcontainer/containers/package-manager/ppm.lic`
+
+This is currently very vanilla and requires additional setup to add repos and content to the package manager instance. After starting in your docker environment you can exec into the container and create a basic repo,
+
+```
+rspm create repo --name=cran --description='Cran Mirror'
+rspm subscribe --repo=cran --source=cran
+rspm sync --type=cran
+```
+
+Additionally it's included in docker networking so in workbench you should be able to reference it as something like,
+
+`http://rstudio-package-manager-jammy-arm64:4242`
+
 ## Kubernetes
 
 The dev containers can also be configured to run a Kubernetes cluster alongside the Workbench dev container for running sessions in the cluster. This is done by running using k3d to create a k3s cluster in the same docker network as the Workbench container.

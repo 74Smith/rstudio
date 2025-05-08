@@ -42,6 +42,7 @@ env['AUTH_PROXY_SERVICE'] = "../docker-compose.yml"
 env['GITHUB_AUTH_SERVICE'] = "../docker-compose.yml"
 env['POSTGRES_SERVICE'] = "../docker-compose.yml"
 env["EXTERNAL_PROXY_SERVICE"] = "../docker-compose.yml"
+env['PACKAGE_MANAGER_SERVICE'] = "../docker-compose.yml"
 auth = config.get("auth") 
 if auth:
     proxy = auth.get("proxy")
@@ -77,6 +78,10 @@ if k8s and k8s.get("enabled"):
 lmod = config.get("lmod")
 if lmod:
     env['LMOD_MODULES'] = ",".join(lmod.get("modules")) or "testmodule"
+
+package_manager = config.get("package-manager")
+if package_manager and package_manager.get('enabled'):
+    env['PACKAGE_MANAGER_SERVICE'] = "../package-manager/docker-compose.yml"
 
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:
