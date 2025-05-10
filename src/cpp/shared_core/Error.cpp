@@ -347,18 +347,6 @@ std::string Error::asString() const
    std::ostringstream ostr;
    std::ostringstream errorStream;
    errorStream << getSummary();
-   auto& props = getProperties();
-   if (!props.empty())
-   {
-      errorStream << " [";
-      for (size_t i = 0; i < props.size(); i++)
-      {
-         errorStream << props[i].first << ": " << props[i].second;
-         if (i < props.size() - 1)
-            errorStream << ", ";
-      }
-      errorStream << "]";
-   }
 
    ostr << log::cleanDelimiters(errorStream.str());
 
@@ -457,6 +445,18 @@ std::string Error::getSummary() const
    std::ostringstream ostr;
    ostr << impl().Name << " error "
         << impl().Code << " (" << impl().Message << ")";
+   auto& props = getProperties();
+   if (!props.empty())
+   {
+      ostr << " [";
+      for (size_t i = 0; i < props.size(); i++)
+      {
+         ostr << props[i].first << ": " << props[i].second;
+         if (i < props.size() - 1)
+            ostr << ", ";
+      }
+      ostr << "]";
+   }
    return ostr.str();
 }
 

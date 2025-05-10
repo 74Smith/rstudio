@@ -107,13 +107,7 @@ struct is_error_code_enum<rstudio::core::json::errc::errc_t>
 
 using namespace boost::placeholders;
 
-namespace rstudio {
-namespace core {
-namespace http {
-   class Response;
-}
-}
-}
+#include <core/http/Response.hpp>
 
 namespace rstudio {
 namespace core {
@@ -398,7 +392,8 @@ public:
                  bool includeErrorProperties = false);
 
    void setError(const boost::system::error_code& ec,
-                 const Value& clientInfo = Value());
+                 const Value& clientInfo = Value(),
+                 const std::string& errorMessage = std::string());
 
    void setRedirectError(const core::Error& error,
                          const std::string& redirectUrl);
@@ -466,6 +461,7 @@ private:
 void setJsonRpcResponse(const JsonRpcResponse& jsonRpcResponse,
                         http::Response* pResponse);
 
+void setJsonRpcError(const core::Error& error, core::http::Response* pResponse, bool includeErrorProperties = false);
 
 inline void setVoidJsonRpcResult(http::Response* pResponse)
 {
@@ -481,14 +477,6 @@ void setJsonRpcResult(const T& result, http::Response* pResponse)
    jsonRpcResponse.setResult(result);
    setJsonRpcResponse(jsonRpcResponse, pResponse);
 }   
-
-template <typename T>
-void setJsonRpcError(const T& error, core::http::Response* pResponse, bool includeErrorProperties = false)
-{   
-   JsonRpcResponse jsonRpcResponse;
-   jsonRpcResponse.setError(error, includeErrorProperties);
-   setJsonRpcResponse(jsonRpcResponse, pResponse);
-}
 
 template <typename T>
 void setJsonRpcRedirectError(const T& error,

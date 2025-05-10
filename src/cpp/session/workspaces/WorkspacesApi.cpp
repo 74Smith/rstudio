@@ -1019,7 +1019,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          // tried to destroy. In that event, we still want to destroy the session here.
          if (destroyPending)
          {
-            LOG_WARNING_MESSAGE("Destroying launcher session in activityState: destroy_pending - no corresponding job returned by launcher");
+            LOG_DEBUG_MESSAGE("Clearing launcher session in destroy_pending state with no job present. The session may have been stopped by a shutdown event, or the user stopped the session but did not visit the homepage before the job expired.");
             destroySession(pSession);
             continue;
          }

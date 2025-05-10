@@ -1753,9 +1753,14 @@ Error jsonReadError(JsonReadError in_errorCode, const std::string& in_message, c
    return Error("JsonReadError", static_cast<int>(in_errorCode), in_message, in_errorLocation);
 }
 
+bool isJsonReadError(const Error& in_error)
+{
+   return in_error.getName() == "JsonReadError";
+}
+
 bool isMissingMemberError(const Error& in_error)
 {
-   return ((in_error.getName() == "JsonReadError") &&
+   return (isJsonReadError(in_error) &&
            (static_cast<JsonReadError>(in_error.getCode()) == JsonReadError::MISSING_MEMBER));
 }
 
