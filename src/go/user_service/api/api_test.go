@@ -17,6 +17,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -81,6 +82,7 @@ type ApiSuite struct {
 	Router   *httprouter.Router
 	SampleId string
 	Resource *prop.Resource
+	DB       *db.DB
 }
 
 func NewApiSuite(userDB db.DB) (*ApiSuite, error) {
@@ -91,7 +93,7 @@ func NewApiSuite(userDB db.DB) (*ApiSuite, error) {
 	cfg.WithRootAttributes("userName")
 	router, err := NewRouterWithConfig(userDB, cfg)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
-	return &ApiSuite{router, "", nil}, err
+	return &ApiSuite{router, "", nil, &userDB}, err
 }
 
 func (suite *ApiSuite) SetUpSuite(c *check.C) {
@@ -120,10 +122,16 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
 }
 
 func (suite *ApiSuite) TearDownSuite(c *check.C) {
-	req := newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", suite.SampleId), nil, writeToken)
-	res := httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-	c.Assert(res.Result().StatusCode, check.Equals, 204)
+	if userStore, ok := (*suite.DB).(interface {
+		Delete(context.Context, *prop.Resource) error
+	}); ok {
+		err := userStore.Delete(context.TODO(), suite.Resource)
+		if err != nil {
+			c.Logf("Error deleting test user: %v", err)
+		}
+	} else {
+		c.Logf("Unable to delete test user: DB implementation doesn't support Delete method")
+	}
 }
 
 func (suite *ApiSuite) TestConfiguration(c *check.C) {

@@ -319,6 +319,16 @@ void expectedGetUserIdRequest(http::Request& expectedGetRequest)
    expectedGetRequest.setHeader("Accept", "application/json");
 }
 
+void expectedDeleteUserIdRequest(http::Request& expectedGetRequest,
+                              const std::string& userId)
+{
+   expectedGetRequest.setMethod("DELETE");
+   expectedGetRequest.setUri(
+       encodeFilter("/scim/v2/Users/" + userId));
+   expectedGetRequest.setHeader("Content-Type", "application/json");
+   expectedGetRequest.setHeader("Accept", "application/json");
+}
+
 void expectedLockPatchRequest(http::Request& expectedPatchRequest,
                               const std::string& userId,
                               const bool locked)
@@ -456,6 +466,40 @@ test_context("ScimClient Tests")
           { return requestSequence.sendRequest(request, response); });
 
       Error error = scimClient.lockUser("testuser");
+      expect_true(!error);
+   }
+
+   test_that("Delete user should succeed")
+   {
+      // setup a get transaction
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      // setup delete transaction
+      http::Request expectedDeleteRequest;
+      expectedDeleteUserIdRequest(expectedDeleteRequest, "4");
+      http::Response deleteResponse;
+      deleteResponse.setStatusCode(http::status::NoContent);
+
+      MockTransaction mockDeleteTransaction;
+      mockDeleteTransaction.when(expectedDeleteRequest).thenReturn(deleteResponse);
+
+      // setup request sequencing
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockDeleteTransaction);
+
+      // make calls
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.deleteUser("testuser");
       expect_true(!error);
    }
 

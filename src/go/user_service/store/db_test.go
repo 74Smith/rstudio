@@ -40,6 +40,7 @@ func getSampleUser() (sampleUser sqlUser) {
 		DisplayName: &sampleDisplayName,
 		Active:      true,
 		UserID:      userId,
+		Locked:      false,
 	}
 	userId++
 	return
@@ -280,8 +281,29 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 }
 
 func (suite *DBSuite) TestDeletion(c *check.C) {
-	c.ExpectFailure("user deletion is not yet implemented")
+	// user is not locked so deletion should fail
 	sampleUser := getSampleUser()
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
+	id := resourceValueAt(resource, "id").(string)
+	count, err := suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+	err = suite.DB.Delete(context.TODO(), resource)
+	c.Assert(err, check.NotNil, check.Commentf("Deletion should fail for unlocked users"))
+	c.Assert(err.Error(), check.Matches, ".*invalidValue: user test.user@okta.local is not locked.*")
+	count, err = suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+}
+
+func (suite *DBSuite) TestLockedDeletion(c *check.C) {
+	// user is locked so deletion should succeed
+	sampleUser := getSampleUser()
+	sampleUser.Locked = true
+	c.Assert(suite.DB.Insert(context.TODO(), sampleUser.MustResource()), check.IsNil)
 	resource := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
 	id := resourceValueAt(resource, "id").(string)

@@ -452,7 +452,7 @@ WHERE id = $1`, id).
 			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &homeDirOrNull)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("%w: user not found", spec.ErrNotFound)
+		return nil, fmt.Errorf("%w: user %s not found", spec.ErrNotFound, id)
 	}
 	u.CreatedInt, u.LastModifiedInt, err = parseTimestamps(created,
 		lastModified)
@@ -656,8 +656,27 @@ WHERE
 }
 
 func (s *UserStore) Delete(ctx context.Context, resource *prop.Resource) error {
-	// Let's not.
-	return nil
+	s.queryResourceCache.Clear()
+	u, err := newUserFromResource(resource)
+	if err != nil {
+		return err
+	}
+
+	if !u.Locked {
+		return fmt.Errorf("%w: user %s is not locked", spec.ErrInvalidValue, u.UserName)
+	}
+
+	_, err = s.db.ExecContext(ctx,
+		`DELETE FROM vscode_state WHERE  user_id = $1`, u.UserID)
+
+	if err != nil {
+		return err
+	}
+
+	_, err = s.db.ExecContext(ctx,
+		`DELETE FROM licensed_users WHERE user_id = $1`, u.UserID)
+
+	return err
 }
 
 func (s *UserStore) Query(ctx context.Context, filter string, sort *crud.Sort, pagination *crud.Pagination, _ *crud.Projection) ([]*prop.Resource, error) {

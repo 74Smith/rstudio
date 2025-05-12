@@ -538,16 +538,17 @@ Error lockUser(boost::asio::io_context& ioContext,
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      // If JIT is enabled, force is not required
-      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
-         return userProvisioningEnabledError(
-             "Cannot lock user", username, ERROR_LOCATION);
-      else
+      // Allow if force is true or JIT registration is enabled
+      bool canDeleteUser = force || getServerBoolOption(kUserProvisioningRegisterOnFirstLogin);
+      if (canDeleteUser)
       {
          Error error = user_service::userServiceClient().lockUser(username);
          if (error)
             return error;
          return Success();
+      } else {
+         return userProvisioningEnabledError(
+             "Cannot lock user without using --force", username, ERROR_LOCATION);
       }
    }
 
@@ -598,18 +599,17 @@ Error unlockUser(boost::asio::io_context& ioContext,
    // rserver unless forced
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      // If JIT is enabled, force is not required
-      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
-      {
-         return userProvisioningEnabledError(
-             "Cannot unlock user", username, ERROR_LOCATION);
-      }
-      else
+      // Allow if force is true or JIT registration is enabled
+      bool canDeleteUser = force || getServerBoolOption(kUserProvisioningRegisterOnFirstLogin);
+      if (canDeleteUser)
       {
          Error error = user_service::userServiceClient().unlockUser(username);
          if (error)
             return error;
          return Success();
+      } else {
+         return userProvisioningEnabledError(
+             "Cannot unlock user without using --force", username, ERROR_LOCATION);
       }
    }
 
@@ -712,19 +712,21 @@ bool isUserLocked(bool lockedColumn)
 Error deleteUser(boost::asio::io_context& ioContext,
                  const std::string& username,
                  const bool force) {
-   // If SCIM provisioning is enabled, we only allow it if JIT is enabled
    if (getServerBoolOption(kUserProvisioningEnabled))
-   {      
-      // If JIT is enabled, force is not required
-      if (!force && !getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
+   {
+      // Allow if force is true or JIT registration is enabled
+      bool canDeleteUser = force || getServerBoolOption(kUserProvisioningRegisterOnFirstLogin);
+      if (canDeleteUser)
       {
-         return userProvisioningEnabledError("Cannot delete user", username, ERROR_LOCATION);
+         Error error = user_service::userServiceClient().deleteUser(username);
+         if (error)
+            return error;
+         return Success();
       }
       else
       {
-         return systemError(boost::system::errc::operation_not_permitted,
-                        "Deletion through SCIM is not presently supported.",
-                        ERROR_LOCATION); 
+         return userProvisioningEnabledError(
+             "Cannot delete user without using --force", username, ERROR_LOCATION);
       }
    }
 
