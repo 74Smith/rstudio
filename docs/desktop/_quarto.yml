@@ -14,8 +14,14 @@ website:
     right:
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}" 
-      - text: "Licenses"
-        url: https://docs.posit.co/ide/licenses/{{< var version >}}    
+      - text: Guides
+        menu:
+          - text: "Licenses"
+            url: https://docs.posit.co/ide/licenses/{{< var version >}} 
+          - text: Posit Workbench Documenation
+            url: https://docs.posit.co/ide/server-pro/{{< var version >}}
+          - text: "RStudio Open Source User Guide"
+            url: 'https://docs.posit.co/ide/user/{{< var version >}}'    
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:

@@ -25,7 +25,7 @@ website:
         url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
       - text: "Guides"
         menu:
-          - text: "Workbench Licenses"
+          - text: "Licenses"
             url: 'https://docs.posit.co/ide/licenses/{{< var version >}}'
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/{{< var version >}}'    
