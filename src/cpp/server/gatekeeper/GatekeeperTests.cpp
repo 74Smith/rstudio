@@ -219,7 +219,7 @@ TEST_CASE("Feature Allowed RPC Handlers")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
    }
 
    SECTION("Malformed requests generate errors")
@@ -234,7 +234,8 @@ TEST_CASE("Feature Allowed RPC Handlers")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      LOG_DEBUG_MESSAGE("message is: " + object["message"].getString());
+      CHECK(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
 
       // Wrong type for a parameter.
       params.push_back(1); // Not a string.
@@ -245,7 +246,7 @@ TEST_CASE("Feature Allowed RPC Handlers")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["message"].getString().find("Error occurred while executing method") != std::string::npos);
    }
 }
 

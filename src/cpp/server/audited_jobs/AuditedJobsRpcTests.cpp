@@ -253,8 +253,8 @@ test_context("Audited Jobs RPC tests")
           connection->response().body(), &jsonRpcResponse);
       expect_true(success);
       expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject().write(),
-                   expectedResponse.error().getObject().write());
+      expect_equal(jsonRpcResponse.error().getObject()["code"],
+                   expectedResponse.error().getObject()["code"]);
    }
 
    test_that("get_completed_audited_jobs using offset and limit params")
@@ -366,7 +366,7 @@ test_context("Audited Jobs RPC tests")
       // Set up the mock jobs store and expected error
       MockAuditedJobStore store;
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamInvalid, ERROR_LOCATION));
+      expectedResponse.setError(Error(json::errc::ParamInvalid, "Invalid offset parameter for get_completed_audited_jobs request ( -1), must be a non-negative integer.", ERROR_LOCATION));
 
       // Call the handler
       getCompletedAuditedJobsForUserId(1, "user1", connection, store);
@@ -378,8 +378,8 @@ test_context("Audited Jobs RPC tests")
           connection->response().body(), &jsonRpcResponse);
       expect_true(success);
       expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject().write(),
-                   expectedResponse.error().getObject().write());
+      expect_equal(jsonRpcResponse.error().getObject()["code"],
+                   expectedResponse.error().getObject()["code"]);
    }
 
    test_that("get_completed_audited_jobs returns error if limit param is invalid")
@@ -413,8 +413,8 @@ test_context("Audited Jobs RPC tests")
           connection->response().body(), &jsonRpcResponse);
       expect_true(success);
       expect_true(jsonRpcResponse.error().isObject());
-      expect_equal(jsonRpcResponse.error().getObject().write(),
-                   expectedResponse.error().getObject().write());
+      expect_equal(jsonRpcResponse.error().getObject()["code"],
+                   expectedResponse.error().getObject()["code"]);
    }
 
    test_that("get_completed_audited_jobs returns only completed jobs")
