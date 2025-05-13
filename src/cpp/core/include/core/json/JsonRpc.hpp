@@ -219,6 +219,8 @@ core::Error readParam(const Array& params, unsigned int index, T* pValue)
    if (!isType<T>(params[index]))
       return core::Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
+   assert(pValue != nullptr);
+
    *pValue = params[index].getValue<T>();
 
    return Success();
