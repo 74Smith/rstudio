@@ -401,6 +401,30 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     });
   }
 
+  public loadPositronState() : Promise<void> {
+    if (localStorage.getItem('positronDataLoaded') === 'true' || !this.clearPositronDbOnLogout) {
+      return Promise.resolve();
+    }
+    return fetch(`${this.urlPrefix}load_positron_state`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8'
+      }
+    }).then(response => {
+      handle401(response);
+      return response.json();
+    }).then(jsonResult => {
+      if (jsonResult.result === undefined || jsonResult.result === '{}') { return; }
+      return this.populateDatabases(jsonResult.result);
+    }).then(() => {
+      localStorage.setItem('positronDataLoaded', 'true');
+      return Promise.resolve();
+    }).catch(error => {
+      console.error('Error loading Positron state:', error);
+      throw error;
+    });
+  }
+
   /**
    * Allocates a new session URL. Note that this doesn't actually start the session; it just
    * creates an ID for it so it's URL-addressable. We do this as a precursor to actually launching
@@ -2081,6 +2105,10 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   public getClearVSCodeDbOnLogout() {
     return this.clearVSCodeDbOnLogout;
   }
+
+  public getClearPositronDbOnLogout() {
+    return this.clearPositronDbOnLogout;
+  }
 }
 
 export class OfflineModel extends HomepageClient {
@@ -2120,6 +2148,10 @@ export class OfflineModel extends HomepageClient {
   }
 
   public loadVSCodeState(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  public loadPositronState(): Promise<void> {
     return Promise.resolve();
   }
 
