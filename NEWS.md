@@ -1,4 +1,4 @@
-## RStudio 2025.08.0 "Sandyland Bluebonnet" Release Notes
+## RStudio 2025.08.0 "Cucumberleaf Sunflower" Release Notes
 
 ### New
 
@@ -24,7 +24,7 @@
 
 #### Posit Workbench
 
--
+- Fixed an issue where Positron State wasn't being loaded on login (rstudio-pro#8144)
 
 ### Dependencies
 
