@@ -1,6 +1,7 @@
 export type Project = {
   name: string
   path: string
+  rust?: boolean
 }
 
 export const MANAGED_PROJECTS: Project[] = [
@@ -66,6 +67,7 @@ export const MANAGED_PROJECTS: Project[] = [
   },
   {
     name: 'Workbench NSS Module',
-    path: './src/rust/user_service_nss'
+    path: './src/rust/user_service_nss',
+    rust: true
   }
 ]

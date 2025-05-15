@@ -56,6 +56,7 @@ if(NOT APPLE)
     find_package(PkgConfig REQUIRED)
     pkg_search_module(GLIB REQUIRED glib-2.0)
     pkg_search_module(GOBJECT REQUIRED gobject-2.0)
+    pkg_search_module(LIBCRYPT REQUIRED libcrypt)
 
     set (SERVER_CORE_INCLUDE_DIRS
        ${SERVER_CORE_INCLUDE_DIRS}
@@ -65,6 +66,7 @@ if(NOT APPLE)
     set (SERVER_CORE_SYSTEM_LIBRARIES
        ${GOBJECT_LIBRARIES}
        ${GLIB_LIBRARIES}
+       ${LIBCRYPT_LIBRARIES}
     )
 endif()
 

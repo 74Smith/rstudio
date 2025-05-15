@@ -101,3 +101,19 @@ export async function checkForSnyk() {
     process.exit(1)
   }
 }
+
+export async function checkForCargo() {
+  try {
+    const version = await new Promise((resolve, reject) => {
+      exec('cargo --version', (err, stdout) => {
+        if (err) { reject (err); return } 
+        resolve(stdout)
+      })
+    })
+    console.log(`Cargo version: ${version}`)
+  } catch (err) {
+    console.log(err)
+    console.log('rust + cargo is required for cargo sbom generation')
+    process.exit(1)
+  }
+}

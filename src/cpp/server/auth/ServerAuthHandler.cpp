@@ -1471,7 +1471,7 @@ bool refreshAuthCookies(const std::string& userIdentifier,
       {
          // The cookie has hit the active expiry, so we should not refresh it
          LOG_DEBUG_MESSAGE("Not refreshing auth: uri: " + request.uri() + ": " +
-			    debugInfo + ": " + currentCookie);
+                           debugInfo + ": " + currentCookie);
          return false;
       }
 

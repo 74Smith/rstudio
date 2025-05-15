@@ -673,7 +673,8 @@ private:
                 method != "HEAD" &&
                 method != "PUT" &&
                 method != "OPTIONS" &&
-                method != "PATCH")
+                method != "PATCH" &&
+                method != "DELETE")
             {
                // invalid method - fail out
                LOG_ERROR_MESSAGE("Invalid method " + method + " requested for uri: " + pRequest->uri());

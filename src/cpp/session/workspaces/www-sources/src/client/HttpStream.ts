@@ -70,40 +70,25 @@ export default class HttpStream<Type> {
 
       // Slice off the piece of the status response we haven't seen yet
       let result = this.request.responseText.substr(bytesSeen);
+      let incompleteLine = "";
 
       // Consume as many bytes of the status output as we can parse, one line at a time.
       const errors = [];
       while (result.length > 0) {
         const pos = result.indexOf('\n');
         if (pos < 0) {
-          // streaming RPC may have returned a JSON error
-          if (result.length > 2 && result[0] === '{') {
-            this.close();
-            try {
-              const errorOuter = JSON.parse(result);
-              const errorInner = errorOuter.error;
-
-              let errorMsg;
-              if (errorInner) {
-                if (errorInner.code === 3) // Job not found shouldn't trigger an actual error since this is normal
-                  break;
-                errorMsg ='Json error from stream: ' + endpoint + ': ' + errorInner.code + ': ' + errorInner.message;
-              }
-              else
-                errorMsg = 'Unrecognized error JSON: ' + result;
-              if (errorMsg)
-                errors.push(errorMsg);
-            } catch (e) {
-              errors.push('Can\'t parse HTTP error JSON \'' + result + '\'');
-              console.error(e);
-            }
-          }
-          // No more JSON to parse
+          // Append the current result to the incomplete line
+          incompleteLine += result;
           break;
         }
 
-        // Consume the line
-        const line = result.substring(0, pos);
+        // if there's an incomplete line prepend it
+        let line = result.substring(0, pos);
+        if (incompleteLine.length > 0) {
+          line = incompleteLine + line;
+          incompleteLine = "";
+        }
+
         bytesSeen += pos + 1;
         result = result.substr(pos + 1);
 
@@ -113,21 +98,41 @@ export default class HttpStream<Type> {
         }
 
         // Ignore "End of file"; happens when server goes down while status stream is in place
-        // -- no further parsing to be done
         if (line === 'End of file') {
           break;
         }
 
-        // Parse the line
-        let update: Type | undefined;
         try {
-          update = JSON.parse(line) as Type;
-        } catch (e) {
-          errors.push('Can\'t parse HTTP stream JSON \'' + line + '\'');
-          console.error(e);
+          // Parse the line
+          const update = JSON.parse(line);
+         
+          if (update === null) {
+            errors.push('Received null JSON object');
+          } else if (update.error) {
+            // Check if an error was returned
+            const errorInner = update.error;
+
+            let errorMsg;
+            if (errorInner) {
+              if (errorInner.code === 3) { // Job not found shouldn't trigger an actual error since this is normal
+                continue; // Skip this line instead of breaking the loop
+              }
+              errorMsg = 'Json error from stream: ' + endpoint + ': ' + errorInner.code + ': ' + errorInner.message;
+            } else {
+              errorMsg = 'Malformed error JSON: missing "error" details in ' + line;
+            }
+            if (errorMsg) {
+              errors.push(errorMsg);
+            }
+          } else {
+            callback(update);
+          }
+        }
+        catch (e) {
+          errors.push('Can\'t parse HTTP error JSON \'' + result + '\'');
+          console.error(e); 
         }
 
-        if (update) { callback(update); }
       }
       if (errors.length) {
         if (errors.length == 1)

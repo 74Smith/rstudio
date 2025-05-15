@@ -211,8 +211,12 @@ async function getProjectBom(project: SnykProject) {
     }
 
     // rename
-    Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
-    Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    if (bom.dependencies?.length) {
+      Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
+    }
+    if (bom.components?.length) {
+      Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    }
     depIndex++
   }
 

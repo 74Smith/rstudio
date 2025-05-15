@@ -56,7 +56,7 @@ http::Cookie createSecureCookie(const std::string& name,
 
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name,
-			     std::string* pDebugInfo = nullptr);
+                             std::string* pDebugInfo = nullptr);
 
 std::string readSecureCookie(const std::string& signedCookieValue, std::string* pDebugInfo = nullptr);
 

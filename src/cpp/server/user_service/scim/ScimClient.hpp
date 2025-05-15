@@ -124,6 +124,17 @@ class ScimClient
    updateLastSignIn(const std::string& posixName,
                     const boost::posix_time::ptime& signInTime) const;
 
+
+   /**
+   * @brief Deletes the user with the specified posix username.
+   *
+   * @param posixName The posix username of the user to be deleted.
+   * @return An instance of the core::Error class representing any error that
+   * occurred during the operation.
+   */
+   core::Error 
+   deleteUser(const std::string& posixName) const;
+
    /**
     * @brief Ensures that a user with the specified username exists.
     *
@@ -156,6 +167,8 @@ class ScimClient
    core::Result<ScimUser> ensureUser(const std::string& userName,
                                      core::json::Object& attributes,
                                      AuthProtocol authProtocol) const;
+
+
 
  private:
    /**

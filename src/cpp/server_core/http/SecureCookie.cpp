@@ -152,7 +152,7 @@ http::Cookie createSecureCookie(const std::string& name,
 
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name,
-			     std::string* pDebugInfo)
+                             std::string* pDebugInfo)
 {
    // get the signed cookie value
    std::string signedCookieValue = request.cookieValue(name);
