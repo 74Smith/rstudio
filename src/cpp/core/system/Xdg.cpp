@@ -281,6 +281,18 @@ FilePath resolveXdgPath(
    return resolveXdgDirImpl(resolvedXdgPath, user, homeDir, suffix);
 }
 
+std::string logEnvInfo()
+{
+   std::string env = getenv("RSTUDIO_CONFIG_DIR");
+   if (!env.empty())
+      return "with env: RSTUDIO_CONFIG_DIR=" + env;
+
+   env = getenv("XDG_CONFIG_DIRS");
+   if (!env.empty())
+      return "with env: XDG_CONFIG_DIRS=" + env;
+   return "using default config dir";
+}
+
 } // anonymous namespace
 
 FilePath userConfigDir(
@@ -437,7 +449,7 @@ FilePath findSystemConfigFile(const std::string& context, const std::string& fil
    {
       // We found the file, so just say where we found it
       rstudio::core::log::logInfoMessage("Reading " + context + " from '" +
-            configFile.getAbsolutePath() + "'");
+            configFile.getAbsolutePath() + "' " + logEnvInfo());
    }
    else
    {
@@ -474,7 +486,7 @@ FilePath findSystemConfigDirectory(const std::string& context, const std::string
    {
       // We found the directory, so just say where we found it
       rstudio::core::log::logInfoMessage("Reading " + context + " from '" +
-            configDir.getAbsolutePath() + "'");
+            configDir.getAbsolutePath() + "' " + logEnvInfo());
    }
    else
    {

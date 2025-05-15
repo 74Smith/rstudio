@@ -193,6 +193,8 @@ public:
                                     std::to_string(requestTime.total_milliseconds() % 1000) + "s";
    }
 
+   const std::string debugInfoResponse(const Response& response) const;
+
 private:
    // Use the internal URI when you need the "behind the proxy" URI
    std::string internalUri() const;
