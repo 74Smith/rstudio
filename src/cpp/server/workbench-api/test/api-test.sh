@@ -118,7 +118,8 @@ testApi()
            echo "Unexpected non-json result: $(cat $TEST_RESP_OUT)"
         fi
         API_ERROR=$(jq -r '.error' < $TEST_RESP_OUT)
-        if [[ "$API_ERROR" != "null" && "$API_ERROR" != "" ]]; then
+	# JSON RPC errors expected for tests that return "bad request" errors.
+        if [[ "$API_ERROR" != "null" && "$API_ERROR" != "" && "$expectedStatus" != "400" ]]; then
            reportError "JSON response rpc error: $API_ERROR"
         fi
      fi
@@ -457,7 +458,18 @@ forceQuitTest()
 
 pwbJobsStartOutput()
 {
-   CURRENT_TEST=workbenchJobsTest
+   CURRENT_TEST=pwbJobsStartOutput
+
+   # Fails: No cluster parameter - ideally error says that cluster is missing
+   testApi "launch_job" "{\"job\":{\"fluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
+
+   # Fails: no exe param
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"mexe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 400
+
+   # Fails: job doesn't parse due to config being an object, not an array
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"], \"config\":{\"encryptedPassword\": \"xxx\"}}}" $USER_TOKEN 400
+
+   testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"], \"config\":[{\"name\":\"encryptedPassword\", \"value\":\"xxx\"}, {\"name\":\"pamProfile\", \"value\":\"rstudio-session\"}]}}" $USER_TOKEN 400
 
    # This is the launch_job api with minimal args. The one in StartStop has the set of args that are used by the homepage.
    #testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"], \"environment\":[{\"name\":\"HOME\", \"value\":\"/home/jvroom\"}]}}" $USER_TOKEN 200
@@ -470,6 +482,25 @@ pwbJobsStartOutput()
 
    # will block until the job finishes so stop job will fail always if done after so test these separately
    testApi "get_job_output" "{\"job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
+
+   sleep 1 
+
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "None"
+}
+
+pwbAuditedJobsStartOutput()
+{
+   CURRENT_TEST=pwbAuditedJobsStartOutput
+
+   testApi "launch_audited_job" "{\"audited_job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest\", \"exe\":\"/bin/bash\", \"args\":[\"-c\",\"R -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
+
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "Just launched workbench job"
+
+   echo "Launched job: $LAST_JOB_ID"
+   testApi "get_session" '{"include_jobs": true}'  "$USER_TOKEN" 200 "job:$LAST_JOB_ID:Running"
+
+   # will block until the job finishes so stop job will fail always if done after so test these separately
+   testApi "get_audited_job_output" "{\"audited_job_id\": \"$LAST_JOB_ID\"}" $USER_TOKEN 200
 
  
    #echo "Stopping job: $LAST_JOB_ID"
@@ -507,7 +538,7 @@ pwbAuditedJobsStartOutput()
 
 pwbJobsStartStop()
 {
-   CURRENT_TEST=workbenchJobsTest
+   CURRENT_TEST=pwbJobsStartStop
 
    testApi "launch_job" "{\"job\":{\"cluster\":\"${CLUSTER}\", \"name\":\"JobTest.R\", \"exe\":\"/bin/bash\", \"environment\":[{\"name\":\"RSTUDIO_WORKBENCH_JOB\", \"value\":\"1\"}], \"tags\":[\"rstudio-r-script-job:/tmp/JobTest.R\"], \"args\":[\"-c\",\"R --slave --no-save --no-restore -f /tmp/JobTest.R\"]}}" $USER_TOKEN 200
 
@@ -542,7 +573,6 @@ basicJupyterSessionTest
 suspendSessionTest
 
 forceQuitTest
-#
 
 pwbAuditedJobsStartOutput
 

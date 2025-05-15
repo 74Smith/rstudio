@@ -178,7 +178,6 @@ void handleGetHeartbeatRpcImpl(const std::string& username,
       return;
    }
 
-   LOG_DEBUG_MESSAGE("Handling get heartbeat for " + username);
    json::JsonRpcResponse response;
    json::Object args = rpcRequest.kwparams;
    json::Array sessionIds;
@@ -209,6 +208,7 @@ void handleGetHeartbeatRpcImpl(const std::string& username,
          LOG_ERROR(error);
          return;
       }
+      LOG_DEBUG_MESSAGE("Heartbeat success for user with timeouts: " + timeouts.writeFormatted() + " for: " + pConnection->request().debugInfoFinal());
    }
    // Otherwise, only return the ones requested
    else {
@@ -227,10 +227,12 @@ void handleGetHeartbeatRpcImpl(const std::string& username,
          LOG_ERROR(error);
          return;
       }
+      LOG_DEBUG_MESSAGE("Heartbeat success for session ids: " + idsStr + " with timeouts: " + timeouts.writeFormatted() + " for: " + pConnection->request().debugInfoFinal());
    }
 
    response.setField("success", true);
    response.setField("timeouts", timeouts);
+
 
    json::setJsonRpcResponse(response, &pConnection->response());
 }

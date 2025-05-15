@@ -47,7 +47,7 @@ void launchSessionResponseHandler(const json::Object& proxyResult,
    }
    else
    {
-      LOG_DEBUG_MESSAGE("Response for /api/launch_session: " + proxyResult.writeFormatted() + ": " + pConnection->request().debugInfoFinal());
+      LOG_DEBUG_MESSAGE("Response for /api/launch_session: " + proxyResult.writeFormatted() + ": " + pConnection->request().debugInfoResponse(pConnection->response()));
       json::setJsonRpcResult(proxyResult, &(pConnection->response()));
       pConnection->writeResponse();
    }

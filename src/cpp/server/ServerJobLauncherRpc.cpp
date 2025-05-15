@@ -425,6 +425,12 @@ void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
                        const ValidateJobSuccessCallback onSuccess,
                        const ValidateJobFailureCallback onFailure)
 {
+   if (pJob->cluster.empty())
+   {
+      onFailure(Error(json::errc::ParamMissing, "Job requires the \"cluster\" parameter", ERROR_LOCATION));
+      return;
+   }
+
    // Get cluster info
    launcherClient()->getCluster(
        pJob->cluster,
@@ -541,25 +547,31 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
    if (error.getCode() == rstudio::job_launcher::client::errc::InvalidStatusCode)
    {
-      LOG_ERROR_MESSAGE("Launcher rpc invalid status code error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
-      // invalid status code from job launcher upstream - stamp the request status code
-      // to flow error information to caller
       std::string statusCodeStr = error.getProperty("statusCode");
-      pConnection->response().setStatusCode(safe_convert::stringTo<int>(statusCodeStr,
-                                                                        http::status::InternalServerError));
+      int statusCode = safe_convert::stringTo<int>(statusCodeStr, http::status::InternalServerError);
+      LOG_ERROR_MESSAGE("Job launcher api response error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
+      // proxy launcher's status code. The JSON rpc error body will have the error details.
+      pConnection->response().setStatusCode(statusCode);
    }
    else if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
    {
-      LOG_DEBUG_MESSAGE("Launcher rpc not found response: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
+      LOG_DEBUG_MESSAGE("Job launcher rpc not found response: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
       // not found error (maps to 404), e.g. getJobResourceUtilization when job is not running
       pConnection->response().setStatusCode(http::status::NotFound);
    }
+   else if (error.getCode() == json::errc::ParamMissing || json::isJsonReadError(error))
+   {
+      LOG_ERROR_MESSAGE("Job launcher - param missing error: " + error.asString() + " for: " + pConnection->request().debugInfoResponse(pConnection->response()));
+      pConnection->response().setStatusCode(http::status::BadRequest);
+      pConnection->response().setStatusMessage(error.getMessage());
+   }
    else if (!handleLicenseError(pConnection, error))
    {
-      LOG_ERROR_MESSAGE("Launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
       // generic error indicating that the job launcher is not properly accessible
       // (parse errors / communication errors)
       pConnection->response().setStatusCode(http::status::ServiceUnavailable);
+      pConnection->response().setStatusMessage(error.getMessage());
+      LOG_ERROR_MESSAGE("Job launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoResponse(pConnection->response()));
    }
 
    pConnection->writeResponse();
@@ -1798,9 +1810,13 @@ void handleLauncherInfo(const std::string& username,
       }
 
       json::setJsonRpcResponse(response, &pConnection->response());
+
+      LOG_DEBUG_MESSAGE("Sending response for launcher get_info request: " + pConnection->request().debugInfoResponse(pConnection->response()));
+
       pConnection->writeResponse();
    };
 
+   LOG_DEBUG_MESSAGE("Begin launcher get_info request: " + pConnection->request().debugInfo());
    Error error = launcherClient()->getInfo(username, onComplete, onError);
    if (error)
    {
@@ -3604,7 +3620,7 @@ void sendLaunchSession(const std::string& username,
    {
       if (response.statusCode() == http::status::Ok)
       {
-         LOG_DEBUG_MESSAGE("-- session launch from rpc successful");
+         LOG_DEBUG_MESSAGE("-- session launch from rpc successful for: " + pConnection->request().debugInfoFinal());
 
          responseHandler(username, pConnection, true, Success());
       }

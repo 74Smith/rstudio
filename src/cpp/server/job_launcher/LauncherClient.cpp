@@ -86,7 +86,7 @@ bool handleInvalidStatusResponse(const http::Response& response,
    if (response.statusCode() != http::status::Ok)
    {
       onError(statusError(response.statusCode(),
-                          "Invalid status code: " + response.statusMessage(),
+                          "Job launcher returned error status: " + std::to_string(response.statusCode()) + ": " + response.statusMessage() + " json rpc error: " + response.body(),
                           errorLocation));
       return true;
    }
@@ -102,7 +102,7 @@ bool handleNotFoundResponse(const std::string& jobId,
    if (response.statusCode() == http::status::NotFound)
    {
       onError(clientError(errc::ObjectNotFound,
-                          "Job " + jobId + " not found",
+                          "Job " + jobId + " not found: " + response.body(),
                           errorLocation));
       return true;
    }
@@ -410,8 +410,6 @@ Error LauncherClient::getInfo(const std::string& username,
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
    if (error)
       return error;
-
-   LOG_DEBUG_MESSAGE("- Launcher start info request for user: " + username);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetInfoResponse,
                                 shared_from_this(), _1, onComplete, onError),
@@ -1013,7 +1011,7 @@ bool LauncherClient::chunkHandler(const http::Response& response,
       cleanup();
 
       onError(statusError(response.statusCode(),
-                          "Invalid status code: " + response.statusMessage(),
+                          "Invalid status code: " + response.statusMessage() + ": " + response.body(),
                           ERROR_LOCATION));
       return false;
    }

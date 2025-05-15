@@ -167,6 +167,7 @@ Error initialize()
       if (error)
          LOG_ERROR(error);
 
+      LOG_DEBUG_MESSAGE("Multiple versions of R disabled with r-versions-multiple=0");
       return Success();
    }
 

@@ -1939,6 +1939,15 @@ enum class JsonReadError
 Error jsonReadError(JsonReadError in_errorCode, const std::string& in_message, const ErrorLocation& in_errorLocation);
 
 /**
+ * @brief Checks whether the supplied error is a json read error
+ *
+ * @param in_error      The error to check.
+ *
+ * @return True if the error is any type of json read error.
+ */
+bool isJsonReadError(const Error& in_error);
+
+/**
  * @brief Checks whether the supplied error is a "missing member" error.
  *
  * @param in_error      The error to check.
