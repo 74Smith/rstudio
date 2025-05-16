@@ -1,21 +1,52 @@
-import { useState } from "react"
-import "./App.css"
-import { Button } from "@/components/ui/button"
+import "./app.css"
+
+// Import the generated route tree
+import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
+import { routeTree } from "./routeTree.gen"
+import { ThemeProvider } from "@/lib/theme/theme_provider"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ApiClientProvider } from "./lib/api/api_client_provider"
+
+// Create a new router instance
+const queryClient = new QueryClient()
+const router = createRouter({
+  routeTree,
+  defaultNotFoundComponent: () => {
+    return <Navigate to="/" />
+  },
+  context: {
+    queryClient
+  },
+  routeMasks: [
+    createRouteMask({
+      routeTree,
+      from: "/jobs",
+      to: "/"
+    }),
+    createRouteMask({
+      routeTree,
+      from: "/settings",
+      to: "/"
+    })
+  ]
+})
+
+// Register the router instance for type safety
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router
+  }
+}
 
 function App() {
-  const [count, setCount] = useState(0)
   return (
-    <>
-      <div className="bg-bermuda text-2xl underline">Homepage</div>
-      <div>{count}</div>
-      <Button
-        onClick={() => {
-          setCount(count + 1)
-        }}
-      >
-        Click me
-      </Button>
-    </>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ApiClientProvider>
+          <RouterProvider router={router} />
+        </ApiClientProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   )
 }
 

@@ -3,6 +3,7 @@ import globals from "globals"
 import reactHooks from "eslint-plugin-react-hooks"
 import reactRefresh from "eslint-plugin-react-refresh"
 import tseslint from "typescript-eslint"
+import checkFile from "eslint-plugin-check-file"
 
 export default tseslint.config(
   { ignores: ["dist"] },
@@ -20,7 +21,8 @@ export default tseslint.config(
     },
     plugins: {
       "react-hooks": reactHooks,
-      "react-refresh": reactRefresh
+      "react-refresh": reactRefresh,
+      "check-file": checkFile
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -41,6 +43,24 @@ export default tseslint.config(
           destructuredArrayIgnorePattern: "^_",
           varsIgnorePattern: "^_",
           ignoreRestSiblings: true
+        }
+      ],
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-misused-promises": "off",
+      // snake_case for filenames
+      "check-file/filename-naming-convention": [
+        "error",
+        {
+          // Ignore _root.tsx and vite-env.d.ts
+          "**/!(__root.tsx|vite-env.d.ts)*.{jsx,tsx,ts,js}": "SNAKE_CASE"
+        },
+        { ignoreMiddleExtensions: true }
+      ],
+      // snake_case for folders
+      "check-file/folder-naming-convention": [
+        "error",
+        {
+          "**": "SNAKE_CASE"
         }
       ]
     }

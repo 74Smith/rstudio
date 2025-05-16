@@ -1,3 +1,9 @@
 # Ignore artifacts:
 build
 coverage
+
+# @tanstack/react-router
+src/routeTree.gen.ts
+
+# msw
+public/mockServiceWorker.js
