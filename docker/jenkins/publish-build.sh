@@ -26,6 +26,11 @@ if [ $# -eq 0 ]; then
     echo "--channel (optional) The Channel type for the build. One of Hourly, Daily, Preview, Release."
     echo "          Required for setting to Hourly. If not set, the channel will be determined from"
     echo "          the value in the file: version/BUILDTYPE. Channel names are case sensitive."
+    echo ""
+    echo "--components (optional) The software components that are included in the build in "
+    echo "          yaml format. ex:"
+    echo "          Launcher: 2.19.0-335"
+    echo "          ComponentB: 1.2.3.4" 
     exit 0
 fi
 
@@ -42,6 +47,7 @@ ARGUMENT_LIST=(
     "version"
     "pat"
     "channel"
+    "components"
 )
 
 # Parse arguments with getopt
@@ -87,6 +93,11 @@ while [[ $# -gt 0 ]]; do
 
         --channel)
             channel=$2
+            shift 2
+            ;;
+
+        --components)
+            components=$2
             shift 2
             ;;
 
@@ -190,9 +201,17 @@ sha256: \"$sha256\"
 channel: \"$channel\"
 version: \"$version\"
 commit: \"$commit\"
-size: $size
----
-"
+size: $size"
+
+if [ ! -z "$components" ]; then
+    md_contents="$md_contents 
+components: 
+    $components
+---"
+else
+    md_contents="$md_contents
+---"
+fi
 
 echo "Creating $flower/$build/$version_stem.md..."
 echo "$md_contents"

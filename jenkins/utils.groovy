@@ -145,6 +145,10 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
   if (arch != '') {
     archArg = ' --arch ' + arch
   }
+  components = ''
+  if (env.LAUNCHER_VERSION_OVERRIDE != '') {
+    components = ' --components "Posit Launcher (override): ' + env.LAUNCHER_VERSION_OVERRIDE + '"'
+  }
 
   sh '${WORKSPACE}/docker/jenkins/publish-build.sh --pat ${GITHUB_LOGIN_PSW} ' +
     channel +
@@ -158,7 +162,8 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     packageFile +
     ' --file ' +
     packageFile +
-    archArg
+    archArg +
+    components
 }
 
 /**

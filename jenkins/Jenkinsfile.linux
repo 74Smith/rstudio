@@ -39,6 +39,7 @@ pipeline {
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
     string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
+    string name: 'LAUNCHER_VERSION_OVERRIDE', defaultValue: '', description: 'Set to override the pinned launcher version for this build only.'
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
   }
 
@@ -200,6 +201,18 @@ pipeline {
                             branches: [[name: "${params.COMMIT_HASH}"]],
                             extensions: [],
                             userRemoteConfigs: [[credentialsId: 'posit-jenkins-rstudio', url: GIT_URL ]]])
+                }
+              }
+
+              stage('Prerelease Launcher Check') {
+                when {
+                  allOf {
+                    expression { return params.LAUNCHER_VERSION_OVERRIDE != '' }
+                    expression { return FLAVOR == 'Server' }
+                  }
+                }
+                steps {
+                  sh "cd /opt/rstudio-tools/dependencies/common/ && sudo LAUNCHER_VERSION_OVERRIDE=${params.LAUNCHER_VERSION_OVERRIDE} ${WORKSPACE}/dependencies/common/install-launcher ${env.OS}"
                 }
               }
 
