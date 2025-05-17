@@ -20,10 +20,8 @@ website:
       - icon: book
       - text: "Guides"
         menu:
-          - text: "Workbench Admin Guide"
+          - text: "Posit Workbench Documentation"
             url: 'https://docs.posit.co/ide/server-pro/{{< var version >}}'
-          - text: "Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/{{< var version >}}'
       - icon: "list"
