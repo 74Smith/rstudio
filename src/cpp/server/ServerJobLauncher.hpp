@@ -16,16 +16,16 @@
 #ifndef SERVER_JOB_LAUNCHER_HPP
 #define SERVER_JOB_LAUNCHER_HPP
 
-#include <shared_core/Error.hpp>
-#include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncClient.hpp>
+#include <core/http/AsyncConnection.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
+#include <shared_core/Error.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
+#include "ServerJobLauncherParams.hpp"
 #include "job_launcher/Job.hpp"
 #include "job_launcher/LauncherClient.hpp"
-#include "ServerJobLauncherParams.hpp"
 
 typedef boost::function<void()> StaleEndpointHandler;
 
@@ -38,7 +38,8 @@ constexpr const char* kHomeUrlEnvVar = "RS_HOME_URL";
 constexpr const char* kVSCodeUserExtensionConfigEnvVar = "RS_VSCODE_USER_EXT";
 
 // Poistron session environment variables
-constexpr const char* kPositronUserExtensionConfigEnvVar = "RS_POSITRON_USER_EXT";
+constexpr const char* kPositronUserExtensionConfigEnvVar =
+    "RS_POSITRON_USER_EXT";
 constexpr const char* kPositronBaseUrlEnvVar = "WORKBENCH_WEB_BASE_URL";
 constexpr const char* kPositronLicenseKeyEnvVar = "POSITRON_LICENSE_KEY";
 constexpr const char* kVSCodeUserDataDirEnvVar = "RS_VSCODE_USER_DATA_DIR";
@@ -57,7 +58,7 @@ namespace rstudio {
 namespace server {
 namespace job_launcher {
 
-extern const char * kRSessionPortRegex;
+extern const char* kRSessionPortRegex;
 
 // which type of job to apply launcher collections to
 enum class JobTypeScope
@@ -108,38 +109,51 @@ struct PortConfigEntry
    ExposedPorts ports;
 };
 
+struct SessionContainerInfo
+{
+   bool isContainerSession{false};
+   bool useHostPorts{false};
+   bool supportsInitContainers{false};
+};
+
 std::set<std::string> getConfiguredSessionContainerImages();
 std::set<std::string> getConfiguredAdhocJobContainerImages();
 
 std::vector<MountConfigEntry> getConfiguredMounts();
 
-void getLauncherSessions(const std::string& username,
-                         const std::vector<std::string>& fields,
-                         const std::vector<std::string>& statuses,
-                         const boost::function<void(const core::json::Array&)>& onComplete,
-                         const core::http::ErrorHandler& onError);
+void getLauncherSessions(
+    const std::string& username,
+    const std::vector<std::string>& fields,
+    const std::vector<std::string>& statuses,
+    const boost::function<void(const core::json::Array&)>& onComplete,
+    const core::http::ErrorHandler& onError);
 
-core::Error submitJob(const std::string& username,
-                      rstudio::job_launcher::impls::Job& job,
-                      bool applyConfigSettings,
-                      const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
-                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                      const core::http::ErrorHandler& onError);
+core::Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr job,
+    bool applyConfigSettings,
+    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>&
+        client,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const core::http::ErrorHandler& onError);
 
-core::Error submitJob(const std::string& username,
-                      rstudio::job_launcher::impls::Job& job,
-                      bool applyConfigSettings,
-                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                      const core::http::ErrorHandler& onError);
+core::Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr job,
+    bool applyConfigSettings,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const core::http::ErrorHandler& onError);
 
-core::Error launchSession(core::r_util::SessionLaunchProfile profile,
-                          const std::vector<std::string>& args,
-                          const LaunchParameters& launchParams,
-                          const std::string& sessionUrl,
-                          const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
-                          const core::http::ResponseHandler& responseHandler,
-                          const core::http::ErrorHandler& errorHandler,
-                          bool isSecureRequest = false);
+core::Error launchSession(
+    core::r_util::SessionLaunchProfile profile,
+    const std::vector<std::string>& args,
+    const LaunchParameters& launchParams,
+    const std::string& sessionUrl,
+    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>&
+        client,
+    const core::http::ResponseHandler& responseHandler,
+    const core::http::ErrorHandler& errorHandler,
+    bool isSecureRequest = false);
 
 core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const std::vector<std::string>& args,
@@ -148,48 +162,55 @@ core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
 
-core::Error sendJobSessionRequest(const core::http::Request& request,
-                                  const rstudio::job_launcher::impls::JobPtr& pJob,
-                                  const core::http::ResponseHandler& onResponse,
-                                  const core::http::ErrorHandler& onError,
-                                  const StaleEndpointHandler& onStaleEndpoint);
+core::Error
+sendJobSessionRequest(const core::http::Request& request,
+                      const rstudio::job_launcher::impls::JobPtr& pJob,
+                      const core::http::ResponseHandler& onResponse,
+                      const core::http::ErrorHandler& onError,
+                      const StaleEndpointHandler& onStaleEndpoint);
 
 core::Error signRequest(core::http::Request& request);
 
-boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> launcherClient();
+boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
+launcherClient();
 
-bool getCachedSessionEndpoint(const std::string& sessionId,
-                              const std::string& username,
-                              rstudio::job_launcher::client::SessionEndpoint* pOutEndpoint);
+bool getCachedSessionEndpoint(
+    const std::string& sessionId,
+    const std::string& username,
+    rstudio::job_launcher::client::SessionEndpoint* pOutEndpoint);
 
 void removeCachedSessionEndpoint(const std::string& sessionId,
                                  const std::string& username);
 
-void cacheSessionEndpoint(const std::string& sessionId,
-                          const std::string& username,
-                          const rstudio::job_launcher::client::SessionEndpoint& endpoint);
+void cacheSessionEndpoint(
+    const std::string& sessionId,
+    const std::string& username,
+    const rstudio::job_launcher::client::SessionEndpoint& endpoint);
 
 bool launcherSessionsEnabled(bool checkLicense = true);
 
-void removeSessionCaches(const std::string& sessionId, const std::string& username);
+void removeSessionCaches(const std::string& sessionId,
+                         const std::string& username);
 
-namespace JobsEnabledCheck
-{
-   constexpr unsigned CHECK_MINIMAL            = 0b00000000;
-   constexpr unsigned CHECK_LICENSE            = 0b00000001;
-   constexpr unsigned CHECK_CALLBACK_SPECIFIED = 0b00000010;
-   constexpr unsigned CHECK_ALL                = 0b11111111;
-}
+namespace JobsEnabledCheck {
+constexpr unsigned CHECK_MINIMAL = 0b00000000;
+constexpr unsigned CHECK_LICENSE = 0b00000001;
+constexpr unsigned CHECK_CALLBACK_SPECIFIED = 0b00000010;
+constexpr unsigned CHECK_ALL = 0b11111111;
+} // namespace JobsEnabledCheck
 
 bool launcherJobsEnabled(unsigned checkFlags);
 
 bool isLauncherLocal();
 
-core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
+core::Error
+getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
+                    std::string* pSessionId);
 
 std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob);
 
-core::Error getLaunchParameters(const core::json::JsonRpcRequest& jsonRequest, LaunchParameters* pLaunchParams);
+core::Error getLaunchParameters(const core::json::JsonRpcRequest& jsonRequest,
+                                LaunchParameters* pLaunchParams);
 
 void initializeClusterCache(const std::string& username);
 
@@ -205,10 +226,8 @@ void addRpcEnvVars(const std::string& username,
 
 core::Error initialize();
 
-
 } // namespace job_launcher
 } // namespace server
 } // namespace rstudio
 
 #endif // SERVER_JOB_LAUNCHER_HPP
-

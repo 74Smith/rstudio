@@ -73,6 +73,8 @@ RUN touch /tmp/supervisor.sock
 RUN chmod 777 /tmp/supervisor.sock
 
 RUN chmod +x /pwb/debug.sh
+RUN mkdir -p /workspace
+COPY .code-workspace* /workspace
 
 # Create user home directory
 RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME}

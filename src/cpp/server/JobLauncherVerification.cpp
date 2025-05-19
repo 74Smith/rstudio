@@ -23,20 +23,20 @@
 #include <core/system/Xdg.hpp>
 
 #include <server/DBActiveSessionsStorage.hpp>
-#include <server/gatekeeper/FeatureGating.hpp>
-#include <server/jupyter/Jupyter.hpp>
-#include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
+#include <server/jupyter/Jupyter.hpp>
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxy.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <session/SessionConstants.hpp>
 
 #include "ServerJobLauncher.hpp"
-#include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
+#include "ServerJobLauncherRpc.hpp"
 #include "ServerSessionLauncher.hpp"
 
 namespace rstudio {
@@ -45,11 +45,13 @@ namespace session_proxy {
 namespace overlay {
 
 using namespace core;
-using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
+using ExecutorWorkGuard =
+    boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
 
 namespace {
 
-typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> LauncherClient;
+typedef boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>
+    LauncherClient;
 
 LauncherClient s_launcherClient;
 boost::asio::io_context s_ioContext;
@@ -87,8 +89,9 @@ void doJobLauncherOperations(boost::shared_ptr<ExecutorWorkGuard>& pWork)
 {
    // reset pointer to execution work guard
    //
-   // it should still be captured by any asynchronous callbacks, but freeing it here
-   // prevents the main thread from keeping a strong reference to it and thus blocking forever
+   // it should still be captured by any asynchronous callbacks, but freeing it
+   // here prevents the main thread from keeping a strong reference to it and
+   // thus blocking forever
    pWork.reset();
 
    // run io_context until the work item is destroyed (callbacks are completed)
@@ -107,40 +110,45 @@ Error checkClusterType(const std::string& clustersConfig,
    if (clustersConfig.empty())
    {
       std::string supportedClusters =
-         gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, false) ?
-                                       "all" : "local";
-      std::cout << clusterSetting <<
-                   " is empty - " << supportedClusters << " clusters may be used to launch " <<
-                   clusterType << " jobs" << std::endl;
+          gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                                       false)
+              ? "all"
+              : "local";
+      std::cout << clusterSetting << " is empty - " << supportedClusters
+                << " clusters may be used to launch " << clusterType << " jobs"
+                << std::endl;
       *pOutClusters = allClusters;
    }
    else
    {
       std::vector<std::string> definedClusters;
-      boost::algorithm::split(definedClusters, clustersConfig, boost::is_any_of(","));
+      boost::algorithm::split(
+          definedClusters, clustersConfig, boost::is_any_of(","));
       for (const std::string& definedCluster : definedClusters)
       {
          if (allClusters.count(definedCluster) == 0)
          {
-            LOG_WARNING_MESSAGE("Cluster defined in setting " + clusterSetting +
-                                " is not a configured Job Launcher cluster. Please ensure "
-                                "it is listed as a valid plugin within " +
-                                core::system::xdg::systemConfigFile("job-launcher.conf")
-                                    .getAbsolutePath());
+            LOG_WARNING_MESSAGE(
+                "Cluster defined in setting " + clusterSetting +
+                " is not a configured Job Launcher cluster. Please ensure "
+                "it is listed as a valid plugin within " +
+                core::system::xdg::systemConfigFile("job-launcher.conf")
+                    .getAbsolutePath());
          }
          else
          {
             if (!job_launcher::rpc::isLocalClusterType(clusterType))
             {
                Error error;
-               if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
-                   &error))
+               if (!gatekeeper::isFeatureAllowed(
+                       core::gatekeeper::OffHostExecution, &error))
                {
                   return error;
                }
             }
-            std::cout << "Cluster " << definedCluster <<
-                         " is configured to support " << clusterType << " jobs" << std::endl;
+            std::cout << "Cluster " << definedCluster
+                      << " is configured to support " << clusterType << " jobs"
+                      << std::endl;
             pOutClusters->insert(definedCluster);
          }
       }
@@ -154,34 +162,38 @@ Error ensureServerUserIsLauncherAdmin()
    auto workItem = createJobLauncherWork();
 
    Error error = Success();
-   s_launcherClient->getUser(options().serverUser(),
-    [workItem, &error](const json::Object& user) mutable
-    {
-       bool isAdmin;
-       Error err = json::readObject(user, "isAdmin", isAdmin);
-       if (err)
+   s_launcherClient->getUser(
+       options().serverUser(),
+       [workItem, &error](const json::Object& user) mutable
        {
-          LOG_ERROR_MESSAGE("Unable to determine if server user is a Job Launcher admin - "
-                            "could not read payload returned by Job Launcher: " +
-                            user.write());
-          error = err;
-          return;
-       }
+          bool isAdmin;
+          Error err = json::readObject(user, "isAdmin", isAdmin);
+          if (err)
+          {
+             LOG_ERROR_MESSAGE(
+                 "Unable to determine if server user is a Job Launcher admin - "
+                 "could not read payload returned by Job Launcher: " +
+                 user.write());
+             error = err;
+             return;
+          }
 
-       if (!isAdmin)
+          if (!isAdmin)
+          {
+             error = systemError(boost::system::errc::protocol_error,
+                                 "server-user is not a Job Launcher admin - "
+                                 "you must ensure that the rserver.conf "
+                                 "server-user's group matches the "
+                                 "Job Launcher admin-group parameter in order "
+                                 "to correctly use the launcher",
+                                 ERROR_LOCATION);
+          }
+       },
+       [workItem, &error](const Error& err) mutable
        {
-          error = systemError(boost::system::errc::protocol_error,
-                              "server-user is not a Job Launcher admin - "
-                              "you must ensure that the rserver.conf server-user's group matches the "
-                              "Job Launcher admin-group parameter in order to correctly use the launcher",
-                              ERROR_LOCATION);
-       }
-    },
-    [workItem, &error](const Error& err) mutable
-    {
-       error = err;
-       LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
-    });
+          error = err;
+          LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
+       });
 
    doJobLauncherOperations(workItem);
    return error;
@@ -195,82 +207,96 @@ Error fetchClusters(std::set<std::string>* pClusters,
    std::cout << "Getting list of Job Launcher clusters..." << std::endl;
    auto workItem = createJobLauncherWork();
 
-   s_launcherClient->getInfo(getServerStringOption(kVerifyInstallationUserOption),
-    [workItem, &error, &pClusters, &pContainerClusters](const json::Object& info) mutable
-    {
-       json::Array clustersArray;
-       json::readObject(info, "clusters", clustersArray);
-       if (clustersArray.getSize() == 0)
+   s_launcherClient->getInfo(
+       getServerStringOption(kVerifyInstallationUserOption),
+       [workItem, &error, &pClusters, &pContainerClusters](
+           const json::Object& info) mutable
        {
-          error = systemError(boost::system::errc::protocol_error,
-                              "The Job Launcher service returned no clusters - "
-                              "please ensure that you have clusters defined in the launcher config "
-                              "and that the Job Launcher plugins are running correctly",
-                              ERROR_LOCATION);
-          return;
-       }
-
-       for (const json::Value& val : clustersArray)
-       {
-          const json::Object& cluster = val.getObject();
-
-          std::string name;
-          std::string type;
-          bool supportsContainers;
-          Error err = json::readObject(cluster,
-                                       "name", name,
-                                       "type", type,
-                                       "supportsContainers", supportsContainers);
-          if (err)
+          json::Array clustersArray;
+          json::readObject(info, "clusters", clustersArray);
+          if (clustersArray.getSize() == 0)
           {
-             error = err;
+             error = systemError(
+                 boost::system::errc::protocol_error,
+                 "The Job Launcher service returned no clusters - "
+                 "please ensure that you have clusters defined in the launcher "
+                 "config "
+                 "and that the Job Launcher plugins are running correctly",
+                 ERROR_LOCATION);
              return;
           }
-          if (type != "Local" &&
-              !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &err))
-          {
-            error = err;
-            return;
-          }
 
-          pClusters->insert(name);
-          if (supportsContainers)
-             pContainerClusters->insert(name);
-       }
-    },
-    [workItem, &error](const Error& err) mutable
-    {
-       error = err;
-       LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
-    });
+          for (const json::Value& val : clustersArray)
+          {
+             const json::Object& cluster = val.getObject();
+
+             std::string name;
+             std::string type;
+             bool supportsContainers;
+             Error err = json::readObject(cluster,
+                                          "name",
+                                          name,
+                                          "type",
+                                          type,
+                                          "supportsContainers",
+                                          supportsContainers);
+             if (err)
+             {
+                error = err;
+                return;
+             }
+             if (type != "Local" &&
+                 !gatekeeper::isFeatureAllowed(
+                     core::gatekeeper::OffHostExecution, &err))
+             {
+                error = err;
+                return;
+             }
+
+             pClusters->insert(name);
+             if (supportsContainers)
+                pContainerClusters->insert(name);
+          }
+       },
+       [workItem, &error](const Error& err) mutable
+       {
+          error = err;
+          LOG_ERROR_MESSAGE("Cannot connect to the Job Launcher service");
+       });
 
    doJobLauncherOperations(workItem);
    return error;
 }
 
-Error verifyClusterMounts(const std::set<std::string>& containerClusters,
-                          const std::vector<job_launcher::MountConfigEntry>& mounts,
-                          job_launcher::WorkbenchScope scope)
+Error verifyClusterMounts(
+    const std::set<std::string>& containerClusters,
+    const std::vector<job_launcher::MountConfigEntry>& mounts,
+    job_launcher::WorkbenchScope scope)
 {
-   bool containersRunAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
+   bool containersRunAsRoot =
+       getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
    std::string homeMountPath = containersRunAsRoot ? "/root" : "/home";
 
-   bool verifyProjectSharingMounts = getServerBoolOption(kServerProjectSharing) &&
-                                     (scope == job_launcher::WorkbenchScope::ANY ||
-                                      scope == job_launcher::WorkbenchScope::RSTUDIO);
-   FilePath projectSharingRootDir(getServerStringOption(kServerProjectSharingRootDir));
+   bool verifyProjectSharingMounts =
+       getServerBoolOption(kServerProjectSharing) &&
+       (scope == job_launcher::WorkbenchScope::ANY ||
+        scope == job_launcher::WorkbenchScope::RSTUDIO);
+   FilePath projectSharingRootDir(
+       getServerStringOption(kServerProjectSharingRootDir));
 
    for (const std::string& cluster : containerClusters)
    {
       bool hasHomeMount = false;
-      bool hasDataMount = true; // presume we don't need to check for a data dir mount
+      bool hasDataMount =
+          true; // presume we don't need to check for a data dir mount
 
-      // the following variables are used to validate that project sharing root directories are
-      // mounted - their default value is true if they don't need to be validated
-      bool hasProjectSharingHomeMount = !verifyProjectSharingMounts ||
-                                        !projectSharingRootDir.isEmpty();
-      bool hasProjectSharingMount = !verifyProjectSharingMounts ||
-                                    projectSharingRootDir.isEmpty();
+      // the following variables are used to validate that project sharing root
+      // directories are mounted - their default value is true if they don't
+      // need to be validated
+      bool hasProjectSharingHomeMount =
+          !verifyProjectSharingMounts || !projectSharingRootDir.isEmpty();
+      bool hasProjectSharingMount =
+          !verifyProjectSharingMounts || projectSharingRootDir.isEmpty();
 
       std::string dataMountPath = core::system::getenv("XDG_DATA_HOME");
       if (!dataMountPath.empty())
@@ -278,7 +304,8 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
          // we do need to check for a data dir mount if XDG_DATA_HOME is set
          hasDataMount = false;
 
-         // clear vars from data directory since they won't be present in the mount
+         // clear vars from data directory since they won't be present in the
+         // mount
          core::system::Options env;
          core::system::setenv(&env, "HOME", "");
          core::system::setenv(&env, "USER", "");
@@ -313,72 +340,82 @@ Error verifyClusterMounts(const std::set<std::string>& containerClusters,
       std::string workbenchStr;
       switch (scope)
       {
-         case job_launcher::WorkbenchScope::ANY:
-         case job_launcher::WorkbenchScope::RSTUDIO:
-            workbenchStr = "RStudio";
-            break;
-         case job_launcher::WorkbenchScope::JUPYTER_LAB:
-            workbenchStr = "JupyterLab";
-            break;
-         case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
-            workbenchStr = "Jupyter Notebook";
-            break;
-         case job_launcher::WorkbenchScope::VS_CODE:
-            workbenchStr = "VS Code";
-            break;
-         case job_launcher::WorkbenchScope::POSITRON:
-            workbenchStr = "Positron";
-            break;
+      case job_launcher::WorkbenchScope::ANY:
+      case job_launcher::WorkbenchScope::RSTUDIO:
+         workbenchStr = "RStudio";
+         break;
+      case job_launcher::WorkbenchScope::JUPYTER_LAB:
+         workbenchStr = "JupyterLab";
+         break;
+      case job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK:
+         workbenchStr = "Jupyter Notebook";
+         break;
+      case job_launcher::WorkbenchScope::VS_CODE:
+         workbenchStr = "VS Code";
+         break;
+      case job_launcher::WorkbenchScope::POSITRON:
+         workbenchStr = "Positron";
+         break;
       }
 
       if (!hasHomeMount)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "No home directory mount configured for cluster " + cluster +
-                               " and workbench " + workbenchStr +
-                               " - you must configure a home directory mount in " +
-                               core::system::xdg::systemConfigFile("launcher-mounts")
-                                      .getAbsolutePath() +
-                               " for sessions to properly load user home directories",
-                            ERROR_LOCATION);
+         return systemError(
+             boost::system::errc::protocol_error,
+             "No home directory mount configured for cluster " + cluster +
+                 " and workbench " + workbenchStr +
+                 " - you must configure a home directory mount in " +
+                 core::system::xdg::systemConfigFile("launcher-mounts")
+                     .getAbsolutePath() +
+                 " for sessions to properly load user home directories",
+             ERROR_LOCATION);
       }
 
       if (!hasDataMount)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "No data directory mount configured for cluster " + cluster +
-                               " and workbench " + workbenchStr +
-                               " - you must configure a data directory mount in " +
-                               core::system::xdg::systemConfigFile("launcher-mounts")
-                                      .getAbsolutePath() +
-                               " for sessions to properly load user data from the "
-                               " path " + dataMountPath + " configured in the XDG_DATA_HOME"
-                               " environment variable",
-                            ERROR_LOCATION);
+         return systemError(
+             boost::system::errc::protocol_error,
+             "No data directory mount configured for cluster " + cluster +
+                 " and workbench " + workbenchStr +
+                 " - you must configure a data directory mount in " +
+                 core::system::xdg::systemConfigFile("launcher-mounts")
+                     .getAbsolutePath() +
+                 " for sessions to properly load user data from the "
+                 " path " +
+                 dataMountPath +
+                 " configured in the XDG_DATA_HOME"
+                 " environment variable",
+             ERROR_LOCATION);
       }
 
       if (!hasProjectSharingHomeMount)
       {
-         LOG_WARNING_MESSAGE("The home directory mount for cluster " + cluster +
-                             " is a user-specific path, but a separate project sharing directory "
-                             "has not been configured. Users will not be able to access projects "
-                             "that have been shared with them unless all user home directories are "
-                             "mounted or a project sharing directory is set with the " +
-                             kServerProjectSharingRootDir + " option in " +
-                             core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
-                             " and mounted");
+         LOG_WARNING_MESSAGE(
+             "The home directory mount for cluster " + cluster +
+             " is a user-specific path, but a separate project sharing "
+             "directory "
+             "has not been configured. Users will not be able to access "
+             "projects "
+             "that have been shared with them unless all user home directories "
+             "are "
+             "mounted or a project sharing directory is set with the " +
+             kServerProjectSharingRootDir + " option in " +
+             core::system::xdg::systemConfigFile("rserver.conf")
+                 .getAbsolutePath() +
+             " and mounted");
       }
 
       if (!hasProjectSharingMount)
       {
-         LOG_WARNING_MESSAGE("The project sharing root directory " +
-                             projectSharingRootDir.getAbsolutePath() +  " specified in " +
-                             core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
-                             " is not configured to be mounted for cluster " + cluster +
-                             ". This directory must be mounted for users to access shared " + 
-                             "projects from this cluster");
+         LOG_WARNING_MESSAGE(
+             "The project sharing root directory " +
+             projectSharingRootDir.getAbsolutePath() + " specified in " +
+             core::system::xdg::systemConfigFile("rserver.conf")
+                 .getAbsolutePath() +
+             " is not configured to be mounted for cluster " + cluster +
+             ". This directory must be mounted for users to access shared " +
+             "projects from this cluster");
       }
-
    }
 
    return Success();
@@ -390,21 +427,24 @@ Error switchUser(const std::string& username)
    if (error)
       return error;
 
-   // Don't chown the log dir here because we're just doing a verification of launcher sessions, not running long-term
+   // Don't chown the log dir here because we're just doing a verification of
+   // launcher sessions, not running long-term
    return core::system::temporarilyDropPriv(username, false);
 }
 
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
-   FilePath scratchPath = core::system::xdg::userDataDir(s_userInfo.getUsername(), s_userInfo.getHomePath());
+   FilePath scratchPath = core::system::xdg::userDataDir(
+       s_userInfo.getUsername(), s_userInfo.getHomePath());
 
    std::shared_ptr<r_util::IActiveSessionsStorage> storage;
-   if(options().sessionUseFileStorage())
+   if (options().sessionUseFileStorage())
       storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
    else
       storage.reset(new storage::DBActiveSessionsStorage(s_userInfo));
 
-   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
+   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(
+       new r_util::ActiveSessions(storage, scratchPath));
 }
 
 Error createSession(r_util::SessionContext* pContext)
@@ -439,7 +479,8 @@ Error createAdhocJobScript(FilePath* pPath)
    if (error)
       return error;
 
-   error = FilePath::uniqueFilePath(s_userInfo.getHomePath().getAbsolutePath(), *pPath);
+   error = FilePath::uniqueFilePath(s_userInfo.getHomePath().getAbsolutePath(),
+                                    *pPath);
    if (error)
    {
       switchUser(options().serverUser());
@@ -487,9 +528,9 @@ Error launchSession(const std::string& cluster,
                     const r_util::SessionContext& context,
                     rstudio::job_launcher::impls::JobPtr* ppJob)
 {
-   bool isRStudioOrWorkspaces = !context.scope.isJupyter() && 
-      !context.scope.isVSCode() &&
-      !context.scope.isPositron();
+   bool isRStudioOrWorkspaces = !context.scope.isJupyter() &&
+                                !context.scope.isVSCode() &&
+                                !context.scope.isPositron();
 
    Error error = Success();
    auto workItem = createJobLauncherWork();
@@ -499,41 +540,45 @@ Error launchSession(const std::string& cluster,
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits;
    std::vector<std::string> queues;
 
-   job_launcher::LaunchParameters launchParams(cluster,
-                                               image,
-                                               "Session Test Job",
-                                               constraints,
-                                               limits,
-                                               queues,
-                                               "");
+   job_launcher::LaunchParameters launchParams(
+       cluster, image, "Session Test Job", constraints, limits, queues, "");
 
    core::system::Options extraArgs;
    if (isRStudioOrWorkspaces)
-      extraArgs.push_back(core::system::Option("--" kVerifyInstallationSessionOption, "1"));
+      extraArgs.push_back(
+          core::system::Option("--" kVerifyInstallationSessionOption, "1"));
 
-   r_util::SessionLaunchProfile profile = createSessionLaunchProfile(context, extraArgs);
-   std::vector<std::string> args = session_launcher::getJobLauncherArgs(launchParams);
+   r_util::SessionLaunchProfile profile =
+       createSessionLaunchProfile(context, extraArgs);
+   std::vector<std::string> args =
+       session_launcher::getJobLauncherArgs(launchParams);
 
-   error = job_launcher::launchSession(profile, args, launchParams, std::string(), s_launcherClient,
-    [workItem, cluster, &error, &ppJob](const http::Response& response) mutable
-    {
-       if (response.statusCode() != http::status::Ok)
+   error = job_launcher::launchSession(
+       profile,
+       args,
+       launchParams,
+       std::string(),
+       s_launcherClient,
+       [workItem, cluster, &error, &ppJob](
+           const http::Response& response) mutable
        {
-          error = systemError(boost::system::errc::protocol_error,
-                              "Invalid response when submitting job to launcher cluster " + cluster +
-                                 " - " + response.statusMessage() + " " + response.body(),
-                              ERROR_LOCATION);
-          return;
-       }
+          if (response.statusCode() != http::status::Ok)
+          {
+             error = systemError(
+                 boost::system::errc::protocol_error,
+                 "Invalid response when submitting job to launcher cluster " +
+                     cluster + " - " + response.statusMessage() + " " +
+                     response.body(),
+                 ERROR_LOCATION);
+             return;
+          }
 
-       json::Value responseVal;
-       responseVal.parse(response.body());
-       error = rstudio::job_launcher::impls::Job::fromJson(responseVal.getObject(), ppJob, false);
-     },
-     [workItem, &error](const Error& err) mutable
-     {
-        error = err;
-     });
+          json::Value responseVal;
+          responseVal.parse(response.body());
+          error = rstudio::job_launcher::impls::Job::fromJson(
+              responseVal.getObject(), ppJob, false);
+       },
+       [workItem, &error](const Error& err) mutable { error = err; });
 
    if (error)
       return error;
@@ -544,7 +589,8 @@ Error launchSession(const std::string& cluster,
    if (isRStudioOrWorkspaces)
       scopeStr = "R";
    else if (context.scope.isJupyter())
-      scopeStr = context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
+      scopeStr =
+          context.scope.isJupyterLab() ? "JupyterLab" : "Jupyter Notebook";
    else if (context.scope.isVSCode())
       scopeStr = "VS Code";
    else if (context.scope.isPositron())
@@ -552,14 +598,16 @@ Error launchSession(const std::string& cluster,
 
    if (!error)
    {
-      std::cout << "Launched " << scopeStr << " session job for cluster " << cluster;
+      std::cout << "Launched " << scopeStr << " session job for cluster "
+                << cluster;
       if (!image.empty())
          std::cout << " and image " << image;
       std::cout << std::endl;
    }
    else
    {
-      std::cout << "Failed to launch " << scopeStr << " session job for cluster " << cluster;
+      std::cout << "Failed to launch " << scopeStr
+                << " session job for cluster " << cluster;
       if (!image.empty())
          std::cout << " and image " << image;
       std::cout << std::endl;
@@ -576,13 +624,17 @@ Error launchAdhocJob(const std::string& cluster,
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
-
-   rstudio::job_launcher::impls::Job job;
-   job.exe = "/bin/bash";
-   job.user = s_userInfo.getUsername();
-   job.name = "Adhoc Test Job";
-   job.cluster = cluster;
-   job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.getAbsolutePath()};
+   const auto pJob = boost::make_shared<rstudio::job_launcher::impls::Job>();
+   pJob->exe = "/bin/bash";
+   pJob->user = s_userInfo.getUsername();
+   pJob->name = "Adhoc Test Job";
+   pJob->cluster = cluster;
+   pJob->args = {"R",
+                 "--slave",
+                 "--no-save",
+                 "--no-restore",
+                 "-f",
+                 script.getAbsolutePath()};
 
    if (!image.empty())
    {
@@ -591,18 +643,17 @@ Error launchAdhocJob(const std::string& cluster,
       container.image = image;
       container.runAsGroupId = s_userInfo.getGroupId();
       container.runAsUserId = s_userInfo.getUserId();
-      job.container = container;
+      pJob->container = container;
    }
 
-   error = job_launcher::submitJob(s_userInfo.getUsername(), job, true, s_launcherClient,
-    [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       *ppJob = pJob;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+   error = job_launcher::submitJob(
+       s_userInfo.getUsername(),
+       pJob,
+       true,
+       s_launcherClient,
+       [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
+       { *ppJob = pJob; },
+       [workItem, &error](const Error& err) { error = err; });
 
    if (error)
       return error;
@@ -634,41 +685,44 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 
    std::cout << "Waiting for job to run..." << std::endl;
 
-   error = s_launcherClient->getJobStatus(pJob->id, pJob->user,
-    [workItem, &error](const std::string& status, const std::string& statusMessage)
-    {
-       if (status == rstudio::job_launcher::impls::Job::Status::Running)
+   error = s_launcherClient->getJobStatus(
+       pJob->id,
+       pJob->user,
+       [workItem, &error](const std::string& status,
+                          const std::string& statusMessage)
        {
-          std::cout << "Job is running" << std::endl
-                    << "Waiting for job to finish..." << std::endl;
-       }
-       else if (status == rstudio::job_launcher::impls::Job::Status::Finished)
-       {
-          std::cout << "Job has finished running " << std::endl;
-          return false;
-       }
-       else if (rstudio::job_launcher::impls::Job::Status::isTerminal(status))
-       {
-          error = systemError(boost::system::errc::protocol_error,
-                              "Job transitioned to unexpected terminal state: " + status,
-                              ERROR_LOCATION);
-          return false;
-       }
-       else
-       {
-          std::cout << "Job transitioned to status " << status;
-          if (!statusMessage.empty())
-             std::cout << " with status message: " << statusMessage;
-          std::cout << std::endl;
-       }
+          if (status == rstudio::job_launcher::impls::Job::Status::Running)
+          {
+             std::cout << "Job is running" << std::endl
+                       << "Waiting for job to finish..." << std::endl;
+          }
+          else if (status ==
+                   rstudio::job_launcher::impls::Job::Status::Finished)
+          {
+             std::cout << "Job has finished running " << std::endl;
+             return false;
+          }
+          else if (rstudio::job_launcher::impls::Job::Status::isTerminal(
+                       status))
+          {
+             error = systemError(
+                 boost::system::errc::protocol_error,
+                 "Job transitioned to unexpected terminal state: " + status,
+                 ERROR_LOCATION);
+             return false;
+          }
+          else
+          {
+             std::cout << "Job transitioned to status " << status;
+             if (!statusMessage.empty())
+                std::cout << " with status message: " << statusMessage;
+             std::cout << std::endl;
+          }
 
-       // keep streaming
-       return true;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+          // keep streaming
+          return true;
+       },
+       [workItem, &error](const Error& err) { error = err; });
 
    if (error)
       return error;
@@ -677,43 +731,46 @@ Error waitForJob(const rstudio::job_launcher::impls::JobPtr& pJob)
    return error;
 }
 
-Error waitForExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+Error waitForExternalWorkbenchJob(
+    const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
    std::cout << "Waiting for job to run..." << std::endl;
 
-   error = s_launcherClient->getJobStatus(pJob->id, pJob->user,
-    [workItem, &error](const std::string& status, const std::string& statusMessage)
-    {
-       if (status == rstudio::job_launcher::impls::Job::Status::Running)
+   error = s_launcherClient->getJobStatus(
+       pJob->id,
+       pJob->user,
+       [workItem, &error](const std::string& status,
+                          const std::string& statusMessage)
        {
-          std::cout << "Job is running" << std::endl;
-          return false;
-       }
-       else if (rstudio::job_launcher::impls::Job::Status::isTerminal(status))
-       {
-          error = systemError(boost::system::errc::protocol_error,
-                              "Job transitioned to unexpected terminal state: " + status,
-                              ERROR_LOCATION);
-          return false;
-       }
-       else
-       {
-          std::cout << "Job transitioned to status " << status;
-          if (!statusMessage.empty())
-             std::cout << " with status message: " << statusMessage;
-          std::cout << std::endl;
-       }
+          if (status == rstudio::job_launcher::impls::Job::Status::Running)
+          {
+             std::cout << "Job is running" << std::endl;
+             return false;
+          }
+          else if (rstudio::job_launcher::impls::Job::Status::isTerminal(
+                       status))
+          {
+             error = systemError(
+                 boost::system::errc::protocol_error,
+                 "Job transitioned to unexpected terminal state: " + status,
+                 ERROR_LOCATION);
+             return false;
+          }
+          else
+          {
+             std::cout << "Job transitioned to status " << status;
+             if (!statusMessage.empty())
+                std::cout << " with status message: " << statusMessage;
+             std::cout << std::endl;
+          }
 
-       // keep streaming
-       return true;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+          // keep streaming
+          return true;
+       },
+       [workItem, &error](const Error& err) { error = err; });
 
    if (error)
       return error;
@@ -722,37 +779,38 @@ Error waitForExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJ
    return error;
 }
 
-std::string exitCodeDiagnosticString(int ec,
-                                     bool isSession)
+std::string exitCodeDiagnosticString(int ec, bool isSession)
 {
    if (isSession)
    {
       switch (ec)
       {
-         case 1:
-            return "Ensure that the version of RSP and the session binary match";
-         case 127:
-            return "Ensure that the session binary and a version of R are both installed";
-         case SESSION_EXIT_SCOPE_INVALID_SESSION:
-         case SESSION_EXIT_SCOPE_INVALID_PROJECT:
-         case SESSION_EXIT_SCOPE_MISSING_PROJECT:
-            return "Ensure that the user's home directory is properly mounted";
-         case SESSION_EXIT_INVALID_RPC_CONFIG:
-            return "Ensure that the " kLauncherSessionsCallbackAddress " setting is properly configured";
-         default:
-            return std::string();
+      case 1:
+         return "Ensure that the version of RSP and the session binary match";
+      case 127:
+         return "Ensure that the session binary and a version of R are both "
+                "installed";
+      case SESSION_EXIT_SCOPE_INVALID_SESSION:
+      case SESSION_EXIT_SCOPE_INVALID_PROJECT:
+      case SESSION_EXIT_SCOPE_MISSING_PROJECT:
+         return "Ensure that the user's home directory is properly mounted";
+      case SESSION_EXIT_INVALID_RPC_CONFIG:
+         return "Ensure that the " kLauncherSessionsCallbackAddress
+                " setting is properly configured";
+      default:
+         return std::string();
       }
    }
    else
    {
       switch (ec)
       {
-         case 2:
-            return "Ensure that the user's home directory is properly mounted";
-         case 127:
-            return "Ensure that a version of R is installed";
-         default:
-            return std::string();
+      case 2:
+         return "Ensure that the user's home directory is properly mounted";
+      case 127:
+         return "Ensure that a version of R is installed";
+      default:
+         return std::string();
       }
    }
 }
@@ -764,15 +822,14 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
    auto workItem = createJobLauncherWork();
 
    boost::optional<int> exitCode;
-   error = s_launcherClient->getJobState(pJob->id, {"exitCode"}, pJob->user,
-    [workItem, &error, &exitCode](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       exitCode = pJob->exitCode;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+   error = s_launcherClient->getJobState(
+       pJob->id,
+       {"exitCode"},
+       pJob->user,
+       [workItem, &error, &exitCode](
+           const rstudio::job_launcher::impls::JobPtr& pJob)
+       { exitCode = pJob->exitCode; },
+       [workItem, &error](const Error& err) { error = err; });
 
    if (error)
       return error;
@@ -793,8 +850,9 @@ Error verifyJobExitCode(const rstudio::job_launcher::impls::JobPtr& pJob,
    if (ec != 0)
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Job exited with code " + safe_convert::numberToString(ec) + " - " +
-                         exitCodeDiagnosticString(ec, isSession),
+                         "Job exited with code " +
+                             safe_convert::numberToString(ec) + " - " +
+                             exitCodeDiagnosticString(ec, isSession),
                          ERROR_LOCATION);
    }
    else
@@ -812,39 +870,38 @@ std::string getJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob)
    std::cout << "Fetching job output..." << std::endl;
 
    std::string jobOutput, jobErr;
-   s_launcherClient->getJobOutput(pJob->id, pJob->user,
-    [workItem, &jobOutput, &jobErr](const json::Object& outputObj)
-    {
-       if (outputObj.isEmpty())
-          return false;
-
-       std::string outputType, output;
-       Error error = json::readObject(outputObj, "outputType", outputType, "output", output);
-       if (error)
+   s_launcherClient->getJobOutput(
+       pJob->id,
+       pJob->user,
+       [workItem, &jobOutput, &jobErr](const json::Object& outputObj)
        {
-          LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
-                            outputObj.write());
-          LOG_ERROR(error);
-          return false;
-       }
+          if (outputObj.isEmpty())
+             return false;
 
-       if (outputType == "stdout" ||
-           outputType == "mixed")
-       {
-          jobOutput += output;
-       }
-       else
-       {
-          jobErr += output;
-       }
+          std::string outputType, output;
+          Error error = json::readObject(
+              outputObj, "outputType", outputType, "output", output);
+          if (error)
+          {
+             LOG_ERROR_MESSAGE("Could not parse job output stream object: " +
+                               outputObj.write());
+             LOG_ERROR(error);
+             return false;
+          }
 
-       // keep streaming
-       return true;
-    },
-    [workItem](const Error& error)
-    {
-       LOG_ERROR(error);
-    });
+          if (outputType == "stdout" || outputType == "mixed")
+          {
+             jobOutput += output;
+          }
+          else
+          {
+             jobErr += output;
+          }
+
+          // keep streaming
+          return true;
+       },
+       [workItem](const Error& error) { LOG_ERROR(error); });
 
    doJobLauncherOperations(workItem);
 
@@ -865,52 +922,53 @@ Error hasJobOutput(const rstudio::job_launcher::impls::JobPtr& pJob,
 
    Error error;
    std::string jobOutput, jobErr;
-   s_launcherClient->getJobOutput(pJob->id, pJob->user,
-    [workItem, pOutput, strMatch, &error, &jobOutput, &jobErr](const json::Object& outputObj)
-    {
-       if (outputObj.isEmpty())
+   s_launcherClient->getJobOutput(
+       pJob->id,
+       pJob->user,
+       [workItem, pOutput, strMatch, &error, &jobOutput, &jobErr](
+           const json::Object& outputObj)
        {
-          error = systemError(boost::system::errc::protocol_error,
-                              "Session failed to run",
-                              ERROR_LOCATION);
-          *pOutput = jobErr.empty() ? jobOutput : jobErr;
-          return false;
-       }
+          if (outputObj.isEmpty())
+          {
+             error = systemError(boost::system::errc::protocol_error,
+                                 "Session failed to run",
+                                 ERROR_LOCATION);
+             *pOutput = jobErr.empty() ? jobOutput : jobErr;
+             return false;
+          }
 
-       std::string outputType, output;
-       error = json::readObject(outputObj, "outputType", outputType, "output", output);
-       if (error)
-       {
-          error = systemError(boost::system::errc::protocol_error,
-                              "Could not parse job output stream object: " + outputObj.write(),
-                              ERROR_LOCATION);
-          return false;
-       }
+          std::string outputType, output;
+          error = json::readObject(
+              outputObj, "outputType", outputType, "output", output);
+          if (error)
+          {
+             error = systemError(boost::system::errc::protocol_error,
+                                 "Could not parse job output stream object: " +
+                                     outputObj.write(),
+                                 ERROR_LOCATION);
+             return false;
+          }
 
-       if (outputType == "stdout" ||
-           outputType == "mixed")
-       {
-          jobOutput += output;
-       }
-       else
-       {
-          jobErr += output;
-       }
+          if (outputType == "stdout" || outputType == "mixed")
+          {
+             jobOutput += output;
+          }
+          else
+          {
+             jobErr += output;
+          }
 
-       if (jobOutput.find(strMatch) != std::string::npos ||
-           jobErr.find(strMatch) != std::string::npos)
-       {
-          // job output matches - stop streaming
-          return false;
-       }
+          if (jobOutput.find(strMatch) != std::string::npos ||
+              jobErr.find(strMatch) != std::string::npos)
+          {
+             // job output matches - stop streaming
+             return false;
+          }
 
-       // keep streaming
-       return true;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+          // keep streaming
+          return true;
+       },
+       [workItem, &error](const Error& err) { error = err; });
 
    doJobLauncherOperations(workItem);
 
@@ -921,20 +979,17 @@ void killExternalWorkbenchJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    auto workItem = createJobLauncherWork();
 
-   s_launcherClient->commandJob(pJob->id, pJob->user, rstudio::job_launcher::client::JobOperationKill,
-    [workItem]()
-    {
-    },
-    [workItem](const Error& error)
-    {
-       LOG_ERROR(error);
-    });
+   s_launcherClient->commandJob(
+       pJob->id,
+       pJob->user,
+       rstudio::job_launcher::client::JobOperationKill,
+       [workItem]() {},
+       [workItem](const Error& error) { LOG_ERROR(error); });
 
    doJobLauncherOperations(workItem);
 }
 
-Error verifySession(const std::string& cluster,
-                    const std::string& image)
+Error verifySession(const std::string& cluster, const std::string& image)
 {
    rstudio::job_launcher::impls::JobPtr pJob;
    r_util::SessionContext context;
@@ -966,8 +1021,9 @@ Error verifySession(const std::string& cluster,
 
       std::string jobOutput = getJobOutput(pJob);
       std::cout << "---------------------------------------------------"
-                << std::endl << jobOutput << std::endl <<
-                   "---------------------------------------------------"
+                << std::endl
+                << jobOutput << std::endl
+                << "---------------------------------------------------"
                 << std::endl;
    }
 
@@ -1000,7 +1056,8 @@ Error verifyJupyterSession(const std::string& cluster,
    error = waitForExternalWorkbenchJob(pJob);
    if (error)
    {
-      // simply log error here instead of returning because we want to get the job output
+      // simply log error here instead of returning because we want to get the
+      // job output
       LOG_ERROR(error);
    }
 
@@ -1010,12 +1067,14 @@ Error verifyJupyterSession(const std::string& cluster,
    {
       if (errMsg.find("not found"))
       {
-         std::cout << "Jupyter failed to run. Command not found:" << std::endl <<
-                      "---------------------------------------------------"
-                   << std::endl << errMsg << std::endl;
+         std::cout << "Jupyter failed to run. Command not found:" << std::endl
+                   << "---------------------------------------------------"
+                   << std::endl
+                   << errMsg << std::endl;
 
          // Log warning, but don't fail the verification
-         std::string errMsg = "Jupyter sessions are enabled, but no valid Jupyter installation was found. \
+         std::string errMsg =
+             "Jupyter sessions are enabled, but no valid Jupyter installation was found. \
 \nTo install Jupyter please follow the instructions in the Administration Guide: https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html.\
 \nOr you can disable Jupyter sessions in jupyter.conf.";
          LOG_WARNING_MESSAGE(errMsg);
@@ -1025,9 +1084,10 @@ Error verifyJupyterSession(const std::string& cluster,
       }
       else
       {
-         std::cout << "Jupyter session failed to run. Job output: " << std::endl <<
-                      "---------------------------------------------------"
-                   << std::endl << errMsg << std::endl;
+         std::cout << "Jupyter session failed to run. Job output: " << std::endl
+                   << "---------------------------------------------------"
+                   << std::endl
+                   << errMsg << std::endl;
          return error;
       }
    }
@@ -1056,7 +1116,8 @@ Error verifyVSCodeSession(const std::string& cluster,
    error = waitForExternalWorkbenchJob(pJob);
    if (error)
    {
-      // simply log error here instead of returning because we want to get the job output
+      // simply log error here instead of returning because we want to get the
+      // job output
       LOG_ERROR(error);
    }
 
@@ -1064,9 +1125,10 @@ Error verifyVSCodeSession(const std::string& cluster,
    error = hasJobOutput(pJob, "listening", &errMsg);
    if (error)
    {
-      std::cout << "VS Code session failed to run. Job output: " << std::endl <<
-                   "---------------------------------------------------"
-                << std::endl << errMsg << std::endl;
+      std::cout << "VS Code session failed to run. Job output: " << std::endl
+                << "---------------------------------------------------"
+                << std::endl
+                << errMsg << std::endl;
       return error;
    }
    else
@@ -1076,8 +1138,7 @@ Error verifyVSCodeSession(const std::string& cluster,
    return Success();
 }
 
-Error verifyAdhocJob(const std::string& cluster,
-                     const std::string& image)
+Error verifyAdhocJob(const std::string& cluster, const std::string& image)
 {
    rstudio::job_launcher::impls::JobPtr pJob;
 
@@ -1104,10 +1165,11 @@ Error verifyAdhocJob(const std::string& cluster,
    if (error)
    {
       std::string jobOutput = getJobOutput(pJob);
-      std::cout << "Job output: " << std::endl <<
-                   "---------------------------------------------------"
-                << std::endl << jobOutput << std::endl <<
-                   "---------------------------------------------------"
+      std::cout << "Job output: " << std::endl
+                << "---------------------------------------------------"
+                << std::endl
+                << jobOutput << std::endl
+                << "---------------------------------------------------"
                 << std::endl;
    }
 
@@ -1135,22 +1197,28 @@ Error verifySessionJobs(const std::set<std::string>& sessionClusters,
       {
          // determine which images we should launch test jobs for
          std::set<std::string> imagesToLaunch;
-         std::string defaultImage = getServerStringOption(kLauncherSessionsContainerImage);
+         std::string defaultImage =
+             getServerStringOption(kLauncherSessionsContainerImage);
          if (!defaultImage.empty())
             imagesToLaunch.insert(defaultImage);
 
-         std::set<std::string> sessionImages = job_launcher::getConfiguredSessionContainerImages();
+         std::set<std::string> sessionImages =
+             job_launcher::getConfiguredSessionContainerImages();
          for (const std::string& sessionImage : sessionImages)
             imagesToLaunch.insert(sessionImage);
 
          if (imagesToLaunch.size() == 0)
          {
-            std::cout << "Cluster " << cluster << " does not have any session images explicitly configured"
-                         " in  " +
-                         core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
-                         " or "
-                         kLauncherSessionsContainerImage " config settings. Skipping launch of test"
-                         " job since we do not know which images we can use" << std::endl;
+            std::cout
+                << "Cluster " << cluster
+                << " does not have any session images explicitly configured"
+                   " in  " +
+                       core::system::xdg::systemConfigFile("rserver.conf")
+                           .getAbsolutePath() +
+                       " or " kLauncherSessionsContainerImage
+                       " config settings. Skipping launch of test"
+                       " job since we do not know which images we can use"
+                << std::endl;
             continue;
          }
 
@@ -1195,21 +1263,27 @@ Error verifyJupyterSessionJobs(const std::set<std::string>& sessionClusters,
       {
          // determine which images we should launch test jobs for
          std::set<std::string> imagesToLaunch;
-         std::string defaultImage = jupyter::options().defaultSessionContainerImage();
+         std::string defaultImage =
+             jupyter::options().defaultSessionContainerImage();
          if (!defaultImage.empty())
             imagesToLaunch.insert(defaultImage);
 
-         std::set<std::string> sessionImages = jupyter::sessionContainerImages();
+         std::set<std::string> sessionImages =
+             jupyter::sessionContainerImages();
          for (const std::string& sessionImage : sessionImages)
             imagesToLaunch.insert(sessionImage);
 
          if (imagesToLaunch.size() == 0)
          {
-            std::cout << "Cluster " << cluster << " does not have any Jupyter session images explicitly configured"
-                         " in "  +
-                         core::system::xdg::systemConfigFile("jupyter.conf").getAbsolutePath() +
-                         "  - Skipping launch of test"
-                         " job since we do not know which images we can use" << std::endl;
+            std::cout << "Cluster " << cluster
+                      << " does not have any Jupyter session images explicitly "
+                         "configured"
+                         " in " +
+                             core::system::xdg::systemConfigFile("jupyter.conf")
+                                 .getAbsolutePath() +
+                             "  - Skipping launch of test"
+                             " job since we do not know which images we can use"
+                      << std::endl;
             continue;
          }
 
@@ -1246,7 +1320,8 @@ Error verifyVSCodeSessionJobs(const std::set<std::string>& sessionClusters,
       {
          // determine which images we should launch test jobs for
          std::set<std::string> imagesToLaunch;
-         std::string defaultImage = vscode::options().defaultSessionContainerImage();
+         std::string defaultImage =
+             vscode::options().defaultSessionContainerImage();
          if (!defaultImage.empty())
             imagesToLaunch.insert(defaultImage);
 
@@ -1256,11 +1331,15 @@ Error verifyVSCodeSessionJobs(const std::set<std::string>& sessionClusters,
 
          if (imagesToLaunch.size() == 0)
          {
-            std::cout << "Cluster " << cluster << " does not have any VS Code session images explicitly configured"
+            std::cout << "Cluster " << cluster
+                      << " does not have any VS Code session images explicitly "
+                         "configured"
                          " in " +
-                         core::system::xdg::systemConfigFile("vscode.conf").getAbsolutePath() +
-                         " - Skipping launch of test"
-                         " job since we do not know which images we can use" << std::endl;
+                             core::system::xdg::systemConfigFile("vscode.conf")
+                                 .getAbsolutePath() +
+                             " - Skipping launch of test"
+                             " job since we do not know which images we can use"
+                      << std::endl;
             continue;
          }
 
@@ -1295,15 +1374,20 @@ Error verifyAdhocJobs(const std::set<std::string>& adhocClusters,
       if (useContainer)
       {
          // determine which images we should launch test jobs for
-         std::set<std::string> images = job_launcher::getConfiguredAdhocJobContainerImages();
+         std::set<std::string> images =
+             job_launcher::getConfiguredAdhocJobContainerImages();
          if (images.size() == 0)
          {
-            std::cout << "Cluster " << cluster << " does not have any adhoc jobs images"
-                         " explicitly configured in " +
-                         core::system::xdg::systemConfigFile("rserver.conf").getAbsolutePath() +
-                         " " kLauncherAdhocJobsContainerImages " config setting."
-                         " Skipping launch of test job since we do not know which"
-                         " images we can use" << std::endl;
+            std::cout
+                << "Cluster " << cluster
+                << " does not have any adhoc jobs images"
+                   " explicitly configured in " +
+                       core::system::xdg::systemConfigFile("rserver.conf")
+                           .getAbsolutePath() +
+                       " " kLauncherAdhocJobsContainerImages " config setting."
+                       " Skipping launch of test job since we do not know which"
+                       " images we can use"
+                << std::endl;
             continue;
          }
 
@@ -1336,7 +1420,8 @@ Error initialize()
 
    // cache user information for the job launcher user
    std::string username = getServerStringOption(kVerifyInstallationUserOption);
-   Error error = core::system::User::getUserFromIdentifier(username, s_userInfo);
+   Error error =
+       core::system::User::getUserFromIdentifier(username, s_userInfo);
    if (error)
       return error;
 
@@ -1360,29 +1445,40 @@ Error verifyJobLauncher(const std::string& test)
       return error;
 
    std::string clustersStr = boost::join(clusters, ", ");
-   std::cout << "Job launcher configured with the following clusters: " << clustersStr << std::endl;
+   std::cout << "Job launcher configured with the following clusters: "
+             << clustersStr << std::endl;
 
    // match clusters to defined adhoc and session clusters (if set)
    std::set<std::string> adhocClusters, sessionClusters;
-   std::string adhocClustersConf = getServerStringOption(kLauncherAdhocJobsClusters);
-   std::string sessionClustersConf = getServerStringOption(kLauncherSessionsClusters);
+   std::string adhocClustersConf =
+       getServerStringOption(kLauncherAdhocJobsClusters);
+   std::string sessionClustersConf =
+       getServerStringOption(kLauncherSessionsClusters);
 
-   error = checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
+   error = checkClusterType(adhocClustersConf,
+                            clusters,
+                            "adhoc",
+                            kLauncherAdhocJobsClusters,
+                            &adhocClusters);
    if (error)
       return error;
 
-   error = checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+   error = checkClusterType(sessionClustersConf,
+                            clusters,
+                            "session",
+                            kLauncherSessionsClusters,
+                            &sessionClusters);
    if (error)
       return error;
-
 
    bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
    if (launcherSessionsEnabled && sessionClusters.size() == 0)
    {
       // launcher sessions enabled but no available clusters to start on
       return systemError(boost::system::errc::invalid_argument,
-                         kLauncherSessionsEnabled " is enabled but there are no clusters "
-                            "available to launch sessions on",
+                         kLauncherSessionsEnabled
+                         " is enabled but there are no clusters "
+                         "available to launch sessions on",
                          ERROR_LOCATION);
    }
 
@@ -1390,15 +1486,18 @@ Error verifyJobLauncher(const std::string& test)
    // clusters then make sure we have a home mount specified
    if (launcherSessionsEnabled && !containerClusters.empty())
    {
-      std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+      std::vector<job_launcher::MountConfigEntry> mounts =
+          job_launcher::getConfiguredMounts();
       if (mounts.empty())
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "At least one cluster is configured to launch session jobs"
-                               " but no mounts are configured in " +
-                               core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
-                               ". A home directory mount must be configured at minimum",
-                            ERROR_LOCATION);
+         return systemError(
+             boost::system::errc::protocol_error,
+             "At least one cluster is configured to launch session jobs"
+             " but no mounts are configured in " +
+                 core::system::xdg::systemConfigFile("launcher-mounts")
+                     .getAbsolutePath() +
+                 ". A home directory mount must be configured at minimum",
+             ERROR_LOCATION);
       }
 
       // ensure we have a home directory mount for each session cluster
@@ -1407,8 +1506,11 @@ Error verifyJobLauncher(const std::string& test)
                             sessionClusters.end(),
                             containerClusters.begin(),
                             containerClusters.end(),
-                            std::inserter(sessionContainerClusters, sessionContainerClusters.begin()));
-      error = verifyClusterMounts(sessionContainerClusters, mounts, job_launcher::WorkbenchScope::RSTUDIO);
+                            std::inserter(sessionContainerClusters,
+                                          sessionContainerClusters.begin()));
+      error = verifyClusterMounts(sessionContainerClusters,
+                                  mounts,
+                                  job_launcher::WorkbenchScope::RSTUDIO);
       if (error)
          return error;
    }
@@ -1433,7 +1535,8 @@ Error verifyJobLauncher(const std::string& test)
    bool labsEnabled = jupyter::options().labsEnabled();
    bool notebooksEnabled = jupyter::options().notebooksEnabled();
 
-   if ((labsEnabled || notebooksEnabled) && (test.empty() || test == "jupyter-sessions"))
+   if ((labsEnabled || notebooksEnabled) &&
+       (test.empty() || test == "jupyter-sessions"))
    {
       std::vector<std::string> jupyterVec = jupyter::sessionClusters();
       std::set<std::string> jupyterClusters;
@@ -1444,28 +1547,35 @@ Error verifyJobLauncher(const std::string& test)
       }
       else
       {
-         std::copy(jupyterVec.begin(), jupyterVec.end(), std::inserter(jupyterClusters, jupyterClusters.begin()));
+         std::copy(jupyterVec.begin(),
+                   jupyterVec.end(),
+                   std::inserter(jupyterClusters, jupyterClusters.begin()));
       }
 
       if (jupyterClusters.empty())
       {
          return systemError(boost::system::errc::protocol_error,
-                            "Jupyter sessions are enabled, but no clusters are defined to run them",
+                            "Jupyter sessions are enabled, but no clusters are "
+                            "defined to run them",
                             ERROR_LOCATION);
       }
 
       if (!containerClusters.empty())
       {
          // ensure we have a home mount for Jupyter sessions
-         std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+         std::vector<job_launcher::MountConfigEntry> mounts =
+             job_launcher::getConfiguredMounts();
          if (mounts.empty())
          {
-            return systemError(boost::system::errc::protocol_error,
-                               "At least one cluster is configured to launch Jupyter session jobs"
-                                  " but no mounts are configured in " +
-                                  core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
-                                  ". A home directory mount must be configured",
-                               ERROR_LOCATION);
+            return systemError(
+                boost::system::errc::protocol_error,
+                "At least one cluster is configured to launch Jupyter session "
+                "jobs"
+                " but no mounts are configured in " +
+                    core::system::xdg::systemConfigFile("launcher-mounts")
+                        .getAbsolutePath() +
+                    ". A home directory mount must be configured",
+                ERROR_LOCATION);
          }
 
          std::set<std::string> jupyterContainerClusters;
@@ -1473,18 +1583,25 @@ Error verifyJobLauncher(const std::string& test)
                                jupyterClusters.end(),
                                containerClusters.begin(),
                                containerClusters.end(),
-                               std::inserter(jupyterContainerClusters, jupyterContainerClusters.begin()));
+                               std::inserter(jupyterContainerClusters,
+                                             jupyterContainerClusters.begin()));
 
          if (labsEnabled)
          {
-            error = verifyClusterMounts(jupyterContainerClusters, mounts, job_launcher::WorkbenchScope::JUPYTER_LAB);
+            error =
+                verifyClusterMounts(jupyterContainerClusters,
+                                    mounts,
+                                    job_launcher::WorkbenchScope::JUPYTER_LAB);
             if (error)
                return error;
          }
 
          if (notebooksEnabled)
          {
-            error = verifyClusterMounts(jupyterContainerClusters, mounts, job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
+            error = verifyClusterMounts(
+                jupyterContainerClusters,
+                mounts,
+                job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
             if (error)
                return error;
          }
@@ -1493,14 +1610,20 @@ Error verifyJobLauncher(const std::string& test)
       // attempt to launch Jupyter sessions
       if (labsEnabled)
       {
-         error = verifyJupyterSessionJobs(jupyterClusters, containerClusters, job_launcher::WorkbenchScope::JUPYTER_LAB);
+         error = verifyJupyterSessionJobs(
+             jupyterClusters,
+             containerClusters,
+             job_launcher::WorkbenchScope::JUPYTER_LAB);
          if (error)
             return error;
       }
 
       if (notebooksEnabled)
       {
-         error = verifyJupyterSessionJobs(jupyterClusters, containerClusters, job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
+         error = verifyJupyterSessionJobs(
+             jupyterClusters,
+             containerClusters,
+             job_launcher::WorkbenchScope::JUPYTER_NOTEBOOK);
          if (error)
             return error;
       }
@@ -1519,28 +1642,35 @@ Error verifyJobLauncher(const std::string& test)
       }
       else
       {
-         std::copy(vscodeVec.begin(), vscodeVec.end(), std::inserter(vscodeClusters, vscodeClusters.begin()));
+         std::copy(vscodeVec.begin(),
+                   vscodeVec.end(),
+                   std::inserter(vscodeClusters, vscodeClusters.begin()));
       }
 
       if (vscodeClusters.empty())
       {
          return systemError(boost::system::errc::protocol_error,
-                            "VS Code sessions are enabled, but no clusters are defined to run them",
+                            "VS Code sessions are enabled, but no clusters are "
+                            "defined to run them",
                             ERROR_LOCATION);
       }
 
       if (!containerClusters.empty())
       {
          // ensure we have a home mount for VS Code sessions
-         std::vector<job_launcher::MountConfigEntry> mounts = job_launcher::getConfiguredMounts();
+         std::vector<job_launcher::MountConfigEntry> mounts =
+             job_launcher::getConfiguredMounts();
          if (mounts.empty())
          {
-            return systemError(boost::system::errc::protocol_error,
-                               "At least one cluster is configured to launch VS Code session jobs"
-                                  " but no mounts are configured in " +
-                                  core::system::xdg::systemConfigFile("launcher-mounts").getAbsolutePath() +
-                                  ". A home directory mount must be configured",
-                               ERROR_LOCATION);
+            return systemError(
+                boost::system::errc::protocol_error,
+                "At least one cluster is configured to launch VS Code session "
+                "jobs"
+                " but no mounts are configured in " +
+                    core::system::xdg::systemConfigFile("launcher-mounts")
+                        .getAbsolutePath() +
+                    ". A home directory mount must be configured",
+                ERROR_LOCATION);
          }
 
          std::set<std::string> vscodeContainerClusters;
@@ -1548,15 +1678,20 @@ Error verifyJobLauncher(const std::string& test)
                                vscodeClusters.end(),
                                containerClusters.begin(),
                                containerClusters.end(),
-                               std::inserter(vscodeContainerClusters, vscodeContainerClusters.begin()));
+                               std::inserter(vscodeContainerClusters,
+                                             vscodeContainerClusters.begin()));
 
-         error = verifyClusterMounts(vscodeContainerClusters, mounts, job_launcher::WorkbenchScope::VS_CODE);
+         error = verifyClusterMounts(vscodeContainerClusters,
+                                     mounts,
+                                     job_launcher::WorkbenchScope::VS_CODE);
          if (error)
             return error;
       }
 
       // attempt to launch VS Code sessions
-      error = verifyVSCodeSessionJobs(vscodeClusters, containerClusters, job_launcher::WorkbenchScope::VS_CODE);
+      error = verifyVSCodeSessionJobs(vscodeClusters,
+                                      containerClusters,
+                                      job_launcher::WorkbenchScope::VS_CODE);
       if (error)
          return error;
    }

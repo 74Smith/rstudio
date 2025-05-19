@@ -1,0 +1,37 @@
+FROM ubuntu:noble
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+ARG DEFAULT_PYTHON_VERSION="3.13"
+ARG PYTHON_VERSIONS="3.13 3.12 3.11 3.10"
+ARG R_VERSIONS="4.4 4.3 4.2 4.1 4.0"
+
+RUN apt-get update -qq \
+ && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+      build-essential \
+      gdebi-core \
+      ca-certificates \
+      curl \
+      krb5-user \
+      libcurl4-gnutls-dev \
+      libuser \
+      libuser1-dev \
+      libpq-dev \
+      rrdtool \
+      git
+
+COPY ./workbench-dev/src/install-r.sh /pwb/install-r.sh
+COPY ./workbench-dev/src/install-python.sh /pwb/install-python.sh
+COPY ./workbench-dev/src/requirements.txt /pwb/requirements.txt
+
+RUN chmod +x /pwb/install-r.sh && \
+    chmod +x /pwb/install-python.sh
+
+RUN /pwb/install-r.sh
+
+RUN /pwb/install-python.sh
+
+### Delete the ubuntu user ###
+RUN userdel -r ubuntu
+
+EXPOSE 8788/tcp
