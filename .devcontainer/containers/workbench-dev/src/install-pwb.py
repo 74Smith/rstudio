@@ -122,12 +122,6 @@ default-session-cluster=Local
 """
     )
 
-with open("/etc/rstudio/positron.conf", "w") as f:
-    f.write(
-        """enabled=1
-"""
-    )
-
 if os.getenv("KUBERNETES_API_URL"):
     image_tag = os.getenv("PWB_SESSION_IMAGE")
     with open("/etc/rstudio/launcher.conf", "a+") as f:

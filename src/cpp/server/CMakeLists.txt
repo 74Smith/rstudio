@@ -425,15 +425,14 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
-   # @TODO Uncomment when Positron is GA (https://github.com/rstudio/rstudio-pro/issues/7107)
-   # # install default positron config files
-   # set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
-   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
-   #         DESTINATION ${RSERVER_CONF_DIR})
+   # install default positron config files
+   set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
+           DESTINATION ${RSERVER_CONF_DIR})
    
-   # set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
-   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
-   #         DESTINATION ${RSERVER_CONF_DIR})
+   set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
+           DESTINATION ${RSERVER_CONF_DIR})
    
    # rstudio-server man page
    if(RSTUDIO_DEVELOPMENT_BUILD OR RSTUDIO_CONFIG_SESSION_ONLY)
