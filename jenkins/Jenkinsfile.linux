@@ -5,8 +5,7 @@ def ext_map =
   'jammy':      'deb',
   'rhel8':      'rpm',
   'rhel9':      'rpm',
-  'opensuse15': 'rpm',
-  'al2':        'rpm'
+  'opensuse15': 'rpm'
 ]
 
 def package_os =
@@ -14,8 +13,7 @@ def package_os =
   'jammy':      'Ubuntu Jammy',
   'rhel8':      'RHEL 8',
   'rhel9':      'RHEL 9',
-  'opensuse15': 'OpenSUSE 15',
-  'al2':        'Amazon Linux 2'
+  'opensuse15': 'OpenSUSE 15'
 ]
 
 pipeline {
@@ -112,7 +110,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'al2'
+            values 'jammy', 'rhel8', 'rhel9', 'opensuse15'
           }
           axis {
             name 'ARCH'
@@ -128,7 +126,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'rhel8', 'opensuse15', 'al2'
+              values 'rhel8', 'opensuse15'
             }
             axis {
               name 'ARCH'
@@ -136,10 +134,6 @@ pipeline {
             }
           }
           exclude {
-            axis {
-              name 'OS'
-              values 'al2'
-            }
             axis {
               name 'FLAVOR'
               values 'Electron'

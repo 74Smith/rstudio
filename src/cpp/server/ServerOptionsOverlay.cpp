@@ -202,13 +202,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    resolveOptionsDefaults(overlayOptions_);
 
-   #ifdef IS_AL2
-   if (getServerBoolOption(kAdminEnabled))
-   {
-      LOG_INFO_MESSAGE("Admin dashboard is not available on Amazon Linux 2: Disabling. To remove this message, set admin-enabled=0 in rserver.conf.");
-      setOverlayOption(kAdminEnabled, false);
-   }
-   #endif
 
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    if (sslEnabled)

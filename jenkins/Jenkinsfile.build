@@ -6,7 +6,6 @@ def labelForOS = [
   'rhel9':      'linux',
   'fedora36':   'linux',
   'opensuse15': 'linux',
-  'al2':        'linux',
   'windows':    'windows',
   'macos':      'macos'
 ]
@@ -110,7 +109,7 @@ pipeline {
         axes {
           axis {
             name 'os'
-            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36', 'al2'
+            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36'
           }
           axis {
             name 'arch'
@@ -122,7 +121,7 @@ pipeline {
           exclude {
             axis {
               name 'os'
-              values 'windows', 'opensuse15', 'al2'
+              values 'windows', 'opensuse15'
             }
             axis {
               name 'arch'
