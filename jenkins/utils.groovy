@@ -146,7 +146,7 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     archArg = ' --arch ' + arch
   }
   components = ''
-  if (env.LAUNCHER_VERSION_OVERRIDE != '') {
+  if (env.LAUNCHER_VERSION_OVERRIDE != null && env.LAUNCHER_VERSION_OVERRIDE != '') {
     components = ' --components "Posit Launcher (override): ' + env.LAUNCHER_VERSION_OVERRIDE + '"'
   }
 
