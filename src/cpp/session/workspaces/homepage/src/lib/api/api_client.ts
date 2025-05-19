@@ -1,20 +1,32 @@
 import { ZodSchema } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
-import { type Model, zodModel } from "./types"
+import { type Model, type NewSessionRequest, type NewSessionResult, zodModel } from "./types"
 import { env } from "@/env"
+import type { InfoResult, LaunchSessionResult, LaunchSpec } from "./launcher_types"
 
 const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
+const LAUNCHER_PREFIX = "../../../"
 
-type ApiPaths = ["model"]
+export type ApiPaths = ["model", "new_session_url", "update_session_launch_params"]
 
-type ApiPath = ApiPaths[number]
+export type ApiPath = ApiPaths[number]
 
-function API(path: ApiPath) {
+export function API(path: ApiPath) {
   return `${API_PREFIX}${path}`
 }
 
+export type LauncherPaths = ["launch_session", "get_info"]
+export type LauncherPath = LauncherPaths[number]
+
+export function LAUNCHER(path: LauncherPath) {
+  return `${LAUNCHER_PREFIX}${path}`
+}
+
+const CSRF_HEADER = "X-Rs-Csrf-Token"
+
 export class ApiClient {
   onUnauthorized?: () => void
+  csrf?: string
 
   constructor({ onUnauthorized }: { onUnauthorized?: () => void } = {}) {
     this.onUnauthorized = onUnauthorized
@@ -28,7 +40,11 @@ export class ApiClient {
   ): Promise<T> {
     const options: RequestInit = {
       redirect: "manual",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(this.csrf && { [CSRF_HEADER]: this.csrf })
+      },
       ...init
     }
     try {
@@ -85,9 +101,59 @@ export class ApiClient {
   }
 
   /**
-   * API call to fetch the Schema
+   * API call to fetch the model
    */
   async fetchModel(): Promise<Model> {
     return this.execute(API("model"), undefined, zodModel)
+  }
+
+  /**
+   * API call to fetch launcher info
+   */
+  async getLauncherInfo(): Promise<InfoResult> {
+    return this.execute(LAUNCHER("get_info"), {
+      method: "POST",
+      body: JSON.stringify({ method: "get_info" })
+    })
+  }
+
+  /**
+   * API call to create a new session URL
+   */
+  async newSessionUrl(params: NewSessionRequest): Promise<NewSessionResult> {
+    return this.execute(API("new_session_url"), {
+      method: "POST",
+      body: JSON.stringify(params)
+    })
+  }
+
+  /**
+   * API call to launch a new session
+   */
+  async launchSession(launchSpec: LaunchSpec, sessionUrl: string, username: string): Promise<LaunchSessionResult> {
+    return this.execute(LAUNCHER("launch_session"), {
+      method: "POST",
+      body: JSON.stringify({
+        kwparams: {
+          launch_parameters: launchSpec,
+          session_url: sessionUrl,
+          username: username
+        },
+        method: "launch_session"
+      })
+    })
+  }
+
+  /**
+   * API call to update session launch parameters
+   */
+  async updateSessionLaunchParams(spec: LaunchSpec, sessionId: string): Promise<void> {
+    return this.execute(API("update_session_launch_params"), {
+      method: "POST",
+      body: JSON.stringify({
+        launch_parameters: spec,
+        session_id: sessionId
+      })
+    })
   }
 }

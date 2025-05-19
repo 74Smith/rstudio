@@ -12,7 +12,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     commit: "1234567890abcdef1234567890abcdef12345678", // pragma: allowlist secret
-    copyrightYear: "2023",
+    copyrightYear: "2025",
     debugBuild: false,
     releaseName: "Sandyland Bluebonnet",
     version: "1.0.0"

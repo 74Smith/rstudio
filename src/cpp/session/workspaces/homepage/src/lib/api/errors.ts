@@ -30,3 +30,14 @@ export class BadRequestError extends HttpError {
     this.details = details
   }
 }
+
+export class ConflictError extends HttpError {
+  status = 409
+  details?: unknown
+
+  constructor(details?: unknown) {
+    super("Conflict")
+    this.name = "ConflictError"
+    this.details = details
+  }
+}
