@@ -107,6 +107,10 @@ public:
       return *this;
    }
 
+   /**
+    * Gets the number of rows affected by UPDATE, DELETE, or INSERT statements.
+    * Does not work for SELECT statements.
+    */
    long long getAffectedRows()
    {
       return statement_.get_affected_rows();

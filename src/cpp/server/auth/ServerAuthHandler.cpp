@@ -143,14 +143,13 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
          return "";
       }
 
-      int numRows = query.getAffectedRows();
-      if (numRows == 0)
+      if (rows.begin() == rows.end())
       {
-         LOG_DEBUG_MESSAGE("No user.guid for user not yet in the database for: " + username);
+         LOG_DEBUG_MESSAGE("Unable to create GUID: user \"" + username + "\" not in the database");
          *rowsAffected = -1;
          return "";
       }
-      else if (numRows > 1)
+      else if (rows.begin()++ != rows.end())
       {
          LOG_ERROR_MESSAGE("Multiple users found in database for: " + username);
          *rowsAffected = -1;
@@ -161,6 +160,7 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
 
       if (!guid.empty())
       {
+         LOG_DEBUG_MESSAGE("GUID already set for user: " + username);
          *rowsAffected = 1;
          return guid;
       }
@@ -744,6 +744,8 @@ json::Array getAllUsers()
          guid = selectOrGenerateGuid(connection, username, &rowsAffected);
          if (rowsAffected == 0)
          {
+            // Call twice, because if the first call failed, another Workbench instance populated the DB with a GUID
+            // We call again here to get that value. If this call fails, then something else is likely wrong.
             guid = selectOrGenerateGuid(connection, username, &rowsAffected);
             if (rowsAffected == 0)
             {
@@ -1078,6 +1080,8 @@ const std::string UserSession::guid()
       std::string guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
       if (rowsAffected == 0)
       {
+         // Call twice, because if the first call failed, another Workbench instance populated the DB with a GUID
+         // We call again here to get that value. If this call fails, then something else is likely wrong.
          guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
          if (rowsAffected == 0)
          {
