@@ -36,7 +36,9 @@ export default defineConfig(({ mode }) => {
       port: 3040,
       proxy: {
         "/api": {
-          target: "http://0.0.0.0:8787/s/57ea13c286bd33c286bd3/workspaces/",
+          // If you want to use workbench for development, use this target:
+          // target: "http://0.0.0.0:8787/s/57ea13c286bd33c286bd3/workspaces/",
+          target: "http://0.0.0.0:3041/",
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, "")
         }
