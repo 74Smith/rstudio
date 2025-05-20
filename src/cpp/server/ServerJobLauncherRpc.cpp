@@ -73,6 +73,7 @@
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerRVersions.hpp"
 #include "load_balancer/LoadBalancer.hpp"
+#include "ppm/PPMClient.hpp"
 
 #define kRpcLauncherSessionBaseUri "job_launcher_session_rpc"
 
@@ -80,6 +81,7 @@ using namespace rstudio::core;
 using namespace rstudio::core::distributed_events;
 using namespace boost::placeholders;
 using namespace rstudio::server::audited_jobs;
+using namespace rstudio::server::ppm;
 
 enum StreamType
 {
@@ -1033,7 +1035,6 @@ void launchSession(const std::string& username,
    r_util::SessionContext context(username, scope);
 
    bool shouldBalance = true;
-
    // Get cluster type for load balancing optimization
    // Revert to attempting to load balance if anything goes wrong
    LaunchParameters launchParams;
@@ -4162,6 +4163,15 @@ void sendLaunchSession(
       pConnection->writeResponse();
    }
 
+   // try ppm for repos
+   core::system::Options extraArgs;
+   if (usingPPM())
+   {
+      std::string reposConfContents = getReposConf();
+      extractedEnvironment.push_back(std::make_pair("PWB_REPOS_CONF", reposConfContents));
+      extraArgs.push_back(std::make_pair("--r-cran-repos-file", "~/.config/rstudio/repos.conf"));
+   }
+
    // launch the session!
    bool launched;
    Error launchError = sessionManager().launchSession(pConnection->ioContext(),
@@ -4172,7 +4182,8 @@ void sendLaunchSession(
                                                       extractedEnvironment,
                                                       onLaunch,
                                                       onError,
-                                                      openFile);
+                                                      openFile, 
+                                                      extraArgs);
 
    if (launchError)
    {

@@ -139,9 +139,6 @@ lmod = config.get("lmod")
 if lmod:
     env["LMOD_MODULES"] = ",".join(lmod.get("modules")) or "testmodule"
 
-package_manager = config.get("package-manager")
-if package_manager and package_manager.get('enabled'):
-    env['PACKAGE_MANAGER_SERVICE'] = "../package-manager/docker-compose.yml"
 
 # exit 1 if not 2 arguments
 if len(sys.argv) != 2:
@@ -158,6 +155,11 @@ if os.path.basename(os.getcwd()) not in ["rstudio", "rstudio-pro"]:
 # Set OS-ARCH
 env["OS_ARCH"] = os_arch
 env["ARCH"] = env["OS_ARCH"].split("-")[1]
+
+package_manager = config.get("package-manager")
+if package_manager and package_manager.get('enabled'):
+    env['PACKAGE_MANAGER_SERVICE'] = "../package-manager/docker-compose.yml"
+    env['PACKAGE_MANAGER_URL'] = f"http://rstudio-package-manager-{env['OS_ARCH']}:4242"
 
 external_proxy = config.get("external-proxy")
 if external_proxy:

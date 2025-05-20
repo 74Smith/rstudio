@@ -576,6 +576,14 @@ The Python package index to use when installing packages with `pip` or `uv`. Def
 Type: string  
 Default: `<empty string>  `
   
+#### **posit-package-manager-url** 
+{{< tier Workbench >}}
+  
+The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 

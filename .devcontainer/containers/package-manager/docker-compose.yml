@@ -10,3 +10,7 @@ services:
     volumes:
       - ./ppm.lic:/etc/rstudio-pm/license.lic
       - ./init-ppm.sh:/etc/rstudio-pm/init-ppm.sh
+      - ./tmp/rstudio-pm/.local:/home/rstudio-pm/.local
+      - ./entrypoint.sh:/usr/local/bin/entrypoint.sh
+    entrypoint: ["/usr/local/bin/entrypoint.sh"]
+    command: ""

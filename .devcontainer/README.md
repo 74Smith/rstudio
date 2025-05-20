@@ -228,6 +228,8 @@ This adds a package manager instance to the dev container environment,
 enabled = true
 ```
 
+This will result in a Package Manager instance being added to your local docker environment - and the instance will be integrated with Workbench.
+
 In addition to the config you also need a package manager license this must be stored at,
 
 `./devcontainer/containers/package-manager/ppm.lic`
@@ -239,10 +241,6 @@ rspm create repo --name=cran --description='Cran Mirror'
 rspm subscribe --repo=cran --source=cran
 rspm sync --type=cran
 ```
-
-Additionally it's included in docker networking so in workbench you should be able to reference it as something like,
-
-`http://rstudio-package-manager-jammy-arm64:4242`
 
 ## Kubernetes
 

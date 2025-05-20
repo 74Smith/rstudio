@@ -118,6 +118,11 @@ if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
    fi
 fi
 
+if [[ -n "$${EMPTY}{PWB_REPOS_CONF}" ]]; then
+   # This environment variable contains the contents of a repos.conf file. Write it to HOME.
+   echo "$${EMPTY}{PWB_REPOS_CONF}" | base64 -d > "$${EMPTY}{HOME}/.config/rstudio/repos.conf"
+fi
+
 
 # initialize log file path
 : $${EMPTY}{RSESSION_DIAGNOSTICS_FILE:=/tmp/rsession-diagnostics.log}

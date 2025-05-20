@@ -32,6 +32,7 @@ services:
                 - LMOD_MODULES=${LMOD_MODULES}
                 - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
+                - PACKAGE_MANAGER_URL=${PACKAGE_MANAGER_URL}
         environment:
             - WORKBENCH_DEV_CONTAINER=1
             - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}

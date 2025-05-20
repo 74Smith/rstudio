@@ -98,6 +98,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    audited_jobs/JobJsonBuilder.cpp
    audited_jobs/OutputFileStorage.cpp
    audited_jobs/ServerAuditedJobs.cpp
+   ppm/PPMClient.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp
@@ -514,6 +515,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      snowflake/SnowflakeApiClientTests.cpp
      snowflake/SnowflakeConfigTests.cpp
      auth/api/AuthTokenStoreTests.cpp
+     ppm/PPMClientTests.cpp
      user_service/NssConfigTests.cpp
      user_service/scim/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp

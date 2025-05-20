@@ -69,7 +69,8 @@ public:
                              core::system::Options environment,
                              const core::http::ResponseHandler& onLaunch = core::http::ResponseHandler(),
                              const core::http::ErrorHandler& onError = core::http::ErrorHandler(),
-                             const std::string& openFile = "");
+                             const std::string& openFile = "",
+                             const core::system::Options extraArgs = core::system::Options());
    void removePendingLaunch(const core::r_util::SessionContext& context, const bool success = true, const std::string& errorMsg = std::string());
 
    void removePendingSessionLaunch(const std::string& username, const std::string& sessionId, const bool success = true, const std::string& errorMsg = std::string());

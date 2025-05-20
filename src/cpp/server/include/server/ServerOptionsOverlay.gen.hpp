@@ -110,6 +110,7 @@
 #define kSessionPythonIndexUrl                       "session-python-index-url"
 #define kWorkbenchAdminPath                          "workbench-admin-path"
 #define kForceAdminUiEnabled                         "force-admin-ui-enabled"
+#define kPositPackageManagerUrl                      "posit-package-manager-url"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

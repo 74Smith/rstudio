@@ -85,6 +85,7 @@
 #include "google_auth/ServerGoogleOAuth.hpp"
 #include "openid_auth/ServerOpenIDAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
+#include "ppm/PPMClient.hpp"
 
 using namespace rstudio::core;
 
@@ -383,6 +384,7 @@ Error initialize()
       (snowflake::initialize)
       (external_apps::initialize)
       (audited_jobs::initialize)
+      (ppm::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }
