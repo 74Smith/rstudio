@@ -44,7 +44,7 @@ fields = ["description", "authors", "urls"]
 
 [tool.hatch.build.targets.sdist]
 artifacts = ["pwb_jupyterlab/labextension"]
-exclude = [".github", "binder"]
+exclude = [".github", "binder", "node_modules/**", ".yarn/**", "lib/**", "tsconfig.tsbuildinfo"]
 
 [tool.hatch.build.targets.wheel.shared-data]
 "pwb_jupyterlab/labextension" = "share/jupyter/labextensions/pwb_jupyterlab"
