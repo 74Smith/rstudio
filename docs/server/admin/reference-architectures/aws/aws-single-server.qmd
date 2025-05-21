@@ -24,7 +24,7 @@ Because a standalone instance of Workbench includes user data as well as the int
 
 ## Sizing and performance
 
-The performance of this architecture is dictated by EC2 type and the CPU, RAM, and storage characteristics of the machine.  
+The performance of this architecture is dictated by EC2 type and the CPU, RAM, and storage characteristics of the machine.
 
 ### Node
 
@@ -40,25 +40,25 @@ User sessions and Workbench Jobs consume memory. The number of users and how the
 
 ### Database
 
-SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholy managed by Workbench. More information about SQLite, and the database generally, is found in the [Database](../../database/database.qmd) chapter. Additionally, the SQLite database has low latency because it is on disk. 
+SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholly managed by Workbench. More information about SQLite, and the database generally, is found in the [Database](../../database/database.qmd) documentation. Additionally, the SQLite database has low latency because it is on disk.
 
 ### Storage
 
 In this configuration, user home directories are stored on the host EC2 node. The storage capacity of the EC2 instance should be large enough to accommodate the expected number of users and the size of their data.
 
-A more detailed discussion on node sizing can be found in the [Architecture considerations](../../reference-architectures/index.qmd#architecture-considerations) section.
+A more detailed overview on node sizing can be found in the [Architecture considerations](../../reference-architectures/index.qmd#architecture-considerations) section.
 
 ## Configuration details
 
 ### Networking
 
-The EC2 instance is placed in a public subnet with network controls such as use of TLS/SSL and accepted IP addresses for inbound connections. These settings are detailed in the [Access and Security](../../access_and_security/access_and_security.qmd) chapter. A private subnet may also be used with no impact to performance.
+The EC2 instance is placed in a public subnet with network controls such as use of TLS/SSL and accepted IP addresses for inbound connections. These settings are detailed in the [Access and Security](../../access_and_security/access_and_security.qmd) documentation. A private subnet may also be used with no impact to performance.
 
 ## Resiliency and availability
 
-This architecture does not provide high availability or fault tolerance. If the EC2 instance fails or there are outages within the Availability Zone, Posit Workbench is unavailable until service is restored. 
+This architecture does not provide high availability or fault tolerance. If the EC2 instance fails or there are outages within the Availability Zone, Posit Workbench is unavailable until service is restored.
 
 As a best practice, conduct regular backups of the EBS volume associated with the EC2 instance to ensure that you can recover user data and the Workbench database in the event of a failure. Refer to the [Backup Guide](../../server_management/backup_guide.qmd) for more information.
 
-Achieve a more robust architecture by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../../database/database.qmd) chapter and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
+Achieve a more robust architecture by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../../database/database.qmd) documentation and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
 
