@@ -22,8 +22,9 @@ with open("version/RELEASE") as release_file:
     branch_name = release_file.read().lower().replace(" ", "-")
     env["BRANCH_NAME"] = branch_name
 
-env["EXTERNAL_WORKBENCH_PORT"] = "8787"
-env["EXTERNAL_HOT_RELOAD_PORT"] = "4001"
+env['EXTERNAL_WORKBENCH_PORT'] = "8787"
+env['EXTERNAL_METRICS_PORT'] = "8989"
+env['EXTERNAL_HOT_RELOAD_PORT'] = "4001"
 
 dev_container = config.get("devcontainer")
 if dev_container:
@@ -32,7 +33,10 @@ if dev_container:
         env["CONTAINER_PREFIX"] = f"{container_prefix}-"
     workbench_port = dev_container.get("local-pwb-port")
     if workbench_port:
-        env["EXTERNAL_WORKBENCH_PORT"] = workbench_port
+        env['EXTERNAL_WORKBENCH_PORT'] = workbench_port
+    metrics_port = dev_container.get("local-metrics-port")
+    if metrics_port:
+        env['EXTERNAL_METRICS_PORT'] = metrics_port
     hot_reload_port = dev_container.get("hot-reload-port")
     if hot_reload_port:
         env["EXTERNAL_HOT_RELOAD_PORT"] = hot_reload_port

@@ -130,6 +130,7 @@ The following table describes the available options for the `config.toml` file:
 | --------------------------------------- | --------------------------- | -------- | ---------------- | ------------------------------------------- |
 | `devcontainer`                          | `container-prefix`          | string   | -                | Prefix for container names                  |
 | `devcontainer`                          | `local-pwb-port`            | string   | `"8787"`         | Port to expose Workbench on the host        |
+| `devcontainer`                          | `local-metrics-port`        | string   | `"8989"`         | Port to expose metrics on the host          |
 | `devcontainer`                          | `hot-reload-port`           | string   | `"4001"`         | Port for hot reload                         |
 | `devcontainer`                          | `add-launch-configurations` | bool     | `true`           | Whether to add VSCode launch configurations |
 | [`auth.proxy`](#proxied-authentication) | `github-client-id`          | string   | -                | GitHub OAuth app client ID                  |

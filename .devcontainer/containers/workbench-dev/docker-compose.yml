@@ -45,8 +45,10 @@ services:
             - no_proxy=${NO_PROXY}
             - OS_ARCH=${OS_ARCH}
             - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
+            - EXTERNAL_METRICS_PORT=${EXTERNAL_METRICS_PORT}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
+            - "${EXTERNAL_METRICS_PORT}:8989"
             - "${EXTERNAL_HOT_RELOAD_PORT}:4001"
         tty: true
         privileged: true
