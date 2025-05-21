@@ -11,7 +11,7 @@ website:
   back-to-top-navigation: true
   navbar:
     collapse: false
-    left: 
+    left:
       - text: "Home"
         href: index.qmd
       - text: "Admin Guide"
@@ -28,10 +28,10 @@ website:
           - text: "Licenses"
             url: 'https://docs.posit.co/ide/licenses/{{< var version >}}'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/{{< var version >}}'    
+            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
 
   sidebar:
-  - id: admin-guide  
+  - id: admin-guide
     collapse-level: 1
     contents:
       - text: "Introduction"
@@ -59,6 +59,8 @@ website:
             contents:
               - text: "Single Server"
                 href: admin/reference-architectures/aws/aws-single-server.qmd
+              - text: "Single Server - Robust"
+                href: admin/reference-architectures/aws/aws-single-server-robust.qmd
               - text: "Slurm"
                 href: admin/reference-architectures/aws/aws-parallelcluster.qmd
               - text: "Kubernetes"
@@ -67,7 +69,7 @@ website:
             contents:
               - text: "Single Server"
                 href: admin/reference-architectures/azure/azure-single-server.qmd
-                
+
           - text: "Architecture FAQs"
             href: admin/reference-architectures/architecture-faqs.qmd
       - text: "Networking"
@@ -504,7 +506,7 @@ website:
 # the copyright for the admin and user guide are not the same (user guide is 2014 - I would assume that using 2009 is fine, though)
   page-footer:
     left: |
-      Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved. 
+      Copyright © 2009-2025 Posit Software, PBC. All Rights Reserved.
     center: |
       Posit Workbench {{< var buildType >}} {{< var version >}}
     right:
