@@ -47,6 +47,7 @@ if dev_container:
 env["AUTH_PROXY_SERVICE"] = "../docker-compose.yml"
 env["GITHUB_AUTH_SERVICE"] = "../docker-compose.yml"
 env["POSTGRES_SERVICE"] = "../docker-compose.yml"
+env["PROMETHEUS_SERVICE"] = "../docker-compose.yml"
 env["EXTERNAL_PROXY_SERVICE"] = "../docker-compose.yml"
 env['PACKAGE_MANAGER_SERVICE'] = "../docker-compose.yml"
 env["NAMED_VOLUMES"] = "../docker-compose.yml"
@@ -134,6 +135,15 @@ if db:
         env["POSTGRES_USER"] = db.get("user") or "rstudio"
         env["POSTGRES_PASSWORD"] = db.get("password") or "rstudio"
         env["POSTGRES_DB"] = db.get("database") or "rstudio"
+
+prometheus = config.get("prometheus")
+if prometheus:
+    env["PROMETHEUS_SERVICE"] = "../prometheus/docker-compose.yml"
+    with open(".devcontainer/containers/prometheus/prometheus.yml.tpl", "r") as config_file_template:
+        config_template = config_file_template.read()
+    config_template = config_template.replace("<target_machine>", f"{env.get("CONTAINER_PREFIX", "")}workbench-{os_arch}")
+    with open(".devcontainer/containers/prometheus/prometheus.yml", "w") as config_file:
+        config_file.write(config_template)
 
 k8s = config.get("kubernetes")
 if k8s and k8s.get("enabled"):
