@@ -113,7 +113,9 @@ core::Result<boost::optional<AuditedJob>> AuditedJobStore::getJobById(const std:
    std::string selectSQL = BASE_SELECT + " WHERE id = :id";
    if (!withOwnerUsername.empty())
    {
-      selectSQL = selectSQL + " AND user_id = (SELECT id FROM licensed_users WHERE user_name = :withOwnerUsername)";
+      selectSQL = selectSQL + " AND user_id = (SELECT id FROM licensed_users "
+                              "WHERE user_name = :withOwnerUsername OR "
+                              "posix_name = :withOwnerUsername)";
    }
 
    Query query = connection->query(selectSQL)
