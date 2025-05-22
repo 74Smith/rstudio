@@ -143,20 +143,24 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
          return "";
       }
 
-      if (rows.begin() == rows.end())
+      auto firstRow = rows.begin();
+      if (firstRow == rows.end())
       {
          LOG_DEBUG_MESSAGE("Unable to create GUID: user \"" + username + "\" not in the database");
          *rowsAffected = -1;
          return "";
       }
-      else if (rows.begin()++ != rows.end())
+
+      auto secondRow = firstRow;
+      ++secondRow;
+      if (secondRow != rows.end())
       {
          LOG_ERROR_MESSAGE("Multiple users found in database for: " + username);
          *rowsAffected = -1;
          return "";
       }
 
-      std::string guid = rows.begin()->get<std::string>("guid", "");
+      std::string guid = firstRow->get<std::string>("guid", "");
 
       if (!guid.empty())
       {
