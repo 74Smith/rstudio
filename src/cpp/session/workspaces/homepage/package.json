@@ -21,7 +21,11 @@
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -b --noEmit --pretty",
-    "vite": "vite"
+    "vite": "vite",
+    "storybook:ci": "storybook dev -p 3043",
+    "test:storybook:components": "start-server-and-test storybook:ci http://localhost:3043 \"test-storybook --url http://localhost:3043 --ci\"",
+    "test:components": "start-server-and-test storybook:ci http://localhost:3043 \"playwright test --project=component-tests\"",
+    "test:components:debug": "start-server-and-test storybook:ci http://localhost:3043 \"playwright test --project=component-tests --headed --timeout=0\""
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",
@@ -50,6 +54,7 @@
   "devDependencies": {
     "@eslint/js": "^9.25.0",
     "@mswjs/http-middleware": "^0.10.3",
+    "@playwright/test": "^1.52.0",
     "@storybook/addon-essentials": "^8.6.12",
     "@storybook/addon-onboarding": "^8.6.12",
     "@storybook/addon-themes": "^8.6.12",
@@ -58,6 +63,7 @@
     "@storybook/react": "^8.6.12",
     "@storybook/react-vite": "^8.6.12",
     "@storybook/test": "^8.6.12",
+    "@storybook/test-runner": "^0.22.0",
     "@tanstack/eslint-plugin-query": "^5.74.7",
     "@tanstack/router-plugin": "^1.120.3",
     "@testing-library/dom": "^10.4.0",
@@ -78,8 +84,10 @@
     "msw": "^2.8.2",
     "msw-storybook-addon": "^2.0.4",
     "npm-run-all": "^4.1.5",
+    "playwright": "^1.52.0",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.11",
+    "start-server-and-test": "^2.0.12",
     "storybook": "^8.6.12",
     "tw-animate-css": "^1.2.9",
     "typescript": "~5.8.3",

@@ -54,6 +54,24 @@ We use vitest as our testing framework, testing-library for react components and
 npm run test
 ```
 
+### Run Playwright Component Tests
+
+```sh
+npm run test:components
+```
+
+> To debug in headed mode
+
+```sh
+npm run test:components:debug
+```
+
+### Run Storybook Play function tests
+
+```sh
+npm run test:storybook:components
+```
+
 ## Http Mocking
 
 We use msw for mocking http requests. In general, we should mock all http requests in both the dev and test environments. We see msw in 3 distinct contexts:

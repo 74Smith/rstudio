@@ -27,3 +27,6 @@ dist-ssr
 
 # Test Coverage
 coverage
+
+#Playwright tests results json files
+test-results/
