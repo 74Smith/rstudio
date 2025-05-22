@@ -616,6 +616,7 @@ class LauncherUI {
           !this.hasCollection(cluster.placementConstraints) &&
           !this.hasCollection(cluster.queues) &&
           !this.hasCollection(availableImages)) {
+            this.resourceProfile = null;
          return;
       }
       
