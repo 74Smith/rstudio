@@ -73,10 +73,6 @@ void workbenchJobLaunch(const std::string& jobType, bool isAudited);
 
 core::Error initialize();
 
-namespace overlay {
-core::Error initialize();
-} // namespace overlay
-
 } // namespace metrics
 } // namespace server
 } // namespace rstudio

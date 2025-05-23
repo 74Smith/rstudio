@@ -40,6 +40,9 @@ namespace server {
 namespace metrics {
 namespace overlay {
 
+
+const unsigned kMetricsPollIntervalSeconds = 10;
+
 namespace {
 
 // Report active users from the database on a just-in-time basis, rather than
@@ -229,6 +232,53 @@ private:
 
 boost::shared_ptr<SessionMetrics> s_pSessionMetrics;
 
+
+class LauncherMetrics
+{
+public:
+   bool poll()
+   {
+      auto onComplete = [=](const std::string & metricsAsText)
+      {
+         LOCK_MUTEX(mutex_)
+         {
+            metricsAsText_ = metricsAsText;
+         }
+         END_LOCK_MUTEX
+      };
+
+      auto onError = [](const core::Error& error)
+      {
+         LOG_ERROR(error);
+      };
+
+      core::Error error = server::job_launcher::launcherClient()->getMetrics(options().serverUser(), onComplete, onError);
+      if( error != core::Success() )
+      {
+         LOG_ERROR(error);
+      }
+
+      return true;
+   }
+
+   const std::string GetMetrics() const
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return metricsAsText_;
+      }
+      END_LOCK_MUTEX
+
+      return std::string();
+   }
+
+private:
+   mutable boost::mutex mutex_; // Protects m_metricsAsText, because the polling may occur on a differet thread
+   std::string metricsAsText_;
+};
+
+boost::shared_ptr<LauncherMetrics> s_pLauncherMetrics;
+
 } // anonymous namespace
 
 core::Error initialize()
@@ -249,15 +299,31 @@ core::Error initialize()
 
    s_pSessionMetrics.reset(new SessionMetrics());
    registerCollector(s_pSessionMetrics);
+
+   if(job_launcher::launcherSessionsEnabled(false))
+   {
+      s_pLauncherMetrics.reset(new LauncherMetrics());
+   }
+
    server::scheduler::addCommand(boost::make_shared<core::PeriodicCommand>(
-      boost::posix_time::seconds(10),
+      boost::posix_time::seconds(kMetricsPollIntervalSeconds),
       []()
       {
-         return s_pSessionMetrics->poll();
+         bool result = s_pSessionMetrics->poll();
+         if (job_launcher::launcherSessionsEnabled(false))
+         {
+            result = result && s_pLauncherMetrics->poll();
+         }
+         return result;
       },
       false));
 
    return core::Success();
+}
+
+void appendOverlayData(std::stringstream & out)
+{
+   out << s_pLauncherMetrics->GetMetrics();
 }
 
 } // namespace overlay

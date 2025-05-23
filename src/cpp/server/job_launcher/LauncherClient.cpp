@@ -986,6 +986,28 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
    return Success();
 }
 
+Error LauncherClient::getMetrics(const std::string& username,
+                                 const GetMetricsCompletionHandler& onComplete,
+                                 const ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
+
+   std::string requestUri = "/v2/metrics";
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createLauncherAuthCookie(username, req));
+
+   Error error = server_core::sessions::signRequest(launcherKey(), req, false);
+   if (error)
+      return error;
+
+   pClient->execute(boost::bind(&LauncherClient::handleGetMetricsResponse, shared_from_this(), _1, onComplete, onError), onError);
+
+   return Success();
+}
+
 std::string LauncherClient::createLauncherAuthCookie(const std::string& username,
                                                      const http::Request& request)
 {
@@ -1425,6 +1447,16 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
    }
 
    onComplete(jobs);
+}
+
+void LauncherClient::handleGetMetricsResponse(const http::Response& response,
+                                               const GetMetricsCompletionHandler& onComplete,
+                                               const ErrorHandler& onError)
+{
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
+
+   onComplete(response.body());
 }
 
 void LauncherClient::handleSetLoadBalancerNodesResponse(const http::Response& response,

@@ -14,6 +14,7 @@
  */
 
 #include "ServerMetrics.hpp"
+#include "ServerMetricsOverlay.hpp"
 
 #include <prometheus/counter.h>
 #include <prometheus/gauge.h>
@@ -321,6 +322,9 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    {
       ser.Serialize(str, c->Collect());
    }
+
+   overlay::appendOverlayData(str);
+
    pResponse->setBody(str);
    pResponse->setStatusCode(200);
 
