@@ -141,7 +141,7 @@ if prometheus:
     env["PROMETHEUS_SERVICE"] = "../prometheus/docker-compose.yml"
     with open(".devcontainer/containers/prometheus/prometheus.yml.tpl", "r") as config_file_template:
         config_template = config_file_template.read()
-    config_template = config_template.replace("<target_machine>", f"{env.get("CONTAINER_PREFIX", "")}workbench-{os_arch}")
+    config_template = config_template.replace("<target_machine>", f"{env.get('CONTAINER_PREFIX', '')}workbench-{os_arch}")
     with open(".devcontainer/containers/prometheus/prometheus.yml", "w") as config_file:
         config_file.write(config_template)
 
