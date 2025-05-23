@@ -576,13 +576,17 @@ Error launchAdhocJob(const std::string& cluster,
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
-
-   rstudio::job_launcher::impls::Job job;
-   job.exe = "/bin/bash";
-   job.user = s_userInfo.getUsername();
-   job.name = "Adhoc Test Job";
-   job.cluster = cluster;
-   job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.getAbsolutePath()};
+   const auto pJob = boost::make_shared<rstudio::job_launcher::impls::Job>();
+   pJob->exe = "/bin/bash";
+   pJob->user = s_userInfo.getUsername();
+   pJob->name = "Adhoc Test Job";
+   pJob->cluster = cluster;
+   pJob->args = {"R",
+                 "--slave",
+                 "--no-save",
+                 "--no-restore",
+                 "-f",
+                 script.getAbsolutePath()};
 
    if (!image.empty())
    {
@@ -591,18 +595,17 @@ Error launchAdhocJob(const std::string& cluster,
       container.image = image;
       container.runAsGroupId = s_userInfo.getGroupId();
       container.runAsUserId = s_userInfo.getUserId();
-      job.container = container;
+      pJob->container = container;
    }
 
-   error = job_launcher::submitJob(s_userInfo.getUsername(), job, true, s_launcherClient,
-    [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
-    {
-       *ppJob = pJob;
-    },
-    [workItem, &error](const Error& err)
-    {
-       error = err;
-    });
+   error = job_launcher::submitJob(
+       s_userInfo.getUsername(),
+       pJob,
+       true,
+       s_launcherClient,
+       [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
+       { *ppJob = pJob; },
+       [workItem, &error](const Error& err) { error = err; });
 
    if (error)
       return error;

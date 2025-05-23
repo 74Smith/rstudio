@@ -124,9 +124,12 @@ static constexpr const char* kShellSeperatorCharacterRegex = "[:]";
 
 
 // Tracks DistEvtStream requests
-typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
-typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr& job)> ValidateJobSuccessCallback;
-typedef boost::function<void(const core::Error & error)> ValidateJobFailureCallback;
+typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr>
+    StreamMap;
+typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr job)>
+    ValidateJobSuccessCallback;
+typedef boost::function<void(const core::Error& error)>
+    ValidateJobFailureCallback;
 
 StreamMap s_jobStatusListeners;
 StreamMap s_jobOutputListeners;
@@ -420,7 +423,7 @@ Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
  * If the job is containerized, this function will also set container
  * parameters for the job (e.g. user and group IDs).
  */
-void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
+void validateJobParams(const rstudio::job_launcher::impls::JobPtr pJob,
                        const std::string& username,
                        const ValidateJobSuccessCallback onSuccess,
                        const ValidateJobFailureCallback onFailure)
@@ -1908,10 +1911,10 @@ void submitJob(const std::string& username,
    };
 
    const auto onValidationSuccess =
-       [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+       [=](const rstudio::job_launcher::impls::JobPtr pJob)
    {
       Error error = job_launcher::submitJob(
-          username, *pJob, applyConfigSettings, onComplete, onError);
+          username, pJob, applyConfigSettings, onComplete, onError);
       if (error)
       {
          onError(error);

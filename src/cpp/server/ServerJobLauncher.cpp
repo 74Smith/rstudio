@@ -879,20 +879,27 @@ void replaceArg(const std::string& argName,
    }
 }
 
-Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
-                            const LaunchParameters& launchParams,
-                            const std::string& username,
-                            const boost::function<void(bool, bool)>& onSuccess,
-                            const http::ErrorHandler& onError)
+Error getIsContainerSession(
+    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>&
+        launcherClient,
+    const std::string& containerImage,
+    const std::string& cluster,
+    const std::string& username,
+    const boost::function<void(SessionContainerInfo)>& onSuccess,
+    const http::ErrorHandler& onError)
 {
-   bool hasImage = !launchParams.containerImage().empty();
-   if (!hasImage && getServerStringOption(kLauncherSessionsContainerImage).empty())
+   SessionContainerInfo containerInfo;
+   bool hasImage = !containerImage.empty();
+   if (!hasImage &&
+       getServerStringOption(kLauncherSessionsContainerImage).empty())
    {
-      // we only will say the session should use containers if we have a default container image to use
-      // otherwise, it is unknown whether or not containers should have been used - this should
-      // have come from the UI launchParams, but since it didn't that means that the user didn't fill it out
-      // or the UI was bypassed entirely - in this case, we respect the server option
-      onSuccess(false, true);
+      // we only will say the session should use containers if we have a default
+      // container image to use otherwise, it is unknown whether or not
+      // containers should have been used - this should have come from the UI,
+      // but since it didn't that means that the user didn't fill it out or the
+      // UI was bypassed entirely - in this case, we respect the server option
+      containerInfo.useHostPorts = true;
+      onSuccess(containerInfo);
       return Success();
    }
 
@@ -917,21 +924,34 @@ Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::clien
       if (!hasImage)
       {
          // Non-container jobs *always* use the host network.
-         onSuccess(false, true);
+         containerInfo.useHostPorts = true;
+         onSuccess(containerInfo);
          return;
       }
 
-      bool useHostPorts;
-      error = json::getOptionalParam(cluster, "containersUseHostNetwork", false, &useHostPorts);
+      error = json::getOptionalParam(cluster,
+                                     "containersUseHostNetwork",
+                                     false,
+                                     &containerInfo.useHostPorts);
       if (error)
       {
          onError(error);
          return;
       }
 
-      onSuccess(true, useHostPorts);
+      error = json::getOptionalParam(cluster,
+                                     "supportsInitContainers",
+                                     false,
+                                     &containerInfo.supportsInitContainers);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+      containerInfo.isContainerSession = true;
+      onSuccess(containerInfo);
    };
-   return launcherClient->getCluster(launchParams.cluster(), username, handler, onError);
+   return launcherClient->getCluster(cluster, username, handler, onError);
 }
 
 void getJobsFeatureAvailableRpcHandler(const std::string& username,
@@ -1421,47 +1441,69 @@ void applyExposedPorts(rstudio::job_launcher::impls::Job* pJob)
    // currently no transforms applied to ports
 }
 
-Error submitJob(const std::string& username,
-                rstudio::job_launcher::impls::Job& job,
-                bool applyConfigSettings,
-                const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
-                const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                const http::ErrorHandler& onError)
+Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr pJob,
+    bool applyConfigSettings,
+    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>&
+        launcherClient,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const http::ErrorHandler& onError)
 {
    // transform launcher collections supplied in the Job
-   applyMounts(&job);
-   applyEnvironment(&job);
-   applyExposedPorts(&job);
+   applyMounts(pJob.get());
+   applyEnvironment(pJob.get());
+   applyExposedPorts(pJob.get());
 
    if (applyConfigSettings)
    {
       // transform and apply launcher collections from config files
-      applyConfiguredMounts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
+      applyConfiguredMounts(
+          JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, pJob.get());
       core::system::Options options;
-      applyConfiguredEnvironment(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job, &options);
-      applyConfiguredExposedPorts(JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, &job);
+      applyConfiguredEnvironment(
+          JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, pJob.get(), &options);
+      applyConfiguredExposedPorts(
+          JobTypeScope::ADHOC, WorkbenchScope::RSTUDIO, pJob.get());
    }
 
-   // Audited jobs require pwb-supervisor to run - so we need to add the init container in that case.
-   // Workbench jobs don't require this.
-   std::string tagName = std::string(kAuditedJobTag) + ":true";
-   if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
-       job.hasTag(tagName) && rpc::isKubernetesClusterName(job.cluster))
-   {
-      std::string sessionType = "adhoc";
-      addInitContainer(&job, sessionType);
-   }
+   return getIsContainerSession(
+       launcherClient,
+       pJob->container.has_value() ? pJob->container.value().image
+                                   : std::string(),
+       pJob->cluster,
+       username,
+       [=](SessionContainerInfo containerInfo)
+       {
+          // Audited jobs require pwb-supervisor to run - so we need to add the
+          // init container in that case. Workbench jobs don't require this.
+          std::string tagName = std::string(kAuditedJobTag) + ":true";
+          if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
+              pJob->hasTag(tagName) && containerInfo.supportsInitContainers)
+          {
+             std::string sessionType = "adhoc";
+             addInitContainer(pJob.get(), sessionType);
+          }
 
-   return launcherClient->submitJob(username, job, onComplete, onError);
+          return launcherClient->submitJob(
+              username, *pJob, onComplete, onError);
+       },
+       onError);
 }
 
-Error submitJob(const std::string& username,
-                rstudio::job_launcher::impls::Job& job,
-                bool applyConfigSettings,
-                const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                const http::ErrorHandler& onError)
+Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr pJob,
+    bool applyConfigSettings,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const http::ErrorHandler& onError)
 {
-   return submitJob(username, job, applyConfigSettings, launcherClient(), onComplete, onError);
+   return submitJob(username,
+                    pJob,
+                    applyConfigSettings,
+                    launcherClient(),
+                    onComplete,
+                    onError);
 }
 
 void setUrlEnvironmentVariables(const std::string& sessionUrl,
@@ -1499,14 +1541,13 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
 }
 
 Error setProfile(const std::string& sessionUrl,
-                const std::string& project,
-                const std::string& shortSessionId,
-                const std::string& sessionIdentifier,
-                const core::system::User& user,
-                bool isContainerSession,
-                bool useHostPorts,
-                bool isSecureRequest,
-                r_util::SessionLaunchProfile* pProfile)
+                 const std::string& project,
+                 const std::string& shortSessionId,
+                 const std::string& sessionIdentifier,
+                 const core::system::User& user,
+                 SessionContainerInfo containerInfo,
+                 bool isSecureRequest,
+                 r_util::SessionLaunchProfile* pProfile)
 {
    bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile->context.scope.isVSCode();
@@ -1567,8 +1608,9 @@ Error setProfile(const std::string& sessionUrl,
                jupyter::notebookOptions();
 
       // if running a container session, we need to bind to a specific port
-      if (!useHostPorts)
-         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+      if (!containerInfo.useHostPorts)
+         args.push_back(
+             {"--port=" kContainerSessionDefaultPort, std::string()});
 
       // set the base URL argument so that Jupyter URLs are proxied correctly
       // otherwise, they are served from the root / path, which is incorrect
@@ -1641,8 +1683,9 @@ Error setProfile(const std::string& sessionUrl,
       core::system::Options args = vscode::vscodeOptions();
 
       // if running a container session, we need to bind to a specific port
-      if (!useHostPorts)
-         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+      if (!containerInfo.useHostPorts)
+         args.push_back(
+             {"--port=" kContainerSessionDefaultPort, std::string()});
       else
          args.push_back({"--port=0", std::string()});
 
@@ -1786,8 +1829,9 @@ Error setProfile(const std::string& sessionUrl,
       core::system::Options args = positron::positronOptions();
 
       // if running a container session, we need to bind to a specific port
-      if (!useHostPorts)
-         args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
+      if (!containerInfo.useHostPorts)
+         args.push_back(
+             {"--port=" kContainerSessionDefaultPort, std::string()});
       else
          args.push_back({"--port=0", std::string()});
 
@@ -1899,7 +1943,7 @@ Error setProfile(const std::string& sessionUrl,
 
    bool callbackAddressDisabled = getServerStringOption(kLauncherSessionsCallbackAddress).empty();
 
-   if (isContainerSession)
+   if (containerInfo.isContainerSession)
    {
       bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
       if (runContainerAsRoot)
@@ -1913,7 +1957,7 @@ Error setProfile(const std::string& sessionUrl,
    // correctly
    pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
 
-   if (!useHostPorts)
+   if (!containerInfo.useHostPorts)
    {
       // the rsession to bind to known ports so we can expose them specifically
       pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
@@ -1964,8 +2008,7 @@ void constructJob(const std::string& sessionUrl,
                   const r_util::SessionLaunchProfile& profile,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
-                  bool isContainerSession,
-                  bool useHostPorts,
+                  SessionContainerInfo containerInfo,
                   const core::system::User& user,
                   rstudio::job_launcher::impls::Job* pJob)
 {
@@ -2092,7 +2135,7 @@ void constructJob(const std::string& sessionUrl,
    // enable stderr logging so any logs are available in the job output
    pJob->args.push_back("--log-stderr");
 
-   if (isContainerSession)
+   if (containerInfo.isContainerSession)
    {
       if (getServerBoolOption(kLauncherSessionsCreateContainerUser))
       {
@@ -2216,10 +2259,12 @@ void constructJob(const std::string& sessionUrl,
       if (!isJupyter && !isVSCode)
          replaceArg("--" kServerProjectSharing, "0", &pJob->args);
 
-      if (!useHostPorts)
-         applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+      if (!containerInfo.useHostPorts)
+         applyConfiguredExposedPorts(
+             JobTypeScope::SESSION, workbenchScope, pJob);
 
-      if (getServerBoolOption(kLauncherSessionsAutoUpdate))
+      if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
+          containerInfo.supportsInitContainers)
       {
          pJob->exe = getServerStringOption(kPwbSupervisorPath);
          std::string sessionType = "";
@@ -2237,8 +2282,9 @@ void constructJob(const std::string& sessionUrl,
    }
 
    if (getServerBoolOption(kLauncherSessionsForwardEnvironment) &&
-       // For backwards compatibility with launcher-sessions-forward-container-environment=0.
-       (!isContainerSession ||
+       // For backwards compatibility with
+       // launcher-sessions-forward-container-environment=0.
+       (!containerInfo.isContainerSession ||
         getServerBoolOption(kLauncherSessionsForwardContainerEnvironment)))
    {
       pJob->args.push_back("--" kLauncherForwardEnvironment);
@@ -2376,28 +2422,46 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       return error;
 
    // determine if this session is containerized
-   return getIsContainerSession(launcherClient, launchParams, profile.context.username,
-   [=](bool isContainerSession, bool useHostPorts) mutable
-   {
-      std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
-      std::string shortSessionId = profile.context.scope.id();
-      std::string sessionIdentifier = project + profile.context.scope.id();
+   return getIsContainerSession(
+       launcherClient,
+       launchParams.containerImage(),
+       launchParams.cluster(),
+       profile.context.username,
+       [=](SessionContainerInfo containerInfo) mutable
+       {
+          std::string project = http::util::urlEncode(
+              profile.context.scope.projectId().asString());
+          std::string shortSessionId = profile.context.scope.id();
+          std::string sessionIdentifier = project + profile.context.scope.id();
 
       // Just in case we are resuming a session, make sure the old endpoint ssl, and proxy port caches are removed first
       removeSessionCaches(sessionIdentifier, profile.context.username);
 
-      Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
-                                      useHostPorts, isSecureRequest, &profile);
-      if (profileError)
-      {
-         errorHandler(profileError);
-         return;
-      }
+          Error profileError = setProfile(sessionUrl,
+                                          project,
+                                          shortSessionId,
+                                          sessionIdentifier,
+                                          user,
+                                          containerInfo,
+                                          isSecureRequest,
+                                          &profile);
+          if (profileError)
+          {
+             errorHandler(profileError);
+             return;
+          }
 
-      rstudio::job_launcher::impls::Job job;
-      constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                   profile, args, launchParams, isContainerSession, useHostPorts,
-                   user, &job);
+          rstudio::job_launcher::impls::Job job;
+          constructJob(sessionUrl,
+                       project,
+                       shortSessionId,
+                       sessionIdentifier,
+                       profile,
+                       args,
+                       launchParams,
+                       containerInfo,
+                       user,
+                       &job);
 
       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);

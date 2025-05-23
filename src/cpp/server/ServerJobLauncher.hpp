@@ -107,6 +107,13 @@ struct PortConfigEntry
    ExposedPorts ports;
 };
 
+struct SessionContainerInfo
+{
+   bool isContainerSession{false};
+   bool useHostPorts{false};
+   bool supportsInitContainers{false};
+};
+
 std::set<std::string> getConfiguredSessionContainerImages();
 std::set<std::string> getConfiguredAdhocJobContainerImages();
 
@@ -118,18 +125,21 @@ void getLauncherSessions(const std::string& username,
                          const boost::function<void(const core::json::Array&)>& onComplete,
                          const core::http::ErrorHandler& onError);
 
-core::Error submitJob(const std::string& username,
-                      rstudio::job_launcher::impls::Job& job,
-                      bool applyConfigSettings,
-                      const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& client,
-                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                      const core::http::ErrorHandler& onError);
+core::Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr job,
+    bool applyConfigSettings,
+    const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>&
+        client,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const core::http::ErrorHandler& onError);
 
-core::Error submitJob(const std::string& username,
-                      rstudio::job_launcher::impls::Job& job,
-                      bool applyConfigSettings,
-                      const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
-                      const core::http::ErrorHandler& onError);
+core::Error submitJob(
+    const std::string& username,
+    rstudio::job_launcher::impls::JobPtr job,
+    bool applyConfigSettings,
+    const rstudio::job_launcher::client::GetJobCompletionHandler& onComplete,
+    const core::http::ErrorHandler& onError);
 
 core::Error launchSession(core::r_util::SessionLaunchProfile profile,
                           const std::vector<std::string>& args,
