@@ -33,7 +33,7 @@ website:
           - text: "Posit Workbench User Guide"
             url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
           - text: Workbench Licenses
-            url: 'https://docs.posit.co/ide/licenses/{{< var version >}}'   
+            url: 'http://docs.posit.co/ide/server-pro/licenses/{{< var version >}}'   
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
