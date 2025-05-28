@@ -867,9 +867,7 @@ Error Server::run(boost::function<void()> onBeforeStop)
    {
       if (!ec)
       {
-         LOG_DEBUG_MESSAGE("New check for timeout start");
          this->checkForTimeout();
-         LOG_DEBUG_MESSAGE("New check for timeout end");
          timer.expires_from_now(boost::posix_time::minutes(1));
          timer.async_wait(handler);
       }
