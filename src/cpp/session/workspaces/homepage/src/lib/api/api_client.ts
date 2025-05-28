@@ -1,8 +1,9 @@
+import { zodSchemaModel, type ZodModel } from "@/components/projects/utils"
+import { env } from "@/env"
 import { ZodSchema } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
-import { type Model, type NewSessionRequest, type NewSessionResult, zodModel } from "./types"
-import { env } from "@/env"
 import type { InfoResult, LaunchSessionResult, LaunchSpec } from "./launcher_types"
+import { type NewSessionRequest, type NewSessionResult } from "./types"
 
 const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
 const LAUNCHER_PREFIX = "../../../"
@@ -103,8 +104,13 @@ export class ApiClient {
   /**
    * API call to fetch the model
    */
-  async fetchModel(): Promise<Model> {
-    return this.execute(API("model"), undefined, zodModel)
+  async fetchModel(options?: { timestamp?: number }): Promise<ZodModel> {
+    let url = API("model")
+    if (options?.timestamp) {
+      url += `?timestamp=${options.timestamp.toString()}`
+    }
+
+    return this.execute(url, undefined, zodSchemaModel)
   }
 
   /**

@@ -39,6 +39,53 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Posit Colors */
+  --color-posit-blue: #447099;
+  --color-posit-light-blue-1: #d1dbe5;
+  --color-posit-light-blue-2: #a2b8cb;
+  --color-posit-light-blue-3: #7494b1;
+  --color-posit-dark-blue-1: #305775;
+  --color-posit-dark-blue-2: #213d4f;
+
+  --color-posit-orange: #ee6331;
+  --color-posit-light-orange-1: #edccbf;
+  --color-posit-light-orange-2: #eba38c;
+  --color-posit-dark-orange-1: #ab4d26;
+  --color-posit-dark-orange-2: #80361c;
+  --color-posit-dark-orange-3: #451f12;
+
+  --color-posit-gray: #404041;
+  --color-posit-light-gray-1: #c2c2c4;
+  --color-posit-light-gray-2: #949494;
+  --color-posit-dark-gray-1: #333333;
+
+  --color-posit-teal: #419599;
+  --color-posit-light-teal-1: #c2d9d9;
+  --color-posit-light-teal-2: #94bdbf;
+  --color-posit-light-teal-3: #70a3a6;
+  --color-posit-dark-teal-1: #297075;
+  --color-posit-dark-teal-2: #1f4f4f;
+  --color-posit-dark-teal-3: #122b2b;
+
+  --color-posit-green: #72994e;
+
+  --color-posit-burgundy: #9a4665;
+  --color-posit-light-burgundy-1: #d9c4cc;
+  --color-posit-light-burgundy-2: #bf96a3;
+  --color-posit-light-burgundy-3: #a67380;
+  --color-posit-dark-burgundy-1: #78384f;
+  --color-posit-dark-burgundy-2: #542938;
+  --color-posit-dark-burgundy-3: #2e171f;
+
+  /* Status colors */
+  --color-status-grey50: #808080;
+  --color-status-gold: #fcbf49;
+  --color-status-orange-super-pale: #a89c8a;
+  --color-status-red-orange: #d54a30;
+  --color-status-red: #ff1010;
+  --color-status-med-blue: #42709b;
+  --color-status-olive: #789d57;
 }
 
 :root {

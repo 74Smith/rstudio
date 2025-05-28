@@ -13,18 +13,6 @@
  *
  */
 
-import { z } from "zod"
-
-export const zodModel = z.object({
-  username: z.string(),
-
-  copyright_year: z.string(),
-  debug_build: z.boolean(),
-  commit: z.string(),
-  version: z.string(),
-  release_name: z.string()
-})
-
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

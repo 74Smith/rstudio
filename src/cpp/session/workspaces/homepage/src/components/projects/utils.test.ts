@@ -1,0 +1,173 @@
+import { describe, expect, test } from "vitest"
+import { mapModelToSessions, zodSchemaModel } from "./utils"
+
+describe("mapModelToSessions", () => {
+  test.each([
+    { file: "abnormal_exits.json", obj: [] },
+    {
+      file: "jupyter.json",
+      obj: [
+        {
+          createdAt: 1641406895974,
+          directory: "/home/at",
+          id: "7bbc5cc5",
+          name: undefined,
+          owner: undefined,
+          runtime: undefined,
+          sessionName: "JupyterLab Session",
+          status: {
+            description: "",
+            interactionEnabled: true,
+            name: "launching",
+            navigationEnabled: false,
+            title: "Launching"
+          },
+          usedAt: undefined,
+          workbench: "JupyterLab"
+        }
+      ]
+    },
+    {
+      file: "launcher_kubernetes.json",
+      obj: [
+        {
+          createdAt: 1648689773019,
+          directory: "~",
+          id: "e51df78a",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.0",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "",
+            interactionEnabled: true,
+            name: "launching",
+            navigationEnabled: false,
+            title: "Launching"
+          },
+          usedAt: 1648690010318,
+          workbench: "RStudio"
+        }
+      ]
+    },
+    {
+      file: "launcher.json",
+      obj: [
+        {
+          createdAt: 1636755483282,
+          directory: "~",
+          id: "209a3849",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.2",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "",
+            interactionEnabled: true,
+            name: "launching",
+            navigationEnabled: false,
+            title: "Launching"
+          },
+          usedAt: 1636755483992,
+          workbench: "RStudio"
+        }
+      ]
+    },
+    { file: "lsf.json", obj: [] },
+    {
+      file: "no_workbenches.json",
+      obj: [
+        {
+          createdAt: Date.parse("2022-03-31T01:22:53.019Z"),
+          directory: "~",
+          id: "e51df78a",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.0",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "",
+            interactionEnabled: true,
+            name: "launching",
+            navigationEnabled: false,
+            title: "Launching"
+          },
+          usedAt: 1648690010318,
+          workbench: "RStudio"
+        }
+      ]
+    },
+    {
+      file: "non_launcher.json",
+      obj: [
+        {
+          createdAt: 1638309013156,
+          directory: "~",
+          id: "298842fc",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.2",
+          sessionName: "~",
+          status: {
+            description: "The session is suspended to disk.",
+            interactionEnabled: true,
+            name: "suspended",
+            navigationEnabled: true,
+            title: "Suspended"
+          },
+          usedAt: 1638309013962,
+          workbench: "RStudio"
+        }
+      ]
+    },
+    {
+      file: "r_and_vs.json",
+      obj: [
+        {
+          createdAt: 1638391649648,
+          directory: "~",
+          id: "0cc58a30",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.2",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "The session is suspended to disk.",
+            interactionEnabled: true,
+            name: "suspended",
+            navigationEnabled: true,
+            title: "Suspended"
+          },
+          usedAt: 1638391656687,
+          workbench: "RStudio"
+        },
+        {
+          createdAt: 1638382355176,
+          //   createdAt: "12/1/2021, 1:12:35 PM",
+          directory: "/home/temp1",
+          id: "f3cf6ee6",
+          name: undefined,
+          owner: undefined,
+          runtime: undefined,
+          sessionName: "VS Code Session",
+          status: {
+            description: "The session is running.",
+            interactionEnabled: true,
+            name: "running",
+            navigationEnabled: true,
+            title: "Active"
+          },
+          usedAt: undefined,
+          workbench: "VS Code"
+        }
+      ]
+    }
+    // { file: "resume_session.json", obj: [] } TODO: this is an array of objects
+  ])(`$file should map model to sessions correctly`, ({ file, obj }) => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-require-imports
+    const f = require(`../../../../www-sources/test_resources/model/${file}`)
+    const g = zodSchemaModel.parse(f)
+    const sessions = mapModelToSessions(g)
+    expect(sessions).toMatchObject(obj)
+  })
+})

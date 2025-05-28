@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vitest } from "vitest"
 import { server } from "@/test/server"
 import { ApiClient } from "./api_client"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import { MOCK_MODEL } from "@/test/handlers"
 
 describe("ApiClient", () => {
   describe("execute", () => {
@@ -98,15 +99,13 @@ describe("ApiClient", () => {
       // Mock API call to passthrough the given Config
       server.use(
         http.get("/api/model", () => {
-          return HttpResponse.json({
-            username: "alex"
-          })
+          return HttpResponse.json(MOCK_MODEL)
         })
       )
 
       const client = new ApiClient()
       const response = await client.fetchModel()
-      expect(response).toEqual({ username: "alex" })
+      expect(response).toEqual(MOCK_MODEL)
     })
   })
 })

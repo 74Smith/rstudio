@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw"
 import { describe, expect, test } from "vitest"
 import { ApiClientProvider } from "./api_client_provider"
 import { useModel } from "./queries"
+import { MOCK_MODEL } from "@/test/handlers"
 
 describe("ApiClientProvider", async () => {
   test("smoke test", () => {
@@ -23,7 +24,7 @@ describe("ApiClientProvider", async () => {
 
     server.use(
       http.get("/api/model", () => {
-        return HttpResponse.json({ username: "alice" }, { status: 200 })
+        return HttpResponse.json(MOCK_MODEL, { status: 200 })
       })
     )
 

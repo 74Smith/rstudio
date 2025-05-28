@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from "@/test/utils"
 import { describe, expect, test } from "vitest"
-import { useModel } from "./queries"
+import { useModel, usePollingModel } from "./queries"
 
+import { MOCK_MODEL } from "@/test/handlers"
 import { server } from "@/test/server"
 import { http, HttpResponse } from "msw"
 import { BadRequestError } from "./errors"
@@ -10,14 +11,14 @@ describe("useModel", () => {
   test("success", async () => {
     server.use(
       http.get("/api/model", () => {
-        return HttpResponse.json({ username: "alice" })
+        return HttpResponse.json(MOCK_MODEL)
       })
     )
 
     const { result } = renderHook(() => useModel())
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.isPending).toBe(false)
-    expect(result.current.data).toEqual({ username: "alice" })
+    expect(result.current.data).toEqual(MOCK_MODEL)
   })
 
   test("error", async () => {
@@ -31,4 +32,64 @@ describe("useModel", () => {
     expect(result.current.isError).toBe(true)
     expect(result.current.error).toBeInstanceOf(BadRequestError)
   })
+})
+
+describe("usePollingModel", () => {
+  test("success will keep polling new data", async () => {
+    // This handler will return the mock with a count that increments every time it is called.
+    // We can use the count to verify that the polling is working correctly.
+    server.use(
+      ...[
+        http.get("/api/model", function* () {
+          let count = 0
+
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          while (true) {
+            yield HttpResponse.json({ ...MOCK_MODEL, count })
+            count++
+          }
+        })
+      ]
+    )
+
+    const { result } = renderHook(() => usePollingModel())
+    await waitFor(() => expect(result.current.data).toMatchObject({ count: 0 }), { timeout: 10_000 })
+    expect(result.current.isPending).toBe(false)
+    expect(result.current.data).toEqual({ ...MOCK_MODEL, count: 0 })
+    await waitFor(() => expect(result.current.data).toMatchObject({ count: 1 }), { timeout: 10_000 })
+    expect(result.current.isPending).toBe(false)
+    expect(result.current.data).toEqual({ ...MOCK_MODEL, count: 1 })
+  }, 60_000)
+
+  test("retry logic on error", async () => {
+    // Mock API to fail once and then succeed
+    server.use(
+      http.get(
+        "/api/model",
+        () => {
+          return HttpResponse.json({}, { status: 400 })
+        },
+        { once: true }
+      ),
+      http.get("/api/model", () => {
+        return HttpResponse.json(MOCK_MODEL)
+      })
+    )
+
+    const { result } = renderHook(() => usePollingModel())
+
+    // Call #1: Error
+    await waitFor(() => expect(result.current.failureCount).toBe(1), { timeout: 10_000 })
+    expect(result.current.isPending).toBe(true)
+    expect(result.current.isError).toBe(false)
+    expect(result.current.data).toBeUndefined()
+
+    // Call #2: Success
+    await waitFor(() => expect(result.current.isSuccess).toBe(true), { timeout: 10_000 })
+    expect(result.current.isPending).toBe(false)
+    expect(result.current.isError).toBe(false)
+    expect(result.current.isSuccess).toBe(true)
+
+    expect(result.current.data).toEqual(MOCK_MODEL)
+  }, 60_000)
 })
