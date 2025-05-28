@@ -776,12 +776,6 @@ Server::Server()
    boost::posix_time::milliseconds interval(100);
    httpServer_.setScheduledCommandInterval(interval);
 
-   // scheduled command to check for timeout
-   httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
-                  new PeriodicCommand(
-                      boost::posix_time::minutes(1),
-                      boost::bind(&Server::checkForTimeout, this))));
-   
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(FileLock::getRefreshRate(),
                   refreshLocks)));
@@ -861,8 +855,32 @@ void Server::addScheduledCommand
    httpServer_.addScheduledCommand(pCmd);
 }
 
+
 Error Server::run(boost::function<void()> onBeforeStop)
 {
+   boost::asio::io_context timerCtx;
+   boost::asio::deadline_timer timer(timerCtx, boost::posix_time::minutes(1));
+
+   std::function<void(const boost::system::error_code&)> handler;
+
+   handler = [this, &timer, &handler](const boost::system::error_code& ec)
+   {
+      if (!ec)
+      {
+         LOG_DEBUG_MESSAGE("New check for timeout start");
+         this->checkForTimeout();
+         LOG_DEBUG_MESSAGE("New check for timeout end");
+         timer.expires_from_now(boost::posix_time::minutes(1));
+         timer.async_wait(handler);
+      }
+   };
+   timer.async_wait(handler);
+
+   std::thread timerThread([&timerCtx]()
+   {
+     timerCtx.run();
+   });
+
    onBeforeStop_ = onBeforeStop;
 
    // Run one additional worker thread for the IO service (plus this one). This
@@ -874,6 +892,9 @@ Error Server::run(boost::function<void()> onBeforeStop)
       return error;
    }
    httpServer_.ioContext().run();
+
+   timerCtx.stop();
+   timerThread.join();
 
    return Success();
 }
