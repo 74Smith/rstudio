@@ -50,14 +50,19 @@ boost::shared_ptr<IConnection> getTestDatabaseConnection()
    }
 }
 
-Error addTestUser() {
-   boost::shared_ptr<core::database::IConnection> connection = getTestDatabaseConnection();
+Error addTestUser(const int userId = TEST_USER_ID,
+                  std::string userName = TEST_USER_NAME,
+                  std::string posixName = TEST_USER_NAME)
+{
+   boost::shared_ptr<core::database::IConnection> connection =
+       getTestDatabaseConnection();
 
    Query insertQuery = connection->query(
       "INSERT INTO licensed_users (id, user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:id, :testUserName, 1, 0, '', 0, '', 'test-user', 'test-user', '', '')")
-      .withInput(TEST_USER_ID)
-      .withInput(TEST_USER_NAME);
+      "VALUES (:id, :testUserName, 1, 0, '', 0, '', :testPosixName, 'Test User', '', '')")
+      .withInput(userId)
+      .withInput(userName)
+      .withInput(posixName);
    
    Error error = connection->execute(insertQuery);
    if (error)
@@ -256,6 +261,39 @@ TEST_CASE("AuditedJobStore tests - getJobById returns the correct job with owner
    REQUIRE(jobBack.launcherData == job.launcherData);
    REQUIRE(jobBack.storageUri == job.storageUri);
    REQUIRE(jobBack.createdTime == job.createdTime);
+}
+
+TEST_CASE("AuditedJobStore tests - getJobById returns the correct job with "
+          "owner posix name (username does not match)")
+{
+   setupDb();
+   const int testUserId = 2;
+   const std::string testUserPosixName = "test-user-2";
+   addTestUser(testUserId, testUserPosixName + "@posit.co", "test-user-2");
+   AuditedJobStore store(getTestDatabaseConnection);
+
+   const std::string launcherJobId = "launcher-job-1";
+   const std::string storageUri = "file:///tmp/audited-job-store-test";
+   auto result = store.createJob(core::system::generateUuid(),
+                                 launcherJobId,
+                                 testUserPosixName,
+                                 storageUri);
+   if (!result)
+   {
+      FAIL(result.error().asString());
+   }
+
+   auto job = result.value();
+   auto getJobResult = store.getJobById(job.id, testUserPosixName);
+   if (!getJobResult)
+   {
+      FAIL(getJobResult.error().asString());
+   }
+   auto maybeJob = getJobResult.value();
+
+   REQUIRE(maybeJob.has_value());
+   auto jobBack = maybeJob.value();
+   REQUIRE(jobBack.id == job.id);
 }
 
 TEST_CASE("AuditedJobStore tests - getJobById returns null if owner username does not match")

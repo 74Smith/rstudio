@@ -2,16 +2,22 @@ include:
     - ${GITHUB_AUTH_SERVICE}
     - ${AUTH_PROXY_SERVICE}
     - ${POSTGRES_SERVICE}
+    - ${PROMETHEUS_SERVICE}
     - ${EXTERNAL_PROXY_SERVICE}
+    - ${PACKAGE_MANAGER_SERVICE}
+    - ${NAMED_VOLUMES}
 name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
 services:
     workbench:
+        extends:
+            file: workspace-volumes.yml
+            service: workspace
         container_name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
-        command: ["--cap-add=SYS_PTRACE"]
+        command: [ "--cap-add=SYS_PTRACE" ]
         build:
             context: .
             dockerfile: Dockerfile
-            args: 
+            args:
                 - USERNAME=${USER}
                 - UID=${UID}
                 - BRANCH_NAME=${BRANCH_NAME}
@@ -27,25 +33,27 @@ services:
                 - LMOD_MODULES=${LMOD_MODULES}
                 - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
+                - PACKAGE_MANAGER_URL=${PACKAGE_MANAGER_URL}
         environment:
-                - WORKBENCH_DEV_CONTAINER=1
-                - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
-                - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
-                - HTTP_PROXY=${HTTP_PROXY}
-                - HTTPS_PROXY=${HTTPS_PROXY}
-                - http_proxy=${HTTP_PROXY}
-                - https_proxy=${HTTPS_PROXY}
-                - NO_PROXY=${NO_PROXY}
-                - no_proxy=${NO_PROXY}
-                - OS_ARCH=${OS_ARCH}
-                - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
+            - WORKBENCH_DEV_CONTAINER=1
+            - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
+            - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
+            - HTTP_PROXY=${HTTP_PROXY}
+            - HTTPS_PROXY=${HTTPS_PROXY}
+            - http_proxy=${HTTP_PROXY}
+            - https_proxy=${HTTPS_PROXY}
+            - NO_PROXY=${NO_PROXY}
+            - no_proxy=${NO_PROXY}
+            - OS_ARCH=${OS_ARCH}
+            - EXTERNAL_WORKBENCH_PORT=${EXTERNAL_WORKBENCH_PORT}
+            - EXTERNAL_METRICS_PORT=${EXTERNAL_METRICS_PORT}
         ports:
             - "${EXTERNAL_WORKBENCH_PORT}:8787"
+            - "${EXTERNAL_METRICS_PORT}:8989"
             - "${EXTERNAL_HOT_RELOAD_PORT}:4001"
         tty: true
         privileged: true
         volumes:
-            - ../../..:/workspace
             - build_dir:/build
             - build_cache:/build_cache
             - home_dirs:/home

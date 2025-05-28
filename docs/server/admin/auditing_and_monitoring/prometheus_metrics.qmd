@@ -94,6 +94,8 @@ Each metric may have labels attached to it, allowing the metric data to be queri
 |--------|------|-------------|--------|
 | `pwb_jobs_launched_total` | Counter | Cumulative Workbench jobs launched from this server. |  |
 
+See the [Workbench Jobs section of the User Guide](/user/rstudio-pro/guide/workbench-jobs.qmd) for more information about Workbench Jobs.
+
 #### Http Metrics
 
 | Metric | Type | Description | Labels |

@@ -85,6 +85,7 @@
 #include "google_auth/ServerGoogleOAuth.hpp"
 #include "openid_auth/ServerOpenIDAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
+#include "ppm/PPMClient.hpp"
 
 using namespace rstudio::core;
 
@@ -335,6 +336,10 @@ Error initialize()
    uri_handlers::addBlocking("/workspaces/load_vscode_state",
                             server::auth::secureHttpHandler(boost::bind(loadStateHandler, _2, _3),
                                                             true));
+   // special endpoint to load positron state on login
+   uri_handlers::addBlocking("/workspaces/load_positron_state",
+                            server::auth::secureHttpHandler(boost::bind(loadStateHandler, _2, _3),
+                                                            true));
 
    // desktop server session launching info endpoint
    uri_handlers::addBlocking("/desktop/session_launch_info",
@@ -379,6 +384,7 @@ Error initialize()
       (snowflake::initialize)
       (external_apps::initialize)
       (audited_jobs::initialize)
+      (ppm::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }

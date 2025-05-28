@@ -65,12 +65,12 @@ A read-only super-admin token has the same privileges as an read-only admin toke
 
 For flexibility, you may provide the 32 character `api-token-secure-key` to use on the command line with the `--token` option:
 ```bash
-rstudio-server generate-api-token user 'Sample explicit token' ausername --token 'xe9MU4VzZvJM1uM8WDBulvOEd3RRadlM'
+rstudio-server generate-api-token user 'Sample explicit token' ausername --token '<your-API-token>'
 ```
 
 For scripted environments, use `--token-env` to provide the name of an environment variable that contains the token:
 ```bash
-export PWB_API_KEY='xe9MU4VzZvJM1uM8WDBulvOEd3RRadlM'
+export PWB_API_KEY='<your-API-token>'
 rstudio-server generate-api-token user 'Also for Jack' jackjohnson --token-env PWB_API_KEY
 ```
 

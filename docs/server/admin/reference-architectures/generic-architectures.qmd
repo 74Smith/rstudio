@@ -6,11 +6,11 @@ aliases:
 
 The architectures below represent general architectures for Posit Workbench, providing a mental model for different deployment options and the requirements to support each variation.
 
-The following section provides specific reference architectures organized by target environment. 
+The following section provides specific reference architectures organized by target environment.
 
 ## Target environments
 
-Posit Workbench can be deployed on-premises or within a cloud environment. 
+Posit Workbench can be deployed on-premises or within a cloud environment.
 
 ## Workbench on a single server
 
@@ -75,7 +75,7 @@ In this configuration, Workbench is installed on two or more Linux servers and e
 * Multiple concurrent sessions per user
 * Use of multiple versions of Python and R
 
-### Requirements 
+### Requirements
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
@@ -143,7 +143,7 @@ class u1,u2,u3,b1,b2,b3,lb element
 class pg,nfs req
 
 ```
-:::    
+:::
 
 #### Single node routing
 
@@ -206,7 +206,7 @@ class pg,nfs req
 
 In this configuration, Workbench is installed on one or more Linux servers and is configured with Launcher and a external backend where interactive sessions and non-interactive Workbench jobs are run.
 
-Launcher is a plugin that allows you to run sessions and background jobs on external cluster resource managers. In addition to Kubernetes and Slurm, Launcher can be extended to work with other cluster resource managers using the [Launcher SDK](https://posit.co/products/open-source/launcher-plugin-sdk/). [AWS Sagemaker](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio.html) and [Altair Grid Engine](https://altair.com/grid-engine) are two example uses of this SDK where a partner developed a launcher plugin for their respective cluster resource manager. 
+Launcher is a plugin that allows you to run sessions and background jobs on external cluster resource managers. In addition to Kubernetes and Slurm, Launcher can be extended to work with other cluster resource managers using the [Launcher SDK](https://posit.co/products/open-source/launcher-plugin-sdk/). [AWS Sagemaker](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio.html) and [Altair Grid Engine](https://altair.com/grid-engine) are two example uses of this SDK where a partner developed a launcher plugin for their respective cluster resource manager.
 
 This enables:
 
@@ -283,18 +283,18 @@ class pg,nfs req
 ```
 :::
 
-### Workbench with Kubernetes 
+### Workbench with Kubernetes
 
 In this configuration, Workbench is installed entirely inside a Kubernetes cluster and enables:
 
-* User sessions and jobs to run in isolated pods, potentially from different base images
+* User sessions and jobs to run in isolated Pods, potentially from different base images
 * The entire installation to be managed in Kubernetes with tools like [Helm](https://github.com/rstudio/helm)
 * Optional replicas for high availability
 * Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 * Multiple concurrent sessions per user
 * Use of multiple versions of Python and R
 
-#### Requirements 
+#### Requirements
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Workbench metadata must be stored on an external PostgreSQL database server
@@ -413,11 +413,11 @@ subgraph hpc [HPC]
 
         subgraph server [Submit / Login Node]
             workbench---launcher
-        end 
+        end
 
     %%launcher -- submits job --- smn
 
-    launcher --- sj1 
+    launcher --- sj1
     sj1 --- smn
 
     subgraph box2 [ ]
@@ -432,20 +432,20 @@ subgraph hpc [HPC]
     sj2---jupyter
     sj2---vscode
     sj2---job
-    
+
 
     subgraph cluster [Compute Node]
         rsession
         jupyter
         vscode
         job
-    
+
     end
     end
     end
 
     server-.-pg
-    
+
     server-.-nfs
     main-.-nfs
     cluster-.-nfs

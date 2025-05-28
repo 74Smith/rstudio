@@ -118,7 +118,7 @@ mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 cmake --build . --target install -- ${MAKEFLAGS}
 
 CODE_SERVER_DIR=pwb-code-server
-if [ ! -d "./install/bin/pwb-code-server" && ${DISTRO} != "al2" ] ; then
+if [ ! -d "./install/bin/pwb-code-server" ] ; then
    echo "Failed to find code-server for session package install"
    exit 1
 fi
@@ -144,7 +144,7 @@ cp ./install/bin/pwb-supervisor ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/copilot-language-server ${OUTPUT_FOLDER}/bin/
 
 # quarto is not available on these platforms yet
-if [[ ${ARCH} != "arm64" && ${DISTRO} != "al2" ]]; then
+if [[ ${ARCH} != "arm64" ]]; then
   cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
 fi
 

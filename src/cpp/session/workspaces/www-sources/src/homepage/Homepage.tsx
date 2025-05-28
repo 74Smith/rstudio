@@ -256,6 +256,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
     if (this.props.client.getClearVSCodeDbOnLogout() && !localStorage.getItem('vscodeDataLoaded')) {
       this.props.client.loadVSCodeState();
     }
+    if (this.props.client.getClearPositronDbOnLogout() && !localStorage.getItem('positronDataLoaded')) {
+      this.props.client.loadPositronState();
+    }
 
     // Fetch completed audited jobs
     try {

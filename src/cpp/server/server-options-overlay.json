@@ -515,6 +515,12 @@
             "defaultValue": false,
             "description": "Dev-only option to force the admin UI to be enabled.",
             "isHidden": true
+         },
+         {
+            "name": {"constant": "kPositPackageManagerUrl", "value": "posit-package-manager-url"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user."
          }
       ],
       "www": [
@@ -876,7 +882,7 @@
             "name": {"constant": "kAuthSamlSpNameIdFormat", "value": "auth-saml-sp-name-id-format"},
             "type": "string",
             "defaultValue": "",
-            "description": "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined."
+            "description": "Requests that the NameID Format be one of \"unspecified\", \"emailaddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined."
          },
          {
             "name": {"constant": "kAuthSamlSpAttributeUsername", "value": "auth-saml-sp-attribute-username"},

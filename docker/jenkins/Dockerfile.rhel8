@@ -1,6 +1,5 @@
 ARG ARCH=amd64
 FROM --platform=linux/$ARCH rockylinux:8
-ARG ARCH
 
 ENV OPERATING_SYSTEM=rockylinux_8
 
@@ -27,8 +26,8 @@ RUN yum install -y \
     gettext \
     git \
     gtk3 \
-    java-11-openjdk \
-    java-11-openjdk-devel \
+    java-17-openjdk \
+    java-17-openjdk-devel \
     jq \
     libXScrnSaver-devel \
     libXcursor-devel \
@@ -71,10 +70,9 @@ RUN yum install -y \
     xorg-x11-server-Xvfb \
     zlib-devel
 
-# ant install triggers java 8 installation but we use java 11 for builds
-RUN JDK_11_PATH=$(dirname $(dirname $(readlink -f $(find /usr/lib/jvm/ -name javac | grep java-11)))) && \
-    alternatives --set java $JDK_11_PATH/bin/java && \
-    alternatives --set javac $JDK_11_PATH/bin/javac
+# make sure the Java 17 JDK is used by default
+RUN alternatives --set java  $(readlink -f /usr/lib/jvm/java-17-openjdk/bin/java)
+RUN alternatives --set javac $(readlink -f /usr/lib/jvm/java-17-openjdk/bin/javac)
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
@@ -105,7 +103,7 @@ COPY dependencies/common/ /opt/rstudio-tools/dependencies/common/
 
 # panmirror check for changes
 ADD https://api.github.com/repos/quarto-dev/quarto/git/refs/heads/main panmirror.version.json
-# ADD https://api.github.com/repos/quarto-dev/quarto/git/refs/heads/release/rstudio-sandyland-bluebonnet panmirror.version.json
+# ADD https://api.github.com/repos/quarto-dev/quarto/git/refs/heads/release/rstudio-cucumberleaf-sunflower panmirror.version.json
 
 # install common dependencies
 RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-common rhel8

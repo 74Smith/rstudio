@@ -98,6 +98,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    audited_jobs/JobJsonBuilder.cpp
    audited_jobs/OutputFileStorage.cpp
    audited_jobs/ServerAuditedJobs.cpp
+   ppm/PPMClient.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
    code_server/CodeServer.cpp
@@ -425,15 +426,14 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
-   # @TODO Uncomment when Positron is GA (https://github.com/rstudio/rstudio-pro/issues/7107)
-   # # install default positron config files
-   # set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
-   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
-   #         DESTINATION ${RSERVER_CONF_DIR})
+   # install default positron config files
+   set (RSERVER_POSITRON_USER_SETTINGS "${RSERVER_CONF_DIR}/positron-user-settings.json")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_USER_SETTINGS}
+           DESTINATION ${RSERVER_CONF_DIR})
    
-   # set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
-   # install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
-   #         DESTINATION ${RSERVER_CONF_DIR})
+   set (RSERVER_POSITRON_CONFIG "${RSERVER_CONF_DIR}/positron.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_POSITRON_CONFIG}
+           DESTINATION ${RSERVER_CONF_DIR})
    
    # rstudio-server man page
    if(RSTUDIO_DEVELOPMENT_BUILD OR RSTUDIO_CONFIG_SESSION_ONLY)
@@ -515,6 +515,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      snowflake/SnowflakeApiClientTests.cpp
      snowflake/SnowflakeConfigTests.cpp
      auth/api/AuthTokenStoreTests.cpp
+     ppm/PPMClientTests.cpp
      user_service/NssConfigTests.cpp
      user_service/scim/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp

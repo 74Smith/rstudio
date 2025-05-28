@@ -1,10 +1,4 @@
 {
-    "variables": {
-      "boost_version%": "1.87.0",
-      "boost_version_underscore%": "1_87_0",
-      "boost_version_majmin_underscore%": "1_87",
-      "msvc_version%": "vc142",
-    },
     "targets": [
         {
             "target_name": "desktop",
@@ -64,10 +58,8 @@
                     ]
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost-<(boost_version)-win-ms<(msvc_version)-release-static/boost64/include/boost-<(boost_version_majmin_underscore)",
                     "<(rstudio_dep_root)/openssl-3.1.4/openssl-3.1.4-release-64/include", # dev location
                     "c:/rstudio-tools/dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/include", # build location for openssl
-                    "c:/rstudio-tools/dependencies/windows/boost-<(boost_version)-win-ms<(msvc_version)-release-static/boost64/include/boost-<(boost_version_majmin_underscore)", # build location for boost
                   ],
                 },
                 'OS=="mac"',
@@ -77,9 +69,7 @@
                     "rstudio_dep_root%": "/opt/rstudio-tools/x86_64",
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost/boost_<(boost_version_underscore)/include", # dev location
                     "<!(echo $HOMEBREW_PREFIX)/opt/openssl@1.1/include",
-                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_<(boost_version_underscore)/include", # build location for boost
                     "<!(echo $HOME)/homebrew/x86_64/opt/openssl@1.1/include", # build location for openssl
                   ],
                 },
@@ -88,10 +78,6 @@
                   "link_settings": {
                     "ldflags": ["-Wl,--no-as-needed", "-lssl", "-lcrypto"],
                   },
-                  "include_dirs": [
-                    "<(rstudio_dep_root)/boost/boost_<(boost_version_underscore)/include",
-                    "/usr/include",
-                  ],
                   "conditions": [
                     ['target_arch=="x64"', {
                         "variables": {

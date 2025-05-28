@@ -6,6 +6,7 @@ import { EXTERNAL_REPOS } from './external-repos'
 import { Component, Dependency } from './bom.schema'
 import { writeFileSync } from 'fs'
 import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
+import { createCargoSbom } from './snyk-boms-rust'
 
 // split up enabled and disabled dependencies, since the disabled ones need to be
 // "manually" added to the sbom. Snyk won't generate boms for these, but they still
@@ -27,11 +28,12 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
   completeBom.metadata.component['bom-ref'] = `1-posit-workbench@${calendarVersion}`
   console.log(`workbench version: ${calendarVersion}`)
 
-  const managedBoms = await Promise.all<BOM>(MANAGED_PROJECTS.map(project => new Promise(resolve => {
+  const managedBoms = await Promise.all<BOM>(MANAGED_PROJECTS.map(project => project.rust ? 
+    createCargoSbom(project) : 
+    new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, project.path)
     console.info(`creating bom for: "${project.name}"`)
     const proc = spawn('snyk', [ 'sbom', `--format=${SBOM_TYPE}`, resolvedDirectory ])
-    
     
     let buffer = ''
     proc.stdout.on('data', (chunk: Buffer) => {
@@ -39,10 +41,10 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
     })
     proc.on('close', (code) => {
       if (code === 0) {
-      console.info(`created bom for: "${project.name}"`)
-      resolve(JSON.parse(buffer))
+        console.info(`created bom for: "${project.name}"`)
+        resolve(JSON.parse(buffer))
       } else {
-      console.error(`Failed to create bom for: "${project.name}"`)
+        console.error(`Failed to create bom for: "${project.name}"`)
       }
     })
   })))
@@ -91,8 +93,12 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
     }
 
     // rename
-    Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
-    Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    if (bom.dependencies?.length) {
+      Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
+    }
+    if (bom.components?.length) {
+      Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    }
     depIndex++
   }
 
@@ -100,8 +106,12 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
   // this may or may not be totally accurate, but it'll at least list them as present
   for (const externalRepo of EXTERNAL_REPOS) {
     const ref = `${depIndex}-${externalRepo.name}@${externalRepo.version}`
+
+    const comp: Component = { ...externalRepo }
+    // @ts-ignore have to delete the path property since it's not in the schema
+    delete comp.path
     completeBom.components.push({
-      ...externalRepo,
+      ...comp,
       'bom-ref': ref 
     })
     rootDependency.dependsOn.push(`${depIndex}-${externalRepo.name}@${externalRepo.version}`)
@@ -142,8 +152,12 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
     bom.dependencies.splice(bomRootIndex, 1)
 
     // rename
-    Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
-    Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    if (bom.dependencies?.length) {
+      Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
+    }
+    if (bom.components?.length) {
+      Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    }
     depIndex++
   }
 

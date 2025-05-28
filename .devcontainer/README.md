@@ -44,12 +44,6 @@ end
 
 The dev containers are built using a bind mount to the local rstudio-pro repository. This allows the dev container to access the local repository and build Workbench from source. The dev container also has access to the local `.aws` and `.ssh` folders to allow access to AWS resources and SSH credentials. The build directory is mounted as a named volume to allow the build to persist between dev container sessions and improve performance (bind mounts are notoriously slower than named volumes on MacOS and Windows).
 
-### Optional Containers
-
-#### Auth Proxy Containers
-
-The dev container can be configured to use proxied authentication. This is done by running a Caddy container that acts as a reverse proxy to the Workbench container. This allows the Workbench container to be accessed on port 8787, but the Caddy container will handle the authentication. This is useful for testing Workbench's proxied authentication feature.
-
 ## Usage
 
 ### Initialize the Dev Containers
@@ -126,24 +120,38 @@ supervisorctl stop rstudio-launcher
 
 ## Config file
 
-The dev container setup scripts (run when the dev container is built or opened) will look for a `config.toml` file at `.devcontainer/config.toml`. This file can be used to customize the dev container setup. The following options are currently supported:
+The dev container setup scripts (run when the dev container is built or opened) will look for a `config.toml` file at `.devcontainer/config.toml`. This file can be used to customize the dev container setup.
 
-```toml
-[auth.proxy]
-github-client-id = "client-id"
-github-client-secret = "client-secret"
+### Available `config.toml` Options
 
-[user-provisioning]
-token = "token"
+The following table describes the available options for the `config.toml` file:
 
-[db]
-driver = "postgres"
-user = "username"
-password = "password"
+| Section                                 | Key                         | Type     | Default          | Description                                 |
+| --------------------------------------- | --------------------------- | -------- | ---------------- | ------------------------------------------- |
+| `devcontainer`                          | `container-prefix`          | string   | -                | Prefix for container names                  |
+| `devcontainer`                          | `local-pwb-port`            | string   | `"8787"`         | Port to expose Workbench on the host        |
+| `devcontainer`                          | `local-metrics-port`        | string   | `"8989"`         | Port to expose metrics on the host          |
+| `devcontainer`                          | `hot-reload-port`           | string   | `"4001"`         | Port for hot reload                         |
+| `devcontainer`                          | `add-launch-configurations` | bool     | `true`           | Whether to add VSCode launch configurations |
+| [`auth.proxy`](#proxied-authentication) | `github-client-id`          | string   | -                | GitHub OAuth app client ID                  |
+| [`auth.proxy`](#proxied-authentication) | `github-client-secret`      | string   | -                | GitHub OAuth app client secret              |
+| `user-provisioning`                     | `token`                     | string   | -                | User provisioning token                     |
+| `db`                                    | `driver`                    | string   | -                | Database driver (`postgres`)                |
+| `db`                                    | `user`                      | string   | `"rstudio"`      | Database username                           |
+| `db`                                    | `password`                  | string   | `"rstudio"`      | Database password                           |
+| `db`                                    | `database`                  | string   | `"rstudio"`      | Database name                               |
+| [`kubernetes`](#kubernetes)             | `enabled`                   | bool     | -                | Whether to enable Kubernetes                |
+| [`lmod`](#lmod-modules)                 | `modules`                   | string[] | `["testmodule"]` | List of lmod modules to create              |
+| [`package-manager`](#package-manager)   | `enabled`                   | bool     | -                | Whether to enable Package Manager           |
+| `external-proxy`                        | `enabled`                   | bool     | -                | Whether to enable external proxy            |
+| [`workspaces`](#multi-root-workspaces)  | -                           | array    | -                | List of workspace objects                   |
+| [`workspaces`](#multi-root-workspaces)  | `name`                      | string   | -                | Name of the workspace                       |
+| [`workspaces`](#multi-root-workspaces)  | `host_path`                 | string   | -                | Path to the workspace on the host           |
+| [`named-volumes`](#named-volumes)       | -                           | array    | -                | List of named volume objects                |
+| [`named-volumes`](#named-volumes)       | `name`                      | string   | -                | Name of the volume                          |
+| [`named-volumes`](#named-volumes)       | `path`                      | string   | -                | Path to mount the volume in container       |
+| [`named-volumes`](#named-volumes)       | `include_os_arch_in_name`   | bool     | `false`          | Whether to include OS-ARCH in volume name   |
 
-[lmod]
-modules = ['testmodule1', "testmodule2"]
-```
 
 ## Proxied Authentication
 
@@ -212,6 +220,29 @@ source /usr/share/lmod/lmod/init/bash
 module avail
 ```
 
+## Package Manager
+
+This adds a package manager instance to the dev container environment,
+
+``` toml
+[package-manager]
+enabled = true
+```
+
+This will result in a Package Manager instance being added to your local docker environment - and the instance will be integrated with Workbench.
+
+In addition to the config you also need a package manager license this must be stored at,
+
+`./devcontainer/containers/package-manager/ppm.lic`
+
+This is currently very vanilla and requires additional setup to add repos and content to the package manager instance. After starting in your docker environment you can exec into the container and create a basic repo,
+
+```
+rspm create repo --name=cran --description='Cran Mirror'
+rspm subscribe --repo=cran --source=cran
+rspm sync --type=cran
+```
+
 ## Kubernetes
 
 The dev containers can also be configured to run a Kubernetes cluster alongside the Workbench dev container for running sessions in the cluster. This is done by running using k3d to create a k3s cluster in the same docker network as the Workbench container.
@@ -231,7 +262,148 @@ enabled = true
 
  The `.devcontainer/utils/setup_k8s.py` script will be run when building and running the devcontainer to set up the k3d cluster and configure it for use with the job launcher. The script will also build a session image from `.devcontainer/containers/session-image` and push it to the local k3d registry. The setup scripts will also create all of the necessary launcher configuration files for use with the cluster.
 
+### Workbench Session Init and Workbench Session images
+
+The dev containers currently do not set up session init and session images in the configuration. This setup must be performed manually.
+
+If you are using dev containers on an x86_64 system, it can be sufficient to use our official images from docker hub:
+
+- [Workbench session init](https://hub.docker.com/r/rstudio/workbench-session-init/tags)
+- [Workbench session](https://hub.docker.com/r/rstudio/workbench-session/tags)
+
+For example, update `rserver.conf`:
+
+```ini
+launcher-sessions-auto-update=1
+launcher-sessions-container-image=rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+launcher-sessions-init-container-image-name=rstudio/workbench-session-init
+launcher-sessions-init-container-image-tag=ubuntu2204
+```
+
+And in `launcher.kubernetes.profiles.conf`:
+
+```ini
+[*]
+container-images = rstudio/workbench-session:ubuntu2204-r4.4.0_4.3.3-py3.12.1_3.11.7
+```
+
+### Building the Workbench Session Init and Workbench Session images
+
+If you are on an arm64 dev container, or simply wish to build and use custom session init images, follow these instructions.
+
+k3d supplies a local registry that can be used to build and push images and be available to the k3d cluster:
+
+```bash
+$ docker ps | grep registry
+a286597bdf32  registry:2  "/entrypoint.sh /etc…"  0.0.0.0:57868->5000/tcp  workbench-cluster-jammy-arm64-registry
+```
+
+Note the local port (it may be different on your system): `57868`.
+
+When building and pushing these images, the dev container must already be running.
+
+#### Building the session image
+
+On your local machine (not inside the dev container):
+
+```bash
+docker build -t localhost:57868/workbench-session:noble -f .devcontainer/containers/session/Dockerfile.noble .devcontainer/containers
+docker push localhost:57868/workbench-session:noble
+```
+
+Optionally, build and push the rhel9 container:
+
+```bash
+docker build -t localhost:57868/workbench-session:rhel9 -f .devcontainer/containers/session/Dockerfile.rhel9 .devcontainer/containers
+docker push localhost:57868/workbench-session:rhel9
+```
+
+
+#### Building the session init image
+
+```bash
+docker build -t localhost:57868/workbench-session-init:latest .devcontainer/containers/session-init
+docker push localhost:57868/workbench-session-init:latest
+```
+
+By default, this will build using the latest session components. You can also pass a branch name to the build to use a specific version of the session components. For example:
+
+```bash
+docker build -t localhost:57868/workbench-session-init:latest --build-arg BRANCH_NAME=mariposa-orchid .devcontainer/containers/session-init
+```
+
+The session components in the build can also be modified by creating a `rstudio-server` folder:
+
+```bash
+mkdir -p .devcontainer/containers/session-init/rstudio-server
+```
+
+The contents of this folder will be copied into `/usr/lib/rstudio-server` in the session init image, allowing you to override any of the session components.
+
+#### Update the configuration
+
+Update `rserver.conf`:
+
+```ini
+launcher-sessions-container-image=workbench-cluster-jammy-arm64-registry:5000/workbench-session:noble
+launcher-sessions-init-container-image-name=workbench-cluster-jammy-arm64-registry:5000/workbench-session-init
+launcher-sessions-init-container-image-tag=latest
+```
+
+Note that we use the registry's internal DNS name and internal port (5000) to access the registry from within the k3d cluster.
+
+Update `launcher.kubernetes.profiles.conf`:
+
+```ini
+[*]
+container-images = workbench-cluster-jammy-arm64-registry:5000/workbench-session:noble
+```
+
 ## Customizing Dev Containers
+
+### Multi-root Workspaces
+
+The dev containers can be configured to use multi-root workspaces. This is done by adding `[[workspaces]]` entries to your `config.toml` file. For example, if my local machine has the following folder structure:
+
+```
+.
+├── rstudio-pro
+│   ├── .devcontainer
+├── foo
+│   └── src
+└── bar
+    └── src
+```
+
+And I want to add `foo` and `bar` as workspaces in the dev container, I can add the following to my `config.toml` file:
+
+```toml
+[[workspaces]]
+name = "Foo"
+path = "../foo"
+
+[[workspaces]]
+name = "Bar"
+path = "../bar"
+```
+
+This will result in a multi-root workspace with three folders: `Workbench` (`rstudio-pro`), which is always added by default, `Foo`, and `Bar`. The `name` field is used to set the name of the folder in the workspace. The `path` field is used to set the local machine path to the folder relative to the `rstudio-pro` folder.
+
+> [!IMPORTANT]  
+> By default, the dev container will not open the workspace as multi-root. Once the dev container is running, you will need to open the command palette (`Ctrl+Shift+P`) and select `File: Open Workspace from File` and select `/workspace/.code-workspace` to open the workspace as multi-root. It may be possible to use the [Auto-Open Workspace](https://marketplace.visualstudio.com/items?itemName=zoma.vscode-auto-open-workspace) extension to automatically open the workspace.
+
+### Named Volumes
+
+The dev containers support adding additional named volumes. This is done by adding `[[named-volumes]]` entries to your `config.toml` file. For example, if I want to add a named volume called `my-volume`, I can add the following to my `config.toml` file:
+
+```toml
+[[named-volumes]]
+name = "my_volume"
+path = "/my-volume"
+include_os_arch_in_name = true
+```
+
+This will create a named volume called `my_volume-${OS-ARCH}` and mount it to `/my-volume` in the dev container. The `include_os_arch_in_name` field is used to include the OS and architecture in the name of the volume. This is useful for ensuring that the volume is unique to the OS and architecture of the dev container.
 
 ### Custom scripts
 

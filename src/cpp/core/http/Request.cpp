@@ -14,6 +14,7 @@
  */
 
 #include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 
 #include <gsl/gsl-lite.hpp>
@@ -441,6 +442,15 @@ std::ostream& operator << (std::ostream& stream, const Request& r)
    stream << m;
 
    return stream;
+}
+
+const std::string Request::debugInfoResponse(const Response& response) const
+{
+   std::string res = debugInfoFinal()  + " code: " + std::to_string(response.statusCode());
+   std::string apiError = response.apiError();
+   if (!apiError.empty())
+      res = res + " api error: " + apiError;
+   return res;
 }
 
 } // namespacce http

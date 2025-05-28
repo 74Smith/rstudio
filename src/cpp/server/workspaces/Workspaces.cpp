@@ -201,7 +201,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
 void handleWorkspaceRpcResponse(const http::Response& response)
 {
-   LOG_DEBUG_MESSAGE("Successfully sent session status update");
 }
 
 void handleWorkspaceRpcError(const Error& error)
@@ -236,7 +235,6 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
 
    if (event.type() == DistEvtInitSession)
    {
-      LOG_DEBUG_MESSAGE("In handleEventFromWorkspaces with initSession event");
       server_core::sessions::InitSession initSession;
       Error error = server_core::sessions::InitSession::fromJson(data, &initSession);
       if (error)

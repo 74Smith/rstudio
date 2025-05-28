@@ -1,18 +1,16 @@
 def utils
 
 def labelForOS = [
-  'focal':      'linux',
   'jammy':      'linux',
   'rhel8':      'linux',
   'rhel9':      'linux',
   'fedora36':   'linux',
   'opensuse15': 'linux',
-  'al2':        'linux',
   'windows':    'windows',
   'macos':      'macos'
 ]
 
-def selinuxOSFilter = ['rhel8', 'rhel9', 'focal', 'jammy', 'all']
+def selinuxOSFilter = ['rhel8', 'rhel9', 'jammy', 'all']
 def selinuxArchFilter = ['x86_64', 'all']
 
 pipeline {
@@ -36,6 +34,7 @@ pipeline {
     booleanParam name: 'FORCE_BUILD_DOCS', defaultValue: false, description: 'Force the docs build even if there are no changes to docs/version.'
     string name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS'
     string name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH'
+    string name: 'LAUNCHER_VERSION_OVERRIDE', defaultValue: '', description: 'Set to override the pinned launcher version for this build only.'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.', trim: true
   }
 
@@ -110,7 +109,7 @@ pipeline {
         axes {
           axis {
             name 'os'
-            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36', 'al2'
+            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36'
           }
           axis {
             name 'arch'
@@ -122,7 +121,7 @@ pipeline {
           exclude {
             axis {
               name 'os'
-              values 'windows', 'opensuse15', 'al2'
+              values 'windows', 'opensuse15'
             }
             axis {
               name 'arch'
@@ -267,6 +266,7 @@ pipeline {
                     booleanParam(name: "FORCE_BUILD_BINARIES", value: params.FORCE_BUILD_BINARIES),
                     string(name: "OS_FILTER", value: params.OS_FILTER),
                     string(name: "ARCH_FILTER", value: params.ARCH_FILTER),
+                    string(name: "LAUNCHER_VERSION_OVERRIDE", value: params.LAUNCHER_VERSION_OVERRIDE),
                     string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}")
                   ]
 

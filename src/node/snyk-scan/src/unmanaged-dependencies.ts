@@ -12,17 +12,17 @@ export type Dependency = {
 export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'fmt',
-    path: 'src/cpp/ext/fmt/include/fmt',
-    version: '8.1.1'
+    path: 'build/_deps/fmt-src',
+    version: '11.1.4'
   },
   {
     name: 'websocketpp',
-    path: 'src/cpp/ext/websocketpp',
-    version: '0.5.1'
+    path: 'build/_deps/websocketpp-src',
+    version: '0.8.3'
   },
   {
     name: 'zlib',
-    path: 'src/cpp/core/zlib',
+    path: 'build/_deps/zlib-src',
     version: '1.3.1'
   },
   {
@@ -51,9 +51,9 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     version: '0.8.0'
   },
   {
-    name: 'boost', 
+    name: 'boost',
     path: 'boost-tempdir/',
-    version: '1.78.0'
+    version: '1.87.0'
   },
   {
     name: 'prometheus-cpp', // errors 
@@ -63,8 +63,8 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'gsl-lite', // nothing found
-    path: 'src/cpp/ext/gsl',
-    version: '0.34.0',
+    path: 'build/_deps/gsl-lite-src',
+    version: '0.42.0',
     disabled: true
   },
   {
@@ -75,8 +75,8 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'hunspell', // not found there's at least 1 vuln, can't tell if we're affected, it's low severity looks like
-    path: 'src/cpp/core/spelling/hunspell',
-    version: 'unknown',
+    path: 'build/_deps/hunspell-src',
+    version: '1.7.2',
     disabled: true
   },
   {
@@ -117,8 +117,8 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'rapidjson', // not found
-    path: 'src/cpp/shared_core/include/shared_core/json/rapidjson',
-    version: 'unknown version',
+    path: 'build/_deps/rapidjson-src',
+    version: '1.1.0',
     disabled: true
   },
   {
@@ -126,5 +126,10 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     path: 'src/cpp/core/markdown/sundown',
     version: '07d0d98cec0df93e07debbcf562cac9eaca998f8',
     disabled: true
+  },
+  {
+    name: 'tl-expected',
+    path: 'build/_deps/tl-expected-src',
+    version: '1.1.0',
   }
 ];

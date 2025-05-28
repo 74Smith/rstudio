@@ -86,7 +86,7 @@ bool handleInvalidStatusResponse(const http::Response& response,
    if (response.statusCode() != http::status::Ok)
    {
       onError(statusError(response.statusCode(),
-                          "Invalid status code: " + response.statusMessage(),
+                          "Job launcher returned error status: " + std::to_string(response.statusCode()) + ": " + response.statusMessage() + " json rpc error: " + response.body(),
                           errorLocation));
       return true;
    }
@@ -102,7 +102,7 @@ bool handleNotFoundResponse(const std::string& jobId,
    if (response.statusCode() == http::status::NotFound)
    {
       onError(clientError(errc::ObjectNotFound,
-                          "Job " + jobId + " not found",
+                          "Job " + jobId + " not found: " + response.body(),
                           errorLocation));
       return true;
    }
@@ -410,8 +410,6 @@ Error LauncherClient::getInfo(const std::string& username,
    Error error = server_core::sessions::signRequest(launcherKey(), req, false);
    if (error)
       return error;
-
-   LOG_DEBUG_MESSAGE("- Launcher start info request for user: " + username);
 
    pClient->execute(boost::bind(&LauncherClient::handleGetInfoResponse,
                                 shared_from_this(), _1, onComplete, onError),
@@ -988,6 +986,28 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
    return Success();
 }
 
+Error LauncherClient::getMetrics(const std::string& username,
+                                 const GetMetricsCompletionHandler& onComplete,
+                                 const ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
+
+   std::string requestUri = "/v2/metrics";
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createLauncherAuthCookie(username, req));
+
+   Error error = server_core::sessions::signRequest(launcherKey(), req, false);
+   if (error)
+      return error;
+
+   pClient->execute(boost::bind(&LauncherClient::handleGetMetricsResponse, shared_from_this(), _1, onComplete, onError), onError);
+
+   return Success();
+}
+
 std::string LauncherClient::createLauncherAuthCookie(const std::string& username,
                                                      const http::Request& request)
 {
@@ -1013,7 +1033,7 @@ bool LauncherClient::chunkHandler(const http::Response& response,
       cleanup();
 
       onError(statusError(response.statusCode(),
-                          "Invalid status code: " + response.statusMessage(),
+                          "Invalid status code: " + response.statusMessage() + ": " + response.body(),
                           ERROR_LOCATION));
       return false;
    }
@@ -1427,6 +1447,16 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
    }
 
    onComplete(jobs);
+}
+
+void LauncherClient::handleGetMetricsResponse(const http::Response& response,
+                                               const GetMetricsCompletionHandler& onComplete,
+                                               const ErrorHandler& onError)
+{
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
+
+   onComplete(response.body());
 }
 
 void LauncherClient::handleSetLoadBalancerNodesResponse(const http::Response& response,

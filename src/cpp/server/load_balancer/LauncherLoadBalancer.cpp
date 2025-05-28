@@ -114,12 +114,10 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
    }
 
    if (jobStatus == "Finished") {
-
       job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), [jobId](const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job) {
          // check tags to see if the job is an audited job - if not, skip
          std::string tagName = std::string(kAuditedJobTag) + ":true";
          if (!job->hasTag(tagName)) {
-            LOG_DEBUG_MESSAGE("Job " + jobId + " is not an audited job, skipping message.");
             return false;
          }
    
@@ -281,8 +279,6 @@ core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
       }, [](const core::Error& error) {
          LOG_WARNING_MESSAGE("Could not get job state from Launcher: " + error.getMessage());
       });
-   } else {
-      LOG_DEBUG_MESSAGE("Job message status is " + jobStatus + " skipping.");
    }
    return Success();
 }

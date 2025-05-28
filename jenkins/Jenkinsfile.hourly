@@ -16,6 +16,7 @@ pipeline {
     booleanParam name: 'PUBLISH', defaultValue: true, description: 'Publish the build to S3 and sentry.'
     string name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS'
     string name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH'
+    string name: 'LAUNCHER_VERSION_OVERRIDE', defaultValue: '', description: 'Set to override the pinned launcher version for this build only.'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.', trim: true
   }
 
@@ -31,6 +32,7 @@ pipeline {
                 booleanParam(name: "FORCE_BUILD_DOCKER", value: false),
                 string(name: "OS_FILTER", value: params.OS_FILTER),
                 string(name: "ARCH_FILTER", value: params.ARCH_FILTER),
+                string(name: "LAUNCHER_VERSION_OVERRIDE", value: params.LAUNCHER_VERSION_OVERRIDE),
                 string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}")
               ]
       }

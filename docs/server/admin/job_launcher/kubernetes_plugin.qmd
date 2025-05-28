@@ -460,9 +460,9 @@ When running the Launcher in an EKS cluster within AWS, you can setup IAM roles 
 
 -   Various Kubernetes service accounts, one for each IAM role you want assumable by Launcher jobs.
 
-For details on how to create these within AWS, see the [AWS EKS Documentation](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts-technical-overview.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs, thus allowing EKS to automatically associate AWS credentials with the started pods to allow your users to access IAM-protected resources.
+For details on how to create these within AWS, see the [AWS EKS Documentation](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts-technical-overview.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs, thus allowing EKS to automatically associate AWS credentials with the started Pods to allow your users to access IAM-protected resources.
 
-For example, let's assume you have written a script called `get-kube-svc-account` that maintains a many-to-one mapping of users to Kubernetes service accounts (which implies a mapping of users to IAM roles). We can modify the job template to stamp the correct service account on the running pod by invoking the script like so.
+For example, let's assume you have written a script called `get-kube-svc-account` that maintains a many-to-one mapping of users to Kubernetes service accounts (which implies a mapping of users to IAM roles). We can modify the job template to stamp the correct service account on the running Pod by invoking the script like so.
 
 ```{.yaml filename="job.tpl"}
 # Version: 2.2.0
@@ -496,14 +496,14 @@ spec:
 ```
 
 :::{.callout-important}
-The *fsGroup* parameter is required to ensure that the secret IAM temporary credential files are able to be read by the user running within the pod. Without this, only the root user would be able to read these files, preventing your user from accessing AWS resources. Care must be taken to ensure that the running user \*actually\* belongs to the *fsGroup*, as this group ID is added to the running pod user. A mistake here could inadvertently give the user access to other files unintentionally, such as any shared files that are mounted with a volume.
+The *fsGroup* parameter is required to ensure that the secret IAM temporary credential files are able to be read by the user running within the Pod. Without this, only the root user would be able to read these files, preventing your user from accessing AWS resources. Care must be taken to ensure that the running user \*actually\* belongs to the *fsGroup*, as this group ID is added to the running Pod user. A mistake here could inadvertently give the user access to other files unintentionally, such as any shared files that are mounted with a volume.
 :::
 
 Though a hypothetical mapping script was used for this example, you could use a more robust approach, such as calling out to a service that maintains a mapping, or by managing the mappings in LDAP or some other user database.
 
 ##### Microsoft Entra ID tokens for AKS service accounts (Azure Workload Identity)
 
-Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS pods. The setup within Azure requires the following:
+Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS Pods. The setup within Azure requires the following:
 
 -   Enabling the OIDC provider for your AKS cluster.
 
@@ -529,7 +529,7 @@ GKE also allows access to IAM-protected resources within Google Cloud. The setup
 
 For details on how to create these within Google Cloud, see the [GKE Workload Identity documentation](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity). Once these are set, you can use the templating feature to determine which service account to use for your jobs (similar to the previous examples), thus allowing your users access to your Google Cloud resources within Launcher jobs. Use the example in the [AWS IAM section](#iam-aws-eks) to start your Launcher jobs with the desired GKE service account.
 
-You will also need to add a *nodeSelector* to the job pod (via the *job.tpl* file) to ensure that the GKE metadata server is accessible from the node(s) that will be running your jobs.
+You will also need to add a *nodeSelector* to the job Pod (via the *job.tpl* file) to ensure that the GKE metadata server is accessible from the node(s) that will be running your jobs.
 
 ```{.yaml filename="job.tpl"}
 # Version: 2.2.0
@@ -617,7 +617,7 @@ spec:
 ##### AWS Fargate {#aws-fargate}
 
 Launcher supports running jobs on [AWS Fargate](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html).
-Please review the [AWS Fargate Considerations](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html) and the [Fargate pod configuration](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) to understand the limits of scheduling pods.
+Please review the [AWS Fargate Considerations](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html) and the [Fargate Pod configuration](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) to understand the limits of scheduling Pods.
 
 :::{.callout-note}
 Pods scheduled on AWS Fargate may take 10 minutes or longer to start.
@@ -643,7 +643,7 @@ Using a larger instance and a smaller container image can result in a faster sta
     placement-constraints=eks.amazonaws.com/compute-type:fargate
     ```
 
-    The matching label(s) need to be added to the pod metadata (`spec.template.metadata.labels`).
+    The matching label(s) need to be added to the Pod metadata (`spec.template.metadata.labels`).
     In this example, the Fargate profile is configured to match the label `node-type=fargate`.
 
     ```{.yaml filename="service.tpl"}
@@ -724,7 +724,7 @@ job-json-overrides="/spec/template/spec/hostAliases":"/etc/rstudio/kube-host-ali
 
 ```
 
-Because the pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/kubernetes-api/) for an exhaustive list of fields that can be set.
+Because the Pod itself is nested within the Kubernetes Job object, it is located at the path `/spec/template/spec`. In the example above, we simply add a JSON object representing the `HostAlias` array as defined by the Kubernetes API. See the [Kubernetes API Documentation](https://kubernetes.io/docs/reference/kubernetes-api/) for an exhaustive list of fields that can be set.
 
 Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary.
 

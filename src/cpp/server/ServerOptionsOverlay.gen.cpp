@@ -272,7 +272,10 @@ void Options::addOverlayOptions(
       "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
       (kForceAdminUiEnabled,
       value<std::string>(&overlayOptions_[kForceAdminUiEnabled])->default_value("0"),
-      "Dev-only option to force the admin UI to be enabled.");
+      "Dev-only option to force the admin UI to be enabled.")
+      (kPositPackageManagerUrl,
+      value<std::string>(&overlayOptions_[kPositPackageManagerUrl])->default_value(""),
+      "The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -451,7 +454,7 @@ void Options::addOverlayOptions(
       "Indicates whether \"sha1\", \"sha256\", or \"sha512\" is used to sign SAML requests. If not defined, the SAML requests will not be signed.")
       (kAuthSamlSpNameIdFormat,
       value<std::string>(&overlayOptions_[kAuthSamlSpNameIdFormat])->default_value(""),
-      "Requests that the NameID Format be one of \"unspecified\", \"emailAddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
+      "Requests that the NameID Format be one of \"unspecified\", \"emailaddress\", \"persistent\" or \"transient\". This must match the metadata specification if metadata is defined.")
       (kAuthSamlSpAttributeUsername,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeUsername])->default_value("Username"),
       "Specifies the name of the attribute in the SAML assertion used to define the username.")

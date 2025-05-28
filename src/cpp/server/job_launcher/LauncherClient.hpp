@@ -45,6 +45,7 @@ typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
 typedef boost::function<void(const std::vector<impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&, const impls::JobPtr&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
+typedef boost::function<void(const std::string &)> GetMetricsCompletionHandler;
 typedef boost::function<void()> ControlJobCompletionHandler;
 typedef boost::function<bool(const std::string&, const std::string&)> OnJobStatusHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobsStatusHandler;
@@ -280,6 +281,10 @@ public:
                                          const ErrorHandler& onError,
                                          StreamHandlePtr* pStreamHandle = nullptr);
 
+   core::Error getMetrics(const std::string& username,
+                          const GetMetricsCompletionHandler& onComplete,
+                          const ErrorHandler& onError);
+
    core::Error setLoadBalancerNodes(const std::string& username,
                                     const std::string& cluster,
                                     const core::json::Array& nodes,
@@ -334,6 +339,10 @@ private:
                                  const std::string& jobId,
                                  const ControlJobCompletionHandler& onComplete,
                                  const ErrorHandler& onError);
+
+   void handleGetMetricsResponse(const core::http::Response& response,
+                                  const GetMetricsCompletionHandler& onComplete,
+                                  const ErrorHandler& onError);
 
    void handleSetLoadBalancerNodesResponse(const core::http::Response& response,
                                            const SetLoadBalancerNodesCompletionHandler& onComplete,

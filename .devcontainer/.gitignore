@@ -4,3 +4,6 @@ init-dev.sh
 devcontainer_dev.json
 *.lic
 config.toml
+workspace-volumes.yml
+.code-workspace
+named-volumes.yml

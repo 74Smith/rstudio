@@ -2,22 +2,18 @@ def utils
 
 def ext_map =
 [
-  'focal':      'deb',
   'jammy':      'deb',
   'rhel8':      'rpm',
   'rhel9':      'rpm',
-  'opensuse15': 'rpm',
-  'al2':        'rpm'
+  'opensuse15': 'rpm'
 ]
 
 def package_os =
 [
-  'focal':      'Ubuntu Focal',
   'jammy':      'Ubuntu Jammy',
   'rhel8':      'RHEL 8',
   'rhel9':      'RHEL 9',
-  'opensuse15': 'OpenSUSE 15',
-  'al2':        'Amazon Linux 2'
+  'opensuse15': 'OpenSUSE 15'
 ]
 
 pipeline {
@@ -41,6 +37,7 @@ pipeline {
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
     string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
+    string name: 'LAUNCHER_VERSION_OVERRIDE', defaultValue: '', description: 'Set to override the pinned launcher version for this build only.'
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
   }
 
@@ -113,7 +110,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'al2'
+            values 'jammy', 'rhel8', 'rhel9', 'opensuse15'
           }
           axis {
             name 'ARCH'
@@ -129,7 +126,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'rhel8', 'opensuse15', 'al2'
+              values 'rhel8', 'opensuse15'
             }
             axis {
               name 'ARCH'
@@ -137,10 +134,6 @@ pipeline {
             }
           }
           exclude {
-            axis {
-              name 'OS'
-              values 'al2'
-            }
             axis {
               name 'FLAVOR'
               values 'Electron'
@@ -150,7 +143,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'rhel8', 'opensuse15', 'focal'
+              values 'rhel8', 'opensuse15'
             }
             axis {
               name 'FLAVOR'
@@ -202,6 +195,18 @@ pipeline {
                             branches: [[name: "${params.COMMIT_HASH}"]],
                             extensions: [],
                             userRemoteConfigs: [[credentialsId: 'posit-jenkins-rstudio', url: GIT_URL ]]])
+                }
+              }
+
+              stage('Prerelease Launcher Check') {
+                when {
+                  allOf {
+                    expression { return params.LAUNCHER_VERSION_OVERRIDE != '' }
+                    expression { return FLAVOR == 'Server' }
+                  }
+                }
+                steps {
+                  sh "cd /opt/rstudio-tools/dependencies/common/ && sudo LAUNCHER_VERSION_OVERRIDE=${params.LAUNCHER_VERSION_OVERRIDE} ${WORKSPACE}/dependencies/common/install-launcher ${env.OS}"
                 }
               }
 
@@ -261,11 +266,6 @@ pipeline {
                         }
                       }
                       stage("rsession Tests") {
-                        when {
-                          allOf {
-                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681
-                          }
-                        }
                         steps {
                           dir ( 'package/linux/' ) {
                             sh "cd ${BUILD_LOCATION}/src/cpp && ./rstudio-tests --scope rsession"
@@ -273,11 +273,6 @@ pipeline {
                         }
                       }
                       stage("rserver Tests") {
-                        when {
-                          allOf {
-                            expression { return !(OS == "focal" &&  FLAVOR == "Electron" && IS_PRO == false) } // See https://github.com/rstudio/rstudio-pro/issues/4681
-                          }
-                        }
                         steps {
                           dir ( 'package/linux/' ) {
                             sh "cd ${BUILD_LOCATION}/src/cpp && ./rstudio-tests --scope rserver"
@@ -285,11 +280,6 @@ pipeline {
                         }
                       }
                       stage("r Tests") {
-                        when {
-                          allOf {
-                            expression { return OS != "focal"} // See https://github.com/rstudio/rstudio-pro/issues/4681
-                          }
-                        }
                         steps {
                           dir ( 'package/linux/' ) {
                             sh "cd ${BUILD_LOCATION}/src/cpp && ./rstudio-tests --scope r"

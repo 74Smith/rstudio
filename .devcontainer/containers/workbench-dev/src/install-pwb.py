@@ -122,12 +122,6 @@ default-session-cluster=Local
 """
     )
 
-with open("/etc/rstudio/positron.conf", "w") as f:
-    f.write(
-        """enabled=1
-"""
-    )
-
 if os.getenv("KUBERNETES_API_URL"):
     image_tag = os.getenv("PWB_SESSION_IMAGE")
     with open("/etc/rstudio/launcher.conf", "a+") as f:
@@ -232,3 +226,11 @@ Module: {module}
 
 """)
                 
+if os.getenv("PACKAGE_MANAGER_URL"):
+    package_manager_url = os.getenv("PACKAGE_MANAGER_URL")
+    with open("/etc/rstudio/rserver.conf", "a+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["posit-package-manager-url"] = package_manager_url
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])

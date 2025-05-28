@@ -68,7 +68,7 @@ install-extension() {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2025.04-b13166
+VSCODE_VERSION=2025.08-b14564
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
@@ -87,7 +87,7 @@ install-code-server
 section "Installing Positron: $POSITRON_VERSION for $PLATFORM $MAJOR_VERSION"
 
 FLAVOR="$1"
-PLATFORMS="jammy rhel9"
+PLATFORMS="jammy noble rhel8 rhel9"
 
 if ! grep -w "$1" <<< "$PLATFORMS" > /dev/null 2>&1; then
    echo "Positron is not available for this platform: ${FLAVOR}"
@@ -97,7 +97,7 @@ fi
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
-POSITRON_VERSION=2025.04.0-254
+POSITRON_VERSION=2025.06.0-156
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/dailies/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"
@@ -109,7 +109,7 @@ section "Installing Positron extension(s)"
 # Download and install Workbench-specific bootstrap extensions
 publisher="posit"
 name="shiny"
-version="1.1.15"
+version="1.2.2"
 extensionName="${publisher}.${name}"
 
 install-extension

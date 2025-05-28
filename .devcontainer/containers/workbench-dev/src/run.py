@@ -10,6 +10,9 @@ subprocess.run(["sudo", "chown", "-R", f"{os.environ.get('CONTAINER_USER')}:{os.
 # For example, if /workspace/.devcontainer/conf/etc/rstudio/rserver.conf exists, copy it to /etc/rstudio/rserver.conf
 # Support ini, json, yaml, and toml files
 conf_dir = "/workspace/.devcontainer/conf"
+# check if /workspace/.code-workspace exists
+if os.path.exists("/workspace/.code-workspace"):
+  conf_dir = "/workspace/rstudio-pro/.devcontainer/conf"
 for root, dirs, files in os.walk(conf_dir):
   for file in files:
     file_path = os.path.join(root, file)

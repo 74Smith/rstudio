@@ -1,0 +1,213 @@
+import { test, expect } from "@playwright/test"
+import { LauncherDialogPage } from "../playwright/pages/launcher_dialog.page"
+
+interface LaunchPostData {
+  launch_parameters: {
+    cluster: string
+    name: string
+  }
+  workbench: string
+  project_id: string
+}
+
+test("Start the session smoke", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--start-session")
+  await launcherDialogPage.start_session_button.click()
+  await launcherDialogPage.click_ide_tab_by_name("VS Code")
+  const [request] = await Promise.all([
+    page.waitForRequest((req) => req.url().includes("/api/new_session_url") && req.method() === "POST"),
+    page.waitForResponse((res) => res.url().includes("/api/new_session_url")),
+    page.getByRole("button", { name: "Launch" }).click()
+  ])
+  const postData = JSON.parse(request.postData() ?? "{}") as LaunchPostData
+  expect(postData.launch_parameters.cluster).toBe("Local")
+  expect(postData.launch_parameters.name).toBe("VS Code Session")
+  expect(postData.workbench).toBe("VS Code")
+  expect(postData.project_id).toBe("empty-project")
+})
+
+test("Session name is present", async ({ page }) => {
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  const ideTabs = [
+    { name: "VS Code", sessionName: "VS Code Session" },
+    { name: "RStudio Pro", sessionName: "RStudio Pro Session" },
+    { name: "Positron Pro", sessionName: "Positron Pro Session" },
+    { name: "JupyterLab", sessionName: "JupyterLab Session" },
+    { name: "Jupyter Notebook", sessionName: "Jupyter Notebook Session" }
+  ]
+  await page.getByRole("button", { name: "Join session when ready" }).isVisible()
+  await page.getByRole("button", { name: "Join session when ready" }).click()
+  await page.getByRole("checkbox", { name: "Join session when ready" }).isChecked()
+
+  for (const { name, sessionName } of ideTabs) {
+    const tabButton = page.getByRole("tab", { name })
+    await tabButton.click()
+    const sessionNameInput = page.getByRole("textbox", { name: "Session name" })
+    await expect(sessionNameInput).toHaveValue(sessionName)
+  }
+})
+
+test("All cluster options for each ide are present", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  const ideTab: string[] = ["VS Code", "RStudio Pro", "Positron Pro", "JupyterLab", "Jupyter Notebook"]
+  const expectedClusterOptions: string[] = ["Kubernetes", "Local", "Slurm"]
+
+  for (const tabName of ideTab) {
+    await launcherDialogPage.click_ide_tab_by_name(tabName)
+    await launcherDialogPage.cluster.click()
+    for (const option of expectedClusterOptions) {
+      await expect(launcherDialogPage.cluster_option(option)).toBeVisible()
+    }
+    //   close the dropdown
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(100)
+  }
+})
+
+test("Positron Pro and JupyterLab all fields for all clusters are dispalyed correctly", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  const ideTab: string[] = ["Positron Pro", "JupyterLab"]
+  const resourceProfileOptions: string[] = ["Default", "Small", "Default Gpu", "Huge Memory", "Custom"]
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  for (const tabName of ideTab) {
+    await launcherDialogPage.click_ide_tab_by_name(tabName)
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Kubernetes").click()
+    await page.getByText("Cluster Options").isVisible()
+    await page.getByText("When selecting a memory amount, use at least 4 GB").isVisible()
+    await page.getByText("Resource Profile").isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).click()
+
+    for (const option of resourceProfileOptions) {
+      await expect(launcherDialogPage.resource_profile_option(option)).toBeVisible()
+    }
+
+    //   close the dropdown
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(100)
+
+    await page.getByText("CPUs").isVisible()
+    await expect(page.locator("#rstudio_label_cpus")).toHaveValue("1")
+    await page.getByText("Memory (GB)").isVisible()
+    await expect(page.locator("#rstudio_label_memory")).toHaveValue("4")
+    await expect(page.locator("#rstudio_group_image").locator("label")).toHaveText("Image")
+    await expect(page.locator("#rstudio_label_image").locator("span")).toHaveText("latest (default)")
+    await page.getByRole("button", { name: "Edit" }).click()
+    await page.locator("#rstudio_label_image").fill("my-latest")
+    await page.getByRole("button", { name: "Presets" }).click()
+    await expect(page.locator("#rstudio_label_image").locator("span")).toHaveText("my-latest")
+    await page.locator("#rstudio_label_image").click()
+    await page.getByRole("option", { name: "my-latest" }).isVisible()
+    await page.getByRole("option", { name: "latest (default)" }).isVisible()
+    await page.getByRole("option", { name: "latest (default)" }).click()
+
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Slurm").click()
+    await page.getByText("Cluster Options").isVisible()
+    await page.getByText("When selecting a memory amount, use at least 4 GB").isVisible()
+    await page.getByText("Resource Profile").isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).click()
+    for (const option of resourceProfileOptions) {
+      const resourceProfileOption = page.getByRole("option", { name: option, exact: true })
+      await expect(resourceProfileOption).toBeVisible()
+    }
+
+    //   close the dropdown
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(100)
+
+    await page.getByText("CPUs").isVisible()
+    await expect(page.locator("#rstudio_label_cpus")).toHaveValue("1")
+    await page.getByText("Memory (GB)").isVisible()
+    await expect(page.locator("#rstudio_label_memory")).toHaveValue("1")
+    await expect(page.locator("#rstudio_group_queue").locator("label")).toHaveText("Queue")
+    await expect(page.locator("#rstudio_label_queue").locator("span")).toHaveText("main")
+    await page.locator("#rstudio_label_queue").click()
+    await page.getByRole("option", { name: "main" }).isVisible()
+    await page.getByRole("option", { name: "backup" }).isVisible()
+    await page.getByRole("option", { name: "backup" }).click()
+    await expect(page.locator("#rstudio_label_queue").locator("span")).toHaveText("backup")
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Local").click()
+  }
+})
+
+test("VS Code and RStudio Pro all fields for all clusters are dispalyed correctly", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  const ideTab: string[] = ["VS Code", "RStudio Pro"]
+  const resourceProfileOptions: string[] = ["Default", "Small", "Default Gpu", "Huge Memory", "Custom"]
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  for (const tabName of ideTab) {
+    await launcherDialogPage.click_ide_tab_by_name(tabName)
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Kubernetes").click()
+    await page.getByText("Cluster Options").isVisible()
+    await page.getByText("When selecting a memory amount, use at least 4 GB").isVisible()
+    await page.getByText("Resource Profile").isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).click()
+
+    for (const option of resourceProfileOptions) {
+      await expect(launcherDialogPage.resource_profile_option(option)).toBeVisible()
+    }
+
+    //   close the dropdown
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(100)
+
+    await page.getByText("CPUs").isVisible()
+    await expect(page.locator("#rstudio_label_cpus")).toHaveValue("1")
+    await page.getByText("Memory (GB)").isVisible()
+    await expect(page.locator("#rstudio_label_memory")).toHaveValue("4")
+    await expect(page.locator("#rstudio_group_image").locator("label")).toHaveText("Image")
+    if (tabName == "VS Code") {
+      await expect(page.locator("#rstudio_label_image").locator("span")).toHaveText("vscode-image (default)")
+    } else if (tabName == "RStudio Pro") {
+      await expect(page.locator("#rstudio_label_image").locator("span")).toHaveText(
+        "r-session-complete-preview:dev-jammy-daily (default)"
+      )
+    }
+    await page.getByRole("button", { name: "Edit" }).click()
+    await page.locator("#rstudio_label_image").fill("my-latest")
+    await page.getByRole("button", { name: "Presets" }).click()
+    await expect(page.locator("#rstudio_label_image").locator("span")).toHaveText("my-latest")
+    await page.locator("#rstudio_label_image").click()
+    await page.getByRole("option", { name: "my-latest" }).isVisible()
+    // TODO: Need to fix to have default and edited name
+    // await page.getByRole('option', { name: 'vscode-image (default)' }).isVisible();
+    await page.getByRole("option", { name: "latest", exact: true }).isVisible()
+    await page.getByRole("option", { name: "latest", exact: true }).click()
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Slurm").click()
+    await page.getByText("Cluster Options").isVisible()
+    await page.getByText("When selecting a memory amount, use at least 4 GB").isVisible()
+    await page.getByText("Resource Profile").isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).isVisible()
+    await page.getByRole("combobox", { name: "Resource Profile" }).click()
+    for (const option of resourceProfileOptions) {
+      await expect(launcherDialogPage.resource_profile_option(option)).toBeVisible()
+    }
+
+    //   close the dropdown
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(100)
+
+    await page.getByText("CPUs").isVisible()
+    await expect(page.locator("#rstudio_label_cpus")).toHaveValue("1")
+    await page.getByText("Memory (GB)").isVisible()
+    await expect(page.locator("#rstudio_label_memory")).toHaveValue("1")
+    await expect(page.locator("#rstudio_group_queue").locator("label")).toHaveText("Queue")
+    await expect(page.locator("#rstudio_label_queue").locator("span")).toHaveText("main")
+    await page.locator("#rstudio_label_queue").click()
+    await page.getByRole("option", { name: "main" }).isVisible()
+    await page.getByRole("option", { name: "backup" }).isVisible()
+    await page.getByRole("option", { name: "backup" }).click()
+    await expect(page.locator("#rstudio_label_queue").locator("span")).toHaveText("backup")
+    await launcherDialogPage.cluster.click()
+    await launcherDialogPage.cluster_option("Local").click()
+  }
+})

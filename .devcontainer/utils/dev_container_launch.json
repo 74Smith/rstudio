@@ -1,0 +1,84 @@
+{
+  "configurations": [
+    {
+      "name": "(gdb) rserver attach --Managed by Dev Container--",
+      "request": "attach",
+      "type": "cppdbg",
+      "program": "/usr/lib/rstudio-server/bin/rserver",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/pwb/debug.sh",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "(gdb) rserver-launcher attach --Managed by Dev Container--",
+      "request": "attach",
+      "type": "cppdbg",
+      "program": "/usr/lib/rstudio-server/bin/rserver-launcher",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/pwb/debug.sh",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "(gdb) rsession attach --Managed by Dev Container--",
+      "request": "attach",
+      "type": "cppdbg",
+      "program": "/usr/lib/rstudio-server/bin/rsession",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/pwb/debug.sh",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "(go) Workbench Admin UI --Managed by Dev Container--",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/src/go/admin_ui"
+    },
+    {
+      "name": "(go) Workbench Admin UI attach --Managed by Dev Container--",
+      "type": "go",
+      "request": "attach",
+      "mode": "local",
+      "processId": 0
+    },
+    {
+      "name": "(go) Workbench User Service --Managed by Dev Container--",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/src/go/user_service"
+    },
+    {
+      "name": "(go) Workbench User Service attach --Managed by Dev Container--",
+      "type": "go",
+      "request": "attach",
+      "mode": "local",
+      "processId": 0
+    },
+    {
+      "name": "(go) Workbench DB Migrate --Managed by Dev Container--",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/src/go/db_migrate"
+    }
+  ]
+}

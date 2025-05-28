@@ -28,7 +28,7 @@ This integration is intended to be performed on top of a base installation of Wo
 **Verifying active Kubernetes worker nodes**
 
 - On a machine with `kubectl` configured, ensure that you have one or more worker
-nodes that are ready to accept pods as part of the Kubernetes cluster by running
+nodes that are ready to accept Pods as part of the Kubernetes cluster by running
 the following command:
 
     ```{.bash filename="Terminal"}
@@ -49,7 +49,7 @@ sample application to your Kubernetes cluster by running the following command:
     kubectl create deployment hello-node --image=gcr.io/google-samples/node-hello:1.0
     ```
 
-- Confirm that the pod is running by using the following command:
+- Confirm that the Pod is running by using the following command:
 
     ```{.bash filename="Terminal"}
     kubectl get pods
@@ -87,7 +87,7 @@ sample application to your Kubernetes cluster by running the following command:
     different port.
 
   ::: {.callout-note}
-  The `<SERVER-ADDRESS>` needs to be reachable from the pods in Kubernetes.
+  The `<SERVER-ADDRESS>` needs to be reachable from the Pods in Kubernetes.
   :::
 
 ## Step 2. Configure Launcher settings and plugins
@@ -164,11 +164,11 @@ directory for each user:
 - The `Path` and `MountPath` contain the special variable `{USER}` to indicate that the
 user’s name will be substituted when the container starts, so there is no need
 to change that variable in this configuration file.
-- The `Path` is the source directory of the mount, i.e., the home directory path 
-within NFS server. Please replace it with the correct path if it is something different 
+- The `Path` is the source directory of the mount, i.e., the home directory path
+within NFS server. Please replace it with the correct path if it is something different
 than `/home/`.
 - The `MountPath` is the path within the container that the home directory will be mounted to.
-It must match how the home directory is mounted on the RSW server. Please replace it with the 
+It must match how the home directory is mounted on the RSW server. Please replace it with the
 correct path if it is something different than `/home/`.
 
 ::: {.callout-note}
@@ -185,7 +185,7 @@ session containers.
 ## Step 6. Create Kubernetes resources for Launcher sessions and Workbench jobs
 
 - Run the following command to create the `rstudio` namespace:
-   
+
     ```{.bash filename="Terminal"}
     kubectl apply -f - <<EOF
         apiVersion: v1
@@ -193,10 +193,10 @@ session containers.
         metadata:
             name: rstudio
     EOF
-    ``` 
+    ```
 
 - Run the following command to create the required service account, role, and role bindings (replace `--namespace rstudio` with the namespace name created in the step prior if different):
-    
+
     ```{.bash filename="Terminal"}
     kubectl apply -f https://raw.githubusercontent.com/rstudio/helm/main/examples/rbac/rstudio-launcher-rbac.yaml --namespace rstudio
     ```
@@ -206,7 +206,7 @@ In most configurations, the Role and RoleBinding privileges created in the step 
 :::
 
 - As of Kubernetes 1.24, tokens are no longer automatically generated for service accounts. When using Kubernetes 1.24+, run the following command to manually create a token:
-    
+
     ```{.bash filename="Terminal"}
     kubectl apply -f - <<EOF
       apiVersion: v1
@@ -219,7 +219,7 @@ In most configurations, the Role and RoleBinding privileges created in the step 
           kubernetes.io/service-account.name: rstudio-launcher-rbac
     EOF
     ```
-    
+
     If the namespace created in the first step is not `rstudio` then change the namespace in the YAML above.
 
 Refer to the [Launcher](../job_launcher/job_launcher.qmd) section for more information about how Launcher creates the session user within the container.

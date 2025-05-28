@@ -37,12 +37,12 @@ Status	no nodes available to schedule pods
 
 For Workbench, Launcher, and Kubernetes to function properly, you
 should have at least one worker node in the Kubernetes cluster that is available
-to run pods/containers, and the node should have an adequate amount of CPU and
+to run Pods/containers, and the node should have an adequate amount of CPU and
 RAM to run Launcher sessions in containers on the Kubernetes cluster.
 
 When starting a new remote session in Kubernetes, if you experience errors in
 Workbench and Launcher related to insufficient CPU/memory, no worker
-nodes, or no resources available to schedule pods, then this might be due to a
+nodes, or no resources available to schedule Pods, then this might be due to a
 lack of adequate CPU and RAM resources on the Kubernetes worker nodes.
 
 The following troubleshooting steps will help you confirm the existence of

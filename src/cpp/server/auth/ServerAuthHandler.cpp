@@ -143,24 +143,28 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
          return "";
       }
 
-      int numRows = query.getAffectedRows();
-      if (numRows == 0)
+      auto firstRow = rows.begin();
+      if (firstRow == rows.end())
       {
-         LOG_DEBUG_MESSAGE("No user.guid for user not yet in the database for: " + username);
+         LOG_DEBUG_MESSAGE("Unable to create GUID: user \"" + username + "\" not in the database");
          *rowsAffected = -1;
          return "";
       }
-      else if (numRows > 1)
+
+      auto secondRow = firstRow;
+      ++secondRow;
+      if (secondRow != rows.end())
       {
          LOG_ERROR_MESSAGE("Multiple users found in database for: " + username);
          *rowsAffected = -1;
          return "";
       }
 
-      std::string guid = rows.begin()->get<std::string>("guid", "");
+      std::string guid = firstRow->get<std::string>("guid", "");
 
       if (!guid.empty())
       {
+         LOG_DEBUG_MESSAGE("GUID already set for user: " + username);
          *rowsAffected = 1;
          return guid;
       }
@@ -439,29 +443,48 @@ void removeExpiredCookies()
 
 } // anonymous namespace
 
-bool isCookieExpired(const std::string& cookie, boost::optional<boost::posix_time::ptime>* pLoginExpiry = nullptr)
+bool isCookieExpired(const std::string& cookie,
+                     boost::optional<boost::posix_time::ptime>* pLoginExpiry,
+                     std::string *pDebugInfo)
 { 
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   std::string value;
+   std::string value, debugInfo;
    boost::posix_time::ptime expiry;
    boost::optional<boost::posix_time::ptime> loginExpiry;
-   http::secure_cookie::readSecureCookie(cookie, &value, &expiry, &loginExpiry);
+   http::secure_cookie::readSecureCookie(cookie, &value, &expiry, &loginExpiry, pDebugInfo);
 
    if (pLoginExpiry)
       *pLoginExpiry = loginExpiry;
 
-   return (loginExpiry && loginExpiry.get() < now) || (expiry < now);
-}
+   if (loginExpiry && loginExpiry.get() < now)
+   {
+      boost::posix_time::time_duration diff = now - loginExpiry.get();
+      *pDebugInfo =  "Login cookie expired due to auth-active-timeout-minutes. Cookie expired: " +
+                      std::to_string(diff.total_seconds()) + " secs ago";
+      return true;
+   }
 
-bool isCookieRevoked(const std::string& cookie)
-{
-   if (cookie.empty())
+   if (expiry < now)
+   {
+      boost::posix_time::time_duration diff = now - expiry;
+      *pDebugInfo = "Login cookie expired due to auth-timeout-minutes. Cookie expired: " +
+                     std::to_string(diff.total_seconds()) + " secs ago";
+      return true;
+   }
+   // Read secure cookie found a problem with the cookie so log something
+   if (value.empty() && !(*pDebugInfo).empty())
       return true;
 
+   return false;
+}
+
+bool isCookieRevoked(const std::string& cookie, std::string *pDebugInfo)
+{
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
 
    bool removeStaleCookies;
    bool expireCookies = false;
+   bool cookieRevoked = false;
 
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
@@ -478,7 +501,8 @@ bool isCookieRevoked(const std::string& cookie)
          const RevokedCookie& other = *it;
          if (other.cookie == cookie)
          {
-            return true;
+            cookieRevoked = true;
+            break;
          }
 
          if (removeStaleCookies && other.expiration <= now)
@@ -499,6 +523,12 @@ bool isCookieRevoked(const std::string& cookie)
 
    if (expireCookies)
       removeExpiredCookies();
+
+   if (cookieRevoked)
+   {
+      *pDebugInfo = "Signing out user with explicitly revoked cookie (user logged out)";
+      return true;
+   }
 
    return false;
 }
@@ -718,6 +748,8 @@ json::Array getAllUsers()
          guid = selectOrGenerateGuid(connection, username, &rowsAffected);
          if (rowsAffected == 0)
          {
+            // Call twice, because if the first call failed, another Workbench instance populated the DB with a GUID
+            // We call again here to get that value. If this call fails, then something else is likely wrong.
             guid = selectOrGenerateGuid(connection, username, &rowsAffected);
             if (rowsAffected == 0)
             {
@@ -1052,6 +1084,8 @@ const std::string UserSession::guid()
       std::string guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
       if (rowsAffected == 0)
       {
+         // Call twice, because if the first call failed, another Workbench instance populated the DB with a GUID
+         // We call again here to get that value. If this call fails, then something else is likely wrong.
          guid = selectOrGenerateGuid(connection, username_, &rowsAffected);
          if (rowsAffected == 0)
          {
@@ -1242,8 +1276,18 @@ std::string getUserIdentifier(const core::http::Request& request,
                               bool requireUserListCookie)
 {
    std::string cookieValue = request.cookieValue(kUserIdCookie);
-   if (isCookieRevoked(cookieValue) || isCookieExpired(cookieValue))
+   std::string debugInfo;
+
+   if (cookieValue.empty())
       return std::string();
+
+   if (isCookieRevoked(cookieValue, &debugInfo) ||
+       isCookieExpired(cookieValue, nullptr, &debugInfo))
+   {
+      if (!debugInfo.empty())
+         LOG_DEBUG_MESSAGE("Invalid request cookie: " + debugInfo + " for: " + request.debugInfoFinal());
+      return std::string();
+   }
 
    std::string userIdentifier = s_handler.getUserIdentifier(request);
    if (userIdentifier.empty())
@@ -1425,14 +1469,17 @@ bool refreshAuthCookies(const std::string& userIdentifier,
       std::string currentCookie = request.cookieValue(kUserIdCookie);
       if (!currentCookie.empty())
       {
-         LOG_DEBUG_MESSAGE("Refreshing auth: uri: " + request.uri() + ": replacing old cookie: " + currentCookie);
+         LOG_DEBUG_MESSAGE("Refreshing auth: uri: " + request.uri() + ": replacing old cookie: " +
+                           currentCookie);
       }
 
       boost::optional<boost::posix_time::ptime> loginExpiry;
-      if (isCookieExpired(currentCookie, &loginExpiry))
+      std::string debugInfo;
+      if (!currentCookie.empty() && isCookieExpired(currentCookie, &loginExpiry, &debugInfo))
       {
          // The cookie has hit the active expiry, so we should not refresh it
-         LOG_DEBUG_MESSAGE("Not refreshing auth: uri: " + request.uri() + ": cookie has expired: " + currentCookie);
+         LOG_DEBUG_MESSAGE("Not refreshing auth: uri: " + request.uri() + ": " +
+                           debugInfo + ": " + currentCookie);
          return false;
       }
 

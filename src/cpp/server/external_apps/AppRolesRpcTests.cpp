@@ -132,8 +132,8 @@ void validateResponse(
       LOG_DEBUG_MESSAGE("Actual error: " +
                         jsonRpcResponse.error().getObject().write());
       expect_true(jsonRpcResponse.error().isObject());
-      expect_true(jsonRpcResponse.error().getObject().write() ==
-                  expectedResponse.error().getObject().write());
+      expect_true(jsonRpcResponse.error().getObject()["code"] ==
+                  expectedResponse.error().getObject()["code"]);
    }
    else
    {
@@ -382,7 +382,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
+          Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -412,7 +412,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::Unauthorized, ERROR_LOCATION));
+          Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1017,7 +1017,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
+          Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1045,7 +1045,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
+          Error(json::errc::ParamMissing, "Missing role_name parameter for remove_role request.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1074,7 +1074,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
+          Error(json::errc::ParamMissing, "Missing instance_id parameter for remove_role request.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1135,7 +1135,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::ParamMissing, ERROR_LOCATION));
+          Error(json::errc::ParamMissing, "Missing username parameter for get_roles request.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1166,7 +1166,7 @@ test_context("External App Roles RPC tests")
 
       json::JsonRpcResponse expectedResponse;
       expectedResponse.setError(
-          Error(json::errc::Unauthorized, ERROR_LOCATION));
+          Error(json::errc::Unauthorized, "Unauthorized to access roles for other users.", ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }

@@ -4,6 +4,32 @@ library(testthat)
 self <- remote <- .rs.automation.newRemote()
 withr::defer(.rs.automation.deleteRemote())
 
+
+.rs.test("comment chunks can be executed", {
+   
+   contents <- .rs.heredoc('
+      ---
+      title: Comment Chunks
+      ---
+      
+      ```{comment}
+      This is a comment.
+      ```
+      
+      ```{r}
+      print("This is a regular code chunk.")
+      ```
+   ')
+   
+   remote$editor.executeWithContents(".Rmd", contents, function(editor) {
+      remote$commands.execute(.rs.appCommands$executeAllCode)
+      remote$console.executeExpr({ writeLines("Done.") })
+      output <- remote$console.getOutput()
+      expect_equal(tail(output, n = 1L), "Done.")
+   })
+
+})
+
 .rs.test("the warn option is preserved when running chunks", {
    
    contents <- .rs.heredoc('
@@ -490,3 +516,25 @@ withr::defer(.rs.automation.deleteRemote())
 
 })
 
+.rs.test("errors in notebook chunks halt execution", {
+   
+   contents <- .rs.heredoc('
+      ---
+      title: Stop on Error
+      ---
+      
+      ```{r}
+      stop("An error occurred here.")
+      stop("This line of code should not be executed.")
+      ```
+   ')
+   
+   remote$editor.executeWithContents(".Rmd", contents, function(editor) {
+      editor$gotoLine(6L)
+      remote$commands.execute(.rs.appCommands$executeCurrentChunk)
+      output <- remote$console.getOutput()
+      expect_true("Error: An error occurred here." %in% output)
+      expect_false("This line of code should not be executed." %in% output)
+   })
+   
+})

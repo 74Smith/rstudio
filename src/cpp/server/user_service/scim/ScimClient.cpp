@@ -758,6 +758,45 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
    }
 }
 
+
+Error ScimClient::deleteUser(const std::string& posixName) const
+{
+   std::string userId;
+   Error error = getUserId(posixName, userId);
+   if (error)
+   {
+      return error;
+   }
+
+   http::Request deleteRequest;
+   http::Response response;
+   deleteRequest.setMethod("DELETE");
+   deleteRequest.setUri("/scim/v2/Users/" + userId);
+   deleteRequest.setHeader("Content-Type", "application/json");
+   deleteRequest.setHeader("Accept", "application/json");
+
+   error = sendRequest_(deleteRequest, &response);
+
+   if (error)
+   {
+      return error;
+   }
+
+   switch(response.statusCode())
+   {
+      case http::status::Ok:
+      case http::status::NoContent:
+         return Success();
+      default:
+         auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+         err.addProperty("message",
+                         "Unable to delete user, SCIM request failed: Status " +
+                             std::to_string(response.statusCode()) + ": " +
+                             response.body());
+         return err;
+   }
+}
+
 void ScimClient::adaptUserFromAttributes(const std::string& userName,
                                       json::Object& attributes,
                                       const AttributeOptions& attributeOptions,

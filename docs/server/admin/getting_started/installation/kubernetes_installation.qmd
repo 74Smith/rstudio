@@ -15,7 +15,7 @@ The following sections of this guide assume that the reader has a working knowle
 
 {{< include ../../_snippets/eula.qmd >}}
 
-Posit Workbench can run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas), and each IDE session/job runs in its own separate pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
+Posit Workbench can run in a Kubernetes cluster where Workbench runs in a Pod (or multiple in the case of replicas), and each IDE session/job runs in its own separate Pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
 
 Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to install and run Workbench in a Kubernetes cluster.
 
@@ -173,7 +173,7 @@ pod:
 userCreate: true
 
 # The config section is converted into the correct configuration files and are
-# mounted to the server/session pods as needed.
+# mounted to the server/session Pods as needed.
 config:
   secret:
     database.conf:
@@ -239,8 +239,8 @@ helm upgrade --install rstudio-workbench-prod \
 
 To ensure a stable production deployment please:
 
-- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. 
-  
+- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag.
+
   :::{.callout-important}
   Pinning the version protects you from breaking changes. For example, to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
   :::
@@ -261,14 +261,14 @@ rstudio-workbench-prod-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
 ```
 
 ::: {.callout-note}
-The Workbench pod indicates that `2/2` containers are running. In addition to the Workbench container, the pod includes a [Graphite exporter](https://github.com/prometheus/graphite_exporter) container which allows Prometheus to consume metrics about the pod's health. When `prometheusExporter.enabled` is true (the default), `prometheus.io/` annotations are added to the pod so that metrics can be easily consumed.
+The Workbench Pod indicates that `2/2` containers are running. In addition to the Workbench container, the Pod includes a [Graphite exporter](https://github.com/prometheus/graphite_exporter) container which allows Prometheus to consume metrics about the Pod's health. When `prometheusExporter.enabled` is true (the default), `prometheus.io/` annotations are added to the Pod so that metrics can be easily consumed.
 :::
 
-If your Workbench pod is failing to start, see the [Debugging workbench in Kubernetes](#debugging-workbench-in-kubernetes) section for details on how to diagnose and fix problems with your deployment.
+If your Workbench Pod is failing to start, see the [Debugging workbench in Kubernetes](#debugging-workbench-in-kubernetes) section for details on how to diagnose and fix problems with your deployment.
 
 ## Access Workbench and validate your installation {#validate-install}
 
-Now, Posit Workbench should be running. To confirm the successful completion of this phase, log into the application and validate the correct functionality as described below. 
+Now, Posit Workbench should be running. To confirm the successful completion of this phase, log into the application and validate the correct functionality as described below.
 
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
@@ -309,8 +309,8 @@ If you have made changes to your values file and wish to _update_ an existing in
 
 Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider:
 
-- `rstudio-workbench`: which is used for the actual Workbench pods.
-- `workbench-session`: which is used for the IDE sessions and jobs. 
+- `rstudio-workbench`: which is used for the actual Workbench Pods.
+- `workbench-session`: which is used for the IDE sessions and jobs.
 
 Both images can be extended and used in the Helm chart.
 
@@ -318,19 +318,19 @@ Both images can be extended and used in the Helm chart.
 
 By default, the Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-workbench` repository for Workbench containers, which are controlled by the `image.` settings in the `values.yaml` file.
 
-Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)  
+Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench)
 
 #### workbench-session images
 
 By default, the Helm chart uses `ubuntu2204` images from the `rstudio/workbench-session` repository for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
 
-Docker Hub: [https://hub.docker.com/r/rstudio/workbench-session](https://hub.docker.com/r/rstudio/workbench-session)  
+Docker Hub: [https://hub.docker.com/r/rstudio/workbench-session](https://hub.docker.com/r/rstudio/workbench-session)
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench-session](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench-session)
 
 #### Using custom images
 
-To change the image used to create the main Workbench pods, set the following values:
+To change the image used to create the main Workbench Pods, set the following values:
 
 ```yaml
 image:
@@ -338,7 +338,7 @@ image:
   tag: "ubuntu2204-2023.03.1-custom"
 ```
 
-To change the image used to create Workbench session pods, set the following values:
+To change the image used to create Workbench session Pods, set the following values:
 
 ```yaml
 session:
@@ -368,10 +368,10 @@ config:
 ### Implement load balancing
 
 With the Helm Chart `values.yaml` file created earlier, the deployment
-of Workbench was configured with one `replica` so that traffic for a single 
-connection is always routed to the same Workbench pod.
+of Workbench was configured with one `replica` so that traffic for a single
+connection is always routed to the same Workbench Pod.
 
-To implement multiple replicas of the Workbench pod, update
+To implement multiple replicas of the Workbench Pod, update
 the replicas count in your `values.yaml` file and then run `helm upgrade`. For example,
 the following change would enable three running replicas:
 
@@ -493,9 +493,9 @@ kubectl create secret tls workbench-tls \
 ```yaml
 service:
   # For High Availability installations of Posit Workbench, where
-  # multiple `replicas` of the Workbench pod are in play, it is
+  # multiple `replicas` of the Workbench Pod are in play, it is
   # necessary to enable "sticky sessions" so that traffic for a
-  # single connection is always routed to the same Workbench pod.
+  # single connection is always routed to the same Workbench Pod.
   annotations:
     traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
     traefik.ingress.kubernetes.io/service.sticky.cookie.name: WORKBENCH-SESSION-COOKIE
@@ -576,13 +576,13 @@ You should now be able to visit Workbench's homepage through your web browser.
 
 ### Startup failure
 
-If your Posit Workbench pod is failing to start, use the `kubectl describe` command to get its diagnostic information:
+If your Posit Workbench Pod is failing to start, use the `kubectl describe` command to get its diagnostic information:
 
 ```bash
 kubectl describe pod -l app.kubernetes.io/name=rstudio-workbench
 ```
 
-It's possible for the pod's `Events` to indicate an error. In this case, we can see that the Posit Workbench pod is failing to start and Kubernetes is repeatedly attempting to restart it.
+It's possible for the Pod's `Events` to indicate an error. In this case, we can see that the Posit Workbench Pod is failing to start and Kubernetes is repeatedly attempting to restart it.
 
 ```default
 Name:         rstudio-workbench-prod-57b9fcd98f-7zbx2
@@ -669,13 +669,13 @@ To produce a diagnostic file for your support ticket:
 
 1.  Save the above script to a file called `posit-workbench-run-diagnostics-k8s.sh`
 
-2.  Make the script executable: 
+2.  Make the script executable:
 
     ```bash
     chmod 750 ./posit-workbench-run-diagnostics-k8s.sh
     ```
 
-3.  Invoke the script and save the output to a file: 
+3.  Invoke the script and save the output to a file:
 
     ```bash
     ./posit-workbench-run-diagnostics-k8s.sh > posit-workbench-diagnostic-info-k8s.txt
@@ -687,7 +687,7 @@ To produce a diagnostic file for your support ticket:
     `posit-workbench-run-diagnostics-k8s.sh` accepts an optional argument that can be used to
     provide a namespace other than `posit-workbench`. This allows you to
     invoke the script with a non-default namespace:
-    
+
     ```bash
     ./posit-workbench-run-diagnostics-k8s.sh my-custom-namespace > posit-workbench-diagnostic-info-k8s.txt
     ```

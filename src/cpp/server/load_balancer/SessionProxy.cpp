@@ -234,7 +234,7 @@ void SessionProxy::responseHandler(
       // our work is done -- write the response and allow this object to die
       writeProxyResponse(response, ptrConnection_, pRequest_, ptrDownstreamSocket);
 
-      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + pRequest_->debugInfoFinal() + " code: " + safe_convert::numberToString(response.statusCode()));
+      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + pRequest_->debugInfoResponse(response));
 
    }
 }

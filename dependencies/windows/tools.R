@@ -120,14 +120,35 @@ exec <- function(command, ..., output = NULL, dir = NULL) {
    invisible(TRUE)
 }
 
+run <- function(...) {
 
+   command <- paste(c(...), "2>&1", collapse = " ")
+   writeLines(paste(">", command))
+
+   conn <- pipe(command, open = "rb")
+   if (!isOpen(conn))
+      fatal("execution of %s failed", command)
+
+   while (TRUE) {
+      output <- readLines(conn, n = 1L, skipNul = TRUE, warn = FALSE)
+      writeLines(output)
+      if (length(output) == 0)
+         break
+   }
+
+   result <- close(conn)
+   if (is.integer(result) && result != 0L)
+      fatal("execution of %s failed [status %i]", command, result)
+
+   invisible(result)
+
+}
 
 download <- function(url, destfile, ...) {
    fmt <- "Downloading file:\n- %s => %s"
    progress(fmt, shQuote(url), shQuote(destfile))
    exec("wget.exe", "--no-check-certificate", "-c", shQuote(url), "-O", shQuote(destfile))
 }
-
 
 PATH <- (function() {
 
@@ -206,18 +227,18 @@ initialize <- function() {
 
    # Make sure MSVC tools are available
    msvcCandidates <- c(
-      "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build",
       "C:/Program Files/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build",
-      "C:/Program Files (x86)/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build",
-      "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build"
+      "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build",
+      "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build",
+      "C:/Program Files (x86)/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build"
    )
 
    msvc <- Filter(file.exists, msvcCandidates)
    if (length(msvc) == 0L) {
       message <- paste(
          "No MSVC 2022 installation detected.",
-         "Install build tools using 'Install-RStudio-Prereqs.ps1'.
-      ")
+         "Install build tools using 'Install-RStudio-Prereqs.ps1'."
+      )
       fatal(message)
    }
    PATH$prepend(msvc[[1L]])

@@ -145,6 +145,10 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
   if (arch != '') {
     archArg = ' --arch ' + arch
   }
+  components = ''
+  if (env.LAUNCHER_VERSION_OVERRIDE != null && env.LAUNCHER_VERSION_OVERRIDE != '') {
+    components = ' --components "Posit Launcher (override): ' + env.LAUNCHER_VERSION_OVERRIDE + '"'
+  }
 
   sh '${WORKSPACE}/docker/jenkins/publish-build.sh --pat ${GITHUB_LOGIN_PSW} ' +
     channel +
@@ -158,7 +162,8 @@ def publishToDailiesSite(String packageFile, String destinationPath, String urlP
     packageFile +
     ' --file ' +
     packageFile +
-    archArg
+    archArg +
+    components
 }
 
 /**
@@ -330,16 +335,13 @@ def shouldBuild(boolean isDaily, boolean isPro) {
         (env.OS == 'jammy' && env.ARCH == 'x86_64' && isFlavorAProServerProduct()) ||
         (env.OS == 'jammy' && env.ARCH == 'arm64' && env.FLAVOR == 'Electron'))
     } else {
-      // build an arm64 rhel9 Electron and an x86_64 focal Server
+      // build an arm64 rhel9 Electron and an x86_64 jammy Server
       inHourlySubset = ((env.OS == 'rhel9' && env.ARCH == 'arm64' && env.FLAVOR == 'Electron') ||
-        (env.OS == 'focal' && env.ARCH == 'x86_64' && env.FLAVOR == 'Server'))
+        (env.OS == 'jammy' && env.ARCH == 'x86_64' && env.FLAVOR == 'Server'))
     }
   }
 
-  // The focal builds are being build on bionic, hence the name confusion here
-  def bionicProArm = (env.OS == 'focal' && env.ARCH == 'arm64' && isPro)
-
-  return matchesFilter && inHourlySubset && !bionicProArm
+  return matchesFilter && inHourlySubset
 }
 
 /**
@@ -641,12 +643,7 @@ def getStageUrl(String stageDisplayName) {
     return "${buildUrl}pipeline-console/?selected-node=${nodeId}"
 }
 
-// ninja is named ninja-build on AL2, so account for that
 def ninjaCmd() {
-  if (env.OS == "al2") {
-    return "ninja-build"
-  }
-
   return "ninja"
 }
 

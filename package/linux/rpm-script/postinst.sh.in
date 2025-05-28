@@ -15,6 +15,18 @@ LAUNCHER_ADMIN_SCRIPT=/usr/bin/rstudio-launcher
 ln -f -s "${CMAKE_INSTALL_PREFIX}"/bin/rstudio-server /usr/sbin/rstudio-server
 ln -f -s "${CMAKE_INSTALL_PREFIX}"/bin/rstudio-launcher.sh /usr/bin/rstudio-launcher
 
+# if /etc/os-release exists, source it to learn a bit more about what platform
+# we're on
+if test -f /etc/os-release
+then
+   . /etc/os-release
+fi
+
+if echo "$ID_LIKE" | grep -q "\bsuse\b"
+then
+   suse_based=1
+fi
+
 # create config directory and default config files
 mkdir -p /etc/rstudio
 if ! test -f /etc/rstudio/rserver.conf
@@ -51,7 +63,7 @@ if ! test -f /etc/rstudio/launcher.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
 fi
-if ! test -f /etc/rstudio/positron.conf
+if ! $suse_based && ! test -f /etc/rstudio/positron.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron.conf /etc/rstudio/
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron-user-settings.json /etc/rstudio/
@@ -86,47 +98,6 @@ mkdir -p /var/lib/rstudio-server/proxy
 
 # suspend all sessions
 rstudio-server force-suspend-all > /dev/null 2>&1
-
-# if /etc/os-release exists, source it to learn a bit more about what platform
-# we're on
-if test -f /etc/os-release
-then
-   . /etc/os-release
-fi
-
-# create openssl softlinks based off SuSE version
-if test -f /etc/SuSE-release || test "$ID_LIKE" = "suse"
-then
-
-   # if we weren't provided a version by /etc/os-release, then
-   # try to find it in /etc/SuSE-release
-   if test -z "$VERSION_ID"; then
-      VERSION_ID="$(grep "VERSION" /etc/SuSE-release | sed 's/[^0-9,.]*//g')"
-   fi
-
-   # discover the version of OpenSSL that we expect to find on this system
-   compare_versions () { test "$(echo "$@" | tr " " "\\n" | sort -V | head -n 1)" != "$1"; }
-   if compare_versions "$VERSION_ID" "11"
-   then
-      sslversion=1.0.0
-   else
-      sslversion=0.9.8
-   fi
-
-   # look for these libraries in the common places
-   for dir in /usr/lib64 /lib64 /usr/lib /lib
-   do
-      if test -f $dir/libssl.so.$sslversion -a -f $dir/libcrypto.so.$sslversion
-      then
-         for file in libssl.so libcrypto.so
-         do
-            ln -s -f $dir/$file.$sslversion "${CMAKE_INSTALL_PREFIX}"/bin/$file.10
-         done
-         break
-      fi
-   done
-
-fi
 
 if test "$RSTUDIO_INSTALL_NO_LICENSE_INITIALIZATION" != "1"
 then

@@ -1,0 +1,17 @@
+# Docker service for postgresql
+services:
+  prometheus:
+    image: prom/prometheus
+    container_name: ${CONTAINER_PREFIX}prometheus-${OS_ARCH}
+    ports:
+      - 9090:9090
+    volumes:
+      - type: volume
+        source: prometheus-data
+        target: /prometheus
+      - type: bind
+        source: prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+volumes:
+  prometheus-data:
+    name: ${CONTAINER_PREFIX}prometheus-${OS_ARCH}

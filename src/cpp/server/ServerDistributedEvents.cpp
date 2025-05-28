@@ -80,11 +80,16 @@ void handleResponse(const http::Response& response)
    // events
 }
 
-void handleError(const Error& error)
+void handleError(const Error& error, const std::string& desc, const std::string& requestInfo)
 {
    // log if this wasn't a connection terminated error
    if (!http::isConnectionTerminatedError(error))
-      LOG_ERROR(error);
+   {
+      Error sessionError = error;
+      sessionError.addProperty("description", desc);
+      sessionError.addProperty("requestInfo", requestInfo);
+      LOG_ERROR(sessionError);
+   }
 }
 
 // For multi-session session streams stored like: /var/run/rstudio-server/rstudio-session/<projectId>/{<sessionId>.pid,<sessionId>}
@@ -261,7 +266,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
    if (statusEvent.sessionId == kWorkspacesId)
    {
-      LOG_DEBUG_MESSAGE("Not delivering session status event for rworkspaces to itself");
+      LOG_DEBUG_MESSAGE("rworkspaces started on this node: " + pConnection->request().debugInfoFinal());
       return Success();
    }
 
@@ -291,7 +296,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          json::Array params;
          params.push_back(data);
 
-         LOG_DEBUG_MESSAGE("Sending session status event to rworkspaces: " + data.writeFormatted());
+         LOG_DEBUG_MESSAGE("Sending session status event to rworkspaces: " + data.writeFormatted() + " for: " + pConnection->request().debugInfo());
 
          // send the session status event to rworkspaces
          server::workspaces::sendMethodToWorkspaces(
@@ -303,10 +308,11 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
                   boost::bind(handleSessionRpcError, _1));
       }
       else
-         LOG_DEBUG_MESSAGE("Unrecognized event type in handleWorkspacesEvent");
+         LOG_DEBUG_MESSAGE("Unrecognized event type in handleWorkspacesEvent for: " + pConnection->request().debugInfoFinal());
    }
    else
-      LOG_DEBUG_MESSAGE("Received distributed session status event: " + data.writeFormatted() + " - no rworkspaces for user: " + systemUsername);
+      LOG_DEBUG_MESSAGE("Received distributed session status event: " + data.writeFormatted() + " - no rworkspaces for user: " + systemUsername + " for: " +
+                        pConnection->request().debugInfoFinal());
 
    return Success();
 }
@@ -644,7 +650,7 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       pClient->request().setUri(kDistributedEventsEndpoint);
 
       // call request filter if we have one
-      pClient->execute(handleResponse, handleError);
+      pClient->execute(handleResponse, boost::bind(handleError, _1, "session distributed event", request.debugInfo()));
    }
 
    return Success();
@@ -759,7 +765,7 @@ void eventRequestHandler(
          // try the nodes in order and stop when we reach the right one instead
          // of always sending it to every node
          load_balancer::broadcastRequest(pConnection->ioContext(), req,
-                                         handleError);
+                                         boost::bind(handleError, _1, "load balancer distributed event", request.debugInfo()));
       }
    }
 

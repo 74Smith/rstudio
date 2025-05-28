@@ -7,11 +7,11 @@ aliases:
 
 ### Server account
 
-Posit Workbench runs as the system root user during startup and then drops this privilege and runs as a more restricted user. Workbench then re-assumes root privilege for a brief instant when creating sessions on behalf of users (the server needs to call `setresuid` when creating a session, and this call requires root privilege). 
+Posit Workbench runs as the system root user during startup and then drops this privilege and runs as a more restricted user. Workbench then re-assumes root privilege for a brief instant when creating sessions on behalf of users (the server needs to call `setresuid` when creating a session, and this call requires root privilege).
 
 The user account that Workbench runs under in the normal course of operations is `rstudio-server`. This account is automatically added to the system during installation and is created as a system rather than end user account (i.e. the `--system` flag is passed to `useradd`).
 
-When Workbench runs with privileges, it performs authentication, provisions PAM sessions, then runs all user code without privilege just like a normal terminal session for that user. When configured for local session launching, these sessions run in multi-user mode on the same server. With Job Launcher session and the Kubernetes plugin, each session runs in it's own pod for further isolation. With some additional setup, Kubernetes sessions may also be launched directly using the user-id and group ids of the container user, eliminating the need for a privileged launcher to start sessions.
+When Workbench runs with privileges, it performs authentication, provisions PAM sessions, then runs all user code without privilege just like a normal terminal session for that user. When configured for local session launching, these sessions run in multi-user mode on the same server. With Job Launcher session and the Kubernetes plugin, each session runs in it's own Pod for further isolation. With some additional setup, Kubernetes sessions may also be launched directly using the user-id and group ids of the container user, eliminating the need for a privileged launcher to start sessions.
 
 #### Alternate server account
 
@@ -40,7 +40,7 @@ Finally, restart the Workbench server process to begin running under the new use
 sudo rstudio-server start
 ```
 
-### umask 
+### umask
 
 By default, Workbench sets its umask to `022` on startup. If you don't want this behavior, for instance because you'd prefer the server process to use the default umask set in init, it can be disabled as follows:
 

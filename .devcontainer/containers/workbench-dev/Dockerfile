@@ -16,6 +16,7 @@ ARG POSTGRES_PASSWORD
 ARG POSTGRES_DB
 ARG KUBERNETES_API_URL
 ARG LMOD_MODULES
+ARG PACKAGE_MANAGER_URL
 ARG KUBERNETES_NAMESPACE
 ARG KUBERNETES_TOKEN
 ARG PWB_SESSION_IMAGE
@@ -58,6 +59,9 @@ ENV PATH="/opt/python/${DEFAULT_PYTHON_VERSION}/bin:/root/.local/bin:$PATH"
 
 RUN python /pwb/install-pwb.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/pwb.log
 
+# Install dev tools
+RUN python3 /pwb/install-dev-tools.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/dev-tools.log
+
 RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio | :
 RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server | :
 RUN chown -R ${USERNAME}:${USERNAME} /opt/python | :
@@ -68,6 +72,10 @@ RUN chown ${USERNAME}:${USERNAME} /usr/share/man/man8/rstudio-server.8
 COPY src/supervisord.conf /etc/supervisor/supervisord.conf
 RUN touch /tmp/supervisor.sock
 RUN chmod 777 /tmp/supervisor.sock
+
+RUN chmod +x /pwb/debug.sh
+RUN mkdir -p /workspace
+COPY .code-workspace* /workspace
 
 # Create user home directory
 RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME}

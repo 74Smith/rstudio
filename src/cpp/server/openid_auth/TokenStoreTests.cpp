@@ -490,42 +490,42 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
 
       handleSetAwsRoles("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
 
       handleGetIdToken("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
 
       handleGetDelegatedAzureToken("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
 
       handleExchangeOAuthCode("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
 
       handleDeleteOAuthTokens("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
-      CHECK(object["message"].getString() == "Invalid json-rpc request");
+      CHECK(object["message"].getString().find("Invalid json-rpc request") != std::string::npos);
    }
 
    SECTION("Malformed requests generate errors")
@@ -540,7 +540,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       req.setBody(rpcRequest.toJsonObject().write());
       handleExchangeOAuthCode("testuser", req, &resp);
@@ -548,7 +548,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       req.setBody(rpcRequest.toJsonObject().write());
       handleGetOAuthToken("testuser", req, &resp);
@@ -556,7 +556,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       req.setBody(rpcRequest.toJsonObject().write());
       handleDeleteOAuthTokens("testuser", req, &resp);
@@ -564,7 +564,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       // Wrong type for a parameter.
       params.push_back(1); // Not a string.
@@ -575,7 +575,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       kwparams["code"] = "";
       kwparams["code_verifier"] = "";
@@ -589,7 +589,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       params = json::Array();
       params.push_back("issuer");
@@ -602,7 +602,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
 
       params = json::Array();
       params.push_back(1); // Not a string.
@@ -614,7 +614,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::ExecutionError);
-      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+      CHECK(object["error"].getObject()["message"].getString().find("Protocol error") != std::string::npos);
    }
 
    SECTION("Unknown users have no AWS roles or tokens")

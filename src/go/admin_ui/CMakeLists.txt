@@ -19,13 +19,6 @@ project(WORKBENCH_ADMIN)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake/globals.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../node/CMakeNodeTools.txt")
 
-# Skip building on Amazon Linux 2
-if(IS_AL2)
-  message(STATUS "Skipping go admin_ui on Amazon Linux 2")
-  # Create an empty target to satisfy any dependencies
-  add_custom_target(workbench-admin)
-  return()
-endif()
 
 # ensure go, npm, etc. are on the path
 set(MODIFIED_PATH "${GO_PATH}:${NODEJS_PATH}:${NPM_PATH}:$ENV{PATH}")

@@ -200,14 +200,19 @@ void onSessionExit(int exitCode,
                    boost::shared_ptr<r_util::SessionLaunchProfile> &pProfile,
                    boost::shared_ptr<PAMSession> pPAM)
 {
-   LOG_DEBUG_MESSAGE("Process exit: " + pProfile->executablePath + " for: " + pProfile->context.username + " with status: " + std::to_string(exitCode));
+   if (pProfile)
+      LOG_DEBUG_MESSAGE("Process exit: " + pProfile->executablePath + " for: " + pProfile->context.username + " with status: " + std::to_string(exitCode));
+   else
+      LOG_DEBUG_MESSAGE("Process exit without launch profile");
 
    // close the session if dictated by our options or if the session exited
    // due to SIGUSR2 (the signal we use for force-suspend)
    if ((options().pamSessionsClose() || (exitCode == EX_FORCE)) && pPAM)
    {
+      LOG_DEBUG_MESSAGE("Closing pam session");
       boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
       executePrivileged(closePAM);
+      LOG_DEBUG_MESSAGE("Done closing pam session");
    }
 
    if (!s_pLauncherServer)
@@ -499,7 +504,10 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                }
                return Success();
             };
-            LOG_DEBUG_MESSAGE("PAM running after fork for: " + profile.context.username);
+            if (!profile.password.empty())
+               LOG_DEBUG_MESSAGE("PAM running after fork for: " + profile.context.username + " with a password");
+            else
+               LOG_DEBUG_MESSAGE("PAM running after fork for: " + profile.context.username + " with no password");
          }
       }
       else
@@ -646,7 +654,8 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                                              uid,
                                                              gid,
                                                              options().containerUserHomeDir(),
-                                                             options().containerUserShell());
+                                                             options().containerUserShell(),
+                                                             profile.password);
          if (!error)
          {
             // run as the created user - when creating container users, we should have initially
@@ -967,6 +976,7 @@ int main(int argc, char * const argv[])
          s_pLauncherServer.reset();
          if (error)
          {
+            LOG_DEBUG_MESSAGE("Exiting rserver-launcher process due to error: " + error.asString());
             return core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
@@ -1060,9 +1070,12 @@ int main(int argc, char * const argv[])
          }
       }
 
+      LOG_DEBUG_MESSAGE("Exiting rserver-launcher with success");
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
+
+   LOG_DEBUG_MESSAGE("Exiting rserver-launcher with failure status");
    
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE;

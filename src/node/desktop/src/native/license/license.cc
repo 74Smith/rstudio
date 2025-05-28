@@ -1,7 +1,7 @@
 /*
  * license.cc
  *
-  * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -15,32 +15,36 @@
 
 #include <napi.h>
 
-#include <openssl/hmac.h>
-#include <boost/utility.hpp>
 #include <algorithm>
 #include <iterator>
 
-namespace {
-  #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
+#include <openssl/hmac.h>
+
+#define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
   exports.Set(                                     \
     Napi::String::New(env, __NAME__),              \
     Napi::Function::New(env, __FUNCTION__)         \
   )
-  class BIOFreeAllScope : boost::noncopyable
-  {
-  public:
-    explicit BIOFreeAllScope(BIO* pMem)
-        : pMem_(pMem)
-    {
-    }
 
-    ~BIOFreeAllScope()
-    {
-        ::BIO_free_all(pMem_);
-    }
-  private:
-    BIO* pMem_;
-  };
+namespace {
+
+class BIOFreeAllScope
+{
+public:
+  explicit BIOFreeAllScope(BIO* pMem)
+      : pMem_(pMem)
+  {
+  }
+
+  ~BIOFreeAllScope()
+  {
+      ::BIO_free_all(pMem_);
+  }
+
+private:
+  BIO* pMem_;
+};
+
 }
 
 namespace rstudio {
@@ -73,7 +77,7 @@ std::vector<unsigned char> computeSignatureImpl(const std::string& message)
 
    if (pResult == nullptr)
       return std::vector<unsigned char>();
-    
+
    pHMAC.resize(md_len);
    std::vector<unsigned char> result;
    int dataSize = static_cast<int>(pHMAC.size());
@@ -86,7 +90,7 @@ Napi::Value computeSignature(const Napi::CallbackInfo& info)
 {
    std::string message = info[0].As<Napi::String>().Utf8Value();
    std::vector<unsigned char> signature = computeSignatureImpl(message);
-   
+
    return Napi::Buffer<unsigned char>::Copy(info.Env(), signature.data(), signature.size());
 }
 
