@@ -13,7 +13,9 @@ const meta = {
   parameters: {
     layout: "centered"
   },
-  args: {}
+  args: {
+    defaultOpen: true
+  }
 } satisfies Meta<typeof LauncherDialog>
 
 export default meta
@@ -415,7 +417,6 @@ const baseInfo = (): InfoResult => ({
 
 export const Default: Story = {
   args: {
-    open: true,
     launcherClient: new LauncherClient({
       apiClient: apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
@@ -430,7 +431,6 @@ export const Default: Story = {
 
 export const ForbidInsecure: Story = {
   args: {
-    open: true,
     launcherClient: new LauncherClient({
       apiClient: apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
@@ -448,7 +448,6 @@ export const ForbidInsecure: Story = {
 
 export const DisabledProfiles: Story = {
   args: {
-    open: true,
     launcherClient: new LauncherClient({
       apiClient: apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
@@ -469,7 +468,6 @@ export const DisabledProfiles: Story = {
 
 export const ExistingSessionWithProfile: Story = {
   args: {
-    open: true,
     session: {
       id: "1234",
       url: "url",
@@ -507,7 +505,6 @@ export const ExistingSessionWithProfile: Story = {
 
 export const ExistingSessionCustom: Story = {
   args: {
-    open: true,
     session: {
       id: "1234",
       url: "url",
@@ -544,6 +541,37 @@ export const ExistingSessionCustom: Story = {
             lim.maxValue = "2"
           }
           return info
+        }
+      }),
+      emptyProjectId: "empty-project",
+      username: "admin"
+    })
+  }
+}
+
+export const OneCluster: Story = {
+  args: {
+    launcherClient: new LauncherClient({
+      apiClient: apiClient((client) => {
+        client.getLauncherInfo = async (): Promise<InfoResult> => {
+          const info = baseInfo()
+          info.clusters = [info.clusters[1]]
+          return info
+        }
+      }),
+      emptyProjectId: "empty-project",
+      username: "admin"
+    })
+  }
+}
+
+export const StartSession: Story = {
+  args: {
+    defaultOpen: false,
+    launcherClient: new LauncherClient({
+      apiClient: apiClient((client) => {
+        client.getLauncherInfo = async (): Promise<InfoResult> => {
+          return baseInfo()
         }
       }),
       emptyProjectId: "empty-project",
