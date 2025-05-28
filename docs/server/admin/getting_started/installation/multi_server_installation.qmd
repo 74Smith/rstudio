@@ -4,7 +4,7 @@ description-meta: How to configure high availability with local launcher in Work
 aliases:
 - /getting_started/installation/multi_server_installation.html
 ---
-{{< tier Workbench >}} | {{< tier Advanced >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 These directions describe a multi-server installation for Posit Workbench in a load-balanced cluster.
 
