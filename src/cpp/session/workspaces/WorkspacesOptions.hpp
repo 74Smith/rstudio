@@ -81,6 +81,11 @@ public:
       return userScratchPath_;
    }
 
+   core::FilePath pwbUserDataDir()
+   {
+      return pwbUserDataDir_;
+   }
+
    core::FilePath vscodeUserDataDir() const
    {
       return vscodeUserDataDir_;
@@ -203,6 +208,7 @@ private:
    int limitRpcClientUid_;
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
+   core::FilePath pwbUserDataDir_;
    core::FilePath vscodeUserDataDir_;
    core::FilePath positronUserDataDir_;
    std::string vscodeProfileDir_;

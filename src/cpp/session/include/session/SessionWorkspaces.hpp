@@ -388,8 +388,10 @@ inline core::Error getSharedProjects(int maxRecords,
       if (fileIt != entry.end() &&
           (*fileIt).getValue().isString())
       {
-         if (!FilePath((*fileIt).getValue().getString()).exists())
+         FilePath projFile = FilePath((*fileIt).getValue().getString());
+         if (!projFile.exists())
             continue;
+         entry["created"] = projFile.getFileChangeTime();
       }
 
       // validate that we're on the list of users the project is shared with
@@ -569,6 +571,27 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["not_found"] = !exists;
       // determine last_used time if possible
       projectJson["last_used"] = json::Value();
+      projectJson["last_editor"] = "RStudio";
+      json::Array editors = json::Array();
+      editors.push_back("RStudio");
+      projectJson["editors"] = editors;
+      FilePath rVersionPath = projPath.completeChildPath(".Rproj.user/shared/RVersion");
+      std::string rVersion;
+      Error error = core::readStringFromFile(rVersionPath, &rVersion);
+      if (!error && !rVersion.empty())
+         projectJson["last_r_version"] = rVersion;
+
+      FilePath launchParametersPath = projPath.completeChildPath(".Rproj.user/shared/launch-parameters");
+      std::string launchParametersJson;
+      error = core::readStringFromFile(launchParametersPath, &launchParametersJson);
+      if (!error && !launchParametersJson.empty())
+      {
+         json::Value lpval;
+         error = lpval.parse(launchParametersJson);
+         if (!error && lpval.isObject())
+            projectJson["launch_parameters"] = lpval.getObject();
+      }
+
       if (!contextIdentifier.empty())
       {
          FilePath persistentStatePath = projPath.completeChildPath(".Rproj.user/" +
@@ -579,6 +602,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
                                          persistentStatePath.getLastWriteTime());
          }
       }
+      projectJson["created"] = date_time::millisecondsSinceEpoch(projPath.getFileChangeTime());
 
       // check to see if this canonical path was already found
       // if it was, we only want to keep one of them, and its

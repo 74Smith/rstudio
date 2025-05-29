@@ -4,4 +4,53 @@ export const RStudio = 'RStudio'; // set to "RStudio" to maintain compatibility
 export const VSCode = 'VS Code';
 export const Positron = 'Positron';
 
+import React from 'react';
+
+import {
+  JupyterLabLogo,
+  JupyterNotebookLogo,
+  RStudioLogo,
+  VSCodeLogo,
+  PositronLogo
+} from '../comps/Icons';
+
 export const Workbenches = [ JupyterLab, JupyterNotebook, Positron, RStudio, VSCode ];
+
+export function getWorkbenchIcon(workbench, callerType, callerId, inline) {
+  let comp = RStudioLogo;
+  let id_suffix = "rs";
+  switch(workbench) {
+  case JupyterLab:
+    comp = JupyterLabLogo;
+    id_suffix = "jl";
+    break;
+  case JupyterNotebook:
+    comp = JupyterNotebookLogo;
+    id_suffix = "jn";
+    break;
+  case VSCode:
+    comp = VSCodeLogo;
+    id_suffix = "vs";
+    break;
+  case Positron:
+    comp = PositronLogo;
+    id_suffix = "pt";
+    break;
+  }
+
+  const icon = React.createElement(comp, { 
+    id: `icon-for-${callerType}-${callerId}-${id_suffix}`,
+    width: inline ? 28 : 40,
+    height: inline ? 28 : 40,
+    className: inline ? 'icon-container-inline' : null,
+    style: { 
+      alignItems: 'flex-start',
+      pointerEvents: 'none'
+    },
+    tabIndex: -1,
+    'aria-label': `${[ RStudio, Positron ].includes(workbench) ? `${workbench} Pro` : workbench } ${callerType}`,
+    'aria-hidden': true
+  });
+
+  return icon;
+}

@@ -98,6 +98,13 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   canonical_path: string;
   workbenches: string[];
   not_found?: boolean;
+  created: number;
+  created_today: boolean;
+  workspace: string;
+  last_editor: string;
+  editors: string[];
+  last_r_version: string;
+  last_python_version: string;
 }
 
 export interface IRecentNotebook {

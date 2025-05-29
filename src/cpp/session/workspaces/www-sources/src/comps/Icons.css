@@ -23,3 +23,11 @@
   filter: drop-shadow(0 -1px 0 var(--grey78)) drop-shadow(0 1px 0 var(--grey78))
           drop-shadow(-1px 0 0 var(--grey78)) drop-shadow(1px 0 0 var(--grey78));
 }
+
+.icon-container-inline {
+  vertical-align: middle;
+  background-color: transparent;
+  border-radius: 0;
+  color: var(--black);
+  padding: 0.1em;
+}

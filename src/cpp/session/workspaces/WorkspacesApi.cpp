@@ -174,6 +174,11 @@ FilePath recentlyPublishedDir()
    return publishedDir;
 }
 
+FilePath pwbRecentProjectsDir()
+{
+   return options().pwbUserDataDir().completeChildPath("recent_projects");
+}
+
 struct SessionInfo
 {
    SessionInfo()
@@ -907,6 +912,11 @@ r_util::SessionScope getSessionScopeForSession(boost::shared_ptr<r_util::ActiveS
    return scope;
 }
 
+bool endsWith(const std::string& str, const std::string& suffix)
+{
+   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
+}
+
 /**
  * When using the job launcher, this method combined the ActiveSessions metadata with the
  * job status returned from the job launcher to produce the sessions JSON array that's
@@ -931,6 +941,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
       std::string editor = pSession->editor();
       std::string sessionId = pSession->id();
+      std::string project = pSession->project();
       bool isRSession = editor == kWorkbenchRStudio;
 
       ProjectId projectId = scope.projectId();
@@ -938,7 +949,19 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       // create session json
       core::json::Object sessionJson;
 
-      sessionJson["url"] = getSessionUrlForScope(scope, hostPageUrl);
+      std::string baseUrl = getSessionUrlForScope(scope, hostPageUrl);
+      if (!project.empty() && (editor == kWorkbenchVSCode || editor == kWorkbenchPositron))
+      {
+         if (boost::algorithm::starts_with(project, "~"))
+            project = options().userHomePath().getAbsolutePath() + project.substr(1);
+
+         if (endsWith(project, ".code-workspace"))
+            sessionJson["url"] = baseUrl + "?workspace=" + project;
+         else
+            sessionJson["url"] = baseUrl + "?folder=" + project;
+      }
+      else
+         sessionJson["url"] = baseUrl;
 
       json::Object jobObj;
       std::string jobName;
@@ -1651,6 +1674,7 @@ Error createNewSession(const std::string& hostPageUrl,
                        const std::string& workbench,
                        const std::string& path,
                        const std::string& name,
+                       const std::string& workspace,
                        std::string* pNewSessionUrl,
                        std::string* pNewSessionId,
                        std::string* pNewProjectId)
@@ -1661,7 +1685,7 @@ Error createNewSession(const std::string& hostPageUrl,
    SessionScope scope;
 
    bool isJupyter = false;
-
+   std::string vscodeQuery;
 
    std::unique_ptr<ActiveSessions> sessions;
    Error error = activeSessions(&sessions);
@@ -1673,8 +1697,23 @@ Error createNewSession(const std::string& hostPageUrl,
        workbench == kWorkbenchVSCode || 
        workbench == kWorkbenchPositron)
    {
+      std::string projectPath;
+      if (workbench == kWorkbenchVSCode || workbench == kWorkbenchPositron)
+      {
+         if (!workspace.empty())
+         {
+           vscodeQuery = "workspace=" + workspace;
+           projectPath = workspace;
+         }
+         else if (!workingDir.empty() && workingDir != "~")
+         {
+           vscodeQuery = "folder=" + workingDir;
+           projectPath = workingDir;
+         }
+      }
+
       // Storing active session for all types of sessions so we can track the status, name, etc. outside of the job launcher info
-      Error error = sessions->create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
+      Error error = sessions->create(projectPath, std::string(), launchParams, true, workbench, &sessionId);
       if (error)
          return error;
 
@@ -1772,6 +1811,9 @@ Error createNewSession(const std::string& hostPageUrl,
          *pNewSessionUrl += "lab/tree/" + notebookPath;
    }
 
+   if (!vscodeQuery.empty())
+      *pNewSessionUrl += "?" + vscodeQuery;
+
    // optionally return the id
    if (pNewSessionId != nullptr)
    {
@@ -1836,6 +1878,192 @@ Error getSharedProjects(int maxRecords,
             pSharedProjects);
 }
 
+void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::json::Object& toAdd, double toAddLastUsed)
+{
+   if (curLastUsed < toAddLastUsed)
+   {
+      curProj["last_used"] = static_cast<long>(toAddLastUsed);
+      std::string toAddLastEditor;
+      Error error = getOptionalParam(toAdd, "last_editor", std::string(), &toAddLastEditor);
+      if (!error && !toAddLastEditor.empty())
+         curProj["last_editor"] = toAddLastEditor;
+   }
+
+   // Merge the editors arrays
+   json::Array toAddEditors, curEditors;
+   Error error = getOptionalParam(toAdd, "editors", json::Array(), &toAddEditors);
+   if (!error)
+   {
+      std::vector<std::string> newEditors;
+
+      if (!getOptionalParam(curProj, "editors", json::Array(), &curEditors))
+      {
+         for (const json::Value& toAddEditor : toAddEditors)
+         {
+            if (!toAddEditor.isString())
+               continue;
+
+            bool found = false;
+            for (const json::Value& curEditor : curEditors)
+            {
+               if (!curEditor.isString())
+                  continue;
+
+               if (curEditor.getString() == toAddEditor.getString())
+               {
+                  found = true;
+                  break;
+               }
+            }
+            if (!found)
+               newEditors.push_back(toAddEditor.getString());
+         }
+         if (newEditors.size() > 0)
+         {
+            for (std::string newEditor : newEditors)
+            {
+               LOG_DEBUG_MESSAGE("Appending a new editor: " + newEditor);
+               curEditors.push_back(newEditor);
+            }
+            curProj["editors"] = curEditors;
+         }
+      }
+   }
+
+   // Pick the older created time between the two
+   double curProjCreated, toAddCreated;
+   error = getOptionalParam(toAdd, "created", 0.0, &toAddCreated);
+   if (!error && toAddCreated != 0.0)
+   {
+      error = getOptionalParam(curProj, "created", 0.0, &curProjCreated);
+      if (!error && curProjCreated > toAddCreated)
+         curProj["created"] = toAddCreated;
+   }
+
+   // TODO: merge R and python versions
+}
+
+void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<json::Object>* pRecentProjects)
+{
+   double toAddLastUsed;
+   bool inserted = false;
+   bool missingDate = false;
+   std::string toAddId;
+   Error error = json::getOptionalParam(toAdd, "id", std::string(), &toAddId);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Skipping recent project missing an id");
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Adding new project with id: " + toAddId);
+
+   if (!json::readObject(toAdd, "last_used", toAddLastUsed))
+   {
+      for (auto it = pRecentProjects->begin(); it != pRecentProjects->end(); ++it)
+      {
+         if (it->isObject())
+         {
+            json::Object curProj = it->getObject();
+            double curLastUsed;
+            error = json::readObject(curProj, "last_used", curLastUsed);
+            if (!error)
+            {
+               std::string curId;
+               error = json::getOptionalParam(curProj, "id", std::string(), &curId);
+               if (!error && curId == toAddId)
+               {
+                  mergeProjects(curProj, curLastUsed, toAdd, toAddLastUsed);
+                  inserted = true;
+                  break;
+               }
+               else
+               {
+                  if (curLastUsed > toAddLastUsed)
+                  {
+                     pRecentProjects->insert(it, toAdd);
+                     inserted = true;
+                     break;
+                  }
+               }
+            }
+            else
+            {
+               missingDate = true;
+            }
+         }
+      }
+   }
+   else
+      missingDate = true;
+
+   if (missingDate)
+      LOG_WARNING_MESSAGE("Recent projects - missing last_used in a project");
+
+   if (!inserted)
+      pRecentProjects->push_back(toAdd);
+}
+
+Error addPwbRecentProjects(core::json::Array* pRecentProjects)
+{
+   core::FilePath recentProjDir = options().pwbUserDataDir().completePath("recent_projects");
+
+   std::vector<core::FilePath> projFiles;
+
+   Error error = recentProjDir.getChildren(projFiles);
+   if (error)
+      return error;
+
+
+   std::vector<json::Object> newProjects;
+
+   for (core::FilePath projFile : projFiles)
+   {
+      if (projFile.getExtension() != ".json")
+         continue;
+
+      std::string jsonStr;
+      Error error = core::readStringFromFile(projFile, &jsonStr);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Error reading recent project metadata file: " +
+                             projFile.getAbsolutePath() + ": " + error.getSummary());
+         continue;
+      }
+
+      core::json::Object projMetadata;
+
+      error = projMetadata.parse(jsonStr);
+      if (error)
+      {
+         LOG_WARNING_MESSAGE("Error parsing recent project metadata file: " +
+                             projFile.getAbsolutePath() + ": " + error.getSummary());
+
+      }
+      newProjects.push_back(projMetadata);
+   }
+
+   // Sort by last-used. Unfortunately json::Array does not support insert so
+   // need to use a temporary vector to do the sorting.
+   if (newProjects.size() > 0) 
+   {
+      std::vector<json::Object> allProjects;
+      for (const json::Value& oldProj : *pRecentProjects)
+      {
+         if (oldProj.isObject())
+            allProjects.push_back(oldProj.getObject());
+      }
+
+      for (const json::Object& newProj : newProjects)
+         insertOrUpdateRecentProject(newProj, &allProjects);
+
+      (*pRecentProjects).clear();
+
+      for (const json::Object& proj : allProjects)
+         (*pRecentProjects).push_back(proj);
+   }
+   return Success();
+}
 
 bool completeRecentlyPublishedRecord(
       std::set<std::pair<std::string,std::string> >* pObservedRecords,
@@ -2164,6 +2392,7 @@ void monitorChanges(
    registerFileMonitor(userSettingsDir(), false, cb);
    registerFileMonitor(sharedProjectsDir(), false, cb);
    registerFileMonitor(recentlyPublishedDir(), false, cb);
+   registerFileMonitor(pwbRecentProjectsDir(), false, cb);
 }
 
 FilePath copyFirstProjectTemplate()
