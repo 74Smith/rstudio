@@ -372,6 +372,34 @@ void removeProxyPortPrefixFromRedirectUrl(http::Response& response)
    }
 }
 
+void handleWriteResponseForUpgrade(
+   boost::shared_ptr<AsyncConnectionContext>& pContext,
+   boost::shared_ptr<http::IAsyncClient>& pClient,
+   const boost::system::error_code& error,
+   size_t bytes_transferred)
+{
+   // cast to generic socket types
+   boost::shared_ptr<http::Socket> ptrClient =
+      boost::static_pointer_cast<http::Socket>(pContext->connection());
+   boost::shared_ptr<http::Socket> ptrServer =
+      boost::static_pointer_cast<http::Socket>(pClient);
+
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Error during write response for upgrade: " + error.message());
+      return;
+   }
+   LOG_DEBUG_MESSAGE("WebSocket upgrade response written successfully (" +
+                     std::to_string(bytes_transferred) + " bytes)");
+
+   auth::handler::UserSession::addUserSessionConnection(pContext->context().username);
+
+   // connect the sockets
+   http::SocketProxy::create(ptrClient, ptrServer,
+                             boost::bind(checkForValidUserSession, pContext->context().username),
+                             boost::bind(socketConnectionClosed, pContext->context().username));
+}
+
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
@@ -399,22 +427,13 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
           http::util::isWSUpgradeRequest(pClient->request()))
       {
          LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->debugInfo());
-
-         // write the response but don't close the connection
-         pContext->connection()->writeResponse(response, false);
-
-         // cast to generic socket types
-         boost::shared_ptr<http::Socket> ptrClient =
-            boost::static_pointer_cast<http::Socket>(pContext->connection());
-         boost::shared_ptr<http::Socket> ptrServer =
-            boost::static_pointer_cast<http::Socket>(pClient);
-
-         auth::handler::UserSession::addUserSessionConnection(pContext->context().username);
-
-         // connect the sockets
-         http::SocketProxy::create(ptrClient, ptrServer,
-                                   boost::bind(checkForValidUserSession, pContext->context().username),
-                                   boost::bind(socketConnectionClosed, pContext->context().username));
+         pContext->connection()->writeResponse(response, false, http::Headers(), boost::bind(
+            handleWriteResponseForUpgrade,
+            pContext,
+            pClient,
+            _1,
+            _2
+         ));
       }
       else
       {
