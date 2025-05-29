@@ -417,39 +417,38 @@ const baseInfo = (): InfoResult => ({
 
 export const Default: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    open: true,
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           return baseInfo()
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const ForbidInsecure: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    open: true,
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           const info = baseInfo()
           info.workbenches["VS Code"].allow_insecure_context = false
           info.workbenches.Positron.allow_insecure_context = false
           return info
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const DisabledProfiles: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    open: true,
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           const info = baseInfo()
           const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
@@ -459,15 +458,14 @@ export const DisabledProfiles: Story = {
           }
           return info
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const ExistingSessionWithProfile: Story = {
   args: {
+    open: true,
     session: {
       id: "1234",
       url: "url",
@@ -485,8 +483,8 @@ export const ExistingSessionWithProfile: Story = {
     },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           const info = baseInfo()
           const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
@@ -496,15 +494,14 @@ export const ExistingSessionWithProfile: Story = {
           }
           return info
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const ExistingSessionCustom: Story = {
   args: {
+    open: true,
     session: {
       id: "1234",
       url: "url",
@@ -531,8 +528,8 @@ export const ExistingSessionCustom: Story = {
     },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           const info = baseInfo()
           const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
@@ -542,40 +539,34 @@ export const ExistingSessionCustom: Story = {
           }
           return info
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const OneCluster: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           const info = baseInfo()
           info.clusters = [info.clusters[1]]
           return info
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }
 
 export const StartSession: Story = {
   args: {
     defaultOpen: false,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
+    launcherClient: new LauncherClient(
+      apiClient((client) => {
         client.getLauncherInfo = async (): Promise<InfoResult> => {
           return baseInfo()
         }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+      })
+    )
   }
 }

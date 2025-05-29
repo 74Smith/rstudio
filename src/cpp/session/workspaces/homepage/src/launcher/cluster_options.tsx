@@ -9,7 +9,7 @@ import { idName } from "./launcher_client"
 import { Positron, VSCode } from "@/lib/workbenches"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
-import { MessageSquareWarning } from "lucide-react"
+import { MessageSquareWarningIcon } from "lucide-react"
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 
@@ -125,10 +125,10 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   }, [launcherClient])
 
   return !cluster || !hasOptions ? null : (
-    <fieldset id="rstudio_label_cluster_options">
-      <legend className="mt-4 mb-2 text-lg">Cluster Options</legend>
+    <fieldset className="mt-4" id="rstudio_label_cluster_options">
+      <legend className="mb-2 text-xl font-thin">Cluster Options</legend>
       {(workbench === Positron || workbench == VSCode) && cluster.resourceLimits?.length && (
-        <div className="mt-2 mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
+        <div className="mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
       )}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
         {profileSelectionVisible && (
@@ -153,7 +153,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
-                                <MessageSquareWarning className="text-red-500" />
+                                <MessageSquareWarningIcon className="text-red-500" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>

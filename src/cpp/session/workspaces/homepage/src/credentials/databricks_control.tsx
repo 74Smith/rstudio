@@ -1,0 +1,99 @@
+import React from "react"
+import { useEffect, useState } from "react"
+import { Databricks } from "./databricks"
+import type { DatabricksInstance } from "@/lib/api/launcher_types"
+import { prettifyName } from "@/lib/formatter"
+import { OAuthControl } from "./oauth_control"
+import { ProviderSection } from "./provider_section"
+import { SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
+
+import logoUrl from "@/icons/databricks_logo.svg"
+import { KeyRoundIcon } from "lucide-react"
+
+export interface DatabricksControlProps {
+  databricks: Databricks
+  select?: boolean
+  className?: string
+  canUse?: boolean
+}
+
+export function DatabricksControl({ databricks, select, className, ...props }: DatabricksControlProps) {
+  const [instances, setInstances] = useState(
+    databricks.credentials.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true))
+  )
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    const onError = (error: string, credential?: string) => {
+      if (credential) {
+        return
+      }
+      setError(error)
+    }
+
+    const onCredentials = (instances: DatabricksInstance[]) => {
+      setInstances(instances.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true)))
+    }
+
+    databricks.on("credentials", onCredentials)
+    databricks.on("error", onError)
+
+    return () => {
+      databricks.off("credentials", onCredentials)
+      databricks.off("error", onError)
+    }
+  }, [databricks, props.canUse])
+
+  if (select) {
+    return (
+      <SelectContent position="popper" side="bottom" align="end">
+        <SelectGroup>
+          {instances.map((instance) => (
+            <SelectItem key={instance.url} value={instance.url}>
+              {instance.authenticated && <KeyRoundIcon />}
+              {`${prettifyName(instance.display_name ?? instance.name)} (${instance.url})`}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    )
+  }
+
+  return (
+    <ProviderSection
+      title={databricks.providerName ?? "Databricks"}
+      logo={<DatabricksLogo />}
+      id="rstudio_group_databricks_workspace"
+      disabled={!instances.length}
+      error={error}
+      clearError={() => setError("")}
+    >
+      <div>
+        {instances.length ? (
+          instances.map((instance) => (
+            <OAuthControl
+              key={instance.url}
+              title={`${prettifyName(instance.display_name ?? instance.name)} (${instance.url})`}
+              credentialId={instance.url}
+              provider={databricks}
+            />
+          ))
+        ) : (
+          <div>No Databricks instances available</div>
+        )}
+      </div>
+    </ProviderSection>
+  )
+}
+
+export const DatabricksLogo = ({ grey, ...props }: { grey?: boolean } & React.SVGProps<SVGSVGElement>) => (
+  <svg
+    style={{ filter: grey ? "saturate(0)" : undefined }}
+    className="size-6"
+    viewBox="0 0 22 22"
+    aria-hidden="true"
+    {...props}
+  >
+    <use href={`${logoUrl}#logo`} />
+  </svg>
+)

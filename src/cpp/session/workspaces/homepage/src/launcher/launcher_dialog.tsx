@@ -1,13 +1,14 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useContext } from "react"
 import WorkbenchSelection from "./workbench_selection"
 import LauncherClient, { fieldName, type Session } from "./launcher_client"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
-import { Workbenches, type Workbench } from "@/lib/workbenches"
+import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
 import type { RecentProject } from "@/lib/api/types"
 import { LauncherContext } from "./launcher_provider"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
 import { WorkbenchError } from "./workbench_error"
+import type { Credential } from "@/credentials/credential"
 
 import {
   Dialog,
@@ -22,10 +23,13 @@ import {
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { CheckboxButton } from "@/components/ui/checkbox_button"
-import { MessageSquareWarning } from "lucide-react"
+import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import type { DialogProps } from "@radix-ui/react-dialog"
+import { CredentialSelection } from "@/credentials/credential_selection"
+import { CredentialsContext } from "@/credentials/credentials_provider"
+import { Link } from "@tanstack/react-router"
+import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 
 export interface LauncherDialogProps extends DialogProps {
   project?: RecentProject
@@ -52,25 +56,15 @@ export function LauncherDialog({
   const [workbenches, setWorkbenches] = useState<Workbench[]>(propWorkbenches ?? launcherClient.workbenches ?? [])
   const [canStart, setCanStart] = useState(true)
 
-  const [autoJoin, setAutoJoin] = useState(false)
-  const [notify, setNotify] = useState(false)
-
-  const [disableNotifications, setDisableNotifications] = useState(
-    typeof Notification === "undefined" || Notification.permission === "denied"
-  )
-
   const [workbench, setWorkbench] = useState<Workbench | undefined>(launcherClient.workbench)
   const [spec, setSpec] = useState(session?.launch_parameters ?? { ...launcherClient.spec })
 
   const [fatal, setFatal] = useState("")
 
-  /*
-  const providers = useMemo(
-    () => [launcherClient.aws, launcherClient.databricks, launcherClient.snowflake] as Credential[],
-    [launcherClient]
+  const credentials = useContext(CredentialsContext)
+  const [showProviders, setShowProviders] = useState(
+    Object.values(credentials).some((provider: Credential) => !!provider.credentials.length)
   )
-  const [showProviders, setShowProviders] = useState(providers.some((provider) => !!provider.credentials.length))
-   */
 
   useEffect(() => {
     if (!propWorkbenches?.length || !workbench) {
@@ -132,43 +126,21 @@ export function LauncherDialog({
     }
   }, [launcherClient])
 
-  /*
   useEffect(() => {
     const onCredentials = () => {
-      setShowProviders(providers.some((provider) => !!provider.credentials.length))
+      setShowProviders(Object.values(credentials).some((provider: Credential) => !!provider.credentials.length))
     }
 
-    for (const provider of providers) {
-      provider.on("credentials", onCredentials)
+    for (const provider of Object.values(credentials)) {
+      ;(provider as Credential).on("credentials", onCredentials)
     }
 
     return () => {
-      for (const provider of providers) {
-        provider.off("credentials", onCredentials)
+      for (const provider of Object.values(credentials)) {
+        ;(provider as Credential).off("credentials", onCredentials)
       }
     }
-  }, [launcherClient, providers])
-
-  useEffect(() => {
-    const onSetAutoJoin = (autoJoin: boolean) => {
-      setAutoJoin(autoJoin)
-    }
-
-    const onSetNotify = (notify: boolean) => {
-      setNotify(notify)
-    }
-
-    setAutoJoin(remote.getAutoJoin())
-    setNotify(remote.getNotifyByDefault())
-
-    remote.on("set-auto-join", onSetAutoJoin)
-    remote.on("set-notify", onSetNotify)
-    return () => {
-      remote.off("set-auto-join", onSetAutoJoin)
-      remote.off("set-notify", onSetNotify)
-    }
-  }, [remote])
-   */
+  }, [launcherClient, credentials])
 
   useEffect(() => {
     launcherClient.init({
@@ -183,40 +155,6 @@ export function LauncherDialog({
   const onSelectActiveWorkbench = (workbench: Workbench) => {
     launcherClient.setWorkbench(workbench)
   }
-
-  const onSetNotify = useCallback(
-    async (value: boolean, permission?: string) => {
-      if (typeof Notification === "undefined") {
-        return
-      }
-
-      permission ??= Notification.permission
-
-      if (value && permission === "denied") {
-        if (notify) {
-          // This might occur when permission is granted but later revoked.
-          setNotify(false)
-        }
-        setDisableNotifications(true)
-        return
-      }
-
-      if (permission === "granted") {
-        setNotify(value)
-        return
-      }
-
-      const result = await Notification.requestPermission()
-
-      // user has closed the request dialog
-      if (value && result === "default") {
-        return
-      }
-
-      onSetNotify(value, result)
-    },
-    [notify]
-  )
 
   return (
     <Dialog modal {...props}>
@@ -246,17 +184,17 @@ export function LauncherDialog({
                       }}
                     />
                   </div>
-                  {/*showProviders && [VSCode, RStudio, Positron].includes(workbench) && (
-                    <fieldset style={{ position: "relative" }} id="rstudio_label_session_credentials">
-                      <legend className="options">Session Credentials</legend>
-                      <EditCredentialsButton
-                        style={{ position: "absolute", top: "-0.33rem", right: 0 }}
-                        className="btn btn-default"
-                        launcherClient={launcherClient}
-                      />
-                      <CredentialSelection launcherClient={launcherClient} style={{ marginTop: "0.5rem" }} />
+                  {showProviders && [VSCode, RStudio, Positron].includes(workbench) && (
+                    <fieldset className="relative mt-4" id="rstudio_label_session_credentials">
+                      <legend className="mb-2 flex w-full items-center gap-2 text-xl font-thin">
+                        <span className="flex-1">Session Credentials</span>
+                        <Link to="/settings/credentials">
+                          <SettingsIcon />
+                        </Link>
+                      </legend>
+                      <CredentialSelection {...credentials} />
                     </fieldset>
-                    )*/}
+                  )}
                   <ClusterList />
                   <ClusterOptions clusterName={spec.cluster} />
                   {fatal && (
@@ -270,32 +208,8 @@ export function LauncherDialog({
           </div>
         </LauncherContext.Provider>
         <DialogFooter>
-          <CheckboxButton
-            checked={autoJoin}
-            disabled={!canStart}
-            id="modal-auto-join-button"
-            onClick={() => {
-              setAutoJoin(!autoJoin)
-            }}
-            onCheckedChange={setAutoJoin}
-          >
-            Join session when ready
-          </CheckboxButton>
-          {!disableNotifications && (
-            <CheckboxButton
-              checked={notify}
-              disabled={!canStart}
-              id="modal-notification-button"
-              onClick={() => {
-                onSetNotify(!notify)
-              }}
-              onCheckedChange={(checked) => {
-                onSetNotify(checked)
-              }}
-            >
-              Send notification when ready
-            </CheckboxButton>
-          )}
+          <AutoJoin disabled={!canStart} />
+          <SessionNotify disabled={!canStart} />
           <div className="flex-1" />
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>
@@ -314,7 +228,7 @@ export function LauncherDialog({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button variant="outline" className="pointer-events-auto size-9 rounded-full">
-                    <MessageSquareWarning className="text-red-500" />
+                    <MessageSquareWarningIcon className="text-red-500" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>

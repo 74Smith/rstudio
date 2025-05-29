@@ -13,9 +13,9 @@ import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import { Evt } from "@/lib/evt"
 import type { RecentProject, Session as SessionProps } from "@/lib/api/types"
 import { prettifyName } from "@/lib/formatter"
-// import { Databricks } from "@/credentials/Databricks"
-// import { Snowflake } from "@/credentials/Snowflake"
-// import { AWS } from "@/credentials/AWS"
+import { Databricks } from "@/credentials/databricks"
+import { Snowflake } from "@/credentials/snowflake"
+import { AWS } from "@/credentials/aws"
 import { ApiClient } from "@/lib/api/api_client"
 import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
 
@@ -148,14 +148,6 @@ interface LauncherClientEvents {
   fatal: (err: string) => void
 }
 
-interface LauncherClientProps {
-  apiClient: ApiClient
-  username: string
-  emptyProjectId: string
-  csrfToken?: string
-  rpcUrlPrefix?: string
-}
-
 export type Session = Pick<SessionProps, "id" | "url" | "launch_parameters">
 
 interface LauncherClientInitProps {
@@ -169,8 +161,8 @@ interface LauncherClientInitProps {
 
 export default class LauncherClient extends Evt<LauncherClientEvents> {
   apiClient: ApiClient
-  emptyProjectId: string
-  username: string
+  emptyProjectId?: string
+  username?: string
   csrfToken?: string
   rpcUrlPrefix = "../../../"
 
@@ -199,81 +191,67 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   defaultNames: string[] = []
   workbenches?: Workbench[] = []
 
-  /*
-  aws = new AWS()
-  databricks = new Databricks()
-  snowflake = new Snowflake()
-  */
+  aws?: AWS
+  databricks?: Databricks
+  snowflake?: Snowflake
 
   // Store the last container image selected per cluster.
   protected lastUsedImages: Record<string, string> = JSON.parse(
     window.localStorage.getItem(LAST_USED_IMAGES) ?? "{}"
   ) as Record<string, string>
 
-  constructor({ apiClient, username, emptyProjectId, csrfToken, rpcUrlPrefix }: LauncherClientProps) {
+  constructor(apiClient: ApiClient, providers?: { aws?: AWS; databricks?: Databricks; snowflake?: Snowflake }) {
     super()
 
     this.apiClient = apiClient
-    this.username = username
-    this.emptyProjectId = emptyProjectId
 
-    if (csrfToken) {
-      this.csrfToken = csrfToken
-    } else {
-      // Read the CSRF token from the document head
-      const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute("content")
-      if (token) {
-        this.csrfToken = token
-      }
+    if (providers) {
+      this.aws = providers.aws
+      this.databricks = providers.databricks
+      this.snowflake = providers.snowflake
+
+      this.aws?.on("set-active-credential", (role) => {
+        if (!this.aws?.use) {
+          this.updateLaunchSpec({ aws_role: undefined })
+          return
+        }
+        this.updateLaunchSpec({ aws_role: role })
+      })
+      this.aws?.on("set-use-credential", (use) => {
+        if (use && !this.aws?.canUse()) {
+          this.updateLaunchSpec({ aws_role: undefined })
+        }
+      })
+      this.databricks?.on("set-active-credential", (instance) => {
+        if (!this.databricks?.use) {
+          this.updateLaunchSpec({ databricks_instance: undefined })
+          return
+        }
+        this.updateLaunchSpec({ databricks_instance: instance })
+      })
+      this.databricks?.on("set-use-credential", (use) => {
+        if (use && !this.databricks?.canUse()) {
+          this.updateLaunchSpec({ databricks_instance: undefined })
+        }
+      })
+      this.snowflake?.on("set-active-credential", (uid) => {
+        if (!this.snowflake?.use) {
+          this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
+          return
+        }
+        const [, role] = this.snowflake.getCredential(uid)
+        if (!role) {
+          this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
+          return
+        }
+        this.updateLaunchSpec({ snowflake_account: role.account_id, snowflake_role: role.name })
+      })
+      this.snowflake?.on("set-use-credential", (use) => {
+        if (use && !this.snowflake?.canUse()) {
+          this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
+        }
+      })
     }
-
-    if (rpcUrlPrefix) {
-      this.rpcUrlPrefix = rpcUrlPrefix.replace(/\/$/, "") + "/"
-    }
-
-    /*
-    this.aws.on("set-active-credential", (role) => {
-      if (!this.aws.use) {
-        this.updateLaunchSpec({ aws_role: undefined })
-        return
-      }
-      this.updateLaunchSpec({ aws_role: role })
-    })
-    this.aws.on("set-use-credential", (use) => {
-      if (use && !this.aws.canUse()) {
-        this.updateLaunchSpec({ aws_role: undefined })
-      }
-    })
-    this.databricks.on("set-active-credential", (instance) => {
-      if (!this.databricks.use) {
-        this.updateLaunchSpec({ databricks_instance: undefined })
-        return
-      }
-      this.updateLaunchSpec({ databricks_instance: instance })
-    })
-    this.databricks.on("set-use-credential", (use) => {
-      if (use && !this.databricks.canUse()) {
-        this.updateLaunchSpec({ databricks_instance: undefined })
-      }
-    })
-    this.snowflake.on("set-active-credential", (uid) => {
-      if (!this.snowflake.use) {
-        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
-        return
-      }
-      const [, role] = this.snowflake.getCredential(uid)
-      if (!role) {
-        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
-        return
-      }
-      this.updateLaunchSpec({ snowflake_account: role.account_id, snowflake_role: role.name })
-    })
-    this.snowflake.on("set-use-credential", (use) => {
-      if (use && !this.snowflake.canUse()) {
-        this.updateLaunchSpec({ snowflake_account: undefined, snowflake_role: undefined })
-      }
-    })
-    */
   }
 
   async init({ project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
@@ -296,22 +274,25 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     await this.aws.init()
     await this.databricks.init()
     await this.snowflake.init()
+    */
 
     if (![JupyterLab, JupyterNotebook].includes(workbench ?? "")) {
       if (this.spec.aws_role) {
-        this.aws.setActiveCredential(this.spec.aws_role)
+        this.aws?.setActiveCredential(this.spec.aws_role)
       }
 
       if (this.spec.databricks_instance) {
-        this.databricks.setActiveCredential(this.spec.databricks_instance)
+        this.databricks?.setActiveCredential(this.spec.databricks_instance)
       }
 
-      const snowflakeRoleUid = this.snowflake.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role)
+      const snowflakeRoleUid = this.snowflake?.getSnowflakeCredUid(
+        this.spec.snowflake_account,
+        this.spec.snowflake_role
+      )
       if (snowflakeRoleUid) {
-        this.snowflake.setActiveCredential(snowflakeRoleUid)
+        this.snowflake?.setActiveCredential(snowflakeRoleUid)
       }
     }
-    */
 
     if (info) {
       this.info = this.postProcessInfo(info)
@@ -325,11 +306,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
       this.info = this.postProcessInfo(info)
 
-      /*
-      this.aws.setUseCredential(true)
-      this.databricks.setUseCredential(true)
-      this.snowflake.setUseCredential(true)
-      */
+      this.aws?.setUseCredential(true)
+      this.databricks?.setUseCredential(true)
+      this.snowflake?.setUseCredential(true)
     }
 
     if (!this.workbenches?.length) {
@@ -674,24 +653,23 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     }
 
-    /*
     const credentials = [
       this.spec.aws_role,
       this.spec.databricks_instance,
-      this.snowflake.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role)
+      this.snowflake?.getSnowflakeCredUid(this.spec.snowflake_account, this.spec.snowflake_role)
     ]
+
     for (const [index, provider] of [this.aws, this.databricks, this.snowflake].entries()) {
       if (!credentials[index]) {
         continue
       }
-      if (!provider.use) {
+      if (!provider?.use) {
         continue
       }
       if (!provider.canUse(credentials[index])) {
         return false
       }
     }
-    */
 
     return true
   }
@@ -1019,18 +997,20 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     result.placement_constraints = result.placement_constraints.filter((constraint) => constraint.value)
 
     // final cleanup in case something strange happened
-    /*
-    if (!this.aws.canUse(result.aws_role)) {
+    if (!this.aws?.canUse(result.aws_role) || !result.aws_role) {
       delete result.aws_role
     }
-    if (!this.databricks.canUse(result.databricks_instance)) {
+    if (!this.databricks?.canUse(result.databricks_instance) || !result.databricks_instance) {
       delete result.databricks_instance
     }
-    if (!this.snowflake.canUse(this.snowflake.getSnowflakeCredUid(result.snowflake_account, result.snowflake_role))) {
+    if (
+      !this.snowflake?.canUse(this.snowflake.getSnowflakeCredUid(result.snowflake_account, result.snowflake_role)) ||
+      !result.snowflake_account ||
+      !result.snowflake_role
+    ) {
       delete result.snowflake_account
       delete result.snowflake_role
     }
-    */
 
     return result
   }
@@ -1065,19 +1045,17 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       workingDir = this.project.path
     }
 
-    /*
     if (typeof this.spec.aws_role === "string") {
-      this.aws.setDefaultCredential(this.spec.aws_role)
+      this.aws?.setDefaultCredential(this.spec.aws_role)
     }
     if (typeof this.spec.databricks_instance === "string") {
-      this.databricks.setDefaultCredential(this.spec.databricks_instance)
+      this.databricks?.setDefaultCredential(this.spec.databricks_instance)
     }
     if (typeof this.spec.snowflake_account === "string" && typeof this.spec.snowflake_role === "string") {
-      this.snowflake.setDefaultCredential(
+      this.snowflake?.setDefaultCredential(
         JSON.stringify({ defaultAccountId: this.spec.snowflake_account, defaultRole: this.spec.snowflake_role })
       )
     }
-    */
 
     if (spec.container_image) {
       this.setLastUsedImage(this.spec.cluster, this.spec.container_image)
@@ -1102,7 +1080,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         session.when = Date.now()
       }
 
-      await this.apiClient.launchSession(spec, session.url, this.username)
+      await this.apiClient.launchSession(spec, session.url, this.username ?? "")
     } catch (err) {
       console.error(err)
     }

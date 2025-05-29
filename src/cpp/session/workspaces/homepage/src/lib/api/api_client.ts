@@ -2,14 +2,32 @@ import { zodSchemaModel, type ZodModel } from "@/components/projects/utils"
 import { env } from "@/env"
 import { ZodSchema } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
-import type { InfoResult, LaunchSessionResult, LaunchSpec } from "./launcher_types"
-import { type NewSessionRequest, type NewSessionResult } from "./types"
+import {
+  type AddAppRoleRequest,
+  type AwsRolesResult,
+  type DatabricksInstancesResult,
+  type NewSessionRequest,
+  type NewSessionResult,
+  type SnowflakeAccountsResult,
+  type SnowflakeRefreshRolesResult,
+  type SnowflakeRolesResult
+} from "./types"
+import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 
 const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
-const LAUNCHER_PREFIX = "../../../"
+const LAUNCHER_PREFIX = env.PUBLIC_LAUNCHER_API_PATH_PREFIX
 
-export type ApiPaths = ["model", "new_session_url", "update_session_launch_params"]
-
+export type ApiPaths = [
+  "model",
+  "new_session_url",
+  "update_session_launch_params",
+  "creds/aws_roles",
+  "creds/databricks_instances",
+  "creds/snowflake_accounts",
+  "creds/snowflake_roles",
+  "creds/refresh_snowflake_roles",
+  "creds/add_app_role"
+]
 export type ApiPath = ApiPaths[number]
 
 export function API(path: ApiPath) {
@@ -39,6 +57,12 @@ export class ApiClient {
     schema?: ZodSchema,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
+    if (!this.csrf) {
+      const csrf = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute("content")
+      if (csrf) {
+        this.csrf = csrf
+      }
+    }
     const options: RequestInit = {
       redirect: "manual",
       headers: {
@@ -159,6 +183,63 @@ export class ApiClient {
       body: JSON.stringify({
         launch_parameters: spec,
         session_id: sessionId
+      })
+    })
+  }
+
+  /* ------ managed credentials ------ */
+
+  async getAwsRoles(): Promise<AwsRolesResult> {
+    return this.execute(API("creds/aws_roles"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "aws_roles"
+      })
+    })
+  }
+
+  async getDatabricksInstances(): Promise<DatabricksInstancesResult> {
+    return this.execute(API("creds/databricks_instances"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "databricks_instances"
+      })
+    })
+  }
+
+  async getSnowflakeAccounts(): Promise<SnowflakeAccountsResult> {
+    return this.execute(API("creds/snowflake_accounts"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "snowflake_accounts"
+      })
+    })
+  }
+
+  async getSnowflakeRoles(): Promise<SnowflakeRolesResult> {
+    return this.execute(API("creds/snowflake_roles"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "snowflake_roles"
+      })
+    })
+  }
+
+  async refreshSnowflakeRoles(): Promise<SnowflakeRefreshRolesResult> {
+    return this.execute(API("creds/refresh_snowflake_roles"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "refresh_snowflake_roles"
+      })
+    })
+  }
+
+  async addAppRole(params: AddAppRoleRequest): Promise<{ result: boolean } & Partial<ServerError>> {
+    return this.execute(API("creds/add_app_role"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "add_app_role",
+        params: [params]
       })
     })
   }

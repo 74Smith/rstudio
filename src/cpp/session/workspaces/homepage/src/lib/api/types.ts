@@ -249,6 +249,12 @@ export interface SnowflakeRole {
   name: string
 }
 
+export interface AddAppRoleRequest {
+  app_name: string
+  instance_id: string
+  role_name: string
+}
+
 export interface SnowflakeRolesResult {
   error?: ApiError
   result: boolean
