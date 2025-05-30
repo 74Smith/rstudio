@@ -1,6 +1,8 @@
 ---
 title: "Posit Workbench Licenses"
-description: "Revision {{< var revision >}}"
+description: Version {{< var buildType >}} {{< var version >}} <br> Revision {{< var revision >}}
+aliases:
+  - /licenses/
 ---
 
 ## Introduction

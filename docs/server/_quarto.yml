@@ -18,17 +18,13 @@ website:
         href: "admin/index.qmd"
       - text: "User Guide"
         href: "user/index.qmd"
+      - text: "Licenses"
+        href: "licenses/index.qmd"
     right:
       - text: "Versions"
         url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
-      - text: "Guides"
-        menu:
-          - text: "Licenses"
-            url: 'https://docs.posit.co/ide/licenses/{{< var version >}}'
-          - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/ide/user/{{< var version >}}'
 
   sidebar:
   - id: admin-guide
