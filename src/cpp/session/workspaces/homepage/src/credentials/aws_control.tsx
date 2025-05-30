@@ -1,7 +1,7 @@
 import { AWS } from "./aws"
 import { useEffect, useState } from "react"
 
-import logoUrl from "@/icons/aws_logo.svg"
+import logoUrl from "@/components/icons/aws_logo.svg?no-inline"
 import { SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 
 export interface AwsControlProps {
@@ -43,13 +43,8 @@ export function AwsControl({ aws, select }: AwsControlProps) {
 }
 
 export const AwsLogo = ({ grey }: { grey?: boolean }) => (
-  <svg
-    style={{ filter: grey ? "saturate(0)" : undefined }}
-    className="vendor-logo"
-    viewBox="0 0 304 182"
-    aria-hidden="true"
-  >
-    <use href={`${logoUrl}#text`} style={{ fill: "var(--black)" }} />
+  <svg style={{ filter: grey ? "saturate(0)" : undefined }} className="size-6" viewBox="0 0 304 182" aria-hidden="true">
+    <use href={`${logoUrl}#text`} style={{ fill: "var(--foreground)" }} />
     <use href={`${logoUrl}#smile`} style={{ fill: "#FF9900" }} />
   </svg>
 )

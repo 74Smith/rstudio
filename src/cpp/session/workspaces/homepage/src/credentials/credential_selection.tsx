@@ -9,7 +9,7 @@ import type { AWS } from "./aws"
 import type { Snowflake } from "./snowflake"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CircleIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react"
-import { LockCircleFill } from "@/icons/lock_circle_fill"
+import { LockCircleFill } from "@/components/icons/lock_circle_fill"
 import { Select } from "@/components/ui/select"
 import { SelectIcon, SelectTrigger } from "@radix-ui/react-select"
 

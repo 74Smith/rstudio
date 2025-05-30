@@ -1,6 +1,12 @@
 import { useMemo } from "react"
 import { JupyterLab, JupyterNotebook, VSCode, RStudio, type Workbench, Positron } from "@/lib/workbenches"
-import { JupyterLabIcon, JupyterNotebookIcon, PositronIcon, RStudioProIcon, VsCodeIcon } from "@/icons/workbench_icons"
+import {
+  JupyterLabIcon,
+  JupyterNotebookIcon,
+  PositronIcon,
+  RStudioProIcon,
+  VsCodeIcon
+} from "@/components/icons/workbench_icons"
 
 import { cn } from "@/lib/utils"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"

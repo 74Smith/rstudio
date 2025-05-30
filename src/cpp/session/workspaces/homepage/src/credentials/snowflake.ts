@@ -540,7 +540,7 @@ export function getAccountOptions(roles: SnowflakeRole[]) {
   return accounts
 }
 
-export const testAccounts = (): SnowflakeAccount[] => [
+export const TEST_ACCOUNTS = (): SnowflakeAccount[] => [
   {
     account_id: "posit-software-pbc-dev",
     client_id: "NKMV",
@@ -557,12 +557,12 @@ export const testAccounts = (): SnowflakeAccount[] => [
   }
 ]
 
-export const testAccountsMap = () => new Map(testAccounts().map((account) => [account.account_id, account]))
+export const TEST_ACCOUNTS_MAP = () => new Map(TEST_ACCOUNTS().map((account) => [account.account_id, account]))
 
-export const testRoles = (): SnowflakeRole[] => [
+export const TEST_ROLES = (): SnowflakeRole[] => [
   {
     account_id: "posit-software-pbc-dev",
-    name: "",
+    name: "ROLE",
     authenticated: false,
     oauth_client: null,
     uid: "snowflake-role-0",
@@ -586,7 +586,7 @@ export const testRoles = (): SnowflakeRole[] => [
   },
   {
     account_id: "posit-software-pbc",
-    name: "",
+    name: "ROLE",
     authenticated: false,
     oauth_client: null,
     uid: "snowflake-role-3",

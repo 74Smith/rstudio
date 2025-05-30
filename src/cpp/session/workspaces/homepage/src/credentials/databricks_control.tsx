@@ -7,7 +7,7 @@ import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
 import { SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 
-import logoUrl from "@/icons/databricks_logo.svg"
+import logoUrl from "@/components/icons/databricks_logo.svg"
 import { KeyRoundIcon } from "lucide-react"
 
 export interface DatabricksControlProps {

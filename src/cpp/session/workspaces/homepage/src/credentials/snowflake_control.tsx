@@ -7,7 +7,7 @@ import { prettifyName } from "@/lib/formatter"
 import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
 
-import logoUrl from "@/icons/snowflake_logo.svg"
+import logoUrl from "@/components/icons/snowflake_logo.svg"
 import { SelectContent, SelectGroup, SelectItem, SelectLabel } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"

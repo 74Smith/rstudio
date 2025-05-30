@@ -4,7 +4,7 @@ import LauncherClient, { fieldName, type Session } from "./launcher_client"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
 import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
 import type { RecentProject } from "@/lib/api/types"
-import { LauncherContext } from "./launcher_provider"
+import { LauncherProvider } from "./launcher_provider"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
 import { WorkbenchError } from "./workbench_error"
@@ -164,7 +164,7 @@ export function LauncherDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Create or resume a session</DialogDescription>
         </DialogHeader>
-        <LauncherContext.Provider value={launcherClient}>
+        <LauncherProvider value={launcherClient}>
           <div className="flex flex-col items-stretch gap-3">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
@@ -206,7 +206,7 @@ export function LauncherDialog({
               )}
             </WorkbenchError>
           </div>
-        </LauncherContext.Provider>
+        </LauncherProvider>
         <DialogFooter>
           <AutoJoin disabled={!canStart} />
           <SessionNotify disabled={!canStart} />
