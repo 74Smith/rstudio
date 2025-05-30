@@ -771,11 +771,11 @@ json::Object getConfig()
 void clearInvalidSessions()
 {
    // We're going to give these sessions a minute or so before removing them in case they are just starting up
-   if (s_invalidSessions.size() > 0)
+   LOCK_MUTEX(s_invalidSessionsMutex)
    {
-      if (s_invalidSessionsTime + boost::posix_time::seconds(60) < boost::posix_time::microsec_clock::universal_time())
+      if (s_invalidSessions.size() > 0)
       {
-         LOCK_MUTEX(s_invalidSessionsMutex)
+         if (s_invalidSessionsTime + boost::posix_time::seconds(60) < boost::posix_time::microsec_clock::universal_time())
          {
             for (boost::shared_ptr<r_util::ActiveSession> session : s_invalidSessions)
             {
@@ -792,9 +792,9 @@ void clearInvalidSessions()
             }
             s_invalidSessions.clear();
          }
-         END_LOCK_MUTEX
       }
    }
+   END_LOCK_MUTEX
 }
 
 std::vector<boost::shared_ptr<r_util::ActiveSession>> getActiveSessionList()

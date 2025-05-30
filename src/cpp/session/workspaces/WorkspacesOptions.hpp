@@ -69,7 +69,7 @@ public:
       return limitRpcClientUid_;
    }
 
-   boost::posix_time::time_duration timeout() const;
+   std::int64_t timeout() const;
 
    core::FilePath userHomePath()
    {

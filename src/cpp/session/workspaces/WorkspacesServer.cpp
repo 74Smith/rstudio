@@ -941,7 +941,9 @@ bool Server::checkForTimeout()
    // Clear any sessions we found that were invalid...
    api::clearInvalidSessions();
 
-   if ((lastRequestTime_ + options().timeout()) < now())
+   std::int64_t lastRequestTime = lastRequestTime_.load(std::memory_order_relaxed);
+
+   if ((lastRequestTime + options().timeout()) < now())
    {
       LOG_DEBUG_MESSAGE("Stopping server due to timeout");
       stopServer();
@@ -955,12 +957,14 @@ bool Server::checkForTimeout()
 
 void Server::recordLastRequestTime()
 {
-   lastRequestTime_ = now();
+   lastRequestTime_.store(now(), std::memory_order_relaxed);
 }
 
-boost::posix_time::ptime Server::now()
+std::int64_t Server::now()
 {
-   return boost::posix_time::microsec_clock::universal_time();
+   auto nowPtime = boost::posix_time::microsec_clock::universal_time();
+   auto epoch = boost::posix_time::from_time_t(0);
+   return (nowPtime - epoch).total_microseconds();
 }
 
 void showErrorPage(const core::Error& error,

@@ -68,12 +68,12 @@ private:
 
    bool checkForTimeout();
    void recordLastRequestTime();
-   boost::posix_time::ptime now();
+   std::int64_t now();
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    boost::asio::signal_set terminationSignalSet_;
-   boost::posix_time::ptime lastRequestTime_;
+   std::atomic<std::int64_t> lastRequestTime_{0};
    boost::function<void()> onBeforeStop_;
 };
 
