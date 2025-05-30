@@ -90,6 +90,17 @@ scrape_configs:
       - targets: ['my.example.workbench.org:8989']
 ```
 
+##### Prometheus and load-balanced Workbench configurations
+
+If Workbench is running in a load-balanced configuration, each Workbench node publishes metrics on its own `/metrics` endpoint. To configure Prometheus to aggregate all Workbench instance metrics, add each Workbench node address to the `targets` list in `prometheus.yml`:
+
+``` {.yml filename="/etc/prometheus/prometheus.yml"}
+      - targets: 
+        - 'my.node1.workbench.org:8989'
+        - 'my.node2.workbench.org:8989'
+        - 'my.node3.workbench.org:8989'
+```
+
 ### Metric data
 Workbench publishes three types of Prometheus metrics: counters, histograms, and gauges.  Here's a brief definition of each type:
 
@@ -171,3 +182,41 @@ pwb_http_requests_total{code="200",method="POST",uri="/rpc"} 413
 # TYPE pwb_license_active_users gauge
 pwb_license_active_users 3
 ```
+
+## Visualizing metrics with Grafana
+
+While Prometheus provides basic visualization capabilities, [Grafana](https://grafana.com) offers more powerful dashboarding and visualization features for monitoring Workbench metrics. Workbench ships with an example Grafana dashboard that can help you get started with visualizing performance metrics.
+
+### Setting up Grafana for Workbench
+
+1. Install Grafana by following the steps in the [Grafana installation guide](https://grafana.com/docs/grafana/latest/setup-grafana/installation/). Install Grafana somewhere accessible to both your browser and Prometheus server. These steps assume you've installed both on `localhost`.
+
+2. Access the Grafana web interface (default: http://localhost:3000) and set up an admin account.
+
+3. Add Prometheus as a data source:
+   - Navigate to **Configuration** > **Data Sources**
+   - Select **Add data source** > **Prometheus**
+   - Set the URL to your Prometheus server (typically http://localhost:9090)
+   - Select **Save & Test** to verify the connection
+
+4. Import the Workbench dashboard:
+   - Navigate to **Dashboards** > **Import**
+   - Upload or paste the contents of the example dashboard JSON file located at `/usr/lib/rstudio-server/extras/grafana/workbench-dashboard.json`
+   - Select your Prometheus data source in the import options
+   - Select **Import**
+
+### Sample visualizations
+
+The Workbench dashboard includes panels for metrics such as:
+
+- Active user sessions over time
+- Session duration statistics
+- HTTP requests by endpoint
+- Session startup times
+- License usage metrics
+
+You can customize these dashboards to focus on the metrics most relevant to your environment, or create new dashboards to visualize specific aspects of Workbench performance.
+
+#### Visualizing load-balanced metrics
+
+If you've configured Prometheus to aggregate metrics across multiple load-balanced Workbench nodes, we recommend that you customize the example Grafana dashboard to fit your organization's needs. The example dashboard is a starting point and only considers single-node metrics. While it will function with aggregated metrics, it might display metrics in unexpected formats. 
