@@ -10,7 +10,7 @@ import { TEST_ROLE_ARNS } from "@/credentials/aws"
 import { TEST_INSTANCES } from "@/credentials/databricks"
 import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
-import { MOCK_GET_INFO } from "@/test/handlers"
+import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -76,7 +76,11 @@ const successfulHandlers = ({
 ]
 
 const apiClient = new ApiClient()
-const launcherClient = () => new LauncherClient(apiClient)
+const launcherClient = () => {
+  const client = new LauncherClient(apiClient)
+  client.emptyProjectId = MOCK_MODEL.empty_project_id
+  return client
+}
 
 export const Default: Story = {
   args: {
@@ -257,12 +261,15 @@ export const OneCluster: Story = {
 
 export const StartSession: Story = {
   args: {
-    defaultOpen: false,
     launcherClient: launcherClient()
   },
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ aws: true, databricks: true, snowflake: true })]
+      handlers: [
+        ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
+        http.post("/api/new_session_url", () => HttpResponse.json({})),
+        http.post("/api/launch_session", () => HttpResponse.json({}))
+      ]
     }
   }
 }

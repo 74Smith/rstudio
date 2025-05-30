@@ -44,10 +44,11 @@ export function LAUNCHER(path: LauncherPath) {
 const CSRF_HEADER = "X-Rs-Csrf-Token"
 
 export class ApiClient {
+  csrfToken?: string
   onUnauthorized?: () => void
-  csrf?: string
 
-  constructor({ onUnauthorized }: { onUnauthorized?: () => void } = {}) {
+  constructor({ csrfToken, onUnauthorized }: { csrfToken?: string; onUnauthorized?: () => void } = {}) {
+    this.csrfToken = csrfToken
     this.onUnauthorized = onUnauthorized
   }
 
@@ -57,18 +58,12 @@ export class ApiClient {
     schema?: ZodSchema,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
-    if (!this.csrf) {
-      const csrf = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute("content")
-      if (csrf) {
-        this.csrf = csrf
-      }
-    }
     const options: RequestInit = {
       redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        ...(this.csrf && { [CSRF_HEADER]: this.csrf })
+        ...(this.csrfToken && { [CSRF_HEADER]: this.csrfToken })
       },
       ...init
     }

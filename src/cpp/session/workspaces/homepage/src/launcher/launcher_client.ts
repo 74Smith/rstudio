@@ -163,7 +163,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   apiClient: ApiClient
   emptyProjectId?: string
   username?: string
-  csrfToken?: string
   rpcUrlPrefix = "../../../"
 
   info?: InfoResult

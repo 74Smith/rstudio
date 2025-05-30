@@ -51,8 +51,11 @@ export function LauncherDialog({
   session,
   trigger = <Button variant="default">New Session</Button>,
   title = "New Session",
+  defaultOpen,
   ...props
 }: LauncherDialogProps) {
+  const [open, setOpen] = useState(defaultOpen)
+
   const [workbenches, setWorkbenches] = useState<Workbench[]>(propWorkbenches ?? launcherClient.workbenches ?? [])
   const [canStart, setCanStart] = useState(true)
 
@@ -157,7 +160,7 @@ export function LauncherDialog({
   }
 
   return (
-    <Dialog modal {...props}>
+    <Dialog modal open={open} onOpenChange={setOpen} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
@@ -217,7 +220,8 @@ export function LauncherDialog({
           <Button
             variant="default"
             disabled={!canStart}
-            onClick={() => {
+            onClick={async () => {
+              setOpen(false)
               launcherClient.launchSession()
             }}
           >

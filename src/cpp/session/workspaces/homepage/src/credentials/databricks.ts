@@ -51,7 +51,7 @@ export class Databricks extends Credential<DatabricksInstance> {
         entry.url + "/oidc",
         entry.scopes ?? ["all-apis", "offline_access"],
         serverUrl,
-        this.apiClient.csrf
+        this.apiClient.csrfToken
       )
       instances.push(instance)
     }

@@ -1,4 +1,6 @@
 import { LoaderIcon } from "@/components/icons/loader_icon"
+import { LauncherDialog } from "@/launcher/launcher_dialog"
+import { useLauncherClient } from "@/launcher/launcher_provider"
 import { usePollingModel } from "@/lib/api/queries"
 import { ProjectsTable } from "./projects_table"
 import { mapModelToSessions } from "./utils"
@@ -21,6 +23,7 @@ function ProjectsPageLoading() {
 
 export function ProjectsPage() {
   const { data, isPending, isError } = usePollingModel()
+  const launcherClient = useLauncherClient()
 
   if (isPending) {
     return <ProjectsPageLoading />
@@ -35,5 +38,10 @@ export function ProjectsPage() {
     return <ProjectsPageEmpty />
   }
 
-  return <ProjectsTable data={projects} />
+  return (
+    <>
+      <LauncherDialog launcherClient={launcherClient} />
+      <ProjectsTable data={projects} />
+    </>
+  )
 }

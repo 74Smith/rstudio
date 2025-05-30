@@ -13,8 +13,9 @@ export const envOptions = {
    */
   clientPrefix: "PUBLIC_",
   client: {
+    PUBLIC_AUTH_SIGN_IN_PATH: z.string().min(1),
+    PUBLIC_CSRF_TOKEN: z.string().optional(),
     PUBLIC_CONFIG_API_PATH_PREFIX: z.string().min(1),
-    PUBLIC_LAUNCHER_API_PATH_PREFIX: z.string().min(1),
-    PUBLIC_AUTH_SIGN_IN_PATH: z.string().min(1)
+    PUBLIC_LAUNCHER_API_PATH_PREFIX: z.string().min(1)
   }
 }

@@ -322,7 +322,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       account.issuer,
       scopes,
       serverUrl,
-      this.apiClient.csrf
+      this.apiClient.csrfToken
     )
 
     let scope: string | undefined
@@ -417,7 +417,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       }
 
       const serverUrl = window.location.href.split("/s/")[0]
-      client = new WorkbenchOAuthClient("", "", account.issuer, [], serverUrl, this.apiClient.csrf)
+      client = new WorkbenchOAuthClient("", "", account.issuer, [], serverUrl, this.apiClient.csrfToken)
     }
 
     try {
