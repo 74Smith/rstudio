@@ -859,7 +859,7 @@ void Server::addScheduledCommand
 Error Server::run(boost::function<void()> onBeforeStop)
 {
    boost::asio::io_context timerCtx;
-   boost::asio::deadline_timer timer(timerCtx, boost::posix_time::minutes(1));
+   boost::asio::steady_timer timer(timerCtx, std::chrono::minutes(1));
 
    std::function<void(const boost::system::error_code&)> handler;
 
@@ -868,7 +868,7 @@ Error Server::run(boost::function<void()> onBeforeStop)
       if (!ec)
       {
          this->checkForTimeout();
-         timer.expires_from_now(boost::posix_time::minutes(1));
+         timer.expires_after(std::chrono::minutes(1));
          timer.async_wait(handler);
       }
    };
