@@ -96,7 +96,7 @@ For more information on licensing, see [License management](../license_managemen
 
 {{< tier Preview >}}
 
-{{< include ../_preview_text.qmd >}}
+{{< include ../_snippets/_preview_text.qmd >}}
 
 The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
 
@@ -131,7 +131,7 @@ Distributed workloads allow you to set limits to Workbench jobs using:
 
 With the Configuration Manager, you can easily configure resource limits and resource profiles for users and groups.
 
-## Using the Configuration Manager
+### Using the Configuration Manager
 
 There are three general steps to using the Configuration Manager: 
 
@@ -143,7 +143,7 @@ There are three general steps to using the Configuration Manager:
 When the Configuration Manager deploys changes, Launcher reloads its configuration files without restarting. If Launcher detects a problem with the new configuration, no changes apply to the running system.
 :::
 
-### UI elements 
+#### UI elements 
 
 The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator uses the Configuration Manager to make changes to a Slurm resource profile:
 
