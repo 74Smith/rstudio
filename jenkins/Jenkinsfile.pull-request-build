@@ -144,7 +144,7 @@ pipeline {
               // cooresponding variables at the top of this file
               axis {
                 name 'DOC_FLAVOR'
-                values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'licenses'
+                values 'admin-rstudio', 'admin-workbench', 'user-rstudio'
               }
             }
 

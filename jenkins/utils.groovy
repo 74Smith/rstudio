@@ -480,7 +480,7 @@ synchronized boolean postReviewCheck(Map args) {
     .replaceAll("\"", "\\\"")
     .replaceAll(/\R/, "\\\n")
     .replaceAll(/\\n/, "\\\n")
-    
+
   // If text has more than 65000 characters, truncate it to 65000
   // GitHub API has a limit of 65536 characters for the text field
   if (text.length() > 65000) {
@@ -680,15 +680,6 @@ def getDocProperty(String flavor, String property) {
         case 'buildDir': return 'docs/user/rstudio/'
         case 'uploadSrc': return 'docs/user/rstudio/_site/'
         case 'uploadDst': return 'ide/user'
-        default: return null
-      }
-      break
-
-    case 'licenses':
-      switch (property) {
-        case 'buildDir': return 'docs/licenses/'
-        case 'uploadSrc': return 'docs/licenses/_site/'
-        case 'uploadDst': return 'ide/licenses'
         default: return null
       }
       break
