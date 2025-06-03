@@ -26,7 +26,9 @@ export type ApiPaths = [
   "creds/snowflake_accounts",
   "creds/snowflake_roles",
   "creds/refresh_snowflake_roles",
-  "creds/add_app_role"
+  "creds/add_app_role",
+  "suspend_sessions",
+  "shutdown_sessions"
 ]
 export type ApiPath = ApiPaths[number]
 
@@ -72,17 +74,20 @@ export class ApiClient {
 
       // 200-299: Success
       if (response.ok || bypass(response.status)) {
-        const json = (await response.json()) as T
+        // The API sometimes returns an empty response body, which is not valid JSON.
+        // We can handle this safely by returning undefined when the value is empty.
+        const text = await response.text()
+        const json = text ? (JSON.parse(text) as T) : undefined
         // On success, attempt to parse the response using zod.
         // We do not want to use the parsed response, but can use the errors for debugging purposes.
-        if (schema) {
+        if (schema && json) {
           try {
             schema.parse(json)
           } catch (e) {
             console.warn(e)
           }
         }
-        return json
+        return json as T
       }
 
       // 30X: Redirects
@@ -123,13 +128,20 @@ export class ApiClient {
   /**
    * API call to fetch the model
    */
-  async fetchModel(options?: { timestamp?: number }): Promise<ZodModel> {
+  async fetchModel(options?: { timestamp?: number; signal?: AbortSignal }): Promise<ZodModel> {
     let url = API("model")
-    if (options?.timestamp) {
+    // 0 is a valid timestamp, however it is falsy so we explicitly check for it.
+    if (options?.timestamp === 0 || options?.timestamp) {
       url += `?timestamp=${options.timestamp.toString()}`
     }
 
-    return this.execute(url, undefined, zodSchemaModel)
+    return this.execute(
+      url,
+      {
+        signal: options?.signal
+      },
+      zodSchemaModel
+    )
   }
 
   /**
@@ -179,6 +191,30 @@ export class ApiClient {
         launch_parameters: spec,
         session_id: sessionId
       })
+    })
+  }
+
+  async suspendSession(ids: string[]): Promise<void> {
+    // If no ids are provided, do nothing
+    if (ids.length === 0) {
+      console.warn("No session IDs provided for suspension.")
+      return
+    }
+
+    return this.execute<undefined>(`${API("suspend_sessions")}?sessionIds=${ids.join(",")}`, {
+      method: "GET"
+    })
+  }
+
+  async quitSessions(ids: string[]): Promise<void> {
+    // If no ids are provided, do nothing
+    if (ids.length === 0) {
+      console.warn("No session IDs provided for suspension.")
+      return
+    }
+
+    return this.execute<undefined>(`${API("shutdown_sessions")}?sessionIds=${ids.join(",")}`, {
+      method: "GET"
     })
   }
 

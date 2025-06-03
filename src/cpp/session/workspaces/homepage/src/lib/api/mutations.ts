@@ -1,0 +1,97 @@
+import type { ZodModel, ZodSession } from "@/components/projects/utils"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { produce } from "immer"
+import { useApiClient } from "./api_client_provider"
+import { canShutdownSession, canSuspendSession } from "./permissions"
+
+function createDelayedFunction<TArgs extends unknown[], TReturn>(
+  fn: (...args: TArgs) => Promise<TReturn> | TReturn,
+  delay = 400
+) {
+  return async (...args: TArgs) => {
+    const start = Date.now()
+    const result = await fn(...args)
+    const end = Date.now()
+
+    const elapsedTime = end - start
+
+    if (elapsedTime < delay) {
+      const remainingTime = delay - elapsedTime
+      await new Promise((resolve) => setTimeout(resolve, remainingTime))
+    }
+
+    return result
+  }
+}
+
+export const useSuspendSessions = () => {
+  const apiClient = useApiClient()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationKey: ["suspendSessions"],
+    mutationFn: (sessions: ZodSession[]) => {
+      const filteredIds = sessions.filter((s) => canSuspendSession(s)).map((s) => s.id)
+      if (filteredIds.length > 0) {
+        return apiClient.suspendSession(filteredIds)
+      }
+
+      return Promise.resolve()
+    },
+    onMutate: (sessions: ZodSession[]) => {
+      // TODO: clear the unused indicator on the session if it is set
+      // Optimistically update the status of the sessions
+      queryClient.setQueryData<ZodModel>(["model"], (old) => {
+        if (old) {
+          return produce(old, (draft) => {
+            draft.sessions
+              .filter((s) => canSuspendSession(s))
+              .filter((s) => sessions.map((s) => s.id).includes(s.id))
+              // Mutate the activity state to "suspending"
+              .forEach((s) => (s.activity_state = "suspending"))
+          })
+        }
+      })
+    },
+    onSettled: () => {
+      // Invalidating the query will cancel any ongoing polling and refetch the data
+      queryClient.invalidateQueries({ queryKey: ["model"] })
+    }
+  })
+}
+
+export const useQuitSessions = () => {
+  const apiClient = useApiClient()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationKey: ["quitSessions"],
+    mutationFn: createDelayedFunction((sessions: ZodSession[]) => {
+      const filteredIds = sessions.filter((s) => canShutdownSession(s)).map((s) => s.id)
+      if (filteredIds.length > 0) {
+        return apiClient.quitSessions(filteredIds)
+      }
+
+      return Promise.resolve()
+    }),
+    onMutate: (sessions: ZodSession[]) => {
+      // TODO: clear the unused indicator on the session if it is set
+      // Optimistically update the status of the sessions
+      queryClient.setQueryData<ZodModel>(["model"], (old) => {
+        if (old) {
+          return produce(old, (draft) => {
+            draft.sessions
+              .filter((s) => canShutdownSession(s))
+              .filter((s) => sessions.map((s) => s.id).includes(s.id))
+              // Mutate the activity state to "shutting_down"
+              .forEach((s) => (s.activity_state = "shutting_down"))
+          })
+        }
+      })
+    },
+    onSettled: () => {
+      // Invalidating the query will cancel any ongoing polling and refetch the data
+      queryClient.invalidateQueries({ queryKey: ["model"] })
+    }
+  })
+}

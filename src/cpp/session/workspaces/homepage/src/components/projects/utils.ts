@@ -54,7 +54,7 @@ export const zodSchemaSession = z.object({
   working_dir: z.string(),
   created: timestampOrIso8601ToNumber,
   last_used: z.number().optional(),
-  workbench: z.enum(["RStudio", "VS Code", "JupyterLab", "Jupyter Notebook", "Positron"]),
+  workbench: z.enum(["RStudio", "VS Code", "JupyterLab", "Jupyter Notebook", "Positron"]).optional(),
   pending: z.boolean().default(false),
   job_status: z.string().optional(),
   job_id: z.string().optional(),

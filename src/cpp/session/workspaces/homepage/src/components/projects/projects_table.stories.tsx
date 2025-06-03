@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
 import { ProjectsTable, type Project } from "./projects_table"
+import type { RowSelectionState } from "@tanstack/react-table"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -10,7 +11,12 @@ const meta = {
     layout: "centered"
   },
   tags: ["autodocs"],
-  args: {}
+  args: {
+    rowSelection: {},
+    onRowSelectionChange(_rowSelectionState: RowSelectionState) {
+      return
+    }
+  }
 } satisfies Meta<typeof ProjectsTable>
 
 export default meta
@@ -101,13 +107,15 @@ const MOCK_PROJECTS: Project[] = [
 
 export const Default: Story = {
   args: {
-    data: MOCK_PROJECTS
+    data: MOCK_PROJECTS,
+    enableRowSelection: true
   }
 }
 
 export const Visibility: Story = {
   args: {
-    data: MOCK_PROJECTS
+    data: MOCK_PROJECTS,
+    enableRowSelection: true
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

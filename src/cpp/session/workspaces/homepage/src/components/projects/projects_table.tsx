@@ -11,6 +11,8 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import { cn } from "@/lib/utils"
 import type {
   ColumnDef,
   RowData,
@@ -19,16 +21,14 @@ import type {
   SortingState,
   VisibilityState
 } from "@tanstack/react-table"
+import { cva } from "class-variance-authority"
 import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { RStudioIcon } from "../icons/rstudio_icon"
-import { PositronIcon } from "../icons/positron_icon"
-import { VSCodeIcon } from "../icons/vscode_icon"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
+import { PositronIcon } from "../icons/positron_icon"
+import { RStudioIcon } from "../icons/rstudio_icon"
+import { VSCodeIcon } from "../icons/vscode_icon"
 import { Skeleton } from "../ui/skeleton"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cva } from "class-variance-authority"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 
 export interface Project {
@@ -114,10 +114,21 @@ const ProjectStatus = ({ project }: { project: Project }) => {
   )
 }
 
-export function ProjectsTable({ data }: { data: Project[] }) {
+interface ProjectsTableProps {
+  data: Project[]
+  enableRowSelection: boolean
+  rowSelection: RowSelectionState
+  onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
+}
+
+export function ProjectsTable({
+  data,
+  enableRowSelection = true,
+  rowSelection = {},
+  onRowSelectionChange
+}: ProjectsTableProps) {
   // Hoist @tanstack/react-table state to our component
   const [sorting, setSorting] = useState<SortingState>([])
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
 
   const columns = React.useMemo<ColumnDef<Project>[]>(
@@ -136,6 +147,7 @@ export function ProjectsTable({ data }: { data: Project[] }) {
               checked={row.getIsSelected()}
               disabled={!row.getCanSelect()}
               onCheckedChange={row.getToggleSelectedHandler()}
+              className="cursor-pointer"
             />
           </div>
         )
@@ -290,6 +302,10 @@ export function ProjectsTable({ data }: { data: Project[] }) {
   const table = useReactTable({
     data,
     columns,
+    enableRowSelection,
+    getRowId(originalRow) {
+      return originalRow.id
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getGroupedRowModel: getGroupedRowModel(),
@@ -343,7 +359,14 @@ export function ProjectsTable({ data }: { data: Project[] }) {
       grouping: ["name"]
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: (updater) => {
+      // The on[State]Change callbacks work exactly like React setState functions, so the updater is either a new state
+      // value or a callback function. This requires we handle both cases and we do that here to simplify the
+      // component's interface.
+      // https://tanstack.com/table/v8/docs/framework/react/guide/table-state#2-updaters-can-either-be-raw-values-or-callback-functions
+      const newValue = updater instanceof Function ? updater(rowSelection) : updater
+      onRowSelectionChange?.(newValue)
+    },
     onSortingChange: setSorting,
     debugTable: true,
     debugHeaders: true,
