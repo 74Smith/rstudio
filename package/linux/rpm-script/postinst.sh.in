@@ -63,7 +63,7 @@ if ! test -f /etc/rstudio/launcher.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
 fi
-if ! $suse_based && ! test -f /etc/rstudio/positron.conf
+if [ -z "$suse_based" ] && ! test -f /etc/rstudio/positron.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron.conf /etc/rstudio/
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron-user-settings.json /etc/rstudio/
