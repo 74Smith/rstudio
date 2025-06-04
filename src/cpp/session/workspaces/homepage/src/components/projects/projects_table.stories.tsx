@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
-import { ProjectsTable, type Project } from "./projects_table"
+import { ProjectsTable, type ProjectTableRow } from "./projects_table"
 import type { RowSelectionState } from "@tanstack/react-table"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -22,9 +22,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const MOCK_PROJECTS: Project[] = [
+const MOCK_PROJECTS: ProjectTableRow[] = [
   {
     id: "1",
+    type: "session",
     name: "new-hampshire-water-supply",
     sessionName: "tom-session-one",
     directory: "/home/user",
@@ -45,6 +46,7 @@ const MOCK_PROJECTS: Project[] = [
   },
   {
     id: "2",
+    type: "session",
     name: "new-hampshire-water-supply",
     sessionName: "tom-session-two",
     directory: "/home/user",
@@ -65,6 +67,7 @@ const MOCK_PROJECTS: Project[] = [
   },
   {
     id: "3",
+    type: "session",
     name: "vermont-slopes",
     sessionName: "tom-session-three",
     directory: "/home/user",
@@ -85,6 +88,7 @@ const MOCK_PROJECTS: Project[] = [
   },
   {
     id: "4",
+    type: "session",
     name: "vermont-slopes",
     sessionName: "tom-session-four",
     directory: "/home/user",

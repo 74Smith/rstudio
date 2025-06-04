@@ -31,13 +31,25 @@ import { VSCodeIcon } from "../icons/vscode_icon"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 
-export interface Project {
+export interface ProjectRow {
   id: string
-  url: string
-  directory: string
-  sessionName: string
-  workbench: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
-  status: {
+  type: "project"
+  name: string
+  directory?: string
+  owner?: string
+  usedAt?: number
+  createdAt?: number
+}
+
+export interface SessionRow {
+  id: string
+  projectId?: string | null
+  type: "project" | "session"
+  url?: string
+  directory?: string
+  sessionName?: string
+  workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  status?: {
     name: string
     title: string
     description: string
@@ -49,13 +61,15 @@ export interface Project {
   name?: string
   owner?: string
   usedAt?: number
-  createdAt: number
+  createdAt?: number
 }
+
+export type ProjectTableRow = SessionRow | ProjectRow
 
 // Extend the SortingFns interface to include the custom sorting function
 declare module "@tanstack/table-core" {
   interface SortingFns {
-    grouped: SortingFn<Project>
+    grouped: SortingFn<ProjectTableRow>
   }
 }
 
@@ -66,7 +80,7 @@ declare module "@tanstack/react-table" {
   }
 }
 
-const ProjectLogo = ({ project }: { project: Project }) => {
+const ProjectLogo = ({ project }: { project: SessionRow }) => {
   switch (project.workbench) {
     case "JupyterLab":
       return <JupyterLabIcon className="size-7" />
@@ -83,7 +97,7 @@ const ProjectLogo = ({ project }: { project: Project }) => {
   }
 }
 
-const ProjectStatus = ({ project }: { project: Project }) => {
+const ProjectStatus = ({ project }: { project: SessionRow }) => {
   const indicator = cva("rounded-full size-3 inline-block", {
     variants: {
       color: {
@@ -108,14 +122,14 @@ const ProjectStatus = ({ project }: { project: Project }) => {
 
   return (
     <span className="flex items-center">
-      <span className={cn(indicator({ color: project.status.color }), "mr-1")} />
-      {project.status.title}
+      <span className={cn(indicator({ color: project.status?.color }), "mr-1")} />
+      {project.status?.title}
     </span>
   )
 }
 
 interface ProjectsTableProps {
-  data: Project[]
+  data: ProjectTableRow[]
   enableRowSelection: boolean
   rowSelection: RowSelectionState
   onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
@@ -131,7 +145,7 @@ export function ProjectsTable({
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
 
-  const columns = React.useMemo<ColumnDef<Project>[]>(
+  const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
       {
         accessorKey: "checkbox",
@@ -141,23 +155,37 @@ export function ProjectsTable({
         meta: {
           isPlaceholder: true
         },
-        cell: ({ row }) => (
-          <div className="flex items-center justify-between">
-            <Checkbox
-              checked={row.getIsSelected()}
-              disabled={!row.getCanSelect()}
-              onCheckedChange={row.getToggleSelectedHandler()}
-              className="cursor-pointer"
-            />
-          </div>
-        )
+        cell: ({ row }) => {
+          if (row.original.type === "project") {
+            return null
+          }
+
+          return (
+            <div className="flex items-center justify-between">
+              <Checkbox
+                checked={row.getIsSelected()}
+                disabled={!row.getCanSelect()}
+                onCheckedChange={row.getToggleSelectedHandler()}
+                className="cursor-pointer"
+              />
+            </div>
+          )
+        }
       },
       {
         accessorKey: "name",
         header: "Project name",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          return <span className="whitespace-nowrap">{row.original.name ?? "(no project)"}</span>
+          // Only display the project name for the first row in the group
+          const isFirstRow = row.id === row.getParentRow()?.subRows[0].id
+          if (isFirstRow) {
+            return (
+              <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
+                {row.original.name ?? "(no project)"}
+              </span>
+            )
+          }
         }
       },
       {
@@ -165,10 +193,14 @@ export function ProjectsTable({
         header: "Session name",
         sortingFn: "grouped",
         cell: ({ row }) => {
+          if (row.original.type === "project") {
+            return <span className="whitespace-nowrap">Create a new session</span>
+          }
+
           return (
             <div className="flex flex-row items-center gap-2">
               <ProjectLogo project={row.original} />
-              {row.original.status.navigationEnabled &&
+              {row.original.status?.navigationEnabled &&
               row.original.status.interactionEnabled &&
               !row.original.status.promptRequired ? (
                 <a href={row.original.url} target="_blank" className="whitespace-nowrap text-posit-blue underline">
@@ -186,7 +218,6 @@ export function ProjectsTable({
         header: "Directory",
         sortingFn: "grouped"
       },
-
       {
         accessorKey: "usedAt",
         header: "Last used",
@@ -214,7 +245,7 @@ export function ProjectsTable({
         header: "Created",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          if (row.original.usedAt) {
+          if (row.original.createdAt) {
             return (
               <TooltipProvider>
                 <Tooltip>
@@ -222,7 +253,7 @@ export function ProjectsTable({
                     <span className="whitespace-nowrap">{formatRelativeDate(row.original.createdAt)}</span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <div>{formatDate(row.original.usedAt)}</div>
+                    <div>{formatDate(row.original.createdAt)}</div>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -241,21 +272,24 @@ export function ProjectsTable({
         header: "Status",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          if (row.original.status.description !== "") {
-            return (
-              <TooltipProvider>
-                <Tooltip delayDuration={700}>
-                  <TooltipTrigger>
-                    <ProjectStatus project={row.original} />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <div>{row.original.status.description}</div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )
-          } else {
-            return <ProjectStatus project={row.original} />
+          if (row.original.type === "session") {
+            const status = row.original.status
+            if (status && status.description !== "") {
+              return (
+                <TooltipProvider>
+                  <Tooltip delayDuration={700}>
+                    <TooltipTrigger>
+                      <ProjectStatus project={row.original} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div>{status.description}</div>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            } else {
+              return <ProjectStatus project={row.original} />
+            }
           }
         }
       },

@@ -1,5 +1,5 @@
 import { timestampOrIso8601ToNumber } from "@/lib/zod"
-import type { Project } from "./projects_table"
+import type { ProjectRow, ProjectTableRow, SessionRow } from "./projects_table"
 
 import { z } from "zod"
 
@@ -260,10 +260,13 @@ export function mapSessionToStatus(session: ZodSession): ISessionState & {
   return result
 }
 
-export const mapModelToSessions = (model: ZodModel): Project[] => {
+export const mapModelToSessions = (model: ZodModel): ProjectTableRow[] => {
   const projects = model.projects.map((project) => ({
     id: project.id,
     name: project.name,
+    directory: project.canonical_path,
+    usedAt: project.last_used,
+    createdAt: undefined, // TODO: This is not available in the project model
     owner: project.owner
   }))
 
@@ -271,6 +274,9 @@ export const mapModelToSessions = (model: ZodModel): Project[] => {
     return {
       id: project.project_id,
       name: project.project_dir.slice(project.project_dir.lastIndexOf("/") + 1),
+      directory: project.canonical_path,
+      usedAt: undefined, // TODO: This is not available in the shared project model
+      createdAt: project.shared_at, // TODO: This is the time the project was shared, not the created time
       owner: project.project_owner
     }
   })
@@ -279,11 +285,14 @@ export const mapModelToSessions = (model: ZodModel): Project[] => {
     return {
       id: "notebook: " + notebook.path + "/" + notebook.name,
       name: notebook.name,
+      directory: notebook.path,
+      usedAt: notebook.last_used,
+      createdAt: undefined,
       owner: "Me"
     }
   })
 
-  return model.sessions.map((session) => {
+  const sessions: SessionRow[] = model.sessions.map((session) => {
     const project =
       projects.find((p) => p.id === session.project) ??
       sharedProjects.find((p) => p.id === session.project) ??
@@ -291,8 +300,10 @@ export const mapModelToSessions = (model: ZodModel): Project[] => {
 
     return {
       id: session.id,
+      type: "session",
       url: session.url,
       name: project?.name,
+      projectId: session.project,
       sessionName: session.display_name,
       directory: session.working_dir,
       usedAt: session.last_used,
@@ -303,4 +314,17 @@ export const mapModelToSessions = (model: ZodModel): Project[] => {
       owner: project?.owner
     }
   })
+
+  const projectIds = sessions.map((s) => s.projectId)
+  const projectRows: ProjectRow[] = [...projects, ...sharedProjects, ...notebooks].map((project) => ({
+    type: "project",
+    id: project.id,
+    name: project.name,
+    owner: project.owner,
+    directory: project.directory,
+    usedAt: project.usedAt,
+    createdAt: project.createdAt
+  }))
+
+  return sessions.concat(projectRows.filter((p) => !projectIds.includes(p.id)))
 }
