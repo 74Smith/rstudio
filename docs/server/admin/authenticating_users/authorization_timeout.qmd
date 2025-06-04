@@ -43,7 +43,7 @@ Setting this option to `0` will result in users being prompted to log in each ti
 
 {{< tier Workbench >}}
 
-{{< include ../_preview_text.qmd >}}
+{{< include ../_snippets/_preview_text.qmd >}}
 
 By default, user authorization will only expire after some period of inactivity, as discussed above in [Inactivity timeout](#inactivity-timeout). Some organisations have a policy that requires users to re-authenticate after a given time period, regardless of activity level. This time limit can be configured in Workbench by changing `auth-active-timeout-minutes` in */etc/rstudio/rserver.conf*. For example, to force users to sign out after 24 hours:
 

@@ -7,7 +7,7 @@ aliases:
 
 ## Session Storage {.preview-header}
 
-{{< include ../_preview_text.qmd >}}
+{{< include ../_snippets/_preview_text.qmd >}}
 
 Posit Workbench needs to be able to find information about active sessions in order to correctly display that information to the user. By default this information is saved on the file system under the user's home directory. Posit Workbench can be configured to store the information in the [internal database](../database/database.html) by adding the following configuration option:
 
