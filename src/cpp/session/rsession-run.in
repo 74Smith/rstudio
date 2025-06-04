@@ -73,6 +73,17 @@ getDiagnosticsPrintenv()
    fi
 }
 
+# Create the user PPM config dir if it does not exist
+create_ppm_config_dir() {
+   if [[ ! -d "$${EMPTY}{USER_PPM_CONFIG_DIR}" ]]; then
+      mkdir -p "$${EMPTY}{USER_PPM_CONFIG_DIR}"
+      if [[ $? -ne 0 ]]; then
+         echo "Error: Could not create user PPM config directory: $${EMPTY}{USER_PPM_CONFIG_DIR}"
+         exit 1
+      fi
+   fi
+}
+
 findLibSegFault()
 {
    # if the libsegfault location has not explicitly been set
@@ -89,6 +100,8 @@ findLibSegFault()
       fi
    fi
 }
+
+
 
 runHooks "start"
 
@@ -118,9 +131,46 @@ if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
    fi
 fi
 
+# escape backslashes in arguments to pass safely to bash below
+RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
+USER_PPM_CONFIG_DIR="$${EMPTY}{USER_DATA_HOME}/rstudio/ppm"
+
+# This environment variable contains the contents of a repos.conf file - write it to the correct location.
 if [[ -n "$${EMPTY}{PWB_REPOS_CONF}" ]]; then
-   # This environment variable contains the contents of a repos.conf file. Write it to HOME.
-   echo "$${EMPTY}{PWB_REPOS_CONF}" | base64 -d > "$${EMPTY}{HOME}/.config/rstudio/repos.conf"
+   create_ppm_config_dir
+   PWB_REPOS_CONF_PATH="$${EMPTY}{USER_PPM_CONFIG_DIR}/repos.conf"
+   echo "$${EMPTY}{PWB_REPOS_CONF}" | base64 -d > "$${EMPTY}{PWB_REPOS_CONF_PATH}"
+   RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --r-cran-repos-file $${EMPTY}{PWB_REPOS_CONF_PATH}"
+   if [[ "$${EMPTY}USER_DIAG_MODE" =~ debug|strace ]]; then
+      echo "Created $${EMPTY}{USER_PPM_CONFIG_DIR}/repos.conf file."
+   fi
+fi
+
+
+# if PWB_PPM_API_KEY_PATH is set read the API key and create a netrc file - set NETRC to the path of the netrc file
+if [[ -n "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then 
+   if [[ -f "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then
+      create_ppm_config_dir
+      PWB_PPM_API_KEY=$(cat "$${EMPTY}{PWB_PPM_API_KEY_PATH}")
+      if [[ -n "$${EMPTY}{PWB_PPM_API_KEY}" ]]; then
+         cat > "$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc" << EOF
+machine $${EMPTY}{PWB_PPM_API_URL}
+login __token__
+password $${EMPTY}{PWB_PPM_API_KEY}
+EOF
+
+         chmod 600 "$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc"
+         export NETRC="$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc"
+
+         if [[ "$${EMPTY}USER_DIAG_MODE" =~ debug|strace ]]; then
+            echo "Created $${EMPTY}{USER_PPM_CONFIG_DIR}/netrc file with PWB API key from $${EMPTY}{PWB_PPM_API_KEY_PATH}."
+         fi
+      else
+         echo "Warning: PWB_PPM_API_KEY_PATH is set but the file is empty."
+      fi
+   else
+      echo "Warning: PWB_PPM_API_KEY_PATH does not point to a valid file."
+   fi
 fi
 
 
@@ -218,8 +268,6 @@ if [[ -n "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}" ]]; then
 fi
 
 # session arguments
-# escape backslashes in arguments to pass safely to bash below
-RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
 
 if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
    if [[ -z "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" ]]; then

@@ -60,6 +60,7 @@ services:
             - ~/.aws:/home/${USER}/.aws
             - ~/.ssh:/home/${USER}/.ssh
             - /var/run/docker.sock:/var/run/docker.sock
+            - ../tmp/share:/mnt/share
 volumes:
     build_dir:
         name: build_dir-${OS_ARCH}

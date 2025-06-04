@@ -18,9 +18,11 @@
 #include <boost/system/errc.hpp>
 
 #include <core/Base64.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/TcpIpBlockingClient.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
@@ -43,11 +45,14 @@ static const int secondBetweenRuns = 600; // 10 minutes
 
 // Cached value for the contents of the repos.conf file 
 static http::URL s_ppmUrl;
+static boost::optional<core::FilePath> s_authKeyPath = boost::none;
 static std::string s_reposConfCache = "";
 
 
-PPMClient::PPMClient(SendRequestFunction sendRequest, http::URL url)
-    : sendRequest_(sendRequest), url_(url)
+PPMClient::PPMClient(const SendRequestFunction sendRequest,
+                     const http::URL url, 
+                     const boost::optional<FilePath> authKeyPath)
+    : sendRequest_(sendRequest), url_(url), authKeyPath_(authKeyPath)
 {
 }
 
@@ -62,28 +67,54 @@ std::string getReposConf()
    return s_reposConfCache;
 }
 
-core::Result<PPMClient> ppmClient(http::URL ppmUrl)
+http::URL getPPMURL() 
+{
+   return s_ppmUrl;
+}
+
+boost::optional<core::FilePath> getPPMAuthKeyPath()
+{
+   return s_authKeyPath;
+}
+
+core::Result<PPMClient> ppmClient(http::URL ppmUrl, const boost::optional<core::FilePath> authKeyPath)
 {
    std::string address = ppmUrl.hostname();
    std::string port = std::to_string(ppmUrl.port());
+   bool isHttps = (ppmUrl.protocol() == "https");
    PPMClient client(
-      [address, port](http::Request& request, http::Response* pResponse) 
+      [address, port, isHttps](http::Request& request, http::Response* pResponse) 
       { 
-         return core::http::sendRequest(
-            address,
-            port,
-            kConnectTimeout,
-            request,
-            pResponse);
+         Error err;
+         if (isHttps)
+         {
+            err = core::http::sendSslRequest(
+                        address,
+                        port,
+                        true, // verify SSL by default
+                        kConnectTimeout,
+                        request,
+                        pResponse);
+         }
+         else {
+            err = core::http::sendRequest(
+                        address,
+                        port,
+                        kConnectTimeout,
+                        request,
+                        pResponse);
+         } 
+         return err;
       }, 
-      ppmUrl);
+      ppmUrl, authKeyPath);
    
    return client;
 }
 
-Error loadReposConf(const http::URL& ppmUrl)
+Error loadReposConf(const http::URL& ppmUrl, 
+                    const boost::optional<core::FilePath> authKeyPath = boost::none)
 {
-   core::Result<PPMClient> clientResult = ppmClient(ppmUrl);
+   core::Result<PPMClient> clientResult = ppmClient(ppmUrl, authKeyPath);
    if (!clientResult)
    {
       return clientResult.error();
@@ -125,7 +156,7 @@ Error loadReposConf(const http::URL& ppmUrl)
 
 bool tryLoadReposConf() 
 {
-   Error error = loadReposConf(s_ppmUrl);
+   Error error = loadReposConf(s_ppmUrl, s_authKeyPath);
    if (error)
    {
       // error could be a network error - so we will log and try again later.
@@ -156,8 +187,17 @@ core::Error initialize()
    } 
    s_ppmUrl = url;
 
+   // if we are able to read the auth key file, we will use it
+   FilePath authKeyPath = getServerPathOption(kPositPackageManagerApiKeyPath);
+   bool isReadable;
+   Error error = authKeyPath.isReadable(isReadable);
+   if (!error && isReadable)
+   {
+      s_authKeyPath = authKeyPath;
+   }
+
    // try to get the repos from the PPM - this will fail early if we can't connect to ppm
-   Error error = loadReposConf(s_ppmUrl);
+   error = loadReposConf(s_ppmUrl, s_authKeyPath);
    if (error)
    {
       LOG_ERROR_MESSAGE("Failed to load repos from Posit Package Manager: " + error.getSummary());
@@ -188,12 +228,26 @@ core::Result<std::vector<Repo>> PPMClient::listRepos() const
    getRequest.setUri(url_.absoluteURL() + "/__api__/repos");
    getRequest.setHeader("Content-Type", "application/json");
    getRequest.setHeader("Accept", "application/json");
+   getRequest.setHeader("Host", url_.hostname() + ":" + std::to_string(url_.port()));
 
-   // TODO: add auth header if API key is needed.
-   // https://github.com/rstudio/rstudio-pro/issues/8091
+   if (authKeyPath_)
+   {
+      std::string authKey;
+      Error error = readStringFromFile(authKeyPath_.value(), &authKey);
+      if (error)
+      {
+         // skip adding auth key if we can't read the file and just error - in general this 
+         // shouldn't happen the file is checked at startup.
+         LOG_ERROR_MESSAGE("Posit Package Manager API key at " + authKeyPath_.value().getAbsolutePath() + " is not readable");
+      } else {
+         std::string authToken;
+         core::base64::encode("__token__:" + authKey, &authToken);
+         std::string authHeader = "Basic " + authToken;
+         getRequest.setHeader("Authorization", authHeader);
+      }
+   }
 
    http::Response response;
-
    Error error = sendRequest_(getRequest, &response);
 
    if (error)
@@ -215,7 +269,10 @@ core::Result<std::vector<Repo>> PPMClient::listRepos() const
    json::Array result;
    error = result.parse(response.body());
    if (error)
-   {
+   {      
+      error.addProperty("response", response.body());
+      error.addProperty("url", url_.absoluteURL() + "/__api__/repos");
+      error.addProperty("statusCode", std::to_string(response.statusCode()));
       return Unexpected(error);
    }
 

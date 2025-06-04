@@ -27,6 +27,7 @@
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 
+#include <shared_core/FilePath.hpp>
 #include <shared_core/Error.hpp>
 
 namespace rstudio {
@@ -49,6 +50,21 @@ bool usingPPM();
  * @return A string containing the PPM configuration.
  */
 std::string getReposConf();
+
+/**
+ * @brief Get PPM auth key path.
+ * 
+ */
+boost::optional<core::FilePath> getPPMAuthKeyPath();
+
+/**
+ * @brief Get the PPM URL.
+ * 
+ * This function retrieves the URL of the PPM (Package Manager) service.
+ * 
+ * @return The URL of the PPM service.
+ */
+rstudio::core::http::URL getPPMURL();
 
 /**
  * @brief Initialize the PPM integration.
@@ -79,16 +95,20 @@ struct Repo
 
 class PPMClient
 {
-public:
-   PPMClient(SendRequestFunction sendRequest, rstudio::core::http::URL url);
+public:   
+   PPMClient(const SendRequestFunction sendRequest, 
+             const rstudio::core::http::URL url, 
+             const boost::optional<core::FilePath> authKeyPath = boost::none);
    core::Result<std::vector<Repo>> listRepos() const;
 
    SendRequestFunction sendRequest_;
    rstudio::core::http::URL url_;
+   boost::optional<core::FilePath> authKeyPath_;
 };
 
 // Change return type from reference to value
-core::Result<PPMClient> ppmClient(rstudio::core::http::URL ppmUrl);
+core::Result<PPMClient> ppmClient(rstudio::core::http::URL ppmUrl, 
+                                  const boost::optional<core::FilePath> authKeyPath = boost::none);
 
 } // namespace ppm
 } // namespace server

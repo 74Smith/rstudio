@@ -275,7 +275,10 @@ void Options::addOverlayOptions(
       "Dev-only option to force the admin UI to be enabled.")
       (kPositPackageManagerUrl,
       value<std::string>(&overlayOptions_[kPositPackageManagerUrl])->default_value(""),
-      "The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user.");
+      "The URL to a Posit Package Manager instance, to be used for R package installation. When set, RStudio users will be able to install packages from the repositories made available by the linked PPM instance. This will end up being used as the base url for the repositories made available to the user.")
+      (kPositPackageManagerApiKeyPath,
+      value<std::string>(&overlayOptions_[kPositPackageManagerApiKeyPath])->default_value("/etc/rstudio/ppm-api-key"),
+      "If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key.");
 
    pWww->add_options()
       (kSslEnabled,
