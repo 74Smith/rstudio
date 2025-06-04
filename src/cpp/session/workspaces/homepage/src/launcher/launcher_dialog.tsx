@@ -159,6 +159,8 @@ export function LauncherDialog({
     launcherClient.setWorkbench(workbench)
   }
 
+  const validationErrors = launcherClient.validateLaunchSpec() ?? []
+
   return (
     <Dialog modal open={open} onOpenChange={setOpen} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -227,7 +229,7 @@ export function LauncherDialog({
           >
             Launch
           </Button>
-          {!canStart && (
+          {!canStart && !!validationErrors.length && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -236,8 +238,8 @@ export function LauncherDialog({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <div className="font-bold">Session cannot start due to invalid settings:</div>
-                  {launcherClient.validateLaunchSpec().map(([source, error], index) => (
+                  <div className="mb-1 font-bold">Session cannot start due to invalid settings</div>
+                  {validationErrors.map(([source, error], index) => (
                     <div key={index}>
                       <strong>{fieldName(source)}: </strong>
                       <span>{error}</span>

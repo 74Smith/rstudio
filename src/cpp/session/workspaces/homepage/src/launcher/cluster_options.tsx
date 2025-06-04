@@ -158,7 +158,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
                             </TooltipTrigger>
                             <TooltipContent>
                               <div className="flex flex-col">
-                                <div className="font-bold">Profile is disabled due to an invalid setting:</div>
+                                <div className="mb-1 font-bold">Profile is disabled due to an invalid setting</div>
                                 {profile.validationErrors.map((error, index) => (
                                   <div key={index}>{error}</div>
                                 ))}

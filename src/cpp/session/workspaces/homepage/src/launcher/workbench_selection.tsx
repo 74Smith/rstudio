@@ -34,7 +34,7 @@ export default function WorkbenchSelection({
       }}
       value={activeWorkbench}
     >
-      <TabsList className="grid h-max w-full grid-cols-5">
+      <TabsList className="flex h-max w-full items-center justify-stretch">
         {!workbenches.length ? (
           <div className="col-span-full p-2" key="no-wb-available" tabIndex={0}>
             All types of sessions are disabled in the Posit Workbench configuration. Please contact your system

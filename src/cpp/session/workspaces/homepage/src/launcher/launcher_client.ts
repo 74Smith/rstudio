@@ -1085,10 +1085,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
   }
 
-  validateLaunchSpec(spec = this.spec) {
+  validateLaunchSpec(spec = this.spec): [string, string][] {
     const cluster = this.getCluster()
     if (!cluster) {
-      return ["a cluster must be specified"]
+      return [["cluster", "a cluster must be specified"]]
     }
     const profile = this.getProfile()
 
