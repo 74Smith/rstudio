@@ -13,7 +13,7 @@ import { LockCircleFill } from "@/components/icons/lock_circle_fill"
 import { Select } from "@/components/ui/select"
 import { SelectIcon, SelectTrigger } from "@radix-ui/react-select"
 
-import "./credentials.css"
+import { LoadingSpinner } from "@/components/icons/loading_spinner"
 
 export interface CredentialSelectionProps extends React.HTMLProps<HTMLDivElement> {
   aws?: AWS
@@ -127,15 +127,7 @@ function SelectButton({
     const className = "absolute top-2 left-2 size-[22px]"
 
     if (pending) {
-      return (
-        <svg
-          className={cn("credential-state", className, "animate-(--credential-state-spin) stroke-current")}
-          style={{ strokeDasharray: "40 60" }}
-          viewBox="0 0 16 16"
-        >
-          <circle cx="8" cy="8" r="7" fill="none" strokeWidth="2" pathLength="100" />
-        </svg>
-      )
+      return <LoadingSpinner className={cn("credential-state", className)} />
     }
 
     let icon = <CircleIcon size="22px" />

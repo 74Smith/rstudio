@@ -21,6 +21,7 @@ export type ApiPaths = [
   "model",
   "new_session_url",
   "update_session_launch_params",
+  "set_session_label",
   "creds/aws_roles",
   "creds/databricks_instances",
   "creds/snowflake_accounts",
@@ -215,6 +216,23 @@ export class ApiClient {
 
     return this.execute<undefined>(`${API("shutdown_sessions")}?sessionIds=${ids.join(",")}`, {
       method: "GET"
+    })
+  }
+
+  async renameSession(sessionId: string, name: string): Promise<void> {
+    // name must not be empty or all whitespace
+    if (!name.trim()) {
+      console.warn("Attempted to rename session with an empty name")
+      return
+    }
+
+    const params = new URLSearchParams()
+    params.set("sessionId", sessionId)
+    return this.execute<undefined>(`${API("set_session_label")}?${params.toString()}`, {
+      method: "POST",
+      body: JSON.stringify({
+        label: name
+      })
     })
   }
 

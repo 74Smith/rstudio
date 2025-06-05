@@ -30,6 +30,7 @@ import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { SessionName } from "./session_name"
 
 export interface ProjectRow {
   id: string
@@ -200,15 +201,14 @@ export function ProjectsTable({
           return (
             <div className="flex flex-row items-center gap-2">
               <ProjectLogo project={row.original} />
-              {row.original.status?.navigationEnabled &&
-              row.original.status.interactionEnabled &&
-              !row.original.status.promptRequired ? (
-                <a href={row.original.url} target="_blank" className="whitespace-nowrap text-posit-blue underline">
-                  {row.original.sessionName}
-                </a>
-              ) : (
-                <span className="whitespace-nowrap">{row.original.sessionName}</span>
-              )}
+              <SessionName
+                id={row.original.id}
+                url={row.original.url ?? ""}
+                sessionName={row.original.sessionName ?? ""}
+                navigationEnabled={row.original.status?.navigationEnabled}
+                interactionEnabled={row.original.status?.interactionEnabled}
+                promptRequired={row.original.status?.promptRequired}
+              />
             </div>
           )
         }
@@ -408,7 +408,7 @@ export function ProjectsTable({
   })
 
   return (
-    <div className="min-h-screen p-6">
+    <div className="p-6">
       <div className="overflow-x-auto rounded-lg">
         <table className="w-full text-sm">
           <thead>
@@ -449,7 +449,7 @@ export function ProjectsTable({
                 <tr
                   key={row.id}
                   className={cn(
-                    "transition-colors hover:bg-posit-light-blue-1",
+                    "transition-colors hover:bg-input/50",
                     isLastRow && "border-b",
                     index === 0 && "border-t"
                   )}

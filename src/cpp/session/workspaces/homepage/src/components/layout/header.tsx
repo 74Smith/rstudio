@@ -1,3 +1,4 @@
+import { useModel } from "@/lib/api/queries"
 import { cn } from "@/lib/utils"
 import { Link } from "@tanstack/react-router"
 import { SettingsIcon } from "lucide-react"
@@ -69,6 +70,7 @@ const Controls = ({ username }: { username: string }) => {
 }
 
 export const Header = () => {
+  const { data: model } = useModel()
   const links = [
     {
       name: "Projects",
@@ -90,7 +92,7 @@ export const Header = () => {
         />
       </Link>
       <Navigation links={links} />
-      <Controls username="Brice" />
+      <Controls username={model?.userDisplayName ?? model?.username ?? "User"} />
     </div>
   )
 }

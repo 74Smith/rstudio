@@ -95,3 +95,32 @@ export const useQuitSessions = () => {
     }
   })
 }
+
+export const useRenameSession = () => {
+  const apiClient = useApiClient()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationKey: ["renameSession"],
+    mutationFn: createDelayedFunction(({ id, name }: { id: string; name: string }) => {
+      return apiClient.renameSession(id, name)
+    }),
+    onMutate: ({ id, name }: { id: string; name: string }) => {
+      // Optimistically update the label and display_name of the session
+      queryClient.setQueryData<ZodModel>(["model"], (old) => {
+        if (old) {
+          return produce(old, (draft) => {
+            const session = draft.sessions.find((s) => s.id === id)
+            if (!session) return
+            session.display_name = name
+            session.label = name
+          })
+        }
+      })
+    },
+    onSettled: () => {
+      // Invalidating the query will cancel any ongoing polling and refetch the data
+      queryClient.invalidateQueries({ queryKey: ["model"] })
+    }
+  })
+}

@@ -1,0 +1,12 @@
+:root {
+  --loading-state-spin: loading-state-spin 1s linear infinite;
+}
+
+@keyframes loading-state-spin {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
