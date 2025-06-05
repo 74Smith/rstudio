@@ -77,3 +77,17 @@ test("General page settings - user does not allow notifications", async ({ page 
   await context.close()
   fs.rmSync(userDataDir, { recursive: true, force: true }) // Clean up the user data directory
 })
+
+test("General page setting - disabled notifications error message", async ({ page }) => {
+  await page.goto("/iframe.html?path=/story/settings-general-page--default")
+  const send_notifications_button = page.getByRole("button", { name: "Send notification when ready" })
+  for (let i = 0; i < 5; i++) {
+    await send_notifications_button.click()
+    const error_message = page.getByText("Browser has disabled notifications", { exact: true })
+    if (await error_message.isVisible().catch(() => false)) {
+      break
+    }
+    await page.waitForTimeout(100)
+  }
+  await expect(page.getByText("Browser has disabled notifications", { exact: true })).toBeVisible()
+})
