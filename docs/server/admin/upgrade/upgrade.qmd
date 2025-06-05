@@ -12,10 +12,10 @@ These instructions describe the configuration requirements and how to upgrade Po
 - These upgrade procedures are not incremental, however, if you must upgrade to a previous supported version of Workbench, select your desired version below to verify that you are not using any deprecated configurations.
 
 To upgrade from Open Source to Workbench, follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
-  
+
 ## Upgrade requirements
 
-::: callout-important 
+::: callout-important
 
 These instructions only cover upgrading Posit Workbench on the same server and between [supported versions](https://posit.co/support/#supported-pro-versions). If you are planning on changing servers or you are upgrading from an older [unsupported version](https://posit.co/support/#supported-pro-versions), please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
 
@@ -72,7 +72,7 @@ Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platfor
 
 **Posit Workbench Code Server**
 
-Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](../vscode_sessions/pwb_code_server.html#migration) steps for PWB Code Server. 
+Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](../vscode_sessions/pwb_code_server.html#migration) steps for PWB Code Server.
 
 **Automatic User Provisioning NSS**
 
@@ -118,7 +118,7 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 ::: panel-tabset
 ## RHEL 9
 
-``` bash        
+``` bash
 curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
