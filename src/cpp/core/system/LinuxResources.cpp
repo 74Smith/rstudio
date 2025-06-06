@@ -26,6 +26,8 @@
 #include <core/system/Resources.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <boost/regex.hpp>
+
 #include <iostream>
 #include <fstream>
 #include <dirent.h>
@@ -352,19 +354,27 @@ class CGroupsMemoryProvider : public MemInfoMemoryProvider
 public:
    CGroupsMemoryProvider(const std::string& path) : isV2_(false)
    {
-      // In some environments, scoped memory stats are available in e.g.,
+      // In some cgroup v1 environments with pam_systemd, user scoped memory stats are available in e.g.,
       //
       // /sys/fs/cgroup/memory/user.slice/user-1000.slice/user@1000.service/memory/memory.usage_in_bytes
-      // 
-      // In others, we will need to read the memory stats at a system level,
-      // e.g.,
+      //
+      // In others, it will be a shared group that we can't use:
+      //
+      // either:
+
+      // /sys/fs/cgroup/memory/system.slice/launcher.service
+      //
+      // or:
       //
       // /sys/fs/cgroup/memory/memory.usage_in_bytes
       //
-      // For those using cgroups v2, all stats are under the same unified
-      // heirarchy, e.g.
+      // For those using cgroups v2 using pam_systemd, stats are under the same unified
+      // hierarchy, e.g.
       //
       // /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/memory.max
+      //
+      // With local launcher cgroups, the path is:
+      // /sys/fs/cgroup/system.slice/rstudio-launcher.service/jobs/MlxEEgj0TeFsfIwX9ojxWg==
       //
       // Check to see whether the path we read from the process's cgroup file
       // exists. If it does, we can read scoped memory stats.
@@ -569,6 +579,9 @@ std::string getMemoryCgroup()
    // 0::/user.slice/user-1000.slice/user@1000.service
    try
    {
+      std::string pattern = R"(^/system\.slice/[^/]+\.service$)";
+      boost::regex systemRegex(pattern);
+
       while (!pCgroupStream->eof())
       {
          std::string line;
@@ -584,15 +597,23 @@ std::string getMemoryCgroup()
             continue;
          }
 
-         // cgroups v2; everything is under one heirarchy.
+         // cgroups v2; everything is under one hierarchy.
          if (entries[0] == "0")
          {
+            // don't use cgroups for: /system.slice/launcher.service (shared by all users)
+            // do for launcher's cgroup v2 support: /system.slice/launcher.service/jobs/<jobsId>
+            if (boost::regex_match(entries[2], systemRegex))
+               return std::string();
             return entries[2];
          }
 
          // We are only interested in the "memory" entry.
          if (entries[1] == "memory")
          {
+            // don't use cgroups for /system.slice/launcher.service (shared by all users)
+            if (boost::regex_match(entries[2], systemRegex))
+               return std::string();
+
             // Return the memory entry.
             return entries[2];
          }
