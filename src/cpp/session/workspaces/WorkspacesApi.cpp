@@ -1705,7 +1705,7 @@ Error createNewSession(const std::string& hostPageUrl,
                                             options().positronUserDataDir());
       }
    }
-   else // default to RStudio workbench
+   else if (workbench == kWorkbenchRStudio)
    {
       // allocate a new session
       // use the working dir as the project directory by default
@@ -1749,6 +1749,10 @@ Error createNewSession(const std::string& hostPageUrl,
 
          scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
       }
+   }
+   else
+   {
+      return Error(boost::system::errc::invalid_argument, "Invalid workbench type: " + workbench, ERROR_LOCATION);
    }
 
    // If no hostPageUrl is provided, will return /s/<session-id> to let the caller add it
