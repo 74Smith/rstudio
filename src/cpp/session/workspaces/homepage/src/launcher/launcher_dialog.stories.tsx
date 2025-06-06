@@ -148,7 +148,7 @@ export const ExistingSessionWithProfile: Story = {
     open: true,
     session: {
       id: "1234",
-      url: "url",
+      url: "http://example.com/session/1234",
       launch_parameters: {
         cluster: "Kubernetes",
         container_image: "rstudio/session-image",
@@ -191,7 +191,7 @@ export const ExistingSessionCustom: Story = {
     open: true,
     session: {
       id: "1234",
-      url: "url",
+      url: "http://example.com/session/1234",
       launch_parameters: {
         cluster: "Kubernetes",
         container_image: "rstudio/session-image",

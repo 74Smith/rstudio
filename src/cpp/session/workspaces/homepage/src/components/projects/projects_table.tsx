@@ -11,8 +11,10 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_store"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
+import { type Workbench } from "@/lib/workbenches"
 import type {
   ColumnDef,
   RowData,
@@ -22,21 +24,25 @@ import type {
   VisibilityState
 } from "@tanstack/react-table"
 import { cva } from "class-variance-authority"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
 import { PositronIcon } from "../icons/positron_icon"
 import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
+import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { SessionName } from "./session_name"
+import type { ZodLaunchParameters } from "./utils"
 
 export interface ProjectRow {
   id: string
+  projectId?: string | null
   type: "project"
   name: string
-  directory?: string
+  path: string
+  workbenches: Workbench[]
   owner?: string
   usedAt?: number
   createdAt?: number
@@ -45,11 +51,13 @@ export interface ProjectRow {
 export interface SessionRow {
   id: string
   projectId?: string | null
-  type: "project" | "session"
-  url?: string
-  directory?: string
+  type: "session"
+  launch_parameters?: ZodLaunchParameters
+  url: string
+  path?: string
   sessionName?: string
   workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  projectWorkbenches?: Workbench[]
   status?: {
     name: string
     title: string
@@ -84,17 +92,17 @@ declare module "@tanstack/react-table" {
 const ProjectLogo = ({ project }: { project: SessionRow }) => {
   switch (project.workbench) {
     case "JupyterLab":
-      return <JupyterLabIcon className="size-7" />
+      return <JupyterLabIcon className="size-5" />
     case "Jupyter Notebook":
-      return <JupyterNotebookIcon className="size-7" />
+      return <JupyterNotebookIcon className="size-5" />
     case "Positron":
-      return <PositronIcon className="size-7" />
+      return <PositronIcon className="size-5" />
     case "RStudio":
-      return <RStudioIcon className="size-7" />
+      return <RStudioIcon className="size-5" />
     case "VS Code":
-      return <VSCodeIcon className="size-7" />
+      return <VSCodeIcon className="size-5" />
     default:
-      return <Skeleton className="size-7 rounded-full" />
+      return <Skeleton className="size-5 rounded-full" />
   }
 }
 
@@ -146,6 +154,9 @@ export function ProjectsTable({
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
 
+  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
       {
@@ -195,26 +206,40 @@ export function ProjectsTable({
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
-            return <span className="whitespace-nowrap">Create a new session</span>
-          }
+            const launcherOptions: LauncherOptions = {
+              project: {
+                id: row.original.id,
+                name: row.original.name,
+                path: row.original.path
+              },
+              session: undefined,
+              workbenches: row.original.workbenches,
+              workbench: undefined
+            }
 
+            return (
+              <Button
+                variant="link"
+                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+                onClick={() => {
+                  setLauncherOptions(launcherOptions)
+                  setLauncherOpen(true)
+                }}
+              >
+                <CirclePlusIcon className="size-5" /> Create new session
+              </Button>
+            )
+          }
           return (
             <div className="flex flex-row items-center gap-2">
               <ProjectLogo project={row.original} />
-              <SessionName
-                id={row.original.id}
-                url={row.original.url ?? ""}
-                sessionName={row.original.sessionName ?? ""}
-                navigationEnabled={row.original.status?.navigationEnabled}
-                interactionEnabled={row.original.status?.interactionEnabled}
-                promptRequired={row.original.status?.promptRequired}
-              />
+              <SessionName session={row.original} />
             </div>
           )
         }
       },
       {
-        accessorKey: "directory",
+        accessorKey: "path",
         header: "Directory",
         sortingFn: "grouped"
       },
@@ -445,6 +470,7 @@ export function ProjectsTable({
               const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
               const lastRow = row.getParentRow()?.subRows[lastRowIndex]
               const isLastRow = lastRow?.id === row.id
+
               return (
                 <tr
                   key={row.id}

@@ -105,7 +105,7 @@ describe("ApiClient", () => {
 
       const client = new ApiClient()
       const response = await client.fetchModel()
-      expect(response).toEqual(MOCK_MODEL)
+      expect(response).toMatchObject(MOCK_MODEL)
     })
   })
 })

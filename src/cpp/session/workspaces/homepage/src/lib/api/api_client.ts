@@ -2,6 +2,7 @@ import { zodSchemaModel, type ZodModel } from "@/components/projects/utils"
 import { env } from "@/env"
 import { ZodSchema } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 import {
   type AddAppRoleRequest,
   type AwsRolesResult,
@@ -12,7 +13,6 @@ import {
   type SnowflakeRefreshRolesResult,
   type SnowflakeRolesResult
 } from "./types"
-import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 
 const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
 const LAUNCHER_PREFIX = env.PUBLIC_LAUNCHER_API_PATH_PREFIX
@@ -58,7 +58,7 @@ export class ApiClient {
   async execute<T>(
     path: string,
     init?: RequestInit,
-    schema?: ZodSchema,
+    schema?: ZodSchema<T>,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
     const options: RequestInit = {
@@ -83,7 +83,7 @@ export class ApiClient {
         // We do not want to use the parsed response, but can use the errors for debugging purposes.
         if (schema && json) {
           try {
-            schema.parse(json)
+            return schema.parse(json)
           } catch (e) {
             console.warn(e)
           }
@@ -136,7 +136,7 @@ export class ApiClient {
       url += `?timestamp=${options.timestamp.toString()}`
     }
 
-    return this.execute(
+    return this.execute<ZodModel>(
       url,
       {
         signal: options?.signal

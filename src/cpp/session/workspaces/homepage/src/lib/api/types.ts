@@ -13,6 +13,7 @@
  *
  */
 
+import type { ZodRecentProject } from "@/components/projects/utils"
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,22 +70,6 @@ export interface NewSessionResult {
   name: string
   activity_state?: string
   status_detail?: string
-}
-
-export interface RecentProject {
-  name: string
-  path: string
-  display_name: string
-  id: string
-  original_id: string
-  is_shared: boolean
-  last_used: number
-  last_used_today: boolean
-  owner: string
-  url: string
-  canonical_path: string
-  workbenches: string[]
-  not_found?: boolean
 }
 
 export interface RecentNotebook {
@@ -276,7 +261,7 @@ export interface Model {
   sessions: Session[]
   remaining_sessions: number
   shared_projects: SharedProject[]
-  projects: RecentProject[]
+  projects: ZodRecentProject[]
   notebooks: RecentNotebook[]
   recently_published: PublishRecord[]
   published_apps: PublishRecord[]

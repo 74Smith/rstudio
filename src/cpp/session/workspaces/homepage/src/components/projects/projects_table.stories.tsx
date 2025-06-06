@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
-import { ProjectsTable, type ProjectTableRow } from "./projects_table"
+import { ProjectsTable, type ProjectTableRow, type SessionRow } from "./projects_table"
 import type { RowSelectionState } from "@tanstack/react-table"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -12,6 +12,7 @@ const meta = {
   },
   tags: ["autodocs"],
   args: {
+    enableRowSelection: true,
     rowSelection: {},
     onRowSelectionChange(_rowSelectionState: RowSelectionState) {
       return
@@ -22,34 +23,47 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const MOCK_PROJECTS: ProjectTableRow[] = [
-  {
-    id: "1",
-    type: "session",
-    name: "new-hampshire-water-supply",
-    sessionName: "tom-session-one",
-    directory: "/home/user",
-    usedAt: 1696156800000,
-    createdAt: 1696156800000,
-    url: "#",
-    workbench: "Positron",
-    status: {
-      description: "This project is running.",
-      interactionEnabled: true,
-      name: "running",
-      color: "med-blue",
-      navigationEnabled: true,
-      title: "Active",
-      promptRequired: false
-    },
-    owner: "Alice"
+export const MOCK_SESSION_ROW: SessionRow = {
+  id: "1",
+  type: "session",
+  name: "new-hampshire-water-supply",
+  sessionName: "tom-session-one",
+  path: "/home/user",
+  usedAt: 1696156800000,
+  createdAt: 1696156800000,
+  url: "#",
+  workbench: "Positron",
+  status: {
+    description: "This project is running.",
+    interactionEnabled: true,
+    name: "running",
+    color: "med-blue",
+    navigationEnabled: true,
+    title: "Active",
+    promptRequired: false
   },
+  owner: "Alice",
+  launch_parameters: {
+    cluster: "Local",
+    container_image: "",
+    default_image: "",
+    container_images: [],
+    placement_constraints: [],
+    queues: [],
+    name: "Positron Pro Session",
+    resource_limits: [],
+    resource_profile: ""
+  }
+}
+
+const MOCK_PROJECTS: ProjectTableRow[] = [
+  MOCK_SESSION_ROW,
   {
     id: "2",
     type: "session",
     name: "new-hampshire-water-supply",
     sessionName: "tom-session-two",
-    directory: "/home/user",
+    path: "/home/user",
     usedAt: 1696156800000,
     createdAt: 1696156800000,
     url: "#",
@@ -63,14 +77,25 @@ const MOCK_PROJECTS: ProjectTableRow[] = [
       title: "Active",
       promptRequired: false
     },
-    owner: "Carol"
+    owner: "Carol",
+    launch_parameters: {
+      cluster: "Local",
+      container_image: "",
+      default_image: "",
+      container_images: [],
+      placement_constraints: [],
+      queues: [],
+      name: "RStudio Pro Session",
+      resource_limits: [],
+      resource_profile: ""
+    }
   },
   {
     id: "3",
     type: "session",
     name: "vermont-slopes",
     sessionName: "tom-session-three",
-    directory: "/home/user",
+    path: "/home/user",
     usedAt: 1696156800000,
     createdAt: 1696156800000,
     url: "#",
@@ -84,14 +109,25 @@ const MOCK_PROJECTS: ProjectTableRow[] = [
       title: "Resuming",
       promptRequired: true
     },
-    owner: "Bob"
+    owner: "Bob",
+    launch_parameters: {
+      cluster: "Local",
+      container_image: "",
+      default_image: "",
+      container_images: [],
+      placement_constraints: [],
+      queues: [],
+      name: "VS Code Session",
+      resource_limits: [],
+      resource_profile: ""
+    }
   },
   {
     id: "4",
     type: "session",
     name: "vermont-slopes",
     sessionName: "tom-session-four",
-    directory: "/home/user",
+    path: "/home/user",
     usedAt: 1696156800000,
     createdAt: 1696156800000,
     url: "#",
@@ -105,7 +141,18 @@ const MOCK_PROJECTS: ProjectTableRow[] = [
       title: "Suspending",
       promptRequired: true
     },
-    owner: "Dean"
+    owner: "Dean",
+    launch_parameters: {
+      cluster: "Local",
+      container_image: "",
+      default_image: "",
+      container_images: [],
+      placement_constraints: [],
+      queues: [],
+      name: "VS Code Session",
+      resource_limits: [],
+      resource_profile: ""
+    }
   }
 ]
 

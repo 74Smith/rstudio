@@ -1,6 +1,7 @@
 import { timestampOrIso8601ToNumber } from "@/lib/zod"
 import type { ProjectRow, ProjectTableRow, SessionRow } from "./projects_table"
 
+import { JupyterLab, RStudio, type Workbench } from "@/lib/workbenches"
 import { z } from "zod"
 
 export const zodSchemaProject = z.object({
@@ -15,9 +16,27 @@ export const zodSchemaProject = z.object({
   owner: z.string(),
   url: z.string().optional(),
   canonical_path: z.string(),
-  workbenches: z.array(z.string()).default([]),
+  workbenches: z.array(z.string()).default([RStudio]),
   not_found: z.boolean().optional()
 })
+
+export const zodSchemaRecentProject = z.object({
+  name: z.string(),
+  path: z.string(),
+  display_name: z.string(),
+  id: z.string(),
+  original_id: z.string(),
+  is_shared: z.boolean(),
+  last_used: z.number(),
+  last_used_today: z.boolean(),
+  owner: z.string(),
+  url: z.string(),
+  canonical_path: z.string(),
+  workbenches: z.array(z.string()),
+  not_found: z.boolean().optional()
+})
+
+export type ZodRecentProject = z.infer<typeof zodSchemaRecentProject>
 
 export const zodSchemaShareTime = z.object({
   user: z.string(),
@@ -37,18 +56,47 @@ export const zodSchemaSharedProject = z.object({
   canonical_path: z.string()
 })
 
+const zodLauncherPlacementConstraint = z.object({
+  name: z.string(),
+  value: z.string().optional()
+})
+
+const zodLauncherResourceLimit = z.object({
+  type: z.string(),
+  value: z.string().optional(),
+  defaultValue: z.string().optional(),
+  maxValue: z.string().optional()
+})
+
+export const zodLaunchSpec = z.object({
+  cluster: z.string(),
+  container_image: z.string(),
+  default_image: z.string().optional(),
+  container_images: z.array(z.string()).optional(),
+  placement_constraints: z.array(zodLauncherPlacementConstraint),
+  queues: z.array(z.string()),
+  name: z.string(),
+  resource_limits: z.array(zodLauncherResourceLimit),
+  resource_profile: z.string().optional(),
+  aws_role: z.string().optional(),
+  databricks_instance: z.string().optional(),
+  snowflake_account: z.string().optional(),
+  snowflake_role: z.string().optional()
+})
+
 export const zodSchemaSession = z.object({
   display_name: z.string(),
   id: z.string(),
   url: z.string(),
   job_name: z.string().optional(),
   label: z.string().optional(),
-  running: z.boolean(),
+  running: z.boolean().default(false),
   executing: z.boolean().default(false),
   suspend_size: z.number().optional(),
   r_version: z.string().optional(),
   r_version_label: z.string().optional(),
   r_version_home: z.string().optional(),
+  save_prompt_required: z.boolean().default(false),
   project: z.string().nullable().optional(), // TODO: verify this
   project_id: z.string().optional(),
   working_dir: z.string(),
@@ -62,7 +110,7 @@ export const zodSchemaSession = z.object({
   activity_state: z.string().optional(),
   last_state_updated: z.number().optional(),
   status_detail: z.string().optional(),
-  launch_parameters: z.any(), // Replace with the Zod schema for LaunchSpec if available
+  launch_parameters: zodLaunchSpec.nullish().transform((value) => value ?? undefined),
   jobs: z.array(z.any()).default([]) // Replace with the Zod schema for Job if available
 })
 
@@ -70,6 +118,17 @@ export const zodSchemaRecentNotebooks = z.object({
   name: z.string(),
   path: z.string(),
   last_used: z.number()
+})
+
+const zodSchemaApiError = z.object({
+  code: z.number(),
+  message: z.string(),
+  location: z.string().optional(),
+  error: z.any().optional() // TODO: Recursive
+})
+
+const zodSchemaRpcError = z.object({
+  error: zodSchemaApiError
 })
 
 export const zodSchemaModel = z.object({
@@ -81,11 +140,11 @@ export const zodSchemaModel = z.object({
   shared_projects: z.array(zodSchemaSharedProject),
   projects: z.array(zodSchemaProject),
   notebooks: z.array(zodSchemaRecentNotebooks),
-  // recently_published: z.array(PublishRecordSchema),
-  // published_apps: z.array(PublishRecordSchema),
-  // published_reports: z.array(PublishRecordSchema),
-  // jobs: z.array(JobSchema),
-  // jobs_error: RpcErrorSchema.nullable(),
+  recently_published: z.array(z.any()).default([]), // recently_published: z.array(PublishRecordSchema),
+  published_apps: z.array(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
+  published_reports: z.array(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
+  jobs: z.array(z.any()).default([]), // TODO: Replace with the Zod schema for Job
+  jobs_error: zodSchemaRpcError.optional().nullable(),
   launcher_sessions: z.boolean(),
   commit: z.string(),
   version: z.string(),
@@ -119,6 +178,8 @@ export const zodSchemaModel = z.object({
 export type ZodModel = z.infer<typeof zodSchemaModel>
 
 export type ZodSession = z.infer<typeof zodSchemaSession>
+
+export type ZodLaunchParameters = z.infer<typeof zodLaunchSpec>
 
 /**
  * Computes the sessionStatus based on information within the session itself, as well
@@ -260,32 +321,42 @@ export function mapSessionToStatus(session: ZodSession): ISessionState & {
   return result
 }
 
-export const mapModelToSessions = (model: ZodModel): ProjectTableRow[] => {
-  const projects = model.projects.map((project) => ({
-    id: project.id,
-    name: project.name,
-    directory: project.canonical_path,
-    usedAt: project.last_used,
-    createdAt: undefined, // TODO: This is not available in the project model
-    owner: project.owner
-  }))
-
-  const sharedProjects = model.shared_projects.map((project) => {
+export const mapModelToSessions = (
+  model: ZodModel
+): { rows: ProjectTableRow[]; sessions: SessionRow[]; projects: ProjectRow[] } => {
+  const projects = model.projects.map((project): ProjectRow => {
     return {
+      type: "project",
+      id: project.id,
+      workbenches: project.workbenches as Workbench[], // TODO
+      name: project.name,
+      path: project.path,
+      usedAt: project.last_used,
+      createdAt: undefined, // TODO: This is not available in the project model
+      owner: project.owner
+    }
+  })
+
+  const sharedProjects = model.shared_projects.map((project): ProjectRow => {
+    return {
+      type: "project",
       id: project.project_id,
+      workbenches: [RStudio], // TODO: hardcoded, is it correct?
       name: project.project_dir.slice(project.project_dir.lastIndexOf("/") + 1),
-      directory: project.canonical_path,
+      path: project.canonical_path,
       usedAt: undefined, // TODO: This is not available in the shared project model
       createdAt: project.shared_at, // TODO: This is the time the project was shared, not the created time
       owner: project.project_owner
     }
   })
 
-  const notebooks = model.notebooks.map((notebook) => {
+  const notebooks = model.notebooks.map((notebook): ProjectRow => {
     return {
+      type: "project",
       id: "notebook: " + notebook.path + "/" + notebook.name,
+      workbenches: [JupyterLab], // TODO: hardcoded, is it correct?
       name: notebook.name,
-      directory: notebook.path,
+      path: notebook.path,
       usedAt: notebook.last_used,
       createdAt: undefined,
       owner: "Me"
@@ -304,12 +375,14 @@ export const mapModelToSessions = (model: ZodModel): ProjectTableRow[] => {
       url: session.url,
       name: project?.name,
       projectId: session.project,
+      launch_parameters: session.launch_parameters,
       sessionName: session.display_name,
-      directory: session.working_dir,
+      path: session.working_dir,
       usedAt: session.last_used,
       createdAt: session.created,
       runtime: session.r_version ? `R ${session.r_version}` : undefined, // TODO: This is just R. This R label can also be improved.
       status: mapSessionToStatus(session),
+      projectWorkbenches: project?.workbenches,
       workbench: session.workbench,
       owner: project?.owner
     }
@@ -321,10 +394,13 @@ export const mapModelToSessions = (model: ZodModel): ProjectTableRow[] => {
     id: project.id,
     name: project.name,
     owner: project.owner,
-    directory: project.directory,
+    path: project.path,
+    workbenches: project.workbenches,
     usedAt: project.usedAt,
     createdAt: project.createdAt
   }))
 
-  return sessions.concat(projectRows.filter((p) => !projectIds.includes(p.id)))
+  const rows = [...sessions, ...projectRows.filter((p) => !projectIds.includes(p.id))]
+
+  return { rows, projects: projectRows, sessions }
 }

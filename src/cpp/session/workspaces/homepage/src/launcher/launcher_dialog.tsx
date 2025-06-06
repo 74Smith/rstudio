@@ -1,45 +1,47 @@
-import { useState, useEffect, useContext } from "react"
-import WorkbenchSelection from "./workbench_selection"
-import LauncherClient, { fieldName, type Session } from "./launcher_client"
+import type { Credential } from "@/credentials/credential"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
 import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
-import type { RecentProject } from "@/lib/api/types"
-import { LauncherProvider } from "./launcher_provider"
+import { useContext, useEffect, useState } from "react"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
+import LauncherClient, { fieldName } from "./launcher_client"
+import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
-import type { Credential } from "@/credentials/credential"
+import WorkbenchSelection from "./workbench_selection"
 
+import type { ZodRecentProject, ZodSession } from "@/components/projects/utils"
+import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
-import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
-import type { DialogProps } from "@radix-ui/react-dialog"
+import { Label } from "@/components/ui/label"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
+import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
-import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
+import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
 
 export interface LauncherDialogProps extends DialogProps {
-  project?: RecentProject
   launcherClient: LauncherClient
+  project?: Pick<ZodRecentProject, "id" | "name" | "path">
   defaultNames?: string[]
   workbenches?: Workbench[]
   workbench?: Workbench
-  session?: Session
+  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   trigger?: React.ReactNode
   title?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 export function LauncherDialog({
@@ -52,10 +54,10 @@ export function LauncherDialog({
   trigger = <Button variant="default">New Session</Button>,
   title = "New Session",
   defaultOpen,
+  open = false,
+  onOpenChange,
   ...props
 }: LauncherDialogProps) {
-  const [open, setOpen] = useState(defaultOpen)
-
   const [workbenches, setWorkbenches] = useState<Workbench[]>(propWorkbenches ?? launcherClient.workbenches ?? [])
   const [canStart, setCanStart] = useState(true)
 
@@ -159,10 +161,10 @@ export function LauncherDialog({
     launcherClient.setWorkbench(workbench)
   }
 
-  const validationErrors = launcherClient.validateLaunchSpec() ?? []
+  const validationErrors = launcherClient.validateLaunchSpec()
 
   return (
-    <Dialog modal open={open} onOpenChange={setOpen} {...props}>
+    <Dialog modal open={open} onOpenChange={onOpenChange} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
@@ -223,7 +225,7 @@ export function LauncherDialog({
             variant="default"
             disabled={!canStart}
             onClick={async () => {
-              setOpen(false)
+              onOpenChange?.(false)
               launcherClient.launchSession()
             }}
           >
