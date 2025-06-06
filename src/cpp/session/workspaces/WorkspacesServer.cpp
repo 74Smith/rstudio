@@ -776,12 +776,6 @@ Server::Server()
    boost::posix_time::milliseconds interval(100);
    httpServer_.setScheduledCommandInterval(interval);
 
-   // scheduled command to check for timeout
-   httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
-                  new PeriodicCommand(
-                      boost::posix_time::minutes(1),
-                      boost::bind(&Server::checkForTimeout, this))));
-   
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(FileLock::getRefreshRate(),
                   refreshLocks)));
@@ -861,8 +855,30 @@ void Server::addScheduledCommand
    httpServer_.addScheduledCommand(pCmd);
 }
 
+
 Error Server::run(boost::function<void()> onBeforeStop)
 {
+   boost::asio::io_context timerCtx;
+   boost::asio::steady_timer timer(timerCtx, std::chrono::minutes(1));
+
+   std::function<void(const boost::system::error_code&)> handler;
+
+   handler = [this, &timer, &handler](const boost::system::error_code& ec)
+   {
+      if (!ec)
+      {
+         this->checkForTimeout();
+         timer.expires_after(std::chrono::minutes(1));
+         timer.async_wait(handler);
+      }
+   };
+   timer.async_wait(handler);
+
+   std::thread timerThread([&timerCtx]()
+   {
+     timerCtx.run();
+   });
+
    onBeforeStop_ = onBeforeStop;
 
    // Run one additional worker thread for the IO service (plus this one). This
@@ -874,6 +890,9 @@ Error Server::run(boost::function<void()> onBeforeStop)
       return error;
    }
    httpServer_.ioContext().run();
+
+   timerCtx.stop();
+   timerThread.join();
 
    return Success();
 }
@@ -922,7 +941,9 @@ bool Server::checkForTimeout()
    // Clear any sessions we found that were invalid...
    api::clearInvalidSessions();
 
-   if ((lastRequestTime_ + options().timeout()) < now())
+   std::int64_t lastRequestTime = lastRequestTime_.load(std::memory_order_relaxed);
+
+   if ((lastRequestTime + options().timeout()) < now())
    {
       LOG_DEBUG_MESSAGE("Stopping server due to timeout");
       stopServer();
@@ -936,12 +957,14 @@ bool Server::checkForTimeout()
 
 void Server::recordLastRequestTime()
 {
-   lastRequestTime_ = now();
+   lastRequestTime_.store(now(), std::memory_order_relaxed);
 }
 
-boost::posix_time::ptime Server::now()
+std::int64_t Server::now()
 {
-   return boost::posix_time::microsec_clock::universal_time();
+   auto nowPtime = boost::posix_time::microsec_clock::universal_time();
+   auto epoch = boost::posix_time::from_time_t(0);
+   return (nowPtime - epoch).total_microseconds();
 }
 
 void showErrorPage(const core::Error& error,
