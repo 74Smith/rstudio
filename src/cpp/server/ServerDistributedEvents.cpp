@@ -266,7 +266,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
    if (statusEvent.sessionId == kWorkspacesId)
    {
-      LOG_DEBUG_MESSAGE("rworkspaces started on this node: " + pConnection->request().debugInfoFinal());
+      LOG_DEBUG_MESSAGE("Received event: rworkspaces started on this node: " + pConnection->request().debugInfoFinal());
       return Success();
    }
 

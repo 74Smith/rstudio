@@ -54,12 +54,9 @@ export default class Project extends React.Component <IProjectProps> {
   public render() {
     const project = this.props.project;
     let truncName = getTruncatedString(project.name);
-    if (project.workspace)
-      truncName += " (workspace)";
     const truncDisplayName = getTruncatedString(project.display_name);
     const projectName = truncDisplayName.length > 0 ? truncDisplayName : truncName;
-    // TODO: should have a shared version for each editor and modify the icon
-    //const projectIcon = project.is_shared ? 'projectSharedIcon' : 'projectIcon';
+    // Maybe add an RStudio icon that indicates the project is shared?
     const icons = this.getWorkbenchIcons(project, "project", project.id);
     
     return (

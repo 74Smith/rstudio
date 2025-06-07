@@ -36,6 +36,7 @@ const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
   width = 40,
   height = width,
   className = '',
+  baseClass,
   text,
   title,
   href,
@@ -46,7 +47,7 @@ const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
     ref={ ref }
     title={ title || text } 
     aria-label={ title || text }
-    className={ `${ className ? className : 'icon-container'}` }
+    className={ `${ baseClass ? ` ${baseClass}` : 'icon-container'}${ className ? ` ${className}` : ''}` }
     { ...rest }
   >
     <img className="icon-image" src={ href } style= { { height, width } } role="presentation" alt=""/>

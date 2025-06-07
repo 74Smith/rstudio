@@ -38,12 +38,13 @@ export function getWorkbenchIcon(workbench, callerType, callerId, inline) {
     break;
   }
 
-  const icon = React.createElement(comp, { 
+  const icon = React.createElement(comp, {
     id: `icon-for-${callerType}-${callerId}-${id_suffix}`,
+    key: `icon-for-${callerType}-${callerId}-${id_suffix}`,
     width: inline ? 28 : 40,
     height: inline ? 28 : 40,
-    className: inline ? 'icon-container-inline' : null,
-    style: { 
+    baseClass: inline ? 'icon-container-inline' : null,
+    style: {
       alignItems: 'flex-start',
       pointerEvents: 'none'
     },

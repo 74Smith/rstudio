@@ -179,6 +179,13 @@ FilePath pwbRecentProjectsDir()
    return options().pwbUserDataDir().completeChildPath("recent_projects");
 }
 
+std::string expandTilde(std::string path)
+{
+   if (boost::algorithm::starts_with(path, "~"))
+      path = options().userHomePath().getAbsolutePath() + path.substr(1);
+   return path;
+}
+
 struct SessionInfo
 {
    SessionInfo()
@@ -763,6 +770,62 @@ std::string getSettingsFileFromProfileDir(const std::string& profileDir, const s
    return path.getAbsolutePath();
 }
 
+bool endsWith(const std::string& str, const std::string& suffix)
+{
+   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
+}
+
+bool validPwbProject(const core::json::Object& projMetadata)
+{
+   std::string workspace, path;
+
+   Error error = json::getOptionalParam(projMetadata, "workspace", std::string(), &workspace);
+   if (error)
+      return false;
+
+   if (!workspace.empty())
+   {
+      if (!FilePath(expandTilde(workspace)).exists())
+      {
+         LOG_DEBUG_MESSAGE("Invalid recent project: workspace file: " + workspace + " does not exist");
+         return false;
+
+      }
+   }
+   error = json::getOptionalParam(projMetadata, "path", std::string(), &path);
+   if (error)
+      return false;
+
+   if (!path.empty())
+   {
+      if (!FilePath(expandTilde(path)).isDirectory())
+      {
+         LOG_DEBUG_MESSAGE("Invalid recent project: path: " + path + " is not a directory");
+         return false;
+      }
+   }
+   return true;
+}
+
+
+// A session could be writing this file while we read it so
+// only removing it if it's in an invalid state for a few minutes.
+void clearBadPwbProject(const core::FilePath& projFile)
+{
+   std::time_t lastWrite = projFile.getLastWriteTime();
+   std::time_t now = std::time(nullptr);
+   if ((now - lastWrite) > 120) // 2 minutes have passed
+   {
+      Error error = projFile.remove();
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+         LOG_DEBUG_MESSAGE("Removed invalid recent project file: " + projFile.getAbsolutePath());
+   }
+}
+
 } // anonymous namespace
 
 json::Object getConfig()
@@ -912,11 +975,6 @@ r_util::SessionScope getSessionScopeForSession(boost::shared_ptr<r_util::ActiveS
    return scope;
 }
 
-bool endsWith(const std::string& str, const std::string& suffix)
-{
-   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
-}
-
 /**
  * When using the job launcher, this method combined the ActiveSessions metadata with the
  * job status returned from the job launcher to produce the sessions JSON array that's
@@ -952,8 +1010,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string baseUrl = getSessionUrlForScope(scope, hostPageUrl);
       if (!project.empty() && (editor == kWorkbenchVSCode || editor == kWorkbenchPositron))
       {
-         if (boost::algorithm::starts_with(project, "~"))
-            project = options().userHomePath().getAbsolutePath() + project.substr(1);
+         project = expandTilde(project);
 
          if (endsWith(project, ".code-workspace"))
             sessionJson["url"] = baseUrl + "?workspace=" + project;
@@ -1702,12 +1759,12 @@ Error createNewSession(const std::string& hostPageUrl,
       {
          if (!workspace.empty())
          {
-           vscodeQuery = "workspace=" + workspace;
+           vscodeQuery = "workspace=" + expandTilde(workspace);
            projectPath = workspace;
          }
          else if (!workingDir.empty() && workingDir != "~")
          {
-           vscodeQuery = "folder=" + workingDir;
+           vscodeQuery = "folder=" + expandTilde(workingDir);
            projectPath = workingDir;
          }
       }
@@ -2014,7 +2071,6 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
    if (error)
       return error;
 
-
    std::vector<json::Object> newProjects;
 
    for (core::FilePath projFile : projFiles)
@@ -2026,8 +2082,9 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
       Error error = core::readStringFromFile(projFile, &jsonStr);
       if (error)
       {
-         LOG_WARNING_MESSAGE("Error reading recent project metadata file: " +
-                             projFile.getAbsolutePath() + ": " + error.getSummary());
+         LOG_DEBUG_MESSAGE("Error reading recent project metadata file: " +
+                           projFile.getAbsolutePath() + ": " + error.getSummary());
+         clearBadPwbProject(projFile);
          continue;
       }
 
@@ -2036,9 +2093,15 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
       error = projMetadata.parse(jsonStr);
       if (error)
       {
-         LOG_WARNING_MESSAGE("Error parsing recent project metadata file: " +
-                             projFile.getAbsolutePath() + ": " + error.getSummary());
-
+         LOG_DEBUG_MESSAGE("Error parsing recent project metadata file: " +
+                           projFile.getAbsolutePath() + ": " + error.getSummary());
+         clearBadPwbProject(projFile);
+         continue;
+      }
+      if (!validPwbProject(projMetadata))
+      {
+         clearBadPwbProject(projFile);
+         continue;
       }
       newProjects.push_back(projMetadata);
    }
@@ -2064,6 +2127,7 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
    }
    return Success();
 }
+
 
 bool completeRecentlyPublishedRecord(
       std::set<std::pair<std::string,std::string> >* pObservedRecords,
@@ -2229,6 +2293,7 @@ public:
          LOG_ERROR(error);
 
       recentProjectsDir_ = recentProjectsDir();
+      pwbRecentProjectsDir_ = pwbRecentProjectsDir();
       userSettingsDir_ = userSettingsDir();
       sharedProjectsDir_ = sharedProjectsDir();
       recentlyPublishedDir_ = recentlyPublishedDir();
@@ -2275,7 +2340,7 @@ public:
             else
                LOG_DEBUG_MESSAGE("Active sessions file changed ignored for: " + filePath.getFilename());
          }
-         else if (filePath.isWithin(recentProjectsDir_))
+         else if (filePath.isWithin(recentProjectsDir_) || filePath.isWithin(pwbRecentProjectsDir_))
          {
             LOG_DEBUG_MESSAGE("Recent projects dir changed: " + filePath.getAbsolutePath());
             changeTypes.push_back(ChangeTypeRecentProjects);
@@ -2313,6 +2378,7 @@ public:
 private:
    FilePath activeSessionsDir_;
    FilePath recentProjectsDir_;
+   FilePath pwbRecentProjectsDir_;
    FilePath userSettingsDir_;
    FilePath sharedProjectsDir_;
    FilePath recentlyPublishedDir_;

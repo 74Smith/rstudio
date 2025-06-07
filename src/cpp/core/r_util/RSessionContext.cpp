@@ -351,9 +351,10 @@ void parseSessionUrl(const std::string& url,
                      SessionScope* pScope,
                      std::string* pUrlPrefix,
                      std::string* pUrlWithoutPrefix,
-                     std::string* pBaseUrl)
+                     std::string* pBaseUrl,
+                     std::string* pQueryParams)
 {
-   static boost::regex re("/s/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)");
+   static boost::regex re("/s/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)(\\?.*)?");
 
    boost::smatch match;
    if (regex_utils::search(url, match, re))
@@ -366,12 +367,15 @@ void parseSessionUrl(const std::string& url,
          *pScope = r_util::SessionScope::fromProjectId(
                   ProjectId(project, user), id);
       }
+      std::string sessionUrl = "/s/" + match[1] + match[2] + match[3] + match[4];
       if (pUrlPrefix)
       {
-         *pUrlPrefix = match[0];
+         // Strip of any query params to get the session URL part
+         *pUrlPrefix = sessionUrl;
       }
       if (pUrlWithoutPrefix)
       {
+         // take away any /rstudio prefix the proxy might add
          *pUrlWithoutPrefix = boost::algorithm::replace_first_copy(
                                    url, std::string(match[0]), "/");
       }
@@ -380,6 +384,8 @@ void parseSessionUrl(const std::string& url,
          http::URL urlObj(url.substr(0, url.find(match[0])));
          *pBaseUrl = urlObj.path();
       }
+      if (pQueryParams)
+        *pQueryParams = match[5];
    }
    else
    {

@@ -711,14 +711,16 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
     } });
   }
 
-  private workbenchesForProject(project: IRecentProject): string {
-    if (project.workbenches)
-      return project.workbenches;
+  private workbenchesForProject(project: IRecentProject): string[] {
+    //if (project.workbenches)
+    //  return project.workbenches;
 
     const model = this.props.display.model;
     let res: string[];
+    // Can't open a VS Code workspace with RStudio
     if (project.workspace) {
        res = model.workbenches.filter(workbench => [Positron, VSCode].includes(workbench));
+       return res;
     }
     res = model.workbenches.filter(workbench => [RStudio, Positron, VSCode].includes(workbench));
     if (project.last_editor)
@@ -729,6 +731,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
         res.unshift(project.last_editor);
       }
     }
+    return res;
   }
 
   /**
