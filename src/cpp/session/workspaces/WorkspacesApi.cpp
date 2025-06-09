@@ -1935,6 +1935,10 @@ Error getSharedProjects(int maxRecords,
             pSharedProjects);
 }
 
+/*
+ * When there's an RStudio project for the same folder, the VS Code extension creates it's file with the same
+ * project id. This code merges the VS Code, Positron project description (toAdd) into the current RStudio project curProj.
+ */
 void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::json::Object& toAdd, double toAddLastUsed)
 {
    if (curLastUsed < toAddLastUsed)
@@ -2035,7 +2039,6 @@ void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::
       if (curPyVersion.empty() || curLastUsed < toAddLastUsed)
          curProj["last_python_version"] = addPyVersion;
    }
-
 }
 
 void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<json::Object>* pRecentProjects)
@@ -2050,8 +2053,6 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
       LOG_ERROR_MESSAGE("Skipping recent project missing an id");
       return;
    }
-
-   LOG_DEBUG_MESSAGE("Adding new project with id: " + toAddId);
 
    if (!json::readObject(toAdd, "last_used", toAddLastUsed))
    {
