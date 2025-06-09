@@ -19,8 +19,8 @@ type Story = StoryObj<typeof meta>
 const successfulHandlers = (json = MOCK_MODEL) => [
   http.get("/api/model", async ({ request }) => {
     const timestamp = new URL(request.url).searchParams.get("timestamp")
-    if (timestamp) {
-      await delay(30_000)
+    if (timestamp && timestamp !== "0") {
+      await delay(1_000)
     }
     return HttpResponse.json(json)
   })
@@ -67,6 +67,39 @@ export const Error: Story = {
   parameters: {
     msw: {
       handlers: [http.get("/api/model", () => HttpResponse.error())]
+    }
+  }
+}
+
+export const Polling: Story = {
+  args: {},
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("/api/model", function* () {
+          let count = 0
+
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          while (true) {
+            if (count === 0) {
+              const model = { ...MOCK_MODEL }
+              model.sessions = [model.sessions[0]]
+              yield HttpResponse.json(model)
+            } else if (count === 1) {
+              const model = { ...MOCK_MODEL }
+              model.sessions = [model.sessions[0]]
+              model.sessions[0].activity_state = "suspending"
+              yield HttpResponse.json(model)
+            } else if (count >= 2) {
+              const model = { ...MOCK_MODEL }
+              model.sessions = [model.sessions[0]]
+              model.sessions[0].activity_state = "suspended"
+              yield HttpResponse.json(model)
+            }
+            count++
+          }
+        })
+      ]
     }
   }
 }
