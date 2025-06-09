@@ -6,6 +6,7 @@ declare global {
   interface Window {
     workbench?: {
       csrfToken?: string
+      root?: string
     }
   }
 }

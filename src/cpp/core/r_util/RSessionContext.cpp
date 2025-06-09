@@ -353,7 +353,9 @@ void parseSessionUrl(const std::string& url,
                      std::string* pUrlWithoutPrefix,
                      std::string* pBaseUrl)
 {
-   static boost::regex re("/s/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)");
+
+   // TODO: [new-homepage] change back to "/s/..." before releasing!!!
+   static boost::regex re("/[sn]/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)");
 
    boost::smatch match;
    if (regex_utils::search(url, match, re))

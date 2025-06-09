@@ -8,11 +8,13 @@ import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { CredentialsProvider } from "./credentials/credentials_provider"
 import { LauncherProvider } from "./launcher/launcher_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
+import { ROOT } from "@/lib/constants"
 
 // Create a new router instance
 const queryClient = new QueryClient()
 const router = createRouter({
   routeTree,
+  basepath: new URL(ROOT).pathname,
   defaultNotFoundComponent: () => {
     return <Navigate to="/" />
   },
@@ -44,9 +46,6 @@ declare module "@tanstack/react-router" {
     router: typeof router
   }
 }
-
-// TODO: LauncherClient needs its constructor to be modified, and needs some extra functions to set some
-// properties after the model loads
 
 function App() {
   return (

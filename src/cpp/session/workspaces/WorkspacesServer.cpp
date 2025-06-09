@@ -236,9 +236,13 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
    std::size_t pos = uri.find("?");
    if (pos != std::string::npos)
       uri.erase(pos);
+   
+   // TODO: [new-homepage] eliminate changes before releasing!!!
+   auto neo = boost::algorithm::starts_with(request.virtualPath(), "/n");
+   auto filepath = neo ? options().wwwPath().completePath("../homepage/dist") : options().wwwPath();
 
    // auto-append index.htm to request for root location
-   const char * const kIndexFile = "index.htm";
+   const char * const kIndexFile = neo ? "index.html" :  "index.htm";
    if (uri == kWorkspacesHome)
       uri += kIndexFile;
 
@@ -260,14 +264,15 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       pResponse->setNoCacheHeaders();
 
       // return the index page with the token
-      pResponse->setFile(options().wwwPath().completePath(
+      pResponse->setFile(filepath.completePath(
             uri.substr(uri.rfind('/') + 1)), 
             request, text::TemplateFilter(vars));
    }
    else
    {
+      
       http::util::fileRequestHandler(
-                     options().wwwPath().getAbsolutePath(),
+                     filepath.getAbsolutePath(),
                      kWorkspacesHome,
                      request, pResponse);
    }

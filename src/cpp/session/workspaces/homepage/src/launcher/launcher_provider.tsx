@@ -6,14 +6,6 @@ import { matchQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, useContext, useEffect, useMemo, type JSX, type PropsWithChildren } from "react"
 import LauncherClient from "./launcher_client"
 
-declare global {
-  interface Window {
-    workbench?: {
-      csrfToken?: string
-    }
-  }
-}
-
 export const LauncherContext = createContext(new LauncherClient(new ApiClient()))
 
 export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?: LauncherClient }>): JSX.Element => {

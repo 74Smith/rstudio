@@ -1,6 +1,6 @@
 import { zodSchemaModel, type ZodModel } from "@/components/projects/utils"
 import { env } from "@/env"
-import { ZodSchema } from "zod"
+import { type ZodTypeAny } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 import {
@@ -14,20 +14,17 @@ import {
   type SnowflakeRolesResult
 } from "./types"
 
+import { ROOT } from "@/lib/constants"
+
 const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
 const LAUNCHER_PREFIX = env.PUBLIC_LAUNCHER_API_PATH_PREFIX
+const CREDS_PREFIX = env.PUBLIC_CREDS_API_PATH_PREFIX
 
 export type ApiPaths = [
   "model",
   "new_session_url",
   "update_session_launch_params",
   "set_session_label",
-  "creds/aws_roles",
-  "creds/databricks_instances",
-  "creds/snowflake_accounts",
-  "creds/snowflake_roles",
-  "creds/refresh_snowflake_roles",
-  "creds/add_app_role",
   "suspend_sessions",
   "shutdown_sessions"
 ]
@@ -44,6 +41,19 @@ export function LAUNCHER(path: LauncherPath) {
   return `${LAUNCHER_PREFIX}${path}`
 }
 
+export type CredsPaths = [
+  "aws_roles",
+  "databricks_instances",
+  "snowflake_accounts",
+  "snowflake_roles",
+  "refresh_snowflake_roles",
+  "add_app_role"
+]
+export type CredsPath = CredsPaths[number]
+export function CREDS(path: CredsPath) {
+  return `${CREDS_PREFIX}${path}`
+}
+
 const CSRF_HEADER = "X-Rs-Csrf-Token"
 
 export class ApiClient {
@@ -58,7 +68,7 @@ export class ApiClient {
   async execute<T>(
     path: string,
     init?: RequestInit,
-    schema?: ZodSchema<T>,
+    schema?: ZodTypeAny,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
     const options: RequestInit = {
@@ -71,7 +81,8 @@ export class ApiClient {
       ...init
     }
     try {
-      const response = await fetch(path, options)
+      const url = new URL(path, ROOT)
+      const response = await fetch(url, options)
 
       // 200-299: Success
       if (response.ok || bypass(response.status)) {
@@ -83,7 +94,7 @@ export class ApiClient {
         // We do not want to use the parsed response, but can use the errors for debugging purposes.
         if (schema && json) {
           try {
-            return schema.parse(json)
+            return schema.parse(json) as T
           } catch (e) {
             console.warn(e)
           }
@@ -239,7 +250,7 @@ export class ApiClient {
   /* ------ managed credentials ------ */
 
   async getAwsRoles(): Promise<AwsRolesResult> {
-    return this.execute(API("creds/aws_roles"), {
+    return this.execute(CREDS("aws_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "aws_roles"
@@ -248,7 +259,7 @@ export class ApiClient {
   }
 
   async getDatabricksInstances(): Promise<DatabricksInstancesResult> {
-    return this.execute(API("creds/databricks_instances"), {
+    return this.execute(CREDS("databricks_instances"), {
       method: "POST",
       body: JSON.stringify({
         method: "databricks_instances"
@@ -257,7 +268,7 @@ export class ApiClient {
   }
 
   async getSnowflakeAccounts(): Promise<SnowflakeAccountsResult> {
-    return this.execute(API("creds/snowflake_accounts"), {
+    return this.execute(CREDS("snowflake_accounts"), {
       method: "POST",
       body: JSON.stringify({
         method: "snowflake_accounts"
@@ -266,7 +277,7 @@ export class ApiClient {
   }
 
   async getSnowflakeRoles(): Promise<SnowflakeRolesResult> {
-    return this.execute(API("creds/snowflake_roles"), {
+    return this.execute(CREDS("snowflake_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "snowflake_roles"
@@ -275,7 +286,7 @@ export class ApiClient {
   }
 
   async refreshSnowflakeRoles(): Promise<SnowflakeRefreshRolesResult> {
-    return this.execute(API("creds/refresh_snowflake_roles"), {
+    return this.execute(CREDS("refresh_snowflake_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "refresh_snowflake_roles"
@@ -284,7 +295,7 @@ export class ApiClient {
   }
 
   async addAppRole(params: AddAppRoleRequest): Promise<{ result: boolean } & Partial<ServerError>> {
-    return this.execute(API("creds/add_app_role"), {
+    return this.execute(CREDS("add_app_role"), {
       method: "POST",
       body: JSON.stringify({
         method: "add_app_role",
