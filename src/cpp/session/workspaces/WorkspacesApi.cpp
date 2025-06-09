@@ -1947,42 +1947,55 @@ void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::
    }
 
    // Merge the editors arrays
-   json::Array toAddEditors, curEditors;
-   Error error = getOptionalParam(toAdd, "editors", json::Array(), &toAddEditors);
+   json::Array toAddEditorsJson, curEditorsJson;
+   Error error = getOptionalParam(toAdd, "editors", json::Array(), &toAddEditorsJson);
    if (!error)
    {
-      std::vector<std::string> newEditors;
+      std::vector<std::string> newEditors, curEditors;
 
-      if (!getOptionalParam(curProj, "editors", json::Array(), &curEditors))
+      if (!getOptionalParam(curProj, "editors", json::Array(), &curEditorsJson))
       {
-         for (const json::Value& toAddEditor : toAddEditors)
+         for (const json::Value& curEditorJson : curEditorsJson)
          {
-            if (!toAddEditor.isString())
+            if (!curEditorJson.isString())
+               continue;
+
+            std::string curEditor = curEditorJson.getString();
+            curEditors.push_back(curEditor);
+         }
+
+         for (const json::Value& toAddEditorJson : toAddEditorsJson)
+         {
+            if (!toAddEditorJson.isString())
                continue;
 
             bool found = false;
-            for (const json::Value& curEditor : curEditors)
+            std::string toAddEditor = toAddEditorJson.getString();
+            for (const std::string& curEditor : curEditors)
             {
-               if (!curEditor.isString())
-                  continue;
-
-               if (curEditor.getString() == toAddEditor.getString())
+               if (curEditor == toAddEditor)
                {
                   found = true;
                   break;
                }
             }
             if (!found)
-               newEditors.push_back(toAddEditor.getString());
+               newEditors.push_back(toAddEditor);
          }
          if (newEditors.size() > 0)
          {
-            for (std::string newEditor : newEditors)
+            if (curLastUsed < toAddLastUsed)
             {
-               LOG_DEBUG_MESSAGE("Appending a new editor: " + newEditor);
-               curEditors.push_back(newEditor);
+               for (std::string curEditor : curEditors)
+                  toAddEditorsJson.push_back(curEditor);
+               curProj["editors"] = toAddEditorsJson;
             }
-            curProj["editors"] = curEditors;
+            else
+            {
+               for (std::string newEditor : newEditors)
+                  curEditorsJson.push_back(newEditor);
+               curProj["editors"] = curEditorsJson;
+            }
          }
       }
    }
@@ -1997,7 +2010,32 @@ void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::
          curProj["created"] = toAddCreated;
    }
 
-   // TODO: merge R and python versions
+   // Merge R and Python versions
+   std::string curRVersion, curPyVersion, addRVersion, addPyVersion;
+   error = getOptionalParam(curProj, "last_r_version", std::string(), &curRVersion);
+   if (error)
+      curRVersion = std::string();
+   error = getOptionalParam(toAdd, "last_r_version", std::string(), &addRVersion);
+   if (error)
+      addRVersion = std::string();
+   if (!addRVersion.empty())
+   {
+      if (curRVersion.empty() || curLastUsed < toAddLastUsed)
+         curProj["last_r_version"] = addRVersion;
+   }
+
+   error = getOptionalParam(curProj, "last_python_version", std::string(), &curPyVersion);
+   if (error)
+      curPyVersion = std::string();
+   error = getOptionalParam(toAdd, "last_python_version", std::string(), &addPyVersion);
+   if (error)
+      addPyVersion = std::string();
+   if (!addPyVersion.empty())
+   {
+      if (curPyVersion.empty() || curLastUsed < toAddLastUsed)
+         curProj["last_python_version"] = addPyVersion;
+   }
+
 }
 
 void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<json::Object>* pRecentProjects)
@@ -2108,7 +2146,7 @@ Error addPwbRecentProjects(core::json::Array* pRecentProjects)
 
    // Sort by last-used. Unfortunately json::Array does not support insert so
    // need to use a temporary vector to do the sorting.
-   if (newProjects.size() > 0) 
+   if (newProjects.size() > 0)
    {
       std::vector<json::Object> allProjects;
       for (const json::Value& oldProj : *pRecentProjects)
