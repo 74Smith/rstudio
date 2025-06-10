@@ -46,7 +46,10 @@ add_stripped_executable(rworkspaces ${WORKSPACES_SOURCE_FILES} ${WORKSPACES_HEAD
 
 # include the www-sources lists file to install and build webapp to www-workspaces
 add_subdirectory(www-sources)
-add_dependencies(rworkspaces rsw-homepage-npm-install)
+add_dependencies(rworkspaces rsw-homepage-legacy-install)
+
+add_subdirectory(homepage)
+add_dependencies(rworkspaces rsw-homepage-install)
 
 # set link dependencies
 target_link_libraries(rworkspaces
