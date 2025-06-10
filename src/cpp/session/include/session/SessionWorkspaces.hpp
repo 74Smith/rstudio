@@ -417,6 +417,12 @@ inline core::Error getSharedProjects(int maxRecords,
       if (!projectPath.exists())
          continue;
 
+      FilePath rVersionPath = projectPath.completeChildPath(".Rproj.user/shared/RVersion");
+      std::string rVersion;
+      Error error = core::readStringFromFile(rVersionPath, &rVersion);
+      if (!error && !rVersion.empty())
+         entry["last_r_version"] = rVersion;
+
       // extract the list of shared users
       json::Value arrVal = (*entryIt).getValue();
       if (!arrVal.isArray())

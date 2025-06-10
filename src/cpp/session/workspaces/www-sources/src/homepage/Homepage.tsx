@@ -772,7 +772,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
           launch_parameters: null,
           project_id: projectId,
           workbench: RStudio, // external workbench sessions require the launcher
-          working_directory: workingDir
+          working_directory: workingDir,
+          workspace: null
         },
         (newSession: INewSession) => {
           window.location.assign(newSession.url);

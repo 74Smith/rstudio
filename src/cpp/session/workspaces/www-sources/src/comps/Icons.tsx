@@ -28,6 +28,7 @@ export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
   width?: number
   height?: number
   text?: string
+  baseClass?: string
   href: string
   'data-active'?: boolean;
 }

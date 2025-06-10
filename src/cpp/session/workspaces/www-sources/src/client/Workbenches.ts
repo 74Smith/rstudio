@@ -16,7 +16,7 @@ import {
 
 export const Workbenches = [ JupyterLab, JupyterNotebook, Positron, RStudio, VSCode ];
 
-export function getWorkbenchIcon(workbench, callerType, callerId, inline) {
+export function getWorkbenchIcon(workbench: string, callerType: string, callerId: string, inline: boolean) {
   let comp = RStudioLogo;
   let id_suffix = "rs";
   switch(workbench) {
@@ -43,7 +43,7 @@ export function getWorkbenchIcon(workbench, callerType, callerId, inline) {
     key: `icon-for-${callerType}-${callerId}-${id_suffix}`,
     width: inline ? 28 : 40,
     height: inline ? 28 : 40,
-    baseClass: inline ? 'icon-container-inline' : null,
+    baseClass: inline ? 'icon-container-inline' : undefined,
     style: {
       alignItems: 'flex-start',
       pointerEvents: 'none'

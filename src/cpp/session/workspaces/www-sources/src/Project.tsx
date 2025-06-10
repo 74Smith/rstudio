@@ -17,7 +17,7 @@ import { IRecentProject } from './client/Interface';
 import React from 'react';
 import { getTruncatedString } from './utils';
 
-import { getWorkbenchIcon } from 'client/Workbenches';
+import { getWorkbenchIcon } from './client/Workbenches';
 
 interface IProjectProps {
    project: IRecentProject;
@@ -57,7 +57,7 @@ export default class Project extends React.Component <IProjectProps> {
     const truncDisplayName = getTruncatedString(project.display_name);
     const projectName = truncDisplayName.length > 0 ? truncDisplayName : truncName;
     // Maybe add an RStudio icon that indicates the project is shared?
-    const icons = this.getWorkbenchIcons(project, "project", project.id);
+    const icons = this.getWorkbenchIcons(project);
     
     return (
       <div role="listitem" aria-label={ project.name } className="listItem projectListItem small navigable" onClick={ this.navigate }>
@@ -79,7 +79,7 @@ export default class Project extends React.Component <IProjectProps> {
               }
               { project.formatted.get('last_used') !== '' ?
                 <span className="chunk">
-                  { project.created ? <span className="label">Created: { project.formatted.get('created') + ' ' }</span> : null }
+                  { project.created ? <span className="label">Created: { project.formatted.get('created') }{' '}</span> : null }
                   <span className="label">Last Used: { project.formatted.get('last_used') }</span>
                 </span>
                 : null
