@@ -31,22 +31,15 @@ export class WorkbenchOAuthClient {
   issuer: string
   scopes: string[]
   serverUrl: string
-  csrfToken: string
+  csrf?: string
 
-  constructor(
-    clientId: string,
-    authUrl: string,
-    issuer: string,
-    scopes: string[],
-    serverUrl: string,
-    csrfToken: string
-  ) {
+  constructor(clientId: string, authUrl: string, issuer: string, scopes: string[], serverUrl: string, csrf?: string) {
     this.clientId = clientId
     this.authUrl = authUrl
     this.issuer = issuer
     this.scopes = scopes
     this.serverUrl = serverUrl
-    this.csrfToken = csrfToken
+    this.csrf = csrf
   }
 
   // Satisfies the OAuthClient interface required by the launcher.js client.
@@ -143,7 +136,7 @@ export class WorkbenchOAuthClient {
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        ...(this.csrfToken !== "" && { "X-RS-CSRF-Token": this.csrfToken })
+        ...(this.csrf !== "" && { "X-RS-CSRF-Token": this.csrf })
       },
       body: JSON.stringify({
         method: "oauth_exchange",
@@ -187,7 +180,7 @@ export class WorkbenchOAuthClient {
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        ...(this.csrfToken !== "" && { "X-RS-CSRF-Token": this.csrfToken })
+        ...(this.csrf !== "" && { "X-RS-CSRF-Token": this.csrf })
       },
       body: JSON.stringify({
         method: "delete_oauth_tokens",

@@ -834,11 +834,11 @@ json::Object getConfig()
 void clearInvalidSessions()
 {
    // We're going to give these sessions a minute or so before removing them in case they are just starting up
-   if (s_invalidSessions.size() > 0)
+   LOCK_MUTEX(s_invalidSessionsMutex)
    {
-      if (s_invalidSessionsTime + boost::posix_time::seconds(60) < boost::posix_time::microsec_clock::universal_time())
+      if (s_invalidSessions.size() > 0)
       {
-         LOCK_MUTEX(s_invalidSessionsMutex)
+         if (s_invalidSessionsTime + boost::posix_time::seconds(60) < boost::posix_time::microsec_clock::universal_time())
          {
             for (boost::shared_ptr<r_util::ActiveSession> session : s_invalidSessions)
             {
@@ -855,9 +855,9 @@ void clearInvalidSessions()
             }
             s_invalidSessions.clear();
          }
-         END_LOCK_MUTEX
       }
    }
+   END_LOCK_MUTEX
 }
 
 std::vector<boost::shared_ptr<r_util::ActiveSession>> getActiveSessionList()
@@ -1796,7 +1796,7 @@ Error createNewSession(const std::string& hostPageUrl,
                                             options().positronUserDataDir());
       }
    }
-   else // default to RStudio workbench
+   else if (workbench == kWorkbenchRStudio)
    {
       // allocate a new session
       // use the working dir as the project directory by default
@@ -1840,6 +1840,10 @@ Error createNewSession(const std::string& hostPageUrl,
 
          scope = r_util::SessionScope::fromProjectId(ProjectId(projectId), sessionId);
       }
+   }
+   else
+   {
+      return Error(boost::system::errc::invalid_argument, "Invalid workbench type: " + workbench, ERROR_LOCATION);
    }
 
    // If no hostPageUrl is provided, will return /s/<session-id> to let the caller add it

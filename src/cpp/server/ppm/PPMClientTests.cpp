@@ -14,9 +14,12 @@
  */
 #include "PPMClient.hpp"
 
+#include <boost/filesystem.hpp>
+
 #include <core/json/JsonRpc.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <shared_core/json/Json.hpp>
 
@@ -151,6 +154,66 @@ test_context("PPMClient Tests")
       expect_true(result.value()[2].id == 4);
       expect_true(result.value()[2].name == "python");
    }
+
+   test_that("Client properly uses auth key path")
+   {
+      // Create a temporary file for the auth key
+      static boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
+      FilePath authKeyPath = FilePath(tempPath.string() + "/auth-key");
+      Error error = core::writeStringToFile(authKeyPath, "dXNlcjpwYXNzd29yZA==");
+      expect_true(!error);
+
+      PPMClient ppmClient(
+          [&](const http::Request& request, http::Response* response)
+          { 
+            // Check that the request is correct
+            expect_true(request.method() == "GET");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.contentType() == "application/json");
+
+            // Check that the Authorization header is set correctly
+            // The auth key is base64 encoded as "__token__:dXNlcjpwYXNzd29yZA=="
+            expect_true(request.headerValue("Authorization") == "Basic X190b2tlbl9fOmRYTmxjanB3WVhOemQyOXlaQT09");
+
+            // Respond with empty repo list
+            response->setStatusCode(http::status::Ok);
+            response->setBody(emptyBody);
+            return Success(); 
+          }, url, authKeyPath);
+
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      expect_true(result);
+
+      // Clean up
+      authKeyPath.removeIfExists();
+   }
+
+   test_that("Client handles non-existent auth key path")
+   {
+      // Create a file path that doesn't exist
+      FilePath nonExistentPath("/path/does/not/exist/auth-key");
+
+      PPMClient ppmClient(
+         [&](const http::Request& request, http::Response* response)
+         { 
+            // Check that the request is correct
+            expect_true(request.method() == "GET");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.contentType() == "application/json");
+
+            // Check that the Authorization header is NOT set
+            expect_true(request.headerValue("Authorization").empty());
+
+            // Respond with empty repo list
+            response->setStatusCode(http::status::Ok);
+            response->setBody(emptyBody);
+            return Success(); 
+         }, url, nonExistentPath);
+
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      expect_true(result);
+   }
+
 
    test_that("Can convert repo to INI string format")
    {

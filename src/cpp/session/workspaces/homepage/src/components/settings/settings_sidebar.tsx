@@ -1,0 +1,34 @@
+import { cn } from "@/lib/utils"
+import { Link, linkOptions } from "@tanstack/react-router"
+
+export function SettingsSidebar({ className, ...props }: React.HTMLProps<HTMLDivElement>) {
+  const links = linkOptions([
+    {
+      label: "General",
+      to: "/settings"
+    },
+    {
+      label: "Managed Credentials",
+      to: "/settings/credentials"
+    }
+  ])
+
+  return (
+    <div {...props} className={cn("flex min-w-52 flex-col gap-1", className)}>
+      {links.map((link) => (
+        <Link
+          key={link.label}
+          to={link.to}
+          activeOptions={{ exact: true }}
+          className={cn(
+            "flex h-9 cursor-pointer items-center rounded-sm px-3",
+            "[&.active]:bg-input [&.active]:font-medium",
+            "hover:bg-input/50"
+          )}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  )
+}

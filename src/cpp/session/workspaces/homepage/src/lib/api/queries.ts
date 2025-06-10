@@ -1,7 +1,7 @@
+import type { ZodModel } from "@/components/projects/utils"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
-import type { ZodModel } from "@/components/projects/utils"
 
 export const useModel = () => {
   const apiClient = useApiClient()
@@ -37,15 +37,27 @@ export const usePollingModel = () => {
 export const getModelOptions = (apiClient: ApiClient, options?: { poll?: boolean }) => {
   return queryOptions({
     queryKey: ["model"],
-    queryFn: async ({ client, queryKey }) => {
-      // If we are polling and on the happy path, we should include the timestamp of the last successful fetch.
+    queryFn: async ({ client, queryKey, signal }) => {
+      // If we are polling and on the happy path, include the timestamp of the last successful fetch.
+      // If the timestamp is 0, the server will response immediately.
+      // If the timestamp is non-zero, the server will only response if there are new changes since that timestamp.
+      // If the query is invalidated, do not use the last timestamp. This results in the query
+      // fetching with timetamp=0, receiving an immediate result, and then continuing polling with
+      // the last timestamp like so:
+      //
+      // /api/model?timestamp=1748883846892 (long poll)
+      // (invalidated)
+      // /api/model?timestamp=0 (immediate response)
+      // /api/model?timestamp=1748883877923 (long poll)
+      //
+      // Only include the timestamp if the query state is not an error.
       const state = client.getQueryState(queryKey)
       const data = client.getQueryData<ZodModel>(queryKey)
       let timestamp = 0
-      if (options?.poll && state?.status !== "error" && data) {
+      if (!state?.isInvalidated && options?.poll && state?.status !== "error" && data) {
         timestamp = data.timestamp
       }
-      return apiClient.fetchModel({ timestamp })
+      return apiClient.fetchModel({ timestamp, signal })
     },
     staleTime: 30_000, // 30 seconds
     ...options

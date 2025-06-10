@@ -16,7 +16,6 @@ package org.rstudio.studio.client.workbench.views.packages.ui;
 
 import java.util.List;
 
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.Mutable;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInfo;
@@ -41,8 +40,6 @@ import com.google.gwt.safehtml.shared.SafeUri;
 import com.google.gwt.user.cellview.client.Column;
 import com.google.gwt.view.client.ListDataProvider;
 
-import jsinterop.base.Js;
-
 
 // package name column which includes a hyperlink to package docs
 public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
@@ -50,6 +47,7 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
    public static class PackageLinkCell extends AbstractCell<PackageInfo>
    {
       public PackageLinkCell(final ListDataProvider<PackageInfo> dataProvider,
+                             final PackagesDataGridStyle style,
                              final RepositoryPackageVulnerabilityListMap vulns,
                              final OperationWithInput<PackageInfo> onClicked,
                              final boolean alwaysUnderline)
@@ -57,6 +55,7 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
          super("click");
 
          dataProvider_ = dataProvider;
+         style_ = style;
          vulns_ = vulns;
          onClicked_ = onClicked;
          alwaysUnderline_ = alwaysUnderline;
@@ -70,13 +69,14 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
          if (value == null)
             return;
 
-         addVulnerabilityInfo(context, value, sb);
-
          String classNames = alwaysUnderline_
                ? RESOURCES.styles().link() + " " + RESOURCES.styles().linkUnderlined()
                : RESOURCES.styles().link();
 
+         sb.appendHtmlConstant("<div class=\"" + style_.packageColumn() + "\">");
+         addVulnerabilityInfo(context, value, sb);
          sb.append(NAME_TEMPLATE.render(classNames, value.getName()));
+         sb.appendHtmlConstant("</div>");
       }
 
       private void addVulnerabilityInfo(Context context, PackageInfo value, SafeHtmlBuilder sb)
@@ -141,24 +141,19 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
       }
 
       private final ListDataProvider<PackageInfo> dataProvider_;
+      private final PackagesDataGridStyle style_;
       private final RepositoryPackageVulnerabilityListMap vulns_;
       private final OperationWithInput<PackageInfo> onClicked_;
       private final boolean alwaysUnderline_;
    }
 
-   public PackageLinkColumn(ListDataProvider<PackageInfo> dataProvider,
-                            RepositoryPackageVulnerabilityListMap vulns,
-                            OperationWithInput<PackageInfo> onClicked)
-   {
-      this(dataProvider, vulns, onClicked, false);
-   }
-
    public PackageLinkColumn(final ListDataProvider<PackageInfo> dataProvider,
+                            final PackagesDataGridStyle styles,
                             final RepositoryPackageVulnerabilityListMap vulns,
                             final OperationWithInput<PackageInfo> onClicked,
                             final boolean alwaysUnderline)
    {
-      super(new PackageLinkCell(dataProvider, vulns, onClicked, alwaysUnderline));
+      super(new PackageLinkCell(dataProvider, styles, vulns, onClicked, alwaysUnderline));
    }
 
    interface NameTemplate extends SafeHtmlTemplates
@@ -182,9 +177,7 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
    interface Styles extends CssResource
    {
       String icon();
-
       String link();
-
       String linkUnderlined();
    }
 
@@ -209,7 +202,7 @@ public abstract class PackageLinkColumn extends Column<PackageInfo, PackageInfo>
       RESOURCES.styles().ensureInjected();
    }
 
-   static NameTemplate  NAME_TEMPLATE = GWT.create(NameTemplate.class);
-   static IconTemplate  ICON_TEMPLATE = GWT.create(IconTemplate.class);
-   static NoneTemplate  NONE_TEMPLATE = GWT.create(NoneTemplate.class);
+   static NameTemplate NAME_TEMPLATE = GWT.create(NameTemplate.class);
+   static IconTemplate ICON_TEMPLATE = GWT.create(IconTemplate.class);
+   static NoneTemplate NONE_TEMPLATE = GWT.create(NoneTemplate.class);
 }

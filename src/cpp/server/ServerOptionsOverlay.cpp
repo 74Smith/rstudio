@@ -115,6 +115,11 @@ void resolveOptionsDefaults(std::map<std::string, std::string>& overlayOptions)
       overlayOptions[kAuditedJobsPublicKeyPaths] = kDefaultAuditedJobsPublicKeyPaths;
       s_defaultedOptions.insert({kAuditedJobsPublicKeyPaths, true});
    }
+
+   if (getServerStringOption(kPositPackageManagerApiKeyPath) == kDefaultPositPackageManagerApiKeyPath) {
+      overlayOptions[kPositPackageManagerApiKeyPath] = kDefaultPositPackageManagerApiKeyPath;
+      s_defaultedOptions.insert({kPositPackageManagerApiKeyPath, true});
+   }
 }
 
 } // anonymous namespace
@@ -837,6 +842,20 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          } 
       }
       LOG_DEBUG_MESSAGE("Audited jobs public key paths found " + auditedJobPublicKeys);
+
+      // validate the PPM API key
+      FilePath auditedJobSigningKey = getServerPathOption(kPositPackageManagerApiKeyPath);
+      if (auditedJobSigningKey.exists())
+      {
+         LOG_DEBUG_MESSAGE("PPM API key path found " + auditedJobSigningKey.getAbsolutePath());
+      } 
+      else if (!isOptionDefault(kPositPackageManagerApiKeyPath)) 
+      {
+         LOG_ERROR_MESSAGE("PPM API key path does not exist: " + auditedJobSigningKey.getAbsolutePath());
+         *pErrMsg = "Value PPM API key path does not exist";
+         return false;
+      }
+
    }
     
    return true;

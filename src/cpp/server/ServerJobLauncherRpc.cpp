@@ -4169,7 +4169,13 @@ void sendLaunchSession(
    {
       std::string reposConfContents = getReposConf();
       extractedEnvironment.push_back(std::make_pair("PWB_REPOS_CONF", reposConfContents));
-      extraArgs.push_back(std::make_pair("--r-cran-repos-file", "~/.config/rstudio/repos.conf"));
+
+      boost::optional<core::FilePath> ppmKeyPath = getPPMAuthKeyPath();
+      if(ppmKeyPath) {
+         http::URL ppmUrl = getPPMURL();
+         extractedEnvironment.push_back(std::make_pair("PWB_PPM_API_KEY_PATH", ppmKeyPath.value().getAbsolutePath()));
+         extractedEnvironment.push_back(std::make_pair("PWB_PPM_API_URL", ppmUrl.absoluteURL()));
+      }
    }
 
    // launch the session!

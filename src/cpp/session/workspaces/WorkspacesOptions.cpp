@@ -226,9 +226,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
    return ProgramStatus::run();
 }
 
-boost::posix_time::time_duration Options::timeout() const
+std::int64_t Options::timeout() const
 {
-   return boost::posix_time::minutes(5);
+   return 5 * 60 * 1000000; // 5 minutes in microseconds
 }
 
 

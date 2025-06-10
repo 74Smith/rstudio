@@ -1,0 +1,22 @@
+:root {
+  --collapse-show: collapse-show 300ms var(--ease-out);
+  --collapse-hide: collapse-hide 300ms var(--ease-out);
+}
+
+@keyframes collapse-show {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+
+@keyframes collapse-hide {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}

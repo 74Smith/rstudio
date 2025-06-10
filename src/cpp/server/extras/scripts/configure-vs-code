@@ -11,12 +11,12 @@ Configure VS Code for use with Posit Workbench.
 Examples
    configure-vs-code
    configure-vs-code --version 2025.04-b13166
-   configure-vs-code --overwrite no 
+   configure-vs-code --overwrite no
    configure-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
 Positional Arguments
    vs-code-args
-         All additional arguments given to the script will be added to the args entry in 
+         All additional arguments given to the script will be added to the args entry in
          vscode.conf and passed to the VS Code binary when a session is started.
 
          --extensions-dir=<path>
@@ -33,9 +33,9 @@ Options
                   don't overwrite existing files, no prompt
             prompt
                   prompt for each existing file
-   
+
    --version <version>
-         Install a specific version of PWB Code Server, overwriting the version installed with the product. 
+         Install a specific version of PWB Code Server, overwriting the version installed with the product.
 
    -h, --help
          Show this help.
@@ -104,7 +104,7 @@ fi
 
 INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
 CODE_SERVER_DIR=pwb-code-server
-VSCODE_VERSION=${new_version:-2025.08-b14564}
+VSCODE_VERSION=${new_version:-2025.08-b14565}
 
 
 # Check for existing version; if found and version matches, we're done; otherwise
@@ -117,7 +117,7 @@ fi
 
 # download from CDN
 echo "Downloading Posit Workbench Code Server..."
-   
+
 CDN=https://cdn.posit.co/pwb-components
 if [[ $(uname -m) == "aarch64" ]]; then
    ARCH=arm64
@@ -141,7 +141,7 @@ echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${INSTALL_BIN_DIR
 
 # update vs code / RSP configuration
 GENERATE_VSCODE_CONF=true
-if [ -f $configFile ] 
+if [ -f $configFile ]
 then
    if [ $overwrite = "prompt" ]
    then
@@ -229,7 +229,7 @@ if [ "$GENERATE_VSCODE_USER_SETTINGS" = true ]; then
       \"extensions.autoCheckUpdates\": false,
       \"quarto.path\": \"/usr/lib/rstudio-server/bin/quarto/bin/quarto\"
 }"
-   
+
    echo "$userSettingsContents" > /etc/rstudio/vscode-user-settings.json
    chmod 644 /etc/rstudio/vscode-user-settings.json
    echo "/etc/rstudio/vscode-user-settings.json generated"

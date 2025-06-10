@@ -232,5 +232,7 @@ if os.getenv("PACKAGE_MANAGER_URL"):
         rserver_config = ConfigUpdater()
         rserver_config.read_string("[*]\n" + f.read())
         rserver_config["*"]["posit-package-manager-url"] = package_manager_url
+        # this is the path to the API token file, which should be mounted in the container
+        rserver_config["*"]["posit-package-manager-api-key-path"] = "/mnt/share/rstudio-package-manager/api.token"
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])

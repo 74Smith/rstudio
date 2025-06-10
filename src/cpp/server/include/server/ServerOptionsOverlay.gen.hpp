@@ -111,6 +111,7 @@
 #define kWorkbenchAdminPath                          "workbench-admin-path"
 #define kForceAdminUiEnabled                         "force-admin-ui-enabled"
 #define kPositPackageManagerUrl                      "posit-package-manager-url"
+#define kPositPackageManagerApiKeyPath               "posit-package-manager-api-key-path"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"
@@ -222,6 +223,7 @@
 #define kDefaultOptionValue                          "DEFAULT"
 #define kDefaultAuditedJobsPrivateKeyPath            "/etc/rstudio/audited-jobs-private-key.pem"
 #define kDefaultAuditedJobsPublicKeyPaths            "/etc/rstudio/audited-jobs-public-key.pem"
+#define kDefaultPositPackageManagerApiKeyPath        "/etc/rstudio/ppm-api-key"
 #define kWwwFrameOrigin                              "www-frame-origin"
 
 

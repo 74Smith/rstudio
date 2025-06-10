@@ -5,6 +5,12 @@ import LauncherClient from "./launcher_client"
 import { ApiClient } from "@/lib/api/api_client"
 import type { InfoResult } from "@/lib/api/launcher_types"
 import { Button } from "@/components/ui/button"
+import { http, HttpResponse } from "msw"
+import { TEST_ROLE_ARNS } from "@/credentials/aws"
+import { TEST_INSTANCES } from "@/credentials/databricks"
+import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
+import { CredentialsProvider } from "@/credentials/credentials_provider"
+import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -15,462 +21,134 @@ const meta = {
   },
   args: {
     defaultOpen: true
-  }
+  },
+  decorators: [
+    (Story) => (
+      <CredentialsProvider>
+        <Story />
+      </CredentialsProvider>
+    )
+  ]
 } satisfies Meta<typeof LauncherDialog>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-const apiClient = (setup: (client: ApiClient) => void) => {
-  const client = new ApiClient({})
-  setup(client)
+const baseInfo = () => {
+  const result = structuredClone(MOCK_GET_INFO)
+  result.workbenches["VS Code"].allow_insecure_context = true
+  result.workbenches.Positron.allow_insecure_context = true
+  return result
+}
+
+const successfulHandlers = ({
+  aws,
+  databricks,
+  snowflake,
+  setInfo
+}: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean; setInfo?: (info: InfoResult) => InfoResult }>) => [
+  http.post("/api/get_info", () => HttpResponse.json(setInfo ? setInfo(baseInfo()) : baseInfo())),
+  http.post("/api/creds/aws_roles", () =>
+    HttpResponse.json({
+      result: true,
+      role_arns: !aws ? [] : TEST_ROLE_ARNS()
+    })
+  ),
+  http.post("/api/creds/databricks_instances", () =>
+    HttpResponse.json({
+      result: true,
+      instances: !databricks ? [] : TEST_INSTANCES()
+    })
+  ),
+  http.post("/api/creds/snowflake_accounts", () =>
+    HttpResponse.json({
+      result: true,
+      accounts: !snowflake ? [] : TEST_ACCOUNTS()
+    })
+  ),
+  http.post("/api/creds/snowflake_roles", () =>
+    HttpResponse.json({
+      result: true,
+      roles: !snowflake ? [] : TEST_ROLES(),
+      refresh_allowed: true
+    })
+  )
+]
+
+const apiClient = new ApiClient()
+const launcherClient = () => {
+  const client = new LauncherClient(apiClient)
+  client.emptyProjectId = MOCK_MODEL.empty_project_id
   return client
 }
 
-const baseInfo = (): InfoResult => ({
-  result: true,
-  clusters: [
-    {
-      supportsContainers: false,
-      queues: [],
-      config: [
-        {
-          name: "pamProfile",
-          valueType: "string"
-        },
-        {
-          name: "encryptedPassword",
-          valueType: "string"
-        },
-        {
-          name: "initializationVector",
-          valueType: "string"
-        }
-      ],
-      resourceLimits: [],
-      placementConstraints: [],
-      resourceProfiles: [],
-      name: "Local",
-      type: "Local",
-      workbenches: {
-        RStudio: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        JupyterLab: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "Jupyter Notebook": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "VS Code": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        Positron: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        }
-      },
-      images: []
-    },
-    {
-      supportsContainers: true,
-      config: [
-        {
-          name: "secret",
-          valueType: "string"
-        },
-        {
-          name: "serviceAccountName",
-          valueType: "enum",
-          value: "default,rstudio-launcher-rbac"
-        }
-      ],
-      resourceLimits: [
-        {
-          type: "cpuCount"
-        },
-        {
-          type: "CPU Request"
-        },
-        {
-          type: "memory"
-        },
-        {
-          type: "Memory Request"
-        }
-      ],
-      placementConstraints: [],
-      resourceProfiles: [
-        {
-          name: "default",
-          displayName: "Default",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "4096"
-            },
-            {
-              type: "AMD GPUs",
-              value: "0"
-            },
-            {
-              type: "NVIDIA GPUs",
-              value: "0"
-            }
-          ]
-        },
-        {
-          name: "small",
-          displayName: "small",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "512"
-            },
-            {
-              type: "AMD GPUs",
-              value: "0"
-            },
-            {
-              type: "NVIDIA GPUs",
-              value: "0"
-            }
-          ]
-        },
-        {
-          name: "default-gpu",
-          displayName: "default-gpu",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "4096"
-            },
-            {
-              type: "AMD GPUs",
-              value: "0"
-            },
-            {
-              type: "NVIDIA GPUs",
-              value: "1"
-            }
-          ]
-        },
-        {
-          name: "hugemem",
-          displayName: "Huge Memory",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "8"
-            },
-            {
-              type: "memory",
-              value: "262144"
-            },
-            {
-              type: "AMD GPUs",
-              value: "0"
-            },
-            {
-              type: "NVIDIA GPUs",
-              value: "0"
-            }
-          ]
-        },
-        {
-          name: "custom",
-          displayName: "Custom"
-        }
-      ],
-      allowUnknownImages: true,
-      containersUseHostNetwork: false,
-      name: "Kubernetes",
-      type: "Kubernetes",
-      workbenches: {
-        RStudio: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        JupyterLab: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "Jupyter Notebook": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "VS Code": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        Positron: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        }
-      },
-      images: [
-        {
-          image: "rstudio/latest",
-          workbenches: {
-            RStudio: {
-              supports_interactive_sessions: true,
-              supports_adhoc_jobs: true
-            },
-            Positron: {
-              supports_interactive_sessions: true,
-              supports_adhoc_jobs: true
-            },
-            "VS Code": {
-              supports_interactive_sessions: true,
-              supports_adhoc_jobs: true
-            },
-            JupyterLab: {
-              supports_interactive_sessions: true,
-              supports_adhoc_jobs: true
-            }
-          }
-        }
-      ]
-    },
-    {
-      supportsContainers: false,
-      queues: ["main", "backup"],
-      defaultQueue: "not-main",
-      config: [],
-      resourceLimits: [
-        {
-          type: "cpuCount",
-          defaultValue: "1.000000",
-          maxValue: "2.000000"
-        },
-        {
-          type: "memory",
-          defaultValue: "512.000000",
-          maxValue: "1024.000000"
-        }
-      ],
-      placementConstraints: [],
-      resourceProfiles: [
-        {
-          name: "default",
-          displayName: "Default",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "1024"
-            }
-          ]
-        },
-        {
-          name: "small",
-          displayName: "small",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "512"
-            }
-          ],
-          queue: "backup"
-        },
-        {
-          name: "default-gpu",
-          displayName: "default-gpu",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "1"
-            },
-            {
-              type: "memory",
-              value: "4096"
-            }
-          ]
-        },
-        {
-          name: "hugemem",
-          displayName: "Huge Memory",
-          limits: [
-            {
-              type: "cpuCount",
-              value: "8"
-            },
-            {
-              type: "memory",
-              value: "262144"
-            }
-          ]
-        },
-        {
-          name: "custom",
-          displayName: "Custom"
-        }
-      ],
-      defaultImage: "default.simg",
-      allowUnknownImages: true,
-      containersUseHostNetwork: true,
-      name: "Slurm",
-      type: "Slurm",
-      workbenches: {
-        RStudio: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        JupyterLab: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "Jupyter Notebook": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        "VS Code": {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        },
-        Positron: {
-          supports_interactive_sessions: true,
-          supports_adhoc_jobs: true
-        }
-      },
-      images: []
-    }
-  ],
-  version: {
-    major: 2,
-    minor: 19,
-    patch: 1,
-    build: 3,
-    revision: "2025-04-24T22:44:22Z.faedb79"
-  },
-  workbenches: {
-    RStudio: {
-      default_cluster: "Local",
-      default_image: "rstudio/r-session-complete-preview:dev-jammy-daily",
-      allow_insecure_context: true,
-      lang: {
-        name: "R",
-        available: true
-      }
-    },
-    JupyterLab: {
-      default_cluster: "Local",
-      default_image: "",
-      allow_insecure_context: true,
-      lang: {
-        name: "Jupyter",
-        available: true
-      }
-    },
-    "Jupyter Notebook": {
-      default_cluster: "Local",
-      default_image: "",
-      allow_insecure_context: true,
-      lang: {
-        name: "Jupyter",
-        available: true
-      }
-    },
-    "VS Code": {
-      default_cluster: "Local",
-      default_image: "vscode-image",
-      lang: {
-        name: "code-server",
-        available: true
-      },
-      allow_insecure_context: true
-    },
-    Positron: {
-      default_cluster: "Local",
-      default_image: "",
-      lang: {
-        name: "Positron",
-        available: true
-      },
-      allow_insecure_context: true
-    }
-  }
-})
-
 export const Default: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          return baseInfo()
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+    open: true,
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [...successfulHandlers({ aws: true, databricks: true, snowflake: true })]
+    }
   }
 }
 
 export const ForbidInsecure: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          const info = baseInfo()
-          info.workbenches["VS Code"].allow_insecure_context = false
-          info.workbenches.Positron.allow_insecure_context = false
-          return info
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+    open: true,
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({
+          aws: true,
+          databricks: true,
+          snowflake: true,
+          setInfo: (info) => {
+            info.workbenches["VS Code"].allow_insecure_context = false
+            info.workbenches.Positron.allow_insecure_context = false
+            return info
+          }
+        })
+      ]
+    }
   }
 }
 
 export const DisabledProfiles: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          const info = baseInfo()
-          const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-          if (lim) {
-            lim.defaultValue = "1"
-            lim.maxValue = "2"
+    open: true,
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({
+          aws: true,
+          databricks: true,
+          snowflake: true,
+          setInfo: (info) => {
+            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+            if (lim) {
+              lim.defaultValue = "1"
+              lim.maxValue = "2"
+            }
+            return info
           }
-          return info
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+        })
+      ]
+    }
   }
 }
 
 export const ExistingSessionWithProfile: Story = {
   args: {
+    open: true,
     session: {
       id: "1234",
-      url: "url",
+      url: "http://example.com/session/1234",
       launch_parameters: {
         cluster: "Kubernetes",
         container_image: "rstudio/session-image",
@@ -485,29 +163,35 @@ export const ExistingSessionWithProfile: Story = {
     },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          const info = baseInfo()
-          const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-          if (lim) {
-            lim.defaultValue = "1"
-            lim.maxValue = "2"
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({
+          aws: true,
+          databricks: true,
+          snowflake: true,
+          setInfo: (info) => {
+            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+            if (lim) {
+              lim.defaultValue = "1"
+              lim.maxValue = "2"
+            }
+            return info
           }
-          return info
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+        })
+      ]
+    }
   }
 }
 
 export const ExistingSessionCustom: Story = {
   args: {
+    open: true,
     session: {
       id: "1234",
-      url: "url",
+      url: "http://example.com/session/1234",
       launch_parameters: {
         cluster: "Kubernetes",
         container_image: "rstudio/session-image",
@@ -531,51 +215,61 @@ export const ExistingSessionCustom: Story = {
     },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          const info = baseInfo()
-          const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
-          if (lim) {
-            lim.defaultValue = "1"
-            lim.maxValue = "2"
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({
+          aws: true,
+          databricks: true,
+          snowflake: true,
+          setInfo: (info) => {
+            const lim = info.clusters[1].resourceLimits?.find((l) => l.type === "cpuCount")
+            if (lim) {
+              lim.defaultValue = "1"
+              lim.maxValue = "2"
+            }
+            return info
           }
-          return info
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+        })
+      ]
+    }
   }
 }
 
 export const OneCluster: Story = {
   args: {
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          const info = baseInfo()
-          info.clusters = [info.clusters[1]]
-          return info
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({
+          aws: true,
+          databricks: true,
+          snowflake: true,
+          setInfo: (info) => {
+            info.clusters = [info.clusters[1]]
+            return info
+          }
+        })
+      ]
+    }
   }
 }
 
 export const StartSession: Story = {
   args: {
-    defaultOpen: false,
-    launcherClient: new LauncherClient({
-      apiClient: apiClient((client) => {
-        client.getLauncherInfo = async (): Promise<InfoResult> => {
-          return baseInfo()
-        }
-      }),
-      emptyProjectId: "empty-project",
-      username: "admin"
-    })
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
+        http.post("/api/new_session_url", () => HttpResponse.json({})),
+        http.post("/api/launch_session", () => HttpResponse.json({}))
+      ]
+    }
   }
 }

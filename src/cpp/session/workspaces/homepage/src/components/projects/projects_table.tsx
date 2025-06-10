@@ -11,6 +11,10 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_store"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import { cn } from "@/lib/utils"
+import { type Workbench } from "@/lib/workbenches"
 import type {
   ColumnDef,
   RowData,
@@ -19,25 +23,42 @@ import type {
   SortingState,
   VisibilityState
 } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { RStudioIcon } from "../icons/rstudio_icon"
-import { PositronIcon } from "../icons/positron_icon"
-import { VSCodeIcon } from "../icons/vscode_icon"
+import { cva } from "class-variance-authority"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
+import { PositronIcon } from "../icons/positron_icon"
+import { RStudioIcon } from "../icons/rstudio_icon"
+import { VSCodeIcon } from "../icons/vscode_icon"
+import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cva } from "class-variance-authority"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { SessionName } from "./session_name"
+import type { ZodLaunchParameters } from "./utils"
 
-export interface Project {
+export interface ProjectRow {
   id: string
+  projectId?: string | null
+  type: "project"
+  name: string
+  path: string
+  workbenches: Workbench[]
+  owner?: string
+  usedAt?: number
+  createdAt?: number
+}
+
+export interface SessionRow {
+  id: string
+  projectId?: string | null
+  type: "session"
+  launch_parameters?: ZodLaunchParameters
   url: string
-  directory: string
-  sessionName: string
-  workbench: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
-  status: {
+  path?: string
+  sessionName?: string
+  workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  projectWorkbenches?: Workbench[]
+  status?: {
     name: string
     title: string
     description: string
@@ -49,13 +70,15 @@ export interface Project {
   name?: string
   owner?: string
   usedAt?: number
-  createdAt: number
+  createdAt?: number
 }
+
+export type ProjectTableRow = SessionRow | ProjectRow
 
 // Extend the SortingFns interface to include the custom sorting function
 declare module "@tanstack/table-core" {
   interface SortingFns {
-    grouped: SortingFn<Project>
+    grouped: SortingFn<ProjectTableRow>
   }
 }
 
@@ -66,24 +89,24 @@ declare module "@tanstack/react-table" {
   }
 }
 
-const ProjectLogo = ({ project }: { project: Project }) => {
+const ProjectLogo = ({ project }: { project: SessionRow }) => {
   switch (project.workbench) {
     case "JupyterLab":
-      return <JupyterLabIcon className="size-7" />
+      return <JupyterLabIcon className="size-5" />
     case "Jupyter Notebook":
-      return <JupyterNotebookIcon className="size-7" />
+      return <JupyterNotebookIcon className="size-5" />
     case "Positron":
-      return <PositronIcon className="size-7" />
+      return <PositronIcon className="size-5" />
     case "RStudio":
-      return <RStudioIcon className="size-7" />
+      return <RStudioIcon className="size-5" />
     case "VS Code":
-      return <VSCodeIcon className="size-7" />
+      return <VSCodeIcon className="size-5" />
     default:
-      return <Skeleton className="size-7 rounded-full" />
+      return <Skeleton className="size-5 rounded-full" />
   }
 }
 
-const ProjectStatus = ({ project }: { project: Project }) => {
+const ProjectStatus = ({ project }: { project: SessionRow }) => {
   const indicator = cva("rounded-full size-3 inline-block", {
     variants: {
       color: {
@@ -108,19 +131,33 @@ const ProjectStatus = ({ project }: { project: Project }) => {
 
   return (
     <span className="flex items-center">
-      <span className={cn(indicator({ color: project.status.color }), "mr-1")} />
-      {project.status.title}
+      <span className={cn(indicator({ color: project.status?.color }), "mr-1")} />
+      {project.status?.title}
     </span>
   )
 }
 
-export function ProjectsTable({ data }: { data: Project[] }) {
+interface ProjectsTableProps {
+  data: ProjectTableRow[]
+  enableRowSelection: boolean
+  rowSelection: RowSelectionState
+  onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
+}
+
+export function ProjectsTable({
+  data,
+  enableRowSelection = true,
+  rowSelection = {},
+  onRowSelectionChange
+}: ProjectsTableProps) {
   // Hoist @tanstack/react-table state to our component
   const [sorting, setSorting] = useState<SortingState>([])
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
 
-  const columns = React.useMemo<ColumnDef<Project>[]>(
+  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
       {
         accessorKey: "checkbox",
@@ -130,22 +167,37 @@ export function ProjectsTable({ data }: { data: Project[] }) {
         meta: {
           isPlaceholder: true
         },
-        cell: ({ row }) => (
-          <div className="flex items-center justify-between">
-            <Checkbox
-              checked={row.getIsSelected()}
-              disabled={!row.getCanSelect()}
-              onCheckedChange={row.getToggleSelectedHandler()}
-            />
-          </div>
-        )
+        cell: ({ row }) => {
+          if (row.original.type === "project") {
+            return null
+          }
+
+          return (
+            <div className="flex items-center justify-between">
+              <Checkbox
+                checked={row.getIsSelected()}
+                disabled={!row.getCanSelect()}
+                onCheckedChange={row.getToggleSelectedHandler()}
+                className="cursor-pointer"
+              />
+            </div>
+          )
+        }
       },
       {
         accessorKey: "name",
         header: "Project name",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          return <span className="whitespace-nowrap">{row.original.name ?? "(no project)"}</span>
+          // Only display the project name for the first row in the group
+          const isFirstRow = row.id === row.getParentRow()?.subRows[0].id
+          if (isFirstRow) {
+            return (
+              <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
+                {row.original.name ?? "(no project)"}
+              </span>
+            )
+          }
         }
       },
       {
@@ -153,28 +205,44 @@ export function ProjectsTable({ data }: { data: Project[] }) {
         header: "Session name",
         sortingFn: "grouped",
         cell: ({ row }) => {
+          if (row.original.type === "project") {
+            const launcherOptions: LauncherOptions = {
+              project: {
+                id: row.original.id,
+                name: row.original.name,
+                path: row.original.path
+              },
+              session: undefined,
+              workbenches: row.original.workbenches,
+              workbench: undefined
+            }
+
+            return (
+              <Button
+                variant="link"
+                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+                onClick={() => {
+                  setLauncherOptions(launcherOptions)
+                  setLauncherOpen(true)
+                }}
+              >
+                <CirclePlusIcon className="size-5" /> Create new session
+              </Button>
+            )
+          }
           return (
             <div className="flex flex-row items-center gap-2">
               <ProjectLogo project={row.original} />
-              {row.original.status.navigationEnabled &&
-              row.original.status.interactionEnabled &&
-              !row.original.status.promptRequired ? (
-                <a href={row.original.url} target="_blank" className="whitespace-nowrap text-posit-blue underline">
-                  {row.original.sessionName}
-                </a>
-              ) : (
-                <span className="whitespace-nowrap">{row.original.sessionName}</span>
-              )}
+              <SessionName session={row.original} />
             </div>
           )
         }
       },
       {
-        accessorKey: "directory",
+        accessorKey: "path",
         header: "Directory",
         sortingFn: "grouped"
       },
-
       {
         accessorKey: "usedAt",
         header: "Last used",
@@ -202,7 +270,7 @@ export function ProjectsTable({ data }: { data: Project[] }) {
         header: "Created",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          if (row.original.usedAt) {
+          if (row.original.createdAt) {
             return (
               <TooltipProvider>
                 <Tooltip>
@@ -210,7 +278,7 @@ export function ProjectsTable({ data }: { data: Project[] }) {
                     <span className="whitespace-nowrap">{formatRelativeDate(row.original.createdAt)}</span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <div>{formatDate(row.original.usedAt)}</div>
+                    <div>{formatDate(row.original.createdAt)}</div>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -229,21 +297,24 @@ export function ProjectsTable({ data }: { data: Project[] }) {
         header: "Status",
         sortingFn: "grouped",
         cell: ({ row }) => {
-          if (row.original.status.description !== "") {
-            return (
-              <TooltipProvider>
-                <Tooltip delayDuration={700}>
-                  <TooltipTrigger>
-                    <ProjectStatus project={row.original} />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <div>{row.original.status.description}</div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )
-          } else {
-            return <ProjectStatus project={row.original} />
+          if (row.original.type === "session") {
+            const status = row.original.status
+            if (status && status.description !== "") {
+              return (
+                <TooltipProvider>
+                  <Tooltip delayDuration={700}>
+                    <TooltipTrigger>
+                      <ProjectStatus project={row.original} />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div>{status.description}</div>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )
+            } else {
+              return <ProjectStatus project={row.original} />
+            }
           }
         }
       },
@@ -290,6 +361,10 @@ export function ProjectsTable({ data }: { data: Project[] }) {
   const table = useReactTable({
     data,
     columns,
+    enableRowSelection,
+    getRowId(originalRow) {
+      return originalRow.id
+    },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getGroupedRowModel: getGroupedRowModel(),
@@ -343,7 +418,14 @@ export function ProjectsTable({ data }: { data: Project[] }) {
       grouping: ["name"]
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: (updater) => {
+      // The on[State]Change callbacks work exactly like React setState functions, so the updater is either a new state
+      // value or a callback function. This requires we handle both cases and we do that here to simplify the
+      // component's interface.
+      // https://tanstack.com/table/v8/docs/framework/react/guide/table-state#2-updaters-can-either-be-raw-values-or-callback-functions
+      const newValue = updater instanceof Function ? updater(rowSelection) : updater
+      onRowSelectionChange?.(newValue)
+    },
     onSortingChange: setSorting,
     debugTable: true,
     debugHeaders: true,
@@ -351,7 +433,7 @@ export function ProjectsTable({ data }: { data: Project[] }) {
   })
 
   return (
-    <div className="min-h-screen p-6">
+    <div className="p-6">
       <div className="overflow-x-auto rounded-lg">
         <table className="w-full text-sm">
           <thead>
@@ -388,11 +470,12 @@ export function ProjectsTable({ data }: { data: Project[] }) {
               const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
               const lastRow = row.getParentRow()?.subRows[lastRowIndex]
               const isLastRow = lastRow?.id === row.id
+
               return (
                 <tr
                   key={row.id}
                   className={cn(
-                    "transition-colors hover:bg-posit-light-blue-1",
+                    "transition-colors hover:bg-input/50",
                     isLastRow && "border-b",
                     index === 0 && "border-t"
                   )}

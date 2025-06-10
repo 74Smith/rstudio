@@ -30,3 +30,4 @@ coverage
 
 #Playwright tests results json files
 test-results/
+playwright-user-data-*

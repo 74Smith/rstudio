@@ -298,6 +298,6 @@ ports, refer to the following reference documentation:
 
 ### Troubleshooting Workbench and Kubernetes
 
-Refer to the documentation page on [Troubleshooting Launcher and Kubernetes in
-Workbench](https://docs.posit.co/troubleshooting/launcher-kubernetes/) for additional
+Refer to the [Troubleshooting Launcher and Kubernetes in
+Workbench](../job_launcher/troubleshooting-kubernetes.qmd) section for additional
 information on troubleshooting Workbench with Launcher and Kubernetes.

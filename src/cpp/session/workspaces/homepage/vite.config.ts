@@ -35,10 +35,35 @@ export default defineConfig(({ mode }) => {
       host: "0.0.0.0",
       port: 3040,
       proxy: {
+        "/api/creds": {
+          // If you want to use workbench for development, use this target:
+          target: "http://0.0.0.0:8787/",
+          // target: "http://0.0.0.0:3041/",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/creds/, "")
+        },
+        "/api/get_info": {
+          // If you want to use workbench for development, use this target:
+          target: "http://0.0.0.0:8787/",
+          // target: "http://0.0.0.0:3041/",
+          changeOrigin: true,
+          rewrite: () => {
+            return `/job_launcher_rpc/get_info`
+          }
+        },
+        "/api/launch_session": {
+          // If you want to use workbench for development, use this target:
+          target: "http://0.0.0.0:8787/",
+          // target: "http://0.0.0.0:3041/",
+          changeOrigin: true,
+          rewrite: () => {
+            return `/job_launcher_rpc/launch_session`
+          }
+        },
         "/api": {
           // If you want to use workbench for development, use this target:
-          // target: "http://0.0.0.0:8787/s/57ea13c286bd33c286bd3/workspaces/",
-          target: "http://0.0.0.0:3041/",
+          target: "http://0.0.0.0:8787/s/57ea13c286bd33c286bd3/workspaces/",
+          // target: "http://0.0.0.0:3041/",
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, "")
         }

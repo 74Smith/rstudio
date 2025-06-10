@@ -1203,7 +1203,7 @@ void newSessionUrlRequestHandler(
             "working_directory", workingDir);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
 
@@ -1224,21 +1224,21 @@ void newSessionUrlRequestHandler(
       error = json::getOptionalParam(paramObj, "path", std::string(), &path);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
 
       error = json::getOptionalParam(paramObj, "name", std::string(), &name);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
       bool use_prefix;
       error = json::getOptionalParam(paramObj, "use_prefix", true, &use_prefix);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
       if (!use_prefix) // Ignore the referer header when this comes from the api
@@ -1260,7 +1260,7 @@ void newSessionUrlRequestHandler(
          workingDir, launchParams, workbench, path, name, workspace, &newSessionURL, &newSessionId, &newSessionProjectId);
    if (error)
    {
-      showErrorPage(error, request, *pResponse);
+      pResponse->setError(error);
       return;
    }
 

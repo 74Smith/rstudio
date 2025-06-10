@@ -1,0 +1,32 @@
+import type { Page, Locator } from "@playwright/test"
+export class GeneralLocatorsPage {
+  readonly page: Page
+
+  constructor(page: Page) {
+    this.page = page
+  }
+  h2_exact_text(text: string): Locator {
+    return this.page.getByRole("heading", { level: 2, name: text, exact: true })
+  }
+  h3_exact_text(text: string): Locator {
+    return this.page.getByRole("heading", { level: 3, name: text, exact: true })
+  }
+  h4_exact_text(text: string): Locator {
+    return this.page.getByRole("heading", { level: 4, name: text, exact: true })
+  }
+  exact_text(text: string): Locator {
+    return this.page.getByText(text, { exact: true })
+  }
+  button_by_name(name: string): Locator {
+    return this.page.getByRole("button", { name: name })
+  }
+  checkbox_by_name(name: string): Locator {
+    return this.page.getByRole("checkbox", { name: name })
+  }
+  combobox_by_name(name: string): Locator {
+    return this.page.getByRole("combobox", { name: name })
+  }
+  option_by_name(name: string): Locator {
+    return this.page.getByRole("option", { name: name })
+  }
+}

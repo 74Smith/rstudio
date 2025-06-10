@@ -6,7 +6,7 @@ aliases:
 
 {{< tier Workbench >}} | {{< tier Preview >}}
 
-{{< include "../_preview_text.qmd" >}}
+{{< include ../_snippets/_preview_text.qmd >}}
 
 To support SELinux enforcing mode with Posit Workbench, you must install an SELinux policy module. This policy module defines the set of permissions that the software requires to function.
 
@@ -49,13 +49,6 @@ $ curl -O https://download2.rstudio.org/server/jammy/all/rstudio-workbench-selin
 $ sudo gdebi rstudio-workbench-selinux-jammy-{{< var version >}}-all.deb
 ```
 
-#### Ubuntu 20
-```bash
-$ sudo apt-get install gdebi-core
-$ curl -O https://download2.rstudio.org/server/focal/all/rstudio-workbench-selinux-focal-{{< var version >}}-all.deb
-$ sudo gdebi rstudio-workbench-selinux-focal-{{< var version >}}-all.deb
-```
-
 ## SUSE 15 SP5 / openSUSE 15.5
 SUSE Enterprise Linux and openSUSE support SELinux. However, SUSE doesn't provide a base SELinux policy. According to the documentation:
 
@@ -77,7 +70,7 @@ The following procedures assume that you have SELinux already configured. Consul
     - On Red Hat or SUSE, install: `selinux-policy-devel`
     - On Debian or Ubuntu, install: `selinux-policy-dev`
 
-2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
+2. Download and unpack the [sample policy source code](https://download2.rstudio.org/server/multi/src/rstudio-workbench-selinux-{{<var version >}}-src.tar.gz).
 
 3. Review the comments and `define` statements at the top of `workbench.te`. Select the configuration appropriate for your distribution's base policy.
 

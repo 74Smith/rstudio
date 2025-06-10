@@ -1,3 +1,6 @@
+import { TEST_ROLE_ARNS } from "@/credentials/aws"
+import { TEST_INSTANCES } from "@/credentials/databricks"
+import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
 import { delay, http, HttpHandler, HttpResponse } from "msw"
 
 export const MOCK_MODEL = {
@@ -226,7 +229,409 @@ export const MOCK_MODEL = {
   timestamp: 1747684347915.0
 }
 
+export const MOCK_GET_INFO = {
+  result: true,
+  clusters: [
+    {
+      supportsContainers: false,
+      queues: [],
+      config: [
+        {
+          name: "pamProfile",
+          valueType: "string"
+        },
+        {
+          name: "encryptedPassword",
+          valueType: "string"
+        },
+        {
+          name: "initializationVector",
+          valueType: "string"
+        }
+      ],
+      resourceLimits: [],
+      placementConstraints: [],
+      resourceProfiles: [],
+      name: "Local",
+      type: "Local",
+      workbenches: {
+        RStudio: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        JupyterLab: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "Jupyter Notebook": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "VS Code": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        Positron: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        }
+      },
+      images: []
+    },
+    {
+      supportsContainers: true,
+      config: [
+        {
+          name: "secret",
+          valueType: "string"
+        },
+        {
+          name: "serviceAccountName",
+          valueType: "enum",
+          value: "default,rstudio-launcher-rbac"
+        }
+      ],
+      resourceLimits: [
+        {
+          type: "cpuCount"
+        },
+        {
+          type: "CPU Request"
+        },
+        {
+          type: "memory"
+        },
+        {
+          type: "Memory Request"
+        }
+      ],
+      placementConstraints: [],
+      resourceProfiles: [
+        {
+          name: "default",
+          displayName: "Default",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "4096"
+            },
+            {
+              type: "AMD GPUs",
+              value: "0"
+            },
+            {
+              type: "NVIDIA GPUs",
+              value: "0"
+            }
+          ]
+        },
+        {
+          name: "small",
+          displayName: "small",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "512"
+            },
+            {
+              type: "AMD GPUs",
+              value: "0"
+            },
+            {
+              type: "NVIDIA GPUs",
+              value: "0"
+            }
+          ]
+        },
+        {
+          name: "default-gpu",
+          displayName: "default-gpu",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "4096"
+            },
+            {
+              type: "AMD GPUs",
+              value: "0"
+            },
+            {
+              type: "NVIDIA GPUs",
+              value: "1"
+            }
+          ]
+        },
+        {
+          name: "hugemem",
+          displayName: "Huge Memory",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "8"
+            },
+            {
+              type: "memory",
+              value: "262144"
+            },
+            {
+              type: "AMD GPUs",
+              value: "0"
+            },
+            {
+              type: "NVIDIA GPUs",
+              value: "0"
+            }
+          ]
+        },
+        {
+          name: "custom",
+          displayName: "Custom"
+        }
+      ],
+      allowUnknownImages: true,
+      containersUseHostNetwork: false,
+      name: "Kubernetes",
+      type: "Kubernetes",
+      workbenches: {
+        RStudio: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        JupyterLab: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "Jupyter Notebook": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "VS Code": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        Positron: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        }
+      },
+      images: []
+    },
+    {
+      supportsContainers: false,
+      queues: ["main", "backup"],
+      defaultQueue: "not-main",
+      config: [],
+      resourceLimits: [
+        {
+          type: "cpuCount",
+          defaultValue: "1.000000",
+          maxValue: "2.000000"
+        },
+        {
+          type: "memory",
+          defaultValue: "512.000000",
+          maxValue: "1024.000000"
+        }
+      ],
+      placementConstraints: [],
+      resourceProfiles: [
+        {
+          name: "default",
+          displayName: "Default",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "1024"
+            }
+          ]
+        },
+        {
+          name: "small",
+          displayName: "small",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "512"
+            }
+          ],
+          queue: "backup"
+        },
+        {
+          name: "default-gpu",
+          displayName: "default-gpu",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "1"
+            },
+            {
+              type: "memory",
+              value: "4096"
+            }
+          ]
+        },
+        {
+          name: "hugemem",
+          displayName: "Huge Memory",
+          limits: [
+            {
+              type: "cpuCount",
+              value: "8"
+            },
+            {
+              type: "memory",
+              value: "262144"
+            }
+          ]
+        },
+        {
+          name: "custom",
+          displayName: "Custom"
+        }
+      ],
+      defaultImage: "default.simg",
+      allowUnknownImages: true,
+      containersUseHostNetwork: true,
+      name: "Slurm",
+      type: "Slurm",
+      workbenches: {
+        RStudio: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        JupyterLab: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "Jupyter Notebook": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        "VS Code": {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        },
+        Positron: {
+          supports_interactive_sessions: true,
+          supports_adhoc_jobs: true
+        }
+      },
+      images: []
+    }
+  ],
+  version: {
+    major: 2,
+    minor: 19,
+    patch: 1,
+    build: 3,
+    revision: "2025-04-24T22:44:22Z.faedb79"
+  },
+  workbenches: {
+    RStudio: {
+      default_cluster: "Local",
+      default_image: "rstudio/r-session-complete-preview:dev-jammy-daily",
+      allow_insecure_context: true,
+      lang: {
+        name: "R",
+        available: true
+      }
+    },
+    JupyterLab: {
+      default_cluster: "Local",
+      default_image: "",
+      allow_insecure_context: true,
+      lang: {
+        name: "Jupyter",
+        available: true
+      }
+    },
+    "Jupyter Notebook": {
+      default_cluster: "Local",
+      default_image: "",
+      allow_insecure_context: true,
+      lang: {
+        name: "Jupyter",
+        available: true
+      }
+    },
+    "VS Code": {
+      default_cluster: "Local",
+      default_image: "vscode-image",
+      lang: {
+        name: "code-server",
+        available: true
+      },
+      allow_insecure_context: false
+    },
+    Positron: {
+      default_cluster: "Local",
+      default_image: "",
+      lang: {
+        name: "Positron",
+        available: true
+      },
+      allow_insecure_context: false
+    }
+  }
+}
+
 export const handlers: HttpHandler[] = [
+  http.post("/aws_roles", () =>
+    HttpResponse.json({
+      result: true,
+      roles_arns: TEST_ROLE_ARNS()
+    })
+  ),
+  http.post("/databricks_instances", () =>
+    HttpResponse.json({
+      result: true,
+      instances: TEST_INSTANCES()
+    })
+  ),
+  http.post("/snowflake_accounts", () =>
+    HttpResponse.json({
+      result: true,
+      accounts: TEST_ACCOUNTS()
+    })
+  ),
+  http.post("/snowflake_roles", () =>
+    HttpResponse.json({
+      result: true,
+      roles: TEST_ROLES(),
+      refresh_allowed: true
+    })
+  ),
+  http.post("api/add_app_role", () =>
+    HttpResponse.json({
+      result: true
+    })
+  ),
+  http.post("update_session_launch_params", () =>
+    HttpResponse.json({
+      result: true
+    })
+  ),
+  http.post("get_info", () => HttpResponse.json(MOCK_GET_INFO)),
   http.get("/model", async () => {
     console.log("Fetching model...")
     await delay(1_000)
