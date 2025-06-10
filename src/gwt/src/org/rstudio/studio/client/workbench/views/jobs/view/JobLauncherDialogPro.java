@@ -14,11 +14,8 @@
  */
 package org.rstudio.studio.client.workbench.views.jobs.view;
 
-import com.google.gwt.aria.client.Roles;
-import com.google.gwt.core.client.JsArray;
-import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
+import java.util.ArrayList;
 
-import org.rstudio.core.client.widget.VerticalFlexPanel;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.JSON;
 import org.rstudio.core.client.SessionServer;
@@ -28,6 +25,7 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.core.client.widget.VerticalFlexPanel;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
@@ -39,10 +37,11 @@ import org.rstudio.studio.client.launcher.model.LauncherJob;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.views.jobs.model.LaunchProfile;
 
+import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.JsArray;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
-
-import java.util.ArrayList;
 
 public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 {
@@ -302,7 +301,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             profile.config.args = new String[]{
                "--no-echo", "--no-save", "--no-restore", "-f", scriptPath,
             };
-            jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+            jobSpec.tags = new String[] {
+               "rstudio-r-script-job:" + scriptPath,
+               "job-runtime-env:R"
+            };
          }
          else
          {
@@ -310,7 +312,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
                "--no-echo", "--no-save", "--no-restore",
             };
             profile.config.stdInput = code_;
-            jobSpec.tags = new String[] {"rstudio-r-code-job"};
+            jobSpec.tags = new String[] {
+               "rstudio-r-code-job",
+               "job-runtime-env:R"
+            };
          }
 
          jobSpec.exe = "/usr/lib/rstudio-server/bin/pwb-supervisor";
@@ -335,7 +340,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    
                scriptPath = StringUtil.escapeBashPath(scriptPath,
                                                       false /*encodeLeadingTilde*/);
-               jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+               jobSpec.tags = new String[] {
+                  "rstudio-r-script-job:" + scriptPath,
+                  "job-runtime-env:R"
+               };
                rCommand += " -f " + scriptPath;
             }
             else
