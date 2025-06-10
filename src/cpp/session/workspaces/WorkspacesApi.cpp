@@ -770,11 +770,6 @@ std::string getSettingsFileFromProfileDir(const std::string& profileDir, const s
    return path.getAbsolutePath();
 }
 
-bool endsWith(const std::string& str, const std::string& suffix)
-{
-   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
-}
-
 bool validPwbProject(const core::json::Object& projMetadata)
 {
    std::string workspace, path;
@@ -1012,7 +1007,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       {
          project = expandTilde(project);
 
-         if (endsWith(project, ".code-workspace"))
+         if (boost::algorithm::ends_with(project, ".code-workspace"))
             sessionJson["url"] = baseUrl + "?workspace=" + project;
          else
             sessionJson["url"] = baseUrl + "?folder=" + project;
@@ -1936,7 +1931,7 @@ Error getSharedProjects(int maxRecords,
 }
 
 /*
- * When there's an RStudio project for the same folder, the VS Code extension creates it's file with the same
+ * When there's an RStudio project for the same folder, the VS Code extension creates its file with the same
  * project id. This code merges the VS Code, Positron project description (toAdd) into the current RStudio project curProj.
  */
 void mergeProjects(core::json::Object& curProj, double curLastUsed, const core::json::Object& toAdd, double toAddLastUsed)
@@ -2058,35 +2053,35 @@ void insertOrUpdateRecentProject(const core::json::Object& toAdd, std::vector<js
    {
       for (auto it = pRecentProjects->begin(); it != pRecentProjects->end(); ++it)
       {
-         if (it->isObject())
+         if (!it->isObject())
+            continue;
+
+         json::Object curProj = it->getObject();
+         double curLastUsed;
+         error = json::readObject(curProj, "last_used", curLastUsed);
+         if (!error)
          {
-            json::Object curProj = it->getObject();
-            double curLastUsed;
-            error = json::readObject(curProj, "last_used", curLastUsed);
-            if (!error)
+            std::string curId;
+            error = json::getOptionalParam(curProj, "id", std::string(), &curId);
+            if (!error && curId == toAddId)
             {
-               std::string curId;
-               error = json::getOptionalParam(curProj, "id", std::string(), &curId);
-               if (!error && curId == toAddId)
-               {
-                  mergeProjects(curProj, curLastUsed, toAdd, toAddLastUsed);
-                  inserted = true;
-                  break;
-               }
-               else
-               {
-                  if (curLastUsed > toAddLastUsed)
-                  {
-                     pRecentProjects->insert(it, toAdd);
-                     inserted = true;
-                     break;
-                  }
-               }
+               mergeProjects(curProj, curLastUsed, toAdd, toAddLastUsed);
+               inserted = true;
+               break;
             }
             else
             {
-               missingDate = true;
+               if (curLastUsed > toAddLastUsed)
+               {
+                  pRecentProjects->insert(it, toAdd);
+                  inserted = true;
+                  break;
+               }
             }
+         }
+         else
+         {
+            missingDate = true;
          }
       }
    }
