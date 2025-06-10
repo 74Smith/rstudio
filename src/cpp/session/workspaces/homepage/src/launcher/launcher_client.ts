@@ -1075,7 +1075,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         session.when = Date.now()
       }
 
+      // Launch the session
       await this.apiClient.launchSession(spec, session.url, username)
+
+      return session
     } catch (err) {
       console.error(err)
     }

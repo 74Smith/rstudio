@@ -10,7 +10,6 @@ import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
 
 import type { ZodRecentProject, ZodSession } from "@/components/projects/utils"
-import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -30,6 +29,9 @@ import { CredentialsContext } from "@/credentials/credentials_provider"
 import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
 import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
+import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { autoJoinToast } from "@/components/toasts/toast"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -58,6 +60,8 @@ export function LauncherDialog({
   onOpenChange,
   ...props
 }: LauncherDialogProps) {
+  const autoJoin = useSettingsStore((state) => state.autoJoin)
+
   const [workbenches, setWorkbenches] = useState<Workbench[]>(propWorkbenches ?? launcherClient.workbenches ?? [])
   const [canStart, setCanStart] = useState(true)
 
@@ -226,7 +230,12 @@ export function LauncherDialog({
             disabled={!canStart}
             onClick={async () => {
               onOpenChange?.(false)
-              launcherClient.launchSession()
+              const session = await launcherClient.launchSession()
+
+              // Show auto-join notification
+              if (autoJoin && session) {
+                autoJoinToast(session.id)
+              }
             }}
           >
             Launch
