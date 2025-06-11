@@ -34,3 +34,6 @@ playwright-user-data-*
 
 # build artifacts
 .env.production
+
+# msw
+public/mockServiceWorker.js
