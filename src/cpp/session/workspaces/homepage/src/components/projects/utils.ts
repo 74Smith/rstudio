@@ -84,6 +84,33 @@ export const zodLaunchSpec = z.object({
   snowflake_role: z.string().optional()
 })
 
+export const zodSchemaJob = z.object({
+  args: z.array(z.string()),
+  command: z.string(),
+  cluster: z.string(),
+  // environment: EnvVar[]
+  exe: z.string(),
+  exitCode: z.number().optional(),
+  host: z.string(),
+  id: z.string(),
+  lastUpdateTime: timestampOrIso8601ToNumber,
+  name: z.string(),
+  pid: z.number().optional(),
+  queues: z.array(z.string()),
+  status: z.string(),
+  statusMessage: z.string().optional(),
+  stdin: z.string(),
+  submissionTime: timestampOrIso8601ToNumber,
+  tags: z.array(z.string()),
+  user: z.string(),
+  workingDirectory: z.string(),
+  // container?: Container
+  // resourceLimits: ResourceLimit[]
+  // placementConstraints: PlacementConstraint[]
+  resourceProfile: z.string().optional(),
+  auditing_status: z.string().optional()
+})
+
 export const zodSchemaSession = z.object({
   display_name: z.string(),
   id: z.string(),
@@ -111,7 +138,7 @@ export const zodSchemaSession = z.object({
   last_state_updated: z.number().optional(),
   status_detail: z.string().optional(),
   launch_parameters: zodLaunchSpec.nullish().transform((value) => value ?? undefined),
-  jobs: z.array(z.any()).default([]) // Replace with the Zod schema for Job if available
+  jobs: z.array(zodSchemaJob).default([]) // Replace with the Zod schema for Job if available
 })
 
 export const zodSchemaRecentNotebooks = z.object({
@@ -143,7 +170,7 @@ export const zodSchemaModel = z.object({
   recently_published: z.array(z.any()).default([]), // recently_published: z.array(PublishRecordSchema),
   published_apps: z.array(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
   published_reports: z.array(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
-  jobs: z.array(z.any()).default([]), // TODO: Replace with the Zod schema for Job
+  jobs: z.array(zodSchemaJob).default([]), // TODO: Replace with the Zod schema for Job
   jobs_error: zodSchemaRpcError.optional().nullable(),
   launcher_sessions: z.boolean(),
   commit: z.string(),
@@ -180,6 +207,8 @@ export type ZodModel = z.infer<typeof zodSchemaModel>
 export type ZodSession = z.infer<typeof zodSchemaSession>
 
 export type ZodLaunchParameters = z.infer<typeof zodLaunchSpec>
+
+export type ZodJob = z.infer<typeof zodSchemaJob>
 
 /**
  * Computes the sessionStatus based on information within the session itself, as well

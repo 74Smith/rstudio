@@ -2,9 +2,14 @@ const ONE_MINUTE_MS = 1000 * 60
 const ONE_HOUR_MS = ONE_MINUTE_MS * 60
 const ONE_DAY_MS = ONE_HOUR_MS * 24
 
-export const formatRelativeDate = (date: number): string => {
-  const now = new Date()
-  const diffInMs = now.getTime() - date
+/**
+ * Format a date as a relative time string, e.g. "just now", "5 minutes ago", "2 hours ago", etc.
+ *
+ * @param date - The date to format, in milliseconds since the epoch.
+ * @param now - The current date, defaults to the current time if not provided. Useful for testing.
+ */
+export const formatRelativeDate = (date: number, now = new Date().getTime()): string => {
+  const diffInMs = now - date
 
   if (diffInMs < ONE_MINUTE_MS) {
     return "just now"
@@ -22,4 +27,22 @@ export const formatRelativeDate = (date: number): string => {
 
 export const formatDate = (date: number): string => {
   return new Date(date).toLocaleString()
+}
+
+export const formatDuration = (durationMs: number): string => {
+  if (durationMs < 0) {
+    return "00:00:00"
+  }
+
+  if (durationMs) {
+    const totalSeconds = Math.floor(durationMs / 1000)
+    const hours = Math.floor(totalSeconds / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+
+    // Format as hh:mm:ss
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+  } else {
+    return "00:00:00"
+  }
 }
