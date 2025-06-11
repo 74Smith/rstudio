@@ -29,7 +29,7 @@ export const useSuspendSessions = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationKey: ["suspendSessions"],
+    mutationKey: ["row-action", "suspendSessions"],
     mutationFn: (sessions: ZodSession[]) => {
       const filteredIds = sessions.filter((s) => canSuspendSession(s)).map((s) => s.id)
       if (filteredIds.length > 0) {
@@ -53,6 +53,21 @@ export const useSuspendSessions = () => {
         }
       })
     },
+    onError: (_error, variables, _context) => {
+      // Revert the optimistic update if the mutation fails
+      queryClient.setQueryData<ZodModel>(["model"], (old) => {
+        if (old) {
+          return produce(old, (draft) => {
+            variables.forEach((session) => {
+              const s = draft.sessions.find((s) => s.id === session.id)
+              if (s) {
+                s.activity_state = session.activity_state
+              }
+            })
+          })
+        }
+      })
+    },
     onSettled: () => {
       // Invalidating the query will cancel any ongoing polling and refetch the data
       queryClient.invalidateQueries({ queryKey: ["model"] })
@@ -65,7 +80,7 @@ export const useQuitSessions = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationKey: ["quitSessions"],
+    mutationKey: ["row-action", "quitSessions"],
     mutationFn: createDelayedFunction((sessions: ZodSession[]) => {
       const filteredIds = sessions.filter((s) => canShutdownSession(s)).map((s) => s.id)
       if (filteredIds.length > 0) {
@@ -89,6 +104,21 @@ export const useQuitSessions = () => {
         }
       })
     },
+    onError: (_error, variables, _context) => {
+      // Revert the optimistic update if the mutation fails
+      queryClient.setQueryData<ZodModel>(["model"], (old) => {
+        if (old) {
+          return produce(old, (draft) => {
+            variables.forEach((session) => {
+              const s = draft.sessions.find((s) => s.id === session.id)
+              if (s) {
+                s.activity_state = session.activity_state
+              }
+            })
+          })
+        }
+      })
+    },
     onSettled: () => {
       // Invalidating the query will cancel any ongoing polling and refetch the data
       queryClient.invalidateQueries({ queryKey: ["model"] })
@@ -101,7 +131,7 @@ export const useRenameSession = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationKey: ["renameSession"],
+    mutationKey: ["row-action", "renameSession"],
     mutationFn: createDelayedFunction(({ id, name }: { id: string; name: string }) => {
       return apiClient.renameSession(id, name)
     }),

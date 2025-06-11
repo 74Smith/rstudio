@@ -1,14 +1,14 @@
 import { Button } from "@/components//ui/button"
-import { useEffect } from "react"
+import React, { useEffect } from "react"
 import { toast as sonnerToast } from "sonner"
 
 export interface ToastProps {
   id: string | number
   title: string
-  description: React.ReactNode
-  button: {
+  description?: React.ReactNode
+  button?: {
     label: string
-    onClick: () => void
+    onClick?: () => void
   }
 }
 
@@ -34,20 +34,22 @@ export function ToastComponent(props: ToastProps) {
       <div className="flex flex-1 items-center">
         <div className="w-full">
           <p className="text-sm font-medium">{title}</p>
-          <p className="mt-1 text-sm">{description}</p>
+          {description ? <p className="mt-1 text-sm">{description}</p> : null}
         </div>
       </div>
       <div>
-        <Button
-          variant={"outline"}
-          size={"sm"}
-          onClick={() => {
-            button.onClick()
-            sonnerToast.dismiss(id)
-          }}
-        >
-          {button.label}
-        </Button>
+        {button && (
+          <Button
+            variant={"outline"}
+            size={"sm"}
+            onClick={() => {
+              button.onClick?.()
+              sonnerToast.dismiss(id)
+            }}
+          >
+            {button.label}
+          </Button>
+        )}
       </div>
     </div>
   )

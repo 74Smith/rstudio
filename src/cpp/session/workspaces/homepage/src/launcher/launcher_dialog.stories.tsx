@@ -1,16 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
-import { LauncherDialog } from "./launcher_dialog"
-import LauncherClient from "./launcher_client"
-import { ApiClient } from "@/lib/api/api_client"
-import type { InfoResult } from "@/lib/api/launcher_types"
 import { Button } from "@/components/ui/button"
-import { http, HttpResponse } from "msw"
 import { TEST_ROLE_ARNS } from "@/credentials/aws"
+import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { TEST_INSTANCES } from "@/credentials/databricks"
 import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
-import { CredentialsProvider } from "@/credentials/credentials_provider"
+import { ApiClient } from "@/lib/api/api_client"
+import type { InfoResult } from "@/lib/api/launcher_types"
+import { JupyterLab, Positron, RStudio, VSCode } from "@/lib/workbenches"
 import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
+import { http, HttpResponse } from "msw"
+import LauncherClient from "./launcher_client"
+import { LauncherDialog } from "./launcher_dialog"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -20,7 +21,11 @@ const meta = {
     layout: "centered"
   },
   args: {
-    defaultOpen: true
+    defaultOpen: true,
+    project: undefined,
+    session: undefined,
+    workbenches: [JupyterLab, Positron, RStudio, VSCode],
+    workbench: RStudio
   },
   decorators: [
     (Story) => (

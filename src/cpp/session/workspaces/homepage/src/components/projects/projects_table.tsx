@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 
 import {
   flexRender,
@@ -15,14 +15,7 @@ import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_stor
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
 import { type Workbench } from "@/lib/workbenches"
-import type {
-  ColumnDef,
-  RowData,
-  RowSelectionState,
-  SortingFn,
-  SortingState,
-  VisibilityState
-} from "@tanstack/react-table"
+import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
 import { cva } from "class-variance-authority"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
@@ -33,8 +26,11 @@ import { VSCodeIcon } from "../icons/vscode_icon"
 import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { useProjectsTableStore } from "./projects_table_store"
 import { SessionName } from "./session_name"
 import type { ZodLaunchParameters } from "./utils"
+import { useIsMutating } from "@tanstack/react-query"
+import { useShallow } from "zustand/shallow"
 
 export interface ProjectRow {
   id: string
@@ -139,23 +135,28 @@ const ProjectStatus = ({ project }: { project: SessionRow }) => {
 
 interface ProjectsTableProps {
   data: ProjectTableRow[]
-  enableRowSelection: boolean
-  rowSelection: RowSelectionState
-  onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
 }
 
-export function ProjectsTable({
-  data,
-  enableRowSelection = true,
-  rowSelection = {},
-  onRowSelectionChange
-}: ProjectsTableProps) {
-  // Hoist @tanstack/react-table state to our component
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+export function ProjectsTable({ data }: ProjectsTableProps) {
+  // Table state
+  const { sorting, setSorting, rowSelection, setRowSelection, columnVisibility, setColumnVisibility } =
+    useProjectsTableStore(
+      useShallow((state) => ({
+        sorting: state.sorting,
+        setSorting: state.setSorting,
+        rowSelection: state.rowSelection,
+        setRowSelection: state.setRowSelection,
+        columnVisibility: state.columnVisibility,
+        setColumnVisibility: state.setColumnVisibility
+      }))
+    )
 
+  // Launcher state
   const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  // Disable row selection when there are ongoing mutations
+  const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
 
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
@@ -418,14 +419,7 @@ export function ProjectsTable({
       grouping: ["name"]
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: (updater) => {
-      // The on[State]Change callbacks work exactly like React setState functions, so the updater is either a new state
-      // value or a callback function. This requires we handle both cases and we do that here to simplify the
-      // component's interface.
-      // https://tanstack.com/table/v8/docs/framework/react/guide/table-state#2-updaters-can-either-be-raw-values-or-callback-functions
-      const newValue = updater instanceof Function ? updater(rowSelection) : updater
-      onRowSelectionChange?.(newValue)
-    },
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     debugTable: true,
     debugHeaders: true,

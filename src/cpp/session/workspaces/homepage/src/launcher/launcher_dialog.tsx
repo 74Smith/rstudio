@@ -31,7 +31,7 @@ import { Link } from "@tanstack/react-router"
 import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { useSettingsStore } from "@/lib/settings/settings_store"
-import { autoJoinToast } from "@/components/toasts/toast"
+import { autoJoinToast, toast } from "@/components/toasts/toast"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -230,11 +230,21 @@ export function LauncherDialog({
             disabled={!canStart}
             onClick={async () => {
               onOpenChange?.(false)
-              const session = await launcherClient.launchSession()
+              try {
+                const session = await launcherClient.launchSession()
 
-              // Show auto-join notification
-              if (autoJoin && session) {
-                autoJoinToast(session.id)
+                // Show auto-join notification
+                if (autoJoin && session) {
+                  autoJoinToast(session.id)
+                }
+              } catch (error) {
+                console.log("Failed to launch session: ", error)
+                toast({
+                  title: "Error launching session",
+                  button: {
+                    label: "Dismiss"
+                  }
+                })
               }
             }}
           >

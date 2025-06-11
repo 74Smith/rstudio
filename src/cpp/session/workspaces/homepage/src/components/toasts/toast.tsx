@@ -9,10 +9,12 @@ export function toast(toast: Omit<ToastProps, "id">, options?: ExternalToast) {
         id={id}
         title={toast.title}
         description={toast.description}
-        button={{
-          label: toast.button.label,
-          onClick: toast.button.onClick
-        }}
+        button={
+          toast.button && {
+            label: toast.button.label,
+            onClick: toast.button.onClick
+          }
+        }
       />
     ),
     options
