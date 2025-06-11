@@ -12,7 +12,7 @@ interface LaunchPostData {
 
 test("Start the session smoke", async ({ page }) => {
   const launcherDialogPage = new LauncherDialogPage(page)
-  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--start-session")
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
   await launcherDialogPage.click_ide_tab_by_name("VS Code")
   const [request] = await Promise.all([
     page.waitForRequest((req) => req.url().includes("/api/new_session_url") && req.method() === "POST"),
