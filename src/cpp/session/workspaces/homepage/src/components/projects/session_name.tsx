@@ -65,7 +65,7 @@ export function SessionNameTitle({
             setLauncherOptions({
               project: undefined,
               session: session,
-              workbenches: session.workbench ? [session.workbench] : undefined,
+              workbenches: session.workbench ? [session.workbench] : [],
               workbench: session.workbench
             })
             setLauncherOpen(true)

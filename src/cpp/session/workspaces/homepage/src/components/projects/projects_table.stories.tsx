@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
 import { ProjectsTable, type ProjectTableRow, type SessionRow } from "./projects_table"
 
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
+
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
   title: "Projects Tab/Table",
@@ -10,6 +13,15 @@ const meta = {
     layout: "centered"
   },
   tags: ["autodocs"],
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {}
 } satisfies Meta<typeof ProjectsTable>
 

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { MOCK_SESSION_ROW } from "./projects_table.stories"
 import { SessionNameTitle } from "./session_name"
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 
 const titleMeta = {
   title: "Projects Tab/Session Name/Title",
@@ -8,6 +10,15 @@ const titleMeta = {
   parameters: {
     layout: "centered"
   },
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {
     session: MOCK_SESSION_ROW,
     onStartEditing: () => {

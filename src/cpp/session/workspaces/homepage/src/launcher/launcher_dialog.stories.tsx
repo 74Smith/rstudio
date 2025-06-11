@@ -7,11 +7,12 @@ import { TEST_INSTANCES } from "@/credentials/databricks"
 import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
 import { ApiClient } from "@/lib/api/api_client"
 import type { InfoResult } from "@/lib/api/launcher_types"
-import { JupyterLab, Positron, RStudio, VSCode } from "@/lib/workbenches"
 import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
 import { http, HttpResponse } from "msw"
 import LauncherClient from "./launcher_client"
 import { LauncherDialog } from "./launcher_dialog"
+import { createLauncherStore } from "./launcher_store"
+import { LauncherStoreContext } from "./launcher_store_provider"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -20,19 +21,20 @@ const meta = {
   parameters: {
     layout: "centered"
   },
-  args: {
-    defaultOpen: true,
-    project: undefined,
-    session: undefined,
-    workbenches: [JupyterLab, Positron, RStudio, VSCode],
-    workbench: RStudio
-  },
+  args: {},
   decorators: [
     (Story) => (
       <CredentialsProvider>
         <Story />
       </CredentialsProvider>
-    )
+    ),
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
   ]
 } satisfies Meta<typeof LauncherDialog>
 

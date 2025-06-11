@@ -1,11 +1,10 @@
 import { LoaderIcon } from "@/components/icons/loader_icon"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { useLauncherClient } from "@/launcher/launcher_provider"
-import { useLauncherStore } from "@/launcher/launcher_store"
 import { usePollingModel } from "@/lib/api/queries"
+import { ProjectsActions } from "./projects_actions"
 import { ProjectsTable } from "./projects_table"
 import { mapModelToSessions } from "./utils"
-import { ProjectsActions } from "./projects_actions"
 
 function ProjectsPageEmpty() {
   return <div>No projects found!</div>
@@ -25,13 +24,6 @@ function ProjectsPageLoading() {
 
 export function ProjectsPage() {
   const launcherClient = useLauncherClient()
-
-  const {
-    setLauncherOptions,
-    setLauncherOpen,
-    open: launcherOpen,
-    ...launcherOptions
-  } = useLauncherStore((state) => state)
 
   // Poll the model
   const { data: model, isPending, isError } = usePollingModel()
@@ -53,13 +45,7 @@ export function ProjectsPage() {
         {rows.length === 0 ? <ProjectsPageEmpty /> : <ProjectsTable data={rows} />}
       </div>
 
-      <LauncherDialog
-        launcherClient={launcherClient}
-        trigger={null}
-        open={launcherOpen}
-        onOpenChange={setLauncherOpen}
-        {...launcherOptions}
-      />
+      <LauncherDialog launcherClient={launcherClient} trigger={null} />
     </>
   )
 }

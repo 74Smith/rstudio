@@ -79,7 +79,7 @@ const LauncherButton = ({
             session: undefined,
             workbenches: launcherClient.info?.workbenches
               ? (Object.keys(launcherClient.info.workbenches) as Workbench[])
-              : undefined,
+              : [],
             workbench: undefined
           })
         }
