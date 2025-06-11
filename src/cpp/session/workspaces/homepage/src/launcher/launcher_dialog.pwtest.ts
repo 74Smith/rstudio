@@ -33,8 +33,7 @@ test("Session name is present", async ({ page }) => {
     { name: "VS Code", sessionName: "VS Code Session" },
     { name: "RStudio Pro", sessionName: "RStudio Pro Session" },
     { name: "Positron Pro", sessionName: "Positron Pro Session" },
-    { name: "JupyterLab", sessionName: "JupyterLab Session" },
-    { name: "Jupyter Notebook", sessionName: "Jupyter Notebook Session" }
+    { name: "JupyterLab", sessionName: "JupyterLab Session" }
   ]
   await page.getByRole("button", { name: "Join session when ready" }).isVisible()
   await page.getByRole("button", { name: "Join session when ready" }).click()
