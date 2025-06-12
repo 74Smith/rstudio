@@ -11,7 +11,7 @@ import {
 import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
-import type { ZodJob } from "../projects/utils"
+import type { ZodJob } from "@/lib/api/schemas"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"

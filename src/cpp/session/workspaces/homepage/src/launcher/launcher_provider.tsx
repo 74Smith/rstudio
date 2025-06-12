@@ -1,4 +1,4 @@
-import type { ZodModel } from "@/components/projects/utils"
+import type { ZodModel } from "@/lib/api/schemas"
 import { useCredentials } from "@/credentials/credentials_provider"
 import { ApiClient } from "@/lib/api/api_client"
 import { useApiClient } from "@/lib/api/api_client_provider"

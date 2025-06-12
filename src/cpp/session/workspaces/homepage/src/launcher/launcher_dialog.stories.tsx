@@ -1,10 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
 import { Button } from "@/components/ui/button"
-import { TEST_ROLE_ARNS } from "@/credentials/aws"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
-import { TEST_INSTANCES } from "@/credentials/databricks"
-import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
+import { TEST_ROLE_ARNS, TEST_INSTANCES, TEST_ACCOUNTS, TEST_ROLES } from "@/test/handlers"
 import { ApiClient } from "@/lib/api/api_client"
 import type { InfoResult } from "@/lib/api/launcher_types"
 import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"

@@ -1,4 +1,4 @@
-import { zodSchemaModel, type ZodModel } from "@/components/projects/utils"
+import { zodSchemaModel, type ZodModel } from "@/lib/api/schemas"
 import { env } from "@/env"
 import { type ZodTypeAny } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
@@ -14,24 +14,34 @@ import {
   type SnowflakeRolesResult
 } from "./types"
 
-import { ROOT } from "@/lib/constants"
+declare global {
+  interface Window {
+    workbench?: {
+      csrfToken?: string
+      root?: string
+    }
+  }
+}
 
-const API_PREFIX = env.PUBLIC_CONFIG_API_PATH_PREFIX
+export const ROOT = window.workbench?.root ?? window.location.href
+
+const WORKSPACES_PREFIX = env.PUBLIC_WORKSPACES_API_PATH_PREFIX
 const LAUNCHER_PREFIX = env.PUBLIC_LAUNCHER_API_PATH_PREFIX
-const CREDS_PREFIX = env.PUBLIC_CREDS_API_PATH_PREFIX
+const SERVER_PREFIX = env.PUBLIC_SERVER_API_PATH_PREFIX
 
-export type ApiPaths = [
+export type WorkspacesPaths = [
   "model",
   "new_session_url",
   "update_session_launch_params",
   "set_session_label",
   "suspend_sessions",
-  "shutdown_sessions"
+  "shutdown_sessions",
+  "kill_sessions"
 ]
-export type ApiPath = ApiPaths[number]
+export type WorkspacesPath = WorkspacesPaths[number]
 
-export function API(path: ApiPath) {
-  return `${API_PREFIX}${path}`
+export function WORKSPACES(path: WorkspacesPath) {
+  return `${WORKSPACES_PREFIX}${path}`
 }
 
 export type LauncherPaths = ["launch_session", "get_info"]
@@ -41,17 +51,18 @@ export function LAUNCHER(path: LauncherPath) {
   return `${LAUNCHER_PREFIX}${path}`
 }
 
-export type CredsPaths = [
+export type ServerPaths = [
   "aws_roles",
   "databricks_instances",
   "snowflake_accounts",
   "snowflake_roles",
   "refresh_snowflake_roles",
-  "add_app_role"
+  "add_app_role",
+  "get_last_seen"
 ]
-export type CredsPath = CredsPaths[number]
-export function CREDS(path: CredsPath) {
-  return `${CREDS_PREFIX}${path}`
+export type ServerPath = ServerPaths[number]
+export function SERVER(path: ServerPath) {
+  return `${SERVER_PREFIX}${path}`
 }
 
 const CSRF_HEADER = "X-Rs-Csrf-Token"
@@ -141,7 +152,7 @@ export class ApiClient {
    * API call to fetch the model
    */
   async fetchModel(options?: { timestamp?: number; signal?: AbortSignal }): Promise<ZodModel> {
-    let url = API("model")
+    let url = WORKSPACES("model")
     // 0 is a valid timestamp, however it is falsy so we explicitly check for it.
     if (options?.timestamp === 0 || options?.timestamp) {
       url += `?timestamp=${options.timestamp.toString()}`
@@ -170,7 +181,7 @@ export class ApiClient {
    * API call to create a new session URL
    */
   async newSessionUrl(params: NewSessionRequest): Promise<NewSessionResult> {
-    return this.execute(API("new_session_url"), {
+    return this.execute(WORKSPACES("new_session_url"), {
       method: "POST",
       body: JSON.stringify(params)
     })
@@ -197,7 +208,7 @@ export class ApiClient {
    * API call to update session launch parameters
    */
   async updateSessionLaunchParams(spec: LaunchSpec, sessionId: string): Promise<void> {
-    return this.execute(API("update_session_launch_params"), {
+    return this.execute(WORKSPACES("update_session_launch_params"), {
       method: "POST",
       body: JSON.stringify({
         launch_parameters: spec,
@@ -213,7 +224,7 @@ export class ApiClient {
       return
     }
 
-    return this.execute<undefined>(`${API("suspend_sessions")}?sessionIds=${ids.join(",")}`, {
+    return this.execute<undefined>(`${WORKSPACES("suspend_sessions")}?sessionIds=${ids.join(",")}`, {
       method: "GET"
     })
   }
@@ -221,11 +232,11 @@ export class ApiClient {
   async quitSessions(ids: string[]): Promise<void> {
     // If no ids are provided, do nothing
     if (ids.length === 0) {
-      console.warn("No session IDs provided for suspension.")
+      console.warn("No session IDs provided for quitting.")
       return
     }
 
-    return this.execute<undefined>(`${API("shutdown_sessions")}?sessionIds=${ids.join(",")}`, {
+    return this.execute<undefined>(`${WORKSPACES("shutdown_sessions")}?sessionIds=${ids.join(",")}`, {
       method: "GET"
     })
   }
@@ -239,7 +250,7 @@ export class ApiClient {
 
     const params = new URLSearchParams()
     params.set("sessionId", sessionId)
-    return this.execute<undefined>(`${API("set_session_label")}?${params.toString()}`, {
+    return this.execute<undefined>(`${WORKSPACES("set_session_label")}?${params.toString()}`, {
       method: "POST",
       body: JSON.stringify({
         label: name
@@ -250,7 +261,7 @@ export class ApiClient {
   /* ------ managed credentials ------ */
 
   async getAwsRoles(): Promise<AwsRolesResult> {
-    return this.execute(CREDS("aws_roles"), {
+    return this.execute(SERVER("aws_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "aws_roles"
@@ -259,7 +270,7 @@ export class ApiClient {
   }
 
   async getDatabricksInstances(): Promise<DatabricksInstancesResult> {
-    return this.execute(CREDS("databricks_instances"), {
+    return this.execute(SERVER("databricks_instances"), {
       method: "POST",
       body: JSON.stringify({
         method: "databricks_instances"
@@ -268,7 +279,7 @@ export class ApiClient {
   }
 
   async getSnowflakeAccounts(): Promise<SnowflakeAccountsResult> {
-    return this.execute(CREDS("snowflake_accounts"), {
+    return this.execute(SERVER("snowflake_accounts"), {
       method: "POST",
       body: JSON.stringify({
         method: "snowflake_accounts"
@@ -277,7 +288,7 @@ export class ApiClient {
   }
 
   async getSnowflakeRoles(): Promise<SnowflakeRolesResult> {
-    return this.execute(CREDS("snowflake_roles"), {
+    return this.execute(SERVER("snowflake_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "snowflake_roles"
@@ -286,7 +297,7 @@ export class ApiClient {
   }
 
   async refreshSnowflakeRoles(): Promise<SnowflakeRefreshRolesResult> {
-    return this.execute(CREDS("refresh_snowflake_roles"), {
+    return this.execute(SERVER("refresh_snowflake_roles"), {
       method: "POST",
       body: JSON.stringify({
         method: "refresh_snowflake_roles"
@@ -295,7 +306,7 @@ export class ApiClient {
   }
 
   async addAppRole(params: AddAppRoleRequest): Promise<{ result: boolean } & Partial<ServerError>> {
-    return this.execute(CREDS("add_app_role"), {
+    return this.execute(SERVER("add_app_role"), {
       method: "POST",
       body: JSON.stringify({
         method: "add_app_role",

@@ -1,4 +1,4 @@
-import type { ZodRecentProject, ZodSession } from "@/components/projects/utils"
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 import { AWS } from "@/credentials/aws"
 import { Databricks } from "@/credentials/databricks"
 import { Snowflake } from "@/credentials/snowflake"

@@ -1,4 +1,4 @@
-import type { ZodModel } from "@/components/projects/utils"
+import type { ZodModel } from "@/lib/api/schemas"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"

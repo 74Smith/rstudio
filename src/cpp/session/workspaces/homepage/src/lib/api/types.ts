@@ -13,7 +13,7 @@
  *
  */
 
-import type { ZodRecentProject } from "@/components/projects/utils"
+import type { ZodRecentProject } from "./schemas"
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

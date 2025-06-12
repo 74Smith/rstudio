@@ -1,4 +1,4 @@
-import type { ZodRecentProject, ZodSession } from "@/components/projects/utils"
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 import type { Workbench } from "@/lib/workbenches"
 import { useContext } from "react"
 import { create, useStore } from "zustand"

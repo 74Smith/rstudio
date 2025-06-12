@@ -13,13 +13,16 @@
  *
  */
 
-import type { Job } from "@/lib/api/types"
+import { ROOT } from "@/lib/api/api_client"
+
+import type { ZodJob } from "./api/schemas"
 
 export function navigate(url: string, newTab = false): Window | undefined {
+  const target = new URL(url, ROOT)
   if (!newTab) {
-    window.location.assign(url)
+    window.location.assign(target)
   } else {
-    return window.open(url, "_blank") ?? undefined
+    return window.open(target, "_blank") ?? undefined
   }
 }
 
@@ -29,13 +32,13 @@ export function handle401(response: Response | XMLHttpRequest) {
   }
 }
 
-export function openJobDetails(job: Job) {
+export function openJobDetails(job: ZodJob) {
   let href
 
   if (job.tags.includes("pwb-audited-job:true")) {
-    href = window.location.pathname + "?auditedJob=" + encodeURIComponent(job.id)
+    href = ROOT + "?auditedJob=" + encodeURIComponent(job.id)
   } else {
-    href = window.location.pathname + "?job=" + encodeURIComponent(job.id)
+    href = ROOT + "?job=" + encodeURIComponent(job.id)
   }
 
   if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE.closed) {

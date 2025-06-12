@@ -6,7 +6,7 @@ import { Toaster } from "sonner"
 import { ProjectsActions } from "./projects_actions"
 import { createProjectsTableStore } from "./projects_table_store"
 import { ProjectsTableStoreContext } from "./projects_table_store_provider"
-import type { ZodModel } from "./utils"
+import type { ZodModel } from "@/lib/api/schemas"
 import { MOCK_MODEL } from "@/test/handlers"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export

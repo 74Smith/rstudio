@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { mapModelToSessions, zodSchemaModel } from "./utils"
+import { zodSchemaModel } from "@/lib/api/schemas"
+import { mapModelToSessions } from "./utils"
 
 describe("mapModelToSessions", () => {
   test.each([

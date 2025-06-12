@@ -1,7 +1,7 @@
 import { MOCK_MODEL } from "@/test/handlers"
 import { canShutdownSession, canSuspendSession } from "./permissions"
 import { describe, expect, test } from "vitest"
-import { zodSchemaSession } from "@/components/projects/utils"
+import { zodSchemaSession } from "@/lib/api/schemas"
 
 describe("Permissions API", () => {
   describe("canSuspendSession", () => {

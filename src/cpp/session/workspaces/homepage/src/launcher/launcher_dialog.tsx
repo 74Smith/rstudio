@@ -9,7 +9,7 @@ import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
 
-import type { ZodRecentProject, ZodSession } from "@/components/projects/utils"
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

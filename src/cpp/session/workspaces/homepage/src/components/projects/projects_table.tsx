@@ -28,7 +28,7 @@ import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionName } from "./session_name"
-import type { ZodLaunchParameters } from "./utils"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { useIsMutating } from "@tanstack/react-query"
 import { useShallow } from "zustand/shallow"
 
@@ -52,7 +52,7 @@ export interface SessionRow {
   url: string
   path?: string
   sessionName?: string
-  workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  workbench?: Workbench
   projectWorkbenches?: Workbench[]
   status?: {
     name: string

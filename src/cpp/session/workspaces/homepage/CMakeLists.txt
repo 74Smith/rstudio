@@ -22,9 +22,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../../node/CMakeNodeTools.txt")
 # ensure yarn and node are on the path
 set(MODIFIED_PATH "${NODEJS_PATH}:${NPM_PATH}:$ENV{PATH}")
 
-set(HOMEPAGE_CONFIG_API_PATH_PREFIX "./")
+set(HOMEPAGE_WORKSPACES_API_PATH_PREFIX "./")
 set(HOMEPAGE_LAUNCHER_API_PATH_PREFIX "../../../job_launcher_rpc/")
-set(HOMEPAGE_CREDS_API_PATH_PREFIX "../../../")
+set(HOMEPAGE_SERVER_API_PATH_PREFIX "../../../")
 
 set(WORKBENCH_HOMEPAGE_BUILD_ARGS "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

@@ -1,4 +1,4 @@
-import type { ZodModel, ZodSession } from "@/components/projects/utils"
+import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
 import { useApiClient } from "./api_client_provider"
@@ -43,10 +43,11 @@ export const useSuspendSessions = () => {
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
+          const sessionIds = new Set(sessions.map((s) => s.id))
           return produce(old, (draft) => {
             draft.sessions
               .filter((s) => canSuspendSession(s))
-              .filter((s) => sessions.map((s) => s.id).includes(s.id))
+              .filter((s) => sessionIds.has(s.id))
               // Mutate the activity state to "suspending"
               .forEach((s) => (s.activity_state = "suspending"))
           })
@@ -95,9 +96,10 @@ export const useQuitSessions = () => {
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
           return produce(old, (draft) => {
+            const sessionIds = new Set(sessions.map((s) => s.id))
             draft.sessions
               .filter((s) => canShutdownSession(s))
-              .filter((s) => sessions.map((s) => s.id).includes(s.id))
+              .filter((s) => sessionIds.has(s.id))
               // Mutate the activity state to "shutting_down"
               .forEach((s) => (s.activity_state = "shutting_down"))
           })

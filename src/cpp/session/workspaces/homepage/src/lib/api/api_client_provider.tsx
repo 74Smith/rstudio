@@ -2,15 +2,6 @@ import { env } from "@/env"
 import { ApiClient } from "@/lib/api"
 import { type JSX, type PropsWithChildren, createContext, useContext } from "react"
 
-declare global {
-  interface Window {
-    workbench?: {
-      csrfToken?: string
-      root?: string
-    }
-  }
-}
-
 const apiClient = new ApiClient({
   csrfToken: window.workbench?.csrfToken ?? env.PUBLIC_CSRF_TOKEN,
   onUnauthorized: () => {

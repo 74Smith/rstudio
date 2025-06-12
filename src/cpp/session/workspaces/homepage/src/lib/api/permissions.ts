@@ -1,4 +1,4 @@
-import type { ZodSession } from "@/components/projects/utils"
+import type { ZodSession } from "@/lib/api/schemas"
 import { RStudio } from "@/lib/workbenches"
 
 /**

@@ -59,19 +59,3 @@ export class Databricks extends Credential<DatabricksInstance> {
     return instances
   }
 }
-
-export const TEST_INSTANCES = (): DatabricksInstance[] => [
-  {
-    name: "main",
-    url: "https://rstudio-partner-posit-default.cloud.databricks.com",
-    authenticated: false,
-    oauth_client: null
-  },
-  {
-    name: "aws",
-    display_name: "Example",
-    url: "https://my-databricks-instance.com",
-    authenticated: false,
-    oauth_client: null
-  }
-]

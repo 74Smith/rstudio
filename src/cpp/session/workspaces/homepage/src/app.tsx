@@ -1,7 +1,7 @@
 import "./app.css"
 
 // Import the generated route tree
-import { ROOT } from "@/lib/constants"
+import { ROOT } from "@/lib/api/api_client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
 import { createProjectsTableStore } from "./components/projects/projects_table_store"
