@@ -8,6 +8,8 @@ import { createProjectsTableStore } from "./projects_table_store"
 import { ProjectsTableStoreContext } from "./projects_table_store_provider"
 import type { ZodModel } from "@/lib/api/schemas"
 import { MOCK_MODEL } from "@/test/handlers"
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -16,6 +18,15 @@ const meta = {
   parameters: {
     layout: "centered"
   },
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {}
 } satisfies Meta<typeof ProjectsActions>
 

@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { ProjectsPage } from "./projects_page"
 import { delay, http, HttpResponse } from "msw"
 import { MOCK_MODEL } from "@/test/handlers"
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 // import { mock } from "node:test"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -11,6 +13,15 @@ const meta = {
   parameters: {
     layout: "centered"
   },
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {}
 } satisfies Meta<typeof ProjectsPage>
 
