@@ -3,9 +3,9 @@ import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 
-export const useModel = () => {
+export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
-  return useQuery(getModelOptions(apiClient))
+  return useQuery(getModelOptions(apiClient, options))
 }
 
 export const usePollingModel = () => {
@@ -34,7 +34,7 @@ export const usePollingModel = () => {
   })
 }
 
-export const getModelOptions = (apiClient: ApiClient, options?: { poll?: boolean }) => {
+export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: boolean; poll?: boolean }) => {
   return queryOptions({
     queryKey: ["model"],
     queryFn: async ({ client, queryKey, signal }) => {

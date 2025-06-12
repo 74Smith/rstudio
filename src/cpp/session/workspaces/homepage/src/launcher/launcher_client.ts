@@ -1056,29 +1056,27 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const workingDir = this.project?.path ?? "~"
     const username = this.username ?? ""
 
-    try {
-      const session = this.session
-        ? {
-            project_id: projectId,
-            name: this.spec.name,
-            ...this.session,
-            when: Date.now()
-          }
-        : await this.apiClient.newSessionUrl({
-            launch_parameters: spec,
-            workbench: this.workbench,
-            project_id: projectId,
-            working_directory: workingDir
-          })
+    const session = this.session
+      ? {
+          project_id: projectId,
+          name: this.spec.name,
+          ...this.session,
+          when: Date.now()
+        }
+      : await this.apiClient.newSessionUrl({
+          launch_parameters: spec,
+          workbench: this.workbench,
+          project_id: projectId,
+          working_directory: workingDir
+        })
 
-      if (!session.when) {
-        session.when = Date.now()
-      }
-
-      await this.apiClient.launchSession(spec, session.url, username)
-    } catch (err) {
-      console.error(err)
+    if (!session.when) {
+      session.when = Date.now()
     }
+
+    // Launch the session
+    await this.apiClient.launchSession(spec, session.url, username)
+    return session
   }
 
   validateLaunchSpec(spec = this.spec): [string, string][] {

@@ -1,16 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
-import { LauncherDialog } from "./launcher_dialog"
-import LauncherClient from "./launcher_client"
-import { ApiClient } from "@/lib/api/api_client"
-import type { InfoResult } from "@/lib/api/launcher_types"
 import { Button } from "@/components/ui/button"
-import { http, HttpResponse } from "msw"
 import { TEST_ROLE_ARNS } from "@/credentials/aws"
+import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { TEST_INSTANCES } from "@/credentials/databricks"
 import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
-import { CredentialsProvider } from "@/credentials/credentials_provider"
+import { ApiClient } from "@/lib/api/api_client"
+import type { InfoResult } from "@/lib/api/launcher_types"
 import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
+import { http, HttpResponse } from "msw"
+import LauncherClient from "./launcher_client"
+import { LauncherDialog } from "./launcher_dialog"
+import { createLauncherStore } from "./launcher_store"
+import { LauncherStoreContext } from "./launcher_store_provider"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -19,15 +21,20 @@ const meta = {
   parameters: {
     layout: "centered"
   },
-  args: {
-    defaultOpen: true
-  },
+  args: {},
   decorators: [
     (Story) => (
       <CredentialsProvider>
         <Story />
       </CredentialsProvider>
-    )
+    ),
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
   ]
 } satisfies Meta<typeof LauncherDialog>
 

@@ -4,6 +4,7 @@ import { getModelOptions } from "@/lib/api/queries"
 import type { QueryClient } from "@tanstack/react-query"
 import { Outlet, createRootRouteWithContext } from "@tanstack/react-router"
 import * as React from "react"
+import { Toaster } from "sonner"
 
 interface RouterContext {
   queryClient: QueryClient
@@ -39,6 +40,7 @@ function RootComponent() {
           <Outlet />
         </div>
         <Footer {...footerOptions} />
+        <Toaster />
       </div>
     </React.Fragment>
   )

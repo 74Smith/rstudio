@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { ProjectsPage } from "./projects_page"
 import { delay, http, HttpResponse } from "msw"
 import { MOCK_MODEL } from "@/test/handlers"
+// import { mock } from "node:test"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -48,7 +49,7 @@ export const Empty: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ ...MOCK_MODEL, projects: [], sessions: [] })]
+      handlers: [...successfulHandlers({ ...MOCK_MODEL })]
     }
   }
 }
@@ -97,6 +98,51 @@ export const Polling: Story = {
               yield HttpResponse.json(model)
             }
             count++
+          }
+        })
+      ]
+    }
+  }
+}
+
+declare global {
+  interface Window {
+    setMockStep?: (step: number) => void
+  }
+}
+
+let mockStep = 0
+if (typeof window !== "undefined") {
+  window.setMockStep = (step: number) => {
+    mockStep = step
+  }
+}
+export const Suspending: Story = {
+  args: {},
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("/api/model", function* () {
+          const model = { ...MOCK_MODEL }
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          while (true) {
+            if (mockStep === 0) {
+              model.sessions = [model.sessions[0], model.sessions[1], model.sessions[2]]
+              model.sessions[0].activity_state = "Active"
+              model.sessions[1].activity_state = "Active"
+              model.sessions[2].activity_state = "Active"
+            } else if (mockStep === 1) {
+              model.sessions = [model.sessions[0], model.sessions[1], model.sessions[2]]
+              model.sessions[0].activity_state = "suspending"
+              model.sessions[1].activity_state = "suspending"
+              model.sessions[2].activity_state = "suspending"
+            } else if (mockStep >= 2) {
+              model.sessions = [model.sessions[0], model.sessions[1], model.sessions[2]]
+              model.sessions[0].activity_state = "suspended"
+              model.sessions[1].activity_state = "suspended"
+              model.sessions[2].activity_state = "suspended"
+            }
+            yield HttpResponse.json(model)
           }
         })
       ]

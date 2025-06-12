@@ -34,6 +34,8 @@ namespace rstudio {
 namespace server {
 namespace ppm {
 
+inline constexpr const char* kRepositoryTypeR = "R";
+
 /**
  * @brief Check if the PPM is enabled.
  * 
@@ -86,11 +88,6 @@ struct Repo
    std::string name;
    std::string url;
    std::string type;
-
-   std::string toIniString() const 
-   {
-      return name + "=" + url  + "/latest";
-   }
 };
 
 class PPMClient
@@ -99,7 +96,7 @@ public:
    PPMClient(const SendRequestFunction sendRequest, 
              const rstudio::core::http::URL url, 
              const boost::optional<core::FilePath> authKeyPath = boost::none);
-   core::Result<std::vector<Repo>> listRepos() const;
+   core::Result<std::vector<Repo>> listRepos(const std::string type) const;
 
    SendRequestFunction sendRequest_;
    rstudio::core::http::URL url_;

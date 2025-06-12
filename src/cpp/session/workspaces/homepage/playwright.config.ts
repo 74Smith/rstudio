@@ -12,7 +12,7 @@ export default defineConfig({
   projects: [
     {
       name: "component-tests",
-      testMatch: "/src/**/*.pwtest.ts",
+      testMatch: "/src/**/*.pwtest.ts*",
       use: {
         baseURL: "http://localhost:3043"
       }

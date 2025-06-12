@@ -258,7 +258,7 @@ test('session has empty (but initialized) jobs array, even when NO job binds to 
 test('active and completed jobs are identified correctly', () => {
   const model = createModel();
 
-  const createWorkbenchJob = (status: string, tags: string[] = [ 'rstudio-r-script' ]) => {
+  const createWorkbenchJob = (status: string, tags: string[] = [ 'rstudio-r-script', 'job-runtime-env:R' ]) => {
     const job = createJob();
     job.status = status;
     job.tags = tags;

@@ -1,13 +1,14 @@
 import { test, expect, type Page } from "@playwright/test"
-
 interface Project {
   name: string
   display_name: string
 }
 
 interface Session {
+  id: string
   label: string
   display_name: string
+  activity_state: string
 }
 
 interface ProjectResponse {
@@ -29,7 +30,6 @@ async function hide_column_check_visibility(page: Page, columnName: string, colu
       await expect(page.getByRole("cell", { name })).toBeVisible()
     }
   }
-  await page.pause()
   // close the column settings dialog
   await checkbox.click()
   await page.getByRole("button", { name: "Column settings" }).click()
@@ -99,3 +99,46 @@ test("Projects tab polling status", async ({ page }) => {
 //   const responseData = (await response.json()) as ProjectResponse
 // // TODO: add checks for IDE logos to assert that correct logos are present for each session
 // })
+
+test("Suspending Bulk Sessions", async ({ page }) => {
+  await page.goto("/iframe.html?path=/story/projects-tab-page--suspending")
+  // Active state
+  await page.evaluate(() => {
+    if (typeof window.setMockStep === "function") {
+      window.setMockStep(0)
+    }
+  })
+  await page.waitForResponse((res) => res.url().includes("/api/model"))
+  // Select checkboxes, suspend and check if the backend request has correct session ids that were checked on the UI
+  const checkboxes = page.getByRole("checkbox")
+  const checkBoxesCount = await checkboxes.count()
+  for (let i = 0; i < checkBoxesCount; i++) {
+    await checkboxes.nth(i).click()
+    await expect(checkboxes.nth(i)).toBeChecked()
+  }
+  const [request] = await Promise.all([
+    page.waitForResponse((req) => req.url().includes("/api/suspend_sessions")),
+    page.getByRole("button", { name: "Suspend", exact: true }).click()
+  ])
+  const url = new URL(request.url())
+  const chosen_sessions_ids = url.searchParams.get("sessionIds")
+  const session_ids = chosen_sessions_ids ? chosen_sessions_ids.split(",") : []
+  const session_ids_count = session_ids.length
+  expect(session_ids_count).toEqual(checkBoxesCount)
+  // SUSPENDING state
+  await page.evaluate(() => {
+    if (typeof window.setMockStep === "function") {
+      window.setMockStep(1)
+    }
+  })
+  await page.waitForResponse((res) => res.url().includes("/api/model"))
+  await expect(page.getByText("Suspending")).toHaveCount(3)
+  // SUSPENDED state
+  await page.evaluate(() => {
+    if (typeof window.setMockStep === "function") {
+      window.setMockStep(2)
+    }
+  })
+  await page.waitForResponse((res) => res.url().includes("/api/model"))
+  await expect(page.getByText("Suspended")).toHaveCount(3)
+})

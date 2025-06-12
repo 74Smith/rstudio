@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { expect, screen, userEvent, within } from "@storybook/test"
 import { ProjectsTable, type ProjectTableRow, type SessionRow } from "./projects_table"
-import type { RowSelectionState } from "@tanstack/react-table"
+
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -11,13 +13,16 @@ const meta = {
     layout: "centered"
   },
   tags: ["autodocs"],
-  args: {
-    enableRowSelection: true,
-    rowSelection: {},
-    onRowSelectionChange(_rowSelectionState: RowSelectionState) {
-      return
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
     }
-  }
+  ],
+  args: {}
 } satisfies Meta<typeof ProjectsTable>
 
 export default meta
@@ -158,15 +163,13 @@ const MOCK_PROJECTS: ProjectTableRow[] = [
 
 export const Default: Story = {
   args: {
-    data: MOCK_PROJECTS,
-    enableRowSelection: true
+    data: MOCK_PROJECTS
   }
 }
 
 export const Visibility: Story = {
   args: {
-    data: MOCK_PROJECTS,
-    enableRowSelection: true
+    data: MOCK_PROJECTS
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

@@ -2095,17 +2095,33 @@ void submitJob(const std::string& username,
          maybeAuditedJob.emplace(auditedJobDatabaseResult.value());
       }
 
-      // Note: we can't use hasTag() here because the tags include the name of
-      // the script, when present.
-      std::string jobType = metrics::kJobTypePython;
-      for (const auto& it : pJob->tags)
+      // Search for a kJobRuntimeEnvironmentTag in the job tags in order to determine the job type for metrics
+      // Default to unknown job type
+      std::string jobType = metrics::kJobTypeUnknown;
+      std::string jobRunTimeEnvironmentString;
+      if( std::find_if(pJob->tags.begin(), pJob->tags.end(), [&jobRunTimeEnvironmentString](const std::string & tag)
+         {
+            // Note - In C++20 we could use std::string::starts_with
+            const std::string key(kJobRuntimeEnvironmentTagKey + std::string(":"));
+            if (tag.size() >= key.size() && std::equal(key.begin(), key.end(), tag.begin()))
+            {
+               // Get the value
+               jobRunTimeEnvironmentString = tag.substr(key.size());
+               return true;
+            }
+            return false;
+         }) != pJob->tags.end())
       {
-         if (it.find("rstudio-r-script-job") == 0 || it == "rstudio-r-code-job")
+         if (jobRunTimeEnvironmentString == kJobRuntimeEnvironmentTagValueR)
          {
             jobType = metrics::kJobTypeR;
-            break;
+         }
+         else if (jobRunTimeEnvironmentString == kJobRuntimeEnvironmentTagValuePython)
+         {
+            jobType = metrics::kJobTypePython;
          }
       }
+
       metrics::workbenchJobLaunch(jobType, isAudited);
 
       if (jsonRpcResponse)

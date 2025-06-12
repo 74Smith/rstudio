@@ -20,6 +20,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/Log.hpp>
 
 #include <shared_core/json/Json.hpp>
 
@@ -50,6 +51,14 @@ test_context("PPMClient Tests")
    std::string multipleRepos = R"(
    [
       {
+         "id": 3,
+         "name": "cran-hidden",
+         "created": "2025-05-15T22:15:22Z",
+         "description": "Cran Hidden",
+         "type": "R",
+         "hidden": true
+      },
+      {
          "id": 1,
          "name": "cran",
          "created": "2025-05-15T22:15:22Z",
@@ -61,24 +70,8 @@ test_context("PPMClient Tests")
          "id": 2,
          "name": "bioc",
          "created": "2025-05-15T22:15:22Z",
-         "description": "Biocon Mirror",
+         "description": "Cran Mirror 2",
          "type": "R",
-         "hidden": false
-      },
-      {
-         "id": 3,
-         "name": "cran-hidden",
-         "created": "2025-05-15T22:15:22Z",
-         "description": "Cran Hidden",
-         "type": "R",
-         "hidden": true
-      },
-      {
-         "id": 4,
-         "name": "python",
-         "created": "2025-05-15T22:15:22Z",
-         "description": "Python",
-         "type": "Python",
          "hidden": false
       }
    ])";
@@ -91,7 +84,7 @@ test_context("PPMClient Tests")
           { 
             // Check that the request is correct
             expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
             expect_true(request.contentType() == "application/json");
 
             // Can't use assignment directly since Response doesn't have a copy assignment operator
@@ -100,7 +93,7 @@ test_context("PPMClient Tests")
             return Success(); 
           }, url);
 
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
       expect_true(result);
       expect_true(result.value().size() == 0);
    }
@@ -112,7 +105,7 @@ test_context("PPMClient Tests")
           { 
             // Check that the request is correct
             expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
             expect_true(request.contentType() == "application/json");
 
             // Can't use assignment directly since Response doesn't have a copy assignment operator
@@ -121,7 +114,7 @@ test_context("PPMClient Tests")
             return Success(); 
           }, url);
 
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
       expect_true(result);
       expect_true(result.value().size() == 1);
       expect_true(result.value()[0].id == 1);
@@ -135,7 +128,7 @@ test_context("PPMClient Tests")
           { 
             // Check that the request is correct
             expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
             expect_true(request.contentType() == "application/json");
 
             // Can't use assignment directly since Response doesn't have a copy assignment operator
@@ -144,15 +137,14 @@ test_context("PPMClient Tests")
             return Success(); 
           }, url);
 
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
       expect_true(result);
-      expect_true(result.value().size() == 3);
-      expect_true(result.value()[0].id == 1);
-      expect_true(result.value()[0].name == "cran");
-      expect_true(result.value()[1].id == 2);
-      expect_true(result.value()[1].name == "bioc");
-      expect_true(result.value()[2].id == 4);
-      expect_true(result.value()[2].name == "python");
+      std::vector<Repo> results = result.value();
+      expect_true(results.size() == 2);
+      expect_true(results[0].id == 1);
+      expect_true(results[0].name == "cran");
+      expect_true(results[1].id == 2);
+      expect_true(results[1].name == "bioc");
    }
 
    test_that("Client properly uses auth key path")
@@ -168,7 +160,7 @@ test_context("PPMClient Tests")
           { 
             // Check that the request is correct
             expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
             expect_true(request.contentType() == "application/json");
 
             // Check that the Authorization header is set correctly
@@ -181,7 +173,7 @@ test_context("PPMClient Tests")
             return Success(); 
           }, url, authKeyPath);
 
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
       expect_true(result);
 
       // Clean up
@@ -198,7 +190,7 @@ test_context("PPMClient Tests")
          { 
             // Check that the request is correct
             expect_true(request.method() == "GET");
-            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos");
+            expect_true(request.uri() == url.absoluteURL() + "/__api__/repos?type=R");
             expect_true(request.contentType() == "application/json");
 
             // Check that the Authorization header is NOT set
@@ -210,19 +202,8 @@ test_context("PPMClient Tests")
             return Success(); 
          }, url, nonExistentPath);
 
-      core::Result<std::vector<Repo>> result = ppmClient.listRepos();
+      core::Result<std::vector<Repo>> result = ppmClient.listRepos(kRepositoryTypeR);
       expect_true(result);
-   }
-
-
-   test_that("Can convert repo to INI string format")
-   {
-      Repo cranRepo;
-      cranRepo.id = 1;
-      cranRepo.name = "CRAN";
-      cranRepo.url = "https://cran.rstudio.com/CRAN";
-      cranRepo.type = "R";
-      expect_true(cranRepo.toIniString() == "CRAN=https://cran.rstudio.com/CRAN/latest");
    }
 
 }

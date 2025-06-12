@@ -1,14 +1,18 @@
 import "./app.css"
 
 // Import the generated route tree
-import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
-import { routeTree } from "./routeTree.gen"
+import { ROOT } from "@/lib/constants"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { ApiClientProvider } from "./lib/api/api_client_provider"
+import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
+import { createProjectsTableStore } from "./components/projects/projects_table_store"
+import { ProjectsTableStoreContext } from "./components/projects/projects_table_store_provider"
 import { CredentialsProvider } from "./credentials/credentials_provider"
 import { LauncherProvider } from "./launcher/launcher_provider"
+import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
-import { ROOT } from "@/lib/constants"
+import { LauncherStoreContext } from "./launcher/launcher_store_provider"
+import { createLauncherStore } from "./launcher/launcher_store"
+import { routeTree } from "./routeTree.gen"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -47,6 +51,9 @@ declare module "@tanstack/react-router" {
   }
 }
 
+const launcherStore = createLauncherStore()
+const projectsTableStore = createProjectsTableStore()
+
 function App() {
   return (
     <SettingsProvider>
@@ -54,7 +61,11 @@ function App() {
         <ApiClientProvider>
           <CredentialsProvider>
             <LauncherProvider>
-              <RouterProvider router={router} />
+              <LauncherStoreContext.Provider value={launcherStore}>
+                <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                  <RouterProvider router={router} />
+                </ProjectsTableStoreContext.Provider>
+              </LauncherStoreContext.Provider>
             </LauncherProvider>
           </CredentialsProvider>
         </ApiClientProvider>

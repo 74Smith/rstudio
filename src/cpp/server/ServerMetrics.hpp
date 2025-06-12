@@ -41,8 +41,9 @@ constexpr const char* kEditorJupyter = "jupyter";
 constexpr const char* kEditorVSCode = "vscode";
 constexpr const char* kEditorPositron = "positron";
 
-constexpr const char* kJobTypeR = "r";
+constexpr const char* kJobTypeR = "R";
 constexpr const char* kJobTypePython = "python";
+constexpr const char* kJobTypeUnknown = "unknown";
 
 void handle(const core::http::Request& request, core::http::Response* pResponse);
 

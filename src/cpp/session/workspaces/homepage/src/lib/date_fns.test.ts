@@ -1,6 +1,6 @@
-import { ONE_DAY_MS, ONE_HOUR_MS, ONE_MINUTE_MS } from "./constants"
-import { formatRelativeDate } from "./date_fns"
 import { describe, expect, test } from "vitest"
+import { ONE_DAY_MS, ONE_HOUR_MS, ONE_MINUTE_MS } from "./constants"
+import { formatDuration, formatRelativeDate } from "./date_fns"
 
 function range(size: number, startAt = 0) {
   return [...Array(size).keys()].map((i) => i + startAt)
@@ -10,9 +10,9 @@ describe("formatRelativeDate", () => {
   test("just now if in the last minute", () => {
     const now = new Date().getTime()
 
-    const result = formatRelativeDate(now)
+    const result = formatRelativeDate(now, now)
     expect(result).toEqual("just now")
-    expect(formatRelativeDate(now - ONE_MINUTE_MS + 1)).toEqual("just now")
+    expect(formatRelativeDate(now - ONE_MINUTE_MS + 2)).toEqual("just now")
     expect(formatRelativeDate(now - ONE_MINUTE_MS)).toEqual("1 minute ago")
   })
 
@@ -29,5 +29,53 @@ describe("formatRelativeDate", () => {
   test.each(range(6, 1))("%d days ago", (i) => {
     const now = new Date().getTime()
     expect(formatRelativeDate(now - ONE_DAY_MS * i)).toEqual(`${i.toString()} day${i > 1 ? "s" : ""} ago`)
+  })
+})
+
+describe("formatDuration", () => {
+  test("formats 0 milliseconds as 00:00:00", () => {
+    expect(formatDuration(0)).toBe("00:00:00")
+  })
+
+  test("formats less than a minute correctly", () => {
+    expect(formatDuration(5_000)).toBe("00:00:05") // 5 seconds
+    expect(formatDuration(59_000)).toBe("00:00:59") // 59 seconds
+  })
+
+  test("formats exactly one minute correctly", () => {
+    expect(formatDuration(60_000)).toBe("00:01:00") // 1 minute
+  })
+
+  test("formats minutes and seconds correctly", () => {
+    expect(formatDuration(125_000)).toBe("00:02:05") // 2 minutes and 5 seconds
+  })
+
+  test("formats exactly one hour correctly", () => {
+    expect(formatDuration(3600_000)).toBe("01:00:00") // 1 hour
+  })
+
+  test("formats hours, minutes, and seconds correctly", () => {
+    expect(formatDuration(3661_000)).toBe("01:01:01") // 1 hour, 1 minute, and 1 second
+    expect(formatDuration(7322_000)).toBe("02:02:02") // 2 hours, 2 minutes, and 2 seconds
+  })
+
+  test("formats durations longer than a day correctly", () => {
+    expect(formatDuration(90061000)).toBe("25:01:01") // 25 hours, 1 minute, and 1 second
+  })
+
+  describe("with negative durations", () => {
+    test("formats -1 millisecond as 00:00:00", () => {
+      expect(formatDuration(-1)).toBe("00:00:00")
+    })
+
+    test("formats negative durations less than a minute as 00:00:00", () => {
+      expect(formatDuration(-5000)).toBe("00:00:00") // -5 seconds
+      expect(formatDuration(-59000)).toBe("00:00:00") // -59 seconds
+    })
+
+    test("formats negative durations longer than a minute as 00:00:00", () => {
+      expect(formatDuration(-60000)).toBe("00:00:00") // -1 minute
+      expect(formatDuration(-3661000)).toBe("00:00:00") // -1 hour, 1 minute, and 1 second
+    })
   })
 })
