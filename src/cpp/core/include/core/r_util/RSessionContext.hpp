@@ -246,7 +246,8 @@ void parseSessionUrl(const std::string& url,
                      SessionScope* pScope,
                      std::string* pUrlPrefix,
                      std::string* pUrlWithoutPrefix,
-                     std::string* pBaseUrl = nullptr);
+                     std::string* pBaseUrl = nullptr,
+                     std::string* pQueryParams = nullptr);
 
 
 struct SessionContext
