@@ -953,6 +953,9 @@ private:
                                &projectsJson);
       }
       amendProjectsWithOwner(sharedProjectsJson, &projectsJson);
+
+      api::addPwbRecentProjects(&projectsJson);
+
       modelJson["projects"] = projectsJson;
 
       // recent Jupyter notebooks
@@ -1150,6 +1153,7 @@ void newSessionRequestHandler(
                                              "RStudio",
                                              std::string(),
                                              std::string(),
+                                             std::string(),
                                              &newSessionURL,
                                              nullptr,
                                              nullptr);
@@ -1184,7 +1188,7 @@ void newSessionUrlRequestHandler(
    std::string projectId(kProjectNone);
    std::string workingDir("~");
    std::string workbench("rstudio");
-   std::string path, name;
+   std::string path, name, workspace;
    json::Value launchParams;
 
    // read session creation parameters if present 
@@ -1239,6 +1243,13 @@ void newSessionUrlRequestHandler(
       }
       if (!use_prefix) // Ignore the referer header when this comes from the api
          hostPageUrl = std::string();
+
+      error = json::getOptionalParam(paramObj, "workspace", std::string(), &workspace);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
    }
 
    // allocate the new session
@@ -1246,7 +1257,7 @@ void newSessionUrlRequestHandler(
    std::string newSessionId;
    std::string newSessionProjectId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, workbench, path, name, &newSessionURL, &newSessionId, &newSessionProjectId);
+         workingDir, launchParams, workbench, path, name, workspace, &newSessionURL, &newSessionId, &newSessionProjectId);
    if (error)
    {
       pResponse->setError(error);

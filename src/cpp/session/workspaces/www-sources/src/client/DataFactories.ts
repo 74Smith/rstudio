@@ -127,7 +127,14 @@ export function createRecentProject(model?: IModel): IRecentProject {
     url: LOCAL_URL,
     canonical_path: PATH,
     formatted: new Map<string & keyof IRecentProject, Primitive>(),
-    workbenches: [ 'RStudio' ]
+    workbenches: [ 'RStudio' ],
+    created: Date.now(),
+    workspace: null,
+    last_editor: 'RStudio',
+    editors: ['RStudio'],
+    last_r_version: null,
+    last_python_version: null,
+    launch_parameters: null
   };
 }
 
@@ -149,7 +156,9 @@ export function createSharedProject(): ISharedProject {
     share_times: [],
     project_owner: USER,
     url: LOCAL_URL,
-    canonical_path: PATH
+    canonical_path: PATH,
+    created: null,
+    last_r_version: null
   };
 }
 

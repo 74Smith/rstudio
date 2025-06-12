@@ -34,6 +34,19 @@
 
 using namespace rstudio::core;
 
+namespace {
+
+FilePath getPwbDataDir(const FilePath& homePath)
+{
+   std::string dataDir = system::getenv("XDG_DATA_DIR");
+   if (!dataDir.empty())
+      return FilePath(dataDir).completeChildPath("pwb");
+
+   return FilePath(homePath).completeChildPath(".local/share/pwb");
+}
+
+}
+
 namespace rstudio {
 namespace session {
 namespace workspaces {
@@ -74,7 +87,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    // get the names of the user directories
    userHomePath_ = core::system::userHomePath("R_USER|HOME");
+   // rstudio scratch path (~/.local/share/rstudio)
    userScratchPath_ = core::system::xdg::userDataDir();
+   // pwb xdg dir: ~/.local/share/pwb
+   pwbUserDataDir_ = getPwbDataDir(userHomePath_);
 
    // migrate data from the old state folder if necessary
    Error error = core::r_util::migrateUserStateIfNecessary(r_util::SessionTypeServer);

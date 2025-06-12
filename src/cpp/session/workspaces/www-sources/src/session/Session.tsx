@@ -26,18 +26,8 @@ import { Show } from '../comps/Show';
 import { SessionExpirationData } from '../client/SessionExpiration';
 
 import { 
-  JupyterLabLogo,
-  JupyterNotebookLogo,
-  RStudioLogo,
-  VSCodeLogo,
-  PositronLogo
-} from '../comps/Icons';
-import { 
-  JupyterLab,
-  JupyterNotebook,
   RStudio,
-  VSCode,
-  Positron
+  getWorkbenchIcon,
 } from '../client/Workbenches';
 
 import './Session.css';
@@ -218,32 +208,7 @@ export default function Session({
 
   const nameFormatted = session.formatted.get('display_name') as string;
 
-  let comp = RStudioLogo;
-  switch(session.workbench) {
-  case JupyterLab:
-    comp = JupyterLabLogo;
-    break;
-  case JupyterNotebook:
-    comp = JupyterNotebookLogo;
-    break;
-  case VSCode:
-    comp = VSCodeLogo;
-    break;
-  case Positron:
-    comp = PositronLogo;
-    break;
-  }
-
-  const icon = React.createElement(comp, { 
-    id: `icon-for-${session.id}`,
-    style: { 
-      alignItems: 'flex-start',
-      pointerEvents: 'none'
-    },
-    tabIndex: -1,
-    'aria-label': `${[ RStudio, Positron ].includes(session.workbench) ? `${session.workbench} Pro` : session.workbench } session`,
-    'aria-hidden': true
-  });
+  const icon = getWorkbenchIcon(session.workbench, "session", session.id, false);
 
   const statusName = status.name.toLowerCase();
   const running = statusName === 'running';

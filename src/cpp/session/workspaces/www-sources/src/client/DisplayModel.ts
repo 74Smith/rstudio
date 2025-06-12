@@ -22,7 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
-import { JupyterLab, JupyterNotebook, Positron, RStudio } from './Workbenches';
+import { JupyterLab, JupyterNotebook, VSCode, Positron, RStudio } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -80,13 +80,20 @@ export default class DisplayModel extends EventTarget {
         is_shared:      true,
         last_used:      lastUsed,
         last_used_today: false,
+        created:        project.created,
         name:           projectName,
         display_name:   '',
+        last_editor:    'RStudio',
+        editors:        ['RStudio'],
+        workspace:      null,
+        last_r_version: project.last_r_version,
+        last_python_version: null,
+        launch_parameters: null,
         owner:          project.project_owner,
         path:           project.project_dir, 
         url:            project.url,
         formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-        workbenches:      [ RStudio ]
+        workbenches:      [ RStudio, Positron, VSCode ]
       });
     }
 
@@ -103,8 +110,15 @@ export default class DisplayModel extends EventTarget {
           is_shared:      false,
           last_used:      notebook.last_used,
           last_used_today: false,
+          created:        null,
           name:           notebook.name,
           display_name:   '',
+          last_editor:    'JupyterLab',
+          editors:        ['JupyterLab'],
+          workspace:      null,
+          last_r_version: null,
+          last_python_version: null,
+          launch_parameters: null,
           owner:          'Me',
           path:           notebook.path, 
           url:            '',
@@ -129,6 +143,7 @@ export default class DisplayModel extends EventTarget {
     // format recent dates
     model.projects ||= [];
     DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatTime());
+    DisplayModel.formatter.apply(model.projects, 'created', DisplayModel.formatter.formatTime());
 
     model.recently_published ||= [];
 

@@ -53,7 +53,7 @@
   --font-xsmall: 10px;
   --font-small: 12px;
   --font-regular: 14px;
-  --font-med: 17px;
+  --font-med: 16px;
   --font-large: 20px;
   --font-xlarge: 24px;
   --primary: var(--r-blue);
@@ -1733,6 +1733,10 @@ body {
   margin-bottom: 30px;
   position: relative;
 }
+
+.projectListItem {
+  margin-bottom: 10px;
+}
 .listItem .unpub {
   font-style: italic;
 }
@@ -1771,6 +1775,9 @@ body {
   width: 100%;
   font-size: var(--font-regular);
   line-height: 20px;
+}
+.listItem .projectItemDetails {
+  line-height: 18px;
 }
 .listItem .itemDetails .itemHeader {
   display: flex;

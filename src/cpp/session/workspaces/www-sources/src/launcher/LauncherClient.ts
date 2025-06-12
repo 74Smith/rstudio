@@ -950,9 +950,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     let projectId = model.empty_project_id; 
     let workingDir = '~';
+    let workspace = null;
     if (this.project) {
       projectId = this.project.id;
       workingDir = this.project.path;
+      workspace = this.project.workspace;
     }
 
     if (typeof this.spec.aws_role === 'string') {
@@ -979,7 +981,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         launch_parameters: spec,
         workbench: this.workbench,
         project_id: projectId,
-        working_directory: workingDir
+        working_directory: workingDir,
+        workspace: workspace
       }, () => { /* do nothing */ });
 
       if (!session.when) { session.when = Date.now(); }
