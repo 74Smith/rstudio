@@ -52,7 +52,7 @@ const successfulHandlers = ({
   snowflake,
   setInfo
 }: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean; setInfo?: (info: InfoResult) => InfoResult }>) => [
-  http.post("/api/get_info", () => HttpResponse.json(setInfo ? setInfo(baseInfo()) : baseInfo())),
+  http.post("/api/launcher/get_info", () => HttpResponse.json(setInfo ? setInfo(baseInfo()) : baseInfo())),
   http.post("/api/creds/aws_roles", () =>
     HttpResponse.json({
       result: true,
