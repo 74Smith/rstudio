@@ -28,11 +28,14 @@ export function JobsTable({ data }: JobsTableProps) {
   const columns = useMemo<ColumnDef<JobsTableRow>[]>(
     () => [
       {
-        accessorKey: "icon",
+        accessorKey: "pwb-audited-job",
+        accessorFn: (row) => row.tags.includes("pwb-audited-job:true"),
         header: undefined,
         enableHiding: false,
         enableSorting: false,
-        cell: () => <AuditedJobIcon />
+        cell: ({ getValue }) => {
+          return getValue() ? <AuditedJobIcon /> : null
+        }
       },
       {
         accessorKey: "name",
