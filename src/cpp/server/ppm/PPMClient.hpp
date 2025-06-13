@@ -97,6 +97,7 @@ public:
              const rstudio::core::http::URL url, 
              const boost::optional<core::FilePath> authKeyPath = boost::none);
    core::Result<std::vector<Repo>> listRepos(const std::string type) const;
+   core::Result<bool> statusCheck() const;
 
    SendRequestFunction sendRequest_;
    rstudio::core::http::URL url_;
