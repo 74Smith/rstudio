@@ -1,0 +1,111 @@
+import { mapJobToStatus } from "@/lib/status"
+import type { ZodJobInfo } from "@/lib/api/schemas"
+import { TagIcon } from "../icons/tag"
+import { StatusIndicator } from "../status_indicator"
+import { SquareChevronRightIcon } from "lucide-react"
+import { Button } from "../ui/button"
+import { openJobDetails } from "@/lib/navigation"
+import { parseArgs } from "./utils"
+import { formatDate } from "@/lib/date_fns"
+import { cn } from "@/lib/utils"
+
+export interface JobDetailsListProps {
+  jobs: ZodJobInfo[]
+}
+
+export function JobDetailsList({
+  jobs,
+  className,
+  ...props
+}: JobDetailsListProps & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...props} className={cn("flex flex-col gap-4", className)}>
+      {!jobs.length ? <div>No jobs</div> : jobs.map((job) => <JobDetails key={job.id} job={job} />)}
+    </div>
+  )
+}
+
+export interface JobDetailsProps {
+  job: ZodJobInfo
+}
+
+export function JobDetails({ job }: JobDetailsProps) {
+  const status = mapJobToStatus(job)
+
+  const labelClass = "text-foreground/80"
+
+  return (
+    <div className="relative">
+      <h2 className="mb-2 text-xl">{job.name}</h2>
+      <div className="absolute top-0 right-0 flex flex-col gap-1">
+        <StatusIndicator
+          filled
+          dot={false}
+          title={status.title}
+          color={status.color}
+          className="justify-center rounded-sm px-2 py-1"
+        />
+        <Button
+          variant="secondary"
+          onClick={() => {
+            openJobDetails(job)
+          }}
+        >
+          <SquareChevronRightIcon />
+          Details
+        </Button>
+      </div>
+      <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
+        <div className={labelClass}>Cluster</div>
+        <div>{job.cluster}</div>
+
+        <div className={labelClass}>Status</div>
+        <div>
+          <StatusIndicator title={status.title} color={status.color} />
+        </div>
+
+        <div className={labelClass}>Submitted</div>
+        <div>{formatDate(job.submissionTime)}</div>
+
+        <div className={labelClass}>Working directory</div>
+        <div>{job.workingDirectory}</div>
+
+        {job.exe && (
+          <>
+            <div className={labelClass}>Executable</div>
+            <div>{job.exe}</div>
+          </>
+        )}
+
+        {!!job.args.length && (
+          <>
+            <div className={labelClass}>Arguments</div>
+            <div>
+              {parseArgs(job.args).map(({ arg, value }, index) => (
+                <div key={index} className="mb-1 text-sm">
+                  <pre>
+                    <span className="text-argument">{arg}</span> {value}
+                  </pre>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {!!job.tags.length && (
+          <>
+            <div className={labelClass}>Tags</div>
+            <div className="flex flex-wrap gap-1">
+              {job.tags.map((tag, index) => (
+                <div className="rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
+                  <TagIcon className="mr-1 inline-block size-4 opacity-50" />
+                  {tag}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -220,3 +220,15 @@ export const zodSchemaJobInfo = zodSchemaJob.extend({
 })
 
 export type ZodJobInfo = z.infer<typeof zodSchemaJobInfo>
+
+export const zodSchemaGetJobResult = z.object({
+  job: z.array(zodSchemaJobInfo)
+})
+
+export type ZodGetJobResult = z.infer<typeof zodSchemaGetJobResult>
+
+export const zodSchemaGetJobsResult = z.object({
+  jobs: z.array(zodSchemaJobInfo)
+})
+
+export type ZodGetJobsResult = z.infer<typeof zodSchemaGetJobsResult>

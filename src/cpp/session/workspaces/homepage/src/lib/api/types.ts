@@ -139,6 +139,16 @@ export interface Job {
   auditing_status?: string
 }
 
+export interface JobInfo extends Job {
+  stdoutFile: string
+  stderrFile: string
+  exposedPorts: string[]
+  mounts: string[]
+  config: string[]
+  metadata: Record<string, string>
+  instanceId: string
+}
+
 export interface JobStatusUpdate {
   jobId: string
   status: string
@@ -158,8 +168,14 @@ export interface SessionJobResult {
   jobs: Job[]
 }
 
-export interface JobResult {
-  job: Job
+export interface GetJobResult {
+  job: JobInfo
+  result: boolean
+}
+
+export interface GetJobsResult {
+  jobs: JobInfo[]
+  result: boolean
 }
 
 export interface AuditedJobResult {
@@ -360,4 +376,23 @@ export interface UserDefinedData {
 
 export interface AuditDetailsResult {
   audit_details: AuditDetails
+}
+
+export interface SessionExpirationData {
+  sessionId: string
+  workbench?: string
+  timeout?: number
+  // no value means no expiration / do not calculate / skip monitoring
+  expirationTime?: number
+}
+
+export interface GetLastSeenResponseTimeout {
+  sessionId: string
+  lastSeen: string
+  username: string
+}
+
+export interface GetLastSeenResponse {
+  success: boolean
+  timeouts: GetLastSeenResponseTimeout[]
 }

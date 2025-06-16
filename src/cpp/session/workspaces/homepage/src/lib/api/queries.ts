@@ -1,4 +1,4 @@
-import type { ZodModel } from "@/lib/api/schemas"
+import { type ZodModel } from "@/lib/api/schemas"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
@@ -61,5 +61,28 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
     },
     staleTime: 30_000, // 30 seconds
     ...options
+  })
+}
+
+export const useJobInfo = (id: string) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfo", id],
+    queryFn: async () => {
+      const { job } = await apiClient.getJob(id)
+      return job
+    }
+  })
+}
+
+export const useJobInfoList = (tags: string[]) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfoList", tags],
+    queryFn: async () => {
+      const { jobs } = await apiClient.getJobs(tags)
+      return jobs
+    },
+    enabled: false
   })
 }

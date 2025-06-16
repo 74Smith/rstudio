@@ -16,7 +16,6 @@ import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
 import { type Workbench } from "@/lib/workbenches"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
-import { cva } from "class-variance-authority"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
@@ -31,6 +30,9 @@ import { SessionName } from "./session_name"
 import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { useIsMutating } from "@tanstack/react-query"
 import { useShallow } from "zustand/shallow"
+import { StatusIndicator } from "../status_indicator"
+import { SessionDetailsDialog } from "./session_details"
+import type { StatusColor } from "@/lib/status"
 
 export interface ProjectRow {
   id: string
@@ -58,7 +60,7 @@ export interface SessionRow {
     name: string
     title: string
     description: string
-    color: "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
+    color: StatusColor
     interactionEnabled: boolean
     navigationEnabled: boolean
     promptRequired: boolean
@@ -100,37 +102,6 @@ const ProjectLogo = ({ project }: { project: SessionRow }) => {
     default:
       return <Skeleton className="size-5 rounded-full" />
   }
-}
-
-const ProjectStatus = ({ project }: { project: SessionRow }) => {
-  const indicator = cva("rounded-full size-3 inline-block", {
-    variants: {
-      color: {
-        grey50: "bg-status-grey-50",
-        gold: "bg-status-gold",
-        "orange-super-pale": "bg-status-orange-super-pale",
-        "red-orange": "bg-status-red-orange",
-        red: "bg-status-red",
-        "med-blue": "bg-status-med-blue",
-        olive: "bg-status-olive"
-      },
-      animated: {
-        false: null,
-        true: "animate-pulse"
-      }
-    },
-    defaultVariants: {
-      color: "grey50",
-      animated: false
-    }
-  })
-
-  return (
-    <span className="flex items-center">
-      <span className={cn(indicator({ color: project.status?.color }), "mr-1")} />
-      {project.status?.title}
-    </span>
-  )
 }
 
 interface ProjectsTableProps {
@@ -305,7 +276,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger>
-                      <ProjectStatus project={row.original} />
+                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
@@ -314,7 +285,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                 </TooltipProvider>
               )
             } else {
-              return <ProjectStatus project={row.original} />
+              return <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
             }
           }
         }
@@ -353,6 +324,11 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
               </PopoverContent>
             </Popover>
           )
+        },
+        cell: ({ row }) => {
+          if (row.original.type === "session") {
+            return <SessionDetailsDialog sessionId={row.original.id} />
+          }
         }
       }
     ],

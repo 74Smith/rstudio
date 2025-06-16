@@ -1,4 +1,11 @@
-import { zodSchemaModel, type ZodModel } from "@/lib/api/schemas"
+import {
+  zodSchemaGetJobResult,
+  zodSchemaGetJobsResult,
+  zodSchemaModel,
+  type ZodGetJobResult,
+  type ZodGetJobsResult,
+  type ZodModel
+} from "@/lib/api/schemas"
 import { env } from "@/env"
 import { type ZodTypeAny } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
@@ -7,6 +14,7 @@ import {
   type AddAppRoleRequest,
   type AwsRolesResult,
   type DatabricksInstancesResult,
+  type GetLastSeenResponse,
   type NewSessionRequest,
   type NewSessionResult,
   type SnowflakeAccountsResult,
@@ -44,7 +52,7 @@ export function WORKSPACES(path: WorkspacesPath) {
   return `${WORKSPACES_PREFIX}${path}`
 }
 
-export type LauncherPaths = ["launch_session", "get_info"]
+export type LauncherPaths = ["launch_session", "get_info", "get_job", "get_jobs"]
 export type LauncherPath = LauncherPaths[number]
 
 export function LAUNCHER(path: LauncherPath) {
@@ -177,6 +185,28 @@ export class ApiClient {
     })
   }
 
+  async getJob(id: string): Promise<ZodGetJobResult> {
+    return this.execute<ZodGetJobResult>(
+      LAUNCHER("get_job"),
+      {
+        method: "POST",
+        body: JSON.stringify({ method: "get_job", params: [id] })
+      },
+      zodSchemaGetJobResult
+    )
+  }
+
+  async getJobs(tags: string[]): Promise<ZodGetJobsResult> {
+    return this.execute<ZodGetJobsResult>(
+      LAUNCHER("get_jobs"),
+      {
+        method: "POST",
+        body: JSON.stringify({ method: "get_jobs", kwparams: { tags } })
+      },
+      zodSchemaGetJobsResult
+    )
+  }
+
   /**
    * API call to create a new session URL
    */
@@ -237,6 +267,12 @@ export class ApiClient {
     }
 
     return this.execute<undefined>(`${WORKSPACES("shutdown_sessions")}?sessionIds=${ids.join(",")}`, {
+      method: "GET"
+    })
+  }
+
+  async killSession(id: string): Promise<void> {
+    return this.execute<undefined>(`${WORKSPACES("kill_sessions")}?sessionIds=${id}`, {
       method: "GET"
     })
   }
@@ -311,6 +347,19 @@ export class ApiClient {
       body: JSON.stringify({
         method: "add_app_role",
         params: [params]
+      })
+    })
+  }
+
+  async getLastSeen(username: string, sessionIds: string[]): Promise<GetLastSeenResponse> {
+    return this.execute(SERVER("get_last_seen"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "get_last_seen",
+        kwparams: {
+          username: username,
+          session_ids: sessionIds
+        }
       })
     })
   }

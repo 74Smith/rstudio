@@ -41,8 +41,9 @@ describe("usePollingModel", () => {
     server.use(
       ...[
         http.get("/api/model", function* () {
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
           const model = { ...MOCK_MODEL, timestamp: 0 }
+          // we know this is always truthy, we want to loop indefinitely anyway
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
           while (true) {
             yield HttpResponse.json(model)
             model.timestamp++
