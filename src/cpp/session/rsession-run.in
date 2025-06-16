@@ -151,10 +151,14 @@ fi
 if [[ -n "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then 
    if [[ -f "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then
       create_ppm_config_dir
+
+      # Strip the schema (http:// or https://) from the PWB_PPM_API_URL
+      PWB_PPM_API_HOST=$(echo "$${EMPTY}{PWB_PPM_API_URL}" | sed -e 's|^https\?://||')
       PWB_PPM_API_KEY=$(cat "$${EMPTY}{PWB_PPM_API_KEY_PATH}")
+
       if [[ -n "$${EMPTY}{PWB_PPM_API_KEY}" ]]; then
          cat > "$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc" << EOF
-machine $${EMPTY}{PWB_PPM_API_URL}
+machine $${EMPTY}{PWB_PPM_API_HOST}
 login __token__
 password $${EMPTY}{PWB_PPM_API_KEY}
 EOF
