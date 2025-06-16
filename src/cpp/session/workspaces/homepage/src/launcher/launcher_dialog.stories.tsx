@@ -26,9 +26,11 @@ const meta = {
         <Story />
       </CredentialsProvider>
     ),
-    (Story) => {
+    (Story, props) => {
+      const store = createLauncherStore()
+      store.getState().setLauncherOptions({ workbenches: [], ...props.args })
       return (
-        <LauncherStoreContext.Provider value={createLauncherStore()}>
+        <LauncherStoreContext.Provider value={store}>
           <Story />
         </LauncherStoreContext.Provider>
       )
