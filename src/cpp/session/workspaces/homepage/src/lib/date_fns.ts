@@ -8,7 +8,7 @@ const ONE_DAY_MS = ONE_HOUR_MS * 24
  * @param date - The date to format, in milliseconds since the epoch.
  * @param now - The current date, defaults to the current time if not provided. Useful for testing.
  */
-export const formatRelativeDate = (date: number, now = new Date().getTime()): string => {
+export const formatRelativeDate = (date: number, now: number = new Date().getTime()): string => {
   const diffInMs = now - date
 
   if (diffInMs < ONE_MINUTE_MS) {

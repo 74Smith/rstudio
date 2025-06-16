@@ -1,12 +1,14 @@
+import { env } from "@/env"
 import {
+  zodSchemaGetCompletedAuditedJobsResponse,
   zodSchemaGetJobResult,
   zodSchemaGetJobsResult,
   zodSchemaModel,
+  type GetCompletedAuditedJobsResponse,
   type ZodGetJobResult,
   type ZodGetJobsResult,
   type ZodModel
 } from "@/lib/api/schemas"
-import { env } from "@/env"
 import { type ZodTypeAny } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
@@ -66,7 +68,8 @@ export type ServerPaths = [
   "snowflake_roles",
   "refresh_snowflake_roles",
   "add_app_role",
-  "get_last_seen"
+  "get_last_seen",
+  "get_completed_audited_jobs"
 ]
 export type ServerPath = ServerPaths[number]
 export function SERVER(path: ServerPath) {
@@ -292,6 +295,26 @@ export class ApiClient {
         label: name
       })
     })
+  }
+
+  /* ------ audited jobs ------------- */
+  async getCompletedAuditedJobs(offset = 0, limit = 100) {
+    return this.execute<GetCompletedAuditedJobsResponse>(
+      SERVER("get_completed_audited_jobs"),
+      {
+        method: "POST",
+        body: JSON.stringify({
+          method: "get_completed_audited_jobs",
+          params: [
+            {
+              offset,
+              limit
+            }
+          ]
+        })
+      },
+      zodSchemaGetCompletedAuditedJobsResponse
+    )
   }
 
   /* ------ managed credentials ------ */

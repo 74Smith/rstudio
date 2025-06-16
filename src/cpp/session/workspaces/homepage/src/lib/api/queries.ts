@@ -2,6 +2,7 @@ import { type ZodModel } from "@/lib/api/schemas"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
+import { HttpError } from "./errors"
 
 export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
@@ -61,6 +62,24 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
     },
     staleTime: 30_000, // 30 seconds
     ...options
+  })
+}
+
+/**
+ * Hook to fetch completed audited jobs.
+ */
+export const useAuditedJobs = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["audited-jobs"],
+    queryFn: async () => {
+      const response = await apiClient.getCompletedAuditedJobs()
+      if (response.result) {
+        return response.audited_jobs
+      } else {
+        throw new HttpError(response.error)
+      }
+    }
   })
 }
 

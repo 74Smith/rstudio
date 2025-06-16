@@ -23,6 +23,12 @@ const successfulHandlers = (json: JsonBodyType = MOCK_MODEL) => [
       await delay(1_000)
     }
     return HttpResponse.json(json)
+  }),
+  http.post("/get_completed_audited_jobs", () => {
+    return HttpResponse.json({
+      result: true,
+      audited_jobs: []
+    })
   })
 ]
 
@@ -30,7 +36,7 @@ export const Fetched: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ jobs: MOCK_API_JOBS })]
+      handlers: [...successfulHandlers({ ...MOCK_MODEL, jobs: MOCK_API_JOBS })]
     }
   }
 }
@@ -48,7 +54,10 @@ export const Loading: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [http.get("/api/model", () => delay("infinite"))]
+      handlers: [
+        http.get("/api/model", () => delay("infinite")),
+        http.post("/get_completed_audited_jobs", () => delay("infinite"))
+      ]
     }
   }
 }

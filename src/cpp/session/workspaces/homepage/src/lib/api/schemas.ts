@@ -145,7 +145,7 @@ export const zodSchemaRecentNotebooks = z.object({
   last_used: z.number()
 })
 
-const zodSchemaApiError = z.object({
+export const zodSchemaApiError = z.object({
   code: z.number(),
   message: z.string(),
   location: z.string().optional(),
@@ -232,3 +232,11 @@ export const zodSchemaGetJobsResult = z.object({
 })
 
 export type ZodGetJobsResult = z.infer<typeof zodSchemaGetJobsResult>
+
+export const zodSchemaGetCompletedAuditedJobsResponse = z.object({
+  result: z.boolean().optional().default(false),
+  error: zodSchemaApiError.optional(),
+  audited_jobs: z.array(zodSchemaJob).default([])
+})
+
+export type GetCompletedAuditedJobsResponse = z.infer<typeof zodSchemaGetCompletedAuditedJobsResponse>
