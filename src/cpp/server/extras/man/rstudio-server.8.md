@@ -9,13 +9,13 @@ rstudio-server - a command-line interface for administering an RStudio server.
 
 # DESCRIPTION
 
-rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an Posit Workbench instance. 
+rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an Posit Workbench instance.
 
 # COMMANDS
 
 ## SERVER MANAGEMENT
 
-**offline**
+**offline** <i class="bi bi-person-fill-lock" data-bs-toggle="tooltip" data-bs-placement="top" title="Requires root access"></i>
 : Takes the server offline. Users who attempt to access the server while it is offline will see a friendly message indicating that the server is currently offline, rather than the generic HTTP error they would see if the server is fully stopped.
 
 **online**

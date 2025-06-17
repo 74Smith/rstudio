@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.13">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>rstudio-server.8</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="rstudio-server.8_files/libs/clipboard/clipboard.min.js"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/popper.min.js"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="rstudio-server.8_files/libs/quarto-html/anchor.min.js"></script>
+<link href="rstudio-server.8_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="rstudio-server.8_files/libs/quarto-html/quarto-syntax-highlighting-a126389619fad6dbfb296a5315d49fef.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="rstudio-server.8_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="rstudio-server.8_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="rstudio-server.8_files/libs/bootstrap/bootstrap-7d52103a208c030741cc79fae131c136.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+
+
+
+<section id="name" class="level1">
+<h1>NAME</h1>
+<p>rstudio-server - a command-line interface for administering an RStudio server.</p>
+</section>
+<section id="synopsis" class="level1">
+<h1>SYNOPSIS</h1>
+<p><strong>rstudio-server</strong> COMMAND [ARGS…]</p>
+</section>
+<section id="description" class="level1">
+<h1>DESCRIPTION</h1>
+<p>rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an Posit Workbench instance.</p>
+</section>
+<section id="commands" class="level1">
+<h1>COMMANDS</h1>
+<section id="server-management" class="level2">
+<h2 class="anchored" data-anchor-id="server-management">SERVER MANAGEMENT</h2>
+<p><strong>offline</strong> <em>requires root</em> : Takes the server offline. Users who attempt to access the server while it is offline will see a friendly message indicating that the server is currently offline, rather than the generic HTTP error they would see if the server is fully stopped.</p>
+<dl>
+<dt><strong>online</strong></dt>
+<dd>
+Brings the server back online after the <strong>offline</strong> command was used.
+</dd>
+<dt><strong>reload</strong></dt>
+<dd>
+Reloads the server’s configuration without starting or stopping it. Only some configuration values are affected; others cannot be reloaded in place and require a full restart. Consult the administration guide for information on specific values.
+</dd>
+<dt><strong>restart</strong></dt>
+<dd>
+Restarts the server, similar to a stop followed by a start. Useful for applying configuration changes.
+</dd>
+<dt><strong>start</strong></dt>
+<dd>
+Start the server, if it is currently stopped.
+</dd>
+<dt><strong>status</strong></dt>
+<dd>
+Report the status of the server according to the service manager, for instance whether it is stopped, starting, or running
+</dd>
+<dt><strong>stop</strong></dt>
+<dd>
+Stop the server. Also stops all R sessions running locally on the server.
+</dd>
+</dl>
+</section>
+<section id="user-management" class="level2">
+<h2 class="anchored" data-anchor-id="user-management">USER MANAGEMENT</h2>
+<dl>
+<dt><strong>add-user</strong> <code>NAME [0|1]</code></dt>
+<dd>
+Adds the user NAME to the list of licensed users. This is useful for allocating license seats; note however that it does not create Linux users or other system resources. The second argument, which is optional, indicates whether to create an ordinary user (0) or administrator (1).
+</dd>
+<dt><strong>list-users</strong></dt>
+<dd>
+Lists all the users, their license status (active or locked), and whether or not they are administrators.
+</dd>
+<dt><strong>lock-user</strong> <code>NAME</code></dt>
+<dd>
+Locks a user. Locked users cannot log in and don’t count against the licensing seat limit.
+</dd>
+<dt><strong>set-admin</strong> <code>NAME 0|1</code></dt>
+<dd>
+Sets the user NAME to either be an administrator (as in <code>set-admin johndoe 1</code>) or an ordinary user (0).
+</dd>
+<dt><strong>unlock-user</strong> <code>NAME</code></dt>
+<dd>
+Unlocks a previously locked user.
+</dd>
+</dl>
+</section>
+<section id="user-service" class="level2">
+<h2 class="anchored" data-anchor-id="user-service">USER SERVICE</h2>
+<p>Tokens for authenticating with Workbench’s SCIM API can be managed using the <strong>user-service</strong> command.</p>
+<dl>
+<dt><strong>user-service generate-token</strong> [–duration] <code>NAME</code></dt>
+<dd>
+Generates a token for the user service with the given name. This token can be used to authenticate with the user service SCIM API. The <code>--duration</code> option can be used to specify the duration of the token in days. If not specified, the token will be valid for 365 days.
+</dd>
+<dt><strong>user-service list-tokens</strong></dt>
+<dd>
+Lists all tokens for the user service.
+</dd>
+<dt><strong>user-service revoke-token</strong> <code>[--all] TOKEN</code></dt>
+<dd>
+Revokes the token with the given name. If <code>--all</code> is specified, revokes all tokens.
+</dd>
+</dl>
+</section>
+<section id="load-balancing" class="level2">
+<h2 class="anchored" data-anchor-id="load-balancing">LOAD BALANCING</h2>
+<dl>
+<dt><strong>list-nodes</strong></dt>
+<dd>
+Lists all active nodes in the load balancing cluster, along with the status of each.
+</dd>
+<dt><strong>node-status</strong></dt>
+<dd>
+Load balancing status (enabled/disabled), and lists all cluster nodes and corresponding sessions
+</dd>
+<dt><strong>reset-cluster</strong></dt>
+<dd>
+Clears the internal load balancing state. This is used to reset the secure cookie key hash and transfer protocol used by the load balancing cluster.
+</dd>
+<dt><strong>delete-node</strong> <code>ID</code></dt>
+<dd>
+Permanently deletes the node with ID from the database and stops all nodes from messaging that node.
+</dd>
+</dl>
+</section>
+<section id="session-management" class="level2">
+<h2 class="anchored" data-anchor-id="session-management">SESSION MANAGEMENT</h2>
+<dl>
+<dt><strong>active-sessions</strong></dt>
+<dd>
+Lists all currently active sessions. Only lists local R sessions; sessions running on other nodes or via the Job Launcher are not included.
+</dd>
+<dt><strong>force-suspend-all</strong></dt>
+<dd>
+Forcefully suspends all R sessions at once; doesn’t give users an opportunity to save their work. For a gentler alternative, use <strong>suspend-all</strong>.
+</dd>
+<dt><strong>force-suspend-session</strong> <code>ID|PID</code></dt>
+<dd>
+Forcefully suspends one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session’s process ID (PID), which you can obtain via <code>Sys.getpid()</code> inside the session or by inspecting the process ID of the <code>rsession</code> process with <code>ps</code>.
+</dd>
+<dt><strong>kill-all</strong> <code>ID|PID</code></dt>
+<dd>
+Kills all sessions. This uses <code>SIGKILL</code> or the equivalent, so the session will not shut down gracefully and work can be lost. When the user next attempts to use the session, R will report it as having crashed.
+</dd>
+<dt><strong>kill-session</strong> <code>ID|PID</code></dt>
+<dd>
+Kills one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session’s process ID (PID), which you can obtain via <code>Sys.getpid()</code> inside the session or by inspecting the process ID of the <code>rsession</code> process with <code>ps</code>.
+</dd>
+<dt><strong>suspend-all</strong></dt>
+<dd>
+Suspends all R sessions at once.
+</dd>
+<dt><strong>suspend-session</strong> <code>ID|PID</code></dt>
+<dd>
+Suspends one specific session. If using a session controlled by the Job Launcher, its ID should be supplied (the eight characters at the end of its URL). Otherwise, supply the ID of session’s process ID (PID), which you can obtain via <code>Sys.getpid()</code> inside the session or by inspecting the process ID of the <code>rsession</code> process with <code>ps</code>.
+</dd>
+</dl>
+</section>
+<section id="license-management" class="level2">
+<h2 class="anchored" data-anchor-id="license-management">LICENSE MANAGEMENT</h2>
+<p>The server’s license can be managed through the <strong>license-manager</strong> command, which has an extensive set of subcommands. Most of these subcommands accept the <code>--output</code> option, which can be used to set the output format to either <code>text</code> (the default when connected to a terminal) or <code>json</code>, which is useful for scripting or machine readability.</p>
+<dl>
+<dt><strong>license-manager activate</strong> <code>[--proxy=PROXY] PRODUCT-KEY</code></dt>
+<dd>
+Attempts to activate the server with the given product key. If successful, the server uses one “activation” of the product key and becomes fully licensed. It is not necessary to restart the server after activating it; the license will take effect immediately. Requires an Internet connection; use the <code>--proxy</code> option to specify a proxy URL.
+</dd>
+<dt><strong>license-manager activate-file</strong> <code>LICENSE-FILE</code></dt>
+<dd>
+Attempts to activate the server with the given license file. License files take precedence over other types of licensing.
+</dd>
+<dt><strong>license-manager activate-offline</strong> <code>ACTIVATION-FILE</code></dt>
+<dd>
+Applies an activation file from Posit Support to the server.
+</dd>
+<dt><strong>license-manager activate-offline-request</strong></dt>
+<dd>
+Starts the process of requesting a offline activation and generates a file you can send to Posit to complete the activation.
+</dd>
+<dt><strong>license-manager acquire-lease-verbose</strong></dt>
+<dd>
+Attempts to acquire a lease on a floating license, printing diagnostic information while doing so. Not useful except as a troubleshooting tool; Posit automatically acquires and releases leases during the normal course of operation, and also acquires a temporary lease while executing the <strong>status</strong> command.
+</dd>
+<dt><strong>license-manager begin-evaluation-offline</strong> <code>EVALUATION-FILE</code></dt>
+<dd>
+Begins the evaluation period, using an evaluation file supplied by Posit Support.
+</dd>
+<dt><strong>license-manager begin-evaluation-request</strong></dt>
+<dd>
+Starts the process of requesting an evaluation period and generates a file you can send to Posit. This typically isn’t necessary except on air-gapped machines which can’t automatically connect to the Internet to start an evaluation.
+</dd>
+<dt><strong>license-manager deactivate</strong> <code>[--proxy=PROXY]</code></dt>
+<dd>
+Deactivates the current license, making it available so that it can be used on another server. If successful, removes one “activation” of the product key. Requires an Internet connection; use the <code>--proxy</code> option to specify a proxy URL.
+</dd>
+<dt><strong>license-manager clear-license-server</strong></dt>
+<dd>
+Clears a license server previously set with the <strong>license-server</strong> command. Used to switch from floating licensing to traditional key-based licensing.
+</dd>
+<dt><strong>license-manager deactivate-offline</strong></dt>
+<dd>
+Deactivates the current license and prints an offline deactivation request; the license won’t be fully deactivated until you send the request to Posit for processing.
+</dd>
+<dt><strong>license-manager initialize</strong> <code>[--userspace]</code></dt>
+<dd>
+Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the <code>--userspace</code> flag (see administration guide).
+</dd>
+<dt><strong>license-manager license-server</strong> <code>HOSTNAME|URL</code></dt>
+<dd>
+Sets the host (e.g.&nbsp;<code>license.corp.com:8989</code>) or URL (e.g.&nbsp;<code>https://license.corp.com/</code>) to use for floating licensing. Note that this has no effect unless Posit Workbench is configured to use floating licensing; see documentation for <code>server-license-type</code>.
+</dd>
+<dt><strong>license-manager verify</strong></dt>
+<dd>
+Verifies that the current license is valid; prints basic information about the license and exits. Typically <strong>status</strong> will give you richer information.
+</dd>
+<dt><strong>license-manager status</strong></dt>
+<dd>
+Prints detailed information about the current status of the licensing system: whether the license is currently valid, what licensing mode is in use (trial, key, floating), etc.
+</dd>
+</dl>
+</section>
+<section id="diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="diagnostics">DIAGNOSTICS</h2>
+<dl>
+<dt><strong>run-diagnostics</strong> <code>[--output-file=PATH]</code></dt>
+<dd>
+Prepares an extensive diagnostics report containing configuration files, logs, system information, and other output useful to help troubleshoot errors and problems. The report is placed in <code>/tmp/rstudio-diagnostics</code> by default, but you can specify any other path using the <code>--output-file</code> option.
+</dd>
+<dt><strong>test-config</strong></dt>
+<dd>
+Tests the server’s configuration for validity.
+</dd>
+<dt><strong>upload-minidump</strong> <code>MINIDUMP</code></dt>
+<dd>
+Uploads a previously collected crash dump file (.dmp) to Workbench’s crash reporting service. Requires an active Internet connection. Crash dump files can be found in the <code>crash-db-path</code> path set in your <code>crash-handler.conf</code> file.
+</dd>
+<dt><strong>verify-installation</strong></dt>
+<dd>
+Performs a variety of tests to ensure that the server is installed and working correctly, including starting an R session, launching a trial job (if the Job Launcher is configured), etc.
+</dd>
+<dd>
+Note that the server must be stopped in order for these tests to run, so use the <strong>stop</strong> command first if your server is running.
+</dd>
+<dt><strong>version</strong></dt>
+<dd>
+Reports the current version of the server and exits.
+</dd>
+</dl>
+</section>
+<section id="vs-code" class="level2">
+<h2 class="anchored" data-anchor-id="vs-code">VS CODE</h2>
+<dl>
+<dt><strong>configure-vs-code</strong></dt>
+<dd>
+Creates the default configuration in /etc/rstudio/vscode.conf for using VS Code sessions. Pass <code>-h</code> to see additional options.
+</dd>
+<dt><strong>install-vs-code-ext</strong></dt>
+<dd>
+Installs VS Code extensions from vscode.extensions.conf to a global extensions directory.
+</dd>
+<dt><strong>install-positron-ext</strong></dt>
+<dd>
+Installs Positron extensions from positron.extensions.conf to a global extensions directory. ## DATABASE
+</dd>
+<dt><strong>encrypt-password</strong></dt>
+<dd>
+Encrypts a password. Doesn’t take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. Use this utility to encrypt the database password in database.conf. When load balancing, ensure the same secure-cookie-key and database.conf are distributed across the cluster.
+</dd>
+<dt><strong>migrate-db</strong></dt>
+<dd>
+Migrates the internal database from a SQLite database to a PostgreSQL database. Useful when transitioning from a single-server to a multiple-server configuration.
+</dd>
+</dl>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
