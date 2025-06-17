@@ -13,6 +13,7 @@ import { SettingsProvider } from "./lib/settings/settings_provider"
 import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { createLauncherStore } from "./launcher/launcher_store"
 import { routeTree } from "./routeTree.gen"
+import { Monitor } from "./components/monitor"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -59,6 +60,7 @@ function App() {
     <SettingsProvider>
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider>
+          <Monitor />
           <CredentialsProvider>
             <LauncherProvider>
               <LauncherStoreContext.Provider value={launcherStore}>

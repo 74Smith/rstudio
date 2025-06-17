@@ -54,6 +54,8 @@ export function LauncherDialog({
   ...props
 }: LauncherDialogProps) {
   const autoJoin = useSettingsStore((state) => state.autoJoin)
+  const sessionNotify = useSettingsStore((state) => state.sessionNotify)
+  const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
 
   const { workbenches, workbench, project, session, setWorkbench, setWorkbenches } = useLauncherStore(
     useShallow((state) => ({
@@ -231,6 +233,10 @@ export function LauncherDialog({
                 // Show auto-join notification
                 if (autoJoin && session) {
                   autoJoinToast(session.id)
+                }
+                // add session id to notification list if enabled
+                if (sessionNotify && session) {
+                  setNotifyForSessions([session.id])
                 }
               } catch (error) {
                 console.log("Failed to launch session: ", error)
