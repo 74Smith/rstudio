@@ -22,6 +22,14 @@ These instructions describe how to install Workbench on a Linux server.
 - Install R (required)
 - Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
 
+::: {.callout-note collapse="true"}
+## Offline or air-gapped environments 
+If your environment is offline or air-gapped:
+  
+  1. Follow the download and install steps 1 and 2 below on a connected machine. 
+  2. Securely transfer the files into the offline environment following your approved processes. 
+  3. Return to step 3 below to activate your license using the offline activation option.
+:::
 
 ## Step 1. Install R & Python {#install-r-python}
 
