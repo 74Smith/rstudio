@@ -93,9 +93,9 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 ## Upgrade Procedures {#upgrade-procedures}
 
-::: {.callout-note collapse="true"}
-## Offline or air-gapped environments
-If your environment is offline or air-gapped, follow the steps below on a connected machine. Then, securely transfer the files into the offline environment following your approved processes.
+:::{.callout-note collapse="true"}
+## Air-gapped (offline) environments
+Follow the procedures below to download the installation files on a connected machine. Then securely transfer them to the air-gapped environment following your approved processes. 
 :::
 
 1.  Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).

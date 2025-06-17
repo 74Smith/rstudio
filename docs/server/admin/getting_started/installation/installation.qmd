@@ -22,15 +22,6 @@ These instructions describe how to install Workbench on a Linux server.
 - Install R (required)
 - Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
 
-::: {.callout-note collapse="true"}
-## Offline or air-gapped environments 
-If your environment is offline or air-gapped:
-  
-  1. Follow the download and install steps 1 and 2 below on a connected machine. 
-  2. Securely transfer the files into the offline environment following your approved processes. 
-  3. Return to step 3 below to activate your license using the offline activation option.
-:::
-
 ## Step 1. Install R & Python {#install-r-python}
 
 ### Install R
@@ -98,6 +89,11 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
   Upon installation, Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
 
   We strongly recommend running Workbench on a secured network or enabling TLS/SSL. Please review the [Secure Sockets (SSL)](../../access_and_security/secure_sockets.qmd) documentation before proceeding with the installation.
+
+  ::: {.callout-note collapse="true"}
+  ## Air-gapped (offline) environments
+  Once you have installed the files on a connected machine, securely transfer them to the air-gapped environment following your approved process. Then, proceed to [Step 3. Activate license](#activate-license)
+  :::
 
 ## Step 3. Activate license {#activate-license}
 
