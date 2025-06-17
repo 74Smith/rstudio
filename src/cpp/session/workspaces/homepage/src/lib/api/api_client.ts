@@ -3,13 +3,15 @@ import {
   zodSchemaGetCompletedAuditedJobsResponse,
   zodSchemaGetJobResult,
   zodSchemaGetJobsResult,
+  zodSchemaJobStatus,
   zodSchemaModel,
   type GetCompletedAuditedJobsResponse,
   type ZodGetJobResult,
   type ZodGetJobsResult,
   type ZodModel
 } from "@/lib/api/schemas"
-import { type ZodTypeAny } from "zod"
+import { decodeStreamLines } from "@/lib/utils"
+import { z, type ZodTypeAny } from "zod"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 import {
@@ -54,7 +56,7 @@ export function WORKSPACES(path: WorkspacesPath) {
   return `${WORKSPACES_PREFIX}${path}`
 }
 
-export type LauncherPaths = ["launch_session", "get_info", "get_job", "get_jobs"]
+export type LauncherPaths = ["launch_session", "get_info", "get_job", "get_jobs", "status_stream"]
 export type LauncherPath = LauncherPaths[number]
 
 export function LAUNCHER(path: LauncherPath) {
@@ -315,6 +317,50 @@ export class ApiClient {
       },
       zodSchemaGetCompletedAuditedJobsResponse
     )
+  }
+
+  async *streamJobStatus() {
+    const response = await fetch(LAUNCHER("status_stream"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "status_stream",
+        params: ["", "*"]
+      }),
+      redirect: "manual",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(this.csrfToken && { [CSRF_HEADER]: this.csrfToken })
+      }
+    })
+
+    const reader = response.body?.getReader()
+    if (!reader) {
+      throw new HttpError("Response body is not readable or does not exist.")
+    }
+
+    try {
+      for await (const line of decodeStreamLines(reader)) {
+        try {
+          const json = JSON.parse(line) as unknown
+          const parsed = z
+            .object({
+              jobId: z.string(),
+              status: zodSchemaJobStatus
+            })
+            .parse(json)
+          yield parsed
+        } catch (e) {
+          console.error(e)
+        }
+      }
+    } catch (error) {
+      throw new HttpError(error)
+    } finally {
+      reader.releaseLock()
+    }
+
+    return response
   }
 
   /* ------ managed credentials ------ */

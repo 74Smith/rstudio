@@ -1,17 +1,19 @@
-import { formatDate, formatDuration, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodJob } from "@/lib/api/schemas"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
+import { isJobTerminal } from "@/lib/utils/jobs"
 import {
   flexRender,
   getCoreRowModel,
   getSortedRowModel,
   useReactTable,
-  type VisibilityState,
-  type ColumnDef
+  type ColumnDef,
+  type VisibilityState
 } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
+import { DurationComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
-import type { ZodJob } from "@/lib/api/schemas"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
@@ -55,7 +57,12 @@ export function JobsTable({ data }: JobsTableProps) {
         },
         header: "Duration",
         cell: ({ row }) => {
-          return formatDuration(row.getValue("duration"))
+          return (
+            <DurationComponent
+              start={row.original.submissionTime}
+              end={isJobTerminal(row.original.status) ? row.original.lastUpdateTime : undefined}
+            />
+          )
         }
       },
       {

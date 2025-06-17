@@ -1,4 +1,4 @@
-import { useAuditedJobs, useModel } from "./queries"
+import { useAuditedJobs, usePollingModel } from "./queries"
 import type { ZodJob } from "./schemas"
 
 /**
@@ -75,7 +75,7 @@ type QueryResult<T> = PendingResult<T> | ErrorResult<T> | SuccessResult<T>
  * Hook to return the combined jobs from the model and audited jobs.
  */
 export const useJobs = (): QueryResult<ZodJob[]> => {
-  const { data: model, isPending: isModelPending, isError: isModelError } = useModel()
+  const { data: model, isPending: isModelPending, isError: isModelError } = usePollingModel()
   const { data: auditedJobs, isPending: isAuditedJobsPending, isError: isAuditedJobError } = useAuditedJobs()
 
   // Intentionally prefer error state over pending state

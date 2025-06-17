@@ -82,6 +82,16 @@ export const zodLaunchSpec = z.object({
   snowflake_role: z.string().optional()
 })
 
+export const zodSchemaJobStatus = z.enum([
+  "Canceled",
+  "Failed",
+  "Finished",
+  "Killed",
+  "Pending",
+  "Running",
+  "Suspended"
+])
+
 export const zodSchemaJob = z.object({
   args: z.array(z.string()),
   command: z.string(),
@@ -95,7 +105,7 @@ export const zodSchemaJob = z.object({
   name: z.string(),
   pid: z.number().optional(),
   queues: z.array(z.string()),
-  status: z.string(),
+  status: zodSchemaJobStatus,
   statusMessage: z.string().optional(),
   stdin: z.string(),
   submissionTime: timestampOrIso8601ToNumber,
@@ -205,6 +215,8 @@ export type ZodModel = z.infer<typeof zodSchemaModel>
 export type ZodSession = z.infer<typeof zodSchemaSession>
 
 export type ZodLaunchParameters = z.infer<typeof zodLaunchSpec>
+
+export type ZodJobStatus = z.infer<typeof zodSchemaJobStatus>
 
 export type ZodJob = z.infer<typeof zodSchemaJob>
 

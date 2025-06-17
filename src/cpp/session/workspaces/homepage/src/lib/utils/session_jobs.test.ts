@@ -5,7 +5,7 @@ import type { ZodJob } from "../api/schemas"
 const mockJobs = (): ZodJob[] => [
   {
     args: [],
-    status: "",
+    status: "Finished",
     command: "",
     cluster: "",
     exe: "",
@@ -22,7 +22,7 @@ const mockJobs = (): ZodJob[] => [
   },
   {
     args: [],
-    status: "",
+    status: "Canceled",
     command: "",
     cluster: "",
     exe: "",
@@ -39,7 +39,7 @@ const mockJobs = (): ZodJob[] => [
   },
   {
     args: [],
-    status: "",
+    status: "Finished",
     command: "",
     cluster: "",
     exe: "",

@@ -1,5 +1,5 @@
 import { type ZodModel } from "@/lib/api/schemas"
-import { queryOptions, useQuery } from "@tanstack/react-query"
+import { queryOptions, experimental_streamedQuery as streamedQuery, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
@@ -104,4 +104,16 @@ export const useJobInfoList = (tags: string[]) => {
     },
     enabled: false
   })
+}
+
+export const useStreamingJobStatus = () => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "status"],
+    queryFn: streamedQuery({
+      queryFn: () => apiClient.streamJobStatus()
+    })
+  })
+
+  return useQuery(query)
 }

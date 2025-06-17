@@ -22,3 +22,25 @@ export function formatSize(bytes: number) {
   }
   return `${Math.round(bytes / divisor).toString(10)} ${labels[Math.min(labels.length - 1, i)]}`
 }
+
+export async function* decodeStreamLines(reader: ReadableStreamDefaultReader<Uint8Array>) {
+  let buffer = ""
+
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+
+    buffer += new TextDecoder().decode(value, { stream: true })
+    const lines = buffer.split("\n")
+    buffer = lines.pop() ?? "" // Keep the last incomplete line in the buffer
+
+    for (const line of lines) {
+      yield line.trim()
+    }
+  }
+
+  if (buffer) {
+    yield buffer.trim() // Yield the remaining line
+  }
+}

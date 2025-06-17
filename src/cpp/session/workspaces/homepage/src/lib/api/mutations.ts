@@ -1,8 +1,11 @@
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
+import { useEffect } from "react"
 import { useApiClient } from "./api_client_provider"
 import { canShutdownSession, canSuspendSession } from "./permissions"
+import { useStreamingJobStatus } from "./queries"
+import { isJobTerminal } from "../utils/jobs"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
   fn: (...args: TArgs) => Promise<TReturn> | TReturn,
@@ -185,4 +188,53 @@ export const useRenameSession = () => {
       queryClient.invalidateQueries({ queryKey: ["model"] })
     }
   })
+}
+
+/**
+ * Hook to stream and update job status in the model.
+ *
+ * tanstack streaming queries return an array of frames, where each frame is an array of job updates.
+ * The first frame is the current state of the jobs, and subsequent frames are updates to the jobs.
+ */
+export const useStreamAndUpdateJobStatus = () => {
+  const { data } = useStreamingJobStatus()
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (
+      !data || // No data received
+      data.length === 1 // Ignore the first frame
+    ) {
+      return
+    }
+
+    // Get the last frame
+    const lastFrame = data.at(data.length - 1)
+    if (!lastFrame) {
+      return
+    }
+
+    // Update the model with the job status updates
+    queryClient.setQueryData<ZodModel>(["model"], (old) => {
+      if (old) {
+        return produce(old, (draft) => {
+          const { jobId, status } = lastFrame
+          const job = draft.jobs.find((j) => j.id === jobId)
+          if (job) {
+            // Only update the job if the status has changed
+            if (job.status !== status) {
+              job.status = status
+              job.lastUpdateTime = Date.now()
+
+              if (isJobTerminal(job.status)) {
+                queryClient.invalidateQueries({ queryKey: ["model"] })
+              }
+            }
+          } else {
+            queryClient.invalidateQueries({ queryKey: ["model"] })
+          }
+        })
+      }
+    })
+  }, [data, queryClient])
 }

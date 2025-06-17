@@ -1,5 +1,6 @@
-import { describe, test, expect } from "vitest"
+import { describe, test, expect, vitest } from "vitest"
 import { cn, formatSize } from "./utils"
+import { decodeStreamLines } from "./utils"
 
 describe("cn() behavior", () => {
   test("cn() merges and normalizes class names", () => {
@@ -56,5 +57,88 @@ describe("format size", () => {
   })
   test("format size far beyond petabytes", () => {
     expect(formatSize(Math.pow(1024, 8))).toBe("1048576 PB")
+  })
+})
+
+describe("decodeStreamLines", () => {
+  const createMockReader = (chunks: string[]) => {
+    let index = 0
+    return {
+      read: vitest.fn().mockImplementation(() => {
+        if (index < chunks.length) {
+          const value = new TextEncoder().encode(chunks[index])
+          index++
+          return Promise.resolve({ value, done: false })
+        }
+        return Promise.resolve({ value: undefined, done: true })
+      }),
+      releaseLock: vitest.fn()
+    } as unknown as ReadableStreamDefaultReader<Uint8Array>
+  }
+
+  test("should yield lines from a single chunk", async () => {
+    const reader = createMockReader(["line1\nline2\nline3\n"])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual(["line1", "line2", "line3"])
+  })
+
+  test("should handle lines split across multiple chunks", async () => {
+    const reader = createMockReader(["line1\nli", "ne2\nline3\n"])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual(["line1", "line2", "line3"])
+  })
+
+  test("should handle an incomplete line at the end", async () => {
+    const reader = createMockReader(["line1\nline2\nline3"])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual(["line1", "line2", "line3"])
+  })
+
+  test("should handle empty chunks", async () => {
+    const reader = createMockReader(["line1\n", "", "line2\nline3\n"])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual(["line1", "line2", "line3"])
+  })
+
+  test("should handle an empty stream", async () => {
+    const reader = createMockReader([])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual([])
+  })
+
+  test("should trim whitespace from lines", async () => {
+    const reader = createMockReader([" line1 \n", " line2\nline3 \n"])
+    const lines: string[] = []
+
+    for await (const line of decodeStreamLines(reader)) {
+      lines.push(line)
+    }
+
+    expect(lines).toEqual(["line1", "line2", "line3"])
   })
 })
