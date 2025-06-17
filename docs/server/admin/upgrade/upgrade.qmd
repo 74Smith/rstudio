@@ -91,7 +91,7 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
 
-## Upgrade planning
+## Upgrade planning {#upgrade-planning}
 
 Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
 
