@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { ProjectsPage } from "./projects_page"
 import { delay, http, HttpResponse } from "msw"
-import { MOCK_MODEL } from "@/test/handlers"
+import { MOCK_MODEL, MOCK_GET_INFO } from "@/test/handlers"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
+import { LauncherProvider } from "@/launcher/launcher_provider"
 // import { mock } from "node:test"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -16,9 +17,11 @@ const meta = {
   decorators: [
     (Story) => {
       return (
-        <LauncherStoreContext.Provider value={createLauncherStore()}>
-          <Story />
-        </LauncherStoreContext.Provider>
+        <LauncherProvider>
+          <LauncherStoreContext.Provider value={createLauncherStore()}>
+            <Story />
+          </LauncherStoreContext.Provider>
+        </LauncherProvider>
       )
     }
   ],
@@ -29,6 +32,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const successfulHandlers = (json = MOCK_MODEL) => [
+  http.post("/api/launcher/get_info", () => HttpResponse.json(MOCK_GET_INFO)),
   http.get("/api/model", async ({ request }) => {
     const timestamp = new URL(request.url).searchParams.get("timestamp")
     if (timestamp && timestamp !== "0") {

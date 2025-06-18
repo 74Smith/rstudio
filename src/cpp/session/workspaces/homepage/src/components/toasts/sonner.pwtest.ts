@@ -6,7 +6,7 @@ test("Toast should dismiss itself after pressing Escape", async ({ page }) => {
   await button.click()
 
   const title = page.getByText("Starting Session")
-  const description_1 = page.getByText('Session will open when ready.')
+  const description_1 = page.getByText("Session will open when ready.")
   const description_2 = page.getByText('Press `ESCAPE` or click "Cancel" to remain on this page.')
   await title.waitFor()
   await description_2.waitFor()

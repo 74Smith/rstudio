@@ -16,6 +16,26 @@ interface ProjectResponse {
   sessions: Session[]
 }
 
+interface UpdateSessionLaunchParamsRequest {
+  launch_parameters: {
+    cluster: string
+    name: string
+  }
+  session_id: string
+}
+
+interface LaunchSessionRequest {
+  kwparams: {
+    launch_parameters: {
+      cluster: string
+      name: string
+    }
+    session_url: string
+    username: string
+  }
+  method: string
+}
+
 async function hide_column_check_visibility(page: Page, columnName: string, columnNames: string[]) {
   await page.getByRole("button", { name: "Column settings" }).click()
   // Uncheck the checkbox for the column
@@ -141,4 +161,30 @@ test("Suspending Bulk Sessions", async ({ page }) => {
   })
   await page.waitForResponse((res) => res.url().includes("/api/model"))
   await expect(page.getByText("Suspended")).toHaveCount(3)
+})
+
+test("Resume Session", async ({ page }) => {
+  await page.goto("/iframe.html?path=/story/projects-tab-page--default")
+  //  choose the suspended session
+  await page.getByText("RStudio Pro Session 2", { exact: true }).click()
+  expect(page.getByRole("tab", { name: "RStudio Pro" })).toBeVisible()
+  await expect(page.getByRole("textbox", { name: "Session Name" })).toHaveValue("RStudio Pro Session 2")
+  await expect(page.getByRole("combobox", { name: "Cluster" })).toBeVisible()
+  await expect(page.getByText("Local")).toBeVisible()
+  //  check if Launch button sends the correct requests with correct values
+  const [request_update, request_start_session] = await Promise.all([
+    page.waitForRequest((req) => req.url().includes("/api/update_session_launch_params") && req.method() === "POST"),
+    page.waitForRequest((req) => req.url().includes("/api/launcher/launch_session") && req.method() === "POST"),
+    page.getByRole("button", { name: "Launch" }).click()
+  ])
+  const requestDataUpdateSession = request_update.postDataJSON() as UpdateSessionLaunchParamsRequest
+  const requestDataLaunchSession = request_start_session.postDataJSON() as LaunchSessionRequest
+  expect(requestDataUpdateSession.launch_parameters.cluster).toBe("Local")
+  expect(requestDataUpdateSession.launch_parameters.name).toBe("RStudio Pro Session 2")
+  expect(requestDataUpdateSession.session_id).toBeTruthy()
+  expect(requestDataLaunchSession.kwparams.launch_parameters.cluster).toBe("Local")
+  expect(requestDataLaunchSession.kwparams.launch_parameters.name).toBe("RStudio Pro Session 2")
+  expect(requestDataLaunchSession.kwparams.session_url).toBeTruthy()
+  expect(requestDataLaunchSession.kwparams.username).toBe("brice")
+  expect(requestDataLaunchSession.method).toBe("launch_session")
 })
