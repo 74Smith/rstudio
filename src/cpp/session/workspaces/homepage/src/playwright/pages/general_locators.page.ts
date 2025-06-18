@@ -29,4 +29,7 @@ export class GeneralLocatorsPage {
   option_by_name(name: string): Locator {
     return this.page.getByRole("option", { name: name })
   }
+  tab_by_name(name: string): Locator {
+    return this.page.getByRole("tab", { name: name })
+  }
 }
