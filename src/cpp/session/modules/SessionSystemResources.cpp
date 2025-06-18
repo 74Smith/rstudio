@@ -215,10 +215,19 @@ json::Object MemoryUsage::toJson()
    usage["used"] = used.toJson();
    usage["process"] = process.toJson();
    usage["limit"] = limit.toJson();
+   usage["cpuLimit"] = cpuLimit.toJson();
    usage["abort"] = abort;
    usage["limitWarning"] = limitWarning;
    usage["overLimit"] = overLimit;
    return usage;
+}
+
+json::Object CpuLimit::toJson()
+{
+   json::Object stat;
+   stat["numCpus"] = static_cast<double>(numCpus);
+   stat["provider"] = static_cast<int>(provider);
+   return stat;
 }
 
 Error getMemoryUsage(boost::shared_ptr<MemoryUsage> *pMemUsage)
@@ -248,6 +257,15 @@ Error getMemoryUsage(boost::shared_ptr<MemoryUsage> *pMemUsage)
    if (error)
       return error;
    pStats->limit = MemoryStat(kb, provider);
+
+   double numCpus = 0.0;
+   error = core::system::getProcessCpuLimit(&numCpus, &provider);
+   if (error)
+   {
+      numCpus = 0.0;
+      provider = core::system::MemoryProviderUnknown;
+   }
+   pStats->cpuLimit = CpuLimit(numCpus, provider);
 
    if (pStats->limit.kb != 0)
    {

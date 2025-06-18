@@ -91,6 +91,9 @@ public:
 
    std::string cgroup() const { return cgroup_; }
 
+   std::string cpuLimit() const { return cpuLimit_; }
+   std::string memoryLimit() const { return memoryLimit_; }
+
 private:
    std::string username_;
    std::string groupname_;
@@ -103,6 +106,8 @@ private:
    std::vector<std::string> commandArgs_;
    std::string workingDir_;
    std::string cgroup_;
+   std::string cpuLimit_;
+   std::string memoryLimit_;
 };
 
 } // namespace sandbox

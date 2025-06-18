@@ -34,6 +34,23 @@ namespace modules {
 namespace system_resources {
 
 /**
+ * CpuLimit represents a the cpu limit or 0.0 if unlimited.
+ */
+class CpuLimit {
+public:
+   CpuLimit():
+       numCpus(0.0), provider(core::system::MemoryProviderUnknown)
+       {}
+   CpuLimit(double numCpus, core::system::MemoryProvider providerIn):
+       numCpus(numCpus), provider(providerIn)
+       {}
+   core::json::Object toJson();
+
+   double numCpus;
+   core::system::MemoryProvider provider;
+};
+
+/**
  * MemoryStat represents a single memory usage statistic; a value in KiB and
  * the source (provider) of that value.
  */
@@ -64,6 +81,7 @@ public:
    MemoryStat used;     // System memory currently in use
    MemoryStat process;  // Memory used by the current process
    MemoryStat limit;    // Memory limit for the current process
+   CpuLimit   cpuLimit; // 0.0 for unlimited, otherwise the number of cpus allocated.
 
    bool abort = false;        // True if over the limit and session will shutdown
    bool overLimit = false;    // True if over the limit but enough free mem
