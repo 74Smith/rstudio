@@ -5,6 +5,7 @@
 #### RStudio
 
 - RStudio now highlights all keywords from the SQL 2023 standard in SQL documents (#15841)
+- RStudio now uses lobstr when computing object sizes (#15919)
 - Improved legibility of highlighted code when RStudio debugger is active
 - Added a user preference to disable showing the splash screen at startup (#15945)
 - The splash screen now closes when clicked with the mouse (#15614)
@@ -18,6 +19,7 @@
 
 #### RStudio
 
+- Fixed an issue where RStudio would display a "Cannot reinitialise DataTable" error when viewing data sets. (#15482)
 - Fixed an issue where pkgdown websites built outside of the user directory could not be viewed from RStudio Server (#15133)
 - RStudio no longer displays factors with more than 64 levels as though they were character vectors (#14113)
 - Fixed an issue where the "Save As" dialog would not be visible when trying to save an older git revision of a file (#15955)
