@@ -7,7 +7,11 @@
 .badge-alt,
 .badge-alt:hover,
 .badge-wb,
-.badge-wb:hover {
+.badge-wb:hover,
+.badge-preview,
+.badge-preview:hover,
+.badge-beta,
+.badge-beta:hover {
   color: #fff;
   white-space: nowrap;
   text-decoration: none;
@@ -15,15 +19,15 @@
 }
 
 .badge-basic {
-  background-color: #305775;
+  background-color: #297075;
 }
 
 .badge-enhanced {
-  background-color: #447099;
+  background-color: #305775;
 }
 
 .badge-advanced {
-  background-color: #213D4F;
+  background-color: #17212b;
 }
 
 .badge-alt {
@@ -32,4 +36,13 @@
 
 .badge-wb {
   background-color: #9A4665;
+}
+
+.badge-preview {
+  background-color: #D24719;
+}
+
+.badge-beta {
+  background-color: #e7b10a;
+  color: #000000 !important;
 }

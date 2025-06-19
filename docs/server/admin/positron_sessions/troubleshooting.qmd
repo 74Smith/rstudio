@@ -7,6 +7,6 @@ ide-session-log: positron.log
 aliases:
 - /positron_sessions/troubleshooting.html
 ---
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 {{< include ../_snippets/positron-vscode-troubleshooting.qmd >}}

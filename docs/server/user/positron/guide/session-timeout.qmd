@@ -6,7 +6,7 @@ ide-pathname: positron
 ide: Positron
 ---
 
-{{< tier Preview >}}
+{{< status Preview >}}
 
 {{< include ../../_snippets/positron-vscode/timeout-intro.qmd >}}
 
