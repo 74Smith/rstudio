@@ -10,6 +10,7 @@
 - Added a user preference to disable showing the splash screen at startup (#15945)
 - The splash screen now closes when clicked with the mouse (#15614)
 - The default console buffer size has been increased to 10000 lines (#16111)
+- The Zoom button in the plots pane on RStudio Desktop now brings an existing zoomed plot window to the foreground (#11661)
 
 #### Posit Workbench
 
@@ -34,6 +35,7 @@
 - Fixed an issue where GitHub Copilot would not index project files when Copilot was started while the project is open (#16128)
 - Fixed an issue where the entire document was sent to GitHub Copilot after each edit instead of just the changes (#15901)
 - Fixed an issue where RStudio would send multiple didOpen messages to GitHub Copilot for the same file (#16129)
+- Fixed issue where new R package projects did not inherit "Generate documentation with Roxygen" preference
 - Fixed an issue where large character vectors were shown with an NaN size in the environment pane (#15919)
 
 
