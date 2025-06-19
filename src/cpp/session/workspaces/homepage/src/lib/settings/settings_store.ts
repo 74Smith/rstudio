@@ -8,20 +8,30 @@ export interface SettingsState {
   sessionNotify: boolean
   theme: Theme
 
+  notifyForSessions: Set<string>
+}
+
+export interface SettingsActions {
   setAutoJoin: (autoJoin: boolean) => void
   setTheme: (theme: Theme) => void
   setSessionNotify: (sessionNotify: boolean) => void
+
+  setNotifyForSessions: (ids: string[]) => void
+  clearNotifyForSessions: (ids: string[]) => void
 }
+
+export type SettingsStore = SettingsState & SettingsActions
 
 /**
  * Zustand store for managing the theme.
  */
-export const useSettingsStore = create<SettingsState>()(
+export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set) => ({
       theme: "system",
       autoJoin: true,
       sessionNotify: false,
+      notifyForSessions: new Set<string>(),
       setAutoJoin: (autoJoin) => {
         set((_state) => ({ autoJoin }))
       },
@@ -30,10 +40,28 @@ export const useSettingsStore = create<SettingsState>()(
       },
       setSessionNotify: (sessionNotify) => {
         set((_state) => ({ sessionNotify }))
-      }
+      },
+      setNotifyForSessions: (ids) =>
+        set((state) => ({
+          notifyForSessions: new Set([...ids, ...state.notifyForSessions])
+        })),
+      clearNotifyForSessions: (ids) =>
+        set((state) => {
+          const newSet = new Set(state.notifyForSessions)
+          ids.forEach((id) => newSet.delete(id))
+          return { notifyForSessions: newSet }
+        })
     }),
     {
       name: "settings-storage",
+      partialize: (state) => {
+        // only persist the settings that are not derived from the Notification API
+        return {
+          autoJoin: state.autoJoin,
+          sessionNotify: state.sessionNotify,
+          theme: state.theme
+        }
+      },
       storage: createJSONStorage(() => localStorage, {
         reviver: (key, value) => {
           // always check for notification permission when loading from localstorage

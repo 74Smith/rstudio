@@ -1,6 +1,4 @@
-import { TEST_ROLE_ARNS } from "@/credentials/aws"
-import { TEST_INSTANCES } from "@/credentials/databricks"
-import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
+import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
 import { delay, http, HttpHandler, HttpResponse } from "msw"
 
 export const MOCK_MODEL = {
@@ -21,12 +19,50 @@ export const MOCK_MODEL = {
   ],
   notebooks: [],
   launcher_sessions: true,
-  jobs: [],
+  jobs: [
+    {
+      id: "TG9jYWw6ZGJJeFRsTGY5NjVTVWJKUEdiOC00QT09", // pragma: allowlist secret
+      cluster: "Local",
+      name: "Session a12d4731(brice) - example1",
+      user: "brice",
+      queues: [],
+      workingDirectory: "/home/brice",
+      host: "amd",
+      status: "Finished",
+      exitCode: 0,
+      command: "",
+      exe: "",
+      stdoutFile: "",
+      stderrFile: "",
+      stdin: "",
+      args: [],
+      environment: [],
+      placementConstraints: [],
+      lastUpdateTime: "2025-06-11T16:44:27.836827Z",
+      submissionTime: "2025-06-11T16:43:46.356809Z",
+      exposedPorts: [],
+      mounts: [],
+      config: [],
+      resourceLimits: [],
+      tags: [
+        "d5de8cfc78a31a12d4731", // pragma: allowlist secret
+        "d5de8cfc78a31", // pragma: allowlist secret
+        "a12d4731",
+        "rstudio-r-session",
+        "rstudio-r-session-name:example1",
+        "rstudio-r-session-id:a12d4731",
+        "rstudio-r-session" // yes, this is duplicated in the API response, so be able to handle it
+      ],
+      metadata: {},
+      resourceProfile: "custom",
+      instanceId: ""
+    }
+  ],
   jobs_error: null,
   version: "2025.08.0-daily+81.pro5",
   commit: "96151a17d95fa8a1d79fd3042b7c03bcfdfe40fe", // pragma: allowlist secret
   build: "2042",
-  release_name: "Sandyland Bluebonnet",
+  release_name: "Sandyland Bluebonnet", // RIP Sandyland
   copyright_year: "2025",
   debug_build: false,
   empty_project_id: "cfc78a31",
@@ -595,6 +631,92 @@ export const MOCK_GET_INFO = {
   }
 }
 
+export const TEST_ROLE_ARNS = (): string[] => [
+  "arn:aws:iam::123456789012:role/dev",
+  "arn:aws:iam::123456789012:role/datascience",
+  "arn:aws:iam::123456789012:role/admin",
+  "arn:aws:iam::109876543210:role/manager",
+  "arn:aws:iam::109876543210:role/supervisor"
+]
+
+export const TEST_INSTANCES = (): DatabricksInstance[] => [
+  {
+    name: "main",
+    url: "https://rstudio-partner-posit-default.cloud.databricks.com",
+    authenticated: false,
+    oauth_client: null
+  },
+  {
+    name: "aws",
+    display_name: "Example",
+    url: "https://my-databricks-instance.com",
+    authenticated: false,
+    oauth_client: null
+  }
+]
+
+export const TEST_ACCOUNTS = (): SnowflakeAccount[] => [
+  {
+    account_id: "posit-software-pbc-dev",
+    client_id: "NKMV",
+    issuer: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth",
+    auth_url: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize",
+    display_name: "POSIT_SOFTWARE_PBC_DEV"
+  },
+  {
+    account_id: "posit-software-pbc",
+    client_id: "3bot",
+    issuer: "https://posit-software-pbc.snowflakecomputing.com/oauth",
+    auth_url: "https://posit-software-pbc.snowflakecomputing.com/oauth/authorize",
+    display_name: "POSIT_SOFTWARE_PBC"
+  }
+]
+
+export const TEST_ACCOUNTS_MAP = () => new Map(TEST_ACCOUNTS().map((account) => [account.account_id, account]))
+
+export const TEST_ROLES = (): SnowflakeRole[] => [
+  {
+    account_id: "posit-software-pbc-dev",
+    name: "ROLE",
+    authenticated: false,
+    oauth_client: null,
+    uid: "snowflake-role-0",
+    registered: false
+  },
+  {
+    account_id: "posit-software-pbc-dev",
+    name: "DEVELOPER",
+    authenticated: false,
+    oauth_client: null,
+    uid: "snowflake-role-1",
+    registered: false
+  },
+  {
+    account_id: "posit-software-pbc-dev",
+    name: '"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"',
+    authenticated: false,
+    oauth_client: null,
+    uid: "snowflake-role-2",
+    registered: false
+  },
+  {
+    account_id: "posit-software-pbc",
+    name: "ROLE",
+    authenticated: false,
+    oauth_client: null,
+    uid: "snowflake-role-3",
+    registered: false
+  },
+  {
+    account_id: "posit-software-pbc",
+    name: "DEVELOPER",
+    authenticated: false,
+    oauth_client: null,
+    uid: "snowflake-role-4",
+    registered: false
+  }
+]
+
 export const handlers: HttpHandler[] = [
   http.post("/aws_roles", () =>
     HttpResponse.json({
@@ -638,3 +760,79 @@ export const handlers: HttpHandler[] = [
     return HttpResponse.json(MOCK_MODEL)
   })
 ]
+
+export const MOCK_JOB_INFO = {
+  id: "TG9jYWw6ZGJJeFRsTGY5NjVTVWJKUEdiOC00QT09", // pragma: allowlist secret
+  cluster: "Local",
+  name: "Session a12d4731(brice) - example1",
+  user: "gheld",
+  queues: [],
+  workingDirectory: "/home/brice",
+  host: "amd",
+  status: "Running",
+  pid: 4056908,
+  command: "",
+  exe: "/usr/lib/rstudio-server/bin/rserver-launcher",
+  stdoutFile: "",
+  stderrFile: "",
+  stdin: "this is where stdin goes",
+  args: [
+    "--server-user",
+    "rstudio-server",
+    "--server-project-sharing",
+    "1",
+    "--server-shared-storage-path",
+    "/srv/nfs4/shared/workbench-shared/",
+    "--pam-sessions-enabled",
+    "0",
+    "--stdin",
+    "--rserver-address",
+    "http://10.10.30.21",
+    "--rserver-tcp-port",
+    "8787",
+    "--rserver-verify-ssl-certs",
+    "1",
+    "--rserver-connection-timeout",
+    "10",
+    "--exec-path",
+    "/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server",
+    "--session-use-file-storage",
+    "1",
+    "--log-stderr",
+    "--forward-environment",
+    "1"
+  ],
+  environment: [
+    {
+      name: "RS_PORT_TOKEN",
+      value: "13489b159199"
+    },
+    {
+      name: "POSIT_ENCRYPTION_MINIMUM_VERSION",
+      value: "0"
+    },
+    {
+      name: "POSIT_ENCRYPTION_MAXIMUM_VERSION",
+      value: "0"
+    }
+  ],
+  placementConstraints: [],
+  lastUpdateTime: "2025-06-11T19:29:19.713452Z",
+  submissionTime: "2025-06-11T19:29:19.612035Z",
+  exposedPorts: [],
+  mounts: [],
+  config: [],
+  resourceLimits: [],
+  tags: [
+    "d5de8cfc78a31a12d4731", // pragma: allowlist secret
+    "d5de8cfc78a31", // pragma: allowlist secret
+    "a12d4731",
+    "rstudio-r-session",
+    "rstudio-r-session-name:example1",
+    "rstudio-r-session-id:a12d4731",
+    "rstudio-r-session" // yes, this is duplicated in the API response, so be able to handle it
+  ],
+  metadata: {},
+  resourceProfile: "custom",
+  instanceId: ""
+}

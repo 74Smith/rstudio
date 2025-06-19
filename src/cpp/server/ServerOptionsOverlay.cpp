@@ -25,6 +25,8 @@
 #include <shared_core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
+#include <core/http/URL.hpp>
+#include <core/Result.hpp>
 
 #include <core/SocketRpc.hpp>
 #include <core/http/Ssl.hpp>
@@ -41,6 +43,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 
 #include <monitor/audit/AuditConstants.hpp>
+#include "ppm/PPMClient.hpp"
 
 #include "admin/include/admin/AdminConstants.hpp"
 #include "saml_auth/SAMLConstants.hpp"
@@ -59,6 +62,7 @@
 #define kMinUserProvisioningUid 1000
 
 using namespace rstudio::core;
+using namespace rstudio::server::ppm;
 
 namespace rstudio {
 namespace server {
@@ -826,6 +830,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
   
 
    // validate audited jobs public key paths
+   boost::optional<core::FilePath> ppmKeyPath = boost::none;
    if (!isOptionDefault(kAuditedJobsPublicKeyPaths))
    {
       // split the public key paths by comma
@@ -847,6 +852,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       FilePath auditedJobSigningKey = getServerPathOption(kPositPackageManagerApiKeyPath);
       if (auditedJobSigningKey.exists())
       {
+         ppmKeyPath = auditedJobSigningKey;
          LOG_DEBUG_MESSAGE("PPM API key path found " + auditedJobSigningKey.getAbsolutePath());
       } 
       else if (!isOptionDefault(kPositPackageManagerApiKeyPath)) 
@@ -855,7 +861,42 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          *pErrMsg = "Value PPM API key path does not exist";
          return false;
       }
+   }
 
+   // validate that if the ppm url is set we can reach the ppm instance.
+   if (getServerStringOption(kPositPackageManagerUrl) != "")
+   {
+      std::string ppmUrl = getServerStringOption(kPositPackageManagerUrl);
+      http::URL url(ppmUrl);
+      if (!url.isValid())
+      {
+         *pErrMsg = "posit-package-manager-url is not a valid url " + ppmUrl;
+         return false;
+      }
+
+      // check the status handler to see if we can reach the PPM instance
+      core::Result<PPMClient> maybePPMClient = ppmClient(ppmUrl, ppmKeyPath);
+      if (!maybePPMClient)
+      {
+         *pErrMsg = "Error creating client from and posit-package-manager-url and posit-package-manager-api-key-path: " + maybePPMClient.error().getMessage();
+         return false;
+      }
+
+      PPMClient& ppmClient = maybePPMClient.value();
+      core::Result<bool> maybeStatusCheck = ppmClient.statusCheck();
+      if(!maybeStatusCheck) {
+         *pErrMsg = "Error checking the status of Posit Package Manager. posit-package-manager-url=" + ppmUrl + ": " + maybeStatusCheck.error().getSummary();
+         return false;
+      }
+      else if (!maybeStatusCheck.value())
+      {
+         // if the status check failed, then we cannot use the PPM instance
+         // so return an error
+         *pErrMsg =  "Status check for Posit Package Manager failed. posit-package-manager-url=" + ppmUrl;
+         return false;
+      }
+      
+      LOG_DEBUG_MESSAGE("Using Posit Package Manager at: " + ppmUrl);
    }
     
    return true;

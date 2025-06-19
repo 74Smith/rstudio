@@ -29,7 +29,7 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
   const [showCustom, setShowCustom] = useState(false)
   const [images, setImages] = useState<Image[]>([])
   const [image, setImage] = useState(launcherClient.spec.container_image || defaultImage)
-  const [sessionImage, setSessionImage] = useState(launcherClient.session?.launch_parameters.container_image)
+  const [sessionImage, setSessionImage] = useState(launcherClient.session?.launch_parameters?.container_image)
   const [customImage, setCustomImage] = useState(image)
 
   const sessionImageOption = useMemo(() => {
@@ -84,7 +84,7 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
 
   useEffect(() => {
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      setSessionImage(launcherClient.session?.launch_parameters.container_image)
+      setSessionImage(launcherClient.session?.launch_parameters?.container_image)
       if (typeof spec.container_image === "string") {
         setImage(spec.container_image)
       }

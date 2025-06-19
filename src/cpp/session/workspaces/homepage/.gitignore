@@ -31,3 +31,9 @@ coverage
 #Playwright tests results json files
 test-results/
 playwright-user-data-*
+
+# build artifacts
+.env.production
+
+# msw
+public/mockServiceWorker.js

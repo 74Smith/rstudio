@@ -188,6 +188,12 @@ void onDeferredInit(bool newSession)
       verSettings.setProjectLastRVersion(projectDir,
                                          module_context::sharedProjectScratchPath(),
                                          rVersion(), rHomeDir(), rVersionLabel());
+
+      // If there are any launch parameters for this session, copy them to the project's last launch parameters
+      json::Value launchParameters = activeSession().launchParameters();
+      if (launchParameters.isObject())
+         core::writeStringToFile(module_context::sharedProjectScratchPath().completeChildPath("launch-parameters"),
+                                 launchParameters.writeFormatted());
    }
 }
 

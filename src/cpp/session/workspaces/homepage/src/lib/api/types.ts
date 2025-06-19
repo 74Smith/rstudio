@@ -13,6 +13,7 @@
  *
  */
 
+import type { ZodRecentProject } from "./schemas"
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,22 +70,6 @@ export interface NewSessionResult {
   name: string
   activity_state?: string
   status_detail?: string
-}
-
-export interface RecentProject {
-  name: string
-  path: string
-  display_name: string
-  id: string
-  original_id: string
-  is_shared: boolean
-  last_used: number
-  last_used_today: boolean
-  owner: string
-  url: string
-  canonical_path: string
-  workbenches: string[]
-  not_found?: boolean
 }
 
 export interface RecentNotebook {
@@ -154,6 +139,16 @@ export interface Job {
   auditing_status?: string
 }
 
+export interface JobInfo extends Job {
+  stdoutFile: string
+  stderrFile: string
+  exposedPorts: string[]
+  mounts: string[]
+  config: string[]
+  metadata: Record<string, string>
+  instanceId: string
+}
+
 export interface JobStatusUpdate {
   jobId: string
   status: string
@@ -173,8 +168,14 @@ export interface SessionJobResult {
   jobs: Job[]
 }
 
-export interface JobResult {
-  job: Job
+export interface GetJobResult {
+  job: JobInfo
+  result: boolean
+}
+
+export interface GetJobsResult {
+  jobs: JobInfo[]
+  result: boolean
 }
 
 export interface AuditedJobResult {
@@ -276,7 +277,7 @@ export interface Model {
   sessions: Session[]
   remaining_sessions: number
   shared_projects: SharedProject[]
-  projects: RecentProject[]
+  projects: ZodRecentProject[]
   notebooks: RecentNotebook[]
   recently_published: PublishRecord[]
   published_apps: PublishRecord[]
@@ -375,4 +376,23 @@ export interface UserDefinedData {
 
 export interface AuditDetailsResult {
   audit_details: AuditDetails
+}
+
+export interface SessionExpirationData {
+  sessionId: string
+  workbench?: string
+  timeout?: number
+  // no value means no expiration / do not calculate / skip monitoring
+  expirationTime?: number
+}
+
+export interface GetLastSeenResponseTimeout {
+  sessionId: string
+  lastSeen: string
+  username: string
+}
+
+export interface GetLastSeenResponse {
+  success: boolean
+  timeouts: GetLastSeenResponseTimeout[]
 }

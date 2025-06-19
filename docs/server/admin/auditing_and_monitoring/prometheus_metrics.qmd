@@ -116,14 +116,6 @@ Gauge
 Each metric may have labels attached to it, allowing the metric data to be queried by each label. For example, session metrics have a `type` label that specified the name of the IDE used: `rstudio-pro`, `vscode`, `jupyter`, or `positron`. When labels are attached to a metric, the metric value is maintained for each combination of values for each label.
 
 
-Workbench emits a variety of metrics to help understand the state of the system:
-
-1. Http metrics that describe Workbench traffic
-2. Http metrics that describe Posit Job Launcher's traffic
-3. IDE session metrics that describe session events related to RStudio Pro, Positron Pro, VS Code, and Jupyterlab
-4. Workbench Job metrics that describe jobs launched from IDE sessions
-5. System information
-
 #### Workbench http metrics
 
 | Metric | Type | Description | Labels |
@@ -164,6 +156,25 @@ See the [Workbench Jobs section of the User Guide](/user/rstudio-pro/guide/workb
 | `pwb_license_user_seats` | Gauge | Number of users available under this node's product license |  |
 | `pwb_license_active_users` | Gauge | Number of registered users in the database, used for licensing. |  |
 
+
+#### Launcher metrics
+
+These metrics apply to the Posit Job Launcher, which launches sessions and Workbench jobs.
+The Posit Job Launcher makes requests to various plugins to launch the different types of sessions and jobs.
+
+| Metric | Type | Description | Labels |
+|--------|------|-------------|--------|
+| `pjl_build_info` | Gauge | Job Launcher build version information | `Version` | |
+| `pjl_http_requests_total` | Counter | Number of HTTP Job Launcher requests | `code`, `method`, `uri` | 
+| `pjl_http_response_duration_seconds` | Histogram | Duration of HTTP requests served, in seconds | `code`, `method`, `uri` |
+| `pjl_http_response_size_bytes_total` | Counter | Size of all HTTP responses from the Job Launcher | `code`, `method`, `uri` |
+| `pjl_http_requests_inflight` | Gauge | Number of HTTP requests to the Job Launcher currently being served | |
+| `pjl_http_handlers_inflight` | Gauge | Number of Launcher HTTP handlers occupying worker thrreads | |
+| `pjl_http_response_duration_seconds` | Histogram | Duration of Job Launcher HTTP requests served, in seconds | `code`, `method`, `uri` |
+| `pjl_launcher_plugin_requests_total` | Counter | Number of Job Launcher plugin requests | `cluster_name`, `type` |
+| `pjl_launcher_cpu_percent` | Gauge | CPU used by the Job Launcher | |
+| `pjl_launcher_memory_bytes` | Gauge | Memory used by the Job Launcher | |
+| `pjl_launcher_plugin_manager_status` | Gauge | Status of the Job Launcher's Plugin Manager: Green (0), Yellow(1), Red (2) | |
 
 ### Metrics details
 

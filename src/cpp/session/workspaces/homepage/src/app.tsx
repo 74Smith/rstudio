@@ -1,18 +1,25 @@
 import "./app.css"
 
 // Import the generated route tree
-import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
-import { routeTree } from "./routeTree.gen"
+import { ROOT } from "@/lib/api/api_client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { ApiClientProvider } from "./lib/api/api_client_provider"
+import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
+import { createProjectsTableStore } from "./components/projects/projects_table_store"
+import { ProjectsTableStoreContext } from "./components/projects/projects_table_store_provider"
 import { CredentialsProvider } from "./credentials/credentials_provider"
 import { LauncherProvider } from "./launcher/launcher_provider"
+import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
+import { LauncherStoreContext } from "./launcher/launcher_store_provider"
+import { createLauncherStore } from "./launcher/launcher_store"
+import { routeTree } from "./routeTree.gen"
+import { Monitor } from "./components/monitor"
 
 // Create a new router instance
 const queryClient = new QueryClient()
 const router = createRouter({
   routeTree,
+  basepath: new URL(ROOT).pathname,
   defaultNotFoundComponent: () => {
     return <Navigate to="/" />
   },
@@ -45,17 +52,22 @@ declare module "@tanstack/react-router" {
   }
 }
 
-// TODO: LauncherClient needs its constructor to be modified, and needs some extra functions to set some
-// properties after the model loads
+const launcherStore = createLauncherStore()
+const projectsTableStore = createProjectsTableStore()
 
 function App() {
   return (
     <SettingsProvider>
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider>
+          <Monitor />
           <CredentialsProvider>
             <LauncherProvider>
-              <RouterProvider router={router} />
+              <LauncherStoreContext.Provider value={launcherStore}>
+                <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                  <RouterProvider router={router} />
+                </ProjectsTableStoreContext.Provider>
+              </LauncherStoreContext.Provider>
             </LauncherProvider>
           </CredentialsProvider>
         </ApiClientProvider>

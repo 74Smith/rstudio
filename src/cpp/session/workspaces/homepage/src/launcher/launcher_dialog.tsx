@@ -1,65 +1,75 @@
-import { useState, useEffect, useContext } from "react"
-import WorkbenchSelection from "./workbench_selection"
-import LauncherClient, { fieldName, type Session } from "./launcher_client"
+import type { Credential } from "@/credentials/credential"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
 import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
-import type { RecentProject } from "@/lib/api/types"
-import { LauncherProvider } from "./launcher_provider"
+import { useContext, useEffect, useState } from "react"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
+import LauncherClient, { fieldName } from "./launcher_client"
+import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
-import type { Credential } from "@/credentials/credential"
+import WorkbenchSelection from "./workbench_selection"
 
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
-import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
-import type { DialogProps } from "@radix-ui/react-dialog"
+import { Label } from "@/components/ui/label"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
+import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
+import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { autoJoinToast, toast } from "@/components/toasts/toast"
+import { useLauncherStore } from "./launcher_store"
+import { useShallow } from "zustand/shallow"
 
 export interface LauncherDialogProps extends DialogProps {
-  project?: RecentProject
   launcherClient: LauncherClient
+  project?: Pick<ZodRecentProject, "id" | "name" | "path">
   defaultNames?: string[]
   workbenches?: Workbench[]
   workbench?: Workbench
-  session?: Session
+  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   trigger?: React.ReactNode
   title?: string
 }
 
 export function LauncherDialog({
-  project,
   launcherClient,
-  workbenches: propWorkbenches,
-  workbench: propWorkbench,
   defaultNames,
-  session,
   trigger = <Button variant="default">New Session</Button>,
   title = "New Session",
-  defaultOpen,
   ...props
 }: LauncherDialogProps) {
-  const [open, setOpen] = useState(defaultOpen)
+  const autoJoin = useSettingsStore((state) => state.autoJoin)
+  const sessionNotify = useSettingsStore((state) => state.sessionNotify)
+  const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
 
-  const [workbenches, setWorkbenches] = useState<Workbench[]>(propWorkbenches ?? launcherClient.workbenches ?? [])
+  const { workbenches, workbench, project, session, setWorkbench, setWorkbenches } = useLauncherStore(
+    useShallow((state) => ({
+      workbenches: state.workbenches,
+      workbench: state.workbench,
+      project: state.project,
+      session: state.session,
+      setWorkbenches: state.setWorkbenches,
+      setWorkbench: state.setWorkbench
+    }))
+  )
+
   const [canStart, setCanStart] = useState(true)
 
-  const [workbench, setWorkbench] = useState<Workbench | undefined>(launcherClient.workbench)
   const [spec, setSpec] = useState(session?.launch_parameters ?? { ...launcherClient.spec })
 
   const [fatal, setFatal] = useState("")
@@ -69,14 +79,7 @@ export function LauncherDialog({
     Object.values(credentials).some((provider: Credential) => !!provider.credentials.length)
   )
 
-  useEffect(() => {
-    if (!propWorkbenches?.length || !workbench) {
-      return
-    }
-    if (!propWorkbenches.includes(workbench)) {
-      setWorkbench(propWorkbenches.at(0))
-    }
-  }, [workbench, propWorkbenches])
+  const { setLauncherOpen, open: launcherOpen } = useLauncherStore((state) => state)
 
   useEffect(() => {
     const onSpecUpdated = (spec: LaunchSpec) => {
@@ -148,21 +151,21 @@ export function LauncherDialog({
   useEffect(() => {
     launcherClient.init({
       project,
-      workbench: propWorkbench,
-      workbenches: propWorkbenches,
+      workbench,
+      workbenches,
       defaultNames,
       session
     })
-  }, [defaultNames, launcherClient, project, propWorkbenches, propWorkbench, session])
+  }, [defaultNames, launcherClient, project, workbenches, workbench, session])
 
   const onSelectActiveWorkbench = (workbench: Workbench) => {
     launcherClient.setWorkbench(workbench)
   }
 
-  const validationErrors = launcherClient.validateLaunchSpec() ?? []
+  const validationErrors = launcherClient.validateLaunchSpec()
 
   return (
-    <Dialog modal open={open} onOpenChange={setOpen} {...props}>
+    <Dialog modal open={launcherOpen} onOpenChange={setLauncherOpen} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
@@ -223,8 +226,27 @@ export function LauncherDialog({
             variant="default"
             disabled={!canStart}
             onClick={async () => {
-              setOpen(false)
-              launcherClient.launchSession()
+              setLauncherOpen(false)
+              try {
+                const session = await launcherClient.launchSession()
+
+                // Show auto-join notification
+                if (autoJoin && session) {
+                  autoJoinToast(session.id)
+                }
+                // add session id to notification list if enabled
+                if (sessionNotify && session) {
+                  setNotifyForSessions([session.id])
+                }
+              } catch (error) {
+                console.log("Failed to launch session: ", error)
+                toast({
+                  title: "Error launching session",
+                  button: {
+                    label: "Dismiss"
+                  }
+                })
+              }
             }}
           >
             Launch

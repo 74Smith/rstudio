@@ -1,6 +1,7 @@
 import { MOCK_MODEL } from "@/test/handlers"
 import { canShutdownSession, canSuspendSession } from "./permissions"
 import { describe, expect, test } from "vitest"
+import { zodSchemaSession } from "@/lib/api/schemas"
 
 describe("Permissions API", () => {
   describe("canSuspendSession", () => {
@@ -31,7 +32,7 @@ describe("Permissions API", () => {
         expected: false
       }
     ])("Session (activity_state: $session.activity_state, workbench: $session.workbench)", ({ session, expected }) => {
-      expect(canSuspendSession(session)).toBe(expected)
+      expect(canSuspendSession(zodSchemaSession.parse(session))).toBe(expected)
     })
   })
 
@@ -63,7 +64,7 @@ describe("Permissions API", () => {
         expected: true
       }
     ])("Session (activity_state: $session.activity_state)", ({ session, expected }) => {
-      expect(canShutdownSession(session)).toBe(expected)
+      expect(canShutdownSession(zodSchemaSession.parse(session))).toBe(expected)
     })
   })
 })

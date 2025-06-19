@@ -17,6 +17,8 @@ import { IRecentProject } from './client/Interface';
 import React from 'react';
 import { getTruncatedString } from './utils';
 
+import { getWorkbenchIcon } from './client/Workbenches';
+
 interface IProjectProps {
    project: IRecentProject;
    onNavigate: () => void;
@@ -28,20 +30,42 @@ export default class Project extends React.Component <IProjectProps> {
     this.navigate = this.navigate.bind(this);
   }
 
+  getProjectEditor(project: IRecentProject) {
+    let editorName = project.last_editor;
+    if (!editorName && project.editors && project.editors.length > 1)
+       editorName = project.editors[0];
+    return editorName;
+  }
+
+  getWorkbenchIcons(project: IRecentProject) {
+    const icons: React.ReactElement[] = [];
+    const projEditor = this.getProjectEditor(project);
+    icons.push(getWorkbenchIcon(projEditor, "project", project.id, true));
+    if (project.editors) {
+      for (const editor of project.editors) {
+        if (editor !== projEditor) {
+          icons.push(getWorkbenchIcon(editor, "project", project.id, true));
+        }
+      }
+    }
+    return icons;
+  }
+
   public render() {
     const project = this.props.project;
-    const truncName = getTruncatedString(project.name);
+    let truncName = getTruncatedString(project.name);
     const truncDisplayName = getTruncatedString(project.display_name);
     const projectName = truncDisplayName.length > 0 ? truncDisplayName : truncName;
-    const projectIcon = project.is_shared ? 'projectSharedIcon' : 'projectIcon';
-
+    // Maybe add an RStudio icon that indicates the project is shared?
+    const icons = this.getWorkbenchIcons(project);
+    
     return (
-      <div role="listitem" aria-label={ project.name } className="listItem small navigable" onClick={ this.navigate }>
-        <div className={ 'projectListIcon ' + `itemImage ${projectIcon} miniIcon` } />
+      <div role="listitem" aria-label={ project.name } className="listItem projectListItem small navigable" onClick={ this.navigate }>
+        <div className={ 'projectListIcon ' + `itemImage miniIcon` } />
 
-        <div className="itemDetails">
+        <div className="itemDetails projectItemDetails">
           <div className="itemHeader">
-            <a className="itemTitleSmall" href="#" data-project-id={ project.id } title={ project.path }>{ projectName }</a>
+            <a className="itemTitleSmall" href="#" data-project-id={ project.id } title={ project.path }>{ icons } { projectName }</a>
           </div>
 
           <div className="itemMeta">
@@ -53,11 +77,22 @@ export default class Project extends React.Component <IProjectProps> {
                 </span>
                 : null
               }
+              { project.formatted.get('last_used') !== '' ?
+                <span className="chunk">
+                  { project.created ? <span className="label">Created: { project.formatted.get('created') }{' '}</span> : null }
+                  <span className="label">Last Used: { project.formatted.get('last_used') }</span>
+                </span>
+                : null
+              }
             </div>
-            { project.formatted.get('last_used') !== '' ?
+            { project.last_r_version || project.last_python_version || project.launch_parameters ?
               <div className="itemInfo">
                 <span className="chunk">
-                  <span className="label">Last Used: { project.formatted.get('last_used') }</span>
+                  { project.launch_parameters ? <span className="label">{ project.launch_parameters.cluster + ' ' }</span> : null }
+                  { project.last_r_version ?  <span className="label">R { project.last_r_version + ' ' }</span> : null }
+                  { project.last_python_version ? <span className="label">Python { project.last_python_version + ' ' }</span> : null }
+                  { project.launch_parameters && project.launch_parameters.containerImage ?
+                       <span className="label">Image { project.launch_parameters.containerImage }</span> : null }
                 </span>
               </div>
               : null

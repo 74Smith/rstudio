@@ -5,11 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
+      const csrfToken = "#csrf_token#"
       window.workbench = {
-        csrfToken: undefined
+        root: window.location.href
+      }
+      if (csrfToken.includes("csrf_token")) {
+        console.warn("CSRF token is not set. This will cause issues with API calls.")
+      } else {
+        window.workbench.csrfToken = csrfToken
       }
     </script>
-    <title>Vite + React + TS</title>
+    <title>Workbench Homepage</title>
   </head>
   <body>
     <div id="root"></div>

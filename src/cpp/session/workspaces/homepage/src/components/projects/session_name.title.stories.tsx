@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { MOCK_SESSION_ROW } from "./projects_table.stories"
 import { SessionNameTitle } from "./session_name"
+import { createLauncherStore } from "@/launcher/launcher_store"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 
 const titleMeta = {
   title: "Projects Tab/Session Name/Title",
@@ -7,13 +10,17 @@ const titleMeta = {
   parameters: {
     layout: "centered"
   },
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {
-    id: "1b95287f",
-    url: "http://workbench.com/s/d5de8cfc78a311b95287f/",
-    sessionName: "Positron Session",
-    navigationEnabled: true,
-    interactionEnabled: true,
-    promptRequired: false,
+    session: MOCK_SESSION_ROW,
     onStartEditing: () => {
       /* do nothing */
     }
@@ -29,18 +36,27 @@ export const Default: TitleStory = {
 
 export const InteractionDisabled: TitleStory = {
   args: {
-    interactionEnabled: false
+    session: {
+      ...titleMeta.args.session,
+      status: titleMeta.args.session.status && { ...titleMeta.args.session.status, interactionEnabled: false }
+    }
   }
 }
 
 export const NavigationDisabled: TitleStory = {
   args: {
-    navigationEnabled: false
+    session: {
+      ...titleMeta.args.session,
+      status: titleMeta.args.session.status && { ...titleMeta.args.session.status, navigationEnabled: false }
+    }
   }
 }
 
 export const PromptRequired: TitleStory = {
   args: {
-    promptRequired: true
+    session: {
+      ...titleMeta.args.session,
+      status: titleMeta.args.session.status && { ...titleMeta.args.session.status, promptRequired: true }
+    }
   }
 }

@@ -71,6 +71,7 @@ export interface INewSessionRequest {
   project_id: string;
   working_directory: string;
   workbench: string;
+  workspace: string | null;
   launch_parameters: LaunchSpec | null;
 }
 
@@ -98,6 +99,13 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   canonical_path: string;
   workbenches: string[];
   not_found?: boolean;
+  created: number | null;
+  workspace: string | null;
+  last_editor: string;
+  editors: string[];
+  last_r_version: string | null;
+  last_python_version: string | null;
+  launch_parameters: any | null;
 }
 
 export interface IRecentNotebook {
@@ -113,6 +121,7 @@ export interface IShareTime {
 
 export interface ISharedProject {
   shared_at: number;
+  created: number | null;
   project_dir: string;
   project_id: string;
   original_project_id: string;
@@ -121,6 +130,7 @@ export interface ISharedProject {
   project_owner: string;
   url: string;
   canonical_path: string;
+  last_r_version: string | null;
 }
 
 export interface IPublishRecord extends Formatted<IPublishRecord> {

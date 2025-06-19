@@ -4,9 +4,7 @@ import { SettingsProvider } from "@/lib/settings/settings_provider"
 import { CredentialsPage } from "./credentials_page"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { http, HttpResponse } from "msw"
-import { TEST_ROLE_ARNS } from "@/credentials/aws"
-import { TEST_INSTANCES } from "@/credentials/databricks"
-import { TEST_ACCOUNTS, TEST_ROLES } from "@/credentials/snowflake"
+import { TEST_ROLE_ARNS, TEST_INSTANCES, TEST_ACCOUNTS, TEST_ROLES } from "@/test/handlers"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {

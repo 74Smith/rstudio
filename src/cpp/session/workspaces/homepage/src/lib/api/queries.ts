@@ -1,11 +1,12 @@
-import type { ZodModel } from "@/components/projects/utils"
-import { queryOptions, useQuery } from "@tanstack/react-query"
+import { type ZodModel } from "@/lib/api/schemas"
+import { queryOptions, experimental_streamedQuery as streamedQuery, useQuery } from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
+import { HttpError } from "./errors"
 
-export const useModel = () => {
+export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
-  return useQuery(getModelOptions(apiClient))
+  return useQuery(getModelOptions(apiClient, options))
 }
 
 export const usePollingModel = () => {
@@ -34,7 +35,7 @@ export const usePollingModel = () => {
   })
 }
 
-export const getModelOptions = (apiClient: ApiClient, options?: { poll?: boolean }) => {
+export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: boolean; poll?: boolean }) => {
   return queryOptions({
     queryKey: ["model"],
     queryFn: async ({ client, queryKey, signal }) => {
@@ -62,4 +63,57 @@ export const getModelOptions = (apiClient: ApiClient, options?: { poll?: boolean
     staleTime: 30_000, // 30 seconds
     ...options
   })
+}
+
+/**
+ * Hook to fetch completed audited jobs.
+ */
+export const useAuditedJobs = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["audited-jobs"],
+    queryFn: async () => {
+      const response = await apiClient.getCompletedAuditedJobs()
+      if (response.result) {
+        return response.audited_jobs
+      } else {
+        throw new HttpError(response.error)
+      }
+    }
+  })
+}
+
+export const useJobInfo = (id: string) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfo", id],
+    queryFn: async () => {
+      const { job } = await apiClient.getJob(id)
+      return job
+    }
+  })
+}
+
+export const useJobInfoList = (tags: string[]) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfoList", tags],
+    queryFn: async () => {
+      const { jobs } = await apiClient.getJobs(tags)
+      return jobs
+    },
+    enabled: false
+  })
+}
+
+export const useStreamingJobStatus = () => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "status"],
+    queryFn: streamedQuery({
+      queryFn: () => apiClient.streamJobStatus()
+    })
+  })
+
+  return useQuery(query)
 }

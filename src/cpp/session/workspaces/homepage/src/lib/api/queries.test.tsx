@@ -18,7 +18,7 @@ describe("useModel", () => {
     const { result } = renderHook(() => useModel())
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.isPending).toBe(false)
-    expect(result.current.data).toEqual(MOCK_MODEL)
+    expect(result.current.data).toMatchObject(MOCK_MODEL)
   })
 
   test("error", async () => {
@@ -36,29 +36,29 @@ describe("useModel", () => {
 
 describe("usePollingModel", () => {
   test("success will keep polling new data", async () => {
-    // This handler will return the mock with a count that increments every time it is called.
+    // This handler will return the mock with a timestamp that increments every time it is called.
     // We can use the count to verify that the polling is working correctly.
     server.use(
       ...[
         http.get("/api/model", function* () {
-          let count = 0
-
+          const model = { ...MOCK_MODEL, timestamp: 0 }
+          // we know this is always truthy, we want to loop indefinitely anyway
           // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
           while (true) {
-            yield HttpResponse.json({ ...MOCK_MODEL, count })
-            count++
+            yield HttpResponse.json(model)
+            model.timestamp++
           }
         })
       ]
     )
 
     const { result } = renderHook(() => usePollingModel())
-    await waitFor(() => expect(result.current.data).toMatchObject({ count: 0 }), { timeout: 10_000 })
+    await waitFor(() => expect(result.current.data).toMatchObject({ timestamp: 0 }), { timeout: 10_000 })
     expect(result.current.isPending).toBe(false)
-    expect(result.current.data).toEqual({ ...MOCK_MODEL, count: 0 })
-    await waitFor(() => expect(result.current.data).toMatchObject({ count: 1 }), { timeout: 10_000 })
+    expect(result.current.data).toMatchObject({ ...MOCK_MODEL, timestamp: 0 })
+    await waitFor(() => expect(result.current.data).toMatchObject({ timestamp: 1 }), { timeout: 10_000 })
     expect(result.current.isPending).toBe(false)
-    expect(result.current.data).toEqual({ ...MOCK_MODEL, count: 1 })
+    expect(result.current.data).toMatchObject({ ...MOCK_MODEL, timestamp: 1 })
   }, 60_000)
 
   test("retry logic on error", async () => {
@@ -90,6 +90,6 @@ describe("usePollingModel", () => {
     expect(result.current.isError).toBe(false)
     expect(result.current.isSuccess).toBe(true)
 
-    expect(result.current.data).toEqual(MOCK_MODEL)
+    expect(result.current.data).toMatchObject(MOCK_MODEL)
   }, 60_000)
 })

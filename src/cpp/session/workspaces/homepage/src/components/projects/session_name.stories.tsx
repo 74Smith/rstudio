@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react"
 import { http, HttpResponse } from "msw"
 import { SessionName } from "./session_name"
+import { MOCK_SESSION_ROW } from "./projects_table.stories"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
+import { createLauncherStore } from "@/launcher/launcher_store"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const editorMeta = {
@@ -9,13 +12,17 @@ const editorMeta = {
   parameters: {
     layout: "centered"
   },
+  decorators: [
+    (Story) => {
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   args: {
-    id: "1b95287f",
-    url: "http://workbench.com/s/d5de8cfc78a311b95287f/",
-    sessionName: "Positron Session",
-    navigationEnabled: true,
-    interactionEnabled: true,
-    promptRequired: false
+    session: MOCK_SESSION_ROW
   }
 } satisfies Meta<typeof SessionName>
 

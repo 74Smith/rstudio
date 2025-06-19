@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 
 import {
   flexRender,
@@ -11,32 +11,36 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_store"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
-import type {
-  ColumnDef,
-  RowData,
-  RowSelectionState,
-  SortingFn,
-  SortingState,
-  VisibilityState
-} from "@tanstack/react-table"
-import { cva } from "class-variance-authority"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
+import { type Workbench } from "@/lib/workbenches"
+import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
 import { PositronIcon } from "../icons/positron_icon"
 import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
+import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { useProjectsTableStore } from "./projects_table_store"
 import { SessionName } from "./session_name"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
+import { useIsMutating } from "@tanstack/react-query"
+import { useShallow } from "zustand/shallow"
+import { StatusIndicator } from "../status_indicator"
+import { SessionDetailsDialog } from "./session_details"
+import type { StatusColor } from "@/lib/status"
 
 export interface ProjectRow {
   id: string
+  projectId?: string | null
   type: "project"
   name: string
-  directory?: string
+  path: string
+  workbenches: Workbench[]
   owner?: string
   usedAt?: number
   createdAt?: number
@@ -45,16 +49,18 @@ export interface ProjectRow {
 export interface SessionRow {
   id: string
   projectId?: string | null
-  type: "project" | "session"
-  url?: string
-  directory?: string
+  type: "session"
+  launch_parameters?: ZodLaunchParameters
+  url: string
+  path?: string
   sessionName?: string
-  workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  workbench?: Workbench
+  projectWorkbenches?: Workbench[]
   status?: {
     name: string
     title: string
     description: string
-    color: "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
+    color: StatusColor
     interactionEnabled: boolean
     navigationEnabled: boolean
     promptRequired: boolean
@@ -84,67 +90,44 @@ declare module "@tanstack/react-table" {
 const ProjectLogo = ({ project }: { project: SessionRow }) => {
   switch (project.workbench) {
     case "JupyterLab":
-      return <JupyterLabIcon className="size-7" />
+      return <JupyterLabIcon className="size-5" />
     case "Jupyter Notebook":
-      return <JupyterNotebookIcon className="size-7" />
+      return <JupyterNotebookIcon className="size-5" />
     case "Positron":
-      return <PositronIcon className="size-7" />
+      return <PositronIcon className="size-5" />
     case "RStudio":
-      return <RStudioIcon className="size-7" />
+      return <RStudioIcon className="size-5" />
     case "VS Code":
-      return <VSCodeIcon className="size-7" />
+      return <VSCodeIcon className="size-5" />
     default:
-      return <Skeleton className="size-7 rounded-full" />
+      return <Skeleton className="size-5 rounded-full" />
   }
-}
-
-const ProjectStatus = ({ project }: { project: SessionRow }) => {
-  const indicator = cva("rounded-full size-3 inline-block", {
-    variants: {
-      color: {
-        grey50: "bg-status-grey-50",
-        gold: "bg-status-gold",
-        "orange-super-pale": "bg-status-orange-super-pale",
-        "red-orange": "bg-status-red-orange",
-        red: "bg-status-red",
-        "med-blue": "bg-status-med-blue",
-        olive: "bg-status-olive"
-      },
-      animated: {
-        false: null,
-        true: "animate-pulse"
-      }
-    },
-    defaultVariants: {
-      color: "grey50",
-      animated: false
-    }
-  })
-
-  return (
-    <span className="flex items-center">
-      <span className={cn(indicator({ color: project.status?.color }), "mr-1")} />
-      {project.status?.title}
-    </span>
-  )
 }
 
 interface ProjectsTableProps {
   data: ProjectTableRow[]
-  enableRowSelection: boolean
-  rowSelection: RowSelectionState
-  onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
 }
 
-export function ProjectsTable({
-  data,
-  enableRowSelection = true,
-  rowSelection = {},
-  onRowSelectionChange
-}: ProjectsTableProps) {
-  // Hoist @tanstack/react-table state to our component
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+export function ProjectsTable({ data }: ProjectsTableProps) {
+  // Table state
+  const { sorting, setSorting, rowSelection, setRowSelection, columnVisibility, setColumnVisibility } =
+    useProjectsTableStore(
+      useShallow((state) => ({
+        sorting: state.sorting,
+        setSorting: state.setSorting,
+        rowSelection: state.rowSelection,
+        setRowSelection: state.setRowSelection,
+        columnVisibility: state.columnVisibility,
+        setColumnVisibility: state.setColumnVisibility
+      }))
+    )
+
+  // Launcher state
+  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  // Disable row selection when there are ongoing mutations
+  const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
 
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
@@ -195,26 +178,40 @@ export function ProjectsTable({
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
-            return <span className="whitespace-nowrap">Create a new session</span>
-          }
+            const launcherOptions: LauncherOptions = {
+              project: {
+                id: row.original.id,
+                name: row.original.name,
+                path: row.original.path
+              },
+              session: undefined,
+              workbenches: row.original.workbenches,
+              workbench: undefined
+            }
 
+            return (
+              <Button
+                variant="link"
+                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+                onClick={() => {
+                  setLauncherOptions(launcherOptions)
+                  setLauncherOpen(true)
+                }}
+              >
+                <CirclePlusIcon className="size-5" /> Create new session
+              </Button>
+            )
+          }
           return (
             <div className="flex flex-row items-center gap-2">
               <ProjectLogo project={row.original} />
-              <SessionName
-                id={row.original.id}
-                url={row.original.url ?? ""}
-                sessionName={row.original.sessionName ?? ""}
-                navigationEnabled={row.original.status?.navigationEnabled}
-                interactionEnabled={row.original.status?.interactionEnabled}
-                promptRequired={row.original.status?.promptRequired}
-              />
+              <SessionName session={row.original} />
             </div>
           )
         }
       },
       {
-        accessorKey: "directory",
+        accessorKey: "path",
         header: "Directory",
         sortingFn: "grouped"
       },
@@ -279,7 +276,7 @@ export function ProjectsTable({
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger>
-                      <ProjectStatus project={row.original} />
+                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
@@ -288,7 +285,7 @@ export function ProjectsTable({
                 </TooltipProvider>
               )
             } else {
-              return <ProjectStatus project={row.original} />
+              return <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
             }
           }
         }
@@ -327,6 +324,11 @@ export function ProjectsTable({
               </PopoverContent>
             </Popover>
           )
+        },
+        cell: ({ row }) => {
+          if (row.original.type === "session") {
+            return <SessionDetailsDialog sessionId={row.original.id} />
+          }
         }
       }
     ],
@@ -393,14 +395,7 @@ export function ProjectsTable({
       grouping: ["name"]
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: (updater) => {
-      // The on[State]Change callbacks work exactly like React setState functions, so the updater is either a new state
-      // value or a callback function. This requires we handle both cases and we do that here to simplify the
-      // component's interface.
-      // https://tanstack.com/table/v8/docs/framework/react/guide/table-state#2-updaters-can-either-be-raw-values-or-callback-functions
-      const newValue = updater instanceof Function ? updater(rowSelection) : updater
-      onRowSelectionChange?.(newValue)
-    },
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     debugTable: true,
     debugHeaders: true,
@@ -445,6 +440,7 @@ export function ProjectsTable({
               const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
               const lastRow = row.getParentRow()?.subRows[lastRowIndex]
               const isLastRow = lastRow?.id === row.id
+
               return (
                 <tr
                   key={row.id}

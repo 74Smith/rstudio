@@ -100,7 +100,7 @@ export default class Formatter {
   }
 
   // formats time (in ms since epoch) to a friendly string
-  public formatTime(inSeconds = false, locale?: string): (ms: number | string) => string {
+  public formatTime(inSeconds = false, locale?: string): (ms: number | string | null) => string {
     // convert fractional seconds to ms
     return ms => {
       // return early if the input is nothing

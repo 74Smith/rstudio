@@ -38,3 +38,6 @@
 #define kVSCodeExecEnvVar                       "VSCODE_EXEC_COMMAND"
 #define kPositronExecEnvVar                     "POSITRON_EXEC_COMMAND"
 #define kLauncherEditorExecPath                 "exec-path"
+#define kJobRuntimeEnvironmentTagKey            "job-runtime-env"
+#define kJobRuntimeEnvironmentTagValueR         "R"
+#define kJobRuntimeEnvironmentTagValuePython    "python"

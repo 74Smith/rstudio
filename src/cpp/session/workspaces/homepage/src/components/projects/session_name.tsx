@@ -6,14 +6,11 @@ import { Pencil } from "../icons/pencil"
 import { CheckIcon, XIcon } from "lucide-react"
 import { useRenameSession } from "@/lib/api/mutations"
 import { LoadingSpinner } from "../icons/loading_spinner"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import type { SessionRow } from "./projects_table"
 
 export interface SessionNameProps {
-  id: string
-  url: string
-  sessionName: string
-  navigationEnabled?: boolean
-  interactionEnabled?: boolean
-  promptRequired?: boolean
+  session: Pick<SessionRow, "id" | "url" | "sessionName" | "status" | "launch_parameters" | "workbench">
 }
 export function SessionName(props: SessionNameProps) {
   const [editing, setEditing] = useState(false)
@@ -44,23 +41,46 @@ export function SessionName(props: SessionNameProps) {
 }
 
 export function SessionNameTitle({
-  url,
-  sessionName,
-  navigationEnabled = false,
-  interactionEnabled = true,
-  promptRequired = false,
+  session,
   onStartEditing,
   ref: buttonRef
 }: SessionNameProps & { ref?: Ref<HTMLButtonElement>; onStartEditing: () => void }) {
+  const { url, sessionName } = session
+  const { navigationEnabled, interactionEnabled, promptRequired } = session.status ?? {}
+  const canOpen = navigationEnabled && interactionEnabled
+
+  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  const SessionComp =
+    canOpen && !promptRequired ? (
+      <a href={url} target="_blank" className="whitespace-nowrap text-posit-blue hover:underline">
+        {sessionName}
+      </a>
+    ) : canOpen ? (
+      <>
+        <span
+          className="cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+          onClick={() => {
+            setLauncherOptions({
+              project: undefined,
+              session: session,
+              workbenches: session.workbench ? [session.workbench] : [],
+              workbench: session.workbench
+            })
+            setLauncherOpen(true)
+          }}
+        >
+          {sessionName}
+        </span>
+      </>
+    ) : (
+      <span>{sessionName}</span>
+    )
+
   return (
     <div className="group relative flex flex-1 items-center justify-between">
-      {url && navigationEnabled && interactionEnabled && !promptRequired ? (
-        <a href={url} target="_blank" className="peer mr-2 flex-1 whitespace-nowrap text-posit-blue underline">
-          {sessionName}
-        </a>
-      ) : (
-        <div className="mr-2 flex-1 whitespace-nowrap">{sessionName}</div>
-      )}
+      {SessionComp}
       {interactionEnabled && (
         <Button
           ref={buttonRef}
@@ -78,18 +98,17 @@ export function SessionNameTitle({
 }
 
 export function SessionNameEditor({
-  id,
-  sessionName: nameProp,
+  session: { id, sessionName: nameProp },
   onEndEditing
 }: SessionNameProps & { onEndEditing: (refocus: boolean) => void }) {
-  const [name, setName] = useState(nameProp)
+  const [name, setName] = useState(nameProp ?? "")
   const [error, setError] = useState("")
 
   const { mutateAsync, isPending, reset } = useRenameSession()
 
   // ---- sync internal state with external props ----
   useEffect(() => {
-    setName(nameProp)
+    setName(nameProp ?? "")
   }, [nameProp])
   // --------
 

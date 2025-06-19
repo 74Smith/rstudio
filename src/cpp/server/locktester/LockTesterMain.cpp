@@ -131,7 +131,7 @@ int main(int argc, char * const argv[])
       if (!lockFilePathArg.empty())
       {
          lockFilePath = FilePath::resolveAliasedPath(
-                 argv[1],
+                 lockFilePathArg,
                  rstudio::core::system::userHomePath("R_USER|HOME"));
       }
       else

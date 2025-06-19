@@ -38,6 +38,6 @@ test("Settings gear is clickable", async ({ page }) => {
 
 test("Current username is present", async ({ page }) => {
   await page.goto("/iframe.html?path=/story/layout-header--default")
-  const username = page.getByText("Brice")
+  const username = page.getByText("User")
   await expect(username).toBeVisible()
 })

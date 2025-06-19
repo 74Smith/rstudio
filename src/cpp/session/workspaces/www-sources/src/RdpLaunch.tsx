@@ -134,6 +134,7 @@ export default class RdpLaunch extends React.Component<IRdpLaunchProps, IRdpLaun
           launch_parameters: null,
           project_id: projectId,
           workbench: RStudio, // external workbench sessions require the launcher
+          workspace: null,
           working_directory: workingDir
         },
         (newSession: INewSession) => {
