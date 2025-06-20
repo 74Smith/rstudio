@@ -19,20 +19,23 @@ def main():
   parser.add_argument('--flower', '-f', type=str, help='Flower name')
   parser.add_argument('--version', '-v', type=str, help='Version')
   parser.add_argument('--arch', '-a', type=str, help='Architecture')
+  parser.add_argument('--clean', '-c', action='store_true', help='Clean build directory before building')
   args = parser.parse_args()
   flower_name = args.flower
   version = args.version
   arch = args.arch
 
-  if not flower_name and not version and not arch:
+  if not flower_name or not arch:
     parser.print_help()
     exit(1)
   
-  version = version.replace('+', '-')
+  if version:
+    version = version.replace('+', '-')
   
   build_dir = f"./session-omniponents-build-{arch}"
 
-  if os.path.exists(build_dir):
+  if args.clean and os.path.exists(build_dir):
+    print(f"Cleaning build directory: {build_dir}")
     shutil.rmtree(build_dir)
   os.makedirs(build_dir, exist_ok=True)
   os.chdir(build_dir)
@@ -46,20 +49,33 @@ def main():
 
   print(f"Creating session components omni-package for: {platforms.keys()}")
 
+  if not version:
+    version = platforms[list(platforms.keys())[0]]["version"].replace('+', '-')
+
   for platform, platform_info in platforms.items():
     print(f"Getting link for {platform}")
     replace_version = platform_info["version"].replace('+', '-')
     download_version = version
     link = platform_info["link"].replace(replace_version, download_version)
     print(f"Downloading {link}")
-    download_file(link, f"rsp-session-{platform}.tar.gz")
-
-  for platform in platforms.keys():
-    os.makedirs(f"./{platform}", exist_ok=True)
-    print(f"Extracting {platform}")
-    result = subprocess.run(['tar', '-xzf', f"rsp-session-{platform}.tar.gz", '-C', f"./{platform}", '--strip-components', '1'])
-    if result.returncode != 0:
-        raise RuntimeError(f"Failed to extract rsp-session-{platform}.tar.gz for platform {platform}")
+    expected_file = f"rsp-session-{platform}.tar.gz"
+    expected_folder = f"{platform}"
+    if not os.path.exists(f"./{expected_file}"):
+      print(f"File {expected_file} does not exist, downloading...")
+      download_file(link, expected_file)
+      if os.path.exists(f"./{expected_folder}"):
+        print(f"Removing old folder {expected_folder}")
+        shutil.rmtree(f"./{expected_folder}")
+    else:
+      print(f"{expected_file} already exists, skipping download.")
+    if not os.path.exists(f"./{expected_folder}"):
+      os.makedirs(f"./{platform}", exist_ok=True)
+      print(f"Extracting {platform}")
+      result = subprocess.run(['tar', '-xzf', expected_file, '-C', f"./{expected_folder}", '--strip-components', '1'])
+      if result.returncode != 0:
+          raise RuntimeError(f"Failed to extract rsp-session-{platform}.tar.gz for platform {platform}")
+    else:
+      print(f"{expected_folder} already exists, skipping extraction.")
 
   # use filecmp.dircmp to determine platform specific binaries by comparing the files in each platform
   platform_specific_binaries = []
@@ -77,6 +93,48 @@ def main():
           platform_specific_binaries.append(file_path)
 
   print(f"Platform specific binaries: {platform_specific_binaries}")
+
+  # Build session-init
+  print("Building session-init")
+  session_init_path = f"../../session-init/src"
+  if not os.path.exists(session_init_path):
+    print(f"Session init source path {session_init_path} does not exist.")
+    exit(1)
+
+  os.makedirs('./build/bin', exist_ok=True)
+
+  # Run go build for session-init
+  wd = os.getcwd()
+  os.chdir(session_init_path)
+  env = os.environ.copy()
+  env['GOOS'] = 'linux'
+  goarch = arch
+  if goarch == 'x86_64':
+    goarch = 'amd64'
+  env['GOARCH'] = goarch
+  env["CGO_ENABLED"] = "0"
+  print(f"Using GOPATH: {os.environ.get('GOPATH', 'not set')}")
+  print(f"Using GOOS: {env['GOOS']}")
+  print(f"Using GOARCH: {env['GOARCH']}")
+  print(f"Current working directory: {os.getcwd()}")
+  try:
+    print("Running go build for session-init...")
+    process = subprocess.run(
+        ["go", "build", "-ldflags", "-s -w", "-o", f"{wd}/build/bin/"],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=True
+    )
+    print("Build output:")
+    print(process.stdout)
+  except subprocess.CalledProcessError as e:
+    print(f"Failed to build session-init. Build exited with code {e.returncode}.")
+    print("Error output:")
+    print(e.stderr)
+    exit(1)
+  os.chdir(wd)
 
   # Copy over all the files from the first platform except for the platform specific binaries
   print("Copying over multi-platform files")
@@ -102,6 +160,8 @@ def main():
   shutil.make_archive(f"rsp-session-multi-linux-{version}-{arch}", 'gztar', './build')
 
   # move to out subfolder
+  if os.path.exists('./out'):
+    shutil.rmtree('./out')
   os.makedirs('./out', exist_ok=True)
   shutil.move(f"rsp-session-multi-linux-{version}-{arch}.tar.gz", './out')
   

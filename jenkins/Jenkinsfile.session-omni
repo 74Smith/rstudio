@@ -1,7 +1,7 @@
 def utils
 
 pipeline {
-  agent { label 'linux' }
+  agent { label 'linux && x86_64' }
 
   options {
     disableConcurrentBuilds()
@@ -18,6 +18,7 @@ pipeline {
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
     booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
+    booleanParam(name: 'USE_DEFAULT_VERSION', defaultValue: false, description: 'Let the build script determine the version automatically using the dailies json.')
     string(name: 'COMMIT_HASH' , defaultValue: '')
   }
 
@@ -96,23 +97,23 @@ pipeline {
         stages {
           stage('Build multi-platform package') {
             agent {
-              docker { 
-                image 'python:3.13'
+              dockerfile { 
+                filename 'docker/jenkins/Dockerfile.omniponents'
                 reuseNode true
               }
             }
 
             steps {
-              dir('scripts') {
-                  sh "./create-session-omniponents.sh --flower ${RSTUDIO_VERSION_FLOWER} --version ${RSTUDIO_VERSION} --arch ${ARCH}"
+              dir('session-components/omniponents') {
+                    sh "./create-session-omniponents.sh --flower ${RSTUDIO_VERSION_FLOWER} ${params.USE_DEFAULT_VERSION ? '' : "--version ${RSTUDIO_VERSION}"} --arch ${ARCH} --clean"
               }
             }
           }
 
+
           stage('Upload and Publish') {
-            when { expression { params.PUBLISH } }
             environment {
-              PACKAGE_DIR = "scripts/session-omniponents-build-${ARCH}/out"
+              PACKAGE_DIR = "session-components/omniponents/session-omniponents-build-${ARCH}/out"
               PACKAGE_FILE = """${sh(
                         script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
                         returnStdout: true).trim()
@@ -121,7 +122,19 @@ pipeline {
             }
 
             stages {
+
+              // Archive the build when not publishing
+              stage('Archive') {
+                when { expression { !params.PUBLISH } }
+                steps {
+                  dir("${PACKAGE_DIR}") {
+                    archiveArtifacts artifacts: "${PACKAGE_FILE}", fingerprint: true
+                  }
+                }
+              }
+
               stage('Upload') {
+                when { expression { params.PUBLISH } }
                 steps {
                   withAWS(role: 'ide-build', region: 'us-east-1') {
                     retry(5) {
