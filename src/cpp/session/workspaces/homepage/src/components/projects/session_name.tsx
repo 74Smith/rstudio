@@ -8,6 +8,8 @@ import { useRenameSession } from "@/lib/api/mutations"
 import { LoadingSpinner } from "../icons/loading_spinner"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import type { SessionRow } from "./projects_table"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { navigate } from "@/lib/navigation"
 
 export interface SessionNameProps {
   session: Pick<SessionRow, "id" | "url" | "sessionName" | "status" | "launch_parameters" | "workbench">
@@ -47,6 +49,7 @@ export function SessionNameTitle({
 }: SessionNameProps & { ref?: Ref<HTMLButtonElement>; onStartEditing: () => void }) {
   const { url, sessionName } = session
   const { navigationEnabled, interactionEnabled, promptRequired } = session.status ?? {}
+  const markSessionUsed = useSettingsStore((state) => state.markSessionUsed)
   const canOpen = navigationEnabled && interactionEnabled
 
   const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
@@ -54,7 +57,20 @@ export function SessionNameTitle({
 
   const SessionComp =
     canOpen && !promptRequired ? (
-      <a href={url} target="_blank" className="whitespace-nowrap text-posit-blue hover:underline">
+      <a
+        href={url}
+        onMouseDown={(evt) => {
+          if (evt.button === 0 || evt.button === 1) {
+            markSessionUsed(session.id)
+          }
+        }}
+        onClick={(evt) => {
+          evt.preventDefault()
+          navigate(url)
+        }}
+        target="_blank"
+        className="whitespace-nowrap text-posit-blue hover:underline"
+      >
         {sessionName}
       </a>
     ) : canOpen ? (

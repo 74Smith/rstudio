@@ -42,7 +42,6 @@ export const useSuspendSessions = () => {
       return Promise.resolve()
     },
     onMutate: (sessions: ZodSession[]) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
@@ -94,7 +93,6 @@ export const useQuitSessions = () => {
       return Promise.resolve()
     }),
     onMutate: (sessions: ZodSession[]) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
@@ -141,7 +139,6 @@ export const useKillSession = () => {
       return apiClient.killSession(session.id)
     }),
     onMutate: (session: ZodSession) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {

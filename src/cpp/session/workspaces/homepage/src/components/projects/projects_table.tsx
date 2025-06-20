@@ -33,6 +33,9 @@ import { useShallow } from "zustand/shallow"
 import { StatusIndicator } from "../status_indicator"
 import { SessionDetailsDialog } from "./session_details"
 import type { StatusColor } from "@/lib/status"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+
+import "./projects_table.css"
 
 export interface ProjectRow {
   id: string
@@ -126,6 +129,8 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
   const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
+  const freshSessions = useSettingsStore((state) => state.freshSessions)
+
   // Disable row selection when there are ongoing mutations
   const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
 
@@ -158,7 +163,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "name",
-        header: "Project name",
+        header: "Project",
         sortingFn: "grouped",
         cell: ({ row }) => {
           // Only display the project name for the first row in the group
@@ -174,7 +179,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "sessionName",
-        header: "Session name",
+        header: "Session",
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
@@ -204,6 +209,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           }
           return (
             <div className="flex flex-row items-center gap-2">
+              {freshSessions.has(row.id) && (
+                <div className="m-1 size-2 animate-(--fade-in) rounded-full bg-posit-blue" />
+              )}
               <ProjectLogo project={row.original} />
               <SessionName session={row.original} />
             </div>
@@ -332,7 +340,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         }
       }
     ],
-    []
+    [freshSessions]
   )
 
   const table = useReactTable({
@@ -447,7 +455,8 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                   className={cn(
                     "transition-colors hover:bg-input/50",
                     isLastRow && "border-b",
-                    index === 0 && "border-t"
+                    index === 0 && "border-t",
+                    freshSessions.has(row.id) && "border-y-px border border-transparent bg-posit-blue/10"
                   )}
                 >
                   {row.getVisibleCells().map((cell) => {
@@ -456,7 +465,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                       return null
                     }
                     return (
-                      <td key={cell.id} className="px-4 py-3" onClick={row.getToggleExpandedHandler()}>
+                      <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     )

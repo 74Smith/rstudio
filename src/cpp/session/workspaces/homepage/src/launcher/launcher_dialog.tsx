@@ -56,6 +56,7 @@ export function LauncherDialog({
   const autoJoin = useSettingsStore((state) => state.autoJoin)
   const sessionNotify = useSettingsStore((state) => state.sessionNotify)
   const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
+  const markSessionFresh = useSettingsStore((state) => state.markSessionFresh)
 
   const { workbenches, workbench, project, session, setWorkbench, setWorkbenches } = useLauncherStore(
     useShallow((state) => ({
@@ -229,13 +230,20 @@ export function LauncherDialog({
               setLauncherOpen(false)
               try {
                 const session = await launcherClient.launchSession()
+                if (!session) {
+                  return
+                }
+
+                // shows an indicator that the session is fresh (new / un-joined)
+                markSessionFresh(session.id)
 
                 // Show auto-join notification
-                if (autoJoin && session) {
+                if (autoJoin) {
                   autoJoinToast(session.id)
                 }
+
                 // add session id to notification list if enabled
-                if (sessionNotify && session) {
+                if (sessionNotify) {
                   setNotifyForSessions([session.id])
                 }
               } catch (error) {
