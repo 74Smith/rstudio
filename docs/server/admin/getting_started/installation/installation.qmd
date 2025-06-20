@@ -92,9 +92,8 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
 
   ::: {.callout-note collapse="true"}
   ## Air-gapped (offline) environments
-  Once you have installed the files on a connected machine, securely copy them to the air-gapped environment following your approved process. Then, proceed to [Step 3. Activate license](#activate-license) and follow the offline activation option.
+  For air-gapped (offline) environments, download the files on a connected machine and securely copy them to the air-gapped environment following your approved process. Then, proceed to [Step 3. Activate license](#activate-license) and follow the offline activation option.
   :::
-
 ## Step 3. Activate license {#activate-license}
 
 - Run the following command to determine the status of your license and verify
