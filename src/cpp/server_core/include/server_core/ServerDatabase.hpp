@@ -16,12 +16,7 @@
 #ifndef SERVER_CORE_SERVER_DATABASE_HPP
 #define SERVER_CORE_SERVER_DATABASE_HPP
 
-#include <boost/optional.hpp>
-
-#include <core/Database.hpp>
-
-#include <shared_core/Error.hpp>
-#include <shared_core/system/User.hpp>
+#include <server_core/ServerDatabaseOverlay.hpp>
 
 namespace rstudio {
 namespace server_core {
