@@ -35,6 +35,8 @@ core::Error execute(const std::string& databaseConfigFile,
                     const boost::optional<core::system::User>& databaseFileUser,
                     std::string command);
 
+int getNodeCheckinMinutes();
+
 } // namespace database
 } // namespace server_core
 } // namespace rstudio

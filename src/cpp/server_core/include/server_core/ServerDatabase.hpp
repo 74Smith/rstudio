@@ -22,9 +22,6 @@ namespace rstudio {
 namespace server_core {
 namespace database {
     
-constexpr const char* kDatabaseProviderSqlite = "sqlite";
-constexpr const char* kDatabaseProviderPostgresql = "postgresql";
-
 // get the configured driver
 core::database::Driver getConfiguredDriver(core::database::ConnectionOptions options);
 
@@ -50,18 +47,9 @@ core::Error readOptions(const std::string& databaseConfigFile,
                         core::database::ConnectionOptions* pOptions,
                         const std::string forceDatabaseProvider = "");
 
-// Execute the database command using the underlying configuration
-core::Error execute(const std::string& databaseConfigFile,
-                    const boost::optional<core::system::User>& databaseFileUser,
-                    std::string command);
-
 boost::shared_ptr<core::database::IConnection> getConnection();
 bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<core::database::IConnection>* pConnection);
-
-// How often load balancing nodes should update their Last Seen time
-// -- currently hardcoded but could be implemented to be configurable
-int getNodeCheckinMinutes();
 
 } // namespace database
 } // namespace server_core

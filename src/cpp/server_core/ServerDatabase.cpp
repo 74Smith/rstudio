@@ -70,7 +70,6 @@ constexpr const char* kDatabaseMigrationsPathEnvVar = "RS_DB_MIGRATIONS_PATH";
 // justify anything larger and with 20 a cluster of 5 nodes hits the postgres default limit of 100.
 constexpr const size_t kDefaultMinPoolSize = 4;
 constexpr const size_t kDefaultMaxPoolSize = 6;
-constexpr const int kDefaultNodeCheckinMinutes = 5;
 constexpr const int kMinimumSupportedPostgreSqlMajorVersion = 11;
 
 boost::shared_ptr<ConnectionPool> s_connectionPool;
@@ -505,11 +504,6 @@ bool getConnection(const boost::posix_time::time_duration& waitTime,
                    boost::shared_ptr<IConnection>* pConnection)
 {
    return s_connectionPool->getConnection(waitTime, pConnection);
-}
-
-int getNodeCheckinMinutes()
-{
-   return kDefaultNodeCheckinMinutes;
 }
 
 } // namespace database
