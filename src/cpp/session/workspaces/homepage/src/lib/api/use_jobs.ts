@@ -74,22 +74,50 @@ type QueryResult<T> = PendingResult<T> | ErrorResult<T> | SuccessResult<T>
 /**
  * Hook to return the combined jobs from the model and audited jobs.
  */
-export const useJobs = (): QueryResult<ZodJob[]> => {
+export const useJobs = (): QueryResult<ZodJob[]> & {
+  fetchNextPage: () => void
+  isFetchingNextPage: boolean
+  hasNextPage: boolean
+} => {
   const { data: model, isPending: isModelPending, isError: isModelError } = usePollingModel()
-  const { data: auditedJobs, isPending: isAuditedJobsPending, isError: isAuditedJobError } = useAuditedJobs()
+  const {
+    data: auditedJobs,
+    isPending: isAuditedJobsPending,
+    isError: isAuditedJobError,
+    fetchNextPage,
+    isFetchingNextPage,
+    hasNextPage
+  } = useAuditedJobs()
 
   // Intentionally prefer error state over pending state
   if (isModelError || isAuditedJobError) {
-    return { data: undefined, isPending: false, isError: true }
+    return {
+      data: undefined,
+      isPending: false,
+      isError: true,
+      fetchNextPage,
+      isFetchingNextPage,
+      hasNextPage
+    }
   }
 
   if (isModelPending || isAuditedJobsPending) {
-    return { data: undefined, isPending: true, isError: false }
+    return {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      fetchNextPage,
+      isFetchingNextPage,
+      hasNextPage
+    }
   }
 
   return {
-    data: sortJobs(filterJobs(combineJobs(model.jobs, auditedJobs))),
+    data: sortJobs(filterJobs(combineJobs(model.jobs, auditedJobs.pages.flat()))),
     isPending: false,
-    isError: false
+    isError: false,
+    fetchNextPage,
+    isFetchingNextPage,
+    hasNextPage
   }
 }

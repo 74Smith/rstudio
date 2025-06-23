@@ -1,5 +1,10 @@
 import { type ZodModel } from "@/lib/api/schemas"
-import { queryOptions, experimental_streamedQuery as streamedQuery, useQuery } from "@tanstack/react-query"
+import {
+  queryOptions,
+  experimental_streamedQuery as streamedQuery,
+  useInfiniteQuery,
+  useQuery
+} from "@tanstack/react-query"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
@@ -68,18 +73,23 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
 /**
  * Hook to fetch completed audited jobs.
  */
-export const useAuditedJobs = () => {
+export const useAuditedJobs = (limit = 100) => {
   const apiClient = useApiClient()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["audited-jobs"],
-    queryFn: async () => {
-      const response = await apiClient.getCompletedAuditedJobs()
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
       if (response.result) {
         return response.audited_jobs
       } else {
         throw new HttpError(response.error)
       }
-    }
+    },
+    // If the last page has less than LIMIT items, there are no more pages.
+    getNextPageParam: (lastPage, _pages, lastPageParam) => {
+      return lastPage.length === limit ? lastPageParam + 1 : undefined
+    },
+    initialPageParam: 0
   })
 }
 
