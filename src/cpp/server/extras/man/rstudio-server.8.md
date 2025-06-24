@@ -11,6 +11,10 @@ rstudio-server - a command-line interface for administering an RStudio server.
 
 rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an Posit Workbench instance.
 
+:::{.callout-note title="Requires root privileges" appearance="minimal"}
+The {{< requirement root >}} icon indicates commands that require root privileges.
+:::
+
 # COMMANDS
 
 ## SERVER MANAGEMENT
@@ -35,7 +39,7 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 : Report the status of the server according to the service manager, for instance whether it is stopped, starting, or running
 
 **stop** {{< requirement root >}}
-: Stop the server. Also stops all R sessions running locally on the server. 
+: Stop the server. Also stops all R sessions running locally on the server.
 
 ## USER MANAGEMENT
 
