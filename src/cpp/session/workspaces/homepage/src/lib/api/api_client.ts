@@ -71,7 +71,8 @@ export type ServerPaths = [
   "refresh_snowflake_roles",
   "add_app_role",
   "get_last_seen",
-  "get_completed_audited_jobs"
+  "get_completed_audited_jobs",
+  "auth-sign-out"
 ]
 export type ServerPath = ServerPaths[number]
 export function SERVER(path: ServerPath) {

@@ -1,7 +1,7 @@
 import type { Credential } from "@/credentials/credential"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
 import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
-import { useContext, useEffect, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
 import LauncherClient, { fieldName } from "./launcher_client"
@@ -9,7 +9,8 @@ import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
 
-import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
+import { autoJoinToast, toast } from "@/components/toasts/toast"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,14 +27,13 @@ import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import { useSettingsStore } from "@/lib/settings/settings_store"
 import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
 import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
-import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
-import { useSettingsStore } from "@/lib/settings/settings_store"
-import { autoJoinToast, toast } from "@/components/toasts/toast"
-import { useLauncherStore } from "./launcher_store"
 import { useShallow } from "zustand/shallow"
+import { useLauncherStore } from "./launcher_store"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -165,6 +165,9 @@ export function LauncherDialog({
 
   const validationErrors = launcherClient.validateLaunchSpec()
 
+  const autoJoinRef = useRef<HTMLElement>(undefined)
+  const sessionNotifyRef = useRef<HTMLElement>(undefined)
+
   return (
     <Dialog modal open={launcherOpen} onOpenChange={setLauncherOpen} {...props}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
@@ -217,8 +220,26 @@ export function LauncherDialog({
           </div>
         </LauncherProvider>
         <DialogFooter>
-          <AutoJoin disabled={!canStart} />
-          <SessionNotify disabled={!canStart} />
+          <Button asChild variant={"outline"} size="lg" className="px-4" onClick={() => autoJoinRef.current?.click()}>
+            <div>
+              <AutoJoin disabled={!canStart} comp="checkbox" ref={autoJoinRef} />
+              Join session when ready
+            </div>
+          </Button>
+
+          <Button
+            asChild
+            variant={"outline"}
+            size="lg"
+            className="px-4"
+            onClick={() => sessionNotifyRef.current?.click()}
+          >
+            <div>
+              <SessionNotify disabled={!canStart} comp="checkbox" ref={sessionNotifyRef} />
+              Notify when session is ready
+            </div>
+          </Button>
+
           <div className="flex-1" />
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>
