@@ -94,7 +94,7 @@ For more information on licensing, see [License management](../license_managemen
 
 ## Configuration Manager
 
-{{< tier Preview >}}
+{{< status Preview >}}
 
 {{< include ../_snippets/_preview_text.qmd >}}
 

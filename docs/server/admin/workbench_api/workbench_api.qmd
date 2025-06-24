@@ -3,7 +3,7 @@ title: Workbench API
 aliases:
 - /workbench_api/workbench_api.html
 ---
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 ## Overview 
 

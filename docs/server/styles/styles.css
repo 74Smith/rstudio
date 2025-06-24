@@ -1,11 +1,7 @@
-.badge-alt {
-    border: 1px solid #ffffff;
-    background-color: #ee6331 !important;
-  }
-  
-  .badge-alt:hover {
-    cursor: help;
-  }
+
+.badge-preview:hover {
+  cursor: help;
+}
 
   /* Docs "buttons"  - quarto styles */
 

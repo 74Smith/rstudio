@@ -3,7 +3,7 @@ title: Package Installation
 aliases:
 - /positron_sessions/package_installation.html
 ---
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 ## R packages
 
