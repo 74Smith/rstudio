@@ -584,6 +584,14 @@ The URL to a Posit Package Manager instance, to be used for R package installati
 Type: string  
 Default: `<empty string>  `
   
+#### **posit-package-manager-api-key-path** 
+{{< tier Workbench >}}
+  
+If an API key is needed to access authorized repositories on the Posit Package Manager instance, this option can be used to specify the path to a file containing the API key.  
+  
+Type: string  
+Default: `/etc/rstudio/ppm-api-key  `
+  
 
 ### *www* Settings
 
@@ -909,12 +917,6 @@ The path to a file containing additional HTML customization for the login page.
   
 Type: string  
 Default: `/etc/rstudio/login.html  `
-  
-#### **auth-rdp-login-page-html**   
-The path to a file containing additional HTML customization for the login page, as seen by RDP users.  
-  
-Type: string  
-Default: `/etc/rstudio/rdplogin.html  `
   
 #### **auth-required-user-group**   
 Specifies a group that users must be in to be able to use RStudio.  

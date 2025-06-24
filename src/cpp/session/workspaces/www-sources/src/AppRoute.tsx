@@ -48,11 +48,8 @@ class AppRoute extends React.Component {
         <JobPage id={ auditedJob } audited={ true } />
       );
     } else {
-      // No job querystring parameter specified; render homepage or rdplaunch page
+      // No job querystring parameter specified; render homepage
       let page = 'home';
-      if (window.location.pathname.search('rdplaunch.htm') !== -1) {
-        page = 'rdplaunch';
-      }
 
       return  (
         <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>

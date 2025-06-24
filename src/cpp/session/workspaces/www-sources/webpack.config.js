@@ -18,10 +18,6 @@ module.exports = (env, options) => {
       filename: path.resolve(__dirname, '../www-workspaces', 'index.htm'),
       template: path.resolve(__dirname, 'public/index.html')
     }),
-    new HtmlWebpackPlugin({  // Also generate rdplaunch.htm
-      filename: path.resolve(__dirname, '../www-workspaces', 'rdplaunch.htm'),
-      template: path.resolve(__dirname, 'public/rdplaunch.html')
-    }),
     new DefinePlugin({
       DEVELOPMENT: JSON.stringify(options.mode === 'development')
     }),
