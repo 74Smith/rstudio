@@ -3,38 +3,23 @@ import { RStudio, Workbenches } from "../workbenches"
 import { timestampOrIso8601ToNumber } from "../zod"
 
 export const zodSchemaProject = z.object({
-  name: z.string(),
-  path: z.string(),
+  canonical_path: z.string(),
   display_name: z.string(),
+  editors: z.array(z.string()).default([RStudio]),
   id: z.string(),
-  original_id: z.string().optional(),
+  last_editor: z.string().default(RStudio),
   is_shared: z.boolean().default(false),
   last_used: z.number(),
   last_used_today: z.boolean().default(false),
-  owner: z.string(),
-  url: z.string().optional(),
-  canonical_path: z.string(),
-  workbenches: z.array(z.string()).default([RStudio]),
-  not_found: z.boolean().optional()
-})
-
-export const zodSchemaRecentProject = z.object({
   name: z.string(),
-  path: z.string(),
-  display_name: z.string(),
-  id: z.string(),
-  original_id: z.string(),
-  is_shared: z.boolean(),
-  last_used: z.number(),
-  last_used_today: z.boolean(),
+  not_found: z.boolean().optional(),
+  original_id: z.string().optional(),
   owner: z.string(),
-  url: z.string(),
-  canonical_path: z.string(),
-  workbenches: z.array(z.string()),
-  not_found: z.boolean().optional()
+  path: z.string(),
+  url: z.string().optional()
 })
 
-export type ZodRecentProject = z.infer<typeof zodSchemaRecentProject>
+export type ZodRecentProject = z.infer<typeof zodSchemaProject>
 
 export const zodSchemaShareTime = z.object({
   user: z.string(),
@@ -223,10 +208,27 @@ export type ZodJob = z.infer<typeof zodSchemaJob>
 export const zodSchemaJobInfo = zodSchemaJob.extend({
   stdoutFile: z.string(),
   stderrFile: z.string(),
-  exposedPorts: z.array(z.string()),
+  exposedPorts: z.array(
+    z.object({
+      protocol: z.string(),
+      targetPort: z.number()
+    })
+  ),
   instanceId: z.string(),
+  mounts: z.array(
+    z.object({
+      mountPath: z.string(),
+      readOnly: z.boolean(),
+      mountSource: z.object({
+        source: z.object({
+          host: z.string().optional(),
+          path: z.string().optional()
+        }),
+        type: z.string().optional()
+      })
+    })
+  ),
   // I don't know what types these are supposed to be
-  mounts: z.array(z.string()),
   config: z.array(z.any()),
   metadata: z.record(z.string(), z.any()) // I don't know what this is
 })
@@ -234,7 +236,7 @@ export const zodSchemaJobInfo = zodSchemaJob.extend({
 export type ZodJobInfo = z.infer<typeof zodSchemaJobInfo>
 
 export const zodSchemaGetJobResult = z.object({
-  job: z.array(zodSchemaJobInfo)
+  job: zodSchemaJobInfo
 })
 
 export type ZodGetJobResult = z.infer<typeof zodSchemaGetJobResult>

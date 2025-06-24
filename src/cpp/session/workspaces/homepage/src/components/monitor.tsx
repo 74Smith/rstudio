@@ -11,9 +11,10 @@ import { RStudio, JupyterLab, VSCode, JupyterNotebook } from "@/lib/workbenches"
 import { useSettingsStore } from "@/lib/settings/settings_store"
 import { ROOT } from "@/lib/api/api_client"
 import { isJobTerminal } from "@/lib/utils/jobs"
-import { isDefined } from "@/lib/utils"
 import { getJobsForSession } from "@/lib/utils/session_jobs"
 import { isSessionTerminal } from "@/lib/utils/sessions"
+import { abnormalExits } from "@/lib/utils/jobs"
+import { abnormalExitsToast } from "@/components/toasts/toast"
 
 function showBrowserNotification(sessions: ZodSession[]): string[] {
   const monitorStates = ["running", "canceled", "killed", "failed", "finished"]
@@ -99,6 +100,7 @@ export function Monitor() {
   const clearNotifyForSessions = useSettingsStore((state) => state.clearNotifyForSessions)
   const freshSessions = useSettingsStore((state) => state.freshSessions)
   const markSessionUsed = useSettingsStore((state) => state.markSessionUsed)
+  const abnormalExitsLastChecked = useSettingsStore((state) => state.abnormalExitsLastChecked)
 
   useEffect(() => {
     if (model) {
@@ -108,6 +110,12 @@ export function Monitor() {
         clearNotifyForSessions(showBrowserNotification(sessions))
       }
       cleanupFreshSessions(freshSessions, model).forEach(markSessionUsed)
+
+      const abnormalJobIds = abnormalExits(model.jobs, abnormalExitsLastChecked)
+      if (abnormalJobIds.length > 0) {
+        console.log(abnormalJobIds)
+        abnormalExitsToast({ id: "abnormal-exits-toast", jobIds: abnormalJobIds })
+      }
     }
   }, [model])
 

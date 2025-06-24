@@ -11,7 +11,7 @@ export const mapModelToSessions = (
     return {
       type: "project",
       id: project.id,
-      workbenches: project.workbenches as Workbench[], // TODO
+      workbenches: project.editors as Workbench[], // TODO
       name: project.name,
       path: project.path,
       usedAt: project.last_used,

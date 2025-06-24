@@ -7,13 +7,17 @@ export const MOCK_MODEL = {
   shared_projects: [],
   projects: [
     {
-      name: "example",
-      path: "~/example",
+      name: "simulation",
+      path: "~/simulation",
       display_name: "",
-      id: "5a7763c215e55",
-      canonical_path: "~/example",
+      id: "d5de8dc5021d0",
+      canonical_path: "~/simulation",
       not_found: false,
-      last_used: 1746713147000.0,
+      last_used: 1749750837000.0,
+      last_editor: "RStudio",
+      editors: ["RStudio"],
+      last_r_version: "4.5.0",
+      created: 1750107459000.0,
       owner: "Me"
     }
   ],

@@ -11,6 +11,7 @@ export interface SettingsState {
   notifyForSessions: Set<string>
 
   freshSessions: Set<string>
+  abnormalExitsLastChecked: number
 }
 
 export interface SettingsActions {
@@ -23,6 +24,7 @@ export interface SettingsActions {
 
   markSessionFresh: (id: string) => void
   markSessionUsed: (id: string) => void
+  setAbnormalExitsLastChecked: (timestamp?: number) => void
 }
 
 export type SettingsStore = SettingsState & SettingsActions
@@ -38,6 +40,7 @@ export const useSettingsStore = create<SettingsStore>()(
       sessionNotify: false,
       notifyForSessions: new Set<string>(),
       freshSessions: new Set<string>(),
+      abnormalExitsLastChecked: Date.now(),
       setAutoJoin: (autoJoin) => {
         set((_state) => ({ autoJoin }))
       },
@@ -66,7 +69,11 @@ export const useSettingsStore = create<SettingsStore>()(
           const newSet = new Set(state.freshSessions)
           newSet.delete(id)
           return { freshSessions: newSet }
-        })
+        }),
+      setAbnormalExitsLastChecked: (timestamp = Date.now()) =>
+        set(() => ({
+          abnormalExitsLastChecked: timestamp
+        }))
     }),
     {
       name: "settings-storage",
@@ -76,7 +83,8 @@ export const useSettingsStore = create<SettingsStore>()(
           autoJoin: state.autoJoin,
           sessionNotify: state.sessionNotify,
           theme: state.theme,
-          freshSessions: state.freshSessions
+          freshSessions: state.freshSessions,
+          abnormalExitsLastChecked: state.abnormalExitsLastChecked
         }
       },
       storage: createJSONStorage(() => localStorage, {

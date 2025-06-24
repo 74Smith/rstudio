@@ -116,6 +116,19 @@ export const useJobInfoList = (tags: string[]) => {
   })
 }
 
+// temporary workaround for the fact that useJobInfoList does not support ids
+export const useJobInfoListIds = (ids: string[]) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfoListIds", ids],
+    queryFn: async () => {
+      const results = await Promise.all(ids.map((id) => apiClient.getJob(id)))
+      return results.map((result) => result.job)
+    },
+    enabled: false
+  })
+}
+
 export const useStreamingJobStatus = () => {
   const apiClient = useApiClient()
   const query = queryOptions({

@@ -80,7 +80,7 @@ export function JobDetails({ job }: JobDetailsProps) {
         {!!job.args.length && (
           <>
             <div className={labelClass}>Arguments</div>
-            <div>
+            <div className="overflow-x-auto">
               {parseArgs(job.args).map(({ arg, value }, index) => (
                 <div key={index} className="mb-1 text-sm">
                   <pre>

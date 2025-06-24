@@ -6,6 +6,7 @@ export interface ToastProps {
   id: string | number
   title: string
   description?: React.ReactNode
+  actions?: React.ReactNode
   button?: {
     label: string
     onClick?: () => void
@@ -13,7 +14,7 @@ export interface ToastProps {
 }
 
 export function ToastComponent(props: ToastProps) {
-  const { title, description, button, id } = props
+  const { title, description, actions, button, id } = props
 
   // Dismiss the toast when the Escape key is pressed
   useEffect(() => {
@@ -38,6 +39,7 @@ export function ToastComponent(props: ToastProps) {
         </div>
       </div>
       <div>
+        {actions}
         {button && (
           <Button
             variant={"outline"}
