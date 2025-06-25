@@ -19,13 +19,6 @@ import { z } from "zod"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// perform an interface merge with the existing Window interface
-declare global {
-  interface Window {
-    JOB_WINDOW_HANDLE: Window | null
-  }
-}
-
 export type JSONPrimitive = Record<string, any>
 
 export interface Session {

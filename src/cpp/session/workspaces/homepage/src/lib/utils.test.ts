@@ -58,6 +58,19 @@ describe("format size", () => {
   test("format size far beyond petabytes", () => {
     expect(formatSize(Math.pow(1024, 8))).toBe("1048576 PB")
   })
+
+  test("format size with fixed precision 1", () => {
+    expect(formatSize(1290 * 1024, 1)).toBe("1.3 MB")
+  })
+  test("format size with fixed precision 2", () => {
+    expect(formatSize(2040 * 1024, 2)).toBe("1.99 MB")
+  })
+  test("format size with fixed precision 3", () => {
+    expect(formatSize(8542 * 1024, 3)).toBe("8.342 MB")
+  })
+  test("format size with fixed precision 3 exact", () => {
+    expect(formatSize(8192 * 1024, 3)).toBe("8.000 MB")
+  })
 })
 
 describe("decodeStreamLines", () => {

@@ -1,4 +1,4 @@
-import { type ZodModel } from "@/lib/api/schemas"
+import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 import {
   queryOptions,
   experimental_streamedQuery as streamedQuery,
@@ -8,6 +8,7 @@ import {
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
+import { isJobTerminal } from "../utils/jobs"
 
 export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
@@ -136,6 +137,36 @@ export const useStreamingJobStatus = () => {
     queryFn: streamedQuery({
       queryFn: () => apiClient.streamJobStatus()
     })
+  })
+
+  return useQuery(query)
+}
+
+export const useStreamingJobOutput = (jobId: string) => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "output", jobId],
+    queryFn: streamedQuery({
+      queryFn: () => apiClient.streamJobOutput(jobId)
+    })
+  })
+
+  return useQuery(query)
+}
+
+export const useStreamingJobResources = (job?: Pick<ZodJob, "id" | "status">) => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "resources", job?.id],
+    queryFn: streamedQuery({
+      queryFn: () => {
+        if (!job?.id) {
+          throw new Error("Job is required to stream resources")
+        }
+        return apiClient.streamJobResources(job.id)
+      }
+    }),
+    enabled: job?.status && !isJobTerminal(job.status)
   })
 
   return useQuery(query)
