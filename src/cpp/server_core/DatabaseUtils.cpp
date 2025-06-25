@@ -14,6 +14,7 @@
  */
 
 #include <server_core/DatabaseUtils.hpp>
+#include <server_core/DatabaseUtilsOverlay.hpp>
 
 #include <server_core/ServerLicense.hpp>
 #include <server_core/ServerKeyObfuscation.hpp>
@@ -283,6 +284,13 @@ Error readOptions(const FilePath& databaseConfigFile,
       options.secureKeyFileUsed = core::http::secure_cookie::getKeyFileUsed();
       options.secureKeyHash = core::http::secure_cookie::getKeyHash();
       options.poolSize = settings.getInt(kConnectionPoolSize, 0);
+
+      error = utils::overlay::readPostgresqlOptions(options);
+      if (error)
+      {
+         return error;
+      }
+
       *pOptions = options;
 
       if (!options.connectionUri.empty() &&
@@ -372,7 +380,8 @@ Error readOptions(const FilePath& databaseConfigFile,
    return Success();
 }
 
-core::database::Driver getConfiguredDriver(const ConnectionOptions& options) {
+core::database::Driver getConfiguredDriver(const ConnectionOptions& options) 
+{
    ConfiguredDriverVisitor visitor;
    return boost::apply_visitor(visitor, options);
 }

@@ -1,5 +1,5 @@
 /*
- * ServerDatabaseOverlay.hpp
+ * DatabaseUtilsOverlay.hpp
  *
  * Copyright (C) 2025 by Posit Software, PBC
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_CORE_SERVER_DATABASE_OVERLAY_HPP
-#define SERVER_CORE_SERVER_DATABASE_OVERLAY_HPP
+#ifndef SERVER_CORE_DATABASE_UTILS_OVERLAY_HPP
+#define SERVER_CORE_DATABASE_UTILS_OVERLAY_HPP
 
 #include <boost/optional.hpp>
 
@@ -26,17 +26,15 @@
 namespace rstudio {
 namespace server_core {
 namespace database {
+namespace utils {
+namespace overlay {
 
-constexpr const char* kDatabaseProviderSqlite = "sqlite";
-constexpr const char* kDatabaseProviderPostgresql = "postgresql";
+core::Error readPostgresqlOptions(core::database::PostgresqlConnectionOptions& options);
 
-// Execute the database command using the underlying configuration
-core::Error execute(const std::string& databaseConfigFile,
-                    const boost::optional<core::system::User>& databaseFileUser,
-                    std::string command);
-
+} // namespace overlay
+} // namespace utils
 } // namespace database
 } // namespace server_core
 } // namespace rstudio
 
-#endif // SERVER_CORE_SERVER_DATABASE_OVERLAY_HPP
+#endif // SERVER_CORE_DATABASE_UTILS_OVERLAY_HPP
