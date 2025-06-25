@@ -290,7 +290,6 @@ public:
 
    virtual Error getProcessCpuLimit(double *pNumCpus, MemoryProvider *pProvider)
    {
-      LOG_DEBUG_MESSAGE("In linx memory provider get process cpu limit - returning 0.0");
       *pNumCpus = 0.0;
       *pProvider = MemoryProviderUnknown;
       return Success();
