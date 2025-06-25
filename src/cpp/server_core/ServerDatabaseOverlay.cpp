@@ -15,9 +15,12 @@
 
 #include <server_core/ServerDatabaseOverlay.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 namespace rstudio {
 namespace server_core {
 namespace database {
+namespace overlay {
 
 using namespace core;
 using namespace core::database;
@@ -27,12 +30,6 @@ namespace {
 constexpr const int kDefaultNodeCheckinMinutes = 5;
 
 } // anonymous namespace
-
-// Forward declaration of readOptions
-core::Error readOptions(const std::string& databaseConfigFile,
-                        const boost::optional<core::system::User>& databaseFileUser,
-                        core::database::ConnectionOptions* pOptions,
-                        const std::string forceDatabaseProvider = "");
 
 // This function will shell out the command passed in adding the database
 // connection string obtained from the current database configuration as the
@@ -45,14 +42,14 @@ core::Error readOptions(const std::string& databaseConfigFile,
 // since it no longer depends on the currently configured database provider.
 Error execute(const std::string& databaseConfigFile,
               const boost::optional<system::User>& databaseFileUser,
-              std::string command)
+              std::string_view command)
 {
    std::string databaseProvider = boost::starts_with(command, "psql")
       ? kDatabaseProviderPostgresql
       : kDatabaseProviderSqlite;
 
    ConnectionOptions options;
-   Error error = readOptions(databaseConfigFile, databaseFileUser, &options, databaseProvider);
+   Error error = database::readOptions(databaseConfigFile, databaseFileUser, &options, databaseProvider);
    if (error)
       return error;
 
@@ -64,19 +61,20 @@ Error execute(const std::string& databaseConfigFile,
 
    // For Postgres, have the decrypted password as an environment variable
    // and the quoted connection string as the first argument to the command.
+   std::string fullCommand(command);
    if (databaseProvider == kDatabaseProviderPostgresql)
    {
-      command = "PGPASSWORD=" + pgPassword + " " + command;
-      boost::replace_first(command, "psql ", "psql \"" + connectionString + "\" ");
+      fullCommand = "PGPASSWORD=" + pgPassword + " " + fullCommand;
+      boost::replace_first(fullCommand, "psql ", "psql \"" + connectionString + "\" ");
    }
    // For SQLite just append the connection string to the command.
    else
    {
-      command += " " + connectionString;
+      fullCommand += " " + connectionString;
    }
 
    // purposely using a direct system call to KISS and get stdin/stdout/stderr piping for free
-   return systemError(::system(command.c_str()), ERROR_LOCATION);
+   return systemError(::system(fullCommand.c_str()), ERROR_LOCATION);
 }
 
 int getNodeCheckinMinutes()
@@ -84,6 +82,7 @@ int getNodeCheckinMinutes()
    return kDefaultNodeCheckinMinutes;
 }
 
+} // namespace overlay
 } // namespace database
 } // namespace server_core
 } // namespace rstudio

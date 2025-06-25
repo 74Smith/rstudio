@@ -13,12 +13,15 @@ export function isTruthy<T>(value: T | undefined): value is T {
   return Boolean(value)
 }
 
-export function formatSize(bytes: number) {
+export function formatSize(bytes: number, precision = 0) {
   const labels = ["B", "KB", "MB", "GB", "TB", "PB"]
   let i = 0
   let divisor = 1
   for (; bytes / divisor >= 1024 && i < labels.length; i++) {
     divisor *= 1024
+  }
+  if (precision > 0) {
+    return `${(bytes / divisor).toFixed(precision)} ${labels[Math.min(labels.length - 1, i)]}`
   }
   return `${Math.round(bytes / divisor).toString(10)} ${labels[Math.min(labels.length - 1, i)]}`
 }

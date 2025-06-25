@@ -2,12 +2,13 @@ import { mapJobToStatus } from "@/lib/status"
 import type { ZodJobInfo } from "@/lib/api/schemas"
 import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
-import { SquareChevronRightIcon } from "lucide-react"
+import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
 import { Button } from "../ui/button"
 import { openJobDetails } from "@/lib/navigation"
 import { parseArgs } from "./utils"
 import { formatDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
+import { useNavigate } from "@tanstack/react-router"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -27,10 +28,12 @@ export function JobDetailsList({
 
 export interface JobDetailsProps {
   job: ZodJobInfo
+  showDetailsButton?: boolean
 }
 
-export function JobDetails({ job }: JobDetailsProps) {
+export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
   const status = mapJobToStatus(job)
+  const navigate = useNavigate()
 
   const labelClass = "text-foreground/80"
 
@@ -45,15 +48,32 @@ export function JobDetails({ job }: JobDetailsProps) {
           color={status.color}
           className="justify-center rounded-sm px-2 py-1"
         />
-        <Button
-          variant="secondary"
-          onClick={() => {
-            openJobDetails(job)
-          }}
-        >
-          <SquareChevronRightIcon />
-          Details
-        </Button>
+        {showDetailsButton && (
+          <div className="relative flex items-center rounded-md bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                navigate({
+                  to: "/jobs/$jobId",
+                  params: { jobId: job.id }
+                })
+              }}
+            >
+              <SquareChevronRightIcon />
+              Details
+            </Button>
+            <div className="h-5 w-px bg-primary" />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                openJobDetails(job, true)
+              }}
+            >
+              <ExternalLinkIcon />
+            </Button>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <div className={labelClass}>Cluster</div>
@@ -97,7 +117,7 @@ export function JobDetails({ job }: JobDetailsProps) {
             <div className={labelClass}>Tags</div>
             <div className="flex flex-wrap gap-1">
               {job.tags.map((tag, index) => (
-                <div className="rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
+                <div className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
                   <TagIcon className="mr-1 inline-block size-4 opacity-50" />
                   {tag}
                 </div>

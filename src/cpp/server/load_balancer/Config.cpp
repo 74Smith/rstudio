@@ -39,6 +39,8 @@
 
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/http/SecureCookie.hpp>
+#include <server_core/ServerDatabase.hpp>
+#include <server_core/ServerDatabaseOverlay.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -375,7 +377,7 @@ Error Config::read(bool reloadingConfig)
                   using namespace boost::posix_time;
                   ptime lastSeen = node.getLastSeenTime();
                   time_duration duration(second_clock::universal_time() - lastSeen);
-                  if (duration < minutes(4 * server_core::database::getNodeCheckinMinutes()))
+                  if (duration < minutes(4 * server_core::database::overlay::getNodeCheckinMinutes()))
                      return true;
                }
                return false;
@@ -517,7 +519,7 @@ Error Config::read(bool reloadingConfig)
             {
                std::string nodeId = localNode_.id;
                scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-                  boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
+                  boost::posix_time::minutes(server_core::database::overlay::getNodeCheckinMinutes()),
                   [nodeId]()
                   {
                      boost::shared_ptr<IConnection> nodeDbConnection;
@@ -1241,7 +1243,7 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
                if (date_time::parseUtcTimeFromFormatString(node.lastSeen, date_time::kIso8601Format, &utcTime))
                {
                   time_duration duration(second_clock::universal_time() - utcTime);
-                  if (duration > minutes(2 * server_core::database::getNodeCheckinMinutes()))
+                  if (duration > minutes(2 * server_core::database::overlay::getNodeCheckinMinutes()))
                      continue;
                }
                else
@@ -1352,14 +1354,14 @@ bool Config::isValidNode(const std::string& hostAndPort, const std::string& opNa
             {
                time_duration timeSinceSeen(second_clock::universal_time() - lastSeenTime);
                // The node should have checked in within 20m and so probably has crashed or stopped - doesn't matter what state
-               if (timeSinceSeen > minutes(4 * server_core::database::getNodeCheckinMinutes()))
+               if (timeSinceSeen > minutes(4 * server_core::database::overlay::getNodeCheckinMinutes()))
                {
                   LOG_DEBUG_MESSAGE("Ignoring stale load balanced node: " + node.toDebugString() + " for: " + opName);
                   return false;
                }
 
                // node recently shutdown so try it just in case rworkspaces/rsession is still running
-               if (node.dbStatus == DbNodeStatus::Offline && timeSinceSeen < minutes(server_core::database::getNodeCheckinMinutes()))
+               if (node.dbStatus == DbNodeStatus::Offline && timeSinceSeen < minutes(server_core::database::overlay::getNodeCheckinMinutes()))
                {
                   LOG_DEBUG_MESSAGE("Trying recently offline node: " + node.toDebugString() + " for: " + opName);
                   return true;

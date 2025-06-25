@@ -144,12 +144,15 @@ export const zodSchemaApiError = z.object({
   code: z.number(),
   message: z.string(),
   location: z.string().optional(),
+  category: z.string().optional(),
   error: z.any().optional() // TODO: Recursive
 })
 
-const zodSchemaRpcError = z.object({
+export const zodSchemaRpcError = z.object({
   error: zodSchemaApiError
 })
+
+export type ZodRpcError = z.infer<typeof zodSchemaRpcError>
 
 export const zodSchemaModel = z.object({
   username: z.string(),
@@ -254,3 +257,22 @@ export const zodSchemaGetCompletedAuditedJobsResponse = z.object({
 })
 
 export type GetCompletedAuditedJobsResponse = z.infer<typeof zodSchemaGetCompletedAuditedJobsResponse>
+
+export const zodSchemaJobOutput = z.object({
+  jobId: z.string(),
+  output: z.string().transform((value) => value.split("\n")),
+  outputSource: z.string(),
+  outputType: z.string()
+})
+
+export type ZodJobOutput = z.infer<typeof zodSchemaJobOutput>
+
+export const zodSchemaJobResources = z.object({
+  jobId: z.string(),
+  cpuPercent: z.number(),
+  cpuTime: z.number(),
+  virtualMemory: z.number(),
+  residentMemory: z.number()
+})
+
+export type ZodJobResources = z.infer<typeof zodSchemaJobResources>

@@ -34,6 +34,11 @@ const router = createRouter({
     }),
     createRouteMask({
       routeTree,
+      from: "/jobs/$jobId",
+      to: "/"
+    }),
+    createRouteMask({
+      routeTree,
       from: "/settings",
       to: "/"
     }),

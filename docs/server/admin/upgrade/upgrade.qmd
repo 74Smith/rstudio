@@ -59,7 +59,7 @@ A new configuration option, `load-balancing-enabled`, was added to `rserver.conf
 
 The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
 
-Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+Continue to the [Upgrade planning](#upgrade-planning) section below.
 :::
 
 ::: {.callout-note collapse="true" appearance="simple"}
@@ -91,11 +91,21 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
 
-## Upgrade Procedures {#upgrade-procedures}
+## Upgrade planning {#upgrade-planning}
 
-1.  Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
+Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
 
-2.  Check if there are any active sessions running:
+### Air-gapped environments {#air-gapped}
+
+To upgrade your Workbench version in an air-gapped (offline) environment:
+
+- Download the appropriate .rpm or .deb file using the commands below on an internet-connected machine. 
+- Securely copy the file to the air-gapped environment following your approved process. 
+- Follow the upgrade procedures below on the air-gapped server.
+
+## Upgrade procedures {#upgrade-procedures}
+
+1. Check if there are any active sessions running:
 
     ``` bash
     sudo rstudio-server active-sessions
@@ -107,13 +117,13 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
     sudo rstudio-server suspend-all
     ```
 
-3.  Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
+2.  Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
 
     ``` bash
     sudo rstudio-server offline
     ```
 
-4.  Download and upgrade Workbench:
+3.  Download and upgrade Workbench:
 
 ::: panel-tabset
 ## RHEL 9
@@ -156,13 +166,13 @@ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
 For older versions of RStudio/Workbench, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
 :::
 
-5.  Restart the server:
+4.  Restart the server:
 
     ``` bash
     sudo rstudio-server restart
     ```
 
-6.  Put the new version [online](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
+5.  Put the new version [online](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
 
     ``` bash
     sudo rstudio-server online

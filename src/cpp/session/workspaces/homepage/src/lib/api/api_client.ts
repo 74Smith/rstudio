@@ -3,12 +3,19 @@ import {
   zodSchemaGetCompletedAuditedJobsResponse,
   zodSchemaGetJobResult,
   zodSchemaGetJobsResult,
+  zodSchemaJobOutput,
+  zodSchemaJobResources,
   zodSchemaJobStatus,
   zodSchemaModel,
+  zodSchemaRpcError,
   type GetCompletedAuditedJobsResponse,
   type ZodGetJobResult,
   type ZodGetJobsResult,
-  type ZodModel
+  type ZodJobOutput,
+  type ZodJobResources,
+  type ZodJobStatus,
+  type ZodModel,
+  type ZodRpcError
 } from "@/lib/api/schemas"
 import { decodeStreamLines } from "@/lib/utils"
 import { z, type ZodTypeAny } from "zod"
@@ -25,6 +32,7 @@ import {
   type SnowflakeRefreshRolesResult,
   type SnowflakeRolesResult
 } from "./types"
+import { MAX_JOB_OUTPUT_SIZE } from "../constants"
 
 declare global {
   interface Window {
@@ -35,7 +43,8 @@ declare global {
   }
 }
 
-export const ROOT = window.workbench?.root ?? window.location.href
+// strip query parameters from the root URL
+export const ROOT = (window.workbench?.root ?? window.location.href).split("?")[0]
 
 const WORKSPACES_PREFIX = env.PUBLIC_WORKSPACES_API_PATH_PREFIX
 const LAUNCHER_PREFIX = env.PUBLIC_LAUNCHER_API_PATH_PREFIX
@@ -56,7 +65,15 @@ export function WORKSPACES(path: WorkspacesPath) {
   return `${WORKSPACES_PREFIX}${path}`
 }
 
-export type LauncherPaths = ["launch_session", "get_info", "get_job", "get_jobs", "status_stream"]
+export type LauncherPaths = [
+  "launch_session",
+  "get_info",
+  "get_job",
+  "get_jobs",
+  "status_stream",
+  "output_stream",
+  "resource_utilization_stream"
+]
 export type LauncherPath = LauncherPaths[number]
 
 export function LAUNCHER(path: LauncherPath) {
@@ -342,17 +359,128 @@ export class ApiClient {
 
     try {
       for await (const line of decodeStreamLines(reader)) {
+        let parsed: { jobId: string; status: ZodJobStatus } | ZodRpcError | undefined
+
         try {
           const json = JSON.parse(line) as unknown
-          const parsed = z
-            .object({
-              jobId: z.string(),
-              status: zodSchemaJobStatus
-            })
+          parsed = z
+            .union([
+              z.object({
+                jobId: z.string(),
+                status: zodSchemaJobStatus
+              }),
+              zodSchemaRpcError
+            ])
             .parse(json)
-          yield parsed
         } catch (e) {
           console.error(e)
+        }
+
+        if (parsed) {
+          if ("error" in parsed) {
+            throw new HttpError(parsed.error)
+          }
+          yield parsed
+        }
+      }
+    } catch (error) {
+      throw new HttpError(error)
+    } finally {
+      reader.releaseLock()
+    }
+
+    return response
+  }
+
+  async *streamJobOutput(jobId: string, signal?: AbortSignal) {
+    const response = await fetch(LAUNCHER("output_stream"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "output_stream",
+        params: ["", jobId]
+      }),
+      redirect: "manual",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(this.csrfToken && { [CSRF_HEADER]: this.csrfToken })
+      },
+      signal
+    })
+
+    const reader = response.body?.getReader()
+    if (!reader) {
+      throw new HttpError("Response body is not readable or does not exist.")
+    }
+
+    try {
+      for await (const line of decodeStreamLines(reader)) {
+        let parsed: ZodJobOutput | ZodRpcError | undefined
+
+        try {
+          const json = JSON.parse(line) as unknown
+          parsed = z.union([zodSchemaJobOutput, zodSchemaRpcError]).parse(json)
+        } catch (e) {
+          console.error(e)
+        }
+
+        if (parsed) {
+          if ("error" in parsed) {
+            throw new HttpError(parsed.error)
+          }
+          const totalText = parsed.output.reduce((tot, cur) => tot + cur.length, 0)
+          if (totalText > MAX_JOB_OUTPUT_SIZE) {
+            // If the total output size exceeds the limit, stop streaming lines
+            break
+          }
+          yield parsed
+        }
+      }
+    } catch (error) {
+      throw new HttpError(error)
+    } finally {
+      reader.releaseLock()
+    }
+
+    return response
+  }
+
+  async *streamJobResources(jobId: string) {
+    const response = await fetch(LAUNCHER("resource_utilization_stream"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "resource_utilization_stream",
+        params: ["", jobId]
+      }),
+      redirect: "manual",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(this.csrfToken && { [CSRF_HEADER]: this.csrfToken })
+      }
+    })
+
+    const reader = response.body?.getReader()
+    if (!reader) {
+      throw new HttpError("Response body is not readable or does not exist.")
+    }
+
+    try {
+      for await (const line of decodeStreamLines(reader)) {
+        let parsed: ZodJobResources | ZodRpcError | undefined
+
+        try {
+          const json = JSON.parse(line) as unknown
+          parsed = z.union([zodSchemaJobResources, zodSchemaRpcError]).parse(json)
+        } catch (e) {
+          console.error(e)
+        }
+
+        if (parsed) {
+          if ("error" in parsed) {
+            throw new HttpError(parsed.error)
+          }
+          yield parsed
         }
       }
     } catch (error) {

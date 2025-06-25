@@ -10,7 +10,7 @@ export const MOCK_API_JOBS = [
     name: "sleep.R",
     user: "brice",
     queues: [],
-    workingDirectory: "",
+    workingDirectory: "/home/brice/example",
     host: "be8e2f22e808",
     status: "Running",
     command: "",
