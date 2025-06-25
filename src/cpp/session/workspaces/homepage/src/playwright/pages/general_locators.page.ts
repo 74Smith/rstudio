@@ -17,6 +17,9 @@ export class GeneralLocatorsPage {
   exact_text(text: string): Locator {
     return this.page.getByText(text, { exact: true })
   }
+  contains_text(text: string): Locator {
+    return this.page.getByText(text)
+  }
   button_by_name(name: string): Locator {
     return this.page.getByRole("button", { name: name })
   }
@@ -31,5 +34,11 @@ export class GeneralLocatorsPage {
   }
   tab_by_name(name: string): Locator {
     return this.page.getByRole("tab", { name: name })
+  }
+  dialog_by_text(text: string): Locator {
+    return this.page.getByRole("dialog").getByText(text)
+  }
+  cell_by_name(name: string): Locator {
+    return this.page.getByRole("cell", { name })
   }
 }

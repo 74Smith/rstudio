@@ -24,11 +24,14 @@ const successfulHandlers = (json: JsonBodyType = MOCK_MODEL) => [
     }
     return HttpResponse.json(json)
   }),
-  http.post("/get_completed_audited_jobs", () => {
+  http.post("/api/server/get_completed_audited_jobs", () => {
     return HttpResponse.json({
       result: true,
       audited_jobs: []
     })
+  }),
+  http.post("api/launcher/status_stream", () => {
+    return HttpResponse.json({ jobId: "job1", status: "Finished" })
   })
 ]
 
