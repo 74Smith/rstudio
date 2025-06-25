@@ -18,6 +18,7 @@
 namespace rstudio {
 namespace server_core {
 namespace database {
+namespace overlay {
 
 using namespace core;
 using namespace core::database;
@@ -43,9 +44,9 @@ core::Error readOptions(const std::string& databaseConfigFile,
 // sqlite for all commands except `psql`. This prevents naive ways to obtain
 // the decrypted password (e.g., echo) and makes the migration easier to use, 
 // since it no longer depends on the currently configured database provider.
-Error execute(const std::string& databaseConfigFile,
-              const boost::optional<system::User>& databaseFileUser,
-              std::string command)
+core::Error execute(const std::string& databaseConfigFile,
+                    const boost::optional<core::system::User>& databaseFileUser,
+                    std::string_view command)
 {
    std::string databaseProvider = boost::starts_with(command, "psql")
       ? kDatabaseProviderPostgresql
@@ -84,6 +85,7 @@ int getNodeCheckinMinutes()
    return kDefaultNodeCheckinMinutes;
 }
 
+} // namespace overlay
 } // namespace database
 } // namespace server_core
 } // namespace rstudio
