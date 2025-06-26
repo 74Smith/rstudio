@@ -4,16 +4,17 @@ import "./app.css"
 import { ROOT } from "@/lib/api/api_client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
+import { Monitor } from "./components/monitor"
+import { PollingMonitor } from "./components/monitors/polling_monitor"
 import { createProjectsTableStore } from "./components/projects/projects_table_store"
 import { ProjectsTableStoreContext } from "./components/projects/projects_table_store_provider"
 import { CredentialsProvider } from "./credentials/credentials_provider"
 import { LauncherProvider } from "./launcher/launcher_provider"
+import { createLauncherStore } from "./launcher/launcher_store"
+import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
-import { LauncherStoreContext } from "./launcher/launcher_store_provider"
-import { createLauncherStore } from "./launcher/launcher_store"
 import { routeTree } from "./routeTree.gen"
-import { Monitor } from "./components/monitor"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -66,6 +67,7 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider>
           <Monitor />
+          <PollingMonitor />
           <CredentialsProvider>
             <LauncherProvider>
               <LauncherStoreContext.Provider value={launcherStore}>

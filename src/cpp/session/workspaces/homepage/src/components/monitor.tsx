@@ -1,20 +1,19 @@
-import { useEffect } from "react"
 import { usePollingModel } from "@/lib/api/queries"
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
+import { useEffect } from "react"
 
-import rstudioLogo from "@/components/icons/logoRStudioIcon.svg"
 import jupyterLabLogo from "@/components/icons/jupyterLab.svg"
-import vsCodeLogo from "@/components/icons/vsCode.svg"
-import positronLogo from "@/components/icons/positron.svg"
 import jupyterNotebookIcon from "@/components/icons/jupyterNotebook.svg"
-import { RStudio, JupyterLab, VSCode, JupyterNotebook } from "@/lib/workbenches"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import rstudioLogo from "@/components/icons/logoRStudioIcon.svg"
+import positronLogo from "@/components/icons/positron.svg"
+import vsCodeLogo from "@/components/icons/vsCode.svg"
+import { abnormalExitsToast } from "@/components/toasts/toast"
 import { ROOT } from "@/lib/api/api_client"
-import { isJobTerminal } from "@/lib/utils/jobs"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { abnormalExits, isJobTerminal } from "@/lib/utils/jobs"
 import { getJobsForSession } from "@/lib/utils/session_jobs"
 import { isSessionTerminal } from "@/lib/utils/sessions"
-import { abnormalExits } from "@/lib/utils/jobs"
-import { abnormalExitsToast } from "@/components/toasts/toast"
+import { JupyterLab, JupyterNotebook, RStudio, VSCode } from "@/lib/workbenches"
 
 function showBrowserNotification(sessions: ZodSession[]): string[] {
   const monitorStates = ["running", "canceled", "killed", "failed", "finished"]

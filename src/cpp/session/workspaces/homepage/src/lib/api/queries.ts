@@ -5,21 +5,24 @@ import {
   useInfiniteQuery,
   useQuery
 } from "@tanstack/react-query"
+import { isJobTerminal } from "../utils/jobs"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
-import { isJobTerminal } from "../utils/jobs"
+import { usePollingStore, type PollingStore } from "./polling_store"
 
 export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
-  return useQuery(getModelOptions(apiClient, options))
+  const pollingStore = usePollingStore()
+  return useQuery(getModelOptions(apiClient, pollingStore, options))
 }
 
 export const usePollingModel = () => {
   const apiClient = useApiClient()
+  const pollingStore = usePollingStore()
 
   return useQuery<ZodModel, Error, ZodModel, string[]>({
-    ...getModelOptions(apiClient, { poll: true }),
+    ...getModelOptions(apiClient, pollingStore, { poll: true }),
     refetchInterval: (query) => {
       // If the last query was an error, don't refetch. The query will fallback to using the built-in retry handling.
       if (query.state.status === "error") {
@@ -36,17 +39,32 @@ export const usePollingModel = () => {
       // Refetch immediately by default
       return 1 // 1 millisecond
     },
+    // The default retryDelay is set to double (starting at 1000ms) with each attempt, but not exceed 30 seconds.
+    // We store the retryDelay value because when combined with the time of the last error, you can determine when the
+    // next query function will be executed.
+    retryDelay: (failureCount) => {
+      const retryDelay = Math.min(1000 * 2 ** failureCount, 30000)
+      pollingStore.setRetryDelay(retryDelay)
+      return retryDelay
+    },
     // Retry indefinitely
     retry: true
   })
 }
 
-export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: boolean; poll?: boolean }) => {
+export const getModelOptions = (
+  apiClient: ApiClient,
+  pollingStore?: PollingStore,
+  options?: { enabled?: boolean; poll?: boolean }
+) => {
   return queryOptions({
     queryKey: ["model"],
     queryFn: async ({ client, queryKey, signal }) => {
+      // Set the model in a `querying` state
+      pollingStore?.setIsQuerying(true)
+
       // If we are polling and on the happy path, include the timestamp of the last successful fetch.
-      // If the timestamp is 0, the server will response immediately.
+      // If the timestamp is 0, the server will respond immediately.
       // If the timestamp is non-zero, the server will only response if there are new changes since that timestamp.
       // If the query is invalidated, do not use the last timestamp. This results in the query
       // fetching with timetamp=0, receiving an immediate result, and then continuing polling with
@@ -61,10 +79,29 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
       const state = client.getQueryState(queryKey)
       const data = client.getQueryData<ZodModel>(queryKey)
       let timestamp = 0
-      if (!state?.isInvalidated && options?.poll && state?.status !== "error" && data) {
+      if (
+        options?.poll &&
+        !state?.isInvalidated &&
+        state?.status === "success" &&
+        state.fetchFailureCount === 0 &&
+        data
+      ) {
         timestamp = data.timestamp
       }
-      return apiClient.fetchModel({ timestamp, signal })
+
+      try {
+        const response = await apiClient.fetchModel({ timestamp, signal })
+        // On success, reset error counter
+        pollingStore?.resetError()
+        return response
+      } catch (error) {
+        // On error, increment error counter
+        pollingStore?.incrementError()
+        throw error
+      } finally {
+        // Reset the `querying` state
+        pollingStore?.setIsQuerying(false)
+      }
     },
     staleTime: 30_000, // 30 seconds
     ...options
