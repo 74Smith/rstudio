@@ -1,7 +1,8 @@
 import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
+import { zodSchemaModel } from "@/lib/api/schemas"
 import { delay, http, HttpHandler, HttpResponse } from "msw"
 
-export const MOCK_MODEL = {
+export const MOCK_API_MODEL = {
   username: "brice",
   systemUsername: "brice",
   shared_projects: [],
@@ -268,6 +269,8 @@ export const MOCK_MODEL = {
   recently_published: [],
   timestamp: 1747684347915.0
 }
+
+export const MOCK_MODEL = zodSchemaModel.parse(MOCK_API_MODEL)
 
 export const MOCK_GET_INFO = {
   result: true,

@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react"
-import { SettingsProvider } from "@/lib/settings/settings_provider"
-import { Monitor } from "./monitor"
 import { ApiClientProvider } from "@/lib/api/api_client_provider"
-import { delay, http, HttpResponse } from "msw"
-import type { Model } from "@/lib/api/types"
+import type { ZodJob, ZodModel } from "@/lib/api/schemas"
+import { SettingsProvider } from "@/lib/settings/settings_provider"
 import { MOCK_MODEL } from "@/test/handlers"
+import type { Meta, StoryObj } from "@storybook/react"
+import { delay, http, HttpResponse } from "msw"
 import { Toaster } from "sonner"
+import { Monitor } from "./monitor"
 
 const meta = {
   title: "Monitor/Monitor",
@@ -29,19 +29,19 @@ const meta = {
 export default meta
 type MonitorStory = StoryObj<typeof meta>
 
-const model = (props: Partial<Model> = {}): Model => ({
+const model = (props: Partial<ZodModel> = {}): ZodModel => ({
   ...structuredClone(MOCK_MODEL),
   ...props
 })
 
-const MOCK_JOB = {
+const MOCK_JOB: ZodJob = {
   ...MOCK_MODEL.jobs[0],
   exitCode: 1,
   args: ["--test", "value"],
   status: "Finished"
 }
 
-const modifiedModel = (props: Partial<Model> = {}, once = false) =>
+const modifiedModel = (props: Partial<ZodModel> = {}, once = false) =>
   http.get(
     "/api/model",
     async () => {
@@ -70,7 +70,7 @@ export const AbnormalExit: MonitorStory = {
               ...MOCK_JOB,
               id: "job-1",
               name: "Job 1",
-              lastUpdateTime: new Date().toISOString()
+              lastUpdateTime: new Date().getTime()
             }
           ]
         })
@@ -91,7 +91,7 @@ export const MultipleAbnormalExits: MonitorStory = {
                 ...MOCK_JOB,
                 id: "job-1",
                 name: "Job 1",
-                lastUpdateTime: new Date().toISOString()
+                lastUpdateTime: new Date().getTime()
               }
             ]
           },
@@ -103,13 +103,13 @@ export const MultipleAbnormalExits: MonitorStory = {
               ...MOCK_JOB,
               id: "job-1",
               name: "Job 2",
-              lastUpdateTime: new Date().toISOString()
+              lastUpdateTime: new Date().getTime()
             },
             {
               ...MOCK_JOB,
               id: "job-2",
               name: "Job 2",
-              lastUpdateTime: new Date(Date.now() + 2_000).toISOString()
+              lastUpdateTime: new Date(Date.now() + 2_000).getTime()
             }
           ]
         })
