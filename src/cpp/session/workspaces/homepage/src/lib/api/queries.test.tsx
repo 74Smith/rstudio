@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@/test/utils"
 import { describe, expect, test } from "vitest"
 import { useModel, usePollingModel } from "./queries"
 
-import { MOCK_MODEL } from "@/test/handlers"
+import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
 import { server } from "@/test/server"
 import { http, HttpResponse } from "msw"
 import { BadRequestError } from "./errors"
@@ -11,7 +11,7 @@ describe("useModel", () => {
   test("success", async () => {
     server.use(
       http.get("/api/model", () => {
-        return HttpResponse.json(MOCK_MODEL)
+        return HttpResponse.json(MOCK_API_MODEL)
       })
     )
 
@@ -41,7 +41,7 @@ describe("usePollingModel", () => {
     server.use(
       ...[
         http.get("/api/model", function* () {
-          const model = { ...MOCK_MODEL, timestamp: 0 }
+          const model = { ...MOCK_API_MODEL, timestamp: 0 }
           // we know this is always truthy, we want to loop indefinitely anyway
           // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
           while (true) {
@@ -72,7 +72,7 @@ describe("usePollingModel", () => {
         { once: true }
       ),
       http.get("/api/model", () => {
-        return HttpResponse.json(MOCK_MODEL)
+        return HttpResponse.json(MOCK_API_MODEL)
       })
     )
 
