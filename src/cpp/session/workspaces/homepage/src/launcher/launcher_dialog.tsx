@@ -27,7 +27,6 @@ import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
-import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 import { useSettingsStore } from "@/lib/settings/settings_store"
 import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
@@ -37,11 +36,7 @@ import { useLauncherStore } from "./launcher_store"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
-  project?: Pick<ZodRecentProject, "id" | "name" | "path">
   defaultNames?: string[]
-  workbenches?: Workbench[]
-  workbench?: Workbench
-  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   trigger?: React.ReactNode
   title?: string
 }

@@ -16,6 +16,7 @@ export const zodSchemaProject = z.object({
   original_id: z.string().optional(),
   owner: z.string(),
   path: z.string(),
+  workbenches: z.array(z.enum(Workbenches)).default([RStudio]),
   url: z.string().optional()
 })
 
@@ -191,7 +192,7 @@ export const zodSchemaModel = z.object({
   // active_jobs: z.array(JobSchema),
   // completed_jobs: z.array(JobSchema),
   short_commit: z.string().optional(),
-  workbenches: z.array(z.string()),
+  workbenches: z.array(z.enum(Workbenches)),
   clear_vscode_db_on_logout: z.boolean().optional(),
   clear_positron_db_on_logout: z.boolean().optional(),
   workbench_session_timeout_kill_hours: z.record(z.number()).optional(),

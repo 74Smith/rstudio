@@ -11,29 +11,29 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_store"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import type { StatusColor } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { type Workbench } from "@/lib/workbenches"
+import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
+import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
 import { PositronIcon } from "../icons/positron_icon"
 import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
+import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { useProjectsTableStore } from "./projects_table_store"
-import { SessionName } from "./session_name"
-import type { ZodLaunchParameters } from "@/lib/api/schemas"
-import { useIsMutating } from "@tanstack/react-query"
-import { useShallow } from "zustand/shallow"
-import { StatusIndicator } from "../status_indicator"
 import { SessionDetailsDialog } from "./session_details"
-import type { StatusColor } from "@/lib/status"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { SessionName } from "./session_name"
 
 import "./projects_table.css"
 
@@ -126,7 +126,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
     )
 
   // Launcher state
-  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
   const freshSessions = useSettingsStore((state) => state.freshSessions)
@@ -183,23 +183,18 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
-            const launcherOptions: LauncherOptions = {
-              project: {
-                id: row.original.id,
-                name: row.original.name,
-                path: row.original.path
-              },
-              session: undefined,
-              workbenches: row.original.workbenches,
-              workbench: undefined
+            const project = {
+              id: row.original.id,
+              name: row.original.name,
+              path: row.original.path,
+              workbenches: row.original.workbenches
             }
-
             return (
               <Button
                 variant="link"
                 className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
                 onClick={() => {
-                  setLauncherOptions(launcherOptions)
+                  setLauncherProject(project)
                   setLauncherOpen(true)
                 }}
               >

@@ -52,7 +52,7 @@ export function SessionNameTitle({
   const markSessionUsed = useSettingsStore((state) => state.markSessionUsed)
   const canOpen = navigationEnabled && interactionEnabled
 
-  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherSession = useLauncherStore((state) => state.setLauncherSession)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
   const SessionComp =
@@ -78,12 +78,7 @@ export function SessionNameTitle({
         <span
           className="cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
           onClick={() => {
-            setLauncherOptions({
-              project: undefined,
-              session: session,
-              workbenches: session.workbench ? [session.workbench] : [],
-              workbench: session.workbench
-            })
+            setLauncherSession(session)
             setLauncherOpen(true)
           }}
         >
