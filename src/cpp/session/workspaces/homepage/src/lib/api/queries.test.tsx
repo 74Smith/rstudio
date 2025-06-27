@@ -1,11 +1,11 @@
-import { renderHook, waitFor } from "@/test/utils"
 import { describe, expect, test } from "vitest"
+import { http, HttpResponse } from "msw"
 import { useModel, usePollingModel } from "./queries"
+import { BadRequestError } from "./errors"
+import { renderHook, waitFor } from "@/test/utils"
 
 import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
 import { server } from "@/test/server"
-import { http, HttpResponse } from "msw"
-import { BadRequestError } from "./errors"
 
 describe("useModel", () => {
   test("success", async () => {

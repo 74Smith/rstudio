@@ -1,9 +1,9 @@
-import { useModel } from "@/lib/api/queries"
-import { cn } from "@/lib/utils"
-import { getUsername } from "@/lib/utils/model"
 import { Link } from "@tanstack/react-router"
 import { SettingsIcon } from "lucide-react"
 import { type SVGProps } from "react"
+import { useModel } from "@/lib/api/queries"
+import { cn } from "@/lib/utils"
+import { getUsername } from "@/lib/utils/model"
 
 const PositIcon = (props: SVGProps<SVGSVGElement>) => {
   return (

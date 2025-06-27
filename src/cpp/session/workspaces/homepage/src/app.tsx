@@ -1,7 +1,6 @@
 import "./app.css"
 
 // Import the generated route tree
-import { ROOT } from "@/lib/api/api_client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
 import { Monitor } from "./components/monitor"
@@ -15,6 +14,7 @@ import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
 import { routeTree } from "./routeTree.gen"
+import { ROOT } from "@/lib/api/api_client"
 
 // Create a new router instance
 const queryClient = new QueryClient()

@@ -1,16 +1,16 @@
-import { formatSize } from "@/lib/utils"
+import { useEffect, useState } from "react"
+import { ListIcon } from "lucide-react"
 import { StatusIndicator } from "../status_indicator"
-import { type ZodSession } from "@/lib/api/schemas"
-import { formatDate } from "@/lib/date_fns"
 import { Button } from "../ui/button"
-import { useKillSession } from "@/lib/api/mutations"
-import { mapSessionToStatus } from "@/lib/status"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { JobDetailsList } from "../jobs/job_details"
+import { formatSize } from "@/lib/utils"
+import { type ZodSession } from "@/lib/api/schemas"
+import { formatDate } from "@/lib/date_fns"
+import { useKillSession } from "@/lib/api/mutations"
+import { mapSessionToStatus } from "@/lib/status"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
-import { useEffect, useState } from "react"
-import { ListIcon } from "lucide-react"
 
 export interface SessionDetailsProps {
   session: ZodSession

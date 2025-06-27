@@ -1,5 +1,5 @@
-import type { AwsRolesResult } from "@/lib/api/types"
 import { Credential } from "./credential"
+import type { AwsRolesResult } from "@/lib/api/types"
 import type { ApiClient } from "@/lib/api/api_client"
 
 const DEFAULT_AWS_ROLE = "default-aws-role"

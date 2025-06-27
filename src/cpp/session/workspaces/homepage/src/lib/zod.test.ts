@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { timestampOrIso8601ToNumber } from "./zod"
 import { ZodError, ZodIssueCode } from "zod"
+import { timestampOrIso8601ToNumber } from "./zod"
 
 describe("timestampOrIso8601ToNumber", () => {
   test("given a valid ISO8601 date string, it should return the timestamp", () => {

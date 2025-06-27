@@ -1,4 +1,3 @@
-import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 import {
   queryOptions,
   experimental_streamedQuery as streamedQuery,
@@ -10,6 +9,7 @@ import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
+import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
 export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()

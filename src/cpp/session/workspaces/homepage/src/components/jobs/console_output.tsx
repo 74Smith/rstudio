@@ -1,8 +1,8 @@
+import { ListEndIcon } from "lucide-react"
+import { Button } from "../ui/button"
 import type { ZodJobOutput } from "@/lib/api/schemas"
 import { cn } from "@/lib/utils"
 import { LoadingSpinner } from "@/components/icons/loading_spinner"
-import { Button } from "../ui/button"
-import { ListEndIcon } from "lucide-react"
 
 export interface ConsoleOutputProps {
   entries?: ZodJobOutput[]

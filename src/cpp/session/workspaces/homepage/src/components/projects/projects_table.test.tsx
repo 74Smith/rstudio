@@ -1,7 +1,7 @@
-import { act, render } from "@/test/utils"
 import { userEvent } from "@storybook/test"
 import { describe, expect, test, vi } from "vitest"
 import { ProjectsTable, type ProjectTableRow } from "./projects_table"
+import { act, render } from "@/test/utils"
 
 describe("<ProjectsTable />", () => {
   test("initial sort order is descending lastUsed, or newest to oldest with undefined being newer", async () => {

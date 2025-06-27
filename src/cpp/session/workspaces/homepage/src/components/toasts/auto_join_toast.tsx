@@ -1,6 +1,6 @@
-import { useModel } from "@/lib/api/queries"
 import { useMemo, useRef } from "react"
 import { ToastComponent } from "./toast_component"
+import { useModel } from "@/lib/api/queries"
 import { useCounter } from "@/hooks/use_counter"
 
 // Hook that returns the session with the given id

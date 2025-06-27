@@ -1,7 +1,7 @@
-import type { ProjectTableRow } from "@/components/projects/projects_table"
 import type { Row } from "@tanstack/react-table"
 import { describe, expect, test, vitest } from "vitest"
 import { cn, decodeStreamLines, formatSize, groupedSort, sortValue } from "./utils"
+import type { ProjectTableRow } from "@/components/projects/projects_table"
 
 describe("cn() behavior", () => {
   test("cn() merges and normalizes class names", () => {

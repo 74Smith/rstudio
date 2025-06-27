@@ -1,8 +1,3 @@
-import { useLauncherStore } from "@/launcher/launcher_store"
-import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
-import { usePollingModel } from "@/lib/api/queries"
-import { cn } from "@/lib/utils"
-import { pluralize } from "@/lib/utils/pluralize"
 import { Loader2Icon, PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
 import { useEffect } from "react"
 import { useShallow } from "zustand/shallow"
@@ -10,6 +5,11 @@ import { toast } from "../toasts/toast"
 import { Button } from "../ui/button"
 import { type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { useProjectsTableStore } from "./projects_table_store"
+import { pluralize } from "@/lib/utils/pluralize"
+import { cn } from "@/lib/utils"
+import { usePollingModel } from "@/lib/api/queries"
+import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
+import { useLauncherStore } from "@/launcher/launcher_store"
 
 const LauncherButton = ({
   data,

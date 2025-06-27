@@ -1,9 +1,3 @@
-import type { ZodJobInfo } from "@/lib/api/schemas"
-import { formatDate } from "@/lib/date_fns"
-import { openJobDetails } from "@/lib/navigation"
-import { mapJobToStatus } from "@/lib/status"
-import { cn } from "@/lib/utils"
-import { isJobAudited } from "@/lib/utils/jobs"
 import { useNavigate } from "@tanstack/react-router"
 import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
@@ -11,6 +5,12 @@ import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
 import { parseArgs } from "./utils"
+import { isJobAudited } from "@/lib/utils/jobs"
+import { cn } from "@/lib/utils"
+import { mapJobToStatus } from "@/lib/status"
+import { openJobDetails } from "@/lib/navigation"
+import { formatDate } from "@/lib/date_fns"
+import type { ZodJobInfo } from "@/lib/api/schemas"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]

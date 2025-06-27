@@ -1,6 +1,6 @@
+import { type JSX, type PropsWithChildren, createContext, useContext } from "react"
 import { env } from "@/env"
 import { ApiClient } from "@/lib/api"
-import { type JSX, type PropsWithChildren, createContext, useContext } from "react"
 
 const apiClient = new ApiClient({
   csrfToken: window.workbench?.csrfToken ?? env.PUBLIC_CSRF_TOKEN,

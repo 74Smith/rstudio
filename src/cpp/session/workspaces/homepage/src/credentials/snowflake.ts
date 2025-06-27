@@ -1,6 +1,6 @@
+import { Credential } from "./credential"
 import type { SnowflakeAccountsResult, SnowflakeRolesResult, SnowflakeRefreshRolesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import { Credential } from "./credential"
 import type {
   OAuthClient,
   SnowflakeRole,

@@ -1,7 +1,7 @@
-import type { ProjectTableRow } from "@/components/projects/projects_table"
 import { sortingFns, type Row } from "@tanstack/react-table"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import type { ProjectTableRow } from "@/components/projects/projects_table"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

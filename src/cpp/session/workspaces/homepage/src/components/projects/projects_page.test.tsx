@@ -1,10 +1,10 @@
-import { render, waitFor } from "@/test/utils"
 import { describe, expect, test, vitest } from "vitest"
-import { ProjectsPage } from "./projects_page"
-import { server } from "@/test/server"
 import { http, HttpResponse } from "msw"
-import { MOCK_GET_INFO } from "@/test/handlers"
 import userEvent from "@testing-library/user-event"
+import { ProjectsPage } from "./projects_page"
+import { render, waitFor } from "@/test/utils"
+import { server } from "@/test/server"
+import { MOCK_GET_INFO } from "@/test/handlers"
 
 const model = {
   username: "brice",

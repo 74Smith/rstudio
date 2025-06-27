@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react"
 
-import { usePollingStore } from "@/lib/api/polling_store"
-import { usePollingModel } from "@/lib/api/queries"
 import { toast as sonnerToast } from "sonner"
 import { LoadingSpinner } from "../icons/loading_spinner"
 import {
@@ -14,6 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from "../ui/alert_dialog"
+import { usePollingModel } from "@/lib/api/queries"
+import { usePollingStore } from "@/lib/api/polling_store"
 
 const PollingAlertDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
   const { refetch } = usePollingModel()

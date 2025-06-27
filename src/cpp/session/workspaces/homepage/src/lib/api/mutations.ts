@@ -1,11 +1,11 @@
-import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
 import { useEffect } from "react"
+import { isJobTerminal } from "../utils/jobs"
 import { useApiClient } from "./api_client_provider"
 import { canShutdownSession, canSuspendSession } from "./permissions"
 import { useStreamingJobStatus } from "./queries"
-import { isJobTerminal } from "../utils/jobs"
+import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
   fn: (...args: TArgs) => Promise<TReturn> | TReturn,

@@ -1,13 +1,18 @@
-import type { Credential } from "@/credentials/credential"
-import type { LaunchSpec } from "@/lib/api/launcher_types"
-import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
 import { useContext, useEffect, useRef, useState } from "react"
+import type { DialogProps } from "@radix-ui/react-dialog"
+import { Link } from "@tanstack/react-router"
+import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
+import { useShallow } from "zustand/shallow"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
 import LauncherClient, { fieldName } from "./launcher_client"
 import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
+import { useLauncherStore } from "./launcher_store"
+import type { Credential } from "@/credentials/credential"
+import type { LaunchSpec } from "@/lib/api/launcher_types"
+import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
 
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { autoJoinToast, toast } from "@/components/toasts/toast"
@@ -28,11 +33,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
 import { useSettingsStore } from "@/lib/settings/settings_store"
-import type { DialogProps } from "@radix-ui/react-dialog"
-import { Link } from "@tanstack/react-router"
-import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
-import { useShallow } from "zustand/shallow"
-import { useLauncherStore } from "./launcher_store"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient

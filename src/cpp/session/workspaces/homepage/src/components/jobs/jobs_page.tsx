@@ -1,10 +1,10 @@
+import { Loader2Icon } from "lucide-react"
+import { Button } from "../ui/button"
+import { JobsTable } from "./jobs_table"
 import { useStreamAndUpdateJobStatus } from "@/lib/api/mutations"
 import type { ZodJob } from "@/lib/api/schemas"
 import { useJobs } from "@/lib/api/use_jobs"
 import { cn } from "@/lib/utils"
-import { Loader2Icon } from "lucide-react"
-import { Button } from "../ui/button"
-import { JobsTable } from "./jobs_table"
 
 /**
  * Filter the jobs for the Jobs page.

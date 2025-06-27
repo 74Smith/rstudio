@@ -13,9 +13,8 @@
  *
  */
 
-import { ROOT } from "@/lib/api/api_client"
-
 import type { ZodJob } from "./api/schemas"
+import { ROOT } from "@/lib/api/api_client"
 
 // perform an interface merge with the existing Window interface
 declare global {

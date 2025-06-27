@@ -1,5 +1,5 @@
-import { formatDuration } from "@/lib/date_fns"
 import { useEffect, useState } from "react"
+import { formatDuration } from "@/lib/date_fns"
 
 /**
  * Show the duration between a start time and an optional end time. If there is no end time, it

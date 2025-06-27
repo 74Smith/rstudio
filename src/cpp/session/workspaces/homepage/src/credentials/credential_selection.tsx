@@ -1,4 +1,6 @@
 import React, { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
+import { ChevronDownIcon, CircleIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react"
+import { SelectIcon, SelectTrigger } from "@radix-ui/react-select"
 import { AwsControl, AwsLogo } from "./aws_control"
 import { Credential } from "./credential"
 import { DatabricksControl, DatabricksLogo } from "./databricks_control"
@@ -8,10 +10,8 @@ import type { Databricks } from "./databricks"
 import type { AWS } from "./aws"
 import type { Snowflake } from "./snowflake"
 import { cn } from "@/lib/utils"
-import { ChevronDownIcon, CircleIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react"
 import { LockCircleFill } from "@/components/icons/lock_circle_fill"
 import { Select } from "@/components/ui/select"
-import { SelectIcon, SelectTrigger } from "@radix-ui/react-select"
 
 import { LoadingSpinner } from "@/components/icons/loading_spinner"
 

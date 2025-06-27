@@ -9,15 +9,6 @@ import {
   useReactTable
 } from "@tanstack/react-table"
 
-import { Checkbox } from "@/components/ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { useLauncherStore } from "@/launcher/launcher_store"
-import type { ZodLaunchParameters } from "@/lib/api/schemas"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { useSettingsStore } from "@/lib/settings/settings_store"
-import type { StatusColor } from "@/lib/status"
-import { cn, groupedSort } from "@/lib/utils"
-import { type Workbench } from "@/lib/workbenches"
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
@@ -34,6 +25,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
+import { type Workbench } from "@/lib/workbenches"
+import { cn, groupedSort } from "@/lib/utils"
+import type { StatusColor } from "@/lib/status"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Checkbox } from "@/components/ui/checkbox"
 
 import "./projects_table.css"
 

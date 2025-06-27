@@ -1,12 +1,12 @@
 import { useEffect } from "react"
-import { Footer, Header } from "@/components/layout"
-import { ApiClient } from "@/lib/api"
-import { getModelOptions } from "@/lib/api/queries"
 import type { QueryClient } from "@tanstack/react-query"
 import { Outlet, createRootRouteWithContext, useNavigate } from "@tanstack/react-router"
 import * as React from "react"
 import { Toaster } from "sonner"
 import z from "zod"
+import { getModelOptions } from "@/lib/api/queries"
+import { ApiClient } from "@/lib/api"
+import { Footer, Header } from "@/components/layout"
 
 interface RouterContext {
   queryClient: QueryClient

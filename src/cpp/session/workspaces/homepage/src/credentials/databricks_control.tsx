@@ -1,14 +1,14 @@
 import React from "react"
 import { useEffect, useState } from "react"
+import { KeyRoundIcon } from "lucide-react"
 import { Databricks } from "./databricks"
-import type { DatabricksInstance } from "@/lib/api/launcher_types"
-import { prettifyName } from "@/lib/formatter"
 import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
+import type { DatabricksInstance } from "@/lib/api/launcher_types"
+import { prettifyName } from "@/lib/formatter"
 import { SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 
 import logoUrl from "@/components/icons/databricks_logo.svg"
-import { KeyRoundIcon } from "lucide-react"
 
 export interface DatabricksControlProps {
   databricks: Databricks

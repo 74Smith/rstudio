@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { http, HttpResponse } from "msw"
 import { AuditedJobDetails } from "./audited_job_details"
 import { MOCK_JOB_INFO } from "@/test/handlers"
 import { zodSchemaAuditingDetails } from "@/lib/api/schemas"
-import { http, HttpResponse } from "msw"
 import { MOCK_AUDITED_JOB, MOCK_AUDITED_JOB_DETAILS } from "@/test/mocks"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export

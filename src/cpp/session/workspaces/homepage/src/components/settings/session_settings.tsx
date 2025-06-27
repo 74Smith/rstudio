@@ -1,7 +1,7 @@
-import { Switch } from "@/components/ui/switch"
-import { useSettings } from "@/lib/settings/settings_provider"
 import { useCallback } from "react"
 import { Checkbox } from "../ui/checkbox"
+import { Switch } from "@/components/ui/switch"
+import { useSettings } from "@/lib/settings/settings_provider"
 
 export function AutoJoin({ comp = "switch", ...props }) {
   const { autoJoin, setAutoJoin } = useSettings()

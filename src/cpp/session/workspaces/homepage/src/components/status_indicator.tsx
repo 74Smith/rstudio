@@ -1,6 +1,6 @@
+import { cva } from "class-variance-authority"
 import type { StatusColor } from "@/lib/status"
 import { cn } from "@/lib/utils"
-import { cva } from "class-variance-authority"
 
 export interface SessionStatusProps {
   color?: StatusColor

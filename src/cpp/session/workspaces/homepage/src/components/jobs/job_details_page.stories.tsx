@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { JobDetailsPage } from "./job_details_page"
 import { delay, http, HttpResponse } from "msw"
+import type z from "zod"
+import { JobDetailsPage } from "./job_details_page"
 import { MOCK_MODEL } from "@/test/handlers"
 import { MOCK_API_JOBS, MOCK_AUDITED_JOB_DETAILS } from "@/test/mocks"
 import type { ZodJobResources, ZodJobStatus, zodSchemaJobOutput } from "@/lib/api/schemas"
-import type z from "zod"
 
 const meta = {
   title: "Job Details/Details Page",

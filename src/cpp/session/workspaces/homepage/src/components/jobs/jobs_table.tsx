@@ -1,7 +1,3 @@
-import type { ZodJob } from "@/lib/api/schemas"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cn } from "@/lib/utils"
-import { isJobTerminal, isJobAudited, getAuditedJobId } from "@/lib/utils/jobs"
 import { useNavigate } from "@tanstack/react-router"
 import {
   flexRender,
@@ -19,6 +15,10 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { isJobTerminal, isJobAudited, getAuditedJobId } from "@/lib/utils/jobs"
+import { cn } from "@/lib/utils"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodJob } from "@/lib/api/schemas"
 
 export type JobsTableRow = ZodJob
 

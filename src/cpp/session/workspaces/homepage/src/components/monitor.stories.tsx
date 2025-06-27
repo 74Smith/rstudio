@@ -1,11 +1,11 @@
-import { ApiClientProvider } from "@/lib/api/api_client_provider"
-import type { ZodJob, ZodModel } from "@/lib/api/schemas"
-import { SettingsProvider } from "@/lib/settings/settings_provider"
-import { MOCK_MODEL } from "@/test/handlers"
 import type { Meta, StoryObj } from "@storybook/react"
 import { delay, http, HttpResponse } from "msw"
 import { Toaster } from "sonner"
 import { Monitor } from "./monitor"
+import { ApiClientProvider } from "@/lib/api/api_client_provider"
+import type { ZodJob, ZodModel } from "@/lib/api/schemas"
+import { SettingsProvider } from "@/lib/settings/settings_provider"
+import { MOCK_MODEL } from "@/test/handlers"
 
 const meta = {
   title: "Monitor/Monitor",

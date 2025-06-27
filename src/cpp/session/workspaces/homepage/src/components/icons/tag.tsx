@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils"
 import type { SVGProps } from "react"
+import { cn } from "@/lib/utils"
 
 export function TagIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
   return (

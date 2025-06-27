@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { JobsPage } from "./jobs_page"
 import { delay, http, HttpResponse, type JsonBodyType } from "msw"
+import { JobsPage } from "./jobs_page"
 import { MOCK_MODEL } from "@/test/handlers"
 import { MOCK_API_JOBS } from "@/test/mocks"
 

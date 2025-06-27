@@ -1,11 +1,11 @@
+import { CheckIcon, DownloadIcon, XIcon } from "lucide-react"
+import { Card } from "../ui/card"
 import { LoadingSpinner } from "@/components/icons/loading_spinner"
 import { toast } from "@/components/toasts/toast"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuditedJobDetails } from "@/lib/api/queries"
 import type { ZodAuditingDetails } from "@/lib/api/schemas"
-import { CheckIcon, DownloadIcon, XIcon } from "lucide-react"
-import { Card } from "../ui/card"
 import { useDownloadAuditedJobDetails } from "@/lib/api/mutations"
 
 export interface AuditedJobDetailsViewProps {

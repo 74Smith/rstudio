@@ -1,6 +1,6 @@
+import { useEffect } from "react"
 import { usePollingModel } from "@/lib/api/queries"
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
-import { useEffect } from "react"
 
 import jupyterLabLogo from "@/components/icons/jupyterLab.svg"
 import jupyterNotebookIcon from "@/components/icons/jupyterNotebook.svg"

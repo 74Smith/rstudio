@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils"
 import { Link, linkOptions } from "@tanstack/react-router"
+import { cn } from "@/lib/utils"
 
 export function SettingsSidebar({ className, ...props }: React.HTMLProps<HTMLDivElement>) {
   const links = linkOptions([

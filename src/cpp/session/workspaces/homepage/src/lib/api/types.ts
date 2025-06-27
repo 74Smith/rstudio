@@ -13,9 +13,9 @@
  *
  */
 
+import { z } from "zod"
 import type { zodSchemaProject } from "./schemas"
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
-import { z } from "zod"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 

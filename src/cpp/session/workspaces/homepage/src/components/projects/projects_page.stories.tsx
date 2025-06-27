@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { ProjectsPage } from "./projects_page"
 import { delay, http, HttpResponse } from "msw"
+import { ProjectsPage } from "./projects_page"
 import { MOCK_MODEL, MOCK_GET_INFO } from "@/test/handlers"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"

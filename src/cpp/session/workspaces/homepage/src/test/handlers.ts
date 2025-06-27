@@ -1,6 +1,6 @@
+import { delay, http, HttpHandler, HttpResponse } from "msw"
 import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
 import { zodSchemaModel } from "@/lib/api/schemas"
-import { delay, http, HttpHandler, HttpResponse } from "msw"
 
 export const MOCK_API_MODEL = {
   username: "brice",

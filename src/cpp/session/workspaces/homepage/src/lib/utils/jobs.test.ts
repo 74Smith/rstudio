@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest"
-import { isJobAudited, isJobTerminal } from "./jobs"
 import type { ZodJobStatus } from "../api/schemas"
+import type { ZodJob } from "../api/schemas"
+import { isJobAudited, isJobTerminal } from "./jobs"
 
 import { abnormalExits } from "./jobs"
-import type { ZodJob } from "../api/schemas"
 import { MOCK_JOBS } from "@/test/mocks"
 
 describe("isJobTerminal", () => {

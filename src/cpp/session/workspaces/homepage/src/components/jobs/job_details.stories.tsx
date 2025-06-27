@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { http, HttpResponse } from "msw"
 import { JobDetails } from "./job_details"
 import { MOCK_JOB_INFO } from "@/test/handlers"
 import { zodSchemaJobInfo } from "@/lib/api/schemas"
-import { http, HttpResponse } from "msw"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const editorMeta = {

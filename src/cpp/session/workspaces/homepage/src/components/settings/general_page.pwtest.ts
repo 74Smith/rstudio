@@ -1,8 +1,8 @@
-import { test, expect, chromium } from "@playwright/test"
-import { GeneralLocatorsPage } from "../../playwright/pages/general_locators.page"
 import fs from "fs"
 import path from "path"
 import os from "os"
+import { test, expect, chromium } from "@playwright/test"
+import { GeneralLocatorsPage } from "../../playwright/pages/general_locators.page"
 
 test("General page settings", async ({ page }) => {
   const theme_options = ["System", "Light", "Dark", "Posit", "High Contrast"]
