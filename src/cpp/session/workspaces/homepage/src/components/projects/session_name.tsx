@@ -64,9 +64,11 @@ export function SessionNameTitle({
             markSessionUsed(session.id)
           }
         }}
-        onClick={(evt) => {
-          evt.preventDefault()
-          navigate(url)
+        onMouseUp={(evt) => {
+          if (evt.button === 0 || evt.button === 1) {
+            evt.preventDefault()
+            navigate(url, evt.button === 1)
+          }
         }}
         target="_blank"
         className="whitespace-nowrap text-posit-blue hover:underline"
