@@ -4,6 +4,17 @@ import { JupyterLab, RStudio, type Workbench } from "@/lib/workbenches"
 import type { ZodModel } from "@/lib/api/schemas"
 import { mapSessionToStatus } from "@/lib/status"
 
+// Default sort is by usedAt descending. Undefined values come first
+const sortData = (a: ProjectTableRow, b: ProjectTableRow) => {
+  if (a.usedAt === undefined) {
+    return -1
+  } else if (b.usedAt === undefined) {
+    return 1
+  }
+
+  return a.usedAt > b.usedAt ? -1 : a.usedAt < b.usedAt ? 1 : 0
+}
+
 export const mapModelToSessions = (
   model: ZodModel
 ): { rows: ProjectTableRow[]; sessions: SessionRow[]; projects: ProjectRow[] } => {
@@ -83,7 +94,11 @@ export const mapModelToSessions = (
     createdAt: project.createdAt
   }))
 
-  const rows = [...sessions, ...projectRows.filter((p) => !projectIds.includes(p.id))]
+  const rows = [...sessions, ...projectRows.filter((p) => !projectIds.includes(p.id))].sort(sortData)
 
   return { rows, projects: projectRows, sessions }
+}
+
+export const projectsTableFn = {
+  sortData
 }

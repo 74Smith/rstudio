@@ -1,3 +1,5 @@
+import type { ProjectTableRow } from "@/components/projects/projects_table"
+import { sortingFns, type Row } from "@tanstack/react-table"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -46,4 +48,37 @@ export async function* decodeStreamLines(reader: ReadableStreamDefaultReader<Uin
   if (buffer) {
     yield buffer.trim() // Yield the remaining line
   }
+}
+
+export const groupedSort = (rowA: Row<ProjectTableRow>, rowB: Row<ProjectTableRow>, columnId: string) => {
+  const a = sortValue(rowA, columnId)
+  const b = sortValue(rowB, columnId)
+
+  if (a.getValue(columnId) === undefined) {
+    return 1
+  } else if (b.getValue(columnId) === undefined) {
+    return -1
+  } else {
+    return sortingFns.alphanumeric(a, b, columnId)
+  }
+}
+
+export const sortValue = (row: Row<ProjectTableRow>, columnId: string) => {
+  // Sort the subrows and pick the first once
+  if (row.subRows.length) {
+    const sortedSubRows = [...row.subRows].sort((a, b) => {
+      if (a.getValue(columnId) === undefined) {
+        return 1
+      } else if (b.getValue(columnId) === undefined) {
+        return -1
+      } else {
+        return sortingFns.alphanumeric(a, b, columnId)
+      }
+    })
+
+    return sortedSubRows[0]
+  }
+
+  // Fallback to the row itself if no subrows
+  return row
 }

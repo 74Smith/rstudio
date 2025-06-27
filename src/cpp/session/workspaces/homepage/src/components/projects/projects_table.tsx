@@ -16,7 +16,7 @@ import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { useSettingsStore } from "@/lib/settings/settings_store"
 import type { StatusColor } from "@/lib/status"
-import { cn } from "@/lib/utils"
+import { cn, groupedSort } from "@/lib/utils"
 import { type Workbench } from "@/lib/workbenches"
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
@@ -59,6 +59,7 @@ export interface SessionRow {
   sessionName?: string
   workbench?: Workbench
   projectWorkbenches?: Workbench[]
+  runtime?: string
   status?: {
     name: string
     title: string
@@ -163,11 +164,14 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "name",
+        accessorFn: (row) => row.name ?? "",
         header: "Project",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           // Only display the project name for the first row in the group
-          const isFirstRow = row.id === row.getParentRow()?.subRows[0].id
+          const parentId = row.getParentRow()?.id
+          const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+          const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
           if (isFirstRow) {
             return (
               <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
@@ -220,18 +224,19 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "usedAt",
+        accessorFn: (row) => row.usedAt,
         header: "Last used",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, getValue }) => {
           if (row.original.usedAt) {
             return (
               <TooltipProvider>
                 <Tooltip delayDuration={700}>
                   <TooltipTrigger>
-                    <span className="whitespace-nowrap">{formatRelativeDate(row.original.usedAt)}</span>
+                    <span className="whitespace-nowrap">{formatRelativeDate(getValue<number>())}</span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <div>{formatDate(row.original.usedAt)}</div>
+                    <div>{formatDate(getValue<number>())}</div>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -356,42 +361,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       sorting
     },
     sortingFns: {
-      grouped: (rowA, rowB, columnId) => {
-        // If there are subRows
-        if (rowA.subRows.length && rowB.subRows.length) {
-          // Sort subRows of rowA
-          const rowASubRows = [...rowA.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // Sort subRows of rowB
-          const rowBSubRows = [...rowB.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // If the sorting is descending, get the last subRow
-          const indexA = sorting.at(0)?.desc ? rowASubRows.length - 1 : 0
-          const indexB = sorting.at(0)?.desc ? rowBSubRows.length - 1 : 0
-
-          const subRowA = rowASubRows[indexA].getValue(columnId)?.toString() ?? ""
-          const subRowB = rowBSubRows[indexB].getValue(columnId)?.toString() ?? ""
-
-          return subRowA.localeCompare(subRowB)
-        }
-
-        // If only one of the rows has subRows
-        if (rowA.subRows.length) return -1
-        if (rowB.subRows.length) return 1
-
-        // If neither of the rows has subRows
-        const valueA = rowA.getValue(columnId)?.toString() ?? ""
-        const valueB = rowB.getValue(columnId)?.toString() ?? ""
-        return valueA.localeCompare(valueB)
-      }
+      grouped: groupedSort
     },
     initialState: {
       expanded: true,
@@ -400,6 +370,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
+    sortDescFirst: false,
     debugTable: true,
     debugHeaders: true,
     debugColumns: false
@@ -414,11 +385,15 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <th key={header.id} colSpan={header.colSpan} className="px-4 py-3 text-left">
+                    <th
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      className="px-4 py-3 text-left"
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
                       {header.isPlaceholder || header.column.columnDef.meta?.isPlaceholder ? null : (
                         <>
                           <div
-                            onClick={header.column.getToggleSortingHandler()}
                             className={cn(
                               header.column.getCanSort() &&
                                 "flex cursor-pointer items-center gap-0.5 transition-colors select-none hover:text-posit-blue"
@@ -439,35 +414,36 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
             ))}
           </thead>
           <tbody className="">
-            {table.getRowModel().rows.map((row, index) => {
-              const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
-              const lastRow = row.getParentRow()?.subRows[lastRowIndex]
-              const isLastRow = lastRow?.id === row.id
+            {table
+              .getRowModel()
+              .rows.filter((row) => row.depth > 0) // Filter out the parent rows
+              .map((row, index) => {
+                const parentId = row.getParentRow()?.id
+                const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+                const lastRowIndex = (parentRow?.subRows.length ?? 1) - 1
+                const lastRow = parentRow?.subRows[lastRowIndex]
+                const isLastRow = lastRow?.id === row.id
 
-              return (
-                <tr
-                  key={row.id}
-                  className={cn(
-                    "transition-colors hover:bg-input/50",
-                    isLastRow && "border-b",
-                    index === 0 && "border-t",
-                    freshSessions.has(row.id) && "border-y-px border border-transparent bg-posit-blue/10"
-                  )}
-                >
-                  {row.getVisibleCells().map((cell) => {
-                    // Skip the parent row
-                    if (row.depth === 0) {
-                      return null
-                    }
-                    return (
-                      <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}
+                return (
+                  <tr
+                    key={row.id}
+                    className={cn(
+                      "transition-colors hover:bg-input/50",
+                      isLastRow && "border-b",
+                      index === 0 && "border-t",
+                      freshSessions.has(row.id) && "border-y-px border border-transparent bg-posit-blue/10"
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      return (
+                        <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
           </tbody>
         </table>
       </div>

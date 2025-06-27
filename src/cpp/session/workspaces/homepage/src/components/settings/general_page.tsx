@@ -85,7 +85,7 @@ export function GeneralPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <BellIcon className="h-5 w-5" />
-              <CardTitle className="text-2xl">Sessions</CardTitle>
+              <CardTitle>Sessions</CardTitle>
             </div>
             <CardDescription>Configure how you receive session notifications.</CardDescription>
           </CardHeader>
