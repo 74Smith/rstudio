@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router"
 import {
   flexRender,
   getCoreRowModel,
@@ -9,6 +8,7 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
+import { Link } from "@tanstack/react-router"
 import { DurationComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { Button } from "../ui/button"
@@ -28,9 +28,8 @@ export interface JobsTableProps {
 
 export function JobsTable({ data }: JobsTableProps) {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-  const navigate = useNavigate()
 
-  const columns = useMemo<ColumnDef<JobsTableRow>[]>(
+  const columns: ColumnDef<JobsTableRow>[] = useMemo(
     () => [
       {
         accessorKey: "pwb-audited-job",
@@ -44,12 +43,12 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "name",
-        header: "Job Name",
+        header: "Name",
         enableHiding: false
       },
       {
         accessorKey: "status",
-        header: "Job Status"
+        header: "Status"
       },
       {
         accessorKey: "duration",
@@ -97,13 +96,13 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "cluster",
-        header: "Cluster Name"
+        header: "Cluster"
       },
       {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header() {
+        header({ table }) {
           return (
             <Popover>
               <PopoverTrigger>
@@ -131,19 +130,12 @@ export function JobsTable({ data }: JobsTableProps) {
         },
         cell: ({ row }) => {
           return (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                navigate({
-                  to: "/jobs/$jobId",
-                  params: { jobId: getAuditedJobId(row.original) ?? row.original.id }
-                })
-              }}
-            >
-              <ListIcon />
-              Details
-            </Button>
+            <Link to="/jobs/$jobId" params={{ jobId: getAuditedJobId(row.original) ?? row.original.id }}>
+              <Button variant="ghost" size="sm">
+                <ListIcon />
+                Details
+              </Button>
+            </Link>
           )
         }
       }

@@ -153,7 +153,7 @@ export function PollingMonitor({
         warningTimeout.current = null
       }
     }, timeoutError)
-  }, [modelLastErrorAt])
+  }, [modelLastErrorAt, timeoutError, timeoutWarning])
 
   return <PollingAlertDialog open={showError} onOpenChange={onOpenChange} />
 }

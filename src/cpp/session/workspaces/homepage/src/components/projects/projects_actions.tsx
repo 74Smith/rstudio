@@ -32,7 +32,7 @@ const LauncherButton = ({
     if (launcherOpen) {
       setRowSelection({})
     }
-  }, [launcherOpen])
+  }, [launcherOpen, setRowSelection])
 
   const selectedIds = Object.entries(rowSelection)
     .filter((entry) => entry[1])

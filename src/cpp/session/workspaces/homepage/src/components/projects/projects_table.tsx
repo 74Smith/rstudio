@@ -307,7 +307,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header() {
+        header({ table }) {
           return (
             <Popover>
               <PopoverTrigger>
@@ -340,7 +340,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         }
       }
     ],
-    [freshSessions]
+    [freshSessions, setLauncherOpen, setLauncherProject]
   )
 
   const table = useReactTable({

@@ -112,7 +112,6 @@ export function Monitor() {
 
       const abnormalJobIds = abnormalExits(model.jobs, abnormalExitsLastChecked)
       if (abnormalJobIds.length > 0) {
-        console.log(abnormalJobIds)
         abnormalExitsToast({ id: "abnormal-exits-toast", jobIds: abnormalJobIds })
       }
     }

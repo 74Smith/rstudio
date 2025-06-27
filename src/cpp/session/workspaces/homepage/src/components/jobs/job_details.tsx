@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router"
 import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { TagIcon } from "../icons/tag"
@@ -11,6 +10,7 @@ import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
 import { formatDate } from "@/lib/date_fns"
 import type { ZodJobInfo } from "@/lib/api/schemas"
+import { Link } from "@tanstack/react-router"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -35,7 +35,6 @@ export interface JobDetailsProps {
 
 export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
   const status = mapJobToStatus(job)
-  const navigate = useNavigate()
 
   const labelClass = "text-foreground/80"
 
@@ -55,18 +54,12 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         />
         {showDetailsButton && (
           <div className="relative flex items-center rounded-md bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                navigate({
-                  to: "/jobs/$jobId",
-                  params: { jobId: job.id }
-                })
-              }}
-            >
-              <SquareChevronRightIcon />
-              Details
-            </Button>
+            <Link to="/jobs/$jobId" params={{ jobId: job.id }}>
+              <Button variant="ghost">
+                <SquareChevronRightIcon />
+                Details
+              </Button>
+            </Link>
             <div className="h-5 w-px bg-primary" />
             <Button
               variant="ghost"
