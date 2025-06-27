@@ -8,9 +8,12 @@ import { BellIcon, LockIcon, MoonIcon, UserIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { SERVER } from "@/lib/api"
+import { useModel } from "@/lib/api/queries"
+import { getUsername } from "@/lib/utils/model"
 
 export function GeneralPage() {
   const { theme, setTheme, disableNotifications } = useSettings()
+  const { data: model } = useModel()
 
   return (
     <>
@@ -33,7 +36,7 @@ export function GeneralPage() {
             <div className="flex cursor-pointer items-center justify-between">
               <div>
                 <p className="font-medium">Username</p>
-                <p className="text-sm text-muted-foreground">brice</p>
+                <p className="text-sm text-muted-foreground">{getUsername(model)}</p>
               </div>
               <form action={SERVER("auth-sign-out")} method="POST" className="justiy-center flex">
                 <input

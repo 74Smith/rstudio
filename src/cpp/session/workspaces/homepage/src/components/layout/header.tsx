@@ -1,5 +1,6 @@
 import { useModel } from "@/lib/api/queries"
 import { cn } from "@/lib/utils"
+import { getUsername } from "@/lib/utils/model"
 import { Link } from "@tanstack/react-router"
 import { SettingsIcon } from "lucide-react"
 import { type SVGProps } from "react"
@@ -92,7 +93,7 @@ export const Header = () => {
         />
       </Link>
       <Navigation links={links} />
-      <Controls username={model?.userDisplayName ?? model?.username ?? "User"} />
+      <Controls username={getUsername(model)} />
     </div>
   )
 }
