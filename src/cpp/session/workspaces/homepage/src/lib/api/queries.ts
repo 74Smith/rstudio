@@ -5,7 +5,7 @@ import {
   useInfiniteQuery,
   useQuery
 } from "@tanstack/react-query"
-import { isJobTerminal } from "../utils/jobs"
+import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
@@ -131,13 +131,21 @@ export const useAuditedJobs = (limit = 100) => {
   })
 }
 
-export const useJobInfo = (id: string) => {
+export const useJobInfo = (job?: Pick<ZodJob, "id" | "tags">) => {
   const apiClient = useApiClient()
   return useQuery({
-    queryKey: ["jobInfo", id],
+    queryKey: ["jobInfo", job?.id, job?.tags],
     queryFn: async () => {
-      const { job } = await apiClient.getJob(id)
-      return job
+      if (!job) {
+        throw new Error("Job is required to fetch job info")
+      }
+      const auditedId = getAuditedJobId(job)
+      if (auditedId) {
+        const { audited_job } = await apiClient.getAuditedJob(auditedId)
+        return audited_job
+      }
+      const result = await apiClient.getJob(job.id)
+      return result.job
     }
   })
 }
@@ -167,44 +175,74 @@ export const useJobInfoListIds = (ids: string[]) => {
   })
 }
 
-export const useStreamingJobStatus = () => {
+export const useStreamingJobStatus = (job?: Pick<ZodJob, "id" | "tags">) => {
   const apiClient = useApiClient()
   const query = queryOptions({
-    queryKey: ["jobs", "status"],
+    queryKey: ["jobs", "status", job?.id, job?.tags],
     queryFn: streamedQuery({
-      queryFn: () => apiClient.streamJobStatus()
-    })
+      queryFn: ({ signal }) => {
+        if (job) {
+          const auditedId = getAuditedJobId(job)
+          if (auditedId) {
+            return apiClient.streamAuditedJobStatus(auditedId, signal)
+          }
+        }
+        return apiClient.streamJobStatus(signal)
+      }
+    }),
+    enabled: !!job
   })
 
   return useQuery(query)
 }
 
-export const useStreamingJobOutput = (jobId: string) => {
+export const useStreamingJobOutput = (job?: Pick<ZodJob, "id" | "status" | "tags">) => {
   const apiClient = useApiClient()
   const query = queryOptions({
-    queryKey: ["jobs", "output", jobId],
+    queryKey: ["jobs", "output", job?.id, job?.tags],
     queryFn: streamedQuery({
-      queryFn: () => apiClient.streamJobOutput(jobId)
-    })
+      queryFn: ({ signal }) => {
+        if (!job) {
+          throw new Error("Job is required to stream output")
+        }
+        const auditedId = getAuditedJobId(job)
+        if (auditedId) {
+          return apiClient.streamAuditedJobOutput(auditedId, signal)
+        }
+        return apiClient.streamJobOutput(job.id, signal)
+      }
+    }),
+    enabled: !!job
   })
 
   return useQuery(query)
 }
 
-export const useStreamingJobResources = (job?: Pick<ZodJob, "id" | "status">) => {
+export const useStreamingJobResources = (job?: Pick<ZodJob, "id" | "status" | "tags">) => {
   const apiClient = useApiClient()
   const query = queryOptions({
-    queryKey: ["jobs", "resources", job?.id],
+    queryKey: ["jobs", "resources", job?.id, job?.tags],
     queryFn: streamedQuery({
-      queryFn: () => {
+      queryFn: ({ signal }) => {
         if (!job?.id) {
           throw new Error("Job is required to stream resources")
         }
-        return apiClient.streamJobResources(job.id)
+        return apiClient.streamJobResources(job.id, signal)
       }
     }),
     enabled: job?.status && !isJobTerminal(job.status)
   })
 
   return useQuery(query)
+}
+
+export const useAuditedJobDetails = (id: string) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["auditedJobDetails", id],
+    queryFn: async () => {
+      const { audit_details } = await apiClient.getAuditedJobDetails(id)
+      return audit_details
+    }
+  })
 }

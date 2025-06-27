@@ -17,28 +17,6 @@ function combineJobs(modelJobs: ZodJob[], auditedJobs: ZodJob[]): ZodJob[] {
 }
 
 /**
- * Filter the jobs for the Jobs page.
- */
-function filterJobs(jobs: ZodJob[]): ZodJob[] {
-  return jobs.filter(
-    (job) =>
-      // ALL Workbench sessions are identified by the tag `rstudio-r-session` but we include the others for completeness
-      !job.tags.includes("rstudio-r-session") &&
-      !job.tags.includes("rstudio-positron-session") &&
-      !job.tags.includes("rstudio-vscode-session") &&
-      !job.tags.includes("rstudio-jupyter-session") &&
-      // A genuine Workbench-managed job will always have at least one tag, so
-      // skip those that don't.
-      //
-      // Note: the Slurm Launcher plugin is known to return duplicate and/or
-      // incomplete job entries with no tags under some conditions; skipping
-      // those entries here avoids erroneously showing active jobs for pending
-      // sessions or completed ones for failed sessions.
-      job.tags.length > 0
-  )
-}
-
-/**
  * Sort the jobs for the Jobs page.
  *
  * The most natural sort order will be by submission time, with most recent first.
@@ -113,7 +91,7 @@ export const useJobs = (): QueryResult<ZodJob[]> & {
   }
 
   return {
-    data: sortJobs(filterJobs(combineJobs(model.jobs, auditedJobs.pages.flat()))),
+    data: sortJobs(combineJobs(model.jobs, auditedJobs.pages.flat())),
     isPending: false,
     isError: false,
     fetchNextPage,

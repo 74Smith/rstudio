@@ -209,6 +209,7 @@ export type ZodJobStatus = z.infer<typeof zodSchemaJobStatus>
 
 export type ZodJob = z.infer<typeof zodSchemaJob>
 
+// --------- regular jobs ----------
 export const zodSchemaJobInfo = zodSchemaJob.extend({
   stdoutFile: z.string(),
   stderrFile: z.string(),
@@ -260,9 +261,9 @@ export const zodSchemaGetCompletedAuditedJobsResponse = z.object({
 export type GetCompletedAuditedJobsResponse = z.infer<typeof zodSchemaGetCompletedAuditedJobsResponse>
 
 export const zodSchemaJobOutput = z.object({
-  jobId: z.string(),
-  output: z.string().transform((value) => value.split("\n")),
-  outputSource: z.string(),
+  jobId: z.string().optional(),
+  output: z.string(),
+  outputSource: z.string().optional(),
   outputType: z.string()
 })
 
@@ -270,10 +271,101 @@ export type ZodJobOutput = z.infer<typeof zodSchemaJobOutput>
 
 export const zodSchemaJobResources = z.object({
   jobId: z.string(),
-  cpuPercent: z.number(),
-  cpuTime: z.number(),
-  virtualMemory: z.number(),
-  residentMemory: z.number()
+  cpuPercent: z.number().optional(),
+  cpuTime: z.number().optional(),
+  virtualMemory: z.number().optional(),
+  residentMemory: z.number().optional()
 })
 
 export type ZodJobResources = z.infer<typeof zodSchemaJobResources>
+
+// --------- audited jobs ----------
+export const zodSchemaAuditedJob = zodSchemaJobInfo.extend({
+  environment: z.array(
+    z.object({
+      name: z.string(),
+      value: z.string().optional()
+    })
+  )
+})
+
+export type ZodAuditedJob = z.infer<typeof zodSchemaAuditedJob>
+
+export const zodSchemaGetAuditedJobResult = z.object({
+  audited_job: zodSchemaAuditedJob,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobResult = z.infer<typeof zodSchemaGetAuditedJobResult>
+
+export const zodSchemaPackage = z.object({
+  name: z.string(),
+  version: z.string()
+})
+
+export const zodSchemaAuditingDetails = z.object({
+  environment: z
+    .object({
+      summary: z.object({
+        locale: z.string(),
+        env: z.array(
+          z.object({
+            name: z.string(),
+            value: z.string().optional()
+          })
+        ),
+        kernel: z.object({
+          architecture: z.string(),
+          release: z.string(),
+          version: z.string()
+        }),
+        os: z.object({
+          architecture: z.string().optional(),
+          name: z.string(),
+          release: z.string(),
+          vendor: z.string(),
+          version: z.string()
+        }),
+        python_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable()
+        }),
+        r_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable(),
+          blas_lib: z.string().nullable(),
+          lapack_lib: z.string().nullable(),
+          lib_paths: z.array(z.string()).nullable()
+        })
+      })
+    })
+    .optional(),
+  script_output: z.object({
+    user_defined_data: z
+      .array(
+        z.object({
+          file_name: z.string(),
+          file_contents: z.string() // Base64-encoded file contents
+        })
+      )
+      .optional(),
+    signing: z
+      .object({
+        algorithm: z.string(),
+        signature: z.string(),
+        public_key_id: z.string(),
+        verification_error: z.string(),
+        verified: z.boolean()
+      })
+      .optional()
+  })
+})
+
+export type ZodAuditingDetails = z.infer<typeof zodSchemaAuditingDetails>
+
+export const zodSchemaGetAuditedJobDetailsResult = z.object({
+  audit_details: zodSchemaAuditingDetails,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobDetailsResult = z.infer<typeof zodSchemaGetAuditedJobDetailsResult>

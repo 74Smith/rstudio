@@ -1,14 +1,16 @@
-import { mapJobToStatus } from "@/lib/status"
 import type { ZodJobInfo } from "@/lib/api/schemas"
+import { formatDate } from "@/lib/date_fns"
+import { openJobDetails } from "@/lib/navigation"
+import { mapJobToStatus } from "@/lib/status"
+import { cn } from "@/lib/utils"
+import { isJobAudited } from "@/lib/utils/jobs"
+import { useNavigate } from "@tanstack/react-router"
+import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
+import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
-import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
 import { Button } from "../ui/button"
-import { openJobDetails } from "@/lib/navigation"
 import { parseArgs } from "./utils"
-import { formatDate } from "@/lib/date_fns"
-import { cn } from "@/lib/utils"
-import { useNavigate } from "@tanstack/react-router"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -39,7 +41,10 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
 
   return (
     <div className="relative">
-      <h2 className="mb-2 text-xl">{job.name}</h2>
+      <h2 className="mb-2 flex items-center gap-2 text-xl">
+        {isJobAudited(job) && <AuditedJobIcon />}
+        {job.name}
+      </h2>
       <div className="absolute top-0 right-0 flex flex-col gap-1">
         <StatusIndicator
           filled
@@ -87,8 +92,12 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         <div className={labelClass}>Submitted</div>
         <div>{formatDate(job.submissionTime)}</div>
 
-        <div className={labelClass}>Working directory</div>
-        <div>{job.workingDirectory}</div>
+        {job.workingDirectory && (
+          <>
+            <div className={labelClass}>Working directory</div>
+            <div>{job.workingDirectory}</div>
+          </>
+        )}
 
         {job.exe && (
           <>

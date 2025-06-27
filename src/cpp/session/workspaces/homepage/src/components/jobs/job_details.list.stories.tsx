@@ -7,7 +7,7 @@ import { useEffect } from "react"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const editorMeta = {
-  title: "Jobs Tab/Job Details List",
+  title: "Job Details/Job Details List",
   component: JobDetailsList,
   parameters: {
     layout: "centered"

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { isJobTerminal } from "./jobs"
+import { isJobAudited, isJobTerminal } from "./jobs"
 import type { ZodJobStatus } from "../api/schemas"
 
 import { abnormalExits } from "./jobs"
@@ -94,5 +94,17 @@ describe("abnormalExits", () => {
       const result = abnormalExits(current, now)
       expect(result).toEqual(["1", "3", "4", "5", "7"])
     })
+  })
+})
+
+describe("is job audited", () => {
+  test("isJobAudited returns true for audited job (with tag)", () => {
+    expect(isJobAudited({ tags: ["pwb-audited-job:true"] })).toBe(true)
+  })
+  test("isJobAudited returns false if job has no tags", () => {
+    expect(isJobAudited({ tags: [] })).toBe(false)
+  })
+  test("isJobAudited returns false if job has irrelevant tags", () => {
+    expect(isJobAudited({ tags: ["other-tag"] })).toBe(false)
   })
 })

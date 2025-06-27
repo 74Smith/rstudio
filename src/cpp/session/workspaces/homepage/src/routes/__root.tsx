@@ -44,11 +44,9 @@ function RootComponent() {
   }
 
   useEffect(() => {
-    if (jobId) {
-      navigate({ to: "/jobs/$jobId", params: { jobId } })
-    } else if (auditedJobId) {
-      // TODO: implement route
-      // navigate({ to: '/jobs/$auditedJobId', params: { auditedJobId } })
+    const idValue = jobId ?? auditedJobId
+    if (idValue) {
+      navigate({ to: "/jobs/$jobId", params: { jobId: idValue } })
     }
   }, [jobId, auditedJobId, navigate])
 

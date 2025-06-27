@@ -1,7 +1,8 @@
 import type { ZodJob } from "@/lib/api/schemas"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import { cn } from "@/lib/utils"
-import { isJobTerminal } from "@/lib/utils/jobs"
+import { isJobTerminal, isJobAudited, getAuditedJobId } from "@/lib/utils/jobs"
+import { useNavigate } from "@tanstack/react-router"
 import {
   flexRender,
   getCoreRowModel,
@@ -10,10 +11,11 @@ import {
   type ColumnDef,
   type VisibilityState
 } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DurationComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
+import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
@@ -26,12 +28,13 @@ export interface JobsTableProps {
 
 export function JobsTable({ data }: JobsTableProps) {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const navigate = useNavigate()
 
   const columns = useMemo<ColumnDef<JobsTableRow>[]>(
     () => [
       {
         accessorKey: "pwb-audited-job",
-        accessorFn: (row) => row.tags.includes("pwb-audited-job:true"),
+        accessorFn: (row) => isJobAudited(row),
         header: undefined,
         enableHiding: false,
         enableSorting: false,
@@ -124,6 +127,23 @@ export function JobsTable({ data }: JobsTableProps) {
                 </div>
               </PopoverContent>
             </Popover>
+          )
+        },
+        cell: ({ row }) => {
+          return (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                navigate({
+                  to: "/jobs/$jobId",
+                  params: { jobId: getAuditedJobId(row.original) ?? row.original.id }
+                })
+              }}
+            >
+              <ListIcon />
+              Details
+            </Button>
           )
         }
       }

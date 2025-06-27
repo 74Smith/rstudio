@@ -31,25 +31,25 @@ const successfulHandlers = ({
   databricks,
   snowflake
 }: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean }>) => [
-  http.post("/api/creds/aws_roles", () =>
+  http.post("/api/server/aws_roles", () =>
     HttpResponse.json({
       result: true,
       role_arns: !aws ? [] : TEST_ROLE_ARNS()
     })
   ),
-  http.post("/api/creds/databricks_instances", () =>
+  http.post("/api/server/databricks_instances", () =>
     HttpResponse.json({
       result: true,
       instances: !databricks ? [] : TEST_INSTANCES()
     })
   ),
-  http.post("/api/creds/snowflake_accounts", () =>
+  http.post("/api/server/snowflake_accounts", () =>
     HttpResponse.json({
       result: true,
       accounts: !snowflake ? [] : TEST_ACCOUNTS()
     })
   ),
-  http.post("/api/creds/snowflake_roles", () =>
+  http.post("/api/server/snowflake_roles", () =>
     HttpResponse.json({
       result: true,
       roles: !snowflake ? [] : TEST_ROLES(),

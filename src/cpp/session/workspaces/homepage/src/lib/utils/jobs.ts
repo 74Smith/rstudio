@@ -33,3 +33,12 @@ export function abnormalExits(jobs: ZodJob[], timestamp = Date.now()): string[] 
     .sort((a, b) => a.submissionTime - b.submissionTime)
     .map((job) => job.id)
 }
+
+export function isJobAudited({ tags }: Pick<ZodJob, "tags">): boolean {
+  return tags.includes("pwb-audited-job:true")
+}
+
+export function getAuditedJobId({ tags }: Pick<ZodJob, "tags">): string | undefined {
+  const auditedTag = tags.find((tag) => tag.startsWith("pwb-audited-job-id:"))
+  return auditedTag ? auditedTag.split(":")[1] : undefined
+}

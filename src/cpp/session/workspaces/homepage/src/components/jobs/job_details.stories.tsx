@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const editorMeta = {
-  title: "Jobs Tab/Job Details",
+  title: "Job Details/Job Details",
   component: JobDetails,
   parameters: {
     layout: "centered"

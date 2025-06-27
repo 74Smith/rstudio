@@ -13,11 +13,7 @@ export interface ConsoleOutputProps {
 }
 
 export function ConsoleOutput({ entries, pending, error, fetching = false, className }: ConsoleOutputProps) {
-  const blank =
-    (entries ?? [])
-      .map((entries) => entries.output)
-      .flat()
-      .reduce((acc, entry) => acc + entry.length, 0) === 0
+  const blank = (entries ?? []).map((entries) => entries.output).reduce((acc, entry) => acc + entry.length, 0) === 0
 
   return (
     <div className={className}>
@@ -38,11 +34,7 @@ export function ConsoleOutput({ entries, pending, error, fetching = false, class
         {!pending && !error && blank && <div className="text-muted-foreground">No output</div>}
         {entries?.map((entry, index) => (
           <div key={index} className={cn(entry.outputType === "stderr" && "text-destructive")}>
-            {entry.output.map((line, lineIndex) => (
-              <div key={lineIndex}>
-                <pre className="text-wrap">{line || <br /> /*empty line is considered a newline*/}</pre>
-              </div>
-            ))}
+            <pre className="text-wrap">{entry.output}</pre>
           </div>
         ))}
         {fetching && <LoadingSpinner />}
