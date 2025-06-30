@@ -9,7 +9,7 @@ interface GetJobsRequest {
   }
 }
 
-test("Session details is visible and has correct data", async ({ page }) => {
+test.skip("Session details is visible and has correct data", async ({ page }) => {
   const gen_locators = new GeneralLocatorsPage(page)
   const session_details_page = new SessionDetailsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--default")

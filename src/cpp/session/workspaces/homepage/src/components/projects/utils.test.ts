@@ -125,24 +125,6 @@ describe("mapModelToSessions", () => {
       file: "r_and_vs.json",
       obj: [
         {
-          createdAt: 1638391649648,
-          path: "~",
-          id: "0cc58a30",
-          name: undefined,
-          owner: undefined,
-          runtime: "R 4.1.2",
-          sessionName: "RStudio Pro Session",
-          status: {
-            description: "The session is suspended to disk.",
-            interactionEnabled: true,
-            name: "suspended",
-            navigationEnabled: true,
-            title: "Suspended"
-          },
-          usedAt: 1638391656687,
-          workbench: "RStudio"
-        },
-        {
           createdAt: 1638382355176,
           //   createdAt: "12/1/2021, 1:12:35 PM",
           path: "/home/temp1",
@@ -160,6 +142,24 @@ describe("mapModelToSessions", () => {
           },
           usedAt: undefined,
           workbench: "VS Code"
+        },
+        {
+          createdAt: 1638391649648,
+          path: "~",
+          id: "0cc58a30",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.2",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "The session is suspended to disk.",
+            interactionEnabled: true,
+            name: "suspended",
+            navigationEnabled: true,
+            title: "Suspended"
+          },
+          usedAt: 1638391656687,
+          workbench: "RStudio"
         }
       ]
     }

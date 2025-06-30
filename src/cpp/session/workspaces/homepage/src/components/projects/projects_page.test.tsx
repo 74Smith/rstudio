@@ -10,28 +10,7 @@ const model = {
   username: "brice",
   systemUsername: "brice",
   shared_projects: [],
-  projects: [
-    {
-      name: "example",
-      path: "~/example",
-      display_name: "",
-      id: "5a7763c215e55",
-      canonical_path: "~/example",
-      not_found: false,
-      last_used: 1750288550000.0,
-      owner: "Me"
-    },
-    {
-      name: "water-quality",
-      path: "~/water-quality",
-      display_name: "",
-      id: "5a77629b294dc", // pragma: allowlist secret
-      canonical_path: "~/water-quality",
-      not_found: false,
-      last_used: 1750807493000.0,
-      owner: "Me"
-    }
-  ],
+  projects: [],
   notebooks: [],
   launcher_sessions: true,
   jobs: [],
@@ -115,9 +94,9 @@ describe("ProjectsPage", () => {
     // Select a row
     await waitFor(async () => {
       const rows = container.querySelectorAll("tbody tr")
-      const row = rows[1]
+      const row = rows[0]
 
-      const checkbox = row.querySelector("[role=checkbox]")
+      const checkbox = row.querySelector('[role="checkbox"]')
       if (!checkbox) {
         throw new Error("Checkbox not found in the row")
       }
@@ -137,9 +116,9 @@ describe("ProjectsPage", () => {
     // Assert that the row is unselected.
     {
       const rows = container.querySelectorAll("tbody tr")
-      const row = rows[1]
+      const row = rows[0]
 
-      const checkbox = row.querySelector("[role=checkbox]")
+      const checkbox = row.querySelector('[role="checkbox"]')
       if (!checkbox) {
         throw new Error("Checkbox not found in the row")
       }

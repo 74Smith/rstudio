@@ -29,6 +29,7 @@ dist-ssr
 coverage
 
 #Playwright tests results json files
+playwright-report/
 test-results/
 playwright-user-data-*
 

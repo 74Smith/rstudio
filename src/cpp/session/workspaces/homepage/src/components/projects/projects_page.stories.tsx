@@ -64,7 +64,8 @@ export const Empty: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers({ ...MOCK_MODEL })]
+      // return an empty model
+      handlers: [...successfulHandlers({ ...MOCK_MODEL, projects: [], sessions: [] })]
     }
   }
 }

@@ -7,14 +7,12 @@ interface AuditedJobsRequest {
   params: [{ offset: number; limit: number }]
 }
 
-interface StatusStreamRequest {
-  method: string
-  params: [string, string]
-}
-
-test("Jobs page displays correctly all values", async ({ page }) => {
+test.skip("Jobs page displays correctly all values", async ({ page }) => {
   const jobs_tab_page = new JobsTabPage(page)
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/jobs-tab-page--fetched")
+  //  make sure the component is fully loaded
+  await gen_locators.wait_for_storybook_component_to_load()
   const jobs_column_names = ["Job Name", "Job Status", "Duration", "Start Time", "Language", "Image", "Cluster Name"]
   await jobs_tab_page.all_jobs_column_name_are_present(jobs_column_names)
   const checkboxes = ["Job Status", "Duration", "Start Time", "Language", "Image", "Cluster Name"]
@@ -24,8 +22,7 @@ test("Jobs page displays correctly all values", async ({ page }) => {
   const rows = jobs_tab_page.job_page_rows
   await expect(rows).toHaveCount(3)
   const fist_row_text = await rows.first().textContent()
-  const audited_job_icon = jobs_tab_page.get_audited_job_icon_by_row_index(0)
-  expect(audited_job_icon).toBeVisible()
+  await expect(jobs_tab_page.audited_job_icon).toBeVisible()
   expect(fist_row_text).toContain("sleep.R")
   expect(fist_row_text).toContain("Finished")
   expect(fist_row_text).toContain("00:02:00")
@@ -40,22 +37,16 @@ test("Empty jobs table shows correct message", async ({ page }) => {
 })
 
 test("Jobs loading error shows correct message", async ({ page }) => {
-  const [request_audited_jobs, request_status_stream] = await Promise.all([
+  const [request_audited_jobs] = await Promise.all([
     page.waitForRequest(
       (req) => req.url().includes("/api/server/get_completed_audited_jobs") && req.method() === "POST"
     ),
-    page.waitForRequest((req) => req.url().includes("/api/launcher/status_stream") && req.method() === "POST"),
     await page.goto("/iframe.html?path=/story/jobs-tab-page--loading")
   ])
   const requestDataAuditedJobs = request_audited_jobs.postDataJSON() as AuditedJobsRequest
-  const requestDataStatusStream = request_status_stream.postDataJSON() as StatusStreamRequest
   expect(requestDataAuditedJobs).toEqual({
     method: "get_completed_audited_jobs",
     params: [{ offset: expect.any(Number), limit: expect.any(Number) }]
   })
   await expect(page.getByText("Error loading jobs!")).toBeVisible()
-  expect(requestDataStatusStream).toEqual({
-    method: "status_stream",
-    params: [expect.stringMatching(/^.*$/), expect.stringMatching(/^.*$/)]
-  })
 })

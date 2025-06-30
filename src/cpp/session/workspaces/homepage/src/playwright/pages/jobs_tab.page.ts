@@ -7,18 +7,16 @@ export class JobsTabPage {
   readonly job_column_setting: Locator
   readonly gen_locators: GeneralLocatorsPage
   readonly job_page_rows: Locator
+  readonly audited_job_icon: Locator
 
   constructor(page: Page) {
     this.page = page
     this.job_column_setting = page.getByRole("button", { name: "Column settings" })
     this.gen_locators = new GeneralLocatorsPage(this.page)
     this.job_page_rows = page.locator("#storybook-root tbody tr")
+    this.audited_job_icon = page.locator("#audited")
   }
 
-  // job_page_rows.first().locator("svg")
-  get_audited_job_icon_by_row_index(rowIndex: number): Locator {
-    return this.job_page_rows.nth(rowIndex).locator("svg")
-  }
   // Helpers
   async all_jobs_column_name_are_present(jobs_column_names: string[]) {
     for (const column_name of jobs_column_names) {
