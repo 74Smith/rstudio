@@ -62,7 +62,7 @@ const Navigation = ({
 const Controls = ({ username }: { username: string }) => {
   return (
     <div className="flex justify-between gap-2">
-      <div>{username}</div>
+      <div id="current-user">{username}</div>
       <Link to="/settings" className="cursor-pointer">
         <SettingsIcon className="size-6" />
       </Link>
