@@ -5,6 +5,7 @@ date: today
 description: Version {{< var buildType >}} {{< var version >}} <br> Revision {{< var revision >}}
 aliases:
   - /getting_started/introduction
+toc: false
 ---
 
 Posit Workbench allows users to:
