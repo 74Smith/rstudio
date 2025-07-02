@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -b && vite build",
     "build-storybook": "storybook build",
+    "dist": "PUBLIC_WORKSPACES_API_PATH_PREFIX=\"./\" PUBLIC_LAUNCHER_API_PATH_PREFIX=\"/job_launcher_rpc/\" PUBLIC_SERVER_API_PATH_PREFIX=\"/\" npm run build -- --base \"./\" --sourcemap",
     "check": "run-p format lint typecheck",
     "clean": "git clean -xdf dist node_modules/.cache",
     "dev": "run-p vite mock-server",
