@@ -47,7 +47,7 @@ When run on server, Posit's professional products typically install and run as `
 - 8+ GB of RAM
 - 100+ GB of disk storage
 
-Information provided from our licensing vendor, Linux hardware should be from within the past 8-10 years. Hardware outside of that range may not be supported and therefore, none of the RStudio/Posit licensed products will work on older CPUs. Additional information is provided [here](https://wyday.com/forum/t/5033/invalid-opcode-crash-in-libturboactivate-so/).
+Our licensing vendor recommends using Linux hardware from the past 8–10 years. Older hardware may not be supported, which means RStudio and Posit licensed products will not work on those CPUs. You can find more information from our licensing vendor [here](https://wyday.com/forum/t/5033/invalid-opcode-crash-in-libturboactivate-so/).
 
 ## Browser requirements
 
