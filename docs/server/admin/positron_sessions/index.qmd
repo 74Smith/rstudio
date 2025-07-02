@@ -24,9 +24,9 @@ Supported Linux distributions:
 - RHEL 9
 - Ubuntu Linux 22 and 24
 
-:::{.callout-note appearance="minimal"}
-Support for RHEL 8, OpenSUSE, and SLES support are planned for a subsequent release in 2025.
-:::
+  :::{.callout-note appearance="minimal"}
+  The team plans to add support for RHEL 8, OpenSUSE, and SLES in a subsequent release in 2025.
+  :::
 
 
 Supported R versions:
