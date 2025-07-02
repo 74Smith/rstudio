@@ -13,13 +13,22 @@
  *
  */
 
-import type { Job } from "@/lib/api/types"
+import type { ZodJob } from "./api/schemas"
+import { ROOT } from "@/lib/api/api_client"
+
+// perform an interface merge with the existing Window interface
+declare global {
+  interface Window {
+    JOB_WINDOW_HANDLE: Window | null
+  }
+}
 
 export function navigate(url: string, newTab = false): Window | undefined {
+  const target = new URL(url, ROOT)
   if (!newTab) {
-    window.location.assign(url)
+    window.location.assign(target)
   } else {
-    return window.open(url, "_blank") ?? undefined
+    return window.open(target, "_blank") ?? undefined
   }
 }
 
@@ -29,18 +38,22 @@ export function handle401(response: Response | XMLHttpRequest) {
   }
 }
 
-export function openJobDetails(job: Job) {
+export function openJobDetails(job: ZodJob, newTab = false) {
   let href
 
   if (job.tags.includes("pwb-audited-job:true")) {
-    href = window.location.pathname + "?auditedJob=" + encodeURIComponent(job.id)
+    href = ROOT + "?auditedJob=" + encodeURIComponent(job.id)
   } else {
-    href = window.location.pathname + "?job=" + encodeURIComponent(job.id)
+    href = ROOT + "?job=" + encodeURIComponent(job.id)
   }
 
-  if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE.closed) {
-    window.JOB_WINDOW_HANDLE = window.open(href, "_blank")
+  if (newTab) {
+    if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE.closed) {
+      window.JOB_WINDOW_HANDLE = window.open(href, "_blank")
+    } else {
+      window.JOB_WINDOW_HANDLE.location.assign(href)
+    }
   } else {
-    window.JOB_WINDOW_HANDLE.location.assign(href)
+    window.history.pushState({}, "", href)
   }
 }

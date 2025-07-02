@@ -1,12 +1,12 @@
 /// <reference types="vitest" />
 
-import { envOptions } from "./env.config"
 import path from "path"
 import { defineConfig, loadEnv } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react-swc"
 import { createEnv } from "@t3-oss/env-core"
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite"
+import { envOptions } from "./env.config"
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -35,30 +35,19 @@ export default defineConfig(({ mode }) => {
       host: "0.0.0.0",
       port: 3040,
       proxy: {
-        "/api/creds": {
-          // If you want to use workbench for development, use this target:
-          // target: "http://0.0.0.0:8787/",
-          target: "http://0.0.0.0:3041/",
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/creds/, "")
-        },
-        "/api/get_info": {
+        "/api/server": {
           // If you want to use workbench for development, use this target:
           target: "http://0.0.0.0:8787/",
           // target: "http://0.0.0.0:3041/",
           changeOrigin: true,
-          rewrite: () => {
-            return `/job_launcher_rpc/get_info`
-          }
+          rewrite: (path) => path.replace(/^\/api\/server/, "")
         },
-        "/api/launch_session": {
+        "/api/launcher": {
           // If you want to use workbench for development, use this target:
           target: "http://0.0.0.0:8787/",
           // target: "http://0.0.0.0:3041/",
           changeOrigin: true,
-          rewrite: () => {
-            return `/job_launcher_rpc/launch_session`
-          }
+          rewrite: (path) => path.replace(/^\/api\/launcher/, "/job_launcher_rpc")
         },
         "/api": {
           // If you want to use workbench for development, use this target:

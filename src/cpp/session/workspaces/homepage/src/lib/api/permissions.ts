@@ -1,4 +1,4 @@
-import type { ZodSession } from "@/components/projects/utils"
+import type { ZodSession } from "@/lib/api/schemas"
 import { RStudio } from "@/lib/workbenches"
 
 /**
@@ -24,7 +24,7 @@ export const canShutdownSession = (session: ZodSession): boolean => {
       // TOOD: legacy predicates. Need to determine which we should keep.
       // "finished" was a legacy predicate, but it prevented the user from quitting Jupyter sessions so it was removed.
       "killed",
-      "failed",
+      // "failed", /* you actually are allowed to shutdown a failed session */
       "canceled"
     ].includes(session.activity_state)
   )

@@ -63,6 +63,18 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
                                  const std::string openFile,
                                  const http::Response& response)
 {
+   if( response.statusCode() < 200 || response.statusCode() > 299)
+   {
+      // Unfortunately, on a 500 series status code, the response from rworkspaces embeds the error message in the body, and does not include it in a separate header 
+      Error error = Error(boost::system::errc::io_error, 
+                          "rworkspaces response for new_session_url did not indicate success. Status Code:" + safe_convert::numberToString(response.statusCode()) +
+                          " Body: " + response.body(),
+                          ERROR_LOCATION);
+
+      writeErrorResponse(ptrConnection, error);
+      return;
+   }
+
    json::Value proxyVal;
    Error error = proxyVal.parse(response.body());
    if (error)

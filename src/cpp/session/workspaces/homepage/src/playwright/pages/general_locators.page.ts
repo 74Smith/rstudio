@@ -5,6 +5,9 @@ export class GeneralLocatorsPage {
   constructor(page: Page) {
     this.page = page
   }
+  h1_exact_text(text: string): Locator {
+    return this.page.getByRole("heading", { level: 1, name: text, exact: true })
+  }
   h2_exact_text(text: string): Locator {
     return this.page.getByRole("heading", { level: 2, name: text, exact: true })
   }
@@ -17,6 +20,9 @@ export class GeneralLocatorsPage {
   exact_text(text: string): Locator {
     return this.page.getByText(text, { exact: true })
   }
+  contains_text(text: string): Locator {
+    return this.page.getByText(text)
+  }
   button_by_name(name: string): Locator {
     return this.page.getByRole("button", { name: name })
   }
@@ -28,5 +34,19 @@ export class GeneralLocatorsPage {
   }
   option_by_name(name: string): Locator {
     return this.page.getByRole("option", { name: name })
+  }
+  tab_by_name(name: string): Locator {
+    return this.page.getByRole("tab", { name: name })
+  }
+  dialog_by_text(text: string): Locator {
+    return this.page.getByRole("dialog").getByText(text)
+  }
+  cell_by_name(name: string): Locator {
+    return this.page.getByRole("cell", { name })
+  }
+
+  // Helpers
+  async wait_for_storybook_component_to_load() {
+    await this.page.waitForSelector("#storybook-root")
   }
 }

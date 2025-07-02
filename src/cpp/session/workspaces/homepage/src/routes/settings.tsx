@@ -1,5 +1,5 @@
-import { SettingsSidebar } from "@/components/settings/settings_sidebar"
 import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { SettingsSidebar } from "@/components/settings/settings_sidebar"
 
 export const Route = createFileRoute("/settings")({
   component: RouteComponent

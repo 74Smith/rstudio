@@ -121,7 +121,7 @@ Error loadReposConf(const http::URL& ppmUrl,
    }
    
    PPMClient& client = clientResult.value();
-   auto maybeRepos = client.listRepos();
+   auto maybeRepos = client.listRepos(kRepositoryTypeR);
    if (!maybeRepos)
    {
       return maybeRepos.error();
@@ -129,23 +129,25 @@ Error loadReposConf(const http::URL& ppmUrl,
 
    // we have a valid list of repos - now we need to create the repos.conf file
    std::vector<Repo> repos = maybeRepos.value();
-   LOG_INFO_MESSAGE("Found " + std::to_string(repos.size()) + " repos from PPM");
-   std::string repoList = "";
-   for (const Repo& repo : repos)
+   if (repos.empty())
    {
-      if (repo.type == "Python") {
-         // skip python repos 
-         LOG_DEBUG_MESSAGE("Ignoring python repo " + repo.name + " when creating a repos.conf file.");
-         continue;
-      }
-      repoList += repo.toIniString() + "\n";
+      // no repos found - we will return an empty repos.conf file
+      LOG_WARNING_MESSAGE("No R repos found in PPM: " + ppmUrl.absoluteURL());
+      s_reposConfCache = "";
+      return Success();
    }
+   
+   // we only use the first repo in the list for the repos.conf file - this is also "renamed" to CRAN which ends up as the
+   // default repo in the rstudio IDE.
+   Repo firstRepo = repos[0];
+   LOG_INFO_MESSAGE("Found " + std::to_string(repos.size()) + " repos from PPM. Using " + firstRepo.name + " at " + firstRepo.url);
+   std::string repoList = "CRAN=" + firstRepo.url + "/latest\n";
 
    std::string encodedRepoList;
    Error error = core::base64::encode(repoList, &encodedRepoList);
    if (error)
    {
-      return error;
+      return error; 
    }
 
    // store the encoded repos.conf file in a static variable
@@ -174,6 +176,12 @@ core::Error initialize()
       LOG_INFO_MESSAGE("Not using Posit Package Manager because " + std::string(kPositPackageManagerUrl) + " is empty.");
       return Success();
    } 
+
+   // if url has a trailing slash, remove it
+   if (boost::algorithm::ends_with(ppmUrl, "/"))
+   {
+      boost::algorithm::erase_last(ppmUrl, "/");
+   }
 
    // store the url as a static object
    LOG_INFO_MESSAGE("Loading repos from Posit Package Manager at " + ppmUrl);
@@ -221,11 +229,11 @@ core::Error malformedPPMError(core::ErrorLocation loc, const std::string& messag
    return err;
 }
 
-core::Result<std::vector<Repo>> PPMClient::listRepos() const
+core::Result<std::vector<Repo>> PPMClient::listRepos(const std::string type) const
 {
    http::Request getRequest;
    getRequest.setMethod("GET");
-   getRequest.setUri(url_.absoluteURL() + "/__api__/repos");
+   getRequest.setUri(url_.absoluteURL() + "/__api__/repos?type=" + type);
    getRequest.setHeader("Content-Type", "application/json");
    getRequest.setHeader("Accept", "application/json");
    getRequest.setHeader("Host", url_.hostname() + ":" + std::to_string(url_.port()));
@@ -271,11 +279,12 @@ core::Result<std::vector<Repo>> PPMClient::listRepos() const
    if (error)
    {      
       error.addProperty("response", response.body());
-      error.addProperty("url", url_.absoluteURL() + "/__api__/repos");
+      error.addProperty("url", url_.absoluteURL() + "/__api__/repos?type=" + type);
       error.addProperty("statusCode", std::to_string(response.statusCode()));
       return Unexpected(error);
    }
 
+   // we expect an array of repo objects - but we only return the first unhidden one.
    std::vector<Repo> repos;
    json::Array resources = result.getArray();
    for (size_t i = 0; i < resources.getSize(); ++i)
@@ -311,6 +320,60 @@ core::Result<std::vector<Repo>> PPMClient::listRepos() const
    }
 
    return repos;
+}
+
+
+core::Result<bool> PPMClient::statusCheck() const {
+   http::Request getRequest;
+   getRequest.setMethod("GET");
+   getRequest.setUri(url_.absoluteURL() + "/__api__/status");
+   getRequest.setHeader("Content-Type", "application/json");
+   getRequest.setHeader("Accept", "application/json");
+   getRequest.setHeader("Host", url_.hostname() + ":" + std::to_string(url_.port()));
+
+   // Add authentication if available
+   if (authKeyPath_)
+   {
+      std::string authKey;
+      Error error = readStringFromFile(authKeyPath_.value(), &authKey);
+      if (!error)
+      {
+         std::string authToken;
+         core::base64::encode("__token__:" + authKey, &authToken);
+         std::string authHeader = "Basic " + authToken;
+         getRequest.setHeader("Authorization", authHeader);
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Could not read auth key from " + 
+                            authKeyPath_.value().getAbsolutePath());
+      }
+   }
+
+   http::Response response;
+   Error error = sendRequest_(getRequest, &response);
+
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to connect to PPM for status check: " + 
+                        error.getSummary());
+      return Unexpected(error);
+   }
+
+   // Simply check if status code is 200 OK
+   if (response.statusCode() == http::status::Ok)
+   {
+      return true;
+   }
+   else
+   {
+      Error err = Error(boost::system::errc::protocol_error, ERROR_LOCATION);
+      err.addProperty("message", 
+                     "Posit Package Manager status check failed with status code " + 
+                     std::to_string(response.statusCode()));
+      err.addProperty("url", url_.absoluteURL() + "/__api__/status");
+      return Unexpected(err);
+   }
 }
 
 } // namespace ppm

@@ -101,6 +101,7 @@ test('hide auto-join indicator on session start failure', async () => {
     launch_parameters: createLaunchSpec(),
     project_id: '',
     workbench: '',
+    workspace: null,
     working_directory: '~'
   }, () => { /* do nothing */ });
 
@@ -211,6 +212,7 @@ test('launcher protocol failure with generic error and details drop-down in the 
     launch_parameters: createLaunchSpec(),
     project_id: '',
     workbench: '',
+    workspace: null,
     working_directory: '~'
   }, () => { /* do nothing */ });
 
@@ -267,6 +269,7 @@ test('start status stream on session launch', async () => {
     launch_parameters: createLaunchSpec(),
     project_id: '',
     workbench: '',
+    workspace: null,
     working_directory: '~'
   }, () => { /* do nothing */ });
 
@@ -585,6 +588,7 @@ test('enable auto-join and verify navigation for new sessions', async () => {
     launch_parameters: createLaunchSpec(),
     project_id: '',
     workbench: '',
+    workspace: null,
     working_directory: '~'
   }, () => { /* do nothing */ });
 
@@ -655,6 +659,7 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
     launch_parameters: createLaunchSpec(),
     project_id: '',
     workbench: '',
+    workspace: null,
     working_directory: '~'
   }, () => { /* do nothing */ });
 

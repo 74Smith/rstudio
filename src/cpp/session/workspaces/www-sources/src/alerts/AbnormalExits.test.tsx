@@ -27,7 +27,7 @@ sessionJob.exitCode = 1;
 
 const workbenchJob = createJob();
 workbenchJob.exitCode = 1;
-workbenchJob.tags = [ 'rstudio-r-script' ];
+workbenchJob.tags = [ 'rstudio-r-script', 'job-runtime-env:R' ];
 
 test('message for 1 abnormal session exit and NO abnormal workbench job exits', () => {
   const jobs = [ sessionJob ];

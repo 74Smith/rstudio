@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type JSX, type PropsWithChildren } from "react"
-import { useSettingsStore, type SettingsState } from "@/lib/settings/settings_store"
+import { useSettingsStore, type SettingsStore } from "@/lib/settings/settings_store"
 
-export interface SettingsContextProps extends SettingsState {
+export interface SettingsContextProps extends SettingsStore {
   disableNotifications: boolean
 }
 
@@ -11,10 +11,18 @@ const SettingsContext = createContext<SettingsContextProps>({
   autoJoin: false,
   sessionNotify: false,
   theme: "system",
+  notifyForSessions: new Set<string>(),
+  freshSessions: new Set<string>(),
+  abnormalExitsLastChecked: Date.now(),
   setAutoJoin: () => null,
   setTheme: () => null,
   setSessionNotify: () => null,
-  disableNotifications: false
+  disableNotifications: false,
+  setNotifyForSessions: () => null,
+  clearNotifyForSessions: () => null,
+  markSessionFresh: () => null,
+  markSessionUsed: () => null,
+  setAbnormalExitsLastChecked: () => null
 })
 
 export const SettingsProvider = ({

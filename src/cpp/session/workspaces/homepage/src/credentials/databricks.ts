@@ -1,6 +1,6 @@
+import { Credential } from "./credential"
 import type { DatabricksInstancesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import { Credential } from "./credential"
 import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import type { ApiClient } from "@/lib/api/api_client"
 
@@ -59,19 +59,3 @@ export class Databricks extends Credential<DatabricksInstance> {
     return instances
   }
 }
-
-export const TEST_INSTANCES = (): DatabricksInstance[] => [
-  {
-    name: "main",
-    url: "https://rstudio-partner-posit-default.cloud.databricks.com",
-    authenticated: false,
-    oauth_client: null
-  },
-  {
-    name: "aws",
-    display_name: "Example",
-    url: "https://my-databricks-instance.com",
-    authenticated: false,
-    oauth_client: null
-  }
-]

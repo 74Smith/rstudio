@@ -1,10 +1,10 @@
-import { server } from "@/test/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
 import { http, HttpResponse } from "msw"
 import { describe, expect, test } from "vitest"
 import { ApiClientProvider } from "./api_client_provider"
 import { useModel } from "./queries"
+import { server } from "@/test/server"
 import { MOCK_MODEL } from "@/test/handlers"
 
 describe("ApiClientProvider", async () => {

@@ -953,6 +953,9 @@ private:
                                &projectsJson);
       }
       amendProjectsWithOwner(sharedProjectsJson, &projectsJson);
+
+      api::addPwbRecentProjects(&projectsJson);
+
       modelJson["projects"] = projectsJson;
 
       // recent Jupyter notebooks
@@ -1150,6 +1153,7 @@ void newSessionRequestHandler(
                                              "RStudio",
                                              std::string(),
                                              std::string(),
+                                             std::string(),
                                              &newSessionURL,
                                              nullptr,
                                              nullptr);
@@ -1184,7 +1188,7 @@ void newSessionUrlRequestHandler(
    std::string projectId(kProjectNone);
    std::string workingDir("~");
    std::string workbench("rstudio");
-   std::string path, name;
+   std::string path, name, workspace;
    json::Value launchParams;
 
    // read session creation parameters if present 
@@ -1199,7 +1203,7 @@ void newSessionUrlRequestHandler(
             "working_directory", workingDir);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
 
@@ -1220,25 +1224,32 @@ void newSessionUrlRequestHandler(
       error = json::getOptionalParam(paramObj, "path", std::string(), &path);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
 
       error = json::getOptionalParam(paramObj, "name", std::string(), &name);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
       bool use_prefix;
       error = json::getOptionalParam(paramObj, "use_prefix", true, &use_prefix);
       if (error)
       {
-         showErrorPage(error, request, *pResponse);
+         pResponse->setError(error);
          return;
       }
       if (!use_prefix) // Ignore the referer header when this comes from the api
          hostPageUrl = std::string();
+
+      error = json::getOptionalParam(paramObj, "workspace", std::string(), &workspace);
+      if (error)
+      {
+         showErrorPage(error, request, *pResponse);
+         return;
+      }
    }
 
    // allocate the new session
@@ -1246,10 +1257,10 @@ void newSessionUrlRequestHandler(
    std::string newSessionId;
    std::string newSessionProjectId;
    core::Error error = api::createNewSession(hostPageUrl, projectId,
-         workingDir, launchParams, workbench, path, name, &newSessionURL, &newSessionId, &newSessionProjectId);
+         workingDir, launchParams, workbench, path, name, workspace, &newSessionURL, &newSessionId, &newSessionProjectId);
    if (error)
    {
-      showErrorPage(error, request, *pResponse);
+      pResponse->setError(error);
       return;
    }
 

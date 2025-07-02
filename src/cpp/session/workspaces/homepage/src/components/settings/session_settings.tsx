@@ -1,26 +1,25 @@
-import { CheckboxButton, type CheckboxButtonProps } from "@/components/ui/checkbox_button"
-import { useSettings } from "@/lib/settings/settings_provider"
 import { useCallback } from "react"
-import { LockIcon } from "lucide-react"
+import { Checkbox } from "../ui/checkbox"
+import { Switch } from "@/components/ui/switch"
+import { useSettings } from "@/lib/settings/settings_provider"
 
-export function AutoJoin(props: CheckboxButtonProps) {
+export function AutoJoin({ comp = "switch", ...props }) {
   const { autoJoin, setAutoJoin } = useSettings()
+  const Comp = comp === "switch" ? Switch : Checkbox
   return (
-    <CheckboxButton
-      {...props}
+    <Comp
       checked={autoJoin}
       id="modal-auto-join-button"
       onClick={() => {
         setAutoJoin(!autoJoin)
       }}
       onCheckedChange={setAutoJoin}
-    >
-      Join session when ready
-    </CheckboxButton>
+      {...props}
+    />
   )
 }
 
-export function SessionNotify(props: CheckboxButtonProps) {
+export function SessionNotify({ comp = "switch", ...props }) {
   const { sessionNotify, setSessionNotify, disableNotifications } = useSettings()
 
   const onSetNotify = useCallback(
@@ -56,9 +55,10 @@ export function SessionNotify(props: CheckboxButtonProps) {
     [setSessionNotify]
   )
 
+  const Comp = comp === "switch" ? Switch : Checkbox
+
   return (
-    <CheckboxButton
-      {...props}
+    <Comp
       disabled={!!props.disabled || disableNotifications}
       checked={sessionNotify}
       id="modal-notification-button"
@@ -66,11 +66,9 @@ export function SessionNotify(props: CheckboxButtonProps) {
         onSetNotify(!sessionNotify)
       }}
       onCheckedChange={(checked) => {
-        onSetNotify(checked)
+        onSetNotify(Boolean(checked))
       }}
-    >
-      Send notification when ready
-      {disableNotifications && <LockIcon className="size-4" />}
-    </CheckboxButton>
+      {...props}
+    />
   )
 }

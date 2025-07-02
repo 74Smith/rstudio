@@ -1,7 +1,9 @@
-import { cn } from "@/lib/utils"
 import { Link } from "@tanstack/react-router"
 import { SettingsIcon } from "lucide-react"
 import { type SVGProps } from "react"
+import { useModel } from "@/lib/api/queries"
+import { cn } from "@/lib/utils"
+import { getUsername } from "@/lib/utils/model"
 
 const PositIcon = (props: SVGProps<SVGSVGElement>) => {
   return (
@@ -60,7 +62,7 @@ const Navigation = ({
 const Controls = ({ username }: { username: string }) => {
   return (
     <div className="flex justify-between gap-2">
-      <div>{username}</div>
+      <div id="current-user">{username}</div>
       <Link to="/settings" className="cursor-pointer">
         <SettingsIcon className="size-6" />
       </Link>
@@ -69,6 +71,7 @@ const Controls = ({ username }: { username: string }) => {
 }
 
 export const Header = () => {
+  const { data: model } = useModel()
   const links = [
     {
       name: "Projects",
@@ -90,7 +93,7 @@ export const Header = () => {
         />
       </Link>
       <Navigation links={links} />
-      <Controls username="Brice" />
+      <Controls username={getUsername(model)} />
     </div>
   )
 }

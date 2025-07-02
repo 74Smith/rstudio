@@ -3,7 +3,7 @@ title: Interface
 aliases:
 - /workbench_api/interface.html
 ---
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 ## Workbench API
 

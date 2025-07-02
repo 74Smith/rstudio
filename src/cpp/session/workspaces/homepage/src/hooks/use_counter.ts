@@ -1,0 +1,19 @@
+import { useEffect, useReducer } from "react"
+
+/**
+ * Hook that provides a counter that increments at a specified interval.
+ *
+ * @example
+ * // Basic usage
+ * const counter = useCounter(); // Starts at 0, increments by 1 every 1000ms
+ */
+export const useCounter = (initial = 0, interval = 1000, increment = 1) => {
+  const [count, dispatch] = useReducer((count) => count + increment, initial)
+
+  useEffect(() => {
+    const timeout = setInterval(dispatch, interval)
+    return () => clearInterval(timeout)
+  }, [interval])
+
+  return count
+}

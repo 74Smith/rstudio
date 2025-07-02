@@ -3,7 +3,7 @@ title: "Proxying Web Servers"
 ide: Positron Pro
 ---
 
-{{< tier Preview >}}
+{{< status Preview >}}
 
 ## Positron Run App
 

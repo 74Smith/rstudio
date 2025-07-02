@@ -1,5 +1,5 @@
-import type { AwsRolesResult } from "@/lib/api/types"
 import { Credential } from "./credential"
+import type { AwsRolesResult } from "@/lib/api/types"
 import type { ApiClient } from "@/lib/api/api_client"
 
 const DEFAULT_AWS_ROLE = "default-aws-role"
@@ -54,11 +54,3 @@ export class AWS extends Credential<string> {
     return roles
   }
 }
-
-export const TEST_ROLE_ARNS = (): string[] => [
-  "arn:aws:iam::123456789012:role/dev",
-  "arn:aws:iam::123456789012:role/datascience",
-  "arn:aws:iam::123456789012:role/admin",
-  "arn:aws:iam::109876543210:role/manager",
-  "arn:aws:iam::109876543210:role/supervisor"
-]

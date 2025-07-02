@@ -1,23 +1,23 @@
-import { JupyterLab, JupyterNotebook, Positron, RStudio, type Workbench } from "@/lib/workbenches"
+import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import { AWS } from "@/credentials/aws"
+import { Databricks } from "@/credentials/databricks"
+import { Snowflake } from "@/credentials/snowflake"
+import { ApiClient } from "@/lib/api/api_client"
 import type {
-  Image,
   Cluster,
+  Image,
   InfoResult,
   LaunchSpec,
   ResourceLimit,
+  ResourceProfile,
   ShowClusterType,
-  WorkbenchInfo,
-  ResourceProfile
+  WorkbenchInfo
 } from "@/lib/api/launcher_types"
 import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import { Evt } from "@/lib/evt"
-import type { RecentProject, Session as SessionProps } from "@/lib/api/types"
-import { prettifyName } from "@/lib/formatter"
-import { Databricks } from "@/credentials/databricks"
-import { Snowflake } from "@/credentials/snowflake"
-import { AWS } from "@/credentials/aws"
-import { ApiClient } from "@/lib/api/api_client"
 import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
+import { prettifyName } from "@/lib/formatter"
+import { JupyterLab, JupyterNotebook, Positron, RStudio, type Workbench } from "@/lib/workbenches"
 
 export function fieldName(type: string) {
   let name = ""
@@ -143,19 +143,17 @@ interface LauncherClientEvents {
   "info-updated": (info: InfoResult) => void
   "can-start": (start: boolean) => void
   "set-workbench": (workbench: Workbench) => void
-  "set-project": (project?: RecentProject) => void
+  "set-project": (project?: ZodRecentProject) => void
   error: (err: Error) => void
   fatal: (err: string) => void
 }
 
-export type Session = Pick<SessionProps, "id" | "url" | "launch_parameters">
-
 interface LauncherClientInitProps {
-  project?: RecentProject
+  project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
   workbenches?: Workbench[]
   workbench?: Workbench
   defaultNames?: string[]
-  session?: Session
+  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   info?: InfoResult
 }
 
@@ -176,7 +174,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     name: "New Session",
     resource_limits: []
   }
-  session?: Session
+  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   customName = false
 
   sessionPrereqs: Record<string, boolean> = {
@@ -186,7 +184,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   workbench?: Workbench
 
-  project?: RecentProject
+  project?: Pick<ZodRecentProject, "id" | "name" | "path">
   defaultNames: string[] = []
   workbenches?: Workbench[] = []
 
@@ -254,19 +252,28 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   async init({ project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
-    this.session = session
+    console.log("initializing launcher client with session: ", session)
+
+    // We can only initialize for a session or a project, not both.
+    if (session) {
+      this.session = session
+      this.project = undefined
+    } else if (project) {
+      this.project = project
+      this.session = undefined
+    } else {
+      this.session = undefined
+      this.project = undefined
+    }
+
     this.spec = { ...this.spec }
     this.customName = false
 
-    if (workbenches?.length) {
-      this.workbenches = workbenches
-    }
     if (defaultNames?.length) {
       this.defaultNames = defaultNames
     }
     if (project) {
       this.spec.name = `${project.name} Session`
-      this.project = project
     }
 
     /*
@@ -310,18 +317,29 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.snowflake?.setUseCredential(true)
     }
 
-    if (!this.workbenches?.length) {
-      // TODO: get a ZOD validation on this
-      this.workbenches = Object.keys(this.info.workbenches) as Workbench[]
+    // Set the supported workbenches
+    if (workbenches?.length) {
+      // Allow `init()` overrides
+      this.workbenches = workbenches
+    } else if (project) {
+      // Use project workbenches
+      this.workbenches = project.workbenches
+    } else {
+      // Fallback
+      this.workbenches = Object.keys(this.info.workbenches) as Workbench[] // TODO: get a ZOD validation on this
     }
 
+    // Set the default workbench
     if (workbench) {
+      // Allow `init()` overrides
       this.spec.name = this.getDefaultName(workbench)
       this.setWorkbench(workbench)
     } else if (workbenches?.length === 1) {
+      // Pick first workbench from supported workbenches
       this.spec.name = this.getDefaultName(workbenches[0])
       this.setWorkbench(workbenches[0])
     } else {
+      // Fallback
       const favoriteWorkbench = getFavoriteWorkbench(workbenches)
       this.spec.name = this.getDefaultName(favoriteWorkbench)
       this.setWorkbench(favoriteWorkbench)
@@ -329,14 +347,14 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     if (!this.spec.cluster && this.info.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name)
-    } else if (this.session?.launch_parameters.cluster || this.spec.cluster) {
+    } else if (this.session?.launch_parameters?.cluster || this.spec.cluster) {
       // force an update by clearing the cluster and setting it again
-      const clusterName = this.session?.launch_parameters.cluster ?? this.spec.cluster
+      const clusterName = this.session?.launch_parameters?.cluster ?? this.spec.cluster
       this.spec.cluster = ""
       this.setCluster(clusterName)
     }
 
-    if (this.session) {
+    if (this.session?.launch_parameters) {
       this.setCluster(this.session.launch_parameters.cluster)
       this.spec = { ...this.spec, ...this.session.launch_parameters }
       this.spec.resource_limits = this.session.launch_parameters.resource_limits.map((limit) => ({
@@ -383,7 +401,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     // if unknown images are allowed, then use the image directly from the session if it's there
     if (cluster.supportsContainers) {
-      if (cluster.allowUnknownImages && this.session?.launch_parameters.container_image) {
+      if (cluster.allowUnknownImages && this.session?.launch_parameters?.container_image) {
         this.spec.container_image = this.session.launch_parameters.container_image
       } else {
         const defaultImage = this.getDefaultImage()
@@ -424,7 +442,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return this.getAvailableClusters().find((cluster) => cluster.name === clusterName)
   }
 
-  setProject(project?: RecentProject) {
+  setProject(project?: ZodRecentProject) {
     this.project = project
     this.fire("set-project", project)
   }
@@ -674,8 +692,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   getDefaultName(workbench: Workbench) {
-    if (this.session && this.spec.name) {
-      return this.spec.name
+    if (this.session?.launch_parameters?.name) {
+      return this.session.launch_parameters.name
     }
 
     if (this.workbenches?.length && this.defaultNames.length) {
@@ -1028,21 +1046,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       return
     }
 
-    const spec = this.prepareLaunchSpec(this.spec)
-
-    await this.updateSessionLaunchParams(spec)
-
     if (!this.emptyProjectId) {
       return
     }
 
-    let projectId = this.emptyProjectId
-
-    let workingDir = "~"
-    if (this.project) {
-      projectId = this.project.id
-      workingDir = this.project.path
-    }
+    // Update session launch parameters, but don't wait for it to finish
+    const spec = this.prepareLaunchSpec(this.spec)
+    this.updateSessionLaunchParams(spec).then().catch()
 
     if (typeof this.spec.aws_role === "string") {
       this.aws?.setDefaultCredential(this.spec.aws_role)
@@ -1060,29 +1070,32 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.setLastUsedImage(this.spec.cluster, this.spec.container_image)
     }
 
-    try {
-      const session = this.session
-        ? {
-            project_id: projectId,
-            name: this.spec.name,
-            ...this.session,
-            when: Date.now()
-          }
-        : await this.apiClient.newSessionUrl({
-            launch_parameters: spec,
-            workbench: this.workbench,
-            project_id: projectId,
-            working_directory: workingDir
-          })
+    // Capture API parameters in case the LaunchClient state is updated between API calls.
+    const projectId = this.project?.id ?? this.emptyProjectId
+    const workingDir = this.project?.path ?? "~"
+    const username = this.username ?? ""
 
-      if (!session.when) {
-        session.when = Date.now()
-      }
+    const session = this.session
+      ? {
+          project_id: projectId,
+          name: this.spec.name,
+          ...this.session,
+          when: Date.now()
+        }
+      : await this.apiClient.newSessionUrl({
+          launch_parameters: spec,
+          workbench: this.workbench,
+          project_id: projectId,
+          working_directory: workingDir
+        })
 
-      await this.apiClient.launchSession(spec, session.url, this.username ?? "")
-    } catch (err) {
-      console.error(err)
+    if (!session.when) {
+      session.when = Date.now()
     }
+
+    // Launch the session
+    await this.apiClient.launchSession(spec, session.url, username)
+    return session
   }
 
   validateLaunchSpec(spec = this.spec): [string, string][] {

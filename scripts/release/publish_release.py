@@ -119,8 +119,8 @@ PREVIOUS_VERSIONS_TEMPLATE = """
 :::{{.callout-note}}
 ## Documentation
 - [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/{short_release}/)
-- [Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/)
-- [Workbench User Guide](https://docs.posit.co/ide/server-pro/user/{short_release}/)
+- [Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/admin/)
+- [Workbench User Guide](https://docs.posit.co/ide/server-pro/{short_release}/user/)
 - [IDE - User Guide](https://docs.posit.co/ide/user/{short_release}/)
 :::
 
@@ -466,7 +466,7 @@ def rstudio_update_release_notes(
         news_file = rstudio_repo.file_path(news_file_path)
         with open(news_file, "r") as f:
             news_file_contents = f.read().split("Release Notes\n\n", 1)[1]
-        
+
         to_add = RELEASE_NOTES_TEMPLATE.format(
             short_release=short_version(release),
             flower_name=flower_name_pretty(flower_name),
@@ -851,7 +851,7 @@ def rstudio_latest_builds_create_release_file(
         os.makedirs(os.path.dirname(release_filename), exist_ok=True)
         with open(release_filename, "w") as f:
             f.write(release_contents)
-        
+
         output_writer.success()
     except Exception as exc:
         output_writer.failure(f"Error creating release in {rstudio_latest_builds_repo}:", exc)
@@ -940,14 +940,14 @@ def wait_for_os_pro_sync(
 ):
     release_notes_branch_name = get_rstudio_branch_name(release)
     checkout_branch(output_writer, step_num, rstudio_repo, release_notes_branch_name)
-    
+
     # the last commit we made on the OS release notes branch was to update the release notes
     # this is the commit we want to see on the main branch of Pro before continuing
     ref = rstudio_repo.get_commit("HEAD")
-    
+
     output_writer.begin(step_num, f"Waiting for you to sync OS and Pro at {ref}")
     found = rstudio_pro_repo.get_commit_for_repo(ref)
-    
+
     while found is None:
         time.sleep(CI_POLL_INTERVAL)
         found = rstudio_pro_repo.get_commit_for_repo(ref)
@@ -974,7 +974,7 @@ def rstudio_verify_tag_commit(output_writer, step_num, rstudio_repo, tagname, os
     repoVersion = release_version_from_repo(rstudio_repo).strip()
     if f'v{repoVersion}' != os_tagname:
         output_writer.failure(step_num, f"Tag {os_tagname} does not match the version calculated by rstudio-version.sh (v{repoVersion}) in {rstudio_repo} for commit {os_tag_commit}. Verify you provided the correct commit hash for {rstudio_repo}. You can manually verify the version by running: `cd {rstudio_repo.file_path('')} && git checkout {os_tag_commit} && ./docker/jenkins/rstudio-version.sh`")
-    
+
     output_writer.success()
 
 
@@ -1006,7 +1006,7 @@ def rstudio_pro_verify_tag_commit(output_writer, step_num, rstudio_pro_repo, tag
     repoVersion = release_version_from_repo(rstudio_pro_repo).strip()
     if f'v{repoVersion}' != tagname:
         output_writer.failure(step_num, f"Tag {tagname} does not match the version calculated by rstudio-version.sh (v{repoVersion}) in {rstudio_pro_repo} for commit {pro_tag_commit}. Verify you provided the correct commit hash for {rstudio_pro_repo}. You can manually verify the version by running: `cd {rstudio_pro_repo.file_path('')} && git checkout {pro_tag_commit} && ./docker/jenkins/rstudio-version.sh`")
-    
+
     output_writer.success()
 
 
@@ -1236,7 +1236,7 @@ ESCROW_STEPS = [
     #       - somehow execute "pull-upstream.sh"
     #  4. Run Jenkins news-pipeline
     #
-    # Instead... get hash of last commit on OS release branch (the last commit we made was 
+    # Instead... get hash of last commit on OS release branch (the last commit we made was
     # for the release notes) detect once that commit is found on Pro main branch, and then proceed?
 #]
 

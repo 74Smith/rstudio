@@ -1,0 +1,62 @@
+import { AuditedJobDetailsView } from "./audited_job_details"
+import { ConsoleOutput } from "./console_output"
+import { JobDetails } from "./job_details"
+import { JobResourceReadout } from "./job_resource_readout"
+import { getAuditedJobId, isJobAudited, isJobTerminal } from "@/lib/utils/jobs"
+import { useJobInfo, useStreamingJobOutput, useStreamingJobResources } from "@/lib/api/queries"
+import { useJobs } from "@/lib/api/use_jobs"
+
+export interface JobDetailsPageProps {
+  jobId: string
+}
+
+export function JobDetailsPage({ jobId }: JobDetailsPageProps) {
+  // use the model job because it has the optimistically mutated status from the global stream
+  // plus we have to determine whether the job is audited or not based on the ID
+  const { data: jobs } = useJobs()
+  const job = jobs?.find((j) => getAuditedJobId(j) === jobId || jobId === j.id)
+  const audited = (job && isJobAudited(job)) ?? false
+
+  const { data: jobInfo, isPending, isError } = useJobInfo(job)
+
+  // if the job is in the model and this is an audited job, use the modelJob status
+  // because it has the optimistically mutated status
+  // otherwise, fallback to the jobInfo status
+  const isAuditedComplete =
+    //---------- undefined | true/false ---------- ?? ------------- undefined | true/false --------------
+    audited && ((job && isJobTerminal(job.status)) ?? (jobInfo?.status && isJobTerminal(jobInfo.status)))
+
+  const {
+    data: outputEntries,
+    isPending: outputPending,
+    isError: outputError,
+    isFetching: outputFetching
+  } = useStreamingJobOutput(job)
+
+  const { data: resources, isPending: resourcesPending, isError: resourcesError } = useStreamingJobResources(job)
+
+  if (isPending) {
+    return <div>Loading...</div>
+  }
+
+  if (isError) {
+    return <div>Error loading job details</div>
+  }
+
+  return (
+    <div>
+      <JobDetails job={{ ...jobInfo, ...(job && { status: job.status }) }} showDetailsButton={false} />
+      {isAuditedComplete && <AuditedJobDetailsView jobId={jobId} className="mt-4" />}
+      {job && !isJobTerminal(job.status) && (
+        <JobResourceReadout className="mt-4" pending={resourcesPending} error={resourcesError} {...resources?.at(-1)} />
+      )}
+      <ConsoleOutput
+        className="mt-4"
+        entries={outputEntries}
+        pending={outputPending}
+        error={outputError}
+        fetching={outputFetching}
+      />
+    </div>
+  )
+}

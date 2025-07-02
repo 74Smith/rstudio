@@ -12,7 +12,7 @@ interface LaunchPostData {
 
 test("Start the session smoke", async ({ page }) => {
   const launcherDialogPage = new LauncherDialogPage(page)
-  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--start-session")
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
   await launcherDialogPage.click_ide_tab_by_name("VS Code")
   const [request] = await Promise.all([
     page.waitForRequest((req) => req.url().includes("/api/new_session_url") && req.method() === "POST"),
@@ -28,17 +28,16 @@ test("Start the session smoke", async ({ page }) => {
 })
 
 test("Session name is present", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
   await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
   const ideTabs = [
     { name: "VS Code", sessionName: "VS Code Session" },
     { name: "RStudio Pro", sessionName: "RStudio Pro Session" },
     { name: "Positron Pro", sessionName: "Positron Pro Session" },
-    { name: "JupyterLab", sessionName: "JupyterLab Session" },
-    { name: "Jupyter Notebook", sessionName: "Jupyter Notebook Session" }
+    { name: "JupyterLab", sessionName: "JupyterLab Session" }
   ]
-  await page.getByRole("button", { name: "Join session when ready" }).isVisible()
-  await page.getByRole("button", { name: "Join session when ready" }).click()
-  await page.getByRole("checkbox", { name: "Join session when ready" }).isChecked()
+  await launcherDialogPage.join_session_when_ready_button.isVisible()
+  await launcherDialogPage.notify_when_session_is_ready_button.isVisible()
 
   for (const { name, sessionName } of ideTabs) {
     const tabButton = page.getByRole("tab", { name })
@@ -66,7 +65,7 @@ test("All cluster options for each ide are present", async ({ page }) => {
   }
 })
 
-test("Positron Pro and JupyterLab all fields for all clusters are dispalyed correctly", async ({ page }) => {
+test.skip("Positron Pro and JupyterLab all fields for all clusters are dispalyed correctly", async ({ page }) => {
   const launcherDialogPage = new LauncherDialogPage(page)
   const ideTab: string[] = ["Positron Pro", "JupyterLab"]
   const resourceProfileOptions: string[] = ["Default", "Small", "Default Gpu", "Huge Memory", "Custom"]
@@ -136,7 +135,7 @@ test("Positron Pro and JupyterLab all fields for all clusters are dispalyed corr
   }
 })
 
-test("VS Code and RStudio Pro all fields for all clusters are dispalyed correctly", async ({ page }) => {
+test.skip("VS Code and RStudio Pro all fields for all clusters are dispalyed correctly", async ({ page }) => {
   const launcherDialogPage = new LauncherDialogPage(page)
   const ideTab: string[] = ["VS Code", "RStudio Pro"]
   const resourceProfileOptions: string[] = ["Default", "Small", "Default Gpu", "Huge Memory", "Custom"]

@@ -1,9 +1,9 @@
 import React, { useCallback } from "react"
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Errors } from "@/components/errors"
 import { getExpandedState, setExpandedState } from "@/lib/collapsible"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 

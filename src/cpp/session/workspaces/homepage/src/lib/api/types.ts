@@ -13,16 +13,11 @@
  *
  */
 
+import { z } from "zod"
+import type { zodSchemaProject } from "./schemas"
 import type { LaunchSpec, PlacementConstraint, ResourceLimit } from "@/lib/api/launcher_types"
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-// perform an interface merge with the existing Window interface
-declare global {
-  interface Window {
-    JOB_WINDOW_HANDLE: Window | null
-  }
-}
 
 export type JSONPrimitive = Record<string, any>
 
@@ -30,28 +25,28 @@ export interface Session {
   display_name: string
   id: string
   url: string
-  job_name: string
+  job_name?: string
   label: string
   running: boolean
-  executing: boolean
-  suspend_size: number
-  r_version: string
-  r_version_label: string
-  r_version_home: string
-  project_id: string
+  executing?: boolean
+  suspend_size?: number
+  r_version?: string
+  r_version_label?: string
+  r_version_home?: string
+  project_id?: string
   working_dir: string
   created: number
-  last_used: number
+  last_used?: number
   workbench: string
-  pending: boolean
-  job_status: string
-  job_id: string
-  job_start_time: string
+  pending?: boolean
+  job_status?: string
+  job_id?: string
+  job_start_time?: string
   activity_state: string
   last_state_updated: number
   status_detail?: string
   launch_parameters: LaunchSpec
-  jobs: Job[]
+  jobs?: Job[]
 }
 
 export interface NewSessionRequest {
@@ -69,22 +64,6 @@ export interface NewSessionResult {
   name: string
   activity_state?: string
   status_detail?: string
-}
-
-export interface RecentProject {
-  name: string
-  path: string
-  display_name: string
-  id: string
-  original_id: string
-  is_shared: boolean
-  last_used: number
-  last_used_today: boolean
-  owner: string
-  url: string
-  canonical_path: string
-  workbenches: string[]
-  not_found?: boolean
 }
 
 export interface RecentNotebook {
@@ -154,6 +133,16 @@ export interface Job {
   auditing_status?: string
 }
 
+export interface JobInfo extends Job {
+  stdoutFile: string
+  stderrFile: string
+  exposedPorts: string[]
+  mounts: string[]
+  config: string[]
+  metadata: Record<string, string>
+  instanceId: string
+}
+
 export interface JobStatusUpdate {
   jobId: string
   status: string
@@ -173,8 +162,14 @@ export interface SessionJobResult {
   jobs: Job[]
 }
 
-export interface JobResult {
-  job: Job
+export interface GetJobResult {
+  job: JobInfo
+  result: boolean
+}
+
+export interface GetJobsResult {
+  jobs: JobInfo[]
+  result: boolean
 }
 
 export interface AuditedJobResult {
@@ -272,15 +267,15 @@ export interface SnowflakeRefreshRolesResult {
 export interface Model {
   username: string
   systemUsername: string
-  userDisplayName: string | null
+  userDisplayName?: string | null
   sessions: Session[]
   remaining_sessions: number
   shared_projects: SharedProject[]
-  projects: RecentProject[]
+  projects: z.input<typeof zodSchemaProject>[]
   notebooks: RecentNotebook[]
   recently_published: PublishRecord[]
-  published_apps: PublishRecord[]
-  published_reports: PublishRecord[]
+  published_apps?: PublishRecord[]
+  published_reports?: PublishRecord[]
   jobs: Job[]
   jobs_error: RpcError | null
   launcher_sessions: boolean
@@ -296,19 +291,9 @@ export interface Model {
   new_project_url: string
   new_session_url: string
   open_project_url: string
-  has_sessions: boolean
-  has_projects: boolean
-  has_apps: boolean
-  has_reports: boolean
-  has_published: boolean
-  has_active_jobs: boolean
-  has_completed_jobs: boolean
-  active_jobs: Job[]
-  completed_jobs: Job[]
-  short_commit: string
   workbenches: string[]
-  clear_vscode_db_on_logout: boolean
-  clear_positron_db_on_logout: boolean
+  clear_vscode_db_on_logout?: boolean
+  clear_positron_db_on_logout?: boolean
   workbench_session_timeout_kill_hours?: Record<string, number>
   error?: string
 }
@@ -375,4 +360,23 @@ export interface UserDefinedData {
 
 export interface AuditDetailsResult {
   audit_details: AuditDetails
+}
+
+export interface SessionExpirationData {
+  sessionId: string
+  workbench?: string
+  timeout?: number
+  // no value means no expiration / do not calculate / skip monitoring
+  expirationTime?: number
+}
+
+export interface GetLastSeenResponseTimeout {
+  sessionId: string
+  lastSeen: string
+  username: string
+}
+
+export interface GetLastSeenResponse {
+  success: boolean
+  timeouts: GetLastSeenResponseTimeout[]
 }

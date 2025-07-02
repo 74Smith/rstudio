@@ -57,6 +57,7 @@ core::Error createNewSession(const std::string& hostPageUrl,
                              const std::string& workbench,
                              const std::string& path,
                              const std::string& name,
+                             const std::string& workspace,
                              std::string* pNewSessionUrl,
                              std::string* pNewSessionId,
                              std::string* pNewProjectId);
@@ -85,6 +86,8 @@ core::Error getSharedProjects(int maxRecords,
 
 core::Error getRecentlyPublished(int maxRecords,
                                  core::json::Array* pRecentlyPublished);
+
+core::Error addPwbRecentProjects(core::json::Array* pRecentProjects);
 
 enum ChangeType
 {

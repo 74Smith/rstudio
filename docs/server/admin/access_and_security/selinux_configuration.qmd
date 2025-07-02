@@ -4,7 +4,7 @@ aliases:
 - /access_and_security/selinux_configuration.html
 ---
 
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 {{< include ../_snippets/_preview_text.qmd >}}
 

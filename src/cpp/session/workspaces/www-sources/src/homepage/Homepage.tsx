@@ -36,7 +36,7 @@ import { showAutoJoinAlert } from '../alerts/AutoJoinSession';
 import { ISessionState, sessionStatus } from '../client/Status';
 import { navigate } from '../client/Navigation';
 import { showServerDisconnectAlert } from '../alerts/ServerDisconnectAlert';
-import { RStudio } from '../client/Workbenches';
+import { RStudio, VSCode, Positron } from '../client/Workbenches';
 import { SessionsTitle } from './SessionsTitle';
 import { HomepageJobs } from './HomepageJobs';
 import { HomepageProjects } from './HomepageProjects';
@@ -711,6 +711,29 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
     } });
   }
 
+  private workbenchesForProject(project: IRecentProject): string[] {
+    //if (project.workbenches)
+    //  return project.workbenches;
+
+    const model = this.props.display.model;
+    let res: string[];
+    // Can't open a VS Code workspace with RStudio
+    if (project.workspace) {
+       res = model.workbenches.filter(workbench => [Positron, VSCode].includes(workbench));
+       return res;
+    }
+    res = model.workbenches.filter(workbench => [RStudio, Positron, VSCode].includes(workbench));
+    if (project.last_editor)
+    {
+      const index = res.indexOf(project.last_editor);
+      if (index > -1) {
+        res.splice(index, 1);
+        res.unshift(project.last_editor);
+      }
+    }
+    return res;
+  }
+
   /**
     * Launches new session for the given project, or a new non-project session if the given project
     * is null.
@@ -728,7 +751,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
     if (model.launcher_sessions) {
       // We're using the launcher, so open the dialog
-      const workbenches = project ? (project.workbenches || [ RStudio ]) : model.workbenches;
+      const workbenches = project ? this.workbenchesForProject(project) : model.workbenches;
       const defaultNames = this.props.display.newSessionName(projectId, workbenches);
       this.setState({
         launcherDialogProps: { 
@@ -749,7 +772,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
           launch_parameters: null,
           project_id: projectId,
           workbench: RStudio, // external workbench sessions require the launcher
-          working_directory: workingDir
+          working_directory: workingDir,
+          workspace: null
         },
         (newSession: INewSession) => {
           window.location.assign(newSession.url);

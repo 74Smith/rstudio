@@ -351,27 +351,34 @@ void parseSessionUrl(const std::string& url,
                      SessionScope* pScope,
                      std::string* pUrlPrefix,
                      std::string* pUrlWithoutPrefix,
-                     std::string* pBaseUrl)
+                     std::string* pBaseUrl,
+                     std::string* pQueryParams)
 {
-   static boost::regex re("/s/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)");
+   // TODO: [new-homepage] change back to "/s/..." before releasing!!!
+   static boost::regex re("/([sn])/([A-Fa-f0-9]{5})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})(/|$)(\\?.*)?");
 
    boost::smatch match;
    if (regex_utils::search(url, match, re))
    {
       if (pScope)
       {
-         std::string user = http::util::urlDecode(match[1]);
-         std::string project = http::util::urlDecode(match[2]);
-         std::string id = match[3];
+         // TODO: [new-homepage] decrement match indexes 
+         std::string user = http::util::urlDecode(match[2]);
+         std::string project = http::util::urlDecode(match[3]);
+         std::string id = match[4];
          *pScope = r_util::SessionScope::fromProjectId(
                   ProjectId(project, user), id);
       }
+      // TODO: [new-homepage] remove match[1] and decrement indexes
+      std::string sessionUrl = "/" + match[1] + "/" + match[2] + match[3] + match[4] + match[5];
       if (pUrlPrefix)
       {
-         *pUrlPrefix = match[0];
+         // Strip of any query params to get the session URL part
+         *pUrlPrefix = sessionUrl;
       }
       if (pUrlWithoutPrefix)
       {
+         // take away any /rstudio prefix the proxy might add
          *pUrlWithoutPrefix = boost::algorithm::replace_first_copy(
                                    url, std::string(match[0]), "/");
       }
@@ -380,6 +387,8 @@ void parseSessionUrl(const std::string& url,
          http::URL urlObj(url.substr(0, url.find(match[0])));
          *pBaseUrl = urlObj.path();
       }
+      if (pQueryParams)
+        *pQueryParams = match[6];
    }
    else
    {

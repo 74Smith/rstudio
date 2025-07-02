@@ -1,10 +1,10 @@
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, test, vitest } from "vitest"
 
-import { server } from "@/test/server"
 import { ApiClient } from "./api_client"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
-import { MOCK_MODEL } from "@/test/handlers"
+import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
+import { server } from "@/test/server"
 
 describe("ApiClient", () => {
   describe("execute", () => {
@@ -99,13 +99,13 @@ describe("ApiClient", () => {
       // Mock API call to passthrough the given Config
       server.use(
         http.get("/api/model", () => {
-          return HttpResponse.json(MOCK_MODEL)
+          return HttpResponse.json(MOCK_API_MODEL)
         })
       )
 
       const client = new ApiClient()
       const response = await client.fetchModel()
-      expect(response).toEqual(MOCK_MODEL)
+      expect(response).toMatchObject(MOCK_MODEL)
     })
   })
 })

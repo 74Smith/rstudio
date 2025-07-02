@@ -69,7 +69,7 @@ public:
       return limitRpcClientUid_;
    }
 
-   boost::posix_time::time_duration timeout() const;
+   std::int64_t timeout() const;
 
    core::FilePath userHomePath()
    {
@@ -79,6 +79,11 @@ public:
    core::FilePath userScratchPath()
    {
       return userScratchPath_;
+   }
+
+   core::FilePath pwbUserDataDir()
+   {
+      return pwbUserDataDir_;
    }
 
    core::FilePath vscodeUserDataDir() const
@@ -203,6 +208,7 @@ private:
    int limitRpcClientUid_;
    core::FilePath userHomePath_;
    core::FilePath userScratchPath_;
+   core::FilePath pwbUserDataDir_;
    core::FilePath vscodeUserDataDir_;
    core::FilePath positronUserDataDir_;
    std::string vscodeProfileDir_;

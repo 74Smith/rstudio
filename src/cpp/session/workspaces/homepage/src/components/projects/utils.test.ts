@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { mapModelToSessions, zodSchemaModel } from "./utils"
+import { mapModelToSessions } from "./utils"
+import { zodSchemaModel } from "@/lib/api/schemas"
 
 describe("mapModelToSessions", () => {
   test.each([
@@ -9,7 +10,7 @@ describe("mapModelToSessions", () => {
       obj: [
         {
           createdAt: 1641406895974,
-          directory: "/home/at",
+          path: "/home/at",
           id: "7bbc5cc5",
           name: undefined,
           owner: undefined,
@@ -32,7 +33,7 @@ describe("mapModelToSessions", () => {
       obj: [
         {
           createdAt: 1648689773019,
-          directory: "~",
+          path: "~",
           id: "e51df78a",
           name: undefined,
           owner: undefined,
@@ -55,7 +56,7 @@ describe("mapModelToSessions", () => {
       obj: [
         {
           createdAt: 1636755483282,
-          directory: "~",
+          path: "~",
           id: "209a3849",
           name: undefined,
           owner: undefined,
@@ -79,7 +80,7 @@ describe("mapModelToSessions", () => {
       obj: [
         {
           createdAt: Date.parse("2022-03-31T01:22:53.019Z"),
-          directory: "~",
+          path: "~",
           id: "e51df78a",
           name: undefined,
           owner: undefined,
@@ -102,7 +103,7 @@ describe("mapModelToSessions", () => {
       obj: [
         {
           createdAt: 1638309013156,
-          directory: "~",
+          path: "~",
           id: "298842fc",
           name: undefined,
           owner: undefined,
@@ -124,27 +125,9 @@ describe("mapModelToSessions", () => {
       file: "r_and_vs.json",
       obj: [
         {
-          createdAt: 1638391649648,
-          directory: "~",
-          id: "0cc58a30",
-          name: undefined,
-          owner: undefined,
-          runtime: "R 4.1.2",
-          sessionName: "RStudio Pro Session",
-          status: {
-            description: "The session is suspended to disk.",
-            interactionEnabled: true,
-            name: "suspended",
-            navigationEnabled: true,
-            title: "Suspended"
-          },
-          usedAt: 1638391656687,
-          workbench: "RStudio"
-        },
-        {
           createdAt: 1638382355176,
           //   createdAt: "12/1/2021, 1:12:35 PM",
-          directory: "/home/temp1",
+          path: "/home/temp1",
           id: "f3cf6ee6",
           name: undefined,
           owner: undefined,
@@ -159,6 +142,24 @@ describe("mapModelToSessions", () => {
           },
           usedAt: undefined,
           workbench: "VS Code"
+        },
+        {
+          createdAt: 1638391649648,
+          path: "~",
+          id: "0cc58a30",
+          name: undefined,
+          owner: undefined,
+          runtime: "R 4.1.2",
+          sessionName: "RStudio Pro Session",
+          status: {
+            description: "The session is suspended to disk.",
+            interactionEnabled: true,
+            name: "suspended",
+            navigationEnabled: true,
+            title: "Suspended"
+          },
+          usedAt: 1638391656687,
+          workbench: "RStudio"
         }
       ]
     }
@@ -168,6 +169,6 @@ describe("mapModelToSessions", () => {
     const f = require(`../../../../www-sources/test_resources/model/${file}`)
     const g = zodSchemaModel.parse(f)
     const sessions = mapModelToSessions(g)
-    expect(sessions).toMatchObject(obj)
+    expect(sessions.rows).toMatchObject(obj)
   })
 })

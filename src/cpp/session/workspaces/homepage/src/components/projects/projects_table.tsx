@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 
 import {
   flexRender,
@@ -9,33 +9,41 @@ import {
   useReactTable
 } from "@tanstack/react-table"
 
-import { Checkbox } from "@/components/ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cn } from "@/lib/utils"
-import type {
-  ColumnDef,
-  RowData,
-  RowSelectionState,
-  SortingFn,
-  SortingState,
-  VisibilityState
-} from "@tanstack/react-table"
-import { cva } from "class-variance-authority"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
+import { useIsMutating } from "@tanstack/react-query"
+import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
+import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
 import { PositronIcon } from "../icons/positron_icon"
 import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
+import { StatusIndicator } from "../status_indicator"
+import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { useProjectsTableStore } from "./projects_table_store"
+import { SessionDetailsDialog } from "./session_details"
+import { SessionName } from "./session_name"
+import { type Workbench } from "@/lib/workbenches"
+import { cn, groupedSort } from "@/lib/utils"
+import type { StatusColor } from "@/lib/status"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Checkbox } from "@/components/ui/checkbox"
+
+import "./projects_table.css"
 
 export interface ProjectRow {
   id: string
+  projectId?: string | null
   type: "project"
   name: string
-  directory?: string
+  path: string
+  workbenches: Workbench[]
   owner?: string
   usedAt?: number
   createdAt?: number
@@ -44,16 +52,19 @@ export interface ProjectRow {
 export interface SessionRow {
   id: string
   projectId?: string | null
-  type: "project" | "session"
-  url?: string
-  directory?: string
+  type: "session"
+  launch_parameters?: ZodLaunchParameters
+  url: string
+  path?: string
   sessionName?: string
-  workbench?: "RStudio" | "VS Code" | "JupyterLab" | "Jupyter Notebook" | "Positron"
+  workbench?: Workbench
+  projectWorkbenches?: Workbench[]
+  runtime?: string
   status?: {
     name: string
     title: string
     description: string
-    color: "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
+    color: StatusColor
     interactionEnabled: boolean
     navigationEnabled: boolean
     promptRequired: boolean
@@ -83,67 +94,46 @@ declare module "@tanstack/react-table" {
 const ProjectLogo = ({ project }: { project: SessionRow }) => {
   switch (project.workbench) {
     case "JupyterLab":
-      return <JupyterLabIcon className="size-7" />
+      return <JupyterLabIcon className="size-5" />
     case "Jupyter Notebook":
-      return <JupyterNotebookIcon className="size-7" />
+      return <JupyterNotebookIcon className="size-5" />
     case "Positron":
-      return <PositronIcon className="size-7" />
+      return <PositronIcon className="size-5" />
     case "RStudio":
-      return <RStudioIcon className="size-7" />
+      return <RStudioIcon className="size-5" />
     case "VS Code":
-      return <VSCodeIcon className="size-7" />
+      return <VSCodeIcon className="size-5" />
     default:
-      return <Skeleton className="size-7 rounded-full" />
+      return <Skeleton className="size-5 rounded-full" />
   }
-}
-
-const ProjectStatus = ({ project }: { project: SessionRow }) => {
-  const indicator = cva("rounded-full size-3 inline-block", {
-    variants: {
-      color: {
-        grey50: "bg-status-grey-50",
-        gold: "bg-status-gold",
-        "orange-super-pale": "bg-status-orange-super-pale",
-        "red-orange": "bg-status-red-orange",
-        red: "bg-status-red",
-        "med-blue": "bg-status-med-blue",
-        olive: "bg-status-olive"
-      },
-      animated: {
-        false: null,
-        true: "animate-pulse"
-      }
-    },
-    defaultVariants: {
-      color: "grey50",
-      animated: false
-    }
-  })
-
-  return (
-    <span className="flex items-center">
-      <span className={cn(indicator({ color: project.status?.color }), "mr-1")} />
-      {project.status?.title}
-    </span>
-  )
 }
 
 interface ProjectsTableProps {
   data: ProjectTableRow[]
-  enableRowSelection: boolean
-  rowSelection: RowSelectionState
-  onRowSelectionChange?: (rowSelectionState: RowSelectionState) => void
 }
 
-export function ProjectsTable({
-  data,
-  enableRowSelection = true,
-  rowSelection = {},
-  onRowSelectionChange
-}: ProjectsTableProps) {
-  // Hoist @tanstack/react-table state to our component
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+export function ProjectsTable({ data }: ProjectsTableProps) {
+  // Table state
+  const { sorting, setSorting, rowSelection, setRowSelection, columnVisibility, setColumnVisibility } =
+    useProjectsTableStore(
+      useShallow((state) => ({
+        sorting: state.sorting,
+        setSorting: state.setSorting,
+        rowSelection: state.rowSelection,
+        setRowSelection: state.setRowSelection,
+        columnVisibility: state.columnVisibility,
+        setColumnVisibility: state.setColumnVisibility
+      }))
+    )
+
+  // Launcher state
+  const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  const freshSessions = useSettingsStore((state) => state.freshSessions)
+
+  // Disable row selection when there are ongoing mutations
+  const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
 
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
@@ -174,11 +164,14 @@ export function ProjectsTable({
       },
       {
         accessorKey: "name",
-        header: "Project name",
+        accessorFn: (row) => row.name ?? "",
+        header: "Project",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           // Only display the project name for the first row in the group
-          const isFirstRow = row.id === row.getParentRow()?.subRows[0].id
+          const parentId = row.getParentRow()?.id
+          const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+          const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
           if (isFirstRow) {
             return (
               <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
@@ -190,48 +183,60 @@ export function ProjectsTable({
       },
       {
         accessorKey: "sessionName",
-        header: "Session name",
+        header: "Session",
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
-            return <span className="whitespace-nowrap">Create a new session</span>
+            const project = {
+              id: row.original.id,
+              name: row.original.name,
+              path: row.original.path,
+              workbenches: row.original.workbenches
+            }
+            return (
+              <Button
+                variant="link"
+                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+                onClick={() => {
+                  setLauncherProject(project)
+                  setLauncherOpen(true)
+                }}
+              >
+                <CirclePlusIcon className="size-5" /> Create new session
+              </Button>
+            )
           }
-
           return (
             <div className="flex flex-row items-center gap-2">
-              <ProjectLogo project={row.original} />
-              {row.original.status?.navigationEnabled &&
-              row.original.status.interactionEnabled &&
-              !row.original.status.promptRequired ? (
-                <a href={row.original.url} target="_blank" className="whitespace-nowrap text-posit-blue underline">
-                  {row.original.sessionName}
-                </a>
-              ) : (
-                <span className="whitespace-nowrap">{row.original.sessionName}</span>
+              {freshSessions.has(row.id) && (
+                <div className="m-1 size-2 animate-(--fade-in) rounded-full bg-posit-blue" />
               )}
+              <ProjectLogo project={row.original} />
+              <SessionName session={row.original} />
             </div>
           )
         }
       },
       {
-        accessorKey: "directory",
+        accessorKey: "path",
         header: "Directory",
         sortingFn: "grouped"
       },
       {
         accessorKey: "usedAt",
+        accessorFn: (row) => row.usedAt,
         header: "Last used",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, getValue }) => {
           if (row.original.usedAt) {
             return (
               <TooltipProvider>
                 <Tooltip delayDuration={700}>
                   <TooltipTrigger>
-                    <span className="whitespace-nowrap">{formatRelativeDate(row.original.usedAt)}</span>
+                    <span className="whitespace-nowrap">{formatRelativeDate(getValue<number>())}</span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <div>{formatDate(row.original.usedAt)}</div>
+                    <div>{formatDate(getValue<number>())}</div>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -279,7 +284,7 @@ export function ProjectsTable({
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger>
-                      <ProjectStatus project={row.original} />
+                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
@@ -288,7 +293,7 @@ export function ProjectsTable({
                 </TooltipProvider>
               )
             } else {
-              return <ProjectStatus project={row.original} />
+              return <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
             }
           }
         }
@@ -302,7 +307,7 @@ export function ProjectsTable({
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header() {
+        header({ table }) {
           return (
             <Popover>
               <PopoverTrigger>
@@ -327,10 +332,15 @@ export function ProjectsTable({
               </PopoverContent>
             </Popover>
           )
+        },
+        cell: ({ row }) => {
+          if (row.original.type === "session") {
+            return <SessionDetailsDialog sessionId={row.original.id} />
+          }
         }
       }
     ],
-    []
+    [freshSessions, setLauncherOpen, setLauncherProject]
   )
 
   const table = useReactTable({
@@ -351,64 +361,23 @@ export function ProjectsTable({
       sorting
     },
     sortingFns: {
-      grouped: (rowA, rowB, columnId) => {
-        // If there are subRows
-        if (rowA.subRows.length && rowB.subRows.length) {
-          // Sort subRows of rowA
-          const rowASubRows = [...rowA.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // Sort subRows of rowB
-          const rowBSubRows = [...rowB.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // If the sorting is descending, get the last subRow
-          const indexA = sorting.at(0)?.desc ? rowASubRows.length - 1 : 0
-          const indexB = sorting.at(0)?.desc ? rowBSubRows.length - 1 : 0
-
-          const subRowA = rowASubRows[indexA].getValue(columnId)?.toString() ?? ""
-          const subRowB = rowBSubRows[indexB].getValue(columnId)?.toString() ?? ""
-
-          return subRowA.localeCompare(subRowB)
-        }
-
-        // If only one of the rows has subRows
-        if (rowA.subRows.length) return -1
-        if (rowB.subRows.length) return 1
-
-        // If neither of the rows has subRows
-        const valueA = rowA.getValue(columnId)?.toString() ?? ""
-        const valueB = rowB.getValue(columnId)?.toString() ?? ""
-        return valueA.localeCompare(valueB)
-      }
+      grouped: groupedSort
     },
     initialState: {
       expanded: true,
       grouping: ["name"]
     },
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: (updater) => {
-      // The on[State]Change callbacks work exactly like React setState functions, so the updater is either a new state
-      // value or a callback function. This requires we handle both cases and we do that here to simplify the
-      // component's interface.
-      // https://tanstack.com/table/v8/docs/framework/react/guide/table-state#2-updaters-can-either-be-raw-values-or-callback-functions
-      const newValue = updater instanceof Function ? updater(rowSelection) : updater
-      onRowSelectionChange?.(newValue)
-    },
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
+    sortDescFirst: false,
     debugTable: true,
     debugHeaders: true,
     debugColumns: false
   })
 
   return (
-    <div className="min-h-screen p-6">
+    <div className="p-6">
       <div className="overflow-x-auto rounded-lg">
         <table className="w-full text-sm">
           <thead>
@@ -416,11 +385,15 @@ export function ProjectsTable({
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <th key={header.id} colSpan={header.colSpan} className="px-4 py-3 text-left">
+                    <th
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      className="px-4 py-3 text-left"
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
                       {header.isPlaceholder || header.column.columnDef.meta?.isPlaceholder ? null : (
                         <>
                           <div
-                            onClick={header.column.getToggleSortingHandler()}
                             className={cn(
                               header.column.getCanSort() &&
                                 "flex cursor-pointer items-center gap-0.5 transition-colors select-none hover:text-posit-blue"
@@ -441,33 +414,36 @@ export function ProjectsTable({
             ))}
           </thead>
           <tbody className="">
-            {table.getRowModel().rows.map((row, index) => {
-              const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
-              const lastRow = row.getParentRow()?.subRows[lastRowIndex]
-              const isLastRow = lastRow?.id === row.id
-              return (
-                <tr
-                  key={row.id}
-                  className={cn(
-                    "transition-colors hover:bg-posit-light-blue-1",
-                    isLastRow && "border-b",
-                    index === 0 && "border-t"
-                  )}
-                >
-                  {row.getVisibleCells().map((cell) => {
-                    // Skip the parent row
-                    if (row.depth === 0) {
-                      return null
-                    }
-                    return (
-                      <td key={cell.id} className="px-4 py-3" onClick={row.getToggleExpandedHandler()}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}
+            {table
+              .getRowModel()
+              .rows.filter((row) => row.depth > 0) // Filter out the parent rows
+              .map((row, index) => {
+                const parentId = row.getParentRow()?.id
+                const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+                const lastRowIndex = (parentRow?.subRows.length ?? 1) - 1
+                const lastRow = parentRow?.subRows[lastRowIndex]
+                const isLastRow = lastRow?.id === row.id
+
+                return (
+                  <tr
+                    key={row.id}
+                    className={cn(
+                      "transition-colors hover:bg-input/50",
+                      isLastRow && "border-b",
+                      index === 0 && "border-t",
+                      freshSessions.has(row.id) && "border-y-px border border-transparent bg-posit-blue/10"
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      return (
+                        <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
           </tbody>
         </table>
       </div>

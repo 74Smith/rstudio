@@ -28,7 +28,6 @@ import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
-import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.events.SessionLabelChangedEvent;

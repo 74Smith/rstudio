@@ -64,11 +64,15 @@ struct Context
 Context contextForUri(const std::string& uri)
 {
    Context context;
+   std::string queryParams;
    r_util::parseSessionUrl(uri,
                            &(context.scope),
                            &(context.uriPrefix),
                            &(context.uriWithoutContext),
-                           &(context.uriBase));
+                           &(context.uriBase),
+                           &queryParams);
+   if (!queryParams.empty())
+      context.uriWithoutContext = context.uriWithoutContext + queryParams;
    return context;
 }
 

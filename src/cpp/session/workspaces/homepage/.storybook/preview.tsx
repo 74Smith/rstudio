@@ -1,3 +1,4 @@
+import React from "react"
 import { withThemeByClassName } from "@storybook/addon-themes"
 import type { Preview } from "@storybook/react"
 import { initialize, mswLoader } from "msw-storybook-addon"
@@ -5,6 +6,8 @@ import { QueryClientProvider, QueryClient } from "@tanstack/react-query"
 
 import "../src/index.css"
 import { RouterDecorator } from "./router_decorator"
+import { createProjectsTableStore } from "../src/components/projects/projects_table_store"
+import { ProjectsTableStoreContext } from "../src/components/projects/projects_table_store_provider"
 
 /*
  * Initializes MSW
@@ -34,10 +37,13 @@ const preview: Preview = {
     }),
     (Story) => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const store = createProjectsTableStore()
       return (
-        <QueryClientProvider client={client}>
-          <Story />
-        </QueryClientProvider>
+        <ProjectsTableStoreContext.Provider value={store}>
+          <QueryClientProvider client={client}>
+            <Story />
+          </QueryClientProvider>
+        </ProjectsTableStoreContext.Provider>
       )
     },
     RouterDecorator

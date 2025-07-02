@@ -533,8 +533,14 @@ Error writeNginxConfigFile()
                  << indent << indent << "root " << getServerPathOption(kLauncherWwwPath).getAbsolutePath() << "/;" << std::endl
                  << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
                  << indent << halfindent << "}" << std::endl << std::endl
+                 // TODO: [new-homepage] new location will be "/asstes/" and NOT "/static/"
                  << indent << halfindent << "location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {" << std::endl
                  << indent << indent << "root " << getServerPathOption(kWorkspacesWwwPath).getAbsolutePath() << "/static/;" << std::endl
+                 << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
+                 << indent << halfindent << "}" << std::endl << std::endl
+                 // TODO: [new-homepage] eliminate extra directive before releasing!!!
+                 << indent << halfindent << "location ~ ^/n/[0-9a-z]*/workspaces/assets/?(?<relFilePath>.+)$ {" << std::endl
+                 << indent << indent << "root " << getServerPathOption(kWorkspacesWwwPath).completePath("../homepage/dist").getAbsolutePath() << "/assets/;" << std::endl
                  << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
                  << indent << halfindent << "}" << std::endl
                  << indent << halfindent << "# End static file section" << std::endl;    

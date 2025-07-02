@@ -14,7 +14,7 @@
 #
 
 cmake_minimum_required(VERSION 3.4.3)
-project(RSW_HOMEPAGE)
+project(RSW_HOMEPAGE_LEGACY)
 
 # defines NODEJS, NODEJS_PATH, NPM, NPM_PATH
 include("${CMAKE_CURRENT_LIST_DIR}/../../../../node/CMakeNodeTools.txt")
@@ -22,11 +22,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../../node/CMakeNodeTools.txt")
 # ensure yarn and node are on the path
 set(MODIFIED_PATH "${NODEJS_PATH}:${NPM_PATH}:$ENV{PATH}")
 
-add_custom_target(rsw-homepage-npm-install ALL)
+add_custom_target(rsw-homepage-legacy-install ALL)
 
 # Install node_modules during build phase
 add_custom_command(
-   TARGET rsw-homepage-npm-install
+   TARGET rsw-homepage-legacy-install
    PRE_BUILD
    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
    COMMAND ${CMAKE_COMMAND}

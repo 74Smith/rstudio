@@ -39,7 +39,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Edit
 import org.rstudio.studio.client.workbench.views.source.editors.text.themes.AceTheme;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Node;
@@ -169,6 +168,16 @@ public class VirtualConsole
          public void onValueChange(ValueChangeEvent<String> event)
          {
             ansiColorMode_ = event.getValue();
+         }
+      });
+
+      maxLineLength_ = userPrefs_.consoleLineLengthLimit().getValue();
+      userPrefs_.consoleLineLengthLimit().addValueChangeHandler(new ValueChangeHandler<Integer>()
+      {
+         @Override
+         public void onValueChange(ValueChangeEvent<Integer> event)
+         {
+            maxLineLength_ = event.getValue();
          }
       });
       
@@ -326,27 +335,7 @@ public class VirtualConsole
    @Override
    public String toString()
    {
-      return truncate(output_.toString());
-   }
-
-   private String truncate(String output)
-   {
-      int maxLength = prefs_.truncateLongLinesInConsoleHistory();
-      if (maxLength == 0)
-         return output;
-
-      JsArrayString splat = StringUtil.split(output, "\n");
-      for (int i = 0; i < splat.length(); i++)
-      {
-         String string = splat.get(i);
-         String trimmed = StringUtil.trimRight(string);
-         if (trimmed.length() > maxLength)
-            splat.set(i, StringUtil.substring(trimmed, 0, maxLength) + "... <truncated>");
-         else if (string.length() > maxLength)
-            splat.set(i, StringUtil.substring(string, 0, maxLength));
-      }
-
-      return splat.join("\n");
+      return StringUtil.truncateLines(output_.toString(), maxLineLength_);
    }
 
    public int getLength()
@@ -613,6 +602,8 @@ public class VirtualConsole
     */
    private void text(String text, String clazz, boolean forceNewRange)
    {
+      text = StringUtil.truncateLines(text, maxLineLength_);
+
       if (newText_ != null)
          newText_.append(text);
 
@@ -1173,7 +1164,7 @@ public class VirtualConsole
          }
          else
          {
-            element.setInnerText(truncate(text));
+            element.setInnerText(text);
          }
       }
 
@@ -1314,6 +1305,8 @@ public class VirtualConsole
    private static final String GROUP_TYPE_ERROR   = "1";
    private static final String GROUP_TYPE_WARNING = "2";
    private static final String GROUP_TYPE_MESSAGE = "3";
+
+   private int maxLineLength_;
    
 
    // Injected ----

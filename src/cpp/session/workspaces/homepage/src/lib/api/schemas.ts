@@ -1,0 +1,371 @@
+import z from "zod"
+import { RStudio, Workbenches } from "../workbenches"
+import { timestampOrIso8601ToNumber } from "../zod"
+
+export const zodSchemaProject = z.object({
+  canonical_path: z.string(),
+  display_name: z.string(),
+  editors: z.array(z.string()).default([RStudio]),
+  id: z.string(),
+  last_editor: z.string().default(RStudio),
+  is_shared: z.boolean().default(false),
+  last_used: z.number(),
+  last_used_today: z.boolean().default(false),
+  name: z.string(),
+  not_found: z.boolean().optional(),
+  original_id: z.string().optional(),
+  owner: z.string(),
+  path: z.string(),
+  workbenches: z.array(z.enum(Workbenches)).default([RStudio]),
+  url: z.string().optional()
+})
+
+export type ZodRecentProject = z.infer<typeof zodSchemaProject>
+
+export const zodSchemaShareTime = z.object({
+  user: z.string(),
+  time: z.number()
+})
+
+export const zodSchemaSharedProject = z.object({
+  shared_at: z.number(),
+  project_dir: z.string(),
+  project: z.string().nullable().optional(), // This is not in the original type, but it is in the API response
+  project_id: z.string(),
+  original_project_id: z.string(),
+  shared_with: z.array(z.string()),
+  share_times: z.array(zodSchemaShareTime),
+  project_owner: z.string(),
+  url: z.string(),
+  canonical_path: z.string()
+})
+
+const zodLauncherPlacementConstraint = z.object({
+  name: z.string(),
+  value: z.string().optional()
+})
+
+const zodLauncherResourceLimit = z.object({
+  type: z.string(),
+  value: z.string().optional(),
+  defaultValue: z.string().optional(),
+  maxValue: z.string().optional()
+})
+
+export const zodLaunchSpec = z.object({
+  cluster: z.string(),
+  container_image: z.string(),
+  default_image: z.string().optional(),
+  container_images: z.array(z.string()).optional(),
+  placement_constraints: z.array(zodLauncherPlacementConstraint),
+  queues: z.array(z.string()),
+  name: z.string(),
+  resource_limits: z.array(zodLauncherResourceLimit),
+  resource_profile: z.string().optional(),
+  aws_role: z.string().optional(),
+  databricks_instance: z.string().optional(),
+  snowflake_account: z.string().optional(),
+  snowflake_role: z.string().optional()
+})
+
+export const zodSchemaJobStatus = z.enum([
+  "Canceled",
+  "Failed",
+  "Finished",
+  "Killed",
+  "Pending",
+  "Running",
+  "Suspended"
+])
+
+export const zodSchemaJob = z.object({
+  args: z.array(z.string()),
+  command: z.string(),
+  cluster: z.string(),
+  // environment: EnvVar[]
+  exe: z.string(),
+  exitCode: z.number().optional(),
+  host: z.string(),
+  id: z.string(),
+  lastUpdateTime: timestampOrIso8601ToNumber,
+  name: z.string(),
+  pid: z.number().optional(),
+  queues: z.array(z.string()),
+  status: zodSchemaJobStatus,
+  statusMessage: z.string().optional(),
+  stdin: z.string(),
+  submissionTime: timestampOrIso8601ToNumber,
+  tags: z.array(z.string()),
+  user: z.string(),
+  workingDirectory: z.string(),
+  // container?: Container
+  // resourceLimits: ResourceLimit[]
+  // placementConstraints: PlacementConstraint[]
+  resourceProfile: z.string().optional(),
+  auditing_status: z.string().optional()
+})
+
+export const zodSchemaSession = z.object({
+  display_name: z.string(),
+  id: z.string(),
+  url: z.string(),
+  job_name: z.string().optional(),
+  label: z.string().optional(),
+  running: z.boolean().default(false),
+  executing: z.boolean().default(false),
+  suspend_size: z.number().optional(),
+  r_version: z.string().optional(),
+  r_version_label: z.string().optional(),
+  r_version_home: z.string().optional(),
+  save_prompt_required: z.boolean().default(false),
+  project: z.string().nullable().optional(), // TODO: verify this
+  project_id: z.string().optional(),
+  working_dir: z.string(),
+  created: timestampOrIso8601ToNumber,
+  last_used: z.number().optional(),
+  workbench: z.enum(Workbenches).optional(),
+  pending: z.boolean().default(false),
+  job_status: z.string().optional(),
+  job_id: z.string().optional(),
+  job_start_time: z.string().optional(),
+  activity_state: z.string().optional(),
+  last_state_updated: z.number().optional(),
+  status_detail: z.string().optional(),
+  launch_parameters: zodLaunchSpec.nullish().transform((value) => value ?? undefined),
+  jobs: z.array(zodSchemaJob).default([])
+})
+
+export const zodSchemaRecentNotebooks = z.object({
+  name: z.string(),
+  path: z.string(),
+  last_used: z.number()
+})
+
+export const zodSchemaApiError = z.object({
+  code: z.number(),
+  message: z.string(),
+  location: z.string().optional(),
+  category: z.string().optional(),
+  error: z.any().optional() // TODO: Recursive
+})
+
+export const zodSchemaRpcError = z.object({
+  error: zodSchemaApiError
+})
+
+export type ZodRpcError = z.infer<typeof zodSchemaRpcError>
+
+export const zodSchemaModel = z.object({
+  username: z.string(),
+  systemUsername: z.string(),
+  userDisplayName: z.string().nullable().optional(),
+  sessions: z.array(zodSchemaSession),
+  remaining_sessions: z.number(),
+  shared_projects: z.array(zodSchemaSharedProject),
+  projects: z.array(zodSchemaProject),
+  notebooks: z.array(zodSchemaRecentNotebooks),
+  recently_published: z.array(z.any()).default([]), // recently_published: z.array(PublishRecordSchema),
+  published_apps: z.array(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
+  published_reports: z.array(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
+  jobs: z.array(zodSchemaJob).default([]),
+  jobs_error: zodSchemaRpcError.optional().nullable(),
+  launcher_sessions: z.boolean(),
+  commit: z.string(),
+  version: z.string(),
+  release_name: z.string(),
+  copyright_year: z.string(),
+  debug_build: z.boolean(),
+  build: z.string(),
+  timestamp: z.number(),
+  empty_project_id: z.string(),
+  workspaces_project_id: z.string(),
+  new_project_url: z.string(),
+  new_session_url: z.string(),
+  open_project_url: z.string(),
+  has_sessions: z.boolean().default(false),
+  has_projects: z.boolean().default(false),
+  has_apps: z.boolean().default(false),
+  has_reports: z.boolean().default(false),
+  has_published: z.boolean().default(false),
+  has_active_jobs: z.boolean().default(false),
+  has_completed_jobs: z.boolean().default(false),
+  // active_jobs: z.array(JobSchema),
+  // completed_jobs: z.array(JobSchema),
+  short_commit: z.string().optional(),
+  workbenches: z.array(z.enum(Workbenches)),
+  clear_vscode_db_on_logout: z.boolean().optional(),
+  clear_positron_db_on_logout: z.boolean().optional(),
+  workbench_session_timeout_kill_hours: z.record(z.number()).optional(),
+  error: z.string().optional()
+})
+
+export type ZodModel = z.infer<typeof zodSchemaModel>
+
+export type ZodSession = z.infer<typeof zodSchemaSession>
+
+export type ZodLaunchParameters = z.infer<typeof zodLaunchSpec>
+
+export type ZodJobStatus = z.infer<typeof zodSchemaJobStatus>
+
+export type ZodJob = z.infer<typeof zodSchemaJob>
+
+// --------- regular jobs ----------
+export const zodSchemaJobInfo = zodSchemaJob.extend({
+  stdoutFile: z.string(),
+  stderrFile: z.string(),
+  exposedPorts: z.array(
+    z.object({
+      protocol: z.string(),
+      targetPort: z.number()
+    })
+  ),
+  instanceId: z.string(),
+  mounts: z.array(
+    z.object({
+      mountPath: z.string(),
+      readOnly: z.boolean(),
+      mountSource: z.object({
+        source: z.object({
+          host: z.string().optional(),
+          path: z.string().optional()
+        }),
+        type: z.string().optional()
+      })
+    })
+  ),
+  // I don't know what types these are supposed to be
+  config: z.array(z.any()),
+  metadata: z.record(z.string(), z.any()) // I don't know what this is
+})
+
+export type ZodJobInfo = z.infer<typeof zodSchemaJobInfo>
+
+export const zodSchemaGetJobResult = z.object({
+  job: zodSchemaJobInfo
+})
+
+export type ZodGetJobResult = z.infer<typeof zodSchemaGetJobResult>
+
+export const zodSchemaGetJobsResult = z.object({
+  jobs: z.array(zodSchemaJobInfo)
+})
+
+export type ZodGetJobsResult = z.infer<typeof zodSchemaGetJobsResult>
+
+export const zodSchemaGetCompletedAuditedJobsResponse = z.object({
+  result: z.boolean().optional().default(false),
+  error: zodSchemaApiError.optional(),
+  audited_jobs: z.array(zodSchemaJob).default([])
+})
+
+export type GetCompletedAuditedJobsResponse = z.infer<typeof zodSchemaGetCompletedAuditedJobsResponse>
+
+export const zodSchemaJobOutput = z.object({
+  jobId: z.string().optional(),
+  output: z.string(),
+  outputSource: z.string().optional(),
+  outputType: z.string()
+})
+
+export type ZodJobOutput = z.infer<typeof zodSchemaJobOutput>
+
+export const zodSchemaJobResources = z.object({
+  jobId: z.string(),
+  cpuPercent: z.number().optional(),
+  cpuTime: z.number().optional(),
+  virtualMemory: z.number().optional(),
+  residentMemory: z.number().optional()
+})
+
+export type ZodJobResources = z.infer<typeof zodSchemaJobResources>
+
+// --------- audited jobs ----------
+export const zodSchemaAuditedJob = zodSchemaJobInfo.extend({
+  environment: z.array(
+    z.object({
+      name: z.string(),
+      value: z.string().optional()
+    })
+  )
+})
+
+export type ZodAuditedJob = z.infer<typeof zodSchemaAuditedJob>
+
+export const zodSchemaGetAuditedJobResult = z.object({
+  audited_job: zodSchemaAuditedJob,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobResult = z.infer<typeof zodSchemaGetAuditedJobResult>
+
+export const zodSchemaPackage = z.object({
+  name: z.string(),
+  version: z.string()
+})
+
+export const zodSchemaAuditingDetails = z.object({
+  environment: z
+    .object({
+      summary: z.object({
+        locale: z.string(),
+        env: z.array(
+          z.object({
+            name: z.string(),
+            value: z.string().optional()
+          })
+        ),
+        kernel: z.object({
+          architecture: z.string(),
+          release: z.string(),
+          version: z.string()
+        }),
+        os: z.object({
+          architecture: z.string().optional(),
+          name: z.string(),
+          release: z.string(),
+          vendor: z.string(),
+          version: z.string()
+        }),
+        python_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable()
+        }),
+        r_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable(),
+          blas_lib: z.string().nullable(),
+          lapack_lib: z.string().nullable(),
+          lib_paths: z.array(z.string()).nullable()
+        })
+      })
+    })
+    .optional(),
+  script_output: z.object({
+    user_defined_data: z
+      .array(
+        z.object({
+          file_name: z.string(),
+          file_contents: z.string() // Base64-encoded file contents
+        })
+      )
+      .optional(),
+    signing: z
+      .object({
+        algorithm: z.string(),
+        signature: z.string(),
+        public_key_id: z.string(),
+        verification_error: z.string(),
+        verified: z.boolean()
+      })
+      .optional()
+  })
+})
+
+export type ZodAuditingDetails = z.infer<typeof zodSchemaAuditingDetails>
+
+export const zodSchemaGetAuditedJobDetailsResult = z.object({
+  audit_details: zodSchemaAuditingDetails,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobDetailsResult = z.infer<typeof zodSchemaGetAuditedJobDetailsResult>

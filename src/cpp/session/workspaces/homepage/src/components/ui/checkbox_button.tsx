@@ -1,7 +1,7 @@
-import { cn } from "@/lib/utils"
+import { useId } from "react"
 import { Checkbox } from "./checkbox"
 import { Label } from "./label"
-import { useId } from "react"
+import { cn } from "@/lib/utils"
 
 export interface CheckboxButtonProps extends React.HTMLProps<HTMLDivElement> {
   disabled?: boolean

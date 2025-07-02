@@ -1,18 +1,18 @@
 import React, { useCallback, useMemo } from "react"
-import { Snowflake, getAccountOptions } from "./snowflake"
-import type { SnowflakeRole } from "@/lib/api/launcher_types"
-import { SnowflakeAddRole } from "./snowflake_add_role"
 import { useEffect, useState } from "react"
-import { prettifyName } from "@/lib/formatter"
+import { ChevronDownIcon, ChevronUpIcon, KeyRoundIcon, RefreshCwIcon } from "lucide-react"
+import { Snowflake, getAccountOptions } from "./snowflake"
+import { SnowflakeAddRole } from "./snowflake_add_role"
 import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
+import { prettifyName } from "@/lib/formatter"
+import type { SnowflakeRole } from "@/lib/api/launcher_types"
 
 import logoUrl from "@/components/icons/snowflake_logo.svg"
 import { SelectContent, SelectGroup, SelectItem, SelectLabel } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { getExpandedState, setExpandedState } from "@/lib/collapsible"
-import { ChevronDownIcon, ChevronUpIcon, KeyRoundIcon, RefreshCwIcon } from "lucide-react"
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake

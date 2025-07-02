@@ -30,6 +30,7 @@
 
 #include <server_core/RpcSend.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server_core/ServerDatabaseOverlay.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/system/User.hpp>
@@ -315,7 +316,7 @@ Error listNodes()
          // do not display node as Online if we haven't seen it recently
          time_duration duration(second_clock::universal_time() - utcTime);
          if (status == "Online" && duration >
-             minutes(2 * server_core::database::getNodeCheckinMinutes()))
+             minutes(2 * server_core::database::overlay::getNodeCheckinMinutes()))
          {
             nodeObj["status"] = "Missed check-in";
          }

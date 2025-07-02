@@ -1,6 +1,6 @@
+import { Credential } from "./credential"
 import type { SnowflakeAccountsResult, SnowflakeRolesResult, SnowflakeRefreshRolesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import { Credential } from "./credential"
 import type {
   OAuthClient,
   SnowflakeRole,
@@ -539,65 +539,3 @@ export function getAccountOptions(roles: SnowflakeRole[]) {
   }
   return accounts
 }
-
-export const TEST_ACCOUNTS = (): SnowflakeAccount[] => [
-  {
-    account_id: "posit-software-pbc-dev",
-    client_id: "NKMV",
-    issuer: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth",
-    auth_url: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize",
-    display_name: "POSIT_SOFTWARE_PBC_DEV"
-  },
-  {
-    account_id: "posit-software-pbc",
-    client_id: "3bot",
-    issuer: "https://posit-software-pbc.snowflakecomputing.com/oauth",
-    auth_url: "https://posit-software-pbc.snowflakecomputing.com/oauth/authorize",
-    display_name: "POSIT_SOFTWARE_PBC"
-  }
-]
-
-export const TEST_ACCOUNTS_MAP = () => new Map(TEST_ACCOUNTS().map((account) => [account.account_id, account]))
-
-export const TEST_ROLES = (): SnowflakeRole[] => [
-  {
-    account_id: "posit-software-pbc-dev",
-    name: "ROLE",
-    authenticated: false,
-    oauth_client: null,
-    uid: "snowflake-role-0",
-    registered: false
-  },
-  {
-    account_id: "posit-software-pbc-dev",
-    name: "DEVELOPER",
-    authenticated: false,
-    oauth_client: null,
-    uid: "snowflake-role-1",
-    registered: false
-  },
-  {
-    account_id: "posit-software-pbc-dev",
-    name: '"APP GROUP - SNOWFLAKE-DEV - DEVELOPER"',
-    authenticated: false,
-    oauth_client: null,
-    uid: "snowflake-role-2",
-    registered: false
-  },
-  {
-    account_id: "posit-software-pbc",
-    name: "ROLE",
-    authenticated: false,
-    oauth_client: null,
-    uid: "snowflake-role-3",
-    registered: false
-  },
-  {
-    account_id: "posit-software-pbc",
-    name: "DEVELOPER",
-    authenticated: false,
-    oauth_client: null,
-    uid: "snowflake-role-4",
-    registered: false
-  }
-]
