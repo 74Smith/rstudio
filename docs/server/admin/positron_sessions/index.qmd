@@ -24,11 +24,24 @@ Supported Linux distributions:
 - RHEL 9
 - Ubuntu Linux 22 and 24
 
+:::{.callout-note appearance="minimal"}
+Support for RHEL 8, OpenSUSE, and SLES support are planned for a subsequent release in 2025.
+:::
+
+
 Supported R versions:
 
 - Positron supports R versions 4.2 and higher. 
 
-  Because Positron and Workbench follow independent release schedules, verify that this information is current by consulting the [Positron - Unsupported R installations](https://positron.posit.co/r-installations.html#unsupported-r-installations) documentation.
+  For more information on older, unsupported R versions, please reference [Positron - Unsupported R installations](https://positron.posit.co/r-installations.html#unsupported-r-installations).
+
+Supported Python versions:
+
+- Positron supports 3.9 and higher.
+
+  :::{.callout-note appearance="minimal"}
+  Positron follows the [Python EoL schedule](https://devguide.python.org/versions/) and works with actively supported Python versions.
+  :::
 
 #### Allocate sufficient memory for Positron Pro sessions
 
