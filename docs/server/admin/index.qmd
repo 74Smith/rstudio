@@ -48,7 +48,7 @@ Posit Workbench is a secure and scalable developer platform for data science in 
 
 ### About this guide
 
-This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
+This guide describes Posit Workbench, which adds many enhancements to the open-source version of RStudio Server, including:
 
 - The ability to run multiple concurrent sessions per user.
 - Support for RStudio Pro sessions, Positron Pro sessions, VS Code sessions, Jupyter (JupyterLab and Jupyter Notebook editor) sessions.
