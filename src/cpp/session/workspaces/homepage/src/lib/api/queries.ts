@@ -5,10 +5,12 @@ import {
   useQuery
 } from "@tanstack/react-query"
 import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
+import { Positron, VSCode } from "../workbenches"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
+import { populateDatabases } from "./code_oss_db"
 import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
 export const useModel = (options?: { enabled?: boolean }) => {
@@ -244,5 +246,36 @@ export const useAuditedJobDetails = (id: string) => {
       const { audit_details } = await apiClient.getAuditedJobDetails(id)
       return audit_details
     }
+  })
+}
+
+// -------- Code OSS Database Management --------
+export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
+  const apiClient = useApiClient()
+  const { data: model } = useModel()
+
+  // only want to enable the query if the setting is true or undefined
+  // false means don't bother with database management for this editor
+  let enabled = false
+  if (model) {
+    switch (type) {
+      case VSCode:
+        enabled = model.clear_vscode_db_on_logout ?? true
+        break
+      case Positron:
+        enabled = model.clear_positron_db_on_logout ?? true
+        break
+    }
+  }
+  return useQuery({
+    queryKey: ["loadCodeOssDb", type],
+    queryFn: async () => {
+      const { result } = await apiClient.loadCodeOssDb(type)
+      console.log(`Loaded ${type} database`, result)
+      await populateDatabases(result)
+      return result
+    },
+    retry: 2,
+    enabled
   })
 }

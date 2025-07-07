@@ -1,5 +1,6 @@
 import { z, type ZodTypeAny } from "zod"
 import { MAX_JOB_OUTPUT_SIZE } from "../constants"
+import { VSCode, type Positron } from "../workbenches"
 import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
 import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 import {
@@ -15,6 +16,7 @@ import {
 } from "./types"
 import { env } from "@/env"
 import {
+  zodSchemaCodeOssDbResult,
   zodSchemaGetAuditedJobDetailsResult,
   zodSchemaGetAuditedJobResult,
   zodSchemaGetCompletedAuditedJobsResponse,
@@ -26,6 +28,7 @@ import {
   zodSchemaModel,
   zodSchemaRpcError,
   type GetCompletedAuditedJobsResponse,
+  type ZodCodeOssDbResult,
   type ZodGetAuditedJobDetailsResult,
   type ZodGetAuditedJobResult,
   type ZodGetJobResult,
@@ -61,7 +64,10 @@ export type WorkspacesPaths = [
   "set_session_label",
   "suspend_sessions",
   "shutdown_sessions",
-  "kill_sessions"
+  "kill_sessions",
+
+  "load_vscode_state",
+  "load_positron_state"
 ]
 export type WorkspacesPath = WorkspacesPaths[number]
 
@@ -725,5 +731,20 @@ export class ApiClient {
         }
       })
     })
+  }
+
+  // ------------------ Code OSS DB save / load ------------------
+
+  async loadCodeOssDb(type: typeof VSCode | typeof Positron) {
+    return this.execute<ZodCodeOssDbResult>(
+      WORKSPACES(type === VSCode ? "load_vscode_state" : "load_positron_state"),
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      },
+      zodSchemaCodeOssDbResult
+    )
   }
 }

@@ -14,6 +14,7 @@ import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
 import { routeTree } from "./routeTree.gen"
+import { CodeOssDbManager } from "./components/code_oss_db"
 import { ROOT } from "@/lib/api/api_client"
 
 // Create a new router instance
@@ -68,6 +69,7 @@ function App() {
         <ApiClientProvider>
           <Monitor />
           <PollingMonitor />
+          <CodeOssDbManager />
           <CredentialsProvider>
             <LauncherProvider>
               <LauncherStoreContext.Provider value={launcherStore}>

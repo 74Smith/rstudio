@@ -369,3 +369,49 @@ export const zodSchemaGetAuditedJobDetailsResult = z.object({
 })
 
 export type ZodGetAuditedJobDetailsResult = z.infer<typeof zodSchemaGetAuditedJobDetailsResult>
+
+/*
+{
+  result: {
+    ---------- database name ---------- ----------- stringified JSON of stores -------------
+    "vscode-web-state-db--9639e76":     "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+    "vscode-web-state-db-empty-window": "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+    "vscode-web-state-db-global":       "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+  }
+}
+*/
+
+const zodSchemaCodeOssDbStoreEntry = z.string().transform((contents) =>
+  z
+    .record(
+      z.string(), // key name
+      z.string().transform((val) => JSON.parse(val) as string) // key value, which is a string that has been JSON stringified :O
+    )
+    .parse(JSON.parse(contents))
+)
+
+export type ZodCodeOssDbStoreEntry = z.infer<typeof zodSchemaCodeOssDbStoreEntry>
+
+const zodSchemaCodeOssDbEntry = z.string().transform((contents) =>
+  z
+    .record(
+      z.string(), // store name
+      zodSchemaCodeOssDbStoreEntry // stringified store contents
+    )
+    .parse(JSON.parse(contents))
+)
+
+export type ZodCodeOssDbEntry = z.infer<typeof zodSchemaCodeOssDbEntry>
+
+export const zodSchemaCodeOssDbState = z.record(
+  z.string(), // database name
+  zodSchemaCodeOssDbEntry // stringified JSON of stores
+)
+
+export type ZodCodeOssDbState = z.infer<typeof zodSchemaCodeOssDbState>
+
+export const zodSchemaCodeOssDbResult = z.object({
+  result: zodSchemaCodeOssDbState
+})
+
+export type ZodCodeOssDbResult = z.infer<typeof zodSchemaCodeOssDbResult>

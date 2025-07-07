@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
 import { useEffect } from "react"
 import { isJobTerminal } from "../utils/jobs"
+import { Positron, VSCode } from "../workbenches"
 import { useApiClient } from "./api_client_provider"
 import { canShutdownSession, canSuspendSession } from "./permissions"
-import { useStreamingJobStatus } from "./queries"
+import { useModel, useStreamingJobStatus } from "./queries"
+import { clearDatabasesWithPrefix } from "./code_oss_db"
 import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
@@ -260,4 +262,29 @@ export const useDownloadAuditedJobDetails = (id: string) => {
     },
     retry: 2
   })
+}
+
+// -------- Code OSS Database Management --------
+export const useClearCodeOssDb = (type: typeof VSCode | typeof Positron) => {
+  return useMutation({
+    mutationKey: ["clearCodeOssDb", type],
+    mutationFn: async () => {
+      return clearDatabasesWithPrefix(type === VSCode ? "vscode-web" : "positron-web")
+    }
+  })
+}
+
+export const useClearCodeOssDbs = () => {
+  const { data: model } = useModel()
+  const { mutateAsync: clearVscodeDb } = useClearCodeOssDb(VSCode)
+  const { mutateAsync: clearPositronDb } = useClearCodeOssDb(Positron)
+
+  return async () => {
+    if (!model || model.clear_vscode_db_on_logout !== false) {
+      await clearVscodeDb()
+    }
+    if (!model || model.clear_positron_db_on_logout !== false) {
+      await clearPositronDb()
+    }
+  }
 }

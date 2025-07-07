@@ -1,4 +1,5 @@
 import { BellIcon, LockIcon, MoonIcon, UserIcon } from "lucide-react"
+import { createRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
@@ -10,10 +11,15 @@ import type { Theme } from "@/lib/settings/settings_store"
 import { SERVER } from "@/lib/api"
 import { useModel } from "@/lib/api/queries"
 import { getUsername } from "@/lib/utils/model"
+import { useClearCodeOssDbs } from "@/lib/api/mutations"
 
 export function GeneralPage() {
+  const clearCodeOssDbs = useClearCodeOssDbs()
+
   const { theme, setTheme, disableNotifications } = useSettings()
   const { data: model } = useModel()
+
+  const formRef = createRef<HTMLFormElement>()
 
   return (
     <>
@@ -38,7 +44,19 @@ export function GeneralPage() {
                 <p className="font-medium">Username</p>
                 <p className="text-sm text-muted-foreground">{getUsername(model)}</p>
               </div>
-              <form action={SERVER("auth-sign-out")} method="POST" className="justiy-center flex">
+              <form
+                ref={formRef}
+                action={SERVER("auth-sign-out")}
+                method="POST"
+                className="justiy-center flex"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const target = formRef.current
+                  clearCodeOssDbs().then(() => {
+                    target?.submit()
+                  })
+                }}
+              >
                 <input
                   type="hidden"
                   name="rs-csrf-token"
