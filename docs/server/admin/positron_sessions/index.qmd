@@ -14,15 +14,34 @@ Posit Workbench allows you to launch Positron Pro sessions from the home page vi
 
 The following must be configured correctly before Positron Pro sessions can be launched:
 
--   Job Launcher: See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
--   SSL: See the [SSL Configuration](configuration.html#ssl-configuration) section for more configuration information.
+- Job Launcher: See the [Job Launcher](../job_launcher/job_launcher.qmd) section for configuration information.
+- SSL: See the [SSL Configuration](configuration.html#ssl-configuration) section for more configuration information.
 
 #### Limitations
 
 Supported Linux distributions:
 
--   RHEL 9
--   Ubuntu Linux 22 and 24
+- RHEL 9
+- Ubuntu Linux 22 and 24
+
+  :::{.callout-note appearance="minimal"}
+  The team plans to add support for RHEL 8, OpenSUSE, and SLES in a subsequent release in 2025.
+  :::
+
+
+Supported R versions:
+
+- Positron supports R versions 4.2 and higher. 
+
+  For more information on older, unsupported R versions, please reference [Positron - Unsupported R installations](https://positron.posit.co/r-installations.html#unsupported-r-installations).
+
+Supported Python versions:
+
+- Positron supports 3.9 and higher.
+
+  :::{.callout-note appearance="minimal"}
+  Positron follows the [Python EoL schedule](https://devguide.python.org/versions/) and works with actively supported Python versions.
+  :::
 
 #### Allocate sufficient memory for Positron Pro sessions
 
