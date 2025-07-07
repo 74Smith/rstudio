@@ -18,7 +18,6 @@ export function JobResourceReadout({
 }: JobResourceReadoutProps) {
   return (
     <div className={className}>
-      <h2 className="mb-2 text-foreground/80">Resource Usage</h2>
       {error ? (
         <div className="text-destructive">Error loading resources</div>
       ) : (

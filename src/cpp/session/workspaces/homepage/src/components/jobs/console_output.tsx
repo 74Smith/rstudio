@@ -12,13 +12,12 @@ export interface ConsoleOutputProps {
   className?: string
 }
 
-export function ConsoleOutput({ entries, pending, error, fetching = false, className }: ConsoleOutputProps) {
+export function ConsoleOutput({ entries, pending, error, fetching = false }: ConsoleOutputProps) {
   const blank = (entries ?? []).map((entries) => entries.output).reduce((acc, entry) => acc + entry.length, 0) === 0
 
   return (
-    <div className={className}>
-      <h2 className="mb-2 text-foreground/80">Output</h2>
-      <div className="relative rounded-sm border border-primary p-2 text-sm">
+    <div className="shadow-sm">
+      <div className="relative rounded-sm border bg-background p-2 text-sm">
         <Button
           variant="ghost"
           title="Scroll to bottom"

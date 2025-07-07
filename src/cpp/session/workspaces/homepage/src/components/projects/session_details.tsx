@@ -25,7 +25,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   const labelClass = "text-foreground/80"
 
   return (
-    <div>
+    <>
       <h2 className="mb-2 text-xl">{session.display_name || session.label}</h2>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <div className={labelClass}>Working directory</div>
@@ -66,7 +66,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
       <Button variant="secondary" disabled={isPending} className="mt-4" onClick={() => forceQuitSession(session)}>
         Force quit
       </Button>
-    </div>
+    </>
   )
 }
 

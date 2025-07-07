@@ -5,6 +5,7 @@ import { JobResourceReadout } from "./job_resource_readout"
 import { getAuditedJobId, isJobAudited, isJobTerminal } from "@/lib/utils/jobs"
 import { useJobInfo, useStreamingJobOutput, useStreamingJobResources } from "@/lib/api/queries"
 import { useJobs } from "@/lib/api/use_jobs"
+import { Card } from "../ui/card"
 
 export interface JobDetailsPageProps {
   jobId: string
@@ -44,19 +45,18 @@ export function JobDetailsPage({ jobId }: JobDetailsPageProps) {
   }
 
   return (
-    <div>
-      <JobDetails job={{ ...jobInfo, ...(job && { status: job.status }) }} showDetailsButton={false} />
+    <div className="space-y-6">
+      <Card className="relative p-4 text-sm lg:text-base">
+        <JobDetails job={{ ...jobInfo, ...(job && { status: job.status }) }} showDetailsButton={false} />
+      </Card>
       {isAuditedComplete && <AuditedJobDetailsView jobId={jobId} className="mt-4" />}
-      {job && !isJobTerminal(job.status) && (
-        <JobResourceReadout className="mt-4" pending={resourcesPending} error={resourcesError} {...resources?.at(-1)} />
-      )}
-      <ConsoleOutput
-        className="mt-4"
-        entries={outputEntries}
-        pending={outputPending}
-        error={outputError}
-        fetching={outputFetching}
-      />
+      <Card className="p-4 text-sm lg:text-base">
+        <h2 className="text-xl">{`${job && !isJobTerminal(job.status) ? "Resource Usage and " : ""}Job Output`}</h2>
+        {job && !isJobTerminal(job.status) && (
+          <JobResourceReadout pending={resourcesPending} error={resourcesError} {...resources?.at(-1)} />
+        )}
+        <ConsoleOutput entries={outputEntries} pending={outputPending} error={outputError} fetching={outputFetching} />
+      </Card>
     </div>
   )
 }
