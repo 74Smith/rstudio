@@ -46,7 +46,7 @@ static const int secondBetweenRuns = 600; // 10 minutes
 // Cached value for the contents of the repos.conf file 
 static http::URL s_ppmUrl;
 static boost::optional<core::FilePath> s_authKeyPath = boost::none;
-static std::string s_reposConfCache = "";
+static std::string s_repoUrl = "";
 
 
 PPMClient::PPMClient(const SendRequestFunction sendRequest,
@@ -62,9 +62,9 @@ bool usingPPM()
    return !ppmUrl.empty();
 }
 
-std::string getReposConf()
+std::string getRepoUrl()
 {
-   return s_reposConfCache;
+   return s_repoUrl;
 }
 
 http::URL getPPMURL() 
@@ -133,25 +133,14 @@ Error loadReposConf(const http::URL& ppmUrl,
    {
       // no repos found - we will return an empty repos.conf file
       LOG_WARNING_MESSAGE("No R repos found in PPM: " + ppmUrl.absoluteURL());
-      s_reposConfCache = "";
+      s_repoUrl = "";
       return Success();
    }
    
-   // we only use the first repo in the list for the repos.conf file - this is also "renamed" to CRAN which ends up as the
-   // default repo in the rstudio IDE.
+   // we only use the first repo in the list for the repos.conf file
    Repo firstRepo = repos[0];
    LOG_INFO_MESSAGE("Found " + std::to_string(repos.size()) + " repos from PPM. Using " + firstRepo.name + " at " + firstRepo.url);
-   std::string repoList = "CRAN=" + firstRepo.url + "/latest\n";
-
-   std::string encodedRepoList;
-   Error error = core::base64::encode(repoList, &encodedRepoList);
-   if (error)
-   {
-      return error; 
-   }
-
-   // store the encoded repos.conf file in a static variable
-   s_reposConfCache =  encodedRepoList;
+   s_repoUrl = firstRepo.url;
 
    return Success();
 }

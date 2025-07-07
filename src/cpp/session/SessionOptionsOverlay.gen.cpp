@@ -22,6 +22,7 @@ namespace session {
 
 void Options::addOverlayOptions(
       boost::program_options::options_description* pMisc,
+      boost::program_options::options_description* pR,
       boost::program_options::options_description* pWww,
       boost::program_options::options_description* pDatabricks,
       boost::program_options::options_description* pAuditedJobs)
@@ -86,6 +87,11 @@ void Options::addOverlayOptions(
       (kManagedCredentialsInJobsEnabled,
       value<std::string>(&overlayOptions_[kManagedCredentialsInJobsEnabled])->default_value("0"),
       "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro.");
+
+   pR->add_options()
+      (kRDefaultPackageManagerRepoUrl,
+      value<std::string>(&overlayOptions_[kRDefaultPackageManagerRepoUrl])->default_value("https://packagemanager.posit.co/cran"),
+      "Specifies the default package manager repository.");
 
    pWww->add_options()
       (kSessionSslCertOption,

@@ -143,6 +143,15 @@
             "description": "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro."
          }
       ],
+      "r": [
+         {
+            "name": {"constant": "kRDefaultPackageManagerRepoUrl", "value": "r-default-package-manager-repo-url"},
+            "type": "string",
+            "defaultValue": "https://packagemanager.posit.co/cran",
+            "isHidden": true,
+            "description": "Specifies the default package manager repository."
+         }
+      ],
       "www": [
          {
             "name": {"constant": "kSessionSslCertOption", "value": "cert"},

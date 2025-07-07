@@ -44,6 +44,7 @@
 #define kSessionProxyPort                   "session-proxy-port"
 #define kLauncherAvailable                  "launcher-available"
 #define kManagedCredentialsInJobsEnabled    "managed-credentials-in-jobs-enabled"
+#define kRDefaultPackageManagerRepoUrl      "r-default-package-manager-repo-url"
 #define kSessionSslCertOption               "cert"
 #define kSessionSslCertKeyOption            "cert-key"
 #define kDatabricksEnabled                  "databricks-enabled"

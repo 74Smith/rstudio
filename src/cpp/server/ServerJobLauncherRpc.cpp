@@ -4183,14 +4183,14 @@ void sendLaunchSession(
    core::system::Options extraArgs;
    if (usingPPM())
    {
-      std::string reposConfContents = getReposConf();
-      extractedEnvironment.push_back(std::make_pair("PWB_REPOS_CONF", reposConfContents));
+      std::string ppmRepoUrl = getRepoUrl();
+      extractedEnvironment.push_back(std::make_pair("PWB_PPM_REPO_URL", ppmRepoUrl));
 
       boost::optional<core::FilePath> ppmKeyPath = getPPMAuthKeyPath();
       if(ppmKeyPath) {
          http::URL ppmUrl = getPPMURL();
          extractedEnvironment.push_back(std::make_pair("PWB_PPM_API_KEY_PATH", ppmKeyPath.value().getAbsolutePath()));
-         extractedEnvironment.push_back(std::make_pair("PWB_PPM_API_URL", ppmUrl.absoluteURL()));
+         extractedEnvironment.push_back(std::make_pair("PWB_PPM_HOST_NAME", ppmUrl.host()));
       }
    }
 

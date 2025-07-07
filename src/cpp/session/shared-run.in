@@ -1,5 +1,4 @@
 #!/bin/bash
-
 runHooks()
 {
     if [[ -n "$${EMPTY}{SESSION_HOOKS_PATH}" ]]; then

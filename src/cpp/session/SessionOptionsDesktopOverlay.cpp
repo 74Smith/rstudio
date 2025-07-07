@@ -24,7 +24,8 @@ void Options::addOverlayOptions(
                            boost::program_options::options_description* pMisc,
                            boost::program_options::options_description* pWww,
                            boost::program_options::options_description* pDatabricks,
-                           boost::program_options::options_description* pAuditedJobs)
+                           boost::program_options::options_description* pAuditedJobs, 
+                           boost::program_options::options_description* pR)
 {
 }
 
