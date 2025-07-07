@@ -52,6 +52,7 @@
 #include <server_core/sessions/SessionSignature.hpp>
 
 #include "./audited_jobs/AuditedJobStore.hpp"
+#include <server/DBSessionStoragePolicy.hpp>
 #include <server/ServerConstants.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
@@ -2780,10 +2781,14 @@ Error launchSession(
               r_util::sessionLaunchProfileToJson(profile).write();
           job.stdin = profileStr;
 
-          // Track successful session launches, by editor.
-          std::string editor = metrics::kEditorRStudio;
+          // Track successful session launches, by editor
+          std::string editor = metrics::kEditorUnknown;
           code_server::Product product = code_server::Product::UNKNOWN;
-          if (job.hasTag(kLauncherJupyterSessionTag))
+          if( job.hasTag(kLauncherRSessionTag))
+          {
+             editor = metrics::kEditorRStudio;
+          }
+          else if (job.hasTag(kLauncherJupyterSessionTag))
           {
              editor = metrics::kEditorJupyter;
           }
@@ -2797,16 +2802,56 @@ Error launchSession(
              editor = metrics::kEditorPositron;
              product = code_server::Product::Positron;
           }
-          const http::ResponseHandler handlerWrapper =
-              [=](const http::Response& resp)
+
+          // Update the active_sessions_metadata table with the launching session
+          //
+          // We'd like to record the session launch to DB after the response from the job launcher, currently, the transition to pending
+          // will occur, as the job launcher does not wait for us and sends an status changes to the "global status monitor" to before the
+          // response handler is called. So we record the session launch here, before submitting the job to record state changes in order.
+          using namespace auth::handler;
+          boost::shared_ptr<UserSession> userSession = UserSession::getOrCreateUserSession(profile.context.username);
+          if (userSession)
+          {
+             boost::shared_ptr<rstudio::core::database::IConnection> connection;
+             if (server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+             {
+                using namespace storage;
+                InternalDBSessionPolicy internalDBSessionPolicy(connection);
+                AuditDBSessionPolicy auditDBSessionPolicy;
+                DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> 
+                dbSessionStoragePolicy(internalDBSessionPolicy, auditDBSessionPolicy);
+
+                const std::string sessionId = profile.context.scope.id(); // Don't use session id, which is project id + id
+                const std::string userName = profile.context.username;
+                const std::string project = profile.context.scope.project();
+                const core::system::UidType userId = user.getUserId();
+                const core::FilePath workingDirectory(job.workingDirectory);
+                const std::string label = launchParams.name();
+                const core::json::Object launchParamsJson = launchParams.toJson();
+
+                size_t numAffectedRows = 0;
+                Error error = dbSessionStoragePolicy.recordSessionLaunch(sessionId, userId, userName, project, workingDirectory, label, launchParamsJson, &numAffectedRows);
+                if (error)
+                {
+                   LOG_ERROR(error);
+                }
+                else if (!numAffectedRows)
+                {
+                   // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces getting there first
+                   LOG_WARNING_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
+                }
+             }
+             else
+             {
+                LOG_ERROR_MESSAGE("Could not create db record for session - timed out while attempting to get database connection");
+             }
+          }
+
+          const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
           {
              responseHandler(resp);
              if (resp.statusCode() == 200)
              {
-                namespace ah = auth::handler;
-                boost::shared_ptr<ah::UserSession> userSession =
-                    ah::UserSession::getOrCreateUserSession(
-                        profile.context.username);
                 if (userSession)
                 {
                    std::string guid(userSession->guid());
@@ -2815,8 +2860,7 @@ Error launchSession(
                 else
                 {
                    LOG_ERROR_MESSAGE(
-                       "Unable to create user session for: '" +
-                       profile.context.username +
+                       "Unable to create user session for: '" + profile.context.username +
                        "' No statistics recorded for session launch.");
                 }
 

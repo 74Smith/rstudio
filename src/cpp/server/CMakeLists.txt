@@ -28,6 +28,7 @@ file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
 set(SERVER_SOURCE_FILES
    DBActiveSessionStorage.cpp
    DBActiveSessionsStorage.cpp
+   DBSessionStoragePolicy.cpp
    ServerBrowser.cpp
    ServerErrorCategory.cpp
    ServerEval.cpp

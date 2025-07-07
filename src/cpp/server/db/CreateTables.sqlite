@@ -154,10 +154,10 @@ CREATE TABLE active_session_metadata(
    /* The type of workbench for this session */
    workbench text NOT NULL,
 
-   /* The time at which this session was first created */
+   /* Time at which this session was first created. Milliseconds since Epoch UTC */
    created text NOT NULL,
 
-   /* The time at which this session was last used */
+   /* Time at which this session was last used. Milliseconds since Epoch UTC */
    last_used text NOT NULL,
 
    /* The version of R in use, if this session's workbench type is R */
@@ -172,10 +172,10 @@ CREATE TABLE active_session_metadata(
    /* The open project, if any */
    project text,
 
-   /* The working directory of the session */
+   /* The absolute working directory of the session */
    working_directory text,
 
-   /* The state of the session (running, executing, suspended) */
+   /* The state of the session (launching, pending, running, executing, suspended) */
    activity_state text NOT NULL,
 
    /* The display label for this session */
@@ -184,28 +184,28 @@ CREATE TABLE active_session_metadata(
    /* The parameters with which this session was launched */
    launch_parameters text NOT NULL,
 
-   /* Whether or not a save prompt is required */
+   /* Whether or not a save prompt is required. 1 or 0 as text. The default is not_required because of historical reasons. Be sure to check for != "1" in code, rather than == "0" */
    save_prompt_required text NOT NULL DEFAULT 'not_required',
 
-   /* Boolean representing whether the session is currently executing R code */
+   /* Whether the session is currently executing R code. 1 or 0 as text */
    executing TEXT,
 
-   /* Boolean representing whether the session is currently running */
+   /* Whether the session is currently running. 1 or 0 as text */
    running TEXT,
 
-   /* The last session state updated */
+   /* Time last session state updated. Milliseconds since Epoch UTC */
    last_state_updated TEXT,
 
-   /* Initial */
+   /* Whether or not this is the initial metadata for the session. 1 or 0 as Text */
    initial TEXT,
 
-   /* Time the session was last resumed */
+   /* Time the session was last resumed. ISO-8601 */
    last_resumed TEXT,
 
    /* Things which are blocking the suspension of the session, if any */
    blocking_suspend TEXT,
 
-   /* Time at which the session suspended */
+   /* Time at which the session suspended. ISO-8601 */
    suspend_timestamp TEXT,
 
    PRIMARY KEY (session_id),
