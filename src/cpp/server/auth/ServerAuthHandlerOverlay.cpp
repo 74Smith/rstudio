@@ -980,7 +980,7 @@ bool shouldShowUserLicenseWarning()
       return false;
    }
 
-   // We want to actually return the named user limit here, not the *2 grace value.
+   // We want to actually return the named user limit here, not the grace value.
    return numActiveUsers > activation::users();
 }
 
@@ -1061,9 +1061,30 @@ ActiveUsersResult getActiveUserCount(boost::shared_ptr<IConnection> connection)
    return std::make_tuple(numActiveUsers, error);
 }
 
+unsigned int getNamedUserLimit(int userLimit, bool strictEnforcement)
+{
+   if (userLimit == 0 || strictEnforcement)
+   {
+      // if the user limit is 0 (i.e. unlimited), or strict enforcement is enabled,
+      // return the user limit as-is
+      return userLimit;
+   }
+   else if (userLimit < 10) 
+   {
+      // if the user limit is less than 10, we double it to allow for a grace period
+      // where users can be added without being locked out
+      return userLimit * 2;
+   }
+   else
+   {
+      // otherwise, we only allow an overflow of 10 users
+      return userLimit + 10;
+   }
+}
+
 unsigned int getNamedUserLimit()
 {
-   return activation::users() * 2;
+   return getNamedUserLimit(activation::users(), getServerBoolOption(kStrictUsersEnforcement));
 }
 
 void handleDistributedEvent(const DistributedEvent& event)

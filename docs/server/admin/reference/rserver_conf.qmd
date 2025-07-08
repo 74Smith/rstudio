@@ -215,6 +215,14 @@ Specifies the number of days before the license expiration during which a warnin
 Type: int  
 Default: `15  `
   
+#### **strict-users-enforcement** 
+{{< tier Workbench >}}
+  
+Enforce the user limit as specified by the license. Suppresses any additional allowance.  
+  
+Type: bool  
+Default: `0  `
+  
 #### **resolve-load-balancer-nodes** 
 {{< tier Workbench >}}
   

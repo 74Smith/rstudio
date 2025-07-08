@@ -52,6 +52,7 @@
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kServerLicenseWarningDays                    "license-warning-days"
+#define kStrictUsersEnforcement                      "strict-users-enforcement"
 #define kResolveLoadBalancerNodes                    "resolve-load-balancer-nodes"
 #define kServerBalancerPath                          "server-balancer-path"
 #define kServerWorkspacesPath                        "server-workspaces-path"

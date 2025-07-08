@@ -99,6 +99,9 @@ void Options::addOverlayOptions(
       (kServerLicenseWarningDays,
       value<std::string>(&overlayOptions_[kServerLicenseWarningDays])->default_value("15"),
       "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
+      (kStrictUsersEnforcement,
+      value<std::string>(&overlayOptions_[kStrictUsersEnforcement])->default_value("0"),
+      "Enforce the user limit as specified by the license. Suppresses any additional allowance.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
       "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.")

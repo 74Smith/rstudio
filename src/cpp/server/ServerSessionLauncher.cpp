@@ -309,7 +309,6 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
                         const std::string& username,
                         bool* pSoftUserLimitReached)
 {
-   int maxUsers = core::activation::users();
    int maxSessions = core::activation::sessions();
 
    using namespace user_profiles;
@@ -360,8 +359,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
          }
       }
 
-      if (maxUsers > 0)
-         *pSoftUserLimitReached = auth::handler::overlay::shouldShowUserLicenseWarning();
+      *pSoftUserLimitReached = auth::handler::overlay::shouldShowUserLicenseWarning();
 
       s_pendingLaunchCount.insert(username);
    }
