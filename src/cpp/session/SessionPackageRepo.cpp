@@ -156,17 +156,17 @@ std::tuple<std::string, std::string, std::string> parseOsReleaseContent(const st
 
 std::string getP3MBinaryPackageRepo()
 {
+   std::string defaultPackageManagerRepoUrl = options().getOverlayOption(kRDefaultPackageManagerRepoUrl);
 #ifdef __linux__
    // For Linux, we want a distro-specific URL if possible
    std::ifstream osReleaseFile("/etc/os-release");
    std::string content((std::istreambuf_iterator<char>(osReleaseFile)), std::istreambuf_iterator<char>());
    std::string id, version, versionCodename;
    std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
-   std::string defaultPackageManagerRepoUrl = options().getOverlayOption(kRDefaultPackageManagerRepoUrl);
    return getP3MLinuxRepo(getP3MLinuxCodename(id, version, versionCodename), defaultPackageManagerRepoUrl);
 #else
    // For non-Linux, we can use the generic P3M URL
-   return kGenericP3MRepo;
+   return defaultPackageManagerRepoUrl + "/latest";
 #endif
 }
 
