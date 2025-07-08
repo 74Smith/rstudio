@@ -1,12 +1,12 @@
 import { useContext } from "react"
 import { create, useStore } from "zustand"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import type { Workbench } from "@/lib/workbenches"
+import { RStudio, type Workbench } from "@/lib/workbenches"
 import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 
 export interface LauncherOptions {
   project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
-  session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
+  session?: Pick<ZodSession, "id" | "launch_parameters" | "url" | "workbench">
   workbenches: Workbench[]
   workbench?: Workbench
 }
@@ -18,7 +18,7 @@ export type LauncherState = {
 interface LauncherActions {
   setWorkbenches: (workbenches: Workbench[]) => void
   setWorkbench: (workbench: Workbench | undefined) => void
-  setLauncherSession: (session: Pick<ZodSession, "id" | "launch_parameters" | "url"> | undefined) => void
+  setLauncherSession: (session: Pick<ZodSession, "id" | "launch_parameters" | "url" | "workbench"> | undefined) => void
   setLauncherProject: (project: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches"> | undefined) => void
   clearLauncherOptions: () => void
   setLauncherOptions: (options: LauncherOptions) => void
@@ -37,7 +37,13 @@ export const createLauncherStore = () =>
     setLauncherProject: (project) =>
       set(() => ({ project, session: undefined, workbench: undefined, workbenches: [] })),
     setLauncherSession: (session) =>
-      set(() => ({ session, project: undefined, workbench: undefined, workbenches: [] })),
+      set(() => {
+        // resuming has special behavior for RStudio sessions:
+        // restrict workbenches and auto-set to RStudio workbench
+        const workbench = session?.workbench === RStudio ? RStudio : undefined
+        const workbenches: Workbench[] = session?.workbench === RStudio ? [RStudio] : []
+        return { session, project: undefined, workbench, workbenches }
+      }),
     setLauncherOptions: (options) => set(() => ({ ...options })),
     clearLauncherOptions: () =>
       set(() => ({ project: undefined, session: undefined, workbench: undefined, workbenches: [] })),

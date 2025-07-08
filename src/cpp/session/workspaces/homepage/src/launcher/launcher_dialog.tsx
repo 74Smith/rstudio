@@ -45,7 +45,7 @@ export function LauncherDialog({
   launcherClient,
   defaultNames,
   trigger = <Button variant="default">New Session</Button>,
-  title = "New Session",
+  title,
   ...props
 }: LauncherDialogProps) {
   const autoJoin = useSettingsStore((state) => state.autoJoin)
@@ -168,8 +168,8 @@ export function LauncherDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Create or resume a session</DialogDescription>
+          <DialogTitle>{title ?? (session ? "Resume Session" : "New Session")}</DialogTitle>
+          <DialogDescription>{session ? "Resume an existing session" : "Create a new session"}</DialogDescription>
         </DialogHeader>
         <LauncherProvider value={launcherClient}>
           <div className="flex flex-col items-stretch gap-3">
