@@ -1,8 +1,9 @@
-import { Loader2Icon, PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
+import { PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
 import { useEffect } from "react"
 import { useShallow } from "zustand/shallow"
 import { toast } from "../toasts/toast"
 import { Button } from "../ui/button"
+import { LoadingSpinner } from "../icons/loading_spinner"
 import { type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { useProjectsTableStore } from "./projects_table_store"
 import { pluralize } from "@/lib/utils/pluralize"
@@ -115,7 +116,7 @@ const SuspendButton = () => {
         }
       }}
     >
-      {isPending ? <Loader2Icon className="animate-spin" /> : <PauseCircleIcon />}
+      {isPending ? <LoadingSpinner /> : <PauseCircleIcon />}
       Suspend
     </Button>
   )
@@ -161,7 +162,7 @@ const QuitButton = () => {
         }
       }}
     >
-      {isPending ? <Loader2Icon className="animate-spin" /> : <PowerCircleIcon />}
+      {isPending ? <LoadingSpinner /> : <PowerCircleIcon />}
       Quit
     </Button>
   )

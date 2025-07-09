@@ -1,5 +1,5 @@
-import { Loader2Icon } from "lucide-react"
 import { Button } from "../ui/button"
+import { LoadingSpinner } from "../icons/loading_spinner"
 import { JobsTable } from "./jobs_table"
 import { useStreamAndUpdateJobStatus } from "@/lib/api/mutations"
 import type { ZodJob } from "@/lib/api/schemas"
@@ -54,7 +54,7 @@ export const JobsPage = () => {
           size={"lg"}
           className={cn("cursor-pointer", !hasNextPage && "hidden")}
         >
-          {isFetchingNextPage && <Loader2Icon className="animate-spin" />}
+          {isFetchingNextPage && <LoadingSpinner />}
           Load More
         </Button>
       </div>
