@@ -82,6 +82,11 @@ int getNodeCheckinMinutes()
    return kDefaultNodeCheckinMinutes;
 }
 
+std::string getDefaultDatabaseName()
+{
+   return kDefaultWorkbenchDatabaseName;
+}
+
 } // namespace overlay
 } // namespace database
 } // namespace server_core

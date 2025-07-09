@@ -19,6 +19,8 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace server_core {
 namespace database {

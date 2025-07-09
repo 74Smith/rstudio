@@ -36,6 +36,8 @@ core::Error execute(const std::string& databaseConfigFile,
 
 int getNodeCheckinMinutes();
 
+std::string getDefaultDatabaseName();
+
 } // namespace overlay
 } // namespace database
 } // namespace server_core

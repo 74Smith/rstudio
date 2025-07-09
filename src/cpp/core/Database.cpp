@@ -544,6 +544,14 @@ public:
    return Error(boost::system::errc::operation_not_supported, ERROR_LOCATION);
 #endif
    }
+   
+   Error operator()(const ProviderNotSpecifiedConnectionOptions&) const
+   {
+      // No provider specified, so we cannot connect
+      return systemError(boost::system::errc::invalid_argument,
+                         "No database connection options specified",
+                         ERROR_LOCATION);
+   }
 
 private:
    bool validateOnly_;

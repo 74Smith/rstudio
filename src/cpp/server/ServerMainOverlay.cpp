@@ -275,7 +275,7 @@ void loadStateHandler(const http::Request& request,
 
 } // anonymous namespace
 
-Error initialize()
+Error initialize(const boost::optional<system::User>& serverUser)
 {
    if (system::crypto::getMaximumEncryptionVersion() < system::crypto::getMinimumEncryptionVersion())
    {
