@@ -21,13 +21,11 @@ website:
       - text: "Licenses"
         href: "licenses/index.qmd"
     right:
-      - text: "Versions"
-        url: 'https://docs.posit.co/previous-versions/rstudio/'
-      - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
-      - icon: "list"
+      - text: "Help"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
+          - text: "Workbench/IDE Resources"
+            href: "index.qmd"
           - text: "docs.posit.co"
             href: "https://docs.posit.co"
           - text: "Posit Support"
