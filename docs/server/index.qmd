@@ -76,5 +76,3 @@ navbar: false
 </div>
 </div>
 ```
-
-test
