@@ -26,6 +26,7 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pWww,
       boost::program_options::options_description* pRsession,
       boost::program_options::options_description* pDatabase,
+      boost::program_options::options_description* pAuditDatabase,
       boost::program_options::options_description* pAuth,
       boost::program_options::options_description* pMonitor,
       boost::program_options::options_description* pMetrics,
@@ -360,6 +361,17 @@ void Options::addOverlayOptions(
       "Specifies the path to libSegFault.so library which is used for dumping stack trace information when session diagnostics are collected.");
 
    pDatabase->add_options();
+
+   pAuditDatabase->add_options()
+      (kAuditDatabaseConfigFile,
+      value<std::string>(&overlayOptions_[kAuditDatabaseConfigFile])->default_value(""),
+      "If set, overrides the path to the /etc/rstudio/audit-database.conf configuration file.")
+      (kAuditDatabaseCommand,
+      value<std::string>(&overlayOptions_[kAuditDatabaseCommand])->default_value(std::string()),
+      "Executes the shell command specified injecting the current audit database configuration in the command.")
+      (kAuditDbConnectionTimeout,
+      value<std::string>(&overlayOptions_[kAuditDbConnectionTimeout])->default_value("15"),
+      "Specifies the number of seconds to wait for making a new audit db connection");
 
    pAuth->add_options()
       (kAuthStaySignedIn,

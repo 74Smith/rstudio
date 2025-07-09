@@ -21,6 +21,7 @@
 #include <core/http/Request.hpp>
 #include <core/LogOptions.hpp>
 #include <core/r_util/RUserData.hpp>
+#include <server_core/AuditDatabase.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <core/SocketRpc.hpp>
@@ -345,6 +346,8 @@ Error initialize(const boost::optional<system::User>& serverUser)
    uri_handlers::addBlocking("/desktop/session_launch_info",
                              getDesktopSessionLaunchInfo);
 
+   std::string configFile = getServerStringOption(kAuditDatabaseConfigFile);
+
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
@@ -385,6 +388,7 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (external_apps::initialize)
       (audited_jobs::initialize)
       (ppm::initialize)
+      (boost::bind(server_core::database::audit::initialize, configFile, serverUser))
       (verifySessionsEnabled);
    return exec.execute();
 }

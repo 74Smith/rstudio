@@ -1,0 +1,10 @@
+/* Stores the version of the schema. */
+CREATE TABLE schema_version(
+   /* The date at which this schema version was created. */
+   current_version text NOT NULL,
+
+   /* The name of the release to which this version of the schema belongs. */
+   release_name text NOT NULL
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250609170553844205966', 'Cucumberleaf Sunflower');

@@ -1525,6 +1525,25 @@ Type: string
 Default: `/var/lib/rstudio-server/shared-storage  `
   
 
+### *auditDatabase* Settings
+
+#### **audit-database-config-file** 
+{{< tier Workbench >}}
+  
+If set, overrides the path to the /etc/rstudio/audit-database.conf configuration file.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **audit-db-connection-timeout** 
+{{< tier Workbench >}}
+  
+Specifies the number of seconds to wait for making a new audit db connection  
+  
+Type: int  
+Default: `15  `
+  
+
 ### *metrics* Settings
 
 #### **metrics-enabled** 
