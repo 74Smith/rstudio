@@ -18,12 +18,19 @@
 
 namespace rstudio {
 namespace core {
-   class Error;
+class Error;
+} // namespace core
+} // namespace rstudio
 
+namespace rstudio {
+namespace core {
 namespace database {
-   struct PostgresqlConnectionOptions;
+struct PostgresqlConnectionOptions;
 } // namespace database
 } // namespace core
+} // namespace rstudio
+
+namespace rstudio {
 namespace server_core {
 namespace database {
 namespace utils {

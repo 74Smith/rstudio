@@ -553,6 +553,16 @@ public:
                          ERROR_LOCATION);
    }
 
+   Error parseConnectionUri(const std::string& uri,
+                            std::string& password,
+                            std::string* pConnectionStr) const
+   {
+      // No provider specified, so we cannot connect
+      return systemError(boost::system::errc::invalid_argument,
+                         "No database connection options specified",
+                         ERROR_LOCATION);
+   }
+
 private:
    bool validateOnly_;
    boost::shared_ptr<IConnection>* pPtrConnection_;

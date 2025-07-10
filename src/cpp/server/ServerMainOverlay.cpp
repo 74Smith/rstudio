@@ -98,19 +98,27 @@ namespace {
 
 std::string s_rpcSecret;
 
-Error verifySessionsEnabled() {
-   bool someSessionsEnabled = vscode::options().enabled() || 
+Error verifySessionsEnabled()
+{
+   bool someSessionsEnabled =
+      vscode::options().enabled() || 
       jupyter::options().labsEnabled() ||
       jupyter::options().notebooksEnabled() ||
       options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
 
-   if (!someSessionsEnabled) {
+   if (!someSessionsEnabled)
+   {
       LOG_ERROR_MESSAGE("All session types are disabled. Users will not be able to start sessions. "
          "Please enable JupyterLab, Jupyter Notebook, RStudio Pro, and/or VS Code Sessions by setting "
          "labs-enabled=1 in jupyter.conf, notebooks-enabled=1 in jupyter.conf, rstudio-pro-sessions-enabled=1 "
          "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
    }
 
+   return Success();
+}
+
+Error initialize(const boost::optional<system::User>& serverUser)
+{
    return Success();
 }
 

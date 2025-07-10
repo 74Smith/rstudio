@@ -21,6 +21,9 @@
 
 #include <shared_core/Error.hpp>
 
+#include <core/Database.hpp>
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace server_core {
 namespace database {
@@ -41,6 +44,7 @@ Error readPostgresqlOptions(PostgresqlConnectionOptions& options)
                            "WORKBENCH_POSTGRES_PASSWORD_FILE are set. The "
                            "former will take precedence.");
    }
+
    if (!passwordEnv.empty())
    {
       options.password = passwordEnv;
