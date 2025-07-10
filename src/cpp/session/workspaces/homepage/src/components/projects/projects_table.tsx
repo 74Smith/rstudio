@@ -25,6 +25,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
+
+import "./projects_table.css"
+import { SessionExpirationTimer, SessionExpirationTooltip } from "./session_expiration_timer"
+import { Checkbox } from "@/components/ui/checkbox"
 import { type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
 import type { StatusColor } from "@/lib/status"
@@ -33,9 +37,7 @@ import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Checkbox } from "@/components/ui/checkbox"
-
-import "./projects_table.css"
+import { useExpirationStore } from "@/lib/api/expiration_store"
 
 export interface ProjectRow {
   id: string
@@ -131,6 +133,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
   const freshSessions = useSettingsStore((state) => state.freshSessions)
+
+  // expirationData
+  const expirations = useExpirationStore((state) => state.expirations)
 
   // Disable row selection when there are ongoing mutations
   const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
@@ -280,14 +285,28 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           if (row.original.type === "session") {
             const status = row.original.status
             if (status && status.description !== "") {
+              const expiration = expirations.get(row.original.id)
               return (
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger>
-                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
+                      <StatusIndicator
+                        title={row.original.status?.title}
+                        color={row.original.status?.color}
+                        dot={!expiration}
+                      >
+                        {!!expiration && status.name === "running" && (
+                          <SessionExpirationTimer className="mr-1 -ml-[2px] size-4" sessionId={row.original.id} />
+                        )}
+                      </StatusIndicator>
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
+                      {!!expiration && (
+                        <div>
+                          <SessionExpirationTooltip sessionId={row.original.id} />
+                        </div>
+                      )}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

@@ -1138,7 +1138,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     if (cluster.supportsContainers && !this.spec.container_image) {
-      errors.push(["container image", 'a container image must be specified for cluster "${cluster.name}"'])
+      errors.push(["container image", `a container image must be specified for cluster "${cluster.name}"`])
     }
 
     return errors

@@ -9,7 +9,7 @@ import {
 import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "@tanstack/react-router"
-import { DurationComponent } from "../duration"
+import { CountupComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
@@ -60,7 +60,7 @@ export function JobsTable({ data }: JobsTableProps) {
         header: "Duration",
         cell: ({ row }) => {
           return (
-            <DurationComponent
+            <CountupComponent
               start={row.original.submissionTime}
               end={isJobTerminal(row.original.status) ? row.original.lastUpdateTime : undefined}
             />

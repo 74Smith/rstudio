@@ -11,6 +11,7 @@ import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
 import { populateDatabases } from "./code_oss_db"
+import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
 import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
 export const useModel = (options?: { enabled?: boolean }) => {
@@ -277,5 +278,32 @@ export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
     },
     retry: 2,
     enabled
+  })
+}
+
+export const useSessionLastSeen = () => {
+  const apiClient = useApiClient()
+  const { data: model } = usePollingModel()
+  const expirationData = useExpirationStore((state) => state.expirations)
+  const updateExpirations = useExpirationStore((state) => state.updateExpirations)
+  return useQuery({
+    queryKey: ["sessionLastSeen"],
+    queryFn: async () => {
+      if (!model?.username) {
+        throw new Error("Model username is required to fetch session expirations")
+      }
+      const needsUpdate = sessionExpirationsNeedUpdate(expirationData, model)
+      const { timeouts } = needsUpdate.length
+        ? await apiClient.getLastSeen(model.username, needsUpdate)
+        : { timeouts: [] }
+      timeouts.map((timeout) => ({
+        ...timeout,
+        sessionId: timeout.sessionId.slice(-8) // Shorten to last 8 characters
+      }))
+      updateExpirations(timeouts, model)
+      return timeouts
+    },
+    refetchInterval: 60_000,
+    enabled: !!model
   })
 }

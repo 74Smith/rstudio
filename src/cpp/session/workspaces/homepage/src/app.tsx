@@ -15,6 +15,9 @@ import { ApiClientProvider } from "./lib/api/api_client_provider"
 import { SettingsProvider } from "./lib/settings/settings_provider"
 import { routeTree } from "./routeTree.gen"
 import { CodeOssDbManager } from "./components/code_oss_db"
+import { createExpirationStore } from "./lib/api/expiration_store"
+import { ExpirationMonitorContext } from "./lib/api/expiration_provider"
+import { ExpirationMonitor } from "./components/monitors/expiration_monitor"
 import { ROOT } from "@/lib/api/api_client"
 
 // Create a new router instance
@@ -61,24 +64,28 @@ declare module "@tanstack/react-router" {
 
 const launcherStore = createLauncherStore()
 const projectsTableStore = createProjectsTableStore()
+const expirationStore = createExpirationStore()
 
 function App() {
   return (
     <SettingsProvider>
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider>
-          <Monitor />
-          <PollingMonitor />
-          <CodeOssDbManager />
-          <CredentialsProvider>
-            <LauncherProvider>
-              <LauncherStoreContext.Provider value={launcherStore}>
-                <ProjectsTableStoreContext.Provider value={projectsTableStore}>
-                  <RouterProvider router={router} />
-                </ProjectsTableStoreContext.Provider>
-              </LauncherStoreContext.Provider>
-            </LauncherProvider>
-          </CredentialsProvider>
+          <ExpirationMonitorContext.Provider value={expirationStore}>
+            <Monitor />
+            <PollingMonitor />
+            <ExpirationMonitor />
+            <CodeOssDbManager />
+            <CredentialsProvider>
+              <LauncherProvider>
+                <LauncherStoreContext.Provider value={launcherStore}>
+                  <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                    <RouterProvider router={router} />
+                  </ProjectsTableStoreContext.Provider>
+                </LauncherStoreContext.Provider>
+              </LauncherProvider>
+            </CredentialsProvider>
+          </ExpirationMonitorContext.Provider>
         </ApiClientProvider>
       </QueryClientProvider>
     </SettingsProvider>

@@ -1,4 +1,5 @@
 import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
@@ -10,7 +11,6 @@ import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
 import { formatDate } from "@/lib/date_fns"
 import type { ZodJobInfo } from "@/lib/api/schemas"
-import { Link } from "@tanstack/react-router"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]

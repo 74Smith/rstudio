@@ -369,14 +369,3 @@ export interface SessionExpirationData {
   // no value means no expiration / do not calculate / skip monitoring
   expirationTime?: number
 }
-
-export interface GetLastSeenResponseTimeout {
-  sessionId: string
-  lastSeen: string
-  username: string
-}
-
-export interface GetLastSeenResponse {
-  success: boolean
-  timeouts: GetLastSeenResponseTimeout[]
-}

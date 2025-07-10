@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/date_fns"
 import { useKillSession } from "@/lib/api/mutations"
 import { mapSessionToStatus } from "@/lib/status"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
+import { useExpirationData } from "@/lib/api/expiration_store"
 
 export interface SessionDetailsProps {
   session: ZodSession
@@ -21,6 +22,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   // TODO: need to get session expiration data
 
   const { mutate: forceQuitSession, isPending } = useKillSession()
+  const expiration = useExpirationData(session.id)
 
   const labelClass = "text-foreground/80"
 
@@ -46,7 +48,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           <StatusIndicator title={status.title} color={status.color} />
         </div>
 
-        {!session.running && !session.executing && session.suspend_size && (
+        {!session.running && !session.executing && !!session.suspend_size && (
           <>
             <div className={labelClass}>Suspended Size</div>
             <div>{formatSize(session.suspend_size)}</div>
@@ -60,6 +62,13 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           <>
             <div className={labelClass}>Last used</div>
             <div>{formatDate(session.last_used)}</div>
+          </>
+        )}
+
+        {!!expiration?.expirationTime && (
+          <>
+            <div className={labelClass}>Expires</div>
+            <div>{formatDate(expiration.expirationTime)}</div>
           </>
         )}
       </div>

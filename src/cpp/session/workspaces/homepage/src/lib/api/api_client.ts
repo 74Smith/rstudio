@@ -7,14 +7,13 @@ import {
   type AddAppRoleRequest,
   type AwsRolesResult,
   type DatabricksInstancesResult,
-  type GetLastSeenResponse,
   type NewSessionRequest,
   type NewSessionResult,
   type SnowflakeAccountsResult,
   type SnowflakeRefreshRolesResult,
   type SnowflakeRolesResult
 } from "./types"
-import { env } from "@/env"
+import { decodeStreamLines } from "@/lib/utils"
 import {
   zodSchemaCodeOssDbResult,
   zodSchemaGetAuditedJobDetailsResult,
@@ -22,6 +21,7 @@ import {
   zodSchemaGetCompletedAuditedJobsResponse,
   zodSchemaGetJobResult,
   zodSchemaGetJobsResult,
+  zodSchemaGetLastSeenResponse,
   zodSchemaJobOutput,
   zodSchemaJobResources,
   zodSchemaJobStatus,
@@ -33,13 +33,14 @@ import {
   type ZodGetAuditedJobResult,
   type ZodGetJobResult,
   type ZodGetJobsResult,
+  type ZodGetLastSeenResponse,
   type ZodJobOutput,
   type ZodJobResources,
   type ZodJobStatus,
   type ZodModel,
   type ZodRpcError
 } from "@/lib/api/schemas"
-import { decodeStreamLines } from "@/lib/utils"
+import { env } from "@/env"
 
 declare global {
   interface Window {
@@ -720,17 +721,21 @@ export class ApiClient {
     })
   }
 
-  async getLastSeen(username: string, sessionIds: string[]): Promise<GetLastSeenResponse> {
-    return this.execute(SERVER("get_last_seen"), {
-      method: "POST",
-      body: JSON.stringify({
-        method: "get_last_seen",
-        kwparams: {
-          username: username,
-          session_ids: sessionIds
-        }
-      })
-    })
+  async getLastSeen(username: string, sessionIds: string[]): Promise<ZodGetLastSeenResponse> {
+    return this.execute<ZodGetLastSeenResponse>(
+      SERVER("get_last_seen"),
+      {
+        method: "POST",
+        body: JSON.stringify({
+          method: "get_last_seen",
+          kwparams: {
+            username: username,
+            sessionIds: sessionIds
+          }
+        })
+      },
+      zodSchemaGetLastSeenResponse
+    )
   }
 
   // ------------------ Code OSS DB save / load ------------------
