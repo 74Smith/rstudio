@@ -2782,13 +2782,9 @@ Error launchSession(
           job.stdin = profileStr;
 
           // Track successful session launches, by editor
-          std::string editor = metrics::kEditorUnknown;
+          std::string editor = metrics::kEditorRStudio;
           code_server::Product product = code_server::Product::UNKNOWN;
-          if( job.hasTag(kLauncherRSessionTag))
-          {
-             editor = metrics::kEditorRStudio;
-          }
-          else if (job.hasTag(kLauncherJupyterSessionTag))
+          if (job.hasTag(kLauncherJupyterSessionTag))
           {
              editor = metrics::kEditorJupyter;
           }
