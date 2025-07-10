@@ -26,6 +26,8 @@ website:
         menu:
           - text: "Workbench/IDE Resources"
             href: "index.qmd"
+          - text: "Supported Versions"
+            href: "https://docs.posit.co/supported-versions/"
           - text: "docs.posit.co"
             href: "https://docs.posit.co"
           - text: "Posit Support"

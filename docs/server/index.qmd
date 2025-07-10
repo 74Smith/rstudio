@@ -36,12 +36,12 @@ navbar: false
     <ul class="doc-buttons">
   <li class="doc-icons">
     <a class="nav-link" href="https://docs.posit.co/ide/desktop-pro/{{< var version >}}/">
-      <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="Desktop Pro Guide"><br>RStudio Desktop Guide
+      <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="Desktop Admin Guide"><br>RStudio Desktop Admin Guide
     </a>
     </li>
   <li class="doc-icons">
     <a class="nav-link" href="https://docs.posit.co/ide/user/{{< var version >}}/">
-      <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>RStudio User IDE User Guide
+      <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>RStudio IDE User Guide
     </a>
   </li>
   <li class="doc-icons">
