@@ -3,6 +3,7 @@ import type { ProjectRow, ProjectTableRow, SessionRow } from "./projects_table"
 import { JupyterLab, RStudio, type Workbench } from "@/lib/workbenches"
 import type { ZodModel } from "@/lib/api/schemas"
 import { mapSessionToStatus } from "@/lib/status"
+import { getJobsForSession } from "@/lib/utils/session_jobs"
 
 // Default sort is by usedAt descending. Undefined values come first
 const sortData = (a: ProjectTableRow, b: ProjectTableRow) => {
@@ -63,6 +64,8 @@ export const mapModelToSessions = (
       sharedProjects.find((p) => p.id === session.project) ??
       notebooks.find((p) => p.id === session.project)
 
+    const jobs = getJobsForSession(session.id, model.jobs)
+
     return {
       id: session.id,
       type: "session",
@@ -75,7 +78,7 @@ export const mapModelToSessions = (
       usedAt: session.last_used,
       createdAt: session.created,
       runtime: session.r_version ? `R ${session.r_version}` : undefined, // TODO: This is just R. This R label can also be improved.
-      status: mapSessionToStatus(session),
+      status: mapSessionToStatus(session, jobs),
       projectWorkbenches: project?.workbenches,
       workbench: session.workbench,
       owner: project?.owner

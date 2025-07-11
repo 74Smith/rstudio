@@ -1,4 +1,6 @@
 import type { ZodJob, ZodSession } from "./api/schemas"
+import { formatSize } from "./utils"
+import { pluralize } from "./utils/pluralize"
 
 export type StatusColor = "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
 
@@ -17,7 +19,10 @@ export interface SessionState {
  *
  * @param session - the session object used for status calculation
  */
-export function mapSessionToStatus(session: ZodSession): SessionState & {
+export function mapSessionToStatus(
+  session: ZodSession,
+  jobs: ZodJob[] = []
+): SessionState & {
   color: StatusColor
   promptRequired: boolean
 } {
@@ -84,9 +89,22 @@ export function mapSessionToStatus(session: ZodSession): SessionState & {
       result.interactionEnabled = false
       break
     case "pending": {
+      const pendingJobsCount = jobs.filter((j) => j.status === "Pending").length
+      const pendingMsg =
+        pendingJobsCount > 0
+          ? ` ${pendingJobsCount.toString(10)} ${pluralize(pendingJobsCount, "process is", "processes are")} in a pending state.`
+          : ""
+      const statusMsgCount = jobs.filter((j) => !!j.statusMessage).length
+      const statusMsg =
+        statusMsgCount > 0
+          ? ` ${statusMsgCount.toString(10)} ${statusMsgCount === 1 ? "process has as a diagnostic message" : "processes have diagnostic messages"}.`
+          : ""
       result.color = "gold"
-      result.description = `The session is starting up. 0 processes are in a pending state.`
+      result.description = ["The session is starting up.", pendingMsg, statusMsg].join("")
       result.navigationEnabled = true
+      if (statusMsgCount > 0) {
+        result.decoration = "warning"
+      }
       break
     }
     case "running":
@@ -105,9 +123,10 @@ export function mapSessionToStatus(session: ZodSession): SessionState & {
       result.navigationEnabled = true
       break
     case "suspended": {
+      const suspendMsg = session.suspend_size ? ` (${formatSize(session.suspend_size)}).` : "."
       result.title = "Suspended"
       result.color = "orange-super-pale"
-      result.description = "The session is suspended to disk."
+      result.description = ["The session is suspended to disk", suspendMsg].join("")
       result.navigationEnabled = true
       break
     }
