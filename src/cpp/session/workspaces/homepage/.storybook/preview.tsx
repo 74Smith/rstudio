@@ -8,6 +8,8 @@ import "../src/index.css"
 import { RouterDecorator } from "./router_decorator"
 import { createProjectsTableStore } from "../src/components/projects/projects_table_store"
 import { ProjectsTableStoreContext } from "../src/components/projects/projects_table_store_provider"
+import { ExpirationMonitorContext } from "../src/lib/api/expiration_provider"
+import { createExpirationStore } from "../src/lib/api/expiration_store"
 
 /*
  * Initializes MSW
@@ -38,11 +40,14 @@ const preview: Preview = {
     (Story) => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const store = createProjectsTableStore()
+      const expirationStore = createExpirationStore()
       return (
         <ProjectsTableStoreContext.Provider value={store}>
-          <QueryClientProvider client={client}>
-            <Story />
-          </QueryClientProvider>
+          <ExpirationMonitorContext.Provider value={expirationStore}>
+            <QueryClientProvider client={client}>
+              <Story />
+            </QueryClientProvider>
+          </ExpirationMonitorContext.Provider>
         </ProjectsTableStoreContext.Provider>
       )
     },
