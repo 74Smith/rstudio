@@ -1,19 +1,31 @@
-import { type ZodModel } from "@/lib/api/schemas"
-import { queryOptions, experimental_streamedQuery as streamedQuery, useQuery } from "@tanstack/react-query"
+import {
+  queryOptions,
+  experimental_streamedQuery as streamedQuery,
+  useInfiniteQuery,
+  useQuery
+} from "@tanstack/react-query"
+import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
+import { Positron, VSCode } from "../workbenches"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
+import { usePollingStore, type PollingStore } from "./polling_store"
+import { populateDatabases } from "./code_oss_db"
+import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
+import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
 export const useModel = (options?: { enabled?: boolean }) => {
   const apiClient = useApiClient()
-  return useQuery(getModelOptions(apiClient, options))
+  const pollingStore = usePollingStore()
+  return useQuery(getModelOptions(apiClient, pollingStore, options))
 }
 
 export const usePollingModel = () => {
   const apiClient = useApiClient()
+  const pollingStore = usePollingStore()
 
   return useQuery<ZodModel, Error, ZodModel, string[]>({
-    ...getModelOptions(apiClient, { poll: true }),
+    ...getModelOptions(apiClient, pollingStore, { poll: true }),
     refetchInterval: (query) => {
       // If the last query was an error, don't refetch. The query will fallback to using the built-in retry handling.
       if (query.state.status === "error") {
@@ -30,17 +42,32 @@ export const usePollingModel = () => {
       // Refetch immediately by default
       return 1 // 1 millisecond
     },
+    // The default retryDelay is set to double (starting at 1000ms) with each attempt, but not exceed 30 seconds.
+    // We store the retryDelay value because when combined with the time of the last error, you can determine when the
+    // next query function will be executed.
+    retryDelay: (failureCount) => {
+      const retryDelay = Math.min(1000 * 2 ** failureCount, 30000)
+      pollingStore.setRetryDelay(retryDelay)
+      return retryDelay
+    },
     // Retry indefinitely
     retry: true
   })
 }
 
-export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: boolean; poll?: boolean }) => {
+export const getModelOptions = (
+  apiClient: ApiClient,
+  pollingStore?: PollingStore,
+  options?: { enabled?: boolean; poll?: boolean }
+) => {
   return queryOptions({
     queryKey: ["model"],
     queryFn: async ({ client, queryKey, signal }) => {
+      // Set the model in a `querying` state
+      pollingStore?.setIsQuerying(true)
+
       // If we are polling and on the happy path, include the timestamp of the last successful fetch.
-      // If the timestamp is 0, the server will response immediately.
+      // If the timestamp is 0, the server will respond immediately.
       // If the timestamp is non-zero, the server will only response if there are new changes since that timestamp.
       // If the query is invalidated, do not use the last timestamp. This results in the query
       // fetching with timetamp=0, receiving an immediate result, and then continuing polling with
@@ -55,10 +82,29 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
       const state = client.getQueryState(queryKey)
       const data = client.getQueryData<ZodModel>(queryKey)
       let timestamp = 0
-      if (!state?.isInvalidated && options?.poll && state?.status !== "error" && data) {
+      if (
+        options?.poll &&
+        !state?.isInvalidated &&
+        state?.status === "success" &&
+        state.fetchFailureCount === 0 &&
+        data
+      ) {
         timestamp = data.timestamp
       }
-      return apiClient.fetchModel({ timestamp, signal })
+
+      try {
+        const response = await apiClient.fetchModel({ timestamp, signal })
+        // On success, reset error counter
+        pollingStore?.resetError()
+        return response
+      } catch (error) {
+        // On error, increment error counter
+        pollingStore?.incrementError()
+        throw error
+      } finally {
+        // Reset the `querying` state
+        pollingStore?.setIsQuerying(false)
+      }
     },
     staleTime: 30_000, // 30 seconds
     ...options
@@ -68,28 +114,41 @@ export const getModelOptions = (apiClient: ApiClient, options?: { enabled?: bool
 /**
  * Hook to fetch completed audited jobs.
  */
-export const useAuditedJobs = () => {
+export const useAuditedJobs = (limit = 100) => {
   const apiClient = useApiClient()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["audited-jobs"],
-    queryFn: async () => {
-      const response = await apiClient.getCompletedAuditedJobs()
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
       if (response.result) {
         return response.audited_jobs
       } else {
         throw new HttpError(response.error)
       }
-    }
+    },
+    // If the last page has less than LIMIT items, there are no more pages.
+    getNextPageParam: (lastPage, _pages, lastPageParam) => {
+      return lastPage.length === limit ? lastPageParam + 1 : undefined
+    },
+    initialPageParam: 0
   })
 }
 
-export const useJobInfo = (id: string) => {
+export const useJobInfo = (job?: Pick<ZodJob, "id" | "tags">) => {
   const apiClient = useApiClient()
   return useQuery({
-    queryKey: ["jobInfo", id],
+    queryKey: ["jobInfo", job?.id, job?.tags],
     queryFn: async () => {
-      const { job } = await apiClient.getJob(id)
-      return job
+      if (!job) {
+        throw new Error("Job is required to fetch job info")
+      }
+      const auditedId = getAuditedJobId(job)
+      if (auditedId) {
+        const { audited_job } = await apiClient.getAuditedJob(auditedId)
+        return audited_job
+      }
+      const result = await apiClient.getJob(job.id)
+      return result.job
     }
   })
 }
@@ -106,14 +165,145 @@ export const useJobInfoList = (tags: string[]) => {
   })
 }
 
-export const useStreamingJobStatus = () => {
+// temporary workaround for the fact that useJobInfoList does not support ids
+export const useJobInfoListIds = (ids: string[]) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["jobInfoListIds", ids],
+    queryFn: async () => {
+      const results = await Promise.all(ids.map((id) => apiClient.getJob(id)))
+      return results.map((result) => result.job)
+    },
+    enabled: false
+  })
+}
+
+export const useStreamingJobStatus = (job?: Pick<ZodJob, "id" | "tags">) => {
   const apiClient = useApiClient()
   const query = queryOptions({
-    queryKey: ["jobs", "status"],
+    queryKey: ["jobs", "status", job?.id, job?.tags],
     queryFn: streamedQuery({
-      queryFn: () => apiClient.streamJobStatus()
-    })
+      queryFn: ({ signal }) => {
+        if (job) {
+          const auditedId = getAuditedJobId(job)
+          if (auditedId) {
+            return apiClient.streamAuditedJobStatus(auditedId, signal)
+          }
+        }
+        return apiClient.streamJobStatus(signal)
+      }
+    }),
+    enabled: !!job
   })
 
   return useQuery(query)
+}
+
+export const useStreamingJobOutput = (job?: Pick<ZodJob, "id" | "status" | "tags">) => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "output", job?.id, job?.tags],
+    queryFn: streamedQuery({
+      queryFn: ({ signal }) => {
+        if (!job) {
+          throw new Error("Job is required to stream output")
+        }
+        const auditedId = getAuditedJobId(job)
+        if (auditedId) {
+          return apiClient.streamAuditedJobOutput(auditedId, signal)
+        }
+        return apiClient.streamJobOutput(job.id, signal)
+      }
+    }),
+    enabled: !!job
+  })
+
+  return useQuery(query)
+}
+
+export const useStreamingJobResources = (job?: Pick<ZodJob, "id" | "status" | "tags">) => {
+  const apiClient = useApiClient()
+  const query = queryOptions({
+    queryKey: ["jobs", "resources", job?.id, job?.tags],
+    queryFn: streamedQuery({
+      queryFn: ({ signal }) => {
+        if (!job?.id) {
+          throw new Error("Job is required to stream resources")
+        }
+        return apiClient.streamJobResources(job.id, signal)
+      }
+    }),
+    enabled: job?.status && !isJobTerminal(job.status)
+  })
+
+  return useQuery(query)
+}
+
+export const useAuditedJobDetails = (id: string) => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["auditedJobDetails", id],
+    queryFn: async () => {
+      const { audit_details } = await apiClient.getAuditedJobDetails(id)
+      return audit_details
+    }
+  })
+}
+
+// -------- Code OSS Database Management --------
+export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
+  const apiClient = useApiClient()
+  const { data: model } = useModel()
+
+  // only want to enable the query if the setting is true or undefined
+  // false means don't bother with database management for this editor
+  let enabled = false
+  if (model) {
+    switch (type) {
+      case VSCode:
+        enabled = model.clear_vscode_db_on_logout ?? true
+        break
+      case Positron:
+        enabled = model.clear_positron_db_on_logout ?? true
+        break
+    }
+  }
+  return useQuery({
+    queryKey: ["loadCodeOssDb", type],
+    queryFn: async () => {
+      const { result } = await apiClient.loadCodeOssDb(type)
+      console.log(`Loaded ${type} database`, result)
+      await populateDatabases(result)
+      return result
+    },
+    retry: 2,
+    enabled
+  })
+}
+
+export const useSessionLastSeen = () => {
+  const apiClient = useApiClient()
+  const { data: model } = usePollingModel()
+  const expirationData = useExpirationStore((state) => state.expirations)
+  const updateExpirations = useExpirationStore((state) => state.updateExpirations)
+  return useQuery({
+    queryKey: ["sessionLastSeen"],
+    queryFn: async () => {
+      if (!model?.username) {
+        throw new Error("Model username is required to fetch session expirations")
+      }
+      const needsUpdate = sessionExpirationsNeedUpdate(expirationData, model)
+      const { timeouts } = needsUpdate.length
+        ? await apiClient.getLastSeen(model.username, needsUpdate)
+        : { timeouts: [] }
+      timeouts.map((timeout) => ({
+        ...timeout,
+        sessionId: timeout.sessionId.slice(-8) // Shorten to last 8 characters
+      }))
+      updateExpirations(timeouts, model)
+      return timeouts
+    },
+    refetchInterval: 60_000,
+    enabled: !!model
+  })
 }

@@ -135,30 +135,27 @@ fi
 RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
 USER_PPM_CONFIG_DIR="$${EMPTY}{USER_DATA_HOME}/rstudio/ppm"
 
-# This environment variable contains the contents of a repos.conf file - write it to the correct location.
-if [[ -n "$${EMPTY}{PWB_REPOS_CONF}" ]]; then
-   create_ppm_config_dir
-   PWB_REPOS_CONF_PATH="$${EMPTY}{USER_PPM_CONFIG_DIR}/repos.conf"
-   echo "$${EMPTY}{PWB_REPOS_CONF}" | base64 -d > "$${EMPTY}{PWB_REPOS_CONF_PATH}"
-   RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --r-cran-repos-file $${EMPTY}{PWB_REPOS_CONF_PATH}"
+# This environment variable contains a repository URL - use it to create a repos.conf file
+if [[ -n "$${EMPTY}{PWB_PPM_REPO_URL}" ]]; then
+   # Pass the PWB_PPM_REPO_URL to the R session as a default package manager repo URL
+   RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --r-default-package-manager-repo-url $${EMPTY}{PWB_PPM_REPO_URL}"
+   
    if [[ "$${EMPTY}USER_DIAG_MODE" =~ debug|strace ]]; then
-      echo "Created $${EMPTY}{USER_PPM_CONFIG_DIR}/repos.conf file."
+      echo "Using posit package manager url: $${EMPTY}{PWB_PPM_REPO_URL}"
    fi
 fi
-
 
 # if PWB_PPM_API_KEY_PATH is set read the API key and create a netrc file - set NETRC to the path of the netrc file
 if [[ -n "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then 
    if [[ -f "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then
       create_ppm_config_dir
 
-      # Strip the schema (http:// or https://) from the PWB_PPM_API_URL
-      PWB_PPM_API_HOST=$(echo "$${EMPTY}{PWB_PPM_API_URL}" | sed -e 's|^https\?://||')
+      # Strip the schema (http:// or https://) from the PWB_PPM_HOST_NAME
       PWB_PPM_API_KEY=$(cat "$${EMPTY}{PWB_PPM_API_KEY_PATH}")
 
       if [[ -n "$${EMPTY}{PWB_PPM_API_KEY}" ]]; then
          cat > "$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc" << EOF
-machine $${EMPTY}{PWB_PPM_API_HOST}
+machine $${EMPTY}{PWB_PPM_HOST_NAME}
 login __token__
 password $${EMPTY}{PWB_PPM_API_KEY}
 EOF

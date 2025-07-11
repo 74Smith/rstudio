@@ -1,0 +1,74 @@
+name: CI Pipeline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/cpp/session/workspaces/homepage/**"
+      - ".github/workflows/new-homepage-pr-ci.yml"
+jobs:
+  code-checks:
+    name: Code Quality and Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: src/cpp/session/workspaces/homepage/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Run Prettier
+        run: npm run format
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Run ESLint
+        run: npm run lint
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Type Checking
+        run: npm run typecheck
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Run Unit Tests
+        run: npm run test
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Build
+        run: npm run build
+        working-directory: src/cpp/session/workspaces/homepage
+
+  component-tests:
+    name: Storybook Playwright Component Tests
+    runs-on: ubuntu-latest
+
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: src/cpp/session/workspaces/homepage/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: src/cpp/session/workspaces/homepage
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+        working-directory: src/cpp/session/workspaces/homepage
+      - name: Run Playwright Component Tests
+        run: xvfb-run --auto-servernum -- npm run test:components
+        working-directory: src/cpp/session/workspaces/homepage
+
+      - name: Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: src/cpp/session/workspaces/homepage/playwright-report
+          retention-days: 15

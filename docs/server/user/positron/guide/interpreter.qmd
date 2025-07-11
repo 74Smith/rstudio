@@ -2,7 +2,7 @@
 title: Interpreter Selection
 ---
 
-{{< tier Preview >}}
+{{< status Preview >}}
 
 When Positron Pro starts for the first time in a new workspace, it will start Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
 

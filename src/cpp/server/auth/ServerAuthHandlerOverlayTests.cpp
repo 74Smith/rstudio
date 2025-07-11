@@ -41,6 +41,20 @@ using namespace rstudio::server::auth::handler::overlay;
 namespace rstudio {
 namespace server {
 namespace auth {
+
+namespace handler {
+
+namespace overlay {
+
+
+// This signature is to enable unit testing. Do not use this in production code.
+// Use `unsigned int getNamedUserLimit()` instead.
+unsigned int getNamedUserLimit(int userLimit, bool strictEnforcement);
+
+}
+}
+
+
 namespace {
 
 
@@ -139,6 +153,25 @@ TEST_CASE_METHOD(TestFixture, "failure - cannot delete an unlocked user")
 
    REQUIRE(userExists(unlockedUser));
 } 
+
+TEST_CASE("named user limits")
+{
+   // No limit set, not strict, so should return 0
+   REQUIRE(getNamedUserLimit(0, false) == 0);
+   // No limit set, strict, should still return 0
+   REQUIRE(getNamedUserLimit(0, true) == 0);
+
+   // Limit set, < 10, not strict, so should return 2x
+   REQUIRE(getNamedUserLimit(8, false) == 16);
+   // Limit set, < 10, strict, so should return 5
+   REQUIRE(getNamedUserLimit(7, true) == 7);
+
+   // Limit set, > 10, not strict, so should return x+10
+   REQUIRE(getNamedUserLimit(15, false) == 25);
+   REQUIRE(getNamedUserLimit(234, false) == 244);
+   // Limit set, > 10, strict, so should return x
+   REQUIRE(getNamedUserLimit(36, true) == 36);
+}
 
 }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { getJobsForSession } from "./session_jobs"
 import type { ZodJob } from "../api/schemas"
+import { getJobsForSession } from "./session_jobs"
 
 const mockJobs = (): ZodJob[] => [
   {

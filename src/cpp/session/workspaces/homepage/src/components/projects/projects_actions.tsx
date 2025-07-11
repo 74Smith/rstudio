@@ -1,25 +1,24 @@
-import { useLauncherClient } from "@/launcher/launcher_provider"
-import { useLauncherStore } from "@/launcher/launcher_store"
-import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
-import { usePollingModel } from "@/lib/api/queries"
-import { cn } from "@/lib/utils"
-import { pluralize } from "@/lib/utils/pluralize"
-import type { Workbench } from "@/lib/workbenches"
-import { Loader2Icon, PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
+import { PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
 import { useEffect } from "react"
 import { useShallow } from "zustand/shallow"
 import { toast } from "../toasts/toast"
 import { Button } from "../ui/button"
+import { LoadingSpinner } from "../icons/loading_spinner"
 import { type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { useProjectsTableStore } from "./projects_table_store"
+import { pluralize } from "@/lib/utils/pluralize"
+import { cn } from "@/lib/utils"
+import { usePollingModel } from "@/lib/api/queries"
+import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
+import { useLauncherStore } from "@/launcher/launcher_store"
 
 const LauncherButton = ({
   data,
   projects
 }: { data: ProjectTableRow[]; projects: ProjectRow[] } & React.ComponentProps<"div">) => {
-  const launcherClient = useLauncherClient()
   const {
-    setLauncherOptions,
+    setLauncherProject,
+    clearLauncherOptions,
     setLauncherOpen,
     open: launcherOpen,
     ...launcherOptions
@@ -34,7 +33,7 @@ const LauncherButton = ({
     if (launcherOpen) {
       setRowSelection({})
     }
-  }, [launcherOpen])
+  }, [launcherOpen, setRowSelection])
 
   const selectedIds = Object.entries(rowSelection)
     .filter((entry) => entry[1])
@@ -54,16 +53,7 @@ const LauncherButton = ({
             const projectId = row.type === "project" ? row.id : row.projectId
             const project = projects.find((p) => p.id === projectId)
             if (project) {
-              setLauncherOptions({
-                project: {
-                  id: project.id,
-                  name: project.name,
-                  path: project.path
-                },
-                session: undefined,
-                workbenches: project.workbenches,
-                workbench: undefined
-              })
+              setLauncherProject(project)
               setLauncherOpen(true)
               return
             }
@@ -74,14 +64,7 @@ const LauncherButton = ({
         // Otherwise, leave the options as they are so the dialog state remains the same when
         // closed and reopened.
         if (launcherOptions.session || launcherOptions.project) {
-          setLauncherOptions({
-            project: undefined,
-            session: undefined,
-            workbenches: launcherClient.info?.workbenches
-              ? (Object.keys(launcherClient.info.workbenches) as Workbench[])
-              : [],
-            workbench: undefined
-          })
+          clearLauncherOptions()
         }
         setLauncherOpen(true)
       }}
@@ -133,7 +116,7 @@ const SuspendButton = () => {
         }
       }}
     >
-      {isPending ? <Loader2Icon className="animate-spin" /> : <PauseCircleIcon />}
+      {isPending ? <LoadingSpinner /> : <PauseCircleIcon />}
       Suspend
     </Button>
   )
@@ -179,7 +162,7 @@ const QuitButton = () => {
         }
       }}
     >
-      {isPending ? <Loader2Icon className="animate-spin" /> : <PowerCircleIcon />}
+      {isPending ? <LoadingSpinner /> : <PowerCircleIcon />}
       Quit
     </Button>
   )

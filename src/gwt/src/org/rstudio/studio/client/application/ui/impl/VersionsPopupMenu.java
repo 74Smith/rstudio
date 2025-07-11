@@ -16,7 +16,6 @@ package org.rstudio.studio.client.application.ui.impl;
 
 
 import org.rstudio.core.client.ClassIds;
-import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;

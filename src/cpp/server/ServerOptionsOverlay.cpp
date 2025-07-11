@@ -76,6 +76,22 @@ bool s_loadBalanceWorkspaces = false;
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
 
+void validatePpmUrl(const boost::optional<core::FilePath>& ppmKeyPath)
+{
+   std::string ppmUrl = getServerStringOption(kPositPackageManagerUrl);
+   if (ppmUrl.empty())
+      return;
+
+   http::URL url(ppmUrl);
+   if (!url.isValid())
+   {
+      WLOGF("posit-package-manager-url={} is not a valid URL", ppmUrl);
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Using Posit Package Manager: " + ppmUrl);
+}
+
 bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
 {
    FilePath path = getServerPathOption(name);
@@ -864,41 +880,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    // validate that if the ppm url is set we can reach the ppm instance.
-   if (getServerStringOption(kPositPackageManagerUrl) != "")
-   {
-      std::string ppmUrl = getServerStringOption(kPositPackageManagerUrl);
-      http::URL url(ppmUrl);
-      if (!url.isValid())
-      {
-         *pErrMsg = "posit-package-manager-url is not a valid url " + ppmUrl;
-         return false;
-      }
+   validatePpmUrl(ppmKeyPath);
 
-      // check the status handler to see if we can reach the PPM instance
-      core::Result<PPMClient> maybePPMClient = ppmClient(ppmUrl, ppmKeyPath);
-      if (!maybePPMClient)
-      {
-         *pErrMsg = "Error creating client from and posit-package-manager-url and posit-package-manager-api-key-path: " + maybePPMClient.error().getMessage();
-         return false;
-      }
-
-      PPMClient& ppmClient = maybePPMClient.value();
-      core::Result<bool> maybeStatusCheck = ppmClient.statusCheck();
-      if(!maybeStatusCheck) {
-         *pErrMsg = "Error checking the status of Posit Package Manager. posit-package-manager-url=" + ppmUrl + ": " + maybeStatusCheck.error().getSummary();
-         return false;
-      }
-      else if (!maybeStatusCheck.value())
-      {
-         // if the status check failed, then we cannot use the PPM instance
-         // so return an error
-         *pErrMsg =  "Status check for Posit Package Manager failed. posit-package-manager-url=" + ppmUrl;
-         return false;
-      }
-      
-      LOG_DEBUG_MESSAGE("Using Posit Package Manager at: " + ppmUrl);
-   }
-    
    return true;
 }
 

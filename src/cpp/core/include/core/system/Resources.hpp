@@ -80,6 +80,12 @@ Error getProcessCpuLimit(double *pNumCpus, MemoryProvider *pProvider);
 // Sets the cpu limit. Must have privileges and provide the uid of the ultimate process owner
 Error setProcessCpuLimit(double numCpus, uid_t uid, MemoryProvider *pProvider);
 
+// Returns the RSS + swap for the current process.
+// The goal here is to choose values that are specific to a given process,
+// that are using real resources on the system. Including swap so that processes
+// that overflow main memory continue are measured based on their complete size.
+long getProcessSize();
+
 } // namespace system
 } // namespace core
 } // namespace rstudio

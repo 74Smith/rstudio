@@ -21,6 +21,7 @@
 #include <core/http/Request.hpp>
 #include <core/LogOptions.hpp>
 #include <core/r_util/RUserData.hpp>
+#include <server_core/AuditDatabase.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <core/SocketRpc.hpp>
@@ -97,19 +98,27 @@ namespace {
 
 std::string s_rpcSecret;
 
-Error verifySessionsEnabled() {
-   bool someSessionsEnabled = vscode::options().enabled() || 
+Error verifySessionsEnabled()
+{
+   bool someSessionsEnabled =
+      vscode::options().enabled() || 
       jupyter::options().labsEnabled() ||
       jupyter::options().notebooksEnabled() ||
       options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
 
-   if (!someSessionsEnabled) {
+   if (!someSessionsEnabled)
+   {
       LOG_ERROR_MESSAGE("All session types are disabled. Users will not be able to start sessions. "
          "Please enable JupyterLab, Jupyter Notebook, RStudio Pro, and/or VS Code Sessions by setting "
          "labs-enabled=1 in jupyter.conf, notebooks-enabled=1 in jupyter.conf, rstudio-pro-sessions-enabled=1 "
          "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
    }
 
+   return Success();
+}
+
+Error initialize(const boost::optional<system::User>& serverUser)
+{
    return Success();
 }
 
@@ -275,7 +284,7 @@ void loadStateHandler(const http::Request& request,
 
 } // anonymous namespace
 
-Error initialize()
+Error initialize(const boost::optional<system::User>& serverUser)
 {
    if (system::crypto::getMaximumEncryptionVersion() < system::crypto::getMinimumEncryptionVersion())
    {
@@ -345,6 +354,8 @@ Error initialize()
    uri_handlers::addBlocking("/desktop/session_launch_info",
                              getDesktopSessionLaunchInfo);
 
+   std::string configFile = getServerStringOption(kAuditDatabaseConfigFile);
+
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
@@ -385,6 +396,7 @@ Error initialize()
       (external_apps::initialize)
       (audited_jobs::initialize)
       (ppm::initialize)
+      (boost::bind(server_core::database::audit::initialize, configFile, serverUser))
       (verifySessionsEnabled);
    return exec.execute();
 }

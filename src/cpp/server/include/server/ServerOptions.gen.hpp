@@ -51,6 +51,7 @@ protected:
                 boost::program_options::options_description* pWww,
                 boost::program_options::options_description* pRsession,
                 boost::program_options::options_description* pDatabase,
+                boost::program_options::options_description* pAuditDatabase,
                 boost::program_options::options_description* pAuth,
                 boost::program_options::options_description* pMonitor,
                 std::string* wwwSameSite,
@@ -297,7 +298,6 @@ public:
    int authTimeoutMinutes() const { return authTimeoutMinutes_; }
    bool authEncryptPassword() const { return authEncryptPassword_; }
    std::string authLoginPageHtml() const { return authLoginPageHtml_; }
-   std::string authRdpLoginPageHtml() const { return authRdpLoginPageHtml_; }
    std::string authRequiredUserGroup() const { return authRequiredUserGroup_; }
    unsigned int authMinimumUserId() const { return authMinimumUserId_; }
    std::string authPamHelperPath() const { return authPamHelperPath_; }
@@ -356,7 +356,7 @@ protected:
    int authTimeoutMinutes_;
    bool authEncryptPassword_;
    std::string authLoginPageHtml_;
-   std::string authRdpLoginPageHtml_;
+   std::string deprecatedAuthRdpLoginPageHtml_;
    std::string authRequiredUserGroup_;
    unsigned int authMinimumUserId_;
    std::string authPamHelperPath_;

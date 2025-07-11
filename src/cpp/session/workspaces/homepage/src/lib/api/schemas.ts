@@ -3,38 +3,24 @@ import { RStudio, Workbenches } from "../workbenches"
 import { timestampOrIso8601ToNumber } from "../zod"
 
 export const zodSchemaProject = z.object({
-  name: z.string(),
-  path: z.string(),
+  canonical_path: z.string(),
   display_name: z.string(),
+  editors: z.array(z.string()).default([RStudio]),
   id: z.string(),
-  original_id: z.string().optional(),
+  last_editor: z.string().default(RStudio),
   is_shared: z.boolean().default(false),
   last_used: z.number(),
   last_used_today: z.boolean().default(false),
-  owner: z.string(),
-  url: z.string().optional(),
-  canonical_path: z.string(),
-  workbenches: z.array(z.string()).default([RStudio]),
-  not_found: z.boolean().optional()
-})
-
-export const zodSchemaRecentProject = z.object({
   name: z.string(),
-  path: z.string(),
-  display_name: z.string(),
-  id: z.string(),
-  original_id: z.string(),
-  is_shared: z.boolean(),
-  last_used: z.number(),
-  last_used_today: z.boolean(),
+  not_found: z.boolean().optional(),
+  original_id: z.string().optional(),
   owner: z.string(),
-  url: z.string(),
-  canonical_path: z.string(),
-  workbenches: z.array(z.string()),
-  not_found: z.boolean().optional()
+  path: z.string(),
+  workbenches: z.array(z.enum(Workbenches)).default([RStudio]),
+  url: z.string().optional()
 })
 
-export type ZodRecentProject = z.infer<typeof zodSchemaRecentProject>
+export type ZodRecentProject = z.infer<typeof zodSchemaProject>
 
 export const zodSchemaShareTime = z.object({
   user: z.string(),
@@ -159,12 +145,15 @@ export const zodSchemaApiError = z.object({
   code: z.number(),
   message: z.string(),
   location: z.string().optional(),
+  category: z.string().optional(),
   error: z.any().optional() // TODO: Recursive
 })
 
-const zodSchemaRpcError = z.object({
+export const zodSchemaRpcError = z.object({
   error: zodSchemaApiError
 })
+
+export type ZodRpcError = z.infer<typeof zodSchemaRpcError>
 
 export const zodSchemaModel = z.object({
   username: z.string(),
@@ -203,7 +192,7 @@ export const zodSchemaModel = z.object({
   // active_jobs: z.array(JobSchema),
   // completed_jobs: z.array(JobSchema),
   short_commit: z.string().optional(),
-  workbenches: z.array(z.string()),
+  workbenches: z.array(z.enum(Workbenches)),
   clear_vscode_db_on_logout: z.boolean().optional(),
   clear_positron_db_on_logout: z.boolean().optional(),
   workbench_session_timeout_kill_hours: z.record(z.number()).optional(),
@@ -220,13 +209,31 @@ export type ZodJobStatus = z.infer<typeof zodSchemaJobStatus>
 
 export type ZodJob = z.infer<typeof zodSchemaJob>
 
+// --------- regular jobs ----------
 export const zodSchemaJobInfo = zodSchemaJob.extend({
   stdoutFile: z.string(),
   stderrFile: z.string(),
-  exposedPorts: z.array(z.string()),
+  exposedPorts: z.array(
+    z.object({
+      protocol: z.string(),
+      targetPort: z.number()
+    })
+  ),
   instanceId: z.string(),
+  mounts: z.array(
+    z.object({
+      mountPath: z.string(),
+      readOnly: z.boolean(),
+      mountSource: z.object({
+        source: z.object({
+          host: z.string().optional(),
+          path: z.string().optional()
+        }),
+        type: z.string().optional()
+      })
+    })
+  ),
   // I don't know what types these are supposed to be
-  mounts: z.array(z.string()),
   config: z.array(z.any()),
   metadata: z.record(z.string(), z.any()) // I don't know what this is
 })
@@ -234,7 +241,7 @@ export const zodSchemaJobInfo = zodSchemaJob.extend({
 export type ZodJobInfo = z.infer<typeof zodSchemaJobInfo>
 
 export const zodSchemaGetJobResult = z.object({
-  job: z.array(zodSchemaJobInfo)
+  job: zodSchemaJobInfo
 })
 
 export type ZodGetJobResult = z.infer<typeof zodSchemaGetJobResult>
@@ -252,3 +259,174 @@ export const zodSchemaGetCompletedAuditedJobsResponse = z.object({
 })
 
 export type GetCompletedAuditedJobsResponse = z.infer<typeof zodSchemaGetCompletedAuditedJobsResponse>
+
+export const zodSchemaJobOutput = z.object({
+  jobId: z.string().optional(),
+  output: z.string(),
+  outputSource: z.string().optional(),
+  outputType: z.string()
+})
+
+export type ZodJobOutput = z.infer<typeof zodSchemaJobOutput>
+
+export const zodSchemaJobResources = z.object({
+  jobId: z.string(),
+  cpuPercent: z.number().optional(),
+  cpuTime: z.number().optional(),
+  virtualMemory: z.number().optional(),
+  residentMemory: z.number().optional()
+})
+
+export type ZodJobResources = z.infer<typeof zodSchemaJobResources>
+
+// --------- audited jobs ----------
+export const zodSchemaAuditedJob = zodSchemaJobInfo.extend({
+  environment: z.array(
+    z.object({
+      name: z.string(),
+      value: z.string().optional()
+    })
+  )
+})
+
+export type ZodAuditedJob = z.infer<typeof zodSchemaAuditedJob>
+
+export const zodSchemaGetAuditedJobResult = z.object({
+  audited_job: zodSchemaAuditedJob,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobResult = z.infer<typeof zodSchemaGetAuditedJobResult>
+
+export const zodSchemaPackage = z.object({
+  name: z.string(),
+  version: z.string()
+})
+
+export const zodSchemaAuditingDetails = z.object({
+  environment: z
+    .object({
+      summary: z.object({
+        locale: z.string(),
+        env: z.array(
+          z.object({
+            name: z.string(),
+            value: z.string().optional()
+          })
+        ),
+        kernel: z.object({
+          architecture: z.string(),
+          release: z.string(),
+          version: z.string()
+        }),
+        os: z.object({
+          architecture: z.string().optional(),
+          name: z.string(),
+          release: z.string(),
+          vendor: z.string(),
+          version: z.string()
+        }),
+        python_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable()
+        }),
+        r_environment: z.object({
+          version: z.string(),
+          packages: z.array(zodSchemaPackage).nullable(),
+          blas_lib: z.string().nullable(),
+          lapack_lib: z.string().nullable(),
+          lib_paths: z.array(z.string()).nullable()
+        })
+      })
+    })
+    .optional(),
+  script_output: z.object({
+    user_defined_data: z
+      .array(
+        z.object({
+          file_name: z.string(),
+          file_contents: z.string() // Base64-encoded file contents
+        })
+      )
+      .optional(),
+    signing: z
+      .object({
+        algorithm: z.string(),
+        signature: z.string(),
+        public_key_id: z.string(),
+        verification_error: z.string(),
+        verified: z.boolean()
+      })
+      .optional()
+  })
+})
+
+export type ZodAuditingDetails = z.infer<typeof zodSchemaAuditingDetails>
+
+export const zodSchemaGetAuditedJobDetailsResult = z.object({
+  audit_details: zodSchemaAuditingDetails,
+  result: z.boolean()
+})
+
+export type ZodGetAuditedJobDetailsResult = z.infer<typeof zodSchemaGetAuditedJobDetailsResult>
+
+/*
+{
+  result: {
+    ---------- database name ---------- ----------- stringified JSON of stores -------------
+    "vscode-web-state-db--9639e76":     "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+    "vscode-web-state-db-empty-window": "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+    "vscode-web-state-db-global":       "{\"ItemTable\":\"{\\\"__$__isNewStorageMarker... }"
+  }
+}
+*/
+
+const zodSchemaCodeOssDbStoreEntry = z.string().transform((contents) =>
+  z
+    .record(
+      z.string(), // key name
+      z.string().transform((val) => JSON.parse(val) as string) // key value, which is a string that has been JSON stringified :O
+    )
+    .parse(JSON.parse(contents))
+)
+
+export type ZodCodeOssDbStoreEntry = z.infer<typeof zodSchemaCodeOssDbStoreEntry>
+
+const zodSchemaCodeOssDbEntry = z.string().transform((contents) =>
+  z
+    .record(
+      z.string(), // store name
+      zodSchemaCodeOssDbStoreEntry // stringified store contents
+    )
+    .parse(JSON.parse(contents))
+)
+
+export type ZodCodeOssDbEntry = z.infer<typeof zodSchemaCodeOssDbEntry>
+
+export const zodSchemaCodeOssDbState = z.record(
+  z.string(), // database name
+  zodSchemaCodeOssDbEntry // stringified JSON of stores
+)
+
+export type ZodCodeOssDbState = z.infer<typeof zodSchemaCodeOssDbState>
+
+export const zodSchemaCodeOssDbResult = z.object({
+  result: zodSchemaCodeOssDbState
+})
+
+export type ZodCodeOssDbResult = z.infer<typeof zodSchemaCodeOssDbResult>
+
+export const zodSchemaSessionLastSeen = z.object({
+  sessionId: z.string(),
+  lastSeen: timestampOrIso8601ToNumber,
+  username: z.string()
+})
+
+export type ZodSessionLastSeen = z.infer<typeof zodSchemaSessionLastSeen>
+
+export const zodSchemaGetLastSeenResponse = z.object({
+  success: z.boolean(),
+  timeouts: z.array(zodSchemaSessionLastSeen)
+})
+
+export type ZodGetLastSeenResponse = z.infer<typeof zodSchemaGetLastSeenResponse>

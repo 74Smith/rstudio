@@ -149,7 +149,7 @@ interface LauncherClientEvents {
 }
 
 interface LauncherClientInitProps {
-  project?: Pick<ZodRecentProject, "id" | "name" | "path">
+  project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
   workbenches?: Workbench[]
   workbench?: Workbench
   defaultNames?: string[]
@@ -253,19 +253,27 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   async init({ project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
     console.log("initializing launcher client with session: ", session)
-    this.session = session
+
+    // We can only initialize for a session or a project, not both.
+    if (session) {
+      this.session = session
+      this.project = undefined
+    } else if (project) {
+      this.project = project
+      this.session = undefined
+    } else {
+      this.session = undefined
+      this.project = undefined
+    }
+
     this.spec = { ...this.spec }
     this.customName = false
 
-    if (workbenches?.length) {
-      this.workbenches = workbenches
-    }
     if (defaultNames?.length) {
       this.defaultNames = defaultNames
     }
     if (project) {
       this.spec.name = `${project.name} Session`
-      this.project = project
     }
 
     /*
@@ -309,18 +317,29 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.snowflake?.setUseCredential(true)
     }
 
-    if (!this.workbenches?.length) {
-      // TODO: get a ZOD validation on this
-      this.workbenches = Object.keys(this.info.workbenches) as Workbench[]
+    // Set the supported workbenches
+    if (workbenches?.length) {
+      // Allow `init()` overrides
+      this.workbenches = workbenches
+    } else if (project) {
+      // Use project workbenches
+      this.workbenches = project.workbenches
+    } else {
+      // Fallback
+      this.workbenches = Object.keys(this.info.workbenches) as Workbench[] // TODO: get a ZOD validation on this
     }
 
+    // Set the default workbench
     if (workbench) {
+      // Allow `init()` overrides
       this.spec.name = this.getDefaultName(workbench)
       this.setWorkbench(workbench)
     } else if (workbenches?.length === 1) {
+      // Pick first workbench from supported workbenches
       this.spec.name = this.getDefaultName(workbenches[0])
       this.setWorkbench(workbenches[0])
     } else {
+      // Fallback
       const favoriteWorkbench = getFavoriteWorkbench(workbenches)
       this.spec.name = this.getDefaultName(favoriteWorkbench)
       this.setWorkbench(favoriteWorkbench)
@@ -1119,7 +1138,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     if (cluster.supportsContainers && !this.spec.container_image) {
-      errors.push(["container image", 'a container image must be specified for cluster "${cluster.name}"'])
+      errors.push(["container image", `a container image must be specified for cluster "${cluster.name}"`])
     }
 
     return errors

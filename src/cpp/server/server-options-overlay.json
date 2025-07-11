@@ -156,6 +156,12 @@
             "description": "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings."
          },
          {
+            "name": {"constant": "kStrictUsersEnforcement", "value": "strict-users-enforcement"},
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Enforce the user limit as specified by the license. Suppresses any additional allowance."
+         },
+         {
             "name": {"constant": "kResolveLoadBalancerNodes", "value": "resolve-load-balancer-nodes"},
             "type": "bool",
             "defaultValue": false,
@@ -687,6 +693,26 @@
          }
       ],
       "database": [
+      ],
+      "auditDatabase": [
+          {
+              "name": {"constant": "kAuditDatabaseConfigFile", "value": "audit-database-config-file"},
+              "type": "string",
+              "defaultValue": "",
+              "description": "If set, overrides the path to the /etc/rstudio/audit-database.conf configuration file."
+          },
+          {
+              "name": {"constant": "kAuditDatabaseCommand", "value": "audit-db-command"},
+              "type": "string",
+              "isHidden": true,
+              "description": "Executes the shell command specified injecting the current audit database configuration in the command."
+          },
+          {
+              "name": {"constant": "kAuditDbConnectionTimeout", "value": "audit-db-connection-timeout"},
+              "type": "int",
+              "defaultValue": 15,
+              "description": "Specifies the number of seconds to wait for making a new audit db connection"
+          }
       ],
       "auth": [
          {

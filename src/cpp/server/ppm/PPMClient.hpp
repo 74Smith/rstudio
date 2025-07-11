@@ -47,11 +47,11 @@ inline constexpr const char* kRepositoryTypeR = "R";
 bool usingPPM();
 
 /**
- * @brief Get a base64 encoded version of a repos.conf file derived from the PPM.
+ * @brief Get the PPM repo url.
  * 
- * @return A string containing the PPM configuration.
+ * @return The URL of the PPM repository.
  */
-std::string getReposConf();
+std::string getRepoUrl();
 
 /**
  * @brief Get PPM auth key path.

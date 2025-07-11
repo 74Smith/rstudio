@@ -1,9 +1,9 @@
 import React from "react"
-import { Snowflake, toValidIdentifier } from "./snowflake"
 import { useState } from "react"
+import { PlusIcon } from "lucide-react"
+import { Snowflake, toValidIdentifier } from "./snowflake"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { PlusIcon } from "lucide-react"
 
 export interface SnowflakeAddRoleProps {
   accountId: string

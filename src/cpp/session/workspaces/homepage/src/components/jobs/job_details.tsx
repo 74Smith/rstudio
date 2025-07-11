@@ -1,13 +1,16 @@
-import { mapJobToStatus } from "@/lib/status"
-import type { ZodJobInfo } from "@/lib/api/schemas"
+import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
-import { SquareChevronRightIcon } from "lucide-react"
 import { Button } from "../ui/button"
-import { openJobDetails } from "@/lib/navigation"
 import { parseArgs } from "./utils"
-import { formatDate } from "@/lib/date_fns"
+import { isJobAudited } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
+import { mapJobToStatus } from "@/lib/status"
+import { openJobDetails } from "@/lib/navigation"
+import { formatDate } from "@/lib/date_fns"
+import type { ZodJobInfo } from "@/lib/api/schemas"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -20,67 +23,103 @@ export function JobDetailsList({
 }: JobDetailsListProps & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div {...props} className={cn("flex flex-col gap-4", className)}>
-      {!jobs.length ? <div>No jobs</div> : jobs.map((job) => <JobDetails key={job.id} job={job} />)}
+      {!jobs.length ? (
+        <div>No jobs</div>
+      ) : (
+        jobs.map((job) => (
+          <div className="relative" key={job.id}>
+            <JobDetails job={job} />
+          </div>
+        ))
+      )}
     </div>
   )
 }
 
 export interface JobDetailsProps {
   job: ZodJobInfo
+  showDetailsButton?: boolean
 }
 
-export function JobDetails({ job }: JobDetailsProps) {
+export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
   const status = mapJobToStatus(job)
 
   const labelClass = "text-foreground/80"
+  const rowClass = "grid col-span-full grid-cols-subgrid gap-x-6"
 
   return (
-    <div className="relative">
-      <h2 className="mb-2 text-xl">{job.name}</h2>
-      <div className="absolute top-0 right-0 flex flex-col gap-1">
-        <StatusIndicator
-          filled
-          dot={false}
-          title={status.title}
-          color={status.color}
-          className="justify-center rounded-sm px-2 py-1"
-        />
-        <Button
-          variant="secondary"
-          onClick={() => {
-            openJobDetails(job)
-          }}
-        >
-          <SquareChevronRightIcon />
-          Details
-        </Button>
+    <>
+      <div className="relative">
+        <h2 className="mb-2 flex items-center gap-2 text-xl">
+          {isJobAudited(job) && <AuditedJobIcon />}
+          {job.name}
+        </h2>
+        <div className="absolute top-0 right-0 flex flex-col gap-1">
+          <StatusIndicator
+            filled
+            dot={false}
+            title={status.title}
+            color={status.color}
+            className="justify-center rounded-sm px-2 py-1"
+          />
+          {showDetailsButton && (
+            <div className="relative flex items-center rounded-md bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80">
+              <Link to="/jobs/$jobId" params={{ jobId: job.id }}>
+                <Button variant="ghost">
+                  <SquareChevronRightIcon />
+                  Details
+                </Button>
+              </Link>
+              <div className="h-5 w-px bg-primary" />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  openJobDetails(job, true)
+                }}
+              >
+                <ExternalLinkIcon />
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <div className={labelClass}>Cluster</div>
-        <div>{job.cluster}</div>
-
-        <div className={labelClass}>Status</div>
-        <div>
-          <StatusIndicator title={status.title} color={status.color} />
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Cluster</div>
+          <div>{job.cluster}</div>
         </div>
 
-        <div className={labelClass}>Submitted</div>
-        <div>{formatDate(job.submissionTime)}</div>
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Status</div>
+          <div>
+            <StatusIndicator title={status.title} color={status.color} />
+          </div>
+        </div>
 
-        <div className={labelClass}>Working directory</div>
-        <div>{job.workingDirectory}</div>
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Submitted</div>
+          <div>{formatDate(job.submissionTime)}</div>
+        </div>
+
+        {job.workingDirectory && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Working directory</div>
+            <div>{job.workingDirectory}</div>
+          </div>
+        )}
 
         {job.exe && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Executable</div>
             <div>{job.exe}</div>
-          </>
+          </div>
         )}
 
         {!!job.args.length && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Arguments</div>
-            <div>
+            <div className="overflow-x-auto">
               {parseArgs(job.args).map(({ arg, value }, index) => (
                 <div key={index} className="mb-1 text-sm">
                   <pre>
@@ -89,23 +128,23 @@ export function JobDetails({ job }: JobDetailsProps) {
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
 
         {!!job.tags.length && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Tags</div>
             <div className="flex flex-wrap gap-1">
               {job.tags.map((tag, index) => (
-                <div className="rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
+                <div className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
                   <TagIcon className="mr-1 inline-block size-4 opacity-50" />
                   {tag}
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
       </div>
-    </div>
+    </>
   )
 }

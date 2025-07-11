@@ -38,14 +38,10 @@ import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.dom.client.TableElement;
 import com.google.gwt.dom.client.TableRowElement;
-import com.google.gwt.event.dom.client.BlurEvent;
-import com.google.gwt.event.dom.client.BlurHandler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.DoubleClickEvent;
 import com.google.gwt.event.dom.client.DoubleClickHandler;
-import com.google.gwt.event.dom.client.FocusEvent;
-import com.google.gwt.event.dom.client.FocusHandler;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.event.dom.client.KeyDownHandler;
@@ -57,8 +53,6 @@ import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
-import com.google.gwt.user.client.Event;
-import com.google.gwt.user.client.EventListener;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.ScrollPanel;
 import com.google.gwt.user.client.ui.Widget;
@@ -299,10 +293,19 @@ public abstract class RowTable<T> extends ScrollPanel
          selectRow(row, ScrollType.NONE);
       }
    }
-   
+
    public void draw(List<T> data)
    {
+      draw(data, false);
+   }
+   
+   public void draw(List<T> data, boolean clearExisting)
+   {
+      if (clearExisting)
+         clear();
+
       data_ = data;
+
       buffer_.setLength(0);
       bufferTimer_.cancel();
       
@@ -330,10 +333,21 @@ public abstract class RowTable<T> extends ScrollPanel
    private void drawRow(int index, TableRowElement rowEl)
    {
       T object = data_.get(index);
+
+      // set internal attributes used for tracking a row's index in the DOM
       rowEl.setAttribute("__row", String.valueOf(index));
-      rowEl.setAttribute("title", getKey(object));
       rowEl.setId(id_ + "_row_" + index);
+
+      // call back to implementing subclass to draw the row
       drawRowImpl(object, rowEl);
+
+      // set a default title for the element if none was set during draw
+      String title = rowEl.getTitle();
+      if (StringUtil.isNullOrEmpty(title))
+      {
+         title = getKey(object);
+         rowEl.setTitle(title);
+      }
    }
    
    private void drawColumnGroups()
@@ -412,6 +426,7 @@ public abstract class RowTable<T> extends ScrollPanel
    {
       data_.clear();
       table_.removeAllChildren();
+      SelectionEvent.fire(this, null);
       
       selectedRow_ = -1;
       selectedRowElement_ = null;

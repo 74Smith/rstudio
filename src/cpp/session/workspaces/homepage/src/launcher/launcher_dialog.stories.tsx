@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
+import { http, HttpResponse } from "msw"
+import LauncherClient from "./launcher_client"
+import { LauncherDialog } from "./launcher_dialog"
+import { createLauncherStore } from "./launcher_store"
+import { LauncherStoreContext } from "./launcher_store_provider"
 import { Button } from "@/components/ui/button"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { TEST_ROLE_ARNS, TEST_INSTANCES, TEST_ACCOUNTS, TEST_ROLES } from "@/test/handlers"
 import { ApiClient } from "@/lib/api/api_client"
 import type { InfoResult } from "@/lib/api/launcher_types"
 import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
-import { http, HttpResponse } from "msw"
-import LauncherClient from "./launcher_client"
-import { LauncherDialog } from "./launcher_dialog"
-import { createLauncherStore } from "./launcher_store"
-import { LauncherStoreContext } from "./launcher_store_provider"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -26,11 +26,9 @@ const meta = {
         <Story />
       </CredentialsProvider>
     ),
-    (Story, props) => {
-      const store = createLauncherStore()
-      store.getState().setLauncherOptions({ workbenches: [], ...props.args })
+    (Story) => {
       return (
-        <LauncherStoreContext.Provider value={store}>
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
           <Story />
         </LauncherStoreContext.Provider>
       )
@@ -153,25 +151,37 @@ export const DisabledProfiles: Story = {
 export const ExistingSessionWithProfile: Story = {
   args: {
     open: true,
-    session: {
-      id: "1234",
-      url: "http://example.com/session/1234",
-      launch_parameters: {
-        cluster: "Kubernetes",
-        container_image: "rstudio/session-image",
-        default_image: "",
-        container_images: [],
-        placement_constraints: [],
-        queues: [],
-        name: "Session Pro",
-        resource_limits: [],
-        resource_profile: "small"
-      }
-    },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
     launcherClient: launcherClient()
   },
+  decorators: [
+    (Story) => {
+      const store = createLauncherStore()
+
+      store.getState().setLauncherSession({
+        id: "1234",
+        url: "http://example.com/session/1234",
+        launch_parameters: {
+          cluster: "Kubernetes",
+          container_image: "rstudio/session-image",
+          default_image: "",
+          container_images: [],
+          placement_constraints: [],
+          queues: [],
+          name: "Session Pro",
+          resource_limits: [],
+          resource_profile: "small"
+        }
+      })
+
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   parameters: {
     msw: {
       handlers: [
@@ -196,34 +206,46 @@ export const ExistingSessionWithProfile: Story = {
 export const ExistingSessionCustom: Story = {
   args: {
     open: true,
-    session: {
-      id: "1234",
-      url: "http://example.com/session/1234",
-      launch_parameters: {
-        cluster: "Kubernetes",
-        container_image: "rstudio/session-image",
-        default_image: "",
-        container_images: [],
-        placement_constraints: [],
-        queues: [],
-        name: "Session Pro",
-        resource_limits: [
-          {
-            type: "cpuCount",
-            value: "8"
-          },
-          {
-            type: "memory",
-            value: "8192"
-          }
-        ],
-        resource_profile: "custom"
-      }
-    },
     title: "Resume Session",
     trigger: <Button>Resume Session</Button>,
     launcherClient: launcherClient()
   },
+  decorators: [
+    (Story) => {
+      const store = createLauncherStore()
+
+      store.getState().setLauncherSession({
+        id: "1234",
+        url: "http://example.com/session/1234",
+        launch_parameters: {
+          cluster: "Kubernetes",
+          container_image: "rstudio/session-image",
+          default_image: "",
+          container_images: [],
+          placement_constraints: [],
+          queues: [],
+          name: "Session Pro",
+          resource_limits: [
+            {
+              type: "cpuCount",
+              value: "8"
+            },
+            {
+              type: "memory",
+              value: "8192"
+            }
+          ],
+          resource_profile: "custom"
+        }
+      })
+
+      return (
+        <LauncherStoreContext.Provider value={createLauncherStore()}>
+          <Story />
+        </LauncherStoreContext.Provider>
+      )
+    }
+  ],
   parameters: {
     msw: {
       handlers: [

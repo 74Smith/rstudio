@@ -28,6 +28,7 @@ file(GLOB_RECURSE SERVER_HEADER_FILES "*.h*")
 set(SERVER_SOURCE_FILES
    DBActiveSessionStorage.cpp
    DBActiveSessionsStorage.cpp
+   DBSessionStoragePolicy.cpp
    ServerBrowser.cpp
    ServerErrorCategory.cpp
    ServerEval.cpp
@@ -313,6 +314,13 @@ file(GLOB DB_MIGRATION_FILES_POSTGRESQL "db/*.postgresql")
 install(FILES ${DB_MIGRATION_FILES_SQL} ${DB_MIGRATION_FILES_SQLITE} ${DB_MIGRATION_FILES_POSTGRESQL}
         DESTINATION "db")
 
+# install audit db migration scripts
+file(GLOB AUDIT_DB_MIGRATION_FILES_SQL "db/audit/*.sql")
+file(GLOB AUDIT_DB_MIGRATION_FILES_SQLITE "db/audit/*.sqlite")
+file(GLOB AUDIT_DB_MIGRATION_FILES_POSTGRESQL "db/audit/*.postgresql")
+install(FILES ${AUDIT_DB_MIGRATION_FILES_SQL} ${AUDIT_DB_MIGRATION_FILES_SQLITE} ${AUDIT_DB_MIGRATION_FILES_POSTGRESQL}
+        DESTINATION "db/audit")
+
 # install db migration utility
 set(DB_MIGRATE_SCRIPT "db/migrate.sh")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${DB_MIGRATE_SCRIPT}.in
@@ -324,6 +332,11 @@ install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${DB_MIGRATE_SCRIPT}
 set(RSERVER_CONF_DIR "extras/conf")
 set(RSERVER_DATABASE_CONF_FILE "${RSERVER_CONF_DIR}/database.conf")
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_DATABASE_CONF_FILE}
+        DESTINATION ${RSERVER_CONF_DIR})
+
+# install default audit-database.conf file
+set(RSERVER_AUDIT_DATABASE_CONF_FILE "${RSERVER_CONF_DIR}/audit-database.conf")
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_AUDIT_DATABASE_CONF_FILE}
         DESTINATION ${RSERVER_CONF_DIR})
 
 if (UNIX AND NOT APPLE)

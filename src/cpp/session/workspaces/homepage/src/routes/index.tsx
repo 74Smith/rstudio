@@ -1,5 +1,5 @@
-import { ProjectsPage } from "@/components/projects/projects_page"
 import { createFileRoute } from "@tanstack/react-router"
+import { ProjectsPage } from "@/components/projects/projects_page"
 
 export const Route = createFileRoute("/")({
   component: Index

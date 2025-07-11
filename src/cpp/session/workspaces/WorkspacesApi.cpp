@@ -1140,6 +1140,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
       sessionJson["label"] = pSession->label();
       sessionJson["display_name"] = pSession->label();
+      sessionJson["project"] = pSession->project();
       sessionJson["status_detail"] = statusDetail;
 
       if (isRSession)

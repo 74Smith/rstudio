@@ -545,6 +545,24 @@ public:
 #endif
    }
 
+   Error operator()(const ProviderNotSpecifiedConnectionOptions&) const
+   {
+      // No provider specified, so we cannot connect
+      return systemError(boost::system::errc::invalid_argument,
+                         "No database connection options specified",
+                         ERROR_LOCATION);
+   }
+
+   Error parseConnectionUri(const std::string& uri,
+                            std::string& password,
+                            std::string* pConnectionStr) const
+   {
+      // No provider specified, so we cannot connect
+      return systemError(boost::system::errc::invalid_argument,
+                         "No database connection options specified",
+                         ERROR_LOCATION);
+   }
+
 private:
    bool validateOnly_;
    boost::shared_ptr<IConnection>* pPtrConnection_;
@@ -966,6 +984,7 @@ const std::map<std::string, int>& SchemaVersion::versionMap()
             versions["Cranberry Hibiscus"] = 10;
             versions["Kousa Dogwood"] = 11;
             versions["Mariposa Orchid"] = 12;
+            versions["Cucumberleaf Sunflower"] = 13;
          }
       }
       END_LOCK_MUTEX

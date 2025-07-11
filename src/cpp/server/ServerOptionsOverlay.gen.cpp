@@ -26,6 +26,7 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pWww,
       boost::program_options::options_description* pRsession,
       boost::program_options::options_description* pDatabase,
+      boost::program_options::options_description* pAuditDatabase,
       boost::program_options::options_description* pAuth,
       boost::program_options::options_description* pMonitor,
       boost::program_options::options_description* pMetrics,
@@ -99,6 +100,9 @@ void Options::addOverlayOptions(
       (kServerLicenseWarningDays,
       value<std::string>(&overlayOptions_[kServerLicenseWarningDays])->default_value("15"),
       "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
+      (kStrictUsersEnforcement,
+      value<std::string>(&overlayOptions_[kStrictUsersEnforcement])->default_value("0"),
+      "Enforce the user limit as specified by the license. Suppresses any additional allowance.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
       "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.")
@@ -357,6 +361,17 @@ void Options::addOverlayOptions(
       "Specifies the path to libSegFault.so library which is used for dumping stack trace information when session diagnostics are collected.");
 
    pDatabase->add_options();
+
+   pAuditDatabase->add_options()
+      (kAuditDatabaseConfigFile,
+      value<std::string>(&overlayOptions_[kAuditDatabaseConfigFile])->default_value(""),
+      "If set, overrides the path to the /etc/rstudio/audit-database.conf configuration file.")
+      (kAuditDatabaseCommand,
+      value<std::string>(&overlayOptions_[kAuditDatabaseCommand])->default_value(std::string()),
+      "Executes the shell command specified injecting the current audit database configuration in the command.")
+      (kAuditDbConnectionTimeout,
+      value<std::string>(&overlayOptions_[kAuditDbConnectionTimeout])->default_value("15"),
+      "Specifies the number of seconds to wait for making a new audit db connection");
 
    pAuth->add_options()
       (kAuthStaySignedIn,

@@ -530,7 +530,6 @@ public:
    {
       if (!isV2_)
       {
-         LOG_DEBUG_MESSAGE("In cgroup memory provider get process cpu limit - not v2 - returning 0.0");
          *pNumCpus = 0.0;
          *pProvider = MemoryProviderUnknown;
       }
@@ -539,7 +538,6 @@ public:
          Error error = getCgroupV2NumCpus(pNumCpus, pProvider);
          if (error)
          {
-            LOG_DEBUG_MESSAGE("In cgroup memory provider get cgroup returned error - returning 0.0 " + error.asString());
             *pNumCpus = 0.0;
             *pProvider = MemoryProviderUnknown;
          }
@@ -981,6 +979,11 @@ Error setProcessCpuLimit(double numCpus, uid_t uid, MemoryProvider *pProvider)
    return systemError(boost::system::errc::not_supported,
                       "Process cpu limit not supported",
                       ERROR_LOCATION);
+}
+
+long getProcessSize()
+{
+   return getProcessSize(::getpid());
 }
 
 } // namespace system

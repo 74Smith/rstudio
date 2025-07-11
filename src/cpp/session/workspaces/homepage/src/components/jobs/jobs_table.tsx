@@ -1,7 +1,3 @@
-import type { ZodJob } from "@/lib/api/schemas"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cn } from "@/lib/utils"
-import { isJobTerminal } from "@/lib/utils/jobs"
 import {
   flexRender,
   getCoreRowModel,
@@ -10,13 +6,19 @@ import {
   type ColumnDef,
   type VisibilityState
 } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { DurationComponent } from "../duration"
+import { Link } from "@tanstack/react-router"
+import { CountupComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
+import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { isJobTerminal, isJobAudited, getAuditedJobId } from "@/lib/utils/jobs"
+import { cn } from "@/lib/utils"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodJob } from "@/lib/api/schemas"
 
 export type JobsTableRow = ZodJob
 
@@ -27,11 +29,11 @@ export interface JobsTableProps {
 export function JobsTable({ data }: JobsTableProps) {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
 
-  const columns = useMemo<ColumnDef<JobsTableRow>[]>(
+  const columns: ColumnDef<JobsTableRow>[] = useMemo(
     () => [
       {
         accessorKey: "pwb-audited-job",
-        accessorFn: (row) => row.tags.includes("pwb-audited-job:true"),
+        accessorFn: (row) => isJobAudited(row),
         header: undefined,
         enableHiding: false,
         enableSorting: false,
@@ -41,12 +43,12 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "name",
-        header: "Job Name",
+        header: "Name",
         enableHiding: false
       },
       {
         accessorKey: "status",
-        header: "Job Status"
+        header: "Status"
       },
       {
         accessorKey: "duration",
@@ -58,7 +60,7 @@ export function JobsTable({ data }: JobsTableProps) {
         header: "Duration",
         cell: ({ row }) => {
           return (
-            <DurationComponent
+            <CountupComponent
               start={row.original.submissionTime}
               end={isJobTerminal(row.original.status) ? row.original.lastUpdateTime : undefined}
             />
@@ -94,13 +96,13 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "cluster",
-        header: "Cluster Name"
+        header: "Cluster"
       },
       {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header() {
+        header({ table }) {
           return (
             <Popover>
               <PopoverTrigger>
@@ -124,6 +126,16 @@ export function JobsTable({ data }: JobsTableProps) {
                 </div>
               </PopoverContent>
             </Popover>
+          )
+        },
+        cell: ({ row }) => {
+          return (
+            <Link to="/jobs/$jobId" params={{ jobId: getAuditedJobId(row.original) ?? row.original.id }}>
+              <Button variant="ghost" size="sm">
+                <ListIcon />
+                Details
+              </Button>
+            </Link>
           )
         }
       }

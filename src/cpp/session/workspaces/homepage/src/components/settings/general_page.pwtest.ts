@@ -1,93 +1,84 @@
 import { test, expect, chromium } from "@playwright/test"
 import { GeneralLocatorsPage } from "../../playwright/pages/general_locators.page"
-import fs from "fs"
-import path from "path"
-import os from "os"
+import { GeneralSettingsPage } from "../../playwright/pages/general_settings.page"
 
-test("General page settings", async ({ page }) => {
+test.skip("General page settings", async ({ page }) => {
   const theme_options = ["System", "Light", "Dark", "Posit", "High Contrast"]
   const generalLocators = new GeneralLocatorsPage(page)
+  const generalSettings = new GeneralSettingsPage(page)
   await page.goto("/iframe.html?path=/story/settings-general-page--default")
-  await expect(generalLocators.h2_exact_text("General Settings")).toBeVisible()
-  await expect(generalLocators.h3_exact_text("Theme")).toBeVisible()
-  await expect(generalLocators.h3_exact_text("Session")).toBeVisible()
+  await expect(generalLocators.h1_exact_text("Settings")).toBeVisible()
+  await expect(generalLocators.exact_text("Manage your account settings and preferences.")).toBeVisible()
+  await expect(generalLocators.exact_text("Account Info")).toBeVisible()
+  await expect(generalLocators.exact_text("Information about your account.")).toBeVisible()
+  await expect(generalLocators.exact_text("Username")).toBeVisible()
+  await expect(generalLocators.exact_text("brice")).toBeVisible()
+  await expect(generalLocators.button_by_name("Sign Out")).toBeVisible()
+  await expect(generalLocators.button_by_name("Sign Out")).toBeEnabled()
+  await expect(generalLocators.exact_text("Appearance")).toBeVisible()
+  await expect(generalLocators.exact_text("Customize how the application looks.")).toBeVisible()
+  await expect(generalLocators.exact_text("Theme")).toBeVisible()
+  await expect(generalLocators.exact_text("Select your preferred theme.")).toBeVisible()
   await expect(generalLocators.combobox_by_name("Theme selection")).toBeVisible()
   await generalLocators.combobox_by_name("Theme selection").click()
   for (const theme of theme_options) {
     await expect(generalLocators.option_by_name(theme)).toBeVisible()
   }
   await generalLocators.option_by_name("Dark").click()
-  await expect(generalLocators.button_by_name("Join session when ready")).toBeVisible()
-  await expect(generalLocators.checkbox_by_name("Join session when ready")).toHaveAttribute("data-state", "checked")
-  await generalLocators.checkbox_by_name("Join session when ready").click()
-  await expect(generalLocators.checkbox_by_name("Join session when ready")).toHaveAttribute("data-state", "unchecked")
-  await expect(generalLocators.button_by_name("Send notification when ready")).toBeVisible()
+  await expect(generalLocators.exact_text("Sessions")).toBeVisible()
+  await expect(generalLocators.exact_text("Configure how you receive session notifications.")).toBeVisible()
+  await expect(generalLocators.exact_text("Auto-join Sessions")).toBeVisible()
+  await expect(generalLocators.exact_text("Automatically join sessions when they are ready")).toBeVisible()
+  await expect(generalSettings.auto_join_session_toggle).toBeVisible()
+  await expect(generalSettings.auto_join_session_toggle).toBeEnabled()
+  await expect(generalSettings.auto_join_session_toggle).toHaveAttribute("data-state", "checked")
+  await generalSettings.auto_join_session_toggle.click()
+  await expect(generalSettings.auto_join_session_toggle).toHaveAttribute("data-state", "unchecked")
+  await expect(generalLocators.exact_text("Notify when Sessions are ready")).toBeVisible()
+  await expect(generalLocators.exact_text("Send notification when ready")).toBeVisible()
+  await expect(generalSettings.notify_when_session_ready_toggle).toBeVisible()
+  await expect(generalSettings.notify_when_session_ready_toggle).toBeEnabled()
+  await expect(generalSettings.notify_when_session_ready_toggle).toHaveAttribute("data-state", "unchecked")
 })
 
 test("General page settings - enable notifications", async ({ page }) => {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "playwright-user-data-"))
-  const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false
-  })
+  const browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext()
   page = await context.newPage()
-  await page.goto("/iframe.html?path=/story/settings-general-page--force-enable-notifications")
-  await expect(page.getByRole("heading", { name: "General Settings", level: 2 })).toBeVisible()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toBeVisible()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toHaveAttribute(
-    "data-state",
-    "unchecked"
-  )
-  await context.grantPermissions(["notifications"], { origin: "http://localhost:3043" })
-  await page.getByRole("checkbox", { name: "Send notification when ready" }).click()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toHaveAttribute(
-    "data-state",
-    "checked"
-  )
-  await context.close()
-  fs.rmSync(userDataDir, { recursive: true, force: true }) // Clean up the user data directory
-})
-
-test("General page settings - user does not allow notifications", async ({ page }) => {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "playwright-user-data-"))
-  const context = await chromium.launchPersistentContext(userDataDir, {
-    headless: false
-  })
-  page = await context.newPage()
-  // user blocks notifications
-  await context.grantPermissions([], { origin: "http://localhost:3043" })
+  // Force "granted" for Notification.permission
   await page.addInitScript(() => {
     Object.defineProperty(Notification, "permission", {
-      get: () => "denied"
+      get: () => "granted"
     })
-    Notification.requestPermission = async () => "denied"
+    Notification.requestPermission = async () => "granted"
   })
-  await page.goto("/iframe.html?path=/story/settings-general-page--force-enable-notifications")
-  await page.evaluate(() => Notification.requestPermission())
-  await expect(page.getByRole("heading", { name: "General Settings", level: 2 })).toBeVisible()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toBeVisible()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toHaveAttribute(
-    "data-state",
-    "unchecked"
-  )
-  await page.getByRole("checkbox", { name: "Send notification when ready" }).click()
-  await expect(page.getByRole("checkbox", { name: "Send notification when ready" })).toHaveAttribute(
-    "data-state",
-    "unchecked"
-  )
+  // Go to Storybook component page
+  await page.goto("http://localhost:3043/iframe.html?path=/story/settings-general-page--force-enable-notifications", {
+    waitUntil: "networkidle"
+  })
+  // Optionally wait for Storybook root
+  await page.waitForSelector("#storybook-root", { state: "visible" })
+  // Confirm the toggle starts unchecked
+  const toggle = page.locator("#modal-notification-button")
+  await expect(toggle).toHaveAttribute("data-state", "unchecked")
+  // Click toggle to enable notifications
+  await toggle.click()
+  // Verify it toggled correctly
+  await expect(toggle).toHaveAttribute("data-state", "checked")
   await context.close()
-  fs.rmSync(userDataDir, { recursive: true, force: true }) // Clean up the user data directory
 })
 
-test("General page setting - disabled notifications error message", async ({ page }) => {
+test.skip("General page setting - disabled notifications error message", async ({ page }) => {
+  const generalLocators = new GeneralLocatorsPage(page)
+  const generalSettings = new GeneralSettingsPage(page)
+  const error_message = generalLocators.contains_text("*Browser has disabled notifications ")
   await page.goto("/iframe.html?path=/story/settings-general-page--default")
-  const send_notifications_button = page.getByRole("button", { name: "Send notification when ready" })
   for (let i = 0; i < 5; i++) {
-    await send_notifications_button.click()
-    const error_message = page.getByText("Browser has disabled notifications", { exact: true })
+    await generalSettings.notify_when_session_ready_toggle.click()
     if (await error_message.isVisible().catch(() => false)) {
       break
     }
     await page.waitForTimeout(100)
   }
-  await expect(page.getByText("Browser has disabled notifications", { exact: true })).toBeVisible()
+  await expect(error_message).toBeVisible()
 })

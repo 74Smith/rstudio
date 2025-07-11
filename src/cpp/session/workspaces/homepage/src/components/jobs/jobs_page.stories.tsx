@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
-import { JobsPage } from "./jobs_page"
 import { delay, http, HttpResponse, type JsonBodyType } from "msw"
+import { JobsPage } from "./jobs_page"
 import { MOCK_MODEL } from "@/test/handlers"
 import { MOCK_API_JOBS } from "@/test/mocks"
 
@@ -24,11 +24,14 @@ const successfulHandlers = (json: JsonBodyType = MOCK_MODEL) => [
     }
     return HttpResponse.json(json)
   }),
-  http.post("/get_completed_audited_jobs", () => {
+  http.post("/api/server/get_completed_audited_jobs", () => {
     return HttpResponse.json({
       result: true,
       audited_jobs: []
     })
+  }),
+  http.post("api/launcher/status_stream", () => {
+    return HttpResponse.json({ jobId: "job1", status: "Finished" })
   })
 ]
 

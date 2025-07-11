@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react"
+import { http, HttpResponse } from "msw"
+import { useEffect } from "react"
 import { JobDetailsList } from "./job_details"
 import { MOCK_JOB_INFO } from "@/test/handlers"
-import { http, HttpResponse } from "msw"
 import { useJobInfoList } from "@/lib/api/queries"
-import { useEffect } from "react"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const editorMeta = {
-  title: "Jobs Tab/Job Details List",
+  title: "Job Details/Job Details List",
   component: JobDetailsList,
   parameters: {
     layout: "centered"

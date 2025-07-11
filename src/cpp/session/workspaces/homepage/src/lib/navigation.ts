@@ -13,9 +13,15 @@
  *
  */
 
+import type { ZodJob } from "./api/schemas"
 import { ROOT } from "@/lib/api/api_client"
 
-import type { ZodJob } from "./api/schemas"
+// perform an interface merge with the existing Window interface
+declare global {
+  interface Window {
+    JOB_WINDOW_HANDLE: Window | null
+  }
+}
 
 export function navigate(url: string, newTab = false): Window | undefined {
   const target = new URL(url, ROOT)
@@ -32,7 +38,7 @@ export function handle401(response: Response | XMLHttpRequest) {
   }
 }
 
-export function openJobDetails(job: ZodJob) {
+export function openJobDetails(job: ZodJob, newTab = false) {
   let href
 
   if (job.tags.includes("pwb-audited-job:true")) {
@@ -41,9 +47,13 @@ export function openJobDetails(job: ZodJob) {
     href = ROOT + "?job=" + encodeURIComponent(job.id)
   }
 
-  if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE.closed) {
-    window.JOB_WINDOW_HANDLE = window.open(href, "_blank")
+  if (newTab) {
+    if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE.closed) {
+      window.JOB_WINDOW_HANDLE = window.open(href, "_blank")
+    } else {
+      window.JOB_WINDOW_HANDLE.location.assign(href)
+    }
   } else {
-    window.JOB_WINDOW_HANDLE.location.assign(href)
+    window.history.pushState({}, "", href)
   }
 }

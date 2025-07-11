@@ -40,6 +40,7 @@ constexpr const char* kEditorRStudio = "rstudio-pro";
 constexpr const char* kEditorJupyter = "jupyter";
 constexpr const char* kEditorVSCode = "vscode";
 constexpr const char* kEditorPositron = "positron";
+constexpr const char* kEditorUnknown = "unknown";
 
 constexpr const char* kJobTypeR = "R";
 constexpr const char* kJobTypePython = "python";

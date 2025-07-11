@@ -1,7 +1,7 @@
-import { Button } from "@/components/ui/button"
 import type { Meta, StoryObj } from "@storybook/react"
 import { Toaster, toast as sonnerToast } from "sonner"
 import { toast } from "./toast"
+import { Button } from "@/components/ui/button"
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

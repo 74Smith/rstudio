@@ -1,10 +1,10 @@
+import { ProjectsActions } from "./projects_actions"
+import { ProjectsTable } from "./projects_table"
+import { mapModelToSessions } from "./utils"
 import { LoaderIcon } from "@/components/icons/loader_icon"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { useLauncherClient } from "@/launcher/launcher_provider"
 import { usePollingModel } from "@/lib/api/queries"
-import { ProjectsActions } from "./projects_actions"
-import { ProjectsTable } from "./projects_table"
-import { mapModelToSessions } from "./utils"
 
 function ProjectsPageEmpty() {
   return <div>No projects found!</div>

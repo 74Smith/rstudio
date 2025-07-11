@@ -68,7 +68,7 @@ install-extension() {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2025.08-b14570
+VSCODE_VERSION=2025.08-b14573
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
@@ -97,7 +97,7 @@ fi
 
 # Install Positron
 CODE_SERVER_DIR=positron-server
-POSITRON_VERSION=2025.07.0-74
+POSITRON_VERSION=2025.08.0-31
 POSITRON_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
 POSITRON_ARCHIVE="${CODE_SERVER_DIR}-${ARCH}-${POSITRON_VERSION}.tar.gz"
 POSITRON_URL="https://cdn.posit.co/positron/dailies/pwb/${ARCH}/positron-workbench-linux-${ARCH_ABRV}-${POSITRON_VERSION}.tar.gz"

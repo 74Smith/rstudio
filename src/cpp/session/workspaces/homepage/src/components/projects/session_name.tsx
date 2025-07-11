@@ -1,13 +1,15 @@
-import { Input } from "@/components/ui/input"
 import { useCallback, useEffect, useRef, useState, type Ref } from "react"
-import { Button } from "../ui/button"
-import { cn } from "@/lib/utils"
-import { Pencil } from "../icons/pencil"
 import { CheckIcon, XIcon } from "lucide-react"
-import { useRenameSession } from "@/lib/api/mutations"
+import { Button } from "../ui/button"
+import { Pencil } from "../icons/pencil"
 import { LoadingSpinner } from "../icons/loading_spinner"
-import { useLauncherStore } from "@/launcher/launcher_store"
 import type { SessionRow } from "./projects_table"
+import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
+import { useRenameSession } from "@/lib/api/mutations"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { navigate } from "@/lib/navigation"
 
 export interface SessionNameProps {
   session: Pick<SessionRow, "id" | "url" | "sessionName" | "status" | "launch_parameters" | "workbench">
@@ -47,14 +49,30 @@ export function SessionNameTitle({
 }: SessionNameProps & { ref?: Ref<HTMLButtonElement>; onStartEditing: () => void }) {
   const { url, sessionName } = session
   const { navigationEnabled, interactionEnabled, promptRequired } = session.status ?? {}
+  const markSessionUsed = useSettingsStore((state) => state.markSessionUsed)
   const canOpen = navigationEnabled && interactionEnabled
 
-  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherSession = useLauncherStore((state) => state.setLauncherSession)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
   const SessionComp =
     canOpen && !promptRequired ? (
-      <a href={url} target="_blank" className="whitespace-nowrap text-posit-blue hover:underline">
+      <a
+        href={url}
+        onMouseDown={(evt) => {
+          if (evt.button === 0 || evt.button === 1) {
+            markSessionUsed(session.id)
+          }
+        }}
+        onMouseUp={(evt) => {
+          if (evt.button === 0 || evt.button === 1) {
+            evt.preventDefault()
+            navigate(url, evt.button === 1)
+          }
+        }}
+        target="_blank"
+        className="whitespace-nowrap text-posit-blue hover:underline"
+      >
         {sessionName}
       </a>
     ) : canOpen ? (
@@ -62,12 +80,7 @@ export function SessionNameTitle({
         <span
           className="cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
           onClick={() => {
-            setLauncherOptions({
-              project: undefined,
-              session: session,
-              workbenches: session.workbench ? [session.workbench] : [],
-              workbench: session.workbench
-            })
+            setLauncherSession(session)
             setLauncherOpen(true)
           }}
         >

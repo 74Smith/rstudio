@@ -17,13 +17,29 @@
 #include <sstream>
 #include <tuple>
 #include <vector>
+#include <unordered_map>
+#include <unordered_set>
 
 #include <boost/algorithm/string.hpp>
+#include <boost/algorithm/string/join.hpp>
+
+#include <session/SessionOptionsOverlay.hpp>
 
 #include "SessionPackageRepo.hpp"
 
 namespace rstudio {
 namespace session {
+
+namespace {
+   // Helper function to build URL paths using boost
+   std::string buildUrlPath(const std::string& base, const std::vector<std::string>& segments)
+   {
+      std::vector<std::string> allParts;
+      allParts.push_back(base);
+      allParts.insert(allParts.end(), segments.begin(), segments.end());
+      return boost::algorithm::join(allParts, "/");
+   }
+}
 
 std::string getP3MLinuxCodename(const std::string& id,
                                 const std::string& version,
@@ -70,48 +86,44 @@ std::string getP3MLinuxCodename(const std::string& id,
    }
 }
 
-std::string getP3MLinuxRepo(const std::string& linuxName)
+std::string getP3MLinuxRepo(const std::string& linuxName, const std::string& defaultPPMRepo)
 {
-   // The following Linux names have 1:1 mappings to a P3M repository URL
-   auto repoNames = {
-      "bookworm", 
-      "bullseye", 
-      "focal", 
-      "jammy", 
-      "noble", 
-      "opensuse155", 
-      "opensuse156", 
-      "rhel9"
+   // Default suffix for most repo URLs
+   const std::string defaultSuffix = "latest";
+   
+   static const std::unordered_map<std::string, std::string> specialCases = {
+      {"rhel8", "centos8"},
+      {"sles155", "opensuse155"},
+      {"sles156", "opensuse156"}
    };
    
-   // First check for an empty name, and default to the genreic P3M repo in that case.
-   // Then handle Linux names with a 1:1 mapping to a P3M repo.
-   // Then handle the special cases which map to different P3M reposs.
-   // Otherwise, default to the generic P3M repo.
+   // Set of standard distros with 1:1 mapping
+   static const std::unordered_set<std::string> standardDistros = {
+      "bookworm", "bullseye", "focal", "jammy", "noble", 
+      "opensuse155", "opensuse156", "rhel9"
+   };
+   
+   // If Linux name is empty, return default repo
    if (linuxName.empty())
    {
-      return kGenericP3MRepo;
+      return buildUrlPath(defaultPPMRepo, {defaultSuffix});
    }
-   else if (std::find(repoNames.begin(), repoNames.end(), linuxName) != repoNames.end())
+   
+   // Check for special cases first
+   auto specialIt = specialCases.find(linuxName);
+   if (specialIt != specialCases.end())
    {
-      return "https://packagemanager.posit.co/cran/__linux__/" + linuxName + "/latest";
+      return buildUrlPath(defaultPPMRepo, {"__linux__", specialIt->second, defaultSuffix});
    }
-   else if (linuxName == "rhel8")
+   
+   // Check if it's a standard distro with 1:1 mapping
+   if (standardDistros.find(linuxName) != standardDistros.end())
    {
-      return "https://packagemanager.posit.co/cran/__linux__/centos8/latest";
+      return buildUrlPath(defaultPPMRepo, {"__linux__", linuxName, defaultSuffix});
    }
-   else if (linuxName == "sles155")
-   {
-      return "https://packagemanager.posit.co/cran/__linux__/opensuse155/latest";
-   }
-   else if (linuxName == "sles156")
-   {
-      return "https://packagemanager.posit.co/cran/__linux__/opensuse156/latest";
-   }
-   else
-   {
-      return kGenericP3MRepo;
-   }
+   
+   // Default case - just use the generic repo
+   return buildUrlPath(defaultPPMRepo, {defaultSuffix});
 }
 
 std::tuple<std::string, std::string, std::string> parseOsReleaseContent(const std::string& content)
@@ -144,16 +156,17 @@ std::tuple<std::string, std::string, std::string> parseOsReleaseContent(const st
 
 std::string getP3MBinaryPackageRepo()
 {
+   std::string defaultPackageManagerRepoUrl = options().getOverlayOption(kRDefaultPackageManagerRepoUrl);
 #ifdef __linux__
    // For Linux, we want a distro-specific URL if possible
    std::ifstream osReleaseFile("/etc/os-release");
    std::string content((std::istreambuf_iterator<char>(osReleaseFile)), std::istreambuf_iterator<char>());
    std::string id, version, versionCodename;
    std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
-   return getP3MLinuxRepo(getP3MLinuxCodename(id, version, versionCodename));
+   return getP3MLinuxRepo(getP3MLinuxCodename(id, version, versionCodename), defaultPackageManagerRepoUrl);
 #else
    // For non-Linux, we can use the generic P3M URL
-   return kGenericP3MRepo;
+   return defaultPackageManagerRepoUrl + "/latest";
 #endif
 }
 

@@ -1,16 +1,17 @@
-import { formatSize } from "@/lib/utils"
+import { useEffect, useState } from "react"
+import { ListIcon } from "lucide-react"
 import { StatusIndicator } from "../status_indicator"
-import { type ZodSession } from "@/lib/api/schemas"
-import { formatDate } from "@/lib/date_fns"
 import { Button } from "../ui/button"
-import { useKillSession } from "@/lib/api/mutations"
-import { mapSessionToStatus } from "@/lib/status"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { JobDetailsList } from "../jobs/job_details"
+import { formatSize } from "@/lib/utils"
+import { type ZodSession } from "@/lib/api/schemas"
+import { formatDate } from "@/lib/date_fns"
+import { useKillSession } from "@/lib/api/mutations"
+import { mapSessionToStatus } from "@/lib/status"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
-import { useEffect, useState } from "react"
-import { ListIcon } from "lucide-react"
+import { useExpirationData } from "@/lib/api/expiration_store"
 
 export interface SessionDetailsProps {
   session: ZodSession
@@ -21,11 +22,12 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   // TODO: need to get session expiration data
 
   const { mutate: forceQuitSession, isPending } = useKillSession()
+  const expiration = useExpirationData(session.id)
 
   const labelClass = "text-foreground/80"
 
   return (
-    <div>
+    <>
       <h2 className="mb-2 text-xl">{session.display_name || session.label}</h2>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <div className={labelClass}>Working directory</div>
@@ -46,7 +48,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           <StatusIndicator title={status.title} color={status.color} />
         </div>
 
-        {!session.running && !session.executing && session.suspend_size && (
+        {!session.running && !session.executing && !!session.suspend_size && (
           <>
             <div className={labelClass}>Suspended Size</div>
             <div>{formatSize(session.suspend_size)}</div>
@@ -62,11 +64,18 @@ export function SessionDetails({ session }: SessionDetailsProps) {
             <div>{formatDate(session.last_used)}</div>
           </>
         )}
+
+        {!!expiration?.expirationTime && (
+          <>
+            <div className={labelClass}>Expires</div>
+            <div>{formatDate(expiration.expirationTime)}</div>
+          </>
+        )}
       </div>
       <Button variant="secondary" disabled={isPending} className="mt-4" onClick={() => forceQuitSession(session)}>
         Force quit
       </Button>
-    </div>
+    </>
   )
 }
 

@@ -1,19 +1,24 @@
-import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
 import { delay, http, HttpHandler, HttpResponse } from "msw"
+import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
+import { zodSchemaModel } from "@/lib/api/schemas"
 
-export const MOCK_MODEL = {
+export const MOCK_API_MODEL = {
   username: "brice",
   systemUsername: "brice",
   shared_projects: [],
   projects: [
     {
-      name: "example",
-      path: "~/example",
+      name: "simulation",
+      path: "~/simulation",
       display_name: "",
-      id: "5a7763c215e55",
-      canonical_path: "~/example",
+      id: "d5de8dc5021d0",
+      canonical_path: "~/simulation",
       not_found: false,
-      last_used: 1746713147000.0,
+      last_used: 1749750837000.0,
+      last_editor: "RStudio",
+      editors: ["RStudio"],
+      last_r_version: "4.5.0",
+      created: 1750107459000.0,
       owner: "Me"
     }
   ],
@@ -264,6 +269,8 @@ export const MOCK_MODEL = {
   recently_published: [],
   timestamp: 1747684347915.0
 }
+
+export const MOCK_MODEL = zodSchemaModel.parse(MOCK_API_MODEL)
 
 export const MOCK_GET_INFO = {
   result: true,

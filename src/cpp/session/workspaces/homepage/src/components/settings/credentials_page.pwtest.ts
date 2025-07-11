@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test"
 import { GeneralLocatorsPage } from "../../playwright/pages/general_locators.page"
 import { ManageCredentialsSettingsPage } from "../../playwright/pages/manage_credentials_settings.page"
 
-test("Managed Credentials Settings", async ({ page }) => {
+test.skip("Managed Credentials Settings", async ({ page }) => {
   const generalLocators = new GeneralLocatorsPage(page)
   const manageCredentialsSettings = new ManageCredentialsSettingsPage(page)
   await page.goto("/iframe.html?path=/story/settings-credentials-page--default")

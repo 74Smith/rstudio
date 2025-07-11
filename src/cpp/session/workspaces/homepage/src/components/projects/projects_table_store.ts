@@ -1,8 +1,8 @@
 import type { OnChangeFn, RowSelectionState, SortingState, VisibilityState } from "@tanstack/react-table"
 import { useContext } from "react"
 import { createStore, useStore } from "zustand"
-import { ProjectsTableStoreContext } from "./projects_table_store_provider"
 import { persist } from "zustand/middleware"
+import { ProjectsTableStoreContext } from "./projects_table_store_provider"
 
 interface ProjectsTableState {
   rowSelection: RowSelectionState

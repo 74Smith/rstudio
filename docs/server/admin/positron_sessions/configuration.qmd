@@ -9,7 +9,7 @@ aliases:
 - /positron_sessions/configuration.html
 ---
 
-{{< tier Workbench >}} | {{< tier Preview >}}
+{{< tier Workbench >}} | {{< status Preview >}}
 
 The configuration of Positron Pro sessions is handled via the configuration file: `/etc/rstudio/positron.conf`. 
 

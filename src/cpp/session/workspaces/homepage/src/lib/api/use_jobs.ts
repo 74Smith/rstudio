@@ -17,28 +17,6 @@ function combineJobs(modelJobs: ZodJob[], auditedJobs: ZodJob[]): ZodJob[] {
 }
 
 /**
- * Filter the jobs for the Jobs page.
- */
-function filterJobs(jobs: ZodJob[]): ZodJob[] {
-  return jobs.filter(
-    (job) =>
-      // ALL Workbench sessions are identified by the tag `rstudio-r-session` but we include the others for completeness
-      !job.tags.includes("rstudio-r-session") &&
-      !job.tags.includes("rstudio-positron-session") &&
-      !job.tags.includes("rstudio-vscode-session") &&
-      !job.tags.includes("rstudio-jupyter-session") &&
-      // A genuine Workbench-managed job will always have at least one tag, so
-      // skip those that don't.
-      //
-      // Note: the Slurm Launcher plugin is known to return duplicate and/or
-      // incomplete job entries with no tags under some conditions; skipping
-      // those entries here avoids erroneously showing active jobs for pending
-      // sessions or completed ones for failed sessions.
-      job.tags.length > 0
-  )
-}
-
-/**
  * Sort the jobs for the Jobs page.
  *
  * The most natural sort order will be by submission time, with most recent first.
@@ -74,22 +52,50 @@ type QueryResult<T> = PendingResult<T> | ErrorResult<T> | SuccessResult<T>
 /**
  * Hook to return the combined jobs from the model and audited jobs.
  */
-export const useJobs = (): QueryResult<ZodJob[]> => {
+export const useJobs = (): QueryResult<ZodJob[]> & {
+  fetchNextPage: () => void
+  isFetchingNextPage: boolean
+  hasNextPage: boolean
+} => {
   const { data: model, isPending: isModelPending, isError: isModelError } = usePollingModel()
-  const { data: auditedJobs, isPending: isAuditedJobsPending, isError: isAuditedJobError } = useAuditedJobs()
+  const {
+    data: auditedJobs,
+    isPending: isAuditedJobsPending,
+    isError: isAuditedJobError,
+    fetchNextPage,
+    isFetchingNextPage,
+    hasNextPage
+  } = useAuditedJobs()
 
   // Intentionally prefer error state over pending state
   if (isModelError || isAuditedJobError) {
-    return { data: undefined, isPending: false, isError: true }
+    return {
+      data: undefined,
+      isPending: false,
+      isError: true,
+      fetchNextPage,
+      isFetchingNextPage,
+      hasNextPage
+    }
   }
 
   if (isModelPending || isAuditedJobsPending) {
-    return { data: undefined, isPending: true, isError: false }
+    return {
+      data: undefined,
+      isPending: true,
+      isError: false,
+      fetchNextPage,
+      isFetchingNextPage,
+      hasNextPage
+    }
   }
 
   return {
-    data: sortJobs(filterJobs(combineJobs(model.jobs, auditedJobs))),
+    data: sortJobs(combineJobs(model.jobs, auditedJobs.pages.flat())),
     isPending: false,
-    isError: false
+    isError: false,
+    fetchNextPage,
+    isFetchingNextPage,
+    hasNextPage
   }
 }

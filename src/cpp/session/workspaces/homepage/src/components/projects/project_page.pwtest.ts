@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { GeneralLocatorsPage } from "@/playwright/pages/general_locators.page"
 interface Project {
   name: string
   display_name: string
@@ -45,9 +46,9 @@ async function hide_column_check_visibility(page: Page, columnName: string, colu
   // Check that the column is not visible
   for (const name of columnNames) {
     if (name === columnName) {
-      await expect(page.getByRole("cell", { name })).not.toBeVisible()
+      await expect(page.getByRole("cell", { name: columnName, exact: true })).not.toBeVisible()
     } else {
-      await expect(page.getByRole("cell", { name })).toBeVisible()
+      await expect(page.getByRole("cell", { name, exact: true })).toBeVisible()
     }
   }
   // close the column settings dialog
@@ -56,20 +57,13 @@ async function hide_column_check_visibility(page: Page, columnName: string, colu
 }
 
 test("Project tab: column visibility", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--fetched")
-  const column_names = [
-    "Project name",
-    "Session name",
-    "Directory",
-    "Last used",
-    "Created",
-    "Runtime",
-    "Status",
-    "Owner"
-  ]
-  const checkboxes = ["Project name", "Session name", "Directory", "Last used", "Created", "Runtime", "Status", "Owner"]
+  await gen_locators.wait_for_storybook_component_to_load()
+  const column_names = ["Project", "Session", "Directory", "Last used", "Created", "Runtime", "Status", "Owner"]
+  const checkboxes = ["Project", "Session", "Directory", "Last used", "Created", "Runtime", "Status", "Owner"]
   for (const column_name of column_names) {
-    await expect(page.getByRole("cell", { name: column_name })).toBeVisible()
+    await expect(page.getByRole("cell", { name: column_name, exact: true })).toBeVisible()
   }
 
   for (const checkbox of checkboxes) {
@@ -78,7 +72,9 @@ test("Project tab: column visibility", async ({ page }) => {
 })
 
 test("Project tab: selecting rows", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--fetched")
+  await gen_locators.wait_for_storybook_component_to_load()
   // make sure the component is rendered
   await page.getByRole("row").first().waitFor({ state: "visible" })
 
@@ -97,16 +93,20 @@ test("Project tab: selecting rows", async ({ page }) => {
 })
 
 test("Projects tab: No projects found", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--empty")
+  await gen_locators.wait_for_storybook_component_to_load()
   const response = await page.waitForResponse((res) => res.url().includes("/api/model") && res.status() === 200)
   const responseData = (await response.json()) as ProjectResponse
   expect(responseData.projects).toEqual([])
   expect(responseData.sessions).toEqual([])
-  expect(page.getByText("No projects found!")).toBeVisible()
+  await page.waitForSelector("text=No projects found!", { state: "visible" })
 })
 
 test("Projects tab polling status", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--polling")
+  await gen_locators.wait_for_storybook_component_to_load()
   const status = page.getByRole("button", { name: /Finished|Suspending|Suspended/i })
   await expect(status).toHaveText("Finished")
   await expect(status).toHaveText("Suspending")
@@ -121,7 +121,9 @@ test("Projects tab polling status", async ({ page }) => {
 // })
 
 test("Suspending Bulk Sessions", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--suspending")
+  await gen_locators.wait_for_storybook_component_to_load()
   // Active state
   await page.evaluate(() => {
     if (typeof window.setMockStep === "function") {
@@ -164,7 +166,9 @@ test("Suspending Bulk Sessions", async ({ page }) => {
 })
 
 test("Resume Session", async ({ page }) => {
+  const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--default")
+  await gen_locators.wait_for_storybook_component_to_load()
   //  choose the suspended session
   await page.getByText("RStudio Pro Session 2", { exact: true }).click()
   expect(page.getByRole("tab", { name: "RStudio Pro" })).toBeVisible()

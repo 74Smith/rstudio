@@ -3,6 +3,7 @@ from configparser import MissingSectionHeaderError
 
 class IniConfig():
   def __init__(self, path):
+    self.has_global_section = False
     self.path = path
     self.config = ConfigUpdater()
     try:

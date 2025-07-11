@@ -1,6 +1,6 @@
+import { Credential } from "./credential"
 import type { DatabricksInstancesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import { Credential } from "./credential"
 import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import type { ApiClient } from "@/lib/api/api_client"
 

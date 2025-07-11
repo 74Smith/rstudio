@@ -20,9 +20,6 @@
 
 namespace rstudio {
 namespace session {
-
-static constexpr const char* kGenericP3MRepo = "https://packagemanager.posit.co/cran/latest/";
-
 /**
  * @brief Returns the appropriate Public Package Manager (P3M) repository URL for serving binary 
  * packages.
@@ -50,7 +47,7 @@ std:: string getP3MBinaryPackageRepo();
  * @param linuxName The name of the Linux distribution.
  * @return std::string The URL of the P3M repository.
  */
-std::string getP3MLinuxRepo(const std::string& linuxName);
+std::string getP3MLinuxRepo(const std::string& linuxName, const std::string& defaultPPMRepo);
 
 /**
  * @brief Generates a Linux codename based on the provided distribution ID, version, and version

@@ -1,6 +1,7 @@
-import { describe, test, expect, vitest } from "vitest"
-import { cn, formatSize } from "./utils"
-import { decodeStreamLines } from "./utils"
+import type { Row } from "@tanstack/react-table"
+import { describe, expect, test, vitest } from "vitest"
+import { cn, decodeStreamLines, formatSize, groupedSort, sortValue } from "./utils"
+import type { ProjectTableRow } from "@/components/projects/projects_table"
 
 describe("cn() behavior", () => {
   test("cn() merges and normalizes class names", () => {
@@ -57,6 +58,19 @@ describe("format size", () => {
   })
   test("format size far beyond petabytes", () => {
     expect(formatSize(Math.pow(1024, 8))).toBe("1048576 PB")
+  })
+
+  test("format size with fixed precision 1", () => {
+    expect(formatSize(1290 * 1024, 1)).toBe("1.3 MB")
+  })
+  test("format size with fixed precision 2", () => {
+    expect(formatSize(2040 * 1024, 2)).toBe("1.99 MB")
+  })
+  test("format size with fixed precision 3", () => {
+    expect(formatSize(8542 * 1024, 3)).toBe("8.342 MB")
+  })
+  test("format size with fixed precision 3 exact", () => {
+    expect(formatSize(8192 * 1024, 3)).toBe("8.000 MB")
   })
 })
 
@@ -140,5 +154,45 @@ describe("decodeStreamLines", () => {
     }
 
     expect(lines).toEqual(["line1", "line2", "line3"])
+  })
+})
+
+describe("groupedSort", () => {
+  test.each([
+    [{ subRows: [], getValue: () => 0 }, { subRows: [], getValue: () => 0 }, 0],
+    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, -1],
+    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, 1],
+    [{ subRows: [], getValue: () => 0 }, { subRows: [], getValue: () => 0 }, 0],
+    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, -1],
+    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, 1],
+    [{ subRows: [{ getValue: () => 100 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, 0],
+    [{ subRows: [{ getValue: () => 200 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, 1],
+    [{ subRows: [{ getValue: () => 0 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, -1]
+  ])("works", (rowA, rowB, expected) => {
+    expect(
+      groupedSort(rowA as unknown as Row<ProjectTableRow>, rowB as unknown as Row<ProjectTableRow>, "usedAt")
+    ).toEqual(expected)
+  })
+})
+
+describe("groupedSortValue", () => {
+  // It picks the ideal value
+  test.each([
+    [{ subRows: [], getValue: () => 0 }, 0],
+    [{ subRows: [], getValue: () => 100 }, 100],
+    [{ subRows: [], getValue: () => 200 }, 200],
+    [{ subRows: [], getValue: () => 0 }, 0],
+    [{ subRows: [], getValue: () => 100 }, 100],
+    [{ subRows: [], getValue: () => 200 }, 200],
+    [{ subRows: [{ getValue: () => 100 }], getValue: () => 200 }, 100],
+    [{ subRows: [{ getValue: () => 200 }], getValue: () => 200 }, 200],
+    [{ subRows: [{ getValue: () => 0 }], getValue: () => 200 }, 0],
+    [
+      { subRows: [{ getValue: () => 100 }, { getValue: () => 200 }, { getValue: () => 300 }], getValue: () => 200 },
+      100
+    ],
+    [{ subRows: [{ getValue: () => 100 }, { getValue: () => 200 }, { getValue: () => 300 }], getValue: () => 200 }, 100]
+  ])("works", (rowA, expected) => {
+    expect(sortValue(rowA as unknown as Row<ProjectTableRow>, "usedAt").getValue("usedAt")).toEqual(expected)
   })
 })

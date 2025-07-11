@@ -9,30 +9,35 @@ import {
   useReactTable
 } from "@tanstack/react-table"
 
-import { Checkbox } from "@/components/ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { useLauncherStore, type LauncherOptions } from "@/launcher/launcher_store"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { cn } from "@/lib/utils"
-import { type Workbench } from "@/lib/workbenches"
+import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
+import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
 import { PositronIcon } from "../icons/positron_icon"
 import { RStudioIcon } from "../icons/rstudio_icon"
 import { VSCodeIcon } from "../icons/vscode_icon"
+import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { useProjectsTableStore } from "./projects_table_store"
-import { SessionName } from "./session_name"
-import type { ZodLaunchParameters } from "@/lib/api/schemas"
-import { useIsMutating } from "@tanstack/react-query"
-import { useShallow } from "zustand/shallow"
-import { StatusIndicator } from "../status_indicator"
 import { SessionDetailsDialog } from "./session_details"
+import { SessionName } from "./session_name"
+
+import "./projects_table.css"
+import { SessionExpirationTimer, SessionExpirationTooltip } from "./session_expiration_timer"
+import { Checkbox } from "@/components/ui/checkbox"
+import { type Workbench } from "@/lib/workbenches"
+import { cn, groupedSort } from "@/lib/utils"
 import type { StatusColor } from "@/lib/status"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useExpirationStore } from "@/lib/api/expiration_store"
 
 export interface ProjectRow {
   id: string
@@ -56,6 +61,7 @@ export interface SessionRow {
   sessionName?: string
   workbench?: Workbench
   projectWorkbenches?: Workbench[]
+  runtime?: string
   status?: {
     name: string
     title: string
@@ -123,8 +129,13 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
     )
 
   // Launcher state
-  const setLauncherOptions = useLauncherStore((state) => state.setLauncherOptions)
+  const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+
+  const freshSessions = useSettingsStore((state) => state.freshSessions)
+
+  // expirationData
+  const expirations = useExpirationStore((state) => state.expirations)
 
   // Disable row selection when there are ongoing mutations
   const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
@@ -158,11 +169,14 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "name",
-        header: "Project name",
+        accessorFn: (row) => row.name ?? "",
+        header: "Project",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           // Only display the project name for the first row in the group
-          const isFirstRow = row.id === row.getParentRow()?.subRows[0].id
+          const parentId = row.getParentRow()?.id
+          const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+          const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
           if (isFirstRow) {
             return (
               <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
@@ -174,27 +188,22 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "sessionName",
-        header: "Session name",
+        header: "Session",
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
-            const launcherOptions: LauncherOptions = {
-              project: {
-                id: row.original.id,
-                name: row.original.name,
-                path: row.original.path
-              },
-              session: undefined,
-              workbenches: row.original.workbenches,
-              workbench: undefined
+            const project = {
+              id: row.original.id,
+              name: row.original.name,
+              path: row.original.path,
+              workbenches: row.original.workbenches
             }
-
             return (
               <Button
                 variant="link"
                 className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
                 onClick={() => {
-                  setLauncherOptions(launcherOptions)
+                  setLauncherProject(project)
                   setLauncherOpen(true)
                 }}
               >
@@ -204,6 +213,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           }
           return (
             <div className="flex flex-row items-center gap-2">
+              {freshSessions.has(row.id) && (
+                <div className="m-1 size-2 animate-(--fade-in) rounded-full bg-posit-blue" />
+              )}
               <ProjectLogo project={row.original} />
               <SessionName session={row.original} />
             </div>
@@ -217,18 +229,19 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "usedAt",
+        accessorFn: (row) => row.usedAt,
         header: "Last used",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, getValue }) => {
           if (row.original.usedAt) {
             return (
               <TooltipProvider>
                 <Tooltip delayDuration={700}>
                   <TooltipTrigger>
-                    <span className="whitespace-nowrap">{formatRelativeDate(row.original.usedAt)}</span>
+                    <span className="whitespace-nowrap">{formatRelativeDate(getValue<number>())}</span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <div>{formatDate(row.original.usedAt)}</div>
+                    <div>{formatDate(getValue<number>())}</div>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -272,14 +285,28 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           if (row.original.type === "session") {
             const status = row.original.status
             if (status && status.description !== "") {
+              const expiration = expirations.get(row.original.id)
               return (
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger>
-                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
+                      <StatusIndicator
+                        title={row.original.status?.title}
+                        color={row.original.status?.color}
+                        dot={!expiration}
+                      >
+                        {!!expiration && status.name === "running" && (
+                          <SessionExpirationTimer className="mr-1 -ml-[2px] size-4" sessionId={row.original.id} />
+                        )}
+                      </StatusIndicator>
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
+                      {!!expiration && (
+                        <div>
+                          <SessionExpirationTooltip sessionId={row.original.id} />
+                        </div>
+                      )}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -299,7 +326,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header() {
+        header({ table }) {
           return (
             <Popover>
               <PopoverTrigger>
@@ -332,7 +359,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         }
       }
     ],
-    []
+    [freshSessions, setLauncherOpen, setLauncherProject]
   )
 
   const table = useReactTable({
@@ -353,42 +380,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       sorting
     },
     sortingFns: {
-      grouped: (rowA, rowB, columnId) => {
-        // If there are subRows
-        if (rowA.subRows.length && rowB.subRows.length) {
-          // Sort subRows of rowA
-          const rowASubRows = [...rowA.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // Sort subRows of rowB
-          const rowBSubRows = [...rowB.subRows].sort((subRowA, subRowB) => {
-            const subValueA = subRowA.getValue(columnId)?.toString() ?? ""
-            const subValueB = subRowB.getValue(columnId)?.toString() ?? ""
-            return subValueA.localeCompare(subValueB)
-          })
-
-          // If the sorting is descending, get the last subRow
-          const indexA = sorting.at(0)?.desc ? rowASubRows.length - 1 : 0
-          const indexB = sorting.at(0)?.desc ? rowBSubRows.length - 1 : 0
-
-          const subRowA = rowASubRows[indexA].getValue(columnId)?.toString() ?? ""
-          const subRowB = rowBSubRows[indexB].getValue(columnId)?.toString() ?? ""
-
-          return subRowA.localeCompare(subRowB)
-        }
-
-        // If only one of the rows has subRows
-        if (rowA.subRows.length) return -1
-        if (rowB.subRows.length) return 1
-
-        // If neither of the rows has subRows
-        const valueA = rowA.getValue(columnId)?.toString() ?? ""
-        const valueB = rowB.getValue(columnId)?.toString() ?? ""
-        return valueA.localeCompare(valueB)
-      }
+      grouped: groupedSort
     },
     initialState: {
       expanded: true,
@@ -397,6 +389,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
+    sortDescFirst: false,
     debugTable: true,
     debugHeaders: true,
     debugColumns: false
@@ -411,11 +404,15 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <th key={header.id} colSpan={header.colSpan} className="px-4 py-3 text-left">
+                    <th
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      className="px-4 py-3 text-left"
+                      onClick={header.column.getToggleSortingHandler()}
+                    >
                       {header.isPlaceholder || header.column.columnDef.meta?.isPlaceholder ? null : (
                         <>
                           <div
-                            onClick={header.column.getToggleSortingHandler()}
                             className={cn(
                               header.column.getCanSort() &&
                                 "flex cursor-pointer items-center gap-0.5 transition-colors select-none hover:text-posit-blue"
@@ -436,34 +433,36 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
             ))}
           </thead>
           <tbody className="">
-            {table.getRowModel().rows.map((row, index) => {
-              const lastRowIndex = (row.getParentRow()?.subRows.length ?? 1) - 1
-              const lastRow = row.getParentRow()?.subRows[lastRowIndex]
-              const isLastRow = lastRow?.id === row.id
+            {table
+              .getRowModel()
+              .rows.filter((row) => row.depth > 0) // Filter out the parent rows
+              .map((row, index) => {
+                const parentId = row.getParentRow()?.id
+                const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
+                const lastRowIndex = (parentRow?.subRows.length ?? 1) - 1
+                const lastRow = parentRow?.subRows[lastRowIndex]
+                const isLastRow = lastRow?.id === row.id
 
-              return (
-                <tr
-                  key={row.id}
-                  className={cn(
-                    "transition-colors hover:bg-input/50",
-                    isLastRow && "border-b",
-                    index === 0 && "border-t"
-                  )}
-                >
-                  {row.getVisibleCells().map((cell) => {
-                    // Skip the parent row
-                    if (row.depth === 0) {
-                      return null
-                    }
-                    return (
-                      <td key={cell.id} className="px-4 py-3" onClick={row.getToggleExpandedHandler()}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}
+                return (
+                  <tr
+                    key={row.id}
+                    className={cn(
+                      "transition-colors hover:bg-input/50",
+                      isLastRow && "border-b",
+                      index === 0 && "border-t",
+                      freshSessions.has(row.id) && "border-y-px border border-transparent bg-posit-blue/10"
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      return (
+                        <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
           </tbody>
         </table>
       </div>

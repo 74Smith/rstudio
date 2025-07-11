@@ -1,11 +1,13 @@
-import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { produce } from "immer"
 import { useEffect } from "react"
+import { isJobTerminal } from "../utils/jobs"
+import { Positron, VSCode } from "../workbenches"
 import { useApiClient } from "./api_client_provider"
 import { canShutdownSession, canSuspendSession } from "./permissions"
-import { useStreamingJobStatus } from "./queries"
-import { isJobTerminal } from "../utils/jobs"
+import { useModel, useStreamingJobStatus } from "./queries"
+import { clearDatabasesWithPrefix } from "./code_oss_db"
+import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 
 function createDelayedFunction<TArgs extends unknown[], TReturn>(
   fn: (...args: TArgs) => Promise<TReturn> | TReturn,
@@ -42,7 +44,6 @@ export const useSuspendSessions = () => {
       return Promise.resolve()
     },
     onMutate: (sessions: ZodSession[]) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
@@ -94,7 +95,6 @@ export const useQuitSessions = () => {
       return Promise.resolve()
     }),
     onMutate: (sessions: ZodSession[]) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
@@ -141,7 +141,6 @@ export const useKillSession = () => {
       return apiClient.killSession(session.id)
     }),
     onMutate: (session: ZodSession) => {
-      // TODO: clear the unused indicator on the session if it is set
       // Optimistically update the status of the sessions
       queryClient.setQueryData<ZodModel>(["model"], (old) => {
         if (old) {
@@ -237,4 +236,55 @@ export const useStreamAndUpdateJobStatus = () => {
       }
     })
   }, [data, queryClient])
+}
+
+export const useDownloadAuditedJobDetails = (id: string) => {
+  const apiClient = useApiClient()
+  return useMutation({
+    mutationKey: ["downloadAuditedJobDetails", id],
+    mutationFn: async () => {
+      const blob = await apiClient.downloadAuditedJobDetails(id)
+      const url = window.URL.createObjectURL(blob)
+
+      // Create a temporary link element to trigger the download
+      const a = document.createElement("a")
+      a.style.display = "none" // Make it invisible
+      a.href = url
+      a.download = `audited_job_details_${id}.zip`
+      a.click()
+
+      // Clean up the URL object after the download
+
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url)
+      }, 100)
+      return blob
+    },
+    retry: 2
+  })
+}
+
+// -------- Code OSS Database Management --------
+export const useClearCodeOssDb = (type: typeof VSCode | typeof Positron) => {
+  return useMutation({
+    mutationKey: ["clearCodeOssDb", type],
+    mutationFn: async () => {
+      return clearDatabasesWithPrefix(type === VSCode ? "vscode-web" : "positron-web")
+    }
+  })
+}
+
+export const useClearCodeOssDbs = () => {
+  const { data: model } = useModel()
+  const { mutateAsync: clearVscodeDb } = useClearCodeOssDb(VSCode)
+  const { mutateAsync: clearPositronDb } = useClearCodeOssDb(Positron)
+
+  return async () => {
+    if (!model || model.clear_vscode_db_on_logout !== false) {
+      await clearVscodeDb()
+    }
+    if (!model || model.clear_positron_db_on_logout !== false) {
+      await clearPositronDb()
+    }
+  }
 }

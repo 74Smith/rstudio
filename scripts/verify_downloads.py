@@ -13,12 +13,17 @@ WORKBENCH_INSTALL_URL = ''.join([
     'https://docs.posit.co/ide/server-pro/admin',
     '/getting_started/installation/installation.html',
 ])
+SELINUX_INSTALL_URL = ''.join([
+    'https://docs.posit.co/ide/server-pro/admin',
+    '/access_and_security/selinux_configuration.html',
+])
 DESKTOP_DOWNLOAD_URL = 'https://posit.co/download/rstudio-desktop/'
 DESKTOP_PRO_DOWNLOAD_URL = 'https://posit.co/download/rstudio-desktop-pro/'
 SERVER_DOWNLOAD_URL = 'https://posit.co/download/rstudio-server/'
 
 pages = [
     WORKBENCH_INSTALL_URL,
+    SELINUX_INSTALL_URL,
     DESKTOP_DOWNLOAD_URL,
     DESKTOP_PRO_DOWNLOAD_URL,
     SERVER_DOWNLOAD_URL,

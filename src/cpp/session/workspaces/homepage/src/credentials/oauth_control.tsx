@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
+import { LogInIcon, LogOutIcon, XIcon } from "lucide-react"
 import { Credential, canAuthenticate } from "./credential"
 import { Errors } from "@/components/errors"
 
 import { Button } from "@/components/ui/button"
-import { LogInIcon, LogOutIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface OAuthControlProps<T> {

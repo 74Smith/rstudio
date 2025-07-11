@@ -41,7 +41,6 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.Widget;
-import com.google.inject.Provider;
 
 public class JobProgress extends Composite
                          implements JobProgressPresenter.Display
