@@ -9,7 +9,7 @@ aliases:
 
 ## Prometheus Metrics  {.preview-header}
 
-{{< include ../_snippets/_preview_text.qmd >}}
+{{< include /admin/_snippets/_preview_text.qmd >}}
 
 [Prometheus](https://prometheus.io/docs/introduction/overview/) is a third-party, open source system monitoring and alerting system that stores metrics data as time series. Prometheus can be configured to:
 

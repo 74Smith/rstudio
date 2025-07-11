@@ -3,7 +3,7 @@ title: "Getting Started with Positron Pro"
 ide: Positron Pro
 ---
 
-{{< include ../../../admin/_snippets/_preview_text.qmd >}}
+{{< include /admin/_snippets/_preview_text.qmd >}}
 
 Posit Workbench supports launching Positron Pro sessions from the Posit Workbench home page. 
 
