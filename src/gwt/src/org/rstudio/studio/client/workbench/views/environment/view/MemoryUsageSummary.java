@@ -137,13 +137,18 @@ public class MemoryUsageSummary extends Composite
             usage.getLimit().getProviderName()));
       }
 
-      // The memory used by the system that isn't already accounted for in the process
-      statsBody.appendChild(buildStatsRow(
-         useProcessLimit ?  null :
-            MemoryUsagePieChart.getSystemColorCode(usage.getPercentUsed()),
-         constants_.usedBySystem(),
-         usage.getUsed().getKb() - usage.getProcess().getKb(),
-         usage.getUsed().getProviderName()));
+      // Don't show this stat if process size comes from cgroups (including non resident memory)
+      // and the system used memory is only resident as this leads to negative numbers.
+      if (usage.getProcess().getProviderName() != null && !usage.getProcess().getProviderName().equals("cgroup"))
+      {
+         // The memory used by the system that isn't already accounted for in the process
+         statsBody.appendChild(buildStatsRow(
+            useProcessLimit ?  null :
+               MemoryUsagePieChart.getSystemColorCode(usage.getPercentUsed()),
+            constants_.usedBySystem(),
+            usage.getUsed().getKb() - usage.getProcess().getKb(),
+            usage.getUsed().getProviderName()));
+      }
 
       int freeMem = usage.getTotal().getKb() - usage.getUsed().getKb();
 
@@ -159,6 +164,14 @@ public class MemoryUsageSummary extends Composite
          null,
          constants_.totalSystemMemory(),
          usage.getTotal()));
+
+      if (usage.getCpuLimit().getNumCpus() > 0.0)
+      {
+         statsBody.appendChild(buildCpuStatsRow(
+            "CPU Limit",
+            usage.getCpuLimit().getNumCpus(),
+            usage.getCpuLimit().getProviderName()));
+      }
 
       stats_.getElement().appendChild(statsTable);
       Roles.getDialogRole().setAriaLabelledbyProperty(statsTable, Id.of(header));
@@ -183,6 +196,32 @@ public class MemoryUsageSummary extends Composite
    private TableRowElement buildStatsRow(String color, String name, MemoryStat stat)
    {
       return buildStatsRow(color, name, stat.getKb(), stat.getProviderName());
+   }
+
+   private TableRowElement buildCpuStatsRow(String stat, double numCpus, String source)
+   {
+      TableRowElement row = Document.get().createTRElement();
+      row.appendChild(Document.get().createTDElement()); // color cell (not used)
+
+      TableCellElement statCell = Document.get().createTDElement();
+      statCell.setInnerText(stat);
+      row.appendChild(statCell);
+
+      TableCellElement numCpusCell = Document.get().createTDElement();
+      Element numCpusVal = Document.get().createElement("strong");
+      numCpusVal.setInnerText(StringUtil.prettyFormatNumber(numCpus));
+      numCpusCell.appendChild(numCpusVal);
+      Element numCpusLabel = Document.get().createSpanElement();
+      numCpusLabel.setInnerText(" CPUs");
+      numCpusCell.appendChild(numCpusLabel);
+      numCpusCell.setClassName(style.mbCell());
+      row.appendChild(numCpusCell);
+
+      TableCellElement sourceCell = Document.get().createTDElement();
+      sourceCell.setInnerText(source);
+      row.appendChild(sourceCell);
+
+      return row;
    }
 
    /**

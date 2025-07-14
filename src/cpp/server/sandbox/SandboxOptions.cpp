@@ -67,7 +67,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "sandbox working directory (default is /)")
          ("cgroup",
           value<std::string>(&cgroup_)->default_value(""),
-          "launch command in specified pre-existing cgroup");
+          "launch command in specified pre-existing cgroup")
+         ("cpuLimit",
+          value<std::string>(&cpuLimit_)->default_value(""),
+          "number of cpus limit as a floating point number")
+         ("memoryLimit",
+          value<std::string>(&memoryLimit_)->default_value(""),
+          "specifies 'max-memory-kb' or high-memory-kb:max-memory-kb for setting cgroup mem.high and mem.max");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");
