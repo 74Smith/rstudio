@@ -5,7 +5,7 @@ aliases:
 - /positron_sessions/multiple_sessions.html
 ide-name: Positron Pro
 ---
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}}
 
 {{< include ../_snippets/multiple-sessions.qmd >}}
 

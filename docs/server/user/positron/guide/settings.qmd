@@ -7,8 +7,6 @@ ide-filename: positron
 admin-guide-url: /admin/positron_sessions/user_settings.qmd
 ---
 
-{{< status Preview >}}
-
 {{< include ../../_snippets/positron-vscode/settings.qmd >}}
 
 ### Settings Import

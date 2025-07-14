@@ -5,8 +5,6 @@ ide-filename: positron
 ide: Positron Pro
 ---
 
-{{< status Preview >}}
-
 {{< include ../../_snippets/positron-vscode/rec-settings-intro.qmd >}}
 
 ## Recommended settings
