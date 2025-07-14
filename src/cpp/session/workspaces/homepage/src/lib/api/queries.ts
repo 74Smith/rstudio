@@ -119,11 +119,22 @@ export const useAuditedJobs = (limit = 100) => {
   return useInfiniteQuery({
     queryKey: ["audited-jobs"],
     queryFn: async ({ pageParam = 0 }) => {
-      const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
-      if (response.result) {
-        return response.audited_jobs
-      } else {
-        throw new HttpError(response.error)
+      try {
+        const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
+        if (response.result) {
+          return response.audited_jobs
+        } else {
+          throw new HttpError(response.error)
+        }
+      } catch (error) {
+        // The audited jobs API returns a 404 when the feature is not enabled.
+        // Gracefully return an empty array in this case.
+        if (error instanceof HttpError && error.status === 404) {
+          return []
+        }
+
+        // Rethrow any other error to be handled by the query
+        throw error
       }
     },
     // If the last page has less than LIMIT items, there are no more pages.

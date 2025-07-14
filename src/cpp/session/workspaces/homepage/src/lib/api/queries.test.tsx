@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, beforeEach } from "vitest"
 import { http, HttpResponse } from "msw"
-import { useModel, usePollingModel } from "./queries"
+import { useAuditedJobs, useModel, usePollingModel } from "./queries"
 import { BadRequestError } from "./errors"
 import { renderHook, waitFor } from "@/test/utils"
 
@@ -92,4 +92,25 @@ describe("usePollingModel", () => {
 
     expect(result.current.data).toMatchObject(MOCK_MODEL)
   }, 60_000)
+})
+
+describe("useAuditedJobs", () => {
+  describe("it returns a 404 when the feature is disabled", () => {
+    beforeEach(() => {
+      server.use(http.post("/api/server/get_completed_audited_jobs", () => HttpResponse.json({}, { status: 404 })))
+    })
+
+    test("it gracefully resolves to an empty list", async () => {
+      // Render Hook
+      const { result } = renderHook(() => useAuditedJobs())
+
+      // Wait for response
+      await waitFor(() => expect(result.current.data).toBeDefined())
+
+      // Assertions
+      expect(result.current.data).toEqual({ pages: [[]], pageParams: [0] })
+      expect(result.current.isPending).toBe(false)
+      expect(result.current.isError).toBe(false)
+    })
+  })
 })
