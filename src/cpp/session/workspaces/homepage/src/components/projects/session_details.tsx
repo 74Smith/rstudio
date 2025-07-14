@@ -1,7 +1,16 @@
 import { useEffect } from "react"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { JobDetailsList } from "../jobs/job_details"
 import { formatSize } from "@/lib/utils"
@@ -71,9 +80,30 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           </>
         )}
       </div>
-      <Button variant="secondary" disabled={isPending} className="mt-4" onClick={() => forceQuitSession(session)}>
-        Force quit
-      </Button>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="secondary" disabled={isPending} className="mt-4">
+            Force quit
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-lg">
+              <strong>Force Quit</strong>
+            </DialogTitle>
+            <DialogDescription>Forcefully quit an unresponsive session</DialogDescription>
+          </DialogHeader>
+          This operation is destructive and may result in an unpredictable state. Use with caution.
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button>Cancel</Button>
+            </DialogClose>
+            <Button variant="secondary" onClick={() => forceQuitSession(session)}>
+              Force Quit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
