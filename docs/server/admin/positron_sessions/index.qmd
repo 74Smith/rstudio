@@ -2,9 +2,7 @@
 title: "Positron Pro Sessions"
 ---
 
-{{< tier Workbench >}} | {{< status Preview >}}
-
-{{< include /admin/_snippets/_preview_text.qmd >}}
+{{< tier Workbench >}} 
 
 ## Overview
 
