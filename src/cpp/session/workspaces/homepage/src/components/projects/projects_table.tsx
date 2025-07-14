@@ -284,9 +284,10 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "status",
+        accessorFn: (row) => (row.type === "session" ? row.status?.title : undefined),
         header: "Status",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, getValue }) => {
           if (row.original.type === "session") {
             const status = row.original.status
             if (status && status.description !== "") {
@@ -295,11 +296,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
                     <TooltipTrigger className="flex items-center gap-2">
-                      <StatusIndicator
-                        title={row.original.status?.title}
-                        color={row.original.status?.color}
-                        dot={!expiration}
-                      >
+                      <StatusIndicator title={getValue<string>()} color={row.original.status?.color} dot={!expiration}>
                         {!!expiration && status.name === "running" && (
                           <SessionExpirationTimer className="mr-1 -ml-[2px] size-4" sessionId={row.original.id} />
                         )}
