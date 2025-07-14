@@ -86,7 +86,13 @@ void Options::addOverlayOptions(
       "Indicates whether or not the Launcher is available to the session.")
       (kManagedCredentialsInJobsEnabled,
       value<std::string>(&overlayOptions_[kManagedCredentialsInJobsEnabled])->default_value("0"),
-      "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro.");
+      "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro.")
+      (kPositPackageManagerMetadataKey,
+      value<std::string>(&overlayOptions_[kPositPackageManagerMetadataKey])->default_value(""),
+      "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager.")
+      (kPositPackageManagerMetadataKeyDisplayName,
+      value<std::string>(&overlayOptions_[kPositPackageManagerMetadataKeyDisplayName])->default_value(""),
+      "Specifies the display name for the metadata key column in the IDE package pane. If not provided, the metadata key name will be used as the column header.");
 
    pR->add_options()
       (kRDefaultPackageManagerRepoUrl,

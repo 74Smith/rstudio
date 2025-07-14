@@ -51,7 +51,6 @@ protected:
                 boost::program_options::options_description* pWww,
                 boost::program_options::options_description* pRsession,
                 boost::program_options::options_description* pDatabase,
-                boost::program_options::options_description* pAuditDatabase,
                 boost::program_options::options_description* pAuth,
                 boost::program_options::options_description* pMonitor,
                 std::string* wwwSameSite,

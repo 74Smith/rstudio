@@ -872,6 +872,22 @@ Specifies the path to libSegFault.so library which is used for dumping stack tra
 Type: string  
 Default: `<empty string>  `
   
+#### **posit-package-manager-metadata-key** 
+{{< tier Workbench >}}
+  
+Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **posit-package-manager-metadata-key-display-name** 
+{{< tier Workbench >}}
+  
+Specifies the display name for the metadata key column in the IDE package pane. If not provided, the metadata key name will be used as the column header.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *database* Settings
 
