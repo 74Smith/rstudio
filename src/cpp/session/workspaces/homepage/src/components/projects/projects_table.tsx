@@ -175,6 +175,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       {
         accessorKey: "name",
         accessorFn: (row) => row.name ?? "",
+        enableHiding: false,
         header: "Project",
         sortingFn: "grouped",
         cell: ({ row, table }) => {
@@ -194,6 +195,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       {
         accessorKey: "sessionName",
         header: "Session",
+        enableHiding: false,
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
