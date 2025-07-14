@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react"
+import React, { useMemo } from "react"
 import { useEffect, useState } from "react"
 import { ChevronDownIcon, ChevronUpIcon, KeyRoundIcon, RefreshCwIcon } from "lucide-react"
 import { Snowflake, getAccountOptions } from "./snowflake"
@@ -12,7 +12,7 @@ import logoUrl from "@/components/icons/snowflake_logo.svg"
 import { SelectContent, SelectGroup, SelectItem, SelectLabel } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { getExpandedState, setExpandedState } from "@/lib/collapsible"
+import { useCollapsibleStore } from "@/lib/collapsible"
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake
@@ -145,14 +145,13 @@ function SnowflakeAccountControl({
   children?: React.ReactNode
 }) {
   const id = useMemo(() => `${snowflake.providerName ?? "snowflake"}-${title}`, [snowflake, title])
-  const [expanded, setExpanded] = useState(getExpandedState(id))
+  const collapsedIds = useCollapsibleStore((state) => state.ids)
+  const expanded = !collapsedIds.includes(id)
+  const setCollapsed = useCollapsibleStore((state) => state.setCollapsed)
 
-  const onClick = useCallback(() => {
-    setExpanded((expanded: boolean) => {
-      setExpandedState(id, !expanded)
-      return !expanded
-    })
-  }, [id])
+  const onClick = () => {
+    setCollapsed(id, expanded)
+  }
 
   return (
     <div className="not-first:mt-6">
