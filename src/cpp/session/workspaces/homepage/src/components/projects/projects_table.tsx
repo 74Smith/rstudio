@@ -11,7 +11,7 @@ import {
 
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, MessageCircleWarningIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, MessageCircleWarningIcon, Settings2 } from "lucide-react"
 import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
@@ -129,6 +129,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         setColumnVisibility: state.setColumnVisibility
       }))
     )
+
+  // Session Details Dialog
+  const [sessionId, setSessionId] = React.useState<string>()
 
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
@@ -359,7 +362,12 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         },
         cell: ({ row }) => {
           if (row.original.type === "session") {
-            return <SessionDetailsDialog sessionId={row.original.id} />
+            return (
+              <Button variant="ghost" size="sm" onClick={() => setSessionId(row.original.id)}>
+                <ListIcon />
+                Details
+              </Button>
+            )
           }
         }
       }
@@ -471,6 +479,13 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           </tbody>
         </table>
       </div>
+      {sessionId && (
+        <SessionDetailsDialog
+          sessionId={sessionId}
+          open={Boolean(sessionId)} // Open if sessionId is defined
+          onOpenChange={(open) => setSessionId((value) => (open ? value : undefined))} // Set sessionId to undefined when closed
+        />
+      )}
     </div>
   )
 }

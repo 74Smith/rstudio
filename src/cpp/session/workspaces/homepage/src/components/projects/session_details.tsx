@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react"
-import { ListIcon } from "lucide-react"
+import { useEffect } from "react"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { JobDetailsList } from "../jobs/job_details"
 import { formatSize } from "@/lib/utils"
@@ -79,8 +78,16 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   )
 }
 
-export function SessionDetailsDialog({ sessionId }: { sessionId: string }) {
-  const [open, setOpen] = useState(false)
+export function SessionDetailsDialog({
+  sessionId,
+  open = false,
+  onOpenChange = undefined,
+  ...props
+}: {
+  sessionId: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
   const { data: model } = usePollingModel()
 
   // the query behind jobInfoList "get_jobs" is disabled, which means it won't run automatically
@@ -103,13 +110,7 @@ export function SessionDetailsDialog({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <ListIcon />
-          Details
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange} {...props}>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
           <DialogTitle>Session Details</DialogTitle>
