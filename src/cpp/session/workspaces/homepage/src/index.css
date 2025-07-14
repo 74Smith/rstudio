@@ -81,13 +81,13 @@
   --color-posit-dark-burgundy-3: #2e171f;
 
   /* Status colors */
-  --color-status-grey50: #808080;
-  --color-status-gold: #fcbf49;
-  --color-status-orange-super-pale: #a89c8a;
-  --color-status-red-orange: #d54a30;
-  --color-status-red: #ff1010;
-  --color-status-med-blue: #42709b;
-  --color-status-olive: #789d57;
+  --color-status-grey50: var(--grey50);
+  --color-status-gold: var(--gold);
+  --color-status-orange-super-pale: var(--orange-super-pale);
+  --color-status-red-orange: var(--red-orange);
+  --color-status-red: var(--red);
+  --color-status-med-blue: var(--med-blue);
+  --color-status-olive: var(--olive);
 }
 
 :root {
@@ -125,6 +125,14 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
+
+  --grey50: #808080;
+  --gold: #fcbf49;
+  --orange-super-pale: #a89c8a;
+  --red-orange: #d54a30;
+  --red: #ff1010;
+  --med-blue: #42709b;
+  --olive: #789d57;
 }
 
 .dark {

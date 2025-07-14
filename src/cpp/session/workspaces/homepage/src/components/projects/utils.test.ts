@@ -152,7 +152,7 @@ describe("mapModelToSessions", () => {
           runtime: "R 4.1.2",
           sessionName: "RStudio Pro Session",
           status: {
-            description: "The session is suspended to disk.",
+            description: "The session is suspended to disk (1 MB).",
             interactionEnabled: true,
             name: "suspended",
             navigationEnabled: true,

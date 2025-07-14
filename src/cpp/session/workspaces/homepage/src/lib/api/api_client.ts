@@ -1,7 +1,7 @@
 import { z, type ZodTypeAny } from "zod"
 import { MAX_JOB_OUTPUT_SIZE } from "../constants"
 import { VSCode, type Positron } from "../workbenches"
-import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "./errors"
 import type { InfoResult, LaunchSessionResult, LaunchSpec, ServerError } from "./launcher_types"
 import {
   type AddAppRoleRequest,
@@ -175,6 +175,10 @@ export class ApiClient {
       if (response.status === 403) {
         this.onUnauthorized?.()
         throw new UnauthorizedError()
+      }
+
+      if (response.status === 404) {
+        throw new NotFoundError()
       }
 
       // Parse error Response from body

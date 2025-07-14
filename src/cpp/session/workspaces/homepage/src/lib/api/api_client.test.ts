@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, test, vitest } from "vitest"
 
 import { ApiClient } from "./api_client"
-import { BadRequestError, HttpError, UnauthorizedError } from "./errors"
+import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "./errors"
 import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
 import { server } from "@/test/server"
 
@@ -106,6 +106,31 @@ describe("ApiClient", () => {
       const client = new ApiClient()
       const response = await client.fetchModel()
       expect(response).toMatchObject(MOCK_MODEL)
+    })
+  })
+
+  describe("getCompletedAuditedJobs", () => {
+    test("throws NotFoundError on 404", async () => {
+      server.use(http.post("/api/server/get_completed_audited_jobs", () => HttpResponse.json({}, { status: 404 })))
+
+      await expect(async () => {
+        const client = new ApiClient()
+        await client.getCompletedAuditedJobs()
+      }).rejects.toThrowError(NotFoundError)
+    })
+
+    test("on success returns a list of audited jobs", async () => {
+      server.use(
+        http.post("/api/server/get_completed_audited_jobs", () =>
+          HttpResponse.json({
+            result: true,
+            audited_jobs: []
+          })
+        )
+      )
+      const client = new ApiClient()
+      const response = await client.getCompletedAuditedJobs()
+      expect(response).toMatchObject({ result: true, audited_jobs: [] })
     })
   })
 })

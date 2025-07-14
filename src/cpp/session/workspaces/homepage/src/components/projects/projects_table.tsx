@@ -11,7 +11,7 @@ import {
 
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, MessageCircleWarningIcon, Settings2 } from "lucide-react"
 import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
@@ -67,10 +67,12 @@ export interface SessionRow {
     title: string
     description: string
     color: StatusColor
+    decoration?: string
     interactionEnabled: boolean
     navigationEnabled: boolean
     promptRequired: boolean
   }
+  statusMessage?: string
   name?: string
   owner?: string
   usedAt?: number
@@ -127,6 +129,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         setColumnVisibility: state.setColumnVisibility
       }))
     )
+
+  // Session Details Dialog
+  const [sessionId, setSessionId] = React.useState<string>()
 
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
@@ -289,7 +294,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
               return (
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
-                    <TooltipTrigger>
+                    <TooltipTrigger className="flex items-center gap-2">
                       <StatusIndicator
                         title={row.original.status?.title}
                         color={row.original.status?.color}
@@ -299,6 +304,9 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
                           <SessionExpirationTimer className="mr-1 -ml-[2px] size-4" sessionId={row.original.id} />
                         )}
                       </StatusIndicator>
+                      {status.decoration === "warning" && (
+                        <MessageCircleWarningIcon size="1rem" style={{ stroke: `var(--${status.color})` }} />
+                      )}
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
@@ -354,7 +362,12 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         },
         cell: ({ row }) => {
           if (row.original.type === "session") {
-            return <SessionDetailsDialog sessionId={row.original.id} />
+            return (
+              <Button variant="ghost" size="sm" onClick={() => setSessionId(row.original.id)}>
+                <ListIcon />
+                Details
+              </Button>
+            )
           }
         }
       }
@@ -466,6 +479,13 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           </tbody>
         </table>
       </div>
+      {sessionId && (
+        <SessionDetailsDialog
+          sessionId={sessionId}
+          open={Boolean(sessionId)} // Open if sessionId is defined
+          onOpenChange={(open) => setSessionId((value) => (open ? value : undefined))} // Set sessionId to undefined when closed
+        />
+      )}
     </div>
   )
 }

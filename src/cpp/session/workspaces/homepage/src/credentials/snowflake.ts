@@ -8,7 +8,8 @@ import type {
   SnowflakeAccountOptions,
   ServerError
 } from "@/lib/api/launcher_types"
-import type { ApiClient } from "@/lib/api/api_client"
+import { type ApiClient } from "@/lib/api/api_client"
+import { env } from "@/env"
 
 const DEFAULT_SNOWFLAKE_ROLE = "default-snowflake-role"
 
@@ -306,8 +307,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       return
     }
 
-    const serverUrl = window.location.href.split("/s/")[0]
-
+    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
     const scopes = ["refresh_token"]
     if (role.name !== "") {
       scopes.push(this.prepareScopeParam(role.name))
@@ -416,7 +416,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         return
       }
 
-      const serverUrl = window.location.href.split("/s/")[0]
+      const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
       client = new WorkbenchOAuthClient("", "", account.issuer, [], serverUrl, this.apiClient.csrfToken)
     }
 

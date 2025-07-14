@@ -59,5 +59,9 @@ dependencies/common/pwb-code-server/
 venv/
 .venv/
 
+CLAUDE.md
+.claude/
+
 docs/**/tmp
 boost-tempdir
+

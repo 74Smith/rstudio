@@ -33,6 +33,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
 import { useSettingsStore } from "@/lib/settings/settings_store"
+import { LauncherStoreContext } from "./launcher_store_provider"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -144,8 +145,11 @@ export function LauncherDialog({
     }
   }, [launcherClient, credentials])
 
+  const launcherStore = useContext(LauncherStoreContext)
+
   useEffect(() => {
     launcherClient.init({
+      store: launcherStore,
       project,
       workbench,
       workbenches,

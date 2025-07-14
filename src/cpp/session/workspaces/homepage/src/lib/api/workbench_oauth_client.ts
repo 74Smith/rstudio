@@ -38,7 +38,7 @@ export class WorkbenchOAuthClient {
     this.authUrl = authUrl
     this.issuer = issuer
     this.scopes = scopes
-    this.serverUrl = serverUrl
+    this.serverUrl = serverUrl.replace(/\/$/, "") // ensure no trailing slash
     this.csrf = csrf
   }
 

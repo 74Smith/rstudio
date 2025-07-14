@@ -42,20 +42,19 @@ test.skip("General page settings", async ({ page }) => {
 })
 
 test("General page settings - enable notifications", async ({ page }) => {
-  const browser = await chromium.launch({ headless: true })
+  const isCI = process.env.CI === "true"
+  const browser = await chromium.launch({ headless: isCI })
   const context = await browser.newContext()
-  page = await context.newPage()
   // Force "granted" for Notification.permission
-  await page.addInitScript(() => {
+  await context.addInitScript(() => {
     Object.defineProperty(Notification, "permission", {
       get: () => "granted"
     })
     Notification.requestPermission = async () => "granted"
   })
+  page = await context.newPage()
   // Go to Storybook component page
-  await page.goto("http://localhost:3043/iframe.html?path=/story/settings-general-page--force-enable-notifications", {
-    waitUntil: "networkidle"
-  })
+  await page.goto("http://localhost:3043/iframe.html?path=/story/settings-general-page--force-enable-notifications")
   // Optionally wait for Storybook root
   await page.waitForSelector("#storybook-root", { state: "visible" })
   // Confirm the toggle starts unchecked

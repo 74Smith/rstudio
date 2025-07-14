@@ -1,10 +1,10 @@
-import React, { useCallback } from "react"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+import React from "react"
 import { Errors } from "@/components/errors"
-import { getExpandedState, setExpandedState } from "@/lib/collapsible"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useCollapsibleStore } from "@/lib/collapsible"
 import { cn } from "@/lib/utils"
 
 export interface ProviderSectionProps {
@@ -27,14 +27,13 @@ export function ProviderSection({
   error,
   clearError
 }: React.PropsWithChildren<ProviderSectionProps>) {
-  const [expanded, setExpanded] = React.useState(getExpandedState(id))
+  const collapsedIds = useCollapsibleStore((state) => state.ids)
+  const expanded = !collapsedIds.includes(id)
+  const setCollapsed = useCollapsibleStore((state) => state.setCollapsed)
 
-  const onClick = useCallback(() => {
-    setExpanded((expanded: boolean) => {
-      setExpandedState(id, !expanded)
-      return !expanded
-    })
-  }, [id])
+  const onClick = () => {
+    setCollapsed(id, expanded)
+  }
 
   return (
     <div className={cn(disabled && "pointer-events-none opacity-50")}>

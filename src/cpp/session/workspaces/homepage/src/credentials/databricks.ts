@@ -3,6 +3,7 @@ import type { DatabricksInstancesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
 import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import type { ApiClient } from "@/lib/api/api_client"
+import { env } from "@/env"
 
 const DEFAULT_DATABRICKS_INSTANCE = "default-databricks-instance"
 
@@ -41,7 +42,7 @@ export class Databricks extends Credential<DatabricksInstance> {
       return []
     }
 
-    const serverUrl = window.location.href.split("/s/")[0]
+    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
     const instances: DatabricksInstance[] = []
     for (const entry of result.instances) {
       const instance: DatabricksInstance = { ...entry, oauth_client: null }
