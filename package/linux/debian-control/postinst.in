@@ -3,6 +3,25 @@
 # errors shouldn't cause script to exit
 set +e 
 
+cmd=$1
+if [[ "$cmd" == "configure" ]]; then
+    OLD_VERSION=$2
+    echo "Upgrading from version: $OLD_VERSION"
+else
+    OLD_VERSION=""
+fi
+
+# Parse old version (e.g. 2025.08.0-daily+223.pro3 or 2025.08.0.pro3) into OLD_VERSION_MAJOR, OLD_VERSION_MINOR, OLD_VERSION_PATCH
+if [[ -n "$OLD_VERSION" ]]; then
+   if [[ "$OLD_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(.*)$ ]]; then
+      OLD_VERSION_MAJOR=$((10#$${EMPTY}{BASH_REMATCH[1]}))
+      OLD_VERSION_MINOR=$((10#$${EMPTY}{BASH_REMATCH[2]}))
+      OLD_VERSION_PATCH=$((10#$${EMPTY}{BASH_REMATCH[3]}))
+   else
+      echo "WARNING: Unable to parse old version '$OLD_VERSION'."
+   fi
+fi
+
 # add rserver user account
 useradd -r -U rstudio-server
 
@@ -52,7 +71,23 @@ then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/launcher.conf /etc/rstudio/
 fi
 
-if ! test -f /etc/rstudio/positron.conf
+POSITRON_CONF="/etc/rstudio/positron.conf"
+POSITRON_USER_SETTINGS="/etc/rstudio/positron-user-settings.json"
+if [[ -n "$OLD_VERSION_MAJOR" && -n "$OLD_VERSION_MINOR" ]]; then
+   if [[ "$OLD_VERSION_MAJOR" -lt 2025 || ( "$OLD_VERSION_MAJOR" -eq 2025 && "$OLD_VERSION_MINOR" -le 5 ) ]]; then
+      # Backup existing positron configuration files
+      if test -f $POSITRON_CONF; then
+         echo "Backing up existing $POSITRON_CONF file to $POSITRON_CONF.bak"
+         mv $POSITRON_CONF $POSITRON_CONF.bak
+      fi
+      if test -f $POSITRON_USER_SETTINGS; then
+         echo "Backing up existing $POSITRON_USER_SETTINGS file to $POSITRON_USER_SETTINGS.bak"
+         mv $POSITRON_USER_SETTINGS $POSITRON_USER_SETTINGS.bak
+      fi
+   fi
+fi
+
+if ! test -f $POSITRON_CONF
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron.conf /etc/rstudio/
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/positron-user-settings.json /etc/rstudio/
