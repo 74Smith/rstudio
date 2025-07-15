@@ -73,7 +73,7 @@ navbar: false
       <i class="bi bi-archive custom-icon"></i><br>Supported versions
     </a>
     </li>
-</ul>
+  </ul>
 </div>
 </div>
 ```
