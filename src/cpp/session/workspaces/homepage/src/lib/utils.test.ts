@@ -1,4 +1,4 @@
-import type { Row } from "@tanstack/react-table"
+import { sortingFns, type Row } from "@tanstack/react-table"
 import { describe, expect, test, vitest } from "vitest"
 import { cn, decodeStreamLines, formatSize, groupedSort, sortValue } from "./utils"
 import type { ProjectTableRow } from "@/components/projects/projects_table"
@@ -160,14 +160,14 @@ describe("decodeStreamLines", () => {
 describe("groupedSort", () => {
   test.each([
     [{ subRows: [], getValue: () => 0 }, { subRows: [], getValue: () => 0 }, 0],
-    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, -1],
-    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, 1],
+    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, 1],
+    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, -1],
     [{ subRows: [], getValue: () => 0 }, { subRows: [], getValue: () => 0 }, 0],
-    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, -1],
-    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, 1],
+    [{ subRows: [], getValue: () => 100 }, { subRows: [], getValue: () => 200 }, 1],
+    [{ subRows: [], getValue: () => 200 }, { subRows: [], getValue: () => -100 }, -1],
     [{ subRows: [{ getValue: () => 100 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, 0],
-    [{ subRows: [{ getValue: () => 200 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, 1],
-    [{ subRows: [{ getValue: () => 0 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, -1]
+    [{ subRows: [{ getValue: () => 200 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, -1],
+    [{ subRows: [{ getValue: () => 0 }], getValue: () => 200 }, { subRows: [], getValue: () => 100 }, 1]
   ])("works", (rowA, rowB, expected) => {
     expect(
       groupedSort(rowA as unknown as Row<ProjectTableRow>, rowB as unknown as Row<ProjectTableRow>, "usedAt")
@@ -193,6 +193,8 @@ describe("groupedSortValue", () => {
     ],
     [{ subRows: [{ getValue: () => 100 }, { getValue: () => 200 }, { getValue: () => 300 }], getValue: () => 200 }, 100]
   ])("works", (rowA, expected) => {
-    expect(sortValue(rowA as unknown as Row<ProjectTableRow>, "usedAt").getValue("usedAt")).toEqual(expected)
+    expect(
+      sortValue(rowA as unknown as Row<ProjectTableRow>, "usedAt", sortingFns.datetime).getValue("usedAt")
+    ).toEqual(expected)
   })
 })

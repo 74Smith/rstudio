@@ -1,4 +1,4 @@
-import { sortingFns, type Row } from "@tanstack/react-table"
+import { sortingFns, type Row, type SortingFn } from "@tanstack/react-table"
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { ProjectTableRow } from "@/components/projects/projects_table"
@@ -51,28 +51,37 @@ export async function* decodeStreamLines(reader: ReadableStreamDefaultReader<Uin
 }
 
 export const groupedSort = (rowA: Row<ProjectTableRow>, rowB: Row<ProjectTableRow>, columnId: string) => {
-  const a = sortValue(rowA, columnId)
-  const b = sortValue(rowB, columnId)
+  // If the column is a date, we want to invert the sort order
+  let sortFn = sortingFns.alphanumeric
+  if (columnId === "usedAt" || columnId === "createdAt") {
+    const tmp = rowA
+    rowA = rowB
+    rowB = tmp
+    sortFn = sortingFns.datetime
+  }
+  const a = sortValue(rowA, columnId, sortFn)
+  const b = sortValue(rowB, columnId, sortFn)
 
   if (a.getValue(columnId) === undefined) {
-    return 1
-  } else if (b.getValue(columnId) === undefined) {
     return -1
+  } else if (b.getValue(columnId) === undefined) {
+    return 1
   } else {
-    return sortingFns.alphanumeric(a, b, columnId)
+    return sortFn(a, b, columnId)
   }
 }
 
-export const sortValue = (row: Row<ProjectTableRow>, columnId: string) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const sortValue = (row: Row<ProjectTableRow>, columnId: string, sortFn: SortingFn<any>) => {
   // Sort the subrows and pick the first once
   if (row.subRows.length) {
     const sortedSubRows = [...row.subRows].sort((a, b) => {
       if (a.getValue(columnId) === undefined) {
-        return 1
-      } else if (b.getValue(columnId) === undefined) {
         return -1
+      } else if (b.getValue(columnId) === undefined) {
+        return 1
       } else {
-        return sortingFns.alphanumeric(a, b, columnId)
+        return sortFn(a, b, columnId)
       }
     })
 
