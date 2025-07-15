@@ -1,0 +1,72 @@
+-- Stores group information
+CREATE TABLE IF NOT EXISTS groups (
+   -- Unique identifier for a group used for FK relationships.
+   id INTEGER PRIMARY KEY,
+
+   -- Linux GID
+   gid INTEGER NOT NULL,
+
+   -- Linux Group Name
+   name TEXT NOT NULL,
+
+   -- Unique identifer for the group. This is the externally visible ID for the group.
+   uuid TEXT NOT NULL,
+
+   -- Creation date for the group. RFC3339 datetime format with millisecond precision.
+   created TEXT,
+
+   -- Last update date for the group. RFC3339 datetime format with millisecond precision.
+   last_modified TEXT,
+
+   -- A version field to support the SCIM spec
+   version TEXT,
+
+   -- The display name of the group
+   display_name TEXT,
+
+   UNIQUE(gid),
+   UNIQUE(name),
+   UNIQUE(uuid)
+);
+
+-- Linking table that defines which licensed_users belong to which groups
+CREATE TABLE IF NOT EXISTS groups_licensed_users (
+   user_id INTEGER NOT NULL,
+   group_id INTEGER NOT NULL,
+
+   -- Optional display name for the user in this group context
+   display TEXT,
+
+   PRIMARY KEY (user_id, group_id),
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+   FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+);
+
+/* Automatically set the created, last_modified, and version columns when a group
+   record is created. SQLite does not support AFTER INSERT OR UPDATE so we need
+   two triggers here. */
+CREATE TRIGGER IF NOT EXISTS insert_groups_timestamps
+   AFTER INSERT ON groups
+BEGIN
+   UPDATE groups
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      created = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = new.ROWID; END;
+
+/* Automatically update the last_modified and version columns if and only if
+   group metadata related to SCIM changes. */
+CREATE TRIGGER IF NOT EXISTS update_groups_version
+   AFTER UPDATE OF
+      gid, name, uuid
+   ON groups
+BEGIN
+   UPDATE groups
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = new.ROWID; END;
+
+UPDATE schema_version SET current_version = '20250708201547712568000', release_name =  'Cucumberleaf Sunflower';

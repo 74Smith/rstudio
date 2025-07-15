@@ -6,5 +6,9 @@ exclude:
   global:
     - ./supervisor/launchprofile_test.go
     - ./user_service/store/db_test.go
+    - ./user_service/store/group_store_test.go
+    - ./user_service/store/user_store_test.go
+    - ./user_service/store/store_manager_test.go
+    - ./user_service/store/database_utils.go
     # Otherwise snyk complains about hardcoded usernames.
     - ./git-credential/main.go

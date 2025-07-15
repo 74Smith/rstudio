@@ -25,7 +25,7 @@ import (
 type OptimizerSuite struct{}
 
 func (s *OptimizerSuite) TestOptimizePosixNameQuery(c *check.C) {
-	filter := fmt.Sprintf("%sposixUserName eq \"test.user\"", UserExtURI)
+	filter := fmt.Sprintf("%s:posixUserName eq \"test.user\"", UserExtURI)
 	queryClause, ok := OptimizeQuery(filter)
 	c.Assert(ok, check.Equals, true)
 	c.Assert(queryClause, check.Equals, "posix_name = 'test.user'")

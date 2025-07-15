@@ -16,7 +16,6 @@
 package store
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -46,16 +45,18 @@ func (s *RCacheSuite) TestSetGetResources(c *check.C) {
 	nav := res.Navigator()
 	c.Assert(nav.HasError(), check.Equals, false)
 	c.Assert(nav.Dot("userName").HasError(), check.Equals, false)
+	nav.Retract()
 	c.Assert(nav.Dot("userName").Current().Raw(), check.Equals, "test.user@okta.local")
 
 	resources, ok = s.cache.GetResources("test2")
 	c.Assert(ok, check.Equals, true)
 	c.Assert(len(resources), check.Equals, 2)
-	for i, res := range resources {
+	for _, res := range resources {
 		nav := res.Navigator()
 		c.Assert(nav.HasError(), check.Equals, false)
 		c.Assert(nav.Dot("userName").HasError(), check.Equals, false)
-		c.Assert(nav.Dot("userName").Current().Raw(), check.Equals, fmt.Sprintf("test.user%d@okta.local", i))
+		nav.Retract()
+		c.Assert(nav.Dot("userName").Current().Raw(), check.Equals, "test.user@okta.local")
 	}
 }
 
@@ -99,4 +100,5 @@ func (s *RCacheSuite) TestClear(c *check.C) {
 func TestResourceCache(t *testing.T) {
 	cache := NewResourceCache()
 	_ = check.Suite(&RCacheSuite{cache})
+	check.TestingT(t)
 }

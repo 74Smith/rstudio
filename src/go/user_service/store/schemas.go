@@ -27,17 +27,25 @@ import (
 )
 
 const UserExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+const GroupExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
 
 var (
 	//go:embed schemas/*
 	schemas embed.FS
 	//go:embed user_resource_type.json
 	userResourceTypeBytes []byte
-	userResourceType      = &spec.ResourceType{}
+	//go:embed group_resource_type.json
+	groupResourceTypeBytes []byte
+	userResourceType       = &spec.ResourceType{}
+	groupResourceType      = &spec.ResourceType{}
 )
 
 func UserResourceType() *spec.ResourceType {
 	return userResourceType
+}
+
+func GroupResourceType() *spec.ResourceType {
+	return groupResourceType
 }
 
 func init() {
@@ -55,6 +63,12 @@ func init() {
 		panic(fmt.Sprintf("decoding user_resource_type.json: %v", err))
 	}
 	crud.Register(userResourceType)
+
+	err = groupResourceType.UnmarshalJSON(groupResourceTypeBytes)
+	if err != nil {
+		panic(fmt.Sprintf("decoding group_resource_type.json: %v", err))
+	}
+	crud.Register(groupResourceType)
 }
 
 // mustRegisterSchemaAtPath reads the JSON-encoded schema file at path and

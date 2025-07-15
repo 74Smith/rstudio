@@ -534,4 +534,88 @@ CREATE TABLE audited_jobs (
 -- Index for quickly searching for a user's audited jobs
 CREATE INDEX users_audited_job_index ON audited_jobs(user_id);
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20250306145452441755838', 'Mariposa Orchid');
+-- Stores group information
+CREATE TABLE groups (
+   -- Unique identifier for a group used for FK relationships.
+   id SERIAL NOT NULL,
+
+   -- Linux GID
+   gid INTEGER NOT NULL,
+
+   -- Linux Group Name
+   name TEXT NOT NULL,
+
+   -- Unique identifer for the group. This is the externally visible ID for the group.
+   uuid TEXT NOT NULL,
+
+   -- Creation date for the group. RFC3339 datetime format with millisecond precision.
+   created TEXT,
+
+   -- Last update date for the group. RFC3339 datetime format with millisecond precision.
+   last_modified TEXT,
+
+   -- A version field to support the SCIM spec
+   version TEXT,
+
+   -- The display name for the group
+   display_name TEXT,
+
+   UNIQUE(gid),
+   UNIQUE(name),
+   UNIQUE(uuid),
+   PRIMARY KEY (id)
+);
+
+-- Linking table that defines which licensed_users belong to which groups
+CREATE TABLE groups_licensed_users (
+   user_id INTEGER NOT NULL,
+   group_id INTEGER NOT NULL,
+
+   -- Optional display name for the user in this group context
+   display TEXT,
+
+   PRIMARY KEY (user_id, group_id),
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+   FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+);
+
+/* Function to handle groups table timestamp and version management */
+CREATE FUNCTION update_groups_timestamps() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   /* Generate a random 16-character hex string. */
+   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16))
+   /* Set created field on INSERT operations */
+   ; IF TG_OP = 'INSERT' THEN
+      NEW.created := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+   END IF
+   ; RETURN NEW; END; $$;
+
+/* Automatically update the last_modified and version columns for groups when
+   group metadata related to SCIM changes. */
+CREATE TRIGGER update_groups_version
+   BEFORE INSERT OR UPDATE OF
+      gid, name, uuid
+   ON groups
+FOR EACH ROW
+EXECUTE PROCEDURE update_groups_timestamps();
+
+-- Create trigger to notify when groups table is updated using the same notification function
+DROP TRIGGER IF EXISTS groups_updated ON groups;
+CREATE TRIGGER groups_updated
+    AFTER INSERT OR UPDATE OR DELETE ON groups
+    FOR EACH STATEMENT
+    EXECUTE PROCEDURE notify_licensed_users_updated();
+
+-- Create trigger to notify when groups_licensed_users table is updated using the same notification function
+DROP TRIGGER IF EXISTS groups_licensed_users_updated ON groups_licensed_users;
+CREATE TRIGGER groups_licensed_users_updated
+    AFTER INSERT OR UPDATE OR DELETE ON groups_licensed_users
+    FOR EACH STATEMENT
+    EXECUTE PROCEDURE notify_licensed_users_updated();
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250708201547712568000', 'Cucumberleaf Sunflower');

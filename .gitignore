@@ -59,6 +59,8 @@ dependencies/common/pwb-code-server/
 venv/
 .venv/
 
+.python-version
+
 CLAUDE.md
 .claude/
 
