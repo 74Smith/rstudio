@@ -1,0 +1,9 @@
+:::{.callout-important}
+When using a global extensions directory, ensure that the following requirements are met:
+
+- The directory must be executable by all users.
+- A valid `extensions.json` file must exist and be readable by all users.
+- All extension folders must be readable by all users.
+
+If any of the above requirements are not met, sessions will not work as expected, and built-in extensions will not work or be installed properly.
+:::
