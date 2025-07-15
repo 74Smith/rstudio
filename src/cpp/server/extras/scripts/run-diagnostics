@@ -628,7 +628,7 @@ if [ "$(stat -c '%s' "${OUTPUT_FILE}")" -gt 52428800 ]; then
 	The generated report is quite large ($(du -h "${OUTPUT_FILE}" | cut -f1)).
 	Consider compressing and using our Support Upload tool to submit this file:
 
-	http://apps.rstudio.com/SupportUpload/
+	https://posit-support.shinyapps.io/upload/
 
 	Please let us know you have done this, along with the name of the uploaded file.
 	EOF
