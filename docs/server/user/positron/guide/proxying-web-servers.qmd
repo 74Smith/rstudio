@@ -3,8 +3,6 @@ title: "Proxying Web Servers"
 ide: Positron Pro
 ---
 
-{{< status Preview >}}
-
 ## Positron Run App
 
 Positron provides a simplified method for running interactive apps within the IDE. We recommend using Positron's Run App feature instead of running an app from the Terminal yourself. See Positron's [Run interactive apps](https://positron.posit.co/run-interactive-apps.html) documentation for more information on how to use the feature.

@@ -9,7 +9,7 @@ aliases:
 - /positron_sessions/user_settings.html
 ---
 
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}} 
 
 {{< include ../_snippets/positron-vscode/user-data-dir.qmd >}}
 

@@ -9,7 +9,7 @@ aliases:
 - /positron_sessions/interpreter_settings.html
 ---
 
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}} 
 
 Positron Pro sessions enable several settings that are particularly useful for Workbench Administrators. These settings allow the administrator to configure which Python and R interpreters are available to their users. These settings can be added to any of the [User and group settings](./user_settings.qmd#user-and-group-settings) templates.
 

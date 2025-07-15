@@ -7,7 +7,7 @@ aliases:
 - /positron_sessions/extension_configuration.html
 ---
 
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}}
 
 Posit Workbench supports two ways to manage extensions based on your needs:
 
