@@ -393,33 +393,6 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    return error;
 }
 
-Error lockOldestUsers(const boost::unique_lock<boost::mutex>& lock,
-                      const boost::shared_ptr<IConnection>& connection,
-                      uint32_t numUsers)
-{
-   std::string expiration = getExpiredDateStr();
-
-   std::string queryStr = "UPDATE licensed_users SET locked = true "
-                          "WHERE user_name in "
-                             "(SELECT user_name FROM licensed_users WHERE locked = false AND last_sign_in > :exp "
-                             "ORDER BY last_sign_in ASC LIMIT :num)";
-   if (connection->driver() == Driver::Sqlite)
-   {
-      boost::replace_all(queryStr, "true", "1");
-      boost::replace_all(queryStr, "false", "0");
-   }
-
-   Query query = connection->query(queryStr)
-         .withInput(expiration)
-         .withInput(numUsers);
-
-   Error error = connection->execute(query);
-   if (error)
-      return error;
-
-   return updateLicenseMetaData(lock, connection);
-}
-
 Error initializeNamedUsers()
 {
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
@@ -430,8 +403,8 @@ Error initializeNamedUsers()
       return error;
 
    // ensure that there are not too many active users defined in the list
-   // if so, we need to forcefully lock some of the users
-   const unsigned int userLimit = overlay::getNamedUserLimit();
+   // if so, log an error
+   const unsigned int userLimit = activation::users();
    for (int i = 0; i < 3; ++i)
    {
       if (userLimit > 0)
@@ -441,19 +414,15 @@ Error initializeNamedUsers()
          std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
          if (error)
             return error;
-
+            
          if (numActiveUsers > userLimit)
-         {
-            LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(numActiveUsers) + " users "
-                              "in named users database table, but license only supports a maximum of " +
-                              safe_convert::numberToString(userLimit) + " - forcefully locking some "
-                              "users to get to the limit");
-
-            uint32_t numUsersToLock = numActiveUsers - (userLimit);
-            error = lockOldestUsers(lock, connection, numUsersToLock);
-            if (error)
-               continue;
-         }
+            LOG_ERROR_MESSAGE("Active user limit exceeded by " + safe_convert::numberToString(numActiveUsers - userLimit) + ". "
+                              "There are " + safe_convert::numberToString(numActiveUsers) + " active users "
+                              "but license only supports a maximum of " + safe_convert::numberToString(userLimit) + 
+                              ". Please contact your Posit account team to increase your user limit.");
+         if (numActiveUsers == userLimit)
+            LOG_WARNING_MESSAGE("Active user limit reached at " + safe_convert::numberToString(userLimit) + " users. "
+                                "Please contact your Posit account team to increase your user limit.");                       
 
          transaction.commit();
          return Success();
