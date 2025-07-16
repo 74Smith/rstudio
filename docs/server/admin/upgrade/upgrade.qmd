@@ -6,18 +6,18 @@ aliases:
 ---
 {{< tier Workbench >}}
 
-These instructions describe the configuration requirements and how to upgrade Posit Workbench from a [supported product version](https://posit.co/support/#supported-pro-versions) to the latest version.
+These instructions describe the configuration requirements and how to upgrade Posit Workbench from a [supported product version](https://docs.posit.co/supported-versions/index.html) to the latest version.
 
 -  We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
 - These upgrade procedures are not incremental, however, if you must upgrade to a previous supported version of Workbench, select your desired version below to verify that you are not using any deprecated configurations.
 
 To upgrade from Open Source to Workbench, follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
-  
+
 ## Upgrade requirements
 
-::: callout-important 
+::: callout-important
 
-These instructions only cover upgrading Posit Workbench on the same server and between [supported versions](https://posit.co/support/#supported-pro-versions). If you are planning on changing servers or you are upgrading from an older [unsupported version](https://posit.co/support/#supported-pro-versions), please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
+These instructions only cover upgrading Posit Workbench on the same server and between [supported versions](https://docs.posit.co/supported-versions/index.html). If you are planning on changing servers or you are upgrading from an older, unsupported version, please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
 
 :::
 
@@ -64,7 +64,7 @@ Continue to the [Upgrade planning](#upgrade-planning) section below.
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## 2024.04.0
-Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
+Due to the upcoming [end of support for CentOS 7](https://docs.posit.co/platform-support.html) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
 :::
 
 ::: {.callout-note collapse="true" appearance="simple"}
@@ -72,7 +72,7 @@ Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platfor
 
 **Posit Workbench Code Server**
 
-Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](../vscode_sessions/pwb_code_server.html#migration) steps for PWB Code Server. 
+Posit Workbench now uses Posit Workbench Code Server (PWB Code Server) to launch VS Code sessions. This is an implementation of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode) built by Posit. When upgrading from an earlier version, follow the [Migration](../vscode_sessions/pwb_code_server.html#migration) steps for PWB Code Server.
 
 **Automatic User Provisioning NSS**
 
@@ -128,7 +128,7 @@ To upgrade your Workbench version in an air-gapped (offline) environment:
 ::: panel-tabset
 ## RHEL 9
 
-``` bash        
+``` bash
 curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
