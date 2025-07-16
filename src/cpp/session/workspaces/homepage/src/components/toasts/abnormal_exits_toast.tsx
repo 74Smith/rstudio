@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useRouter } from "@tanstack/react-router"
 import { Button } from "../ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
 import { JobDetailsList } from "../jobs/job_details"
@@ -25,6 +26,12 @@ export function AbnormalExitsToast({ id, jobIds: jobIdsProp }: AbnormalExitsToas
       refetch()
     }
   }, [open, jobIdsProp, refetch])
+
+  // Close the dialog when the router resolves
+  const router = useRouter()
+  useEffect(() => {
+    return router.subscribe("onResolved", () => setOpen(false))
+  }, [router])
 
   const setAbnormalExitsLastChecked = useSettingsStore((state) => state.setAbnormalExitsLastChecked)
 

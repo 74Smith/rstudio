@@ -36,12 +36,27 @@ test("Empty jobs table shows correct message", async ({ page }) => {
   await expect(gen_locators.exact_text("No jobs found!")).toBeVisible()
 })
 
-test("Jobs loading error shows correct message", async ({ page }) => {
+test("Jobs loading shows correct message", async ({ page }) => {
   const [request_audited_jobs] = await Promise.all([
     page.waitForRequest(
       (req) => req.url().includes("/api/server/get_completed_audited_jobs") && req.method() === "POST"
     ),
     await page.goto("/iframe.html?path=/story/jobs-tab-page--loading")
+  ])
+  const requestDataAuditedJobs = request_audited_jobs.postDataJSON() as AuditedJobsRequest
+  expect(requestDataAuditedJobs).toEqual({
+    method: "get_completed_audited_jobs",
+    params: [{ offset: expect.any(Number), limit: expect.any(Number) }]
+  })
+  await expect(page.getByText("Loading jobs...")).toBeVisible()
+})
+
+test("Jobs loading error shows correct message", async ({ page }) => {
+  const [request_audited_jobs] = await Promise.all([
+    page.waitForRequest(
+      (req) => req.url().includes("/api/server/get_completed_audited_jobs") && req.method() === "POST"
+    ),
+    await page.goto("/iframe.html?path=/story/jobs-tab-page--error")
   ])
   const requestDataAuditedJobs = request_audited_jobs.postDataJSON() as AuditedJobsRequest
   expect(requestDataAuditedJobs).toEqual({

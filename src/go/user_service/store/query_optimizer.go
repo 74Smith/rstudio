@@ -55,7 +55,10 @@ func OptimizeQuery(filter string) (string, bool) {
 			return queryClause, true
 
 		case UserExtURI + ":posixUserId":
-			userId, err := strconv.ParseInt(exp.Right().Token(), 10, 64)
+			rightToken := exp.Right().Token()
+			rightToken = strings.TrimPrefix(rightToken, "\"")
+			rightToken = strings.TrimSuffix(rightToken, "\"")
+			userId, err := strconv.ParseInt(rightToken, 10, 64)
 			if err == nil {
 				queryClause = "user_id = " + strconv.FormatInt(userId, 10)
 				return queryClause, true

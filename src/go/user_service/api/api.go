@@ -82,31 +82,36 @@ func (config *Config) WithRootAttributes(attributes ...string) {
 }
 
 // NewRouter creates a new HTTP router using the default configuration.
-func NewRouter(userDB db.DB) (*httprouter.Router, error) {
-	return NewRouterWithConfig(userDB, NewConfig())
+func NewRouter(storeManager *store.StoreManager) (*httprouter.Router, error) {
+	return NewRouterWithConfig(storeManager, NewConfig())
 }
 
-// NewRouter creates a new HTTP router using the DefaultServiceProviderConfig.
-func NewRouterWithConfig(userDB db.DB, cfg *Config) (*httprouter.Router, error) {
+// NewRouterWithConfig creates a new HTTP router using the provided configuration.
+func NewRouterWithConfig(storeManager *store.StoreManager, cfg *Config) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
+
+	// Service provider endpoints
 	router.GET(BaseUri+"/ServiceProviderConfig", spConfigHandler(cfg))
 	router.GET(BaseUri+"/Schemas", schemasHandler(cfg))
 	router.GET(BaseUri+"/Schemas/:id", schemaByIdHandler(cfg))
 	router.GET(BaseUri+"/ResourceTypes", resourceTypesHandler(cfg))
 	router.GET(BaseUri+"/ResourceTypes/:id", resourceTypeByIdHandler(cfg))
-	router.GET(BaseUri+"/Users/:id", getHandler(cfg, userDB))
-	router.GET(BaseUri+"/Users", queryHandler(cfg, userDB))
-	router.DELETE(BaseUri+"/Users/:id", deleteHandler(cfg, userDB))
+
+	// User endpoints
+	router.GET(BaseUri+"/Users/:id", getHandler(cfg, storeManager.UserStore))
+	router.GET(BaseUri+"/Users", queryHandler(cfg, storeManager.UserStore))
+	router.DELETE(BaseUri+"/Users/:id", deleteHandler(cfg, storeManager.UserStore))
 	// TODO: These filters seem to be what go-scim uses in its reference
 	// implementation, but I'm not sure they express what is required or
 	// possible in SCIM. Note also that the filters are order-dependent.
-	router.POST(BaseUri+"/Users", createHandler(cfg, store.UserResourceType(), userDB,
+	router.POST(BaseUri+"/Users", createHandler(cfg, store.UserResourceType(), storeManager.UserStore,
 		filter.ReadOnlyFilter(), filter.UUIDFilter()))
 	router.PUT(BaseUri+"/Users/:id", replaceHandler(cfg, store.UserResourceType(),
-		userDB, filter.ReadOnlyFilter()))
-	router.PATCH(BaseUri+"/Users/:id", patchHandler(cfg, userDB,
+		storeManager.UserStore, filter.ReadOnlyFilter()))
+	router.PATCH(BaseUri+"/Users/:id", patchHandler(cfg, storeManager.UserStore,
 		filter.ReadOnlyFilter()))
+
 	return router, nil
 }
 

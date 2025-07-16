@@ -1,8 +1,16 @@
-import { useEffect, useState } from "react"
-import { ListIcon } from "lucide-react"
+import { useEffect } from "react"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { JobDetailsList } from "../jobs/job_details"
 import { formatSize } from "@/lib/utils"
@@ -11,6 +19,7 @@ import { formatDate } from "@/lib/date_fns"
 import { useKillSession } from "@/lib/api/mutations"
 import { mapSessionToStatus } from "@/lib/status"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
+import { useExpirationData } from "@/lib/api/expiration_store"
 
 export interface SessionDetailsProps {
   session: ZodSession
@@ -21,6 +30,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   // TODO: need to get session expiration data
 
   const { mutate: forceQuitSession, isPending } = useKillSession()
+  const expiration = useExpirationData(session.id)
 
   const labelClass = "text-foreground/80"
 
@@ -46,7 +56,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           <StatusIndicator title={status.title} color={status.color} />
         </div>
 
-        {!session.running && !session.executing && session.suspend_size && (
+        {!session.running && !session.executing && !!session.suspend_size && (
           <>
             <div className={labelClass}>Suspended Size</div>
             <div>{formatSize(session.suspend_size)}</div>
@@ -62,16 +72,52 @@ export function SessionDetails({ session }: SessionDetailsProps) {
             <div>{formatDate(session.last_used)}</div>
           </>
         )}
+
+        {!!expiration?.expirationTime && (
+          <>
+            <div className={labelClass}>Expires</div>
+            <div>{formatDate(expiration.expirationTime)}</div>
+          </>
+        )}
       </div>
-      <Button variant="secondary" disabled={isPending} className="mt-4" onClick={() => forceQuitSession(session)}>
-        Force quit
-      </Button>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="secondary" disabled={isPending} className="mt-4">
+            Force quit
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-lg">
+              <strong>Force Quit</strong>
+            </DialogTitle>
+            <DialogDescription>Forcefully quit an unresponsive session</DialogDescription>
+          </DialogHeader>
+          This operation is destructive and may result in an unpredictable state. Use with caution.
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button>Cancel</Button>
+            </DialogClose>
+            <Button variant="secondary" onClick={() => forceQuitSession(session)}>
+              Force Quit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
 
-export function SessionDetailsDialog({ sessionId }: { sessionId: string }) {
-  const [open, setOpen] = useState(false)
+export function SessionDetailsDialog({
+  sessionId,
+  open = false,
+  onOpenChange = undefined,
+  ...props
+}: {
+  sessionId: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
   const { data: model } = usePollingModel()
 
   // the query behind jobInfoList "get_jobs" is disabled, which means it won't run automatically
@@ -94,13 +140,7 @@ export function SessionDetailsDialog({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm">
-          <ListIcon />
-          Details
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange} {...props}>
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
           <DialogTitle>Session Details</DialogTitle>

@@ -46,3 +46,24 @@ export const formatDuration = (durationMs: number): string => {
     return "00:00:00"
   }
 }
+
+export const formatExpiration = (remaining: number): string => {
+  if (remaining <= 0) {
+    return "now"
+  }
+  if (remaining < ONE_MINUTE_MS) {
+    // less than a minute: display seconds
+    return `${Math.floor(remaining / 1000).toString(10)}s`
+  }
+  if (remaining < ONE_HOUR_MS) {
+    // less than an hour: display minutes
+    return `${Math.floor(remaining / ONE_MINUTE_MS).toString(10)}m`
+  }
+  if (remaining < ONE_DAY_MS) {
+    // less than a day: display hours
+    return `${Math.floor(remaining / ONE_HOUR_MS).toString(10)}h`
+  }
+
+  // display days
+  return `${Math.floor(remaining / ONE_DAY_MS).toString(10)}d`
+}

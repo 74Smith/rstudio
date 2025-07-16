@@ -9,6 +9,17 @@ export class HttpError extends Error {
   }
 }
 
+export class NotFoundError extends HttpError {
+  status = 404
+  details?: unknown
+
+  constructor(details?: unknown) {
+    super("Not found")
+    this.name = "NotFoundError"
+    this.details = details
+  }
+}
+
 export class UnauthorizedError extends HttpError {
   status = 403
   details?: unknown

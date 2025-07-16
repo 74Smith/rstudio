@@ -43,7 +43,7 @@ import { resolveTemplateVar } from '../core/template-filter';
 import desktop from '../native/desktop.node';
 import { ChooseRModalWindow } from '../ui/widgets/choose-r';
 import { appState } from './app-state';
-import { findRInstallationsWin32 } from './detect-r';
+import { findDefault32Bit, findDefault64Bit, findRInstallationsWin32 } from './detect-r';
 import { GwtWindow } from './gwt-window';
 import { MainWindow } from './main-window';
 import { openMinimalWindow } from './minimal-window';
@@ -452,7 +452,23 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_r_version', () => {
-      const rBinDir = ElectronDesktopOptions().rBinDir();
+      const options = ElectronDesktopOptions();
+
+      if (options.useDefault32BitR()) {
+        const rHomeDir = findDefault32Bit();
+        if (rHomeDir) {
+          return `[32-bit] ${rHomeDir} [Default]`;
+        }
+      }
+
+      if (options.useDefault64BitR()) {
+        const rHomeDir = findDefault64Bit();
+        if (rHomeDir) {
+          return `[64-bit] ${rHomeDir} [Default]`;
+        }
+      }
+
+      const rBinDir = options.rBinDir();
       return formatSelectedVersionForUi(rBinDir);
     });
 
@@ -769,6 +785,20 @@ export class GwtCallback extends EventEmitter {
       nativeTheme.themeSource = isDark ? 'dark' : 'light';
     });
 
+    ipcMain.on('desktop_set_mousewheel_zoom_enabled', (_event, enabled: boolean) => {
+      // Broadcast to all windows
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.webContents.send('desktop_set_mousewheel_zoom_enabled', enabled);
+      }
+    });
+
+    ipcMain.on('desktop_set_mousewheel_zoom_debounce', (_event, zoomDebounceMs: number) => {
+      // Broadcast to all windows
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.webContents.send('desktop_set_mousewheel_zoom_debounce', zoomDebounceMs);
+      }
+    });
+
     ipcMain.handle('desktop_get_enable_accessibility', () => {
       return ElectronDesktopOptions().accessibility();
     });
@@ -930,6 +960,26 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_stop_main_thread', () => {
       process.crash();
+    });
+
+    // Define an interface for owners that have notifyAltMouseDown
+    interface AltMouseDownNotifiable {
+      notifyAltMouseDown: () => void;
+      window: BrowserWindow;
+    }
+
+    // Handle Alt+mouse down notification for Windows multi-cursor fix
+    ipcMain.on('desktop_alt_mouse_down', (event) => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (window) {
+        // Find the GwtWindow that owns this BrowserWindow
+        for (const owner of this.owners) {
+          if (owner.window === window && 'notifyAltMouseDown' in owner) {
+            (owner as AltMouseDownNotifiable).notifyAltMouseDown();
+            break;
+          }
+        }
+      }
     });
 
     ipcMain.handle('desktop_get_session_server', () => {

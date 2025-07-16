@@ -10,7 +10,14 @@ export interface SessionStatusProps {
   className?: string
 }
 
-export function StatusIndicator({ color, title, filled = false, dot = true, className }: SessionStatusProps) {
+export function StatusIndicator({
+  color,
+  title,
+  filled = false,
+  dot = true,
+  className,
+  children
+}: React.PropsWithChildren<SessionStatusProps>) {
   const indicator = cva("text-black", {
     variants: {
       color: {
@@ -34,7 +41,8 @@ export function StatusIndicator({ color, title, filled = false, dot = true, clas
   })
   return (
     <div className={cn(filled && indicator({ color }), "flex items-center", className)}>
-      {dot && <span className={cn(indicator({ color }), "mr-1 inline-block size-3 rounded-full")} />}
+      {children}
+      {dot && <span className={cn(indicator({ color }), "mr-[0.4rem] inline-block size-3 rounded-full")} />}
       {title}
     </div>
   )

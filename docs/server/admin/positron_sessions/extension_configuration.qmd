@@ -7,7 +7,7 @@ aliases:
 - /positron_sessions/extension_configuration.html
 ---
 
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}}
 
 Posit Workbench supports two ways to manage extensions based on your needs:
 
@@ -69,6 +69,8 @@ args=--extensions-dir=/opt/positron/extensions
 ```
 
 Then install all desired extensions to this directory following the directions in [Manual installation](#manual-installation).
+
+{{< include ../_snippets/positron-vscode/extensions-dir-warning.qmd >}}
 
 ## Installation
 

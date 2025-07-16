@@ -16,12 +16,19 @@
 #ifndef SERVER_CORE_DATABASE_UTILS_OVERLAY_HPP
 #define SERVER_CORE_DATABASE_UTILS_OVERLAY_HPP
 
-#include <boost/optional.hpp>
+namespace rstudio {
+namespace core {
+class Error;
+} // namespace core
+} // namespace rstudio
 
-#include <core/Database.hpp>
-
-#include <shared_core/Error.hpp>
-#include <shared_core/system/User.hpp>
+namespace rstudio {
+namespace core {
+namespace database {
+struct PostgresqlConnectionOptions;
+} // namespace database
+} // namespace core
+} // namespace rstudio
 
 namespace rstudio {
 namespace server_core {

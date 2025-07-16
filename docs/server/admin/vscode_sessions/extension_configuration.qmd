@@ -17,6 +17,8 @@ This will overwrite the existing configuration with the default configuration. A
 
 Once the configuration file is modified, you'll need to restart the Posit Workbench service for it to detect changes.
 
+{{< include ../_snippets/positron-vscode/extensions-dir-warning.qmd >}}
+
 ## Pre-Configuring VS Code extensions
 
 ### Default configuration

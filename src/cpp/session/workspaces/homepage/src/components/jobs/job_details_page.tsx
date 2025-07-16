@@ -1,3 +1,4 @@
+import { Card } from "../ui/card"
 import { AuditedJobDetailsView } from "./audited_job_details"
 import { ConsoleOutput } from "./console_output"
 import { JobDetails } from "./job_details"
@@ -5,7 +6,6 @@ import { JobResourceReadout } from "./job_resource_readout"
 import { getAuditedJobId, isJobAudited, isJobTerminal } from "@/lib/utils/jobs"
 import { useJobInfo, useStreamingJobOutput, useStreamingJobResources } from "@/lib/api/queries"
 import { useJobs } from "@/lib/api/use_jobs"
-import { Card } from "../ui/card"
 
 export interface JobDetailsPageProps {
   jobId: string

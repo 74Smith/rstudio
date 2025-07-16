@@ -694,6 +694,26 @@
       ],
       "database": [
       ],
+      "auditDatabase": [
+          {
+              "name": {"constant": "kAuditDatabaseConfigFile", "value": "audit-database-config-file"},
+              "type": "string",
+              "defaultValue": "",
+              "description": "If set, overrides the path to the /etc/rstudio/audit-database.conf configuration file."
+          },
+          {
+              "name": {"constant": "kAuditDatabaseCommand", "value": "audit-db-command"},
+              "type": "string",
+              "isHidden": true,
+              "description": "Executes the shell command specified injecting the current audit database configuration in the command."
+          },
+          {
+              "name": {"constant": "kAuditDbConnectionTimeout", "value": "audit-db-connection-timeout"},
+              "type": "int",
+              "defaultValue": 15,
+              "description": "Specifies the number of seconds to wait for making a new audit db connection"
+          }
+      ],
       "auth": [
          {
             "name": {"constant": "kAuthStaySignedIn", "value": "auth-stay-signed-in"},

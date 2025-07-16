@@ -20,12 +20,16 @@ import (
 type FiltersSuite struct {
 	filter filter.ByResource
 	store  *store.UserStore
+	mgr    *store.StoreManager
 }
 
 func (s *FiltersSuite) SetUpSuite(c *check.C) {
 	var err error
-	s.store, err = store.NewInMemoryUserDB()
+	s.mgr, err = store.NewInMemoryStoreManager()
 	c.Assert(err, check.IsNil)
+	err = s.mgr.InitializeSchema()
+	c.Assert(err, check.IsNil)
+	s.store = s.mgr.UserStore
 	err = s.store.Bootstrap()
 	c.Assert(err, check.IsNil)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "1")

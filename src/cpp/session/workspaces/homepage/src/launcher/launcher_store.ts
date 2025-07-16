@@ -3,12 +3,14 @@ import { create, useStore } from "zustand"
 import { LauncherStoreContext } from "./launcher_store_provider"
 import { RStudio, type Workbench } from "@/lib/workbenches"
 import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import { persist } from "zustand/middleware"
 
 export interface LauncherOptions {
   project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
   session?: Pick<ZodSession, "id" | "launch_parameters" | "url" | "workbench">
   workbenches: Workbench[]
   workbench?: Workbench
+  lastUsedImages: Record<string, string> // { cluster: image }
 }
 
 export type LauncherState = {
@@ -23,34 +25,52 @@ interface LauncherActions {
   clearLauncherOptions: () => void
   setLauncherOptions: (options: LauncherOptions) => void
   setLauncherOpen: (open: boolean) => void
+  setLastUsedImage: (cluster: string, image: string) => void
 }
 
 export type LauncherStore = LauncherState & LauncherActions
 
 export const createLauncherStore = () =>
-  create<LauncherStore>()((set) => ({
-    project: undefined,
-    session: undefined,
-    workbenches: [],
-    workbench: undefined,
-    open: false,
-    setLauncherProject: (project) =>
-      set(() => ({ project, session: undefined, workbench: undefined, workbenches: [] })),
-    setLauncherSession: (session) =>
-      set(() => {
-        // resuming has special behavior for RStudio sessions:
-        // restrict workbenches and auto-set to RStudio workbench
-        const workbench = session?.workbench === RStudio ? RStudio : undefined
-        const workbenches: Workbench[] = session?.workbench === RStudio ? [RStudio] : []
-        return { session, project: undefined, workbench, workbenches }
+  create<LauncherStore>()(
+    persist(
+      (set) => ({
+        project: undefined,
+        session: undefined,
+        workbenches: [],
+        workbench: undefined,
+        open: false,
+        lastUsedImages: {},
+        setLauncherProject: (project) =>
+          set(() => ({ project, session: undefined, workbench: undefined, workbenches: [] })),
+        setLauncherSession: (session) =>
+          set(() => {
+            // resuming has special behavior for RStudio sessions:
+            // restrict workbenches and auto-set to RStudio workbench
+            const workbench = session?.workbench === RStudio ? RStudio : undefined
+            const workbenches: Workbench[] = session?.workbench === RStudio ? [RStudio] : []
+            return { session, project: undefined, workbench, workbenches }
+          }),
+        setLauncherOptions: (options) => set(() => ({ ...options })),
+        clearLauncherOptions: () =>
+          set(() => ({ project: undefined, session: undefined, workbench: undefined, workbenches: [] })),
+        setWorkbenches: (workbenches) => set(() => ({ workbenches })),
+        setWorkbench: (workbench) => set(() => ({ workbench })),
+        setLauncherOpen: (open) => set(() => ({ open })),
+        setLastUsedImage: (cluster, image) =>
+          set((state) => ({
+            lastUsedImages: {
+              ...state.lastUsedImages,
+              [cluster]: image
+            }
+          }))
       }),
-    setLauncherOptions: (options) => set(() => ({ ...options })),
-    clearLauncherOptions: () =>
-      set(() => ({ project: undefined, session: undefined, workbench: undefined, workbenches: [] })),
-    setWorkbenches: (workbenches) => set(() => ({ workbenches })),
-    setWorkbench: (workbench) => set(() => ({ workbench })),
-    setLauncherOpen: (open) => set(() => ({ open }))
-  }))
+      {
+        name: "launcher-store",
+        // Limit which properties are persisted
+        partialize: (state) => ({ lastUsedImages: state.lastUsedImages })
+      }
+    )
+  )
 
 /**
  * Hook to access the projects table store.

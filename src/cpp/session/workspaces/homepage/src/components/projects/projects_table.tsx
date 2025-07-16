@@ -11,7 +11,7 @@ import {
 
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, MessageCircleWarningIcon, Settings2 } from "lucide-react"
 import { useShallow } from "zustand/shallow"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
 import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
@@ -25,6 +25,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
+
+import "./projects_table.css"
+import { SessionExpirationTimer, SessionExpirationTooltip } from "./session_expiration_timer"
+import { Checkbox } from "@/components/ui/checkbox"
 import { type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
 import type { StatusColor } from "@/lib/status"
@@ -33,9 +37,7 @@ import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodLaunchParameters } from "@/lib/api/schemas"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Checkbox } from "@/components/ui/checkbox"
-
-import "./projects_table.css"
+import { useExpirationStore } from "@/lib/api/expiration_store"
 
 export interface ProjectRow {
   id: string
@@ -65,10 +67,12 @@ export interface SessionRow {
     title: string
     description: string
     color: StatusColor
+    decoration?: string
     interactionEnabled: boolean
     navigationEnabled: boolean
     promptRequired: boolean
   }
+  statusMessage?: string
   name?: string
   owner?: string
   usedAt?: number
@@ -126,11 +130,17 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       }))
     )
 
+  // Session Details Dialog
+  const [sessionId, setSessionId] = React.useState<string>()
+
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
 
   const freshSessions = useSettingsStore((state) => state.freshSessions)
+
+  // expirationData
+  const expirations = useExpirationStore((state) => state.expirations)
 
   // Disable row selection when there are ongoing mutations
   const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
@@ -165,6 +175,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       {
         accessorKey: "name",
         accessorFn: (row) => row.name ?? "",
+        enableHiding: false,
         header: "Project",
         sortingFn: "grouped",
         cell: ({ row, table }) => {
@@ -184,6 +195,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       {
         accessorKey: "sessionName",
         header: "Session",
+        enableHiding: false,
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
@@ -274,20 +286,34 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       },
       {
         accessorKey: "status",
+        accessorFn: (row) => (row.type === "session" ? row.status?.title : undefined),
         header: "Status",
         sortingFn: "grouped",
-        cell: ({ row }) => {
+        cell: ({ row, getValue }) => {
           if (row.original.type === "session") {
             const status = row.original.status
             if (status && status.description !== "") {
+              const expiration = expirations.get(row.original.id)
               return (
                 <TooltipProvider>
                   <Tooltip delayDuration={700}>
-                    <TooltipTrigger>
-                      <StatusIndicator title={row.original.status?.title} color={row.original.status?.color} />
+                    <TooltipTrigger className="flex items-center gap-2">
+                      <StatusIndicator title={getValue<string>()} color={row.original.status?.color} dot={!expiration}>
+                        {!!expiration && status.name === "running" && (
+                          <SessionExpirationTimer className="mr-1 -ml-[2px] size-4" sessionId={row.original.id} />
+                        )}
+                      </StatusIndicator>
+                      {status.decoration === "warning" && (
+                        <MessageCircleWarningIcon size="1rem" style={{ stroke: `var(--${status.color})` }} />
+                      )}
                     </TooltipTrigger>
                     <TooltipContent>
                       <div>{status.description}</div>
+                      {!!expiration && (
+                        <div>
+                          <SessionExpirationTooltip sessionId={row.original.id} />
+                        </div>
+                      )}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -335,7 +361,12 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
         },
         cell: ({ row }) => {
           if (row.original.type === "session") {
-            return <SessionDetailsDialog sessionId={row.original.id} />
+            return (
+              <Button variant="ghost" size="sm" onClick={() => setSessionId(row.original.id)}>
+                <ListIcon />
+                Details
+              </Button>
+            )
           }
         }
       }
@@ -447,6 +478,13 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
           </tbody>
         </table>
       </div>
+      {sessionId && (
+        <SessionDetailsDialog
+          sessionId={sessionId}
+          open={Boolean(sessionId)} // Open if sessionId is defined
+          onOpenChange={(open) => setSessionId((value) => (open ? value : undefined))} // Set sessionId to undefined when closed
+        />
+      )}
     </div>
   )
 }

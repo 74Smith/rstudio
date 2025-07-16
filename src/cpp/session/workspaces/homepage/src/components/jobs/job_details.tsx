@@ -1,8 +1,17 @@
-import { ExternalLinkIcon, SquareChevronRightIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExternalLinkIcon,
+  MessageCircleWarningIcon,
+  SquareChevronRightIcon
+} from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { useState } from "react"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
 import { TagIcon } from "../icons/tag"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible"
 import { parseArgs } from "./utils"
 import { isJobAudited } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
@@ -10,7 +19,6 @@ import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
 import { formatDate } from "@/lib/date_fns"
 import type { ZodJobInfo } from "@/lib/api/schemas"
-import { Link } from "@tanstack/react-router"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -46,6 +54,8 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
 
   const labelClass = "text-foreground/80"
   const rowClass = "grid col-span-full grid-cols-subgrid gap-x-6"
+
+  const [messageOpen, setMessageOpen] = useState(false)
 
   return (
     <>
@@ -93,7 +103,24 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         <div className={rowClass} tabIndex={0}>
           <div className={labelClass}>Status</div>
           <div>
-            <StatusIndicator title={status.title} color={status.color} />
+            {!job.statusMessage ? (
+              <StatusIndicator title={status.title} color={status.color} />
+            ) : (
+              <Collapsible open={messageOpen} onOpenChange={setMessageOpen}>
+                <div className="flex items-center gap-2">
+                  <StatusIndicator title={status.title} color={status.color} />
+                  <MessageCircleWarningIcon size="1rem" style={{ stroke: `var(--${status.color})` }} />
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="size-7">
+                      {messageOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
+                    </Button>
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent variant="animated">
+                  <pre className="text-sm break-all whitespace-pre-wrap">{job.statusMessage}</pre>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
           </div>
         </div>
 

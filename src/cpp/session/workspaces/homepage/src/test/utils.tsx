@@ -7,21 +7,26 @@ import { LauncherProvider } from "@/launcher/launcher_provider"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 import { ApiClientProvider } from "@/lib/api/api_client_provider"
+import { createExpirationStore } from "@/lib/api/expiration_store"
+import { ExpirationMonitorContext } from "@/lib/api/expiration_provider"
 
 const AllTheProviders = ({ children }: { children: React.ReactNode }) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const launcherStore = createLauncherStore()
   const projectsTableStore = createProjectsTableStore()
+  const expirationStore = createExpirationStore()
   return (
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider>
-        <LauncherProvider>
-          <LauncherStoreContext.Provider value={launcherStore}>
-            <ProjectsTableStoreContext.Provider value={projectsTableStore}>
-              {children}
-            </ProjectsTableStoreContext.Provider>
-          </LauncherStoreContext.Provider>
-        </LauncherProvider>
+        <ExpirationMonitorContext.Provider value={expirationStore}>
+          <LauncherProvider>
+            <LauncherStoreContext.Provider value={launcherStore}>
+              <ProjectsTableStoreContext.Provider value={projectsTableStore}>
+                {children}
+              </ProjectsTableStoreContext.Provider>
+            </LauncherStoreContext.Provider>
+          </LauncherProvider>
+        </ExpirationMonitorContext.Provider>
       </ApiClientProvider>
     </QueryClientProvider>
   )

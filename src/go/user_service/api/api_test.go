@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/imulab/go-scim/pkg/v2/db"
 	scimjson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service"
@@ -82,18 +81,23 @@ type ApiSuite struct {
 	Router   *httprouter.Router
 	SampleId string
 	Resource *prop.Resource
-	DB       *db.DB
+	DB       *store.StoreManager
 }
 
-func NewApiSuite(userDB db.DB) (*ApiSuite, error) {
+func NewApiSuite(storeManager *store.StoreManager) (*ApiSuite, error) {
+	// Initialize the database schema
+	if err := storeManager.InitializeSchema(); err != nil {
+		return nil, fmt.Errorf("failed to initialize schema: %w", err)
+	}
+
 	cfg := NewConfig()
 	cfg.WithToken(userReadToken, TokenScope{IsReadOnly: true, HasRootAccess: false})
 	cfg.WithToken(rootReadToken, TokenScope{IsReadOnly: true, HasRootAccess: true})
 	cfg.WithToken(writeToken, TokenScope{IsReadOnly: false, HasRootAccess: false})
 	cfg.WithRootAttributes("userName")
-	router, err := NewRouterWithConfig(userDB, cfg)
+	router, err := NewRouterWithConfig(storeManager, cfg)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
-	return &ApiSuite{router, "", nil, &userDB}, err
+	return &ApiSuite{router, "", nil, storeManager}, err
 }
 
 func (suite *ApiSuite) SetUpSuite(c *check.C) {
@@ -122,9 +126,11 @@ func (suite *ApiSuite) SetUpSuite(c *check.C) {
 }
 
 func (suite *ApiSuite) TearDownSuite(c *check.C) {
-	if userStore, ok := (*suite.DB).(interface {
-		Delete(context.Context, *prop.Resource) error
-	}); ok {
+	if suite.Resource == nil {
+		c.Logf("No test user to delete (resource is nil)")
+		return
+	}
+	if userStore := suite.DB.UserStore; userStore != nil {
 		err := userStore.Delete(context.TODO(), suite.Resource)
 		if err != nil {
 			c.Logf("Error deleting test user: %v", err)
@@ -141,7 +147,9 @@ func (suite *ApiSuite) TestConfiguration(c *check.C) {
 	cfg.WithToken(userReadToken, TokenScope{IsReadOnly: true, HasRootAccess: false})
 	cfg.WithToken(writeToken, TokenScope{IsReadOnly: false, HasRootAccess: true})
 	cfg.WithRootAttributes(store.UserExtURI + ":shadowPassword")
-	router, err := NewRouterWithConfig(db.Memory(), cfg)
+	storeManager, err := store.NewInMemoryStoreManager()
+	c.Assert(err, check.IsNil)
+	router, err := NewRouterWithConfig(storeManager, cfg)
 	c.Assert(err, check.IsNil)
 	req := newRequestWithAuth("GET", "http://localhost"+BaseUri+"/ServiceProviderConfig", nil, userReadToken)
 	res := httptest.NewRecorder()
@@ -602,19 +610,13 @@ func Test(t *testing.T) {
 	orig := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	defer slog.SetDefault(orig)
-	suite, err := NewApiSuite(db.Memory())
+
+	// Test with in-memory store manager
+	storeManager, err := store.NewInMemoryStoreManager()
 	if err != nil {
-		t.Fatalf("failed to set up test suite: %v", err)
+		t.Fatalf("failed to set up in-memory store manager: %v", err)
 	}
-	_ = check.Suite(suite)
-	sql, err := store.NewInMemoryUserDB()
-	if err != nil {
-		t.Fatalf("failed to set up sqlite database: %v", err)
-	}
-	if err = sql.Bootstrap(); err != nil {
-		t.Fatalf("failed to bootstrap sqlite database: %v", err)
-	}
-	suite, err = NewApiSuite(sql)
+	suite, err := NewApiSuite(storeManager)
 	if err != nil {
 		t.Fatalf("failed to set up test suite: %v", err)
 	}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { ONE_DAY_MS, ONE_HOUR_MS, ONE_MINUTE_MS } from "./constants"
-import { formatDuration, formatRelativeDate } from "./date_fns"
+import { formatDuration, formatExpiration, formatRelativeDate } from "./date_fns"
 
 function range(size: number, startAt = 0) {
   return [...Array(size).keys()].map((i) => i + startAt)
@@ -76,6 +76,54 @@ describe("formatDuration", () => {
     test("formats negative durations longer than a minute as 00:00:00", () => {
       expect(formatDuration(-60000)).toBe("00:00:00") // -1 minute
       expect(formatDuration(-3661000)).toBe("00:00:00") // -1 hour, 1 minute, and 1 second
+    })
+  })
+})
+
+describe("formatExpiration", () => {
+  test('formats 0 milliseconds as "now"', () => {
+    expect(formatExpiration(0)).toBe("now")
+  })
+
+  test("formats less than a minute correctly", () => {
+    expect(formatExpiration(5_000)).toBe("5s") // 5 seconds
+    expect(formatExpiration(59_000)).toBe("59s") // 59 seconds
+  })
+
+  test("formats exactly one minute correctly", () => {
+    expect(formatExpiration(60_000)).toBe("1m") // 1 minute
+  })
+
+  test("formats minutes and seconds correctly", () => {
+    expect(formatExpiration(125_000)).toBe("2m") // 2 minutes and 5 seconds
+  })
+
+  test("formats exactly one hour correctly", () => {
+    expect(formatExpiration(3600_000)).toBe("1h") // 1 hour
+  })
+
+  test("formats hours, minutes, and seconds correctly", () => {
+    expect(formatExpiration(3661_000)).toBe("1h") // 1 hour, 1 minute, and 1 second
+    expect(formatExpiration(7322_000)).toBe("2h") // 2 hours, 2 minutes, and 2 seconds
+  })
+
+  test("formats durations longer than a day correctly", () => {
+    expect(formatExpiration(90061000)).toBe("1d") // 25 hours, 1 minute, and 1 second
+  })
+
+  describe("with negative durations", () => {
+    test('formats -1 millisecond as "now" (minimum allowed 0)', () => {
+      expect(formatExpiration(-1)).toBe("now")
+    })
+
+    test('formats negative durations less than a minute as "now" (minimum allowed 0)', () => {
+      expect(formatExpiration(-5000)).toBe("now") // -5 seconds
+      expect(formatExpiration(-59000)).toBe("now") // -59 seconds
+    })
+
+    test('formats negative durations longer than a minute as "now" (minimum allowed 0)', () => {
+      expect(formatExpiration(-60000)).toBe("now") // -1 minute
+      expect(formatExpiration(-3661000)).toBe("now") // -1 hour, 1 minute, and 1 second
     })
   })
 })

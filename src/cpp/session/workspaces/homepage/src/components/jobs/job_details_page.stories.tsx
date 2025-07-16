@@ -102,6 +102,17 @@ const successfulHandlers = () => [
       job: { ...MOCK_API_JOBS[0], args: ["--arg1", "value1", "--arg2", "value2"] }
     })
   }),
+  http.post("api/launcher/get_audited_job", () => {
+    return HttpResponse.json({
+      result: true,
+      audited_job: {
+        ...MOCK_API_JOBS[0],
+        id: "audited-job-id",
+        args: ["--arg1", "value1", "--arg2", "value2"],
+        tags: [...MOCK_API_JOBS[0].tags, "pwb-audited-job:true", "pwb-audited-job-id:audited-job-id"]
+      }
+    })
+  }),
   http.post("api/launcher/get_auditing_details", () => {
     return HttpResponse.json({
       result: true,

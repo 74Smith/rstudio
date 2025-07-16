@@ -15,15 +15,15 @@ import (
 )
 
 type minUidSuite struct {
-	db *store.UserStore
+	storeManager *store.StoreManager
 }
 
 func (s *minUidSuite) SetUpSuite(c *check.C) {
-	sql, err := store.NewInMemoryUserDB()
+	storeManager, err := store.NewInMemoryStoreManager()
 	c.Assert(err, check.IsNil)
-	err = sql.Bootstrap()
+	err = storeManager.InitializeSchema()
 	c.Assert(err, check.IsNil)
-	s.db = sql
+	s.storeManager = storeManager
 }
 
 var startUidTestCases = []struct {
@@ -49,7 +49,7 @@ func (s *minUidSuite) TestFilters(c *check.C) {
 		os.Setenv("WORKBENCH_MIN_USER_ID", tc.startUid)
 		cfg := NewConfig()
 		cfg.WithToken("token", TokenScope{IsReadOnly: false, HasRootAccess: false})
-		router, err := NewRouterWithConfig(s.db, cfg)
+		router, err := NewRouterWithConfig(s.storeManager, cfg)
 		c.Assert(err, check.IsNil, check.Commentf("test case %s", tc.name))
 
 		req := newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(tc.postBody), "token")

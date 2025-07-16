@@ -1,3 +1,5 @@
+import type { StoreApi } from "zustand"
+import type { LauncherStore } from "./launcher_store"
 import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
 import { AWS } from "@/credentials/aws"
 import { Databricks } from "@/credentials/databricks"
@@ -135,8 +137,6 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
   return
 }
 
-const LAST_USED_IMAGES = "last-used-images"
-
 interface LauncherClientEvents {
   "get-info": (info: InfoResult) => void
   "spec-updated": (spec: LaunchSpec) => void
@@ -149,6 +149,7 @@ interface LauncherClientEvents {
 }
 
 interface LauncherClientInitProps {
+  store?: StoreApi<LauncherStore>
   project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
   workbenches?: Workbench[]
   workbench?: Workbench
@@ -193,9 +194,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   snowflake?: Snowflake
 
   // Store the last container image selected per cluster.
-  protected lastUsedImages: Record<string, string> = JSON.parse(
-    window.localStorage.getItem(LAST_USED_IMAGES) ?? "{}"
-  ) as Record<string, string>
+  store?: StoreApi<LauncherStore>
 
   constructor(apiClient: ApiClient, providers?: { aws?: AWS; databricks?: Databricks; snowflake?: Snowflake }) {
     super()
@@ -251,8 +250,12 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
   }
 
-  async init({ project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
+  async init({ store, project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
     console.log("initializing launcher client with session: ", session)
+
+    if (store) {
+      this.store = store
+    }
 
     // We can only initialize for a session or a project, not both.
     if (session) {
@@ -543,8 +546,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     const availableImages = this.getAvailableImages(cluster)
 
-    const lastUsedImages = this.getLastUsedImages()
-    const lastUsedImage = lastUsedImages[cluster.name]
+    const lastUsedImage = this.getLastUsedImage(cluster.name)
     if (lastUsedImage && availableImages.find((image) => image.image === lastUsedImage)) {
       return lastUsedImage
     }
@@ -1138,18 +1140,17 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     if (cluster.supportsContainers && !this.spec.container_image) {
-      errors.push(["container image", 'a container image must be specified for cluster "${cluster.name}"'])
+      errors.push(["container image", `a container image must be specified for cluster "${cluster.name}"`])
     }
 
     return errors
   }
 
-  public getLastUsedImages(): Record<string, string> {
-    return this.lastUsedImages
+  public getLastUsedImage(cluster: string): string | undefined {
+    return this.store?.getState().lastUsedImages[cluster]
   }
 
   public setLastUsedImage(cluster: string, image: string) {
-    this.lastUsedImages[cluster] = image
-    window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages))
+    this.store?.getState().setLastUsedImage(cluster, image)
   }
 }

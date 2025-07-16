@@ -178,6 +178,7 @@ ProgramStatus Options::read(int argc,
    options_description www("www");
    options_description rsession("rsession");
    options_description database("database");
+   options_description auditDatabase("auditDatabase");
    options_description auth("auth");
    options_description monitor("monitor");
    options_description metrics("metrics");
@@ -192,14 +193,14 @@ ProgramStatus Options::read(int argc,
    std::string sameSite;
 
    program_options::OptionsDescription optionsDesc =
-         buildOptions(&automation, &verify, &server, &www, &rsession, &database, &auth, &monitor,
+         buildOptions(&automation, &verify, &server, &www, &rsession, &database, &auditDatabase, &auth, &monitor,
                       &sameSite, &wwwAllowedOrigins, &authLoginPageHtml, &authRdpLoginPageHtml,
                       &authMinimumUserId);
 
    // overlay hook
-   addOverlayOptions(&verify, &server, &www, &rsession, &database, &auth, &monitor, &metrics, &databricks, &auditedjobs, &userProvisioning, &snowflake);
+   addOverlayOptions(&verify, &server, &www, &rsession, &database, &auditDatabase, &auth, &monitor, &metrics, &databricks, &auditedjobs, &userProvisioning, &snowflake);
 
-   optionsDesc.commandLine.add(automation).add(verify).add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(metrics).add(databricks).add(auditedjobs).add(userProvisioning).add(snowflake);
+   optionsDesc.commandLine.add(automation).add(verify).add(server).add(www).add(rsession).add(database).add(auditDatabase).add(auth).add(monitor).add(metrics).add(databricks).add(auditedjobs).add(userProvisioning).add(snowflake);
    optionsDesc.configFile.add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(metrics).add(databricks).add(auditedjobs).add(userProvisioning).add(snowflake);
  
    // read options

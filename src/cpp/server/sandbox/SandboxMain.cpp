@@ -47,6 +47,7 @@
 #include <core/Log.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/ProcessArgs.hpp>
@@ -55,6 +56,7 @@
 #include <core/system/Process.hpp>
 #include <server_core/system/PAMSession.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Resources.hpp>
 #include <core/StringUtils.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
@@ -161,6 +163,74 @@ Error writeValueToFile(const FilePath& file, const std::string& contents)
    {
       return systemError(errno, "Failed to close file " + file.getAbsolutePath(), ERROR_LOCATION);
    }
+
+   return Success();
+}
+
+Error setSystemProcessLimits(rstudio::sandbox::Options& options)
+{
+   const std::string& cpuLimitStr = options.cpuLimit();
+   const std::string& memoryLimitStr = options.memoryLimit();
+
+   if (cpuLimitStr.empty() && memoryLimitStr.empty())
+      return Success();
+
+   uid_t uid = ::geteuid();
+
+   // Apply the limits after PAM session was started with privs, in case it created a cgroup
+   // for the user. If the Job Launcher's enable-cgroups=1, it may have already set these
+   // same values when it created the cgroup.
+
+   Error error = rstudio::core::system::restorePriv();
+   if (error)
+      return error;
+
+   if (!cpuLimitStr.empty())
+   {
+      double cpuLimit = safe_convert::stringTo<double>(cpuLimitStr, -1);
+      if (cpuLimit < 0.00001)
+      {
+         LOG_DEBUG_MESSAGE("Ignoring invalid cpu limit: " + cpuLimitStr);
+      }
+      else
+      {
+         rstudio::core::system::MemoryProvider provider;
+         error = rstudio::core::system::setProcessCpuLimit(cpuLimit, uid, &provider);
+         if (error)
+            LOG_DEBUG_MESSAGE("Failed to set process cpu limit: " + error.asString());
+      }
+   }
+
+   if (!memoryLimitStr.empty())
+   {
+      size_t colonPos = memoryLimitStr.find(':');
+      uint64_t memHigh;
+      uint64_t memMax;
+      if (colonPos == std::string::npos)
+      {
+         memHigh = safe_convert::stringTo<uint64_t>(memoryLimitStr, 0);
+         memMax = memHigh + memHigh * 0.2;
+      }
+      else
+      {
+         memHigh = safe_convert::stringTo<uint64_t>(memoryLimitStr.substr(0, colonPos), 0);
+         memMax = safe_convert::stringTo<uint64_t>(memoryLimitStr.substr(colonPos + 1), 0);
+      }
+      if (memHigh == 0 || memMax == 0)
+         LOG_DEBUG_MESSAGE("Ignoring invalid memory limits: " + memoryLimitStr);
+      else
+      {
+         rstudio::core::system::MemoryProvider provider;
+         // convert from mb to kb
+         error = rstudio::core::system::setProcessMemoryLimit(memHigh * 1024, memMax * 1024, uid, &provider);
+         if (error)
+            LOG_DEBUG_MESSAGE("Error trying to set system process memory limit: " + error.asString());
+      }
+   }
+
+   error = rstudio::core::system::temporarilyDropPriv(options.username(), options.groupname(), false);
+   if (error)
+      return error;
 
    return Success();
 }
@@ -374,6 +444,10 @@ int main(int argc, char * const argv[])
                                           it->second);
          }
       }
+
+      // After the PAM session in case pam_systemd creates a cgroup
+      if (privilegedUser)
+         setSystemProcessLimits(options);
 
       // append global environment where not overridden
       rstudio::core::system::Options globalEnv;

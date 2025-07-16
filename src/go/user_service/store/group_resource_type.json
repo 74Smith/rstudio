@@ -1,0 +1,12 @@
+{
+  "id": "Group",
+  "name": "Group",
+  "endpoint": "/Groups",
+  "schema": "urn:ietf:params:scim:schemas:core:2.0:Group",
+  "schemaExtensions": [
+    {
+      "schema": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group",
+      "required": false
+    }
+  ]
+}

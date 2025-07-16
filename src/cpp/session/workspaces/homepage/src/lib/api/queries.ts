@@ -11,6 +11,7 @@ import { useApiClient } from "./api_client_provider"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
 import { populateDatabases } from "./code_oss_db"
+import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
 import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
 export const useModel = (options?: { enabled?: boolean }) => {
@@ -118,11 +119,22 @@ export const useAuditedJobs = (limit = 100) => {
   return useInfiniteQuery({
     queryKey: ["audited-jobs"],
     queryFn: async ({ pageParam = 0 }) => {
-      const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
-      if (response.result) {
-        return response.audited_jobs
-      } else {
-        throw new HttpError(response.error)
+      try {
+        const response = await apiClient.getCompletedAuditedJobs(pageParam * limit, limit)
+        if (response.result) {
+          return response.audited_jobs
+        } else {
+          throw new HttpError(response.error)
+        }
+      } catch (error) {
+        // The audited jobs API returns a 404 when the feature is not enabled.
+        // Gracefully return an empty array in this case.
+        if (error instanceof HttpError && error.status === 404) {
+          return []
+        }
+
+        // Rethrow any other error to be handled by the query
+        throw error
       }
     },
     // If the last page has less than LIMIT items, there are no more pages.
@@ -277,5 +289,32 @@ export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
     },
     retry: 2,
     enabled
+  })
+}
+
+export const useSessionLastSeen = () => {
+  const apiClient = useApiClient()
+  const { data: model } = usePollingModel()
+  const expirationData = useExpirationStore((state) => state.expirations)
+  const updateExpirations = useExpirationStore((state) => state.updateExpirations)
+  return useQuery({
+    queryKey: ["sessionLastSeen"],
+    queryFn: async () => {
+      if (!model?.username) {
+        throw new Error("Model username is required to fetch session expirations")
+      }
+      const needsUpdate = sessionExpirationsNeedUpdate(expirationData, model)
+      const { timeouts } = needsUpdate.length
+        ? await apiClient.getLastSeen(model.username, needsUpdate)
+        : { timeouts: [] }
+      timeouts.map((timeout) => ({
+        ...timeout,
+        sessionId: timeout.sessionId.slice(-8) // Shorten to last 8 characters
+      }))
+      updateExpirations(timeouts, model)
+      return timeouts
+    },
+    refetchInterval: 60_000,
+    enabled: !!model
   })
 }

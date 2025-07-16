@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# errors shouldn't cause script to exit
+set +e
+
+if [[ $1 -gt 1 ]]; then
+    if test -f /etc/rstudio/version.old; then
+        rm -f /etc/rstudio/version.old
+    fi
+
+    if command -v rstudio-server &>/dev/null; then
+        OLD_VERSION=$(rstudio-server version | awk '{print $1}')
+        echo "$OLD_VERSION" >/etc/rstudio/version.old
+    else
+        echo "Warning: rstudio-server command not found, cannot determine existing version."
+    fi
+fi

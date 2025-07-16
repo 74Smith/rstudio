@@ -96,7 +96,7 @@ For more information on licensing, see [License management](../license_managemen
 
 {{< status Preview >}}
 
-{{< include ../_snippets/_preview_text.qmd >}}
+{{< include /admin/_snippets/_preview_text.qmd >}}
 
 The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
 

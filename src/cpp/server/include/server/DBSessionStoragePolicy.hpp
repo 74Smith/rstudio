@@ -61,7 +61,7 @@ public:
 
    /*
    * @brief Records a new session launch
-   * @param sessionId - Uniquely identifies the session
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
    * @param userId - POSIX user Id
    * @param userName - Username associated with the user
    * @param project - Open project for the session, if there is one. Otherwise, empty string, e.g. "my-project"
@@ -70,13 +70,34 @@ public:
    * @param launchParamsJson - JSON formatted parameters that were sent to the Job Launcher for the session
    * @param OUT numAffectedRows - Number of rows inserted
    * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
-   *       If a row already exists with the same PK, will return an error with code constraint_violation
    */
    [[nodiscard]] core::Error recordSessionLaunch(std::string_view sessionId, core::system::UidType userId, std::string_view userName,
        std::string_view project, const core::FilePath & workingDir, std::string_view displayLabel, const core::json::Object & launchParamsJson,
       size_t * numAffectedRows = nullptr)
    {
       return internalDBSessionPolicy_.recordSessionLaunch(sessionId, userId, userName, project, workingDir, displayLabel, launchParamsJson, numAffectedRows);
+   }
+
+   /*
+   * @brief Records a session state transition to pending in the internal database
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
+   * @param OUT numAffectedRows - Number of rows updated
+   * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   [[nodiscard, maybe_unused]] core::Error recordSessionPending(std::string_view sessionId, size_t * numAffectedRows = nullptr)
+   {
+      return internalDBSessionPolicy_.recordSessionPending(sessionId, numAffectedRows);
+   }
+
+   /*
+   * @brief Records a session state transition to running in the internal database
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
+   * @param OUT numAffectedRows - Number of rows updated
+   * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   [[nodiscard, maybe_unused]] core::Error recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows = nullptr)
+   {
+      return internalDBSessionPolicy_.recordSessionRunning(sessionId, numAffectedRows);
    }
 };
 
@@ -115,7 +136,7 @@ public:
 
    /*
    * @brief Records a new session launch in the internal database
-   * @param sessionId - Uniquely identifies the session
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
    * @param userId - POSIX user Id
    * @param userName - Username associated with the user
    * @param project - Open project for the session, if there is one. Otherwise, empty string, e.g. "my-project"
@@ -124,11 +145,26 @@ public:
    * @param launchParamsJson - JSON formatted parameters that were sent to the Job Launcher for the session
    * @param OUT numAffectedRows - Number of rows inserted
    * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
-   *         If a row already exists with the same PK, will return an error with code constraint_violation
    */
    [[nodiscard]] core::Error recordSessionLaunch(std::string_view sessionId, core::system::UidType userId, std::string_view userName,
        std::string_view project, const core::FilePath & workingDir, std::string_view displayLabel, const core::json::Object & launchParamsJson, 
        size_t * numAffectedRows = nullptr);
+
+   /*
+   * @brief Records a session state transition to pending in the internal database
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
+   * @param OUT numAffectedRows - Number of rows updated
+   * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   [[nodiscard, maybe_unused]] core::Error recordSessionPending(std::string_view sessionId, size_t * numAffectedRows = nullptr);
+
+   /*
+   * @brief Records a session state transition to running in the internal database
+   * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
+   * @param OUT numAffectedRows - Number of rows updated
+   * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   [[nodiscard, maybe_unused]] core::Error recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows = nullptr);
 };
 
 /*

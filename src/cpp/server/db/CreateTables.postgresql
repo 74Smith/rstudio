@@ -152,17 +152,20 @@ EXECUTE PROCEDURE update_lastmodified_version();
 /* Stores metadata about actvie sessions */
 CREATE TABLE active_session_metadata(
 
-   /* The ID of the session which this row describes */
+   /* Id of the session which this row describes */
    session_id text NOT NULL,
 
-   /* The ID of the row in licensed_users which corresponds to the user that owns this session */
+   /* Id of the row in licensed_users which corresponds to the user that owns this session */
    user_id integer NOT NULL,
 
-   /* The type of workbench for this session */
+   /* Type of workbench for this session */
    workbench text NOT NULL,
 
    /* Time at which this session was first created. Milliseconds since Epoch UTC */
    created text NOT NULL,
+
+   /* Time at which this session entered the running state. ISO-8601 */
+   running_timestamp text DEFAULT NULL,
 
    /* Time at which this session was last used. Milliseconds since Epoch UTC */
    last_used text NOT NULL,
@@ -170,25 +173,25 @@ CREATE TABLE active_session_metadata(
    /* The version of R in use, if this session's workbench type is R */
    r_version text,
 
-   /* The label of the version of R in use, if this session's workbench type is R */
+   /* Label of the version of R in use, if this session's workbench type is R */
    r_version_label text,
 
-   /* The R home of the version of R in use, if this session's workbench type is R */
+   /* R home of the version of R in use, if this session's workbench type is R */
    r_version_home text,
 
-   /* The open project, if any */
+   /* Open project, if any */
    project text,
 
-   /* The absolute working directory of the session */
+   /* Absolute path to the working directory of the session */
    working_directory text,
 
-   /* The state of the session (launching, pending, running, executing, suspended) */
+   /* State of the session (launching, pending, running, executing, suspended) */
    activity_state text NOT NULL,
 
-   /* The display label for this session */
+   /* Display label for this session */
    label text NOT NULL,
 
-   /* The parameters with which this session was launched */
+   /* Parameters with which this session was launched */
    launch_parameters text NOT NULL,
 
    /* Whether or not a save prompt is required. 1 or 0 as text. The default is not_required because of historical reasons. Be sure to check for != "1" in code, rather than == "0" */
@@ -197,22 +200,22 @@ CREATE TABLE active_session_metadata(
    /* Boolean representing whether the session is currently executing R code */
    executing TEXT,
 
-   /* Boolean representing whether the session is currently running */
+   /* Boolean representing whether the session is currently running. 1 or 0 as text */
    running TEXT,
 
-   /* The last session state updated */
+   /* Last session state updated. Milliseconds since Epoch UTC */
    last_state_updated TEXT,
 
-   /* Initial */
+   /* Whether or not this is the initial metadata for the session. 1 or 0 as text */
    initial TEXT,
 
-   /* Time the session was last resumed */
+   /* Time the session was last resumed. ISO-8601 */
    last_resumed TEXT,
 
    /* Things which are blocking the suspension of the session, if any */
    blocking_suspend TEXT,
 
-   /* Time at which the session suspended */
+   /* Time at which the session suspended. ISO-8601 */
    suspend_timestamp TEXT,
 
    PRIMARY KEY (session_id),
@@ -534,4 +537,85 @@ CREATE TABLE audited_jobs (
 -- Index for quickly searching for a user's audited jobs
 CREATE INDEX users_audited_job_index ON audited_jobs(user_id);
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20250306145452441755838', 'Mariposa Orchid');
+-- Stores group information
+CREATE TABLE groups (
+   -- Unique identifier for a group used for FK relationships.
+   id SERIAL NOT NULL,
+
+   -- Linux GID
+   gid INTEGER NOT NULL,
+
+   -- Linux Group Name
+   name TEXT NOT NULL,
+
+   -- Unique identifer for the group. This is the externally visible ID for the group.
+   uuid TEXT NOT NULL,
+
+   -- Creation date for the group. RFC3339 datetime format with millisecond precision.
+   created TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+
+   -- Last update date for the group. RFC3339 datetime format with millisecond precision.
+   last_modified TEXT,
+
+   -- A version field to support the SCIM spec
+   version TEXT,
+
+   -- The display name for the group
+   display_name TEXT,
+
+   UNIQUE(gid),
+   UNIQUE(name),
+   UNIQUE(uuid),
+   PRIMARY KEY (id)
+);
+
+-- Linking table that defines which licensed_users belong to which groups
+CREATE TABLE groups_licensed_users (
+   user_id INTEGER NOT NULL,
+   group_id INTEGER NOT NULL,
+
+   -- Optional display name for the user in this group context
+   display TEXT,
+
+   PRIMARY KEY (user_id, group_id),
+
+   FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE,
+   FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE
+);
+
+/* Function to handle groups table timestamp and version management */
+CREATE FUNCTION update_groups_timestamps() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+   /* Generate a random 16-character hex string. */
+   NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16));
+   RETURN NEW;
+END; $$;
+
+/* Automatically update the last_modified and version columns for groups when
+   group metadata related to SCIM changes. */
+CREATE TRIGGER update_groups_version
+   BEFORE INSERT OR UPDATE OF
+      gid, name, uuid
+   ON groups
+FOR EACH ROW
+EXECUTE PROCEDURE update_groups_timestamps();
+
+-- Create trigger to notify when groups table is updated using the same notification function
+DROP TRIGGER IF EXISTS groups_updated ON groups;
+CREATE TRIGGER groups_updated
+    AFTER INSERT OR UPDATE OR DELETE ON groups
+    FOR EACH STATEMENT
+    EXECUTE PROCEDURE notify_licensed_users_updated();
+
+-- Create trigger to notify when groups_licensed_users table is updated using the same notification function
+DROP TRIGGER IF EXISTS groups_licensed_users_updated ON groups_licensed_users;
+CREATE TRIGGER groups_licensed_users_updated
+    AFTER INSERT OR UPDATE OR DELETE ON groups_licensed_users
+    FOR EACH STATEMENT
+    EXECUTE PROCEDURE notify_licensed_users_updated();
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250708201547712568000', 'Cucumberleaf Sunflower');

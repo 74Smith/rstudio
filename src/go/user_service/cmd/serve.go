@@ -37,7 +37,7 @@ func NewServeCommand(o *store.Options) *cobra.Command {
 
 func runServe(o *store.Options) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
-		db, err := store.NewUserDB(o)
+		storeManager, err := store.NewStoreManager(o)
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func runServe(o *store.Options) func(*cobra.Command, []string) error {
 		}
 		cfg.WithRootAttributes(store.UserExtURI + ":shadowPassword")
 
-		router, err := api.NewRouterWithConfig(db, cfg)
+		router, err := api.NewRouterWithConfig(storeManager, cfg)
 		if err != nil {
 			return err
 		}

@@ -39,6 +39,10 @@ public class MemoryUsage extends JavaScriptObject
       return this.limit;
    }-*/;
 
+   public final native CpuLimit getCpuLimit() /*-{
+      return this.cpuLimit;
+   }-*/;
+
    public final native boolean overLimit() /*-{
       return this.overLimit;
    }-*/;

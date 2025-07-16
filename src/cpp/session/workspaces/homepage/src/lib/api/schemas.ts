@@ -415,3 +415,18 @@ export const zodSchemaCodeOssDbResult = z.object({
 })
 
 export type ZodCodeOssDbResult = z.infer<typeof zodSchemaCodeOssDbResult>
+
+export const zodSchemaSessionLastSeen = z.object({
+  sessionId: z.string(),
+  lastSeen: timestampOrIso8601ToNumber,
+  username: z.string()
+})
+
+export type ZodSessionLastSeen = z.infer<typeof zodSchemaSessionLastSeen>
+
+export const zodSchemaGetLastSeenResponse = z.object({
+  success: z.boolean(),
+  timeouts: z.array(zodSchemaSessionLastSeen)
+})
+
+export type ZodGetLastSeenResponse = z.infer<typeof zodSchemaGetLastSeenResponse>

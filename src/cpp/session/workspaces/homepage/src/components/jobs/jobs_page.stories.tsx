@@ -69,7 +69,10 @@ export const Error: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [http.get("/api/model", () => HttpResponse.error())]
+      handlers: [
+        http.get("/api/model", () => HttpResponse.error()),
+        http.post("/api/server/get_completed_audited_jobs", () => HttpResponse.error())
+      ]
     }
   }
 }

@@ -1,5 +1,5 @@
 /*
- * db_test.go
+ * user_store_test.go
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -22,7 +22,6 @@ import (
 	"testing"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
-	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/rstudio/rstudio-pro/src/go/common"
 	"gopkg.in/check.v1"
@@ -46,14 +45,15 @@ func getSampleUser() (sampleUser sqlUser) {
 	return
 }
 
-type DBSuite struct {
-	DB *UserStore
+type UserStoreSuite struct {
+	Manager *StoreManager
+	DB      *UserStore
 }
 
-func (suite *DBSuite) SetUpTest(c *check.C) {
+func (suite *UserStoreSuite) SetUpTest(c *check.C) {
 	// Reset the user ID counter.
 	userId = int64(1000)
-	if err := suite.DB.Raw().Ping(); err != nil {
+	if err := suite.Manager.DB.Ping(); err != nil {
 		c.Skip(fmt.Sprintf("unreachable database: %v", err))
 	}
 	// Prepopulate the database with 50 users before each test or benchmark.
@@ -64,11 +64,11 @@ func (suite *DBSuite) SetUpTest(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) TearDownTest(c *check.C) {
+func (suite *UserStoreSuite) TearDownTest(c *check.C) {
 	c.Assert(suite.DB.Clear(context.TODO()), check.IsNil)
 }
 
-func (suite *DBSuite) TestClear(c *check.C) {
+func (suite *UserStoreSuite) TestClear(c *check.C) {
 	count, err := suite.DB.Count(context.TODO(), "")
 	c.Check(err, check.IsNil)
 	c.Check(count, check.Equals, 50)
@@ -78,7 +78,7 @@ func (suite *DBSuite) TestClear(c *check.C) {
 	c.Check(count, check.Equals, 0)
 }
 
-func (suite *DBSuite) TestInsertion(c *check.C) {
+func (suite *UserStoreSuite) TestInsertion(c *check.C) {
 	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
@@ -100,7 +100,7 @@ func (suite *DBSuite) TestInsertion(c *check.C) {
 	c.Check(count, check.Equals, 1)
 }
 
-func (suite *DBSuite) TestInsertMigration(c *check.C) {
+func (suite *UserStoreSuite) TestInsertMigration(c *check.C) {
 	// This mimics what a local user would look like in the database,
 	// with a UserName that matches the PosixName.
 	user := sqlUser{
@@ -123,72 +123,7 @@ func (suite *DBSuite) TestInsertMigration(c *check.C) {
 	c.Assert(suite.DB.Insert(context.TODO(), migrationResource), check.IsNil)
 }
 
-func (suite *DBSuite) TestMinimalResourceFromJson(c *check.C) {
-	userJson := `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "test.user@test.com"
-	}`
-	user := prop.NewResource(UserResourceType())
-	err := scimJson.Deserialize([]byte(userJson), user)
-	c.Assert(err, check.IsNil)
-	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string),
-		check.Equals, "test.user@test.com")
-	u, err := newUserFromResource(user)
-	c.Assert(err, check.IsNil)
-	c.Assert(u.UserName, check.Equals, "test.user@test.com")
-}
-
-func (suite *DBSuite) TestResourceFromJson(c *check.C) {
-	userJson := `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "test.user@test.com",
-		"displayName": "Test User",
-		"active": true,
-		"emails": [
-			{
-				"value": "test@test.com",
-				"type": "work",
-				"primary": false
-			},
-			{
-				"value": "test.user@test.com",
-				"type": "work",
-				"primary": true
-			}
-		],
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User":
-		{
-			"posixUserId": 1001,
-			"admin": true,
-			"posixUserName": "test",
-			"homeDirectory": "/home/test"
-		}
-	}`
-	user := prop.NewResource(UserResourceType())
-	err := scimJson.Deserialize([]byte(userJson), user)
-	c.Assert(err, check.IsNil)
-	u, err := newUserFromResource(user)
-	c.Assert(err, check.IsNil)
-	c.Check(u.UserName, check.Equals, "test.user@test.com")
-	c.Check(*u.DisplayName, check.Equals, "Test User")
-	c.Check(u.Active, check.Equals, true)
-	c.Check(u.Email, check.Equals, "test.user@test.com")
-
-	r, err := u.Resource()
-	c.Assert(err, check.IsNil)
-	c.Check(r.Navigator().Dot("userName").Current().Raw().(string), check.Equals, u.UserName)
-	c.Check(r.Navigator().Dot("displayName").Current().Raw().(string), check.Equals, *u.DisplayName)
-	c.Check(r.Navigator().Dot("active").Current().Raw().(bool), check.Equals, u.Active)
-	c.Check(r.Navigator().Dot("emails").At(0).Dot("value").Current().Raw().(string), check.Equals, u.Email)
-	c.Check(r.Navigator().Dot("emails").At(0).Dot("primary").Current().Raw().(bool), check.Equals, true)
-	c.Check(r.Navigator().Dot("emails").At(0).Dot("type").Current().Raw().(string), check.Equals, "work")
-	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("posixUserId").Current().Raw().(int64), check.Equals, int64(1001))
-	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("admin").Current().Raw().(bool), check.Equals, true)
-	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("posixUserName").Current().Raw().(string), check.Equals, "test")
-	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/test")
-}
-
-func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkInsertion(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
 	sampleUser := getSampleUser()
@@ -200,7 +135,7 @@ func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) TestReplacement(c *check.C) {
+func (suite *UserStoreSuite) TestReplacement(c *check.C) {
 	sampleUser := getSampleUser()
 	original := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), original), check.IsNil)
@@ -221,7 +156,7 @@ func (suite *DBSuite) TestReplacement(c *check.C) {
 		resourceValueAt(replacement, "meta", "created").(string))
 }
 
-func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkReplacement(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
 	sampleUser := getSampleUser()
@@ -239,7 +174,7 @@ func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 	}
 }
 
-func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
+func (suite *UserStoreSuite) TestReplacementDuplicateUserId(c *check.C) {
 	user1 := sqlUser{
 		UserName:  "test.user@okta.local",
 		POSIXName: "test.user",
@@ -247,7 +182,7 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 		UserID:    20000,
 	}
 	resource1 := user1.MustResource()
-	c.Assert(suit.DB.Insert(context.TODO(), resource1), check.IsNil)
+	c.Assert(suite.DB.Insert(context.TODO(), resource1), check.IsNil)
 
 	user2 := sqlUser{
 		UserName:  "test.user2@okta.local",
@@ -257,7 +192,7 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	}
 
 	resource2 := user2.MustResource()
-	c.Assert(suit.DB.Insert(context.TODO(), resource2), check.IsNil)
+	c.Assert(suite.DB.Insert(context.TODO(), resource2), check.IsNil)
 
 	user2Replacement := sqlUser{
 		UserName:  "test.user2@okta.local",
@@ -267,7 +202,7 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	}
 
 	resource2Replacement := user2Replacement.MustResource()
-	c.Assert(suit.DB.Replace(context.TODO(), resource2, resource2Replacement), check.NotNil)
+	c.Assert(suite.DB.Replace(context.TODO(), resource2, resource2Replacement), check.NotNil)
 
 	user2Replacement = sqlUser{
 		UserName:  "test.user2@okta.local",
@@ -277,10 +212,10 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	}
 
 	resource2Replacement = user2Replacement.MustResource()
-	c.Assert(suit.DB.Replace(context.TODO(), resource2, resource2Replacement), check.IsNil)
+	c.Assert(suite.DB.Replace(context.TODO(), resource2, resource2Replacement), check.IsNil)
 }
 
-func (suite *DBSuite) TestDeletion(c *check.C) {
+func (suite *UserStoreSuite) TestDeletion(c *check.C) {
 	// user is not locked so deletion should fail
 	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
@@ -299,7 +234,7 @@ func (suite *DBSuite) TestDeletion(c *check.C) {
 	c.Check(count, check.Equals, 1)
 }
 
-func (suite *DBSuite) TestLockedDeletion(c *check.C) {
+func (suite *UserStoreSuite) TestLockedDeletion(c *check.C) {
 	// user is locked so deletion should succeed
 	sampleUser := getSampleUser()
 	sampleUser.Locked = true
@@ -318,7 +253,7 @@ func (suite *DBSuite) TestLockedDeletion(c *check.C) {
 	c.Check(count, check.Equals, 0)
 }
 
-func (suite *DBSuite) TestBasicQuerying(c *check.C) {
+func (suite *UserStoreSuite) TestBasicQuerying(c *check.C) {
 	resources, err := suite.DB.Query(context.TODO(), "", nil, nil, nil)
 	c.Check(err, check.IsNil)
 	c.Check(resources, check.HasLen, 50)
@@ -328,7 +263,7 @@ func (suite *DBSuite) TestBasicQuerying(c *check.C) {
 	c.Check(resources, check.HasLen, 50)
 }
 
-func (suite *DBSuite) BenchmarkQueryAll(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkQueryAll(c *check.C) {
 	ctx := context.TODO()
 	for i := 0; i < c.N; i++ {
 		resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
@@ -337,7 +272,7 @@ func (suite *DBSuite) BenchmarkQueryAll(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) BenchmarkQueryFilter(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkQueryFilter(c *check.C) {
 	ctx := context.TODO()
 	for i := 0; i < c.N; i++ {
 		resources, err := suite.DB.Query(ctx, "id ne \"invalid\"", nil,
@@ -347,7 +282,7 @@ func (suite *DBSuite) BenchmarkQueryFilter(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) TestQuerySorting(c *check.C) {
+func (suite *UserStoreSuite) TestQuerySorting(c *check.C) {
 	sort := &crud.Sort{By: "id", Order: crud.SortAsc}
 	resources, err := suite.DB.Query(context.TODO(), "", sort, nil, nil)
 	c.Check(err, check.IsNil)
@@ -361,7 +296,7 @@ func (suite *DBSuite) TestQuerySorting(c *check.C) {
 		resourceValueAt(resources[0], "id").(string))
 }
 
-func (suite *DBSuite) BenchmarkSorting(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkSorting(c *check.C) {
 	ctx := context.TODO()
 	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
 	for i := 0; i < c.N; i++ {
@@ -371,7 +306,7 @@ func (suite *DBSuite) BenchmarkSorting(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) TestQueryPagination(c *check.C) {
+func (suite *UserStoreSuite) TestQueryPagination(c *check.C) {
 	pgn := &crud.Pagination{StartIndex: 1, Count: 5}
 	resources, err := suite.DB.Query(context.TODO(), "", nil, pgn, nil)
 	c.Check(err, check.IsNil)
@@ -385,7 +320,7 @@ func (suite *DBSuite) TestQueryPagination(c *check.C) {
 		resourceValueAt(resources[0], "id").(string))
 }
 
-func (suite *DBSuite) TestQueryPaginationWithFilters(c *check.C) {
+func (suite *UserStoreSuite) TestQueryPaginationWithFilters(c *check.C) {
 	pgn := &crud.Pagination{StartIndex: 1, Count: 5}
 	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
 	resources, err := suite.DB.Query(context.TODO(), filter, nil, pgn, nil)
@@ -402,7 +337,7 @@ func (suite *DBSuite) TestQueryPaginationWithFilters(c *check.C) {
 	c.Check(resourceValueAt(resources[0], "id"), check.Equals, "50")
 }
 
-func (suite *DBSuite) BenchmarkLimitFive(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkLimitFive(c *check.C) {
 	ctx := context.TODO()
 	pgn := &crud.Pagination{Count: 5}
 	for i := 0; i < c.N; i++ {
@@ -412,7 +347,7 @@ func (suite *DBSuite) BenchmarkLimitFive(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) BenchmarkPagination(c *check.C) {
+func (suite *UserStoreSuite) BenchmarkPagination(c *check.C) {
 	ctx := context.TODO()
 	pgn := &crud.Pagination{StartIndex: 1, Count: 49}
 	for i := 0; i < c.N; i++ {
@@ -422,7 +357,7 @@ func (suite *DBSuite) BenchmarkPagination(c *check.C) {
 	}
 }
 
-func (suite *DBSuite) TestResourceCacheQuery(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheQuery(c *check.C) {
 	ctx := context.TODO()
 	resources, ok := suite.DB.queryResourceCache.GetResources("test")
 	c.Assert(ok, check.Equals, false)
@@ -437,7 +372,7 @@ func (suite *DBSuite) TestResourceCacheQuery(c *check.C) {
 	checkResourceArrayEquality(c, resources, cacheResources)
 }
 
-func (suite *DBSuite) TestResourceCacheQueryWithFilter(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheQueryWithFilter(c *check.C) {
 	ctx := context.TODO()
 	expectedPosixUserId := 1001
 	posixNameFilter := fmt.Sprintf("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId eq %d", expectedPosixUserId)
@@ -450,7 +385,7 @@ func (suite *DBSuite) TestResourceCacheQueryWithFilter(c *check.C) {
 	checkResourceArrayEquality(c, resources, cacheResources)
 }
 
-func (suite *DBSuite) TestResourceCacheQueryWithSort(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheQueryWithSort(c *check.C) {
 	ctx := context.TODO()
 	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
 	resources, err := suite.DB.Query(ctx, "", sort, nil, nil)
@@ -462,7 +397,7 @@ func (suite *DBSuite) TestResourceCacheQueryWithSort(c *check.C) {
 	checkResourceArrayEquality(c, resources, cacheResources)
 }
 
-func (suite *DBSuite) TestResourceCacheQueryWithPagination(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheQueryWithPagination(c *check.C) {
 	ctx := context.TODO()
 	pgn := &crud.Pagination{StartIndex: 1, Count: 25}
 	resources, err := suite.DB.Query(ctx, "", nil, pgn, nil)
@@ -474,7 +409,7 @@ func (suite *DBSuite) TestResourceCacheQueryWithPagination(c *check.C) {
 	checkResourceArrayEquality(c, resources, cacheResources)
 }
 
-func (suite *DBSuite) TestResourceCacheBaseQueryWithFilterSortAndPagination(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheBaseQueryWithFilterSortAndPagination(c *check.C) {
 	ctx := context.TODO()
 	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
 	pgn := &crud.Pagination{StartIndex: 1, Count: 10}
@@ -488,7 +423,7 @@ func (suite *DBSuite) TestResourceCacheBaseQueryWithFilterSortAndPagination(c *c
 	checkResourceArrayEquality(c, resources, cacheResources)
 }
 
-func (suite *DBSuite) TestResourceCacheClearOnInsert(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheClearOnInsert(c *check.C) {
 	ctx := context.TODO()
 	// Query for resources and check that the cache is populated.
 	resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
@@ -514,7 +449,7 @@ func (suite *DBSuite) TestResourceCacheClearOnInsert(c *check.C) {
 	c.Assert(len(suite.DB.queryResourceCache.countCache), check.Equals, 0)
 }
 
-func (suite *DBSuite) TestResourceCacheClearOnReplace(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheClearOnReplace(c *check.C) {
 	ctx := context.TODO()
 	// Query for resources and check that the cache is populated.
 	resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
@@ -540,7 +475,7 @@ func (suite *DBSuite) TestResourceCacheClearOnReplace(c *check.C) {
 	c.Assert(len(suite.DB.queryResourceCache.countCache), check.Equals, 0)
 }
 
-func (suite *DBSuite) TestResourceCacheCount(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheCount(c *check.C) {
 	ctx := context.TODO()
 	fmt.Println("TestResourceCacheCount")
 	count, err := suite.DB.Count(ctx, "")
@@ -552,7 +487,7 @@ func (suite *DBSuite) TestResourceCacheCount(c *check.C) {
 	c.Assert(count, check.Equals, cacheCount)
 }
 
-func (suite *DBSuite) TestResourceCacheCountWithFilter(c *check.C) {
+func (suite *UserStoreSuite) TestResourceCacheCountWithFilter(c *check.C) {
 	ctx := context.TODO()
 	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
 	count, err := suite.DB.Count(ctx, filter)
@@ -564,90 +499,35 @@ func (suite *DBSuite) TestResourceCacheCountWithFilter(c *check.C) {
 	c.Assert(cacheCount, check.Equals, count)
 }
 
-func checkResourceArrayEquality(c *check.C, a []*prop.Resource, b []*prop.Resource) {
-	c.Assert(a, check.HasLen, len(b))
-	for i, res := range a {
-		c.Assert(res.Hash(), check.Equals, b[i].Hash())
-	}
-}
-
-// Helper function for extracting elements of a prop.Resource.
-func resourceValueAt(p *prop.Resource, keys ...string) any {
-	cursor := p.Navigator()
-	if len(keys) == 0 {
-		return p.Navigator().Current().Raw()
-	}
-	for _, key := range keys {
-		cursor = cursor.Dot(key)
-	}
-	return cursor.Current().Raw()
-}
-
-func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
-	cursor := p.Navigator()
-	if len(keys) == 0 {
-		return p.Navigator().Replace(value).Error()
-	}
-	for _, key := range keys {
-		cursor = cursor.Dot(key)
-	}
-	return cursor.Replace(value).Error()
-}
-
 func TestUserStore(t *testing.T) {
-	db, err := NewInMemoryUserDB()
+	// Test with in-memory SQLite
+	manager, err := NewInMemoryStoreManager()
 	if err != nil {
-		t.Fatalf("failed to set up sqlite database: %v", err)
+		t.Fatalf("failed to set up in-memory store manager: %v", err)
 	}
-	if err = db.Bootstrap(); err != nil {
-		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	defer manager.Close()
+	if err = manager.InitializeSchema(); err != nil {
+		t.Fatalf("failed to initialize schema: %v", err)
 	}
-	_ = check.Suite(&DBSuite{db})
+	_ = check.Suite(&UserStoreSuite{Manager: manager, DB: manager.UserStore})
+
+	// Test with PostgreSQL
 	cfg := testPostgresConfig()
-	db, err = NewUserDB(cfg)
+	managerPg, err := NewStoreManager(cfg)
 	if err != nil {
-		t.Fatalf("failed to set up postgres database: %v", err)
+		t.Fatalf("failed to set up postgres store manager: %v", err)
 	}
-	if err = db.Raw().Ping(); err == nil {
+	defer managerPg.Close()
+	if err = managerPg.DB.Ping(); err == nil {
 		// Only bomb during the bootstrap phase if the database is
 		// actually accessible; we'll officially skip tests later on if
 		// not.
-		if err = db.Bootstrap(); err != nil {
-			t.Fatalf("failed to bootstrap postgres database: %v", err)
+		if err = managerPg.InitializeSchema(); err != nil {
+			t.Fatalf("failed to initialize postgres schema: %v", err)
 		}
 	}
-	_ = check.Suite(&DBSuite{db})
+	_ = check.Suite(&UserStoreSuite{Manager: managerPg, DB: managerPg.UserStore})
 	check.TestingT(t)
-}
-
-func testPostgresConfig() *Options {
-	host := os.Getenv("RSTUDIO_TEST_DB_HOST")
-	if host == "" {
-		host = "localhost"
-	}
-	db := os.Getenv("RSTUDIO_TEST_DB_NAME")
-	if db == "" {
-		db = "rstudio_test"
-	}
-	user := os.Getenv("RSTUDIO_TEST_DB_USER")
-	if user == "" {
-		user = "postgres"
-	}
-	pass := os.Getenv("RSTUDIO_TEST_DB_PASS")
-	if pass == "" {
-		pass = "postgres"
-	}
-	return &Options{
-		DBOptions: common.DBOptions{
-			Provider:      "postgresql",
-			Database:      db,
-			Username:      user,
-			ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
-			ReadPass:      common.None,
-			Password:      pass,
-		},
-		MkHomeDir: false,
-	}
 }
 
 func TestUserStoreHomeDirectories(t *testing.T) {
@@ -655,13 +535,15 @@ func TestUserStoreHomeDirectories(t *testing.T) {
 		DBOptions: common.DBOptions{Provider: "memory"},
 		MkHomeDir: true,
 	}
-	db, err := NewUserDB(opt)
+	manager, err := NewStoreManager(opt)
 	if err != nil {
-		t.Fatalf("failed to set up sqlite database: %v", err)
+		t.Fatalf("failed to set up store manager: %v", err)
 	}
-	if err = db.Bootstrap(); err != nil {
-		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	defer manager.Close()
+	if err = manager.InitializeSchema(); err != nil {
+		t.Fatalf("failed to initialize schema: %v", err)
 	}
+	db := manager.UserStore
 	// Confirm that Insert() fails on invalid home directories.
 	sampleUser := getSampleUser()
 	sampleUser.HomeDirectory = "relative/path"
@@ -702,6 +584,9 @@ func TestUserStoreHomeDirectories(t *testing.T) {
 	err = replaceValueAt(invalid, t.TempDir(),
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User",
 		"homeDirectory")
+	if err != nil {
+		t.Fatalf("expected no error, got: %v", err)
+	}
 	err = db.Replace(context.TODO(), replacement, invalid)
 	if err == nil {
 		t.Errorf("expected an error, got none")
@@ -709,4 +594,52 @@ func TestUserStoreHomeDirectories(t *testing.T) {
 	if _, err = os.Stat(newHome); err != nil {
 		t.Errorf("expected no error, got: %v", err)
 	}
+}
+
+func testPostgresConfig() *Options {
+	host := os.Getenv("RSTUDIO_TEST_DB_HOST")
+	if host == "" {
+		host = "localhost"
+	}
+	db := os.Getenv("RSTUDIO_TEST_DB_NAME")
+	if db == "" {
+		db = "rstudio_test"
+	}
+	user := os.Getenv("RSTUDIO_TEST_DB_USER")
+	if user == "" {
+		user = "postgres"
+	}
+	pass := os.Getenv("RSTUDIO_TEST_DB_PASS")
+	if pass == "" {
+		pass = "postgres"
+	}
+	return &Options{
+		DBOptions: common.DBOptions{
+			Provider:      "postgresql",
+			Database:      db,
+			Username:      user,
+			ConnectionStr: fmt.Sprintf("host=%s dbname=%s user=%s", host, db, user),
+			ReadPass:      common.None,
+			Password:      pass,
+		},
+		MkHomeDir: false,
+	}
+}
+
+func checkResourceArrayEquality(c *check.C, a []*prop.Resource, b []*prop.Resource) {
+	c.Assert(a, check.HasLen, len(b))
+	for i, res := range a {
+		c.Assert(res.Hash(), check.Equals, b[i].Hash())
+	}
+}
+
+func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
+	cursor := p.Navigator()
+	if len(keys) == 0 {
+		return p.Navigator().Replace(value).Error()
+	}
+	for _, key := range keys {
+		cursor = cursor.Dot(key)
+	}
+	return cursor.Replace(value).Error()
 }
