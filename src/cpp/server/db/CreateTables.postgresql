@@ -552,7 +552,7 @@ CREATE TABLE groups (
    uuid TEXT NOT NULL,
 
    -- Creation date for the group. RFC3339 datetime format with millisecond precision.
-   created TEXT,
+   created TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
 
    -- Last update date for the group. RFC3339 datetime format with millisecond precision.
    last_modified TEXT,
@@ -588,15 +588,12 @@ CREATE FUNCTION update_groups_timestamps() RETURNS TRIGGER
    LANGUAGE plpgsql
    AS $$
 BEGIN
-   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
    /* Generate a random 16-character hex string. */
-   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
-      FROM generate_series(1, 16))
-   /* Set created field on INSERT operations */
-   ; IF TG_OP = 'INSERT' THEN
-      NEW.created := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
-   END IF
-   ; RETURN NEW; END; $$;
+   NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16));
+   RETURN NEW;
+END; $$;
 
 /* Automatically update the last_modified and version columns for groups when
    group metadata related to SCIM changes. */
