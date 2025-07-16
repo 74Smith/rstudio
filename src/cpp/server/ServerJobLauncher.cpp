@@ -1589,11 +1589,14 @@ Error submitJob(
        username,
        [=](SessionContainerInfo containerInfo)
        {
-          // Audited jobs require pwb-supervisor to run - so we need to add the
-          // init container in that case. Workbench jobs don't require this.
-          std::string tagName = std::string(kAuditedJobTag) + ":true";
+          // Add the init container if we know the job requires pwb-supervisor
+          // -- either because it's an audited job or because the special
+          // `pwb-needs-supervisor` tag has been set on the job.
+          std::string auditedJobTag = std::string(kAuditedJobTag) + ":true";
           if (getServerBoolOption(kLauncherSessionsAutoUpdate) &&
-              pJob->hasTag(tagName) && containerInfo.supportsInitContainers)
+              containerInfo.supportsInitContainers &&
+              (pJob->hasTag(auditedJobTag) ||
+               pJob->hasTag("pwb-needs-supervisor")))
           {
              std::string sessionType = "adhoc";
              addInitContainer(pJob.get(), sessionType);

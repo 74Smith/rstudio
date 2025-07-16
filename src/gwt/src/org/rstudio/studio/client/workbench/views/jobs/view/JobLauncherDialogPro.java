@@ -303,6 +303,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             };
             jobSpec.tags = new String[] {
                "rstudio-r-script-job:" + scriptPath,
+               "pwb-needs-supervisor",
                "job-runtime-env:R"
             };
          }
@@ -314,6 +315,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             profile.config.stdInput = code_;
             jobSpec.tags = new String[] {
                "rstudio-r-code-job",
+               "pwb-needs-supervisor",
                "job-runtime-env:R"
             };
          }
