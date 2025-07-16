@@ -100,15 +100,23 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    if (numAffectedRows)
       *numAffectedRows = 0;
 
+   std::string sessionIdAsString(sessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionIdAsString = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
    // The SOCI library we are currently using will not accept std::string_view, const char *, or char *. It only accepts std::string for text 
    // fields. Not only that, but the string has to have a lifetime that outlasts, both the query and the execution, so making temporary 
    // strings in our wrapper of the library won't work either. Therefore, we will convert here and hope SOCI updates in the future, such that
    // this will be the only location needing edits when they do.
-   const std::string sessionIdAsString(sessionId);
    const std::string usernameAsString(userName);
    const std::string workbench(kWorkbenchRStudio);
    const std::string projectAsString(project);
-   const std::string activityStateAsString(core::r_util::kActivityStateLaunching);
    const std::string displayLabelAsString(displayLabel);
 
    // These are params that need to be transformed
@@ -133,8 +141,18 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    if (error)
       return error;
 
-   core::database::Query query = dbConnection_->query("INSERT INTO active_session_metadata(session_id, user_id, workbench, created, last_used, project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial) "
-      "VALUES (:session_id, :user_id, :workbench, :created, :last_used, :project, :working_directory, :activity_state, :label, :launch_parameters, :save_prompt_required, :executing, :running, :last_state_updated, :initial)")
+   // We don't want to have a failed insert with constraint_violation when another node insert before we do, so we write the statement this way
+   // If another node got to it first, then the data it inserted with is used
+   const std::string statement =
+      "INSERT INTO active_session_metadata(session_id, user_id, workbench, created, last_used, project, working_directory, "
+      "   activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial) "
+      "SELECT :session_id, :user_id, :workbench, :created, :last_used, :project, :working_directory, "
+      "   :activity_state, :label, :launch_parameters, :save_prompt_required, :executing, :running, :last_state_updated, :initial "
+      "WHERE NOT EXISTS ( "
+      "   SELECT 1 FROM active_session_metadata WHERE session_id = :session_id"
+      ")";
+   
+   core::database::Query query = dbConnection_->query(statement)
       .withInput(sessionIdAsString, "session_id")
       .withInput(licensedUserFK, "user_id")
       .withInput(usernameAsString, "user_name")
@@ -143,7 +161,7 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
       .withInput(lastUsedTime, "last_used")
       .withInput(projectAsString, "project")
       .withInput(workingDirAsString, "working_directory")
-      .withInput(activityStateAsString, "activity_state")
+      .withInput(core::r_util::kActivityStateLaunching, "activity_state")
       .withInput(displayLabelAsString, "label")
       .withInput(launchParamsAsString, "launch_parameters")
       .withInput(falseAsString_, "save_prompt_required")
@@ -152,9 +170,6 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
       .withInput(lastStateUpdatedTime, "last_state_updated")
       .withInput(trueAsString_, "initial");
 
-   // TODO - Currently, rworskspaces also writes session data to the same table. When a row with the same PK is there, SOCI will throw
-   //    an exception with constraint_violation. Our wrapper does not simply report zero rows affected, instead we get the error here. 
-   //    See Ticket #8468
    error = dbConnection_->execute(query);
    if (error)
       return error;
@@ -165,6 +180,89 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    return core::Success();
 }
 
+[[nodiscard]] core::Error InternalDBSessionPolicy::recordSessionPending(std::string_view sessionId, size_t * numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   std::string sessionIdAsString(sessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionIdAsString = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
+   const std::string lastStateUpdatedTime = lastUsedTime;
+
+   core::database::Query query = dbConnection_->query("UPDATE active_session_metadata SET "
+      "activity_state = :pending_state, "
+      "last_used = :last_used, "
+      "last_state_updated = :last_state_updated "
+      "WHERE session_id = :session_id AND activity_state = :launching_state")
+      .withInput(core::r_util::kActivityStatePending, "pending_state")
+      .withInput(lastUsedTime, "last_used")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(sessionIdAsString, "session_id")
+      .withInput(core::r_util::kActivityStateLaunching, "launching_state");
+
+   core::Error error = dbConnection_->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   return core::Success();
+}
+
+[[nodiscard]] core::Error InternalDBSessionPolicy::recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   std::string sessionIdAsString(sessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionIdAsString = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   const std::string runningStateTimestamp = boost::posix_time::to_iso_string(boost::posix_time::microsec_clock::universal_time());
+   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
+   const std::string lastStateUpdatedTime = lastUsedTime;
+
+   core::database::Query query = dbConnection_->query("UPDATE active_session_metadata SET "
+      "activity_state = :activity_state, "
+      "running_timestamp = :running_timestamp, "
+      "last_used = :last_used, "
+      "last_state_updated = :last_state_updated, "
+      "running = :running "
+      "WHERE session_id = :session_id AND activity_state IN (:launching_state, :pending_state)")
+      .withInput(core::r_util::kActivityStateRunning, "activity_state")
+      .withInput(runningStateTimestamp, "running_timestamp")
+      .withInput(lastUsedTime, "last_used")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(trueAsString_, "running")
+      .withInput(sessionIdAsString, "session_id")
+      .withInput(core::r_util::kActivityStateLaunching, "launching_state")
+      .withInput(core::r_util::kActivityStatePending, "pending_state");
+
+   core::Error error = dbConnection_->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   return core::Success();
+}
 
 } // namespace storage
 } // namespace server

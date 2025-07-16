@@ -18,11 +18,14 @@
 #include <core/ExponentialBackoff.hpp>
 #include <core/Log.hpp>
 #include <core/system/Crypto.hpp>
+
+#include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/SecureKeyFile.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
+#include <server/DBSessionStoragePolicy.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -93,203 +96,302 @@ void syncLoadBalancerState()
    pBackoff->next();
 }
 
-core::Error handleJobStatusMessage(const json::Object& jobStatusMessage)
+void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
 {
-   if (jobStatusMessage.isEmpty()) {
-      // don't pass me an empty object
-      return systemError(boost::system::errc::bad_message,
-         "Job status message is empty",
-         ERROR_LOCATION);
+   // Local sanity check
+   std::string isAuditJobTag = std::string(kAuditedJobTag) + ":true";
+   if (!job->hasTag(isAuditJobTag))
+   {
+      return;
    }
 
-   std::string jobStatus;
-   std::string jobId;
+   // We are only going to handle finished audited jobs
+   if (job->status != "Finished")
+   {
+      return;
+   }
 
-   Error error = json::getOptionalParam(jobStatusMessage, "status", std::string(), &jobStatus);
-   error = json::getOptionalParam(jobStatusMessage, "id", std::string(), &jobId);
+   // Check if the audited_job record has already been completed
+   core::Result<boost::optional<AuditedJob>> auditedJobResult = auditedJobStore().getJobByLauncherJobId(job->id);
+   if (!auditedJobResult)
+   {
+      Error error = auditedJobResult.error();
+      error.addProperty("description", "Error retrieving job " + job->id);
+      LOG_ERROR(error);
+      return;
+   }
 
+   boost::optional<AuditedJob> maybeAuditedJob = auditedJobResult.value();
+   if (!maybeAuditedJob)
+   {
+      LOG_ERROR_MESSAGE("Audited job " + job->id + " not found in audited jobs table.");
+      return;
+   }
+
+   AuditedJob auditedJob = maybeAuditedJob.value();
+   if (auditedJob.status == audited_jobs::AuditedJobStatus::COMPLETED)
+   {
+      LOG_DEBUG_MESSAGE("Job " + job->id + " has already been completed skipping message.");
+      return;
+   }
+
+   const std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
+   const std::string finalJobState = job->toJson().write();
+   
+   // If there's an error between  starting to process the job and updating the job state to completed we report the error but
+   // don't stop processing the rest of the data and marking the data collection as completed.
+   // This is done for two main reasons,
+   // 1. It allows for a more graceful failure - the job output + signing are just parts of th audited jobs date. So we collect as
+   //    much as we can without error.
+   // 2. There's no retry mechanism for jobs that fail to process.
+
+   // This could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
+   core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().processJob(auditedJob.id, finalJobState);
+   if (!auditedJobUpdateResult)
+   {
+      Error error = auditedJobUpdateResult.error();
+      if (error.getProperty("already_locked") == "true")
+      {
+         LOG_DEBUG_MESSAGE("Job " + job->id + " already locked by another instance.");
+         return;
+      }
+      
+      error.addProperty("description", "Could not update job " + job->id + " to processed state");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // setup a workitem to fetch the job output
+   boost::asio::io_context pContext;
+   auto workItem = createJobLauncherWork(pContext);
+   Error fetchOutputError;
+   std::string jobOutput = "";
+   int logCount = 0;
+   int maxLogCount = getServerIntOption(kAuditedJobsLogLimit, 300);
+
+   // Set up the timer to cancel the io_context if it expires
+   boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(kTimeoutSeconds));
+   timer.async_wait([&pContext](const boost::system::error_code& ec)
+   {
+      if (!ec)
+      {
+         LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(kTimeoutSeconds) + " seconds");
+         pContext.stop();
+      }
+   });
+
+   const std::string jobIdCapture = job->id;
+   auto handleGetJobOutputCompleted = [workItem, &timer, &logCount, &jobOutput, &maxLogCount, &jobIdCapture](const json::Object& outputObj) -> bool
+   {
+      LOG_DEBUG_MESSAGE("Received job output for " + outputObj.write());
+
+      if (outputObj.isEmpty())
+      {
+         timer.cancel();
+         return false;
+      }
+
+      // Parse the output and outputType from the JSON object
+      std::string output;
+      std::string outputType;
+      Error parseError = json::readObject(outputObj, 
+                                       "output", output,
+                                       "outputType", outputType);
+      
+      if (parseError)
+      {
+         parseError.addProperty("description", "Could not parse job output for job " + jobIdCapture + " - " + parseError.getMessage());
+         parseError.addProperty("output", outputObj.write());
+         LOG_ERROR(parseError);
+         timer.cancel();
+         return false;
+      }
+      
+      // Count lines in the actual output content - each newline represents one line
+      int lineCount = std::count(output.begin(), output.end(), '\n');
+      if (logCount + lineCount > maxLogCount)
+      {
+         LOG_WARNING_MESSAGE("Job output for " + jobIdCapture + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+         auto truncatedOutput = truncateJobOutput(output, maxLogCount, logCount);
+         json::Object truncatedOutputObj;
+         truncatedOutputObj["outputType"] = outputType;
+         truncatedOutputObj["output"] = truncatedOutput;
+         jobOutput += truncatedOutputObj.write() + "\n";
+         timer.cancel();
+         return false;
+      }
+      else
+      {
+         logCount += lineCount;
+         jobOutput += outputObj.write() + "\n";
+         return true;
+      }
+   };
+
+   auto handleGetJobOutputError = [workItem, &timer, &fetchOutputError](const Error& error) -> void
+   {
+      fetchOutputError = error;
+      LOG_ERROR(error);
+      timer.cancel();
+   };
+
+   job_launcher::launcherClient()->getJobOutput(job->id, options().serverUser(), handleGetJobOutputCompleted, handleGetJobOutputError);
+
+   // block until all getJobOutput finish execution - or we timeout.
+   doJobLauncherOperations(pContext, workItem);
+
+   std::string jobOutputSignature = "";
+   if (fetchOutputError)
+   {
+      fetchOutputError.addProperty("description", "Could not fetch job output for job " + job->id);
+      LOG_ERROR(fetchOutputError);
+   }
+   else
+   {
+      std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
+      if (!auditedJobKeyPath.empty())
+      {
+         std::string key;
+
+         Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
+         if (error)
+         {
+            error.addProperty("description", "Could not read key file for job " + job->id + " at " + auditedJobKeyPath);
+            LOG_ERROR(error);
+         } 
+         else
+         {
+            error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
+            if (error) 
+            {
+               error.addProperty("description", "Could not sign job output for job " + job->id);
+               LOG_ERROR(error);
+            }
+         }
+      }
+   }
+   
+   AuditDetails auditDetails {jobOutput, jobOutputSignature, "", ""};
+   Error error = storeAuditDetails(storagePath, auditDetails);
    if (error)
    {
-      return error;
+      error.addProperty("description", "Could not store audit details for job " + job->id);
+      LOG_ERROR(error);
    }
 
-   if (jobStatus == "Finished") {
-      job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), [jobId](const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job) {
-         // check tags to see if the job is an audited job - if not, skip
-         std::string tagName = std::string(kAuditedJobTag) + ":true";
-         if (!job->hasTag(tagName)) {
-            return false;
-         }
-   
-         // check if the audited_job record has already been completed
-         core::Result<boost::optional<AuditedJob>> auditedJobResult = auditedJobStore().getJobByLauncherJobId(jobId);
-         if (!auditedJobResult) {
-            Error error = auditedJobResult.error();
-            error.addProperty("description", "Error retrieving job " + jobId);
-            LOG_ERROR(error);
-            return false;
-         }
-   
-         boost::optional<AuditedJob> maybeAuditedJob = auditedJobResult.value();
-         if (!maybeAuditedJob) {
-            LOG_ERROR_MESSAGE("Audited job " + jobId + " not found in audited jobs table.");
-            return false;
-         }
-
-         AuditedJob auditedJob = maybeAuditedJob.value();
-         if (auditedJob.status == audited_jobs::AuditedJobStatus::COMPLETED) {
-            LOG_DEBUG_MESSAGE("Job " + jobId + " has already been completed skipping message.");
-            return false;
-         }
-
-
-         std::string storagePath = rstudio::server::audited_jobs::getDefaultJobAuditDetailsPath(auditedJob.id);
-         std::string finalJobState = job->toJson().write();      
-         
-         // If there's an error between  starting to process the job and updating the job state to completed we report the error but
-         // don't stop processing the rest of the data and marking the data collection as completed.
-         // This is done for two main reasons,
-         // 1. It allows for a more graceful failure - the job output + signing are just parts of th audited jobs date. So we collect as
-         //    much as we can without error.
-         // 2. There's no retry mechanism for jobs that fail to process.
-
-         // This could be handled by multiple workbench instances so we use optimistic locking here to avoid simultaneous updates
-         core::Result<AuditedJob> auditedJobUpdateResult = auditedJobStore().processJob(auditedJob.id, finalJobState);
-         if (!auditedJobUpdateResult)
-         {
-            Error error = auditedJobUpdateResult.error();
-            if (error.getProperty("already_locked") == "true") {
-               LOG_DEBUG_MESSAGE("Job " + jobId + " already locked by another instance.");
-               return false;
-            } else {
-               error.addProperty("description", "Could not update job " + jobId + " to processed state");
-               LOG_ERROR(error);
-               return false;
-            }
-         }
-
-         // setup a workitem to fetch the job output
-         boost::asio::io_context pContext;
-         auto workItem = createJobLauncherWork(pContext);
-         Error fetchOutputError;
-         std::string jobOutput = "";
-         int logCount = 0;
-         int maxLogCount = getServerIntOption(kAuditedJobsLogLimit, 300);
-
-         // Set up the timer to cancel the io_context if it expires
-         boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(kTimeoutSeconds));
-         timer.async_wait([&pContext](const boost::system::error_code& ec)
-         {
-            if (!ec)
-            {
-               LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(kTimeoutSeconds) + " seconds");
-               pContext.stop();
-            }
-         });
-
-         job_launcher::launcherClient()->getJobOutput(jobId, options().serverUser(), [workItem, &timer, &logCount, &jobOutput, &maxLogCount, &jobId](const json::Object& outputObj) {
-
-            LOG_DEBUG_MESSAGE("Received job output for " + outputObj.write());
-
-            if (outputObj.isEmpty()) {
-               timer.cancel();
-               return false;
-            }
-
-            // Parse the output and outputType from the JSON object
-            std::string output;
-            std::string outputType;
-            Error parseError = json::readObject(outputObj, 
-                                           "output", output,
-                                           "outputType", outputType);
-            
-            if (parseError) {
-               parseError.addProperty("description", "Could not parse job output for job " + jobId + " - " + parseError.getMessage());
-               parseError.addProperty("output", outputObj.write());
-               LOG_ERROR(parseError);
-               timer.cancel();
-               return false;
-            }
-            
-            // Count lines in the actual output content - each newline represents one line
-            int lineCount = std::count(output.begin(), output.end(), '\n');
-            if (logCount + lineCount > maxLogCount) {
-               LOG_WARNING_MESSAGE("Job output for " + jobId + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
-               auto truncatedOutput = truncateJobOutput(output, maxLogCount, logCount);
-               json::Object truncatedOutputObj;
-               truncatedOutputObj["outputType"] = outputType;
-               truncatedOutputObj["output"] = truncatedOutput;
-               jobOutput += truncatedOutputObj.write() + "\n";
-               timer.cancel();
-               return false;
-            } else {
-               logCount += lineCount;
-               jobOutput += outputObj.write() + "\n";
-               return true;
-            }
-         },
-         [workItem, &fetchOutputError](const Error& error) {
-            fetchOutputError = error;
-            LOG_ERROR(error);
-         });
-
-         // block until all getJobOutput finish execution - or we timeout.
-         doJobLauncherOperations(pContext, workItem);
-
-         std::string jobOutputSignature = "";
-         if (fetchOutputError) {
-            fetchOutputError.addProperty("description", "Could not fetch job output for job " + jobId);
-            LOG_ERROR(fetchOutputError);
-         } else {
-            std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
-            if (!auditedJobKeyPath.empty()) {
-               std::string key;
-   
-               Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
-               if (error) {
-                  error.addProperty("description", "Could not read key file for job " + jobId + " at " + auditedJobKeyPath);
-                  LOG_ERROR(error);
-               } else {
-                  error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
-                  if (error) {
-                     error.addProperty("description", "Could not sign job output for job " + jobId);
-                     LOG_ERROR(error);
-                  }
-               }
-            }
-         }
-         
-         AuditDetails auditDetails {jobOutput, jobOutputSignature, "", ""};
-         Error error = storeAuditDetails(storagePath, auditDetails);
-         if (error) {
-            error.addProperty("description", "Could not store audit details for job " + jobId);
-            LOG_ERROR(error);
-         }
-
-         auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id);
-         if (!auditedJobUpdateResult)
-         {
-            error.addProperty("description", "Could not mark job " + jobId + " as completed");
-            LOG_ERROR(error);
-            return false;
-         }
-         
-         return true;
-
-      }, [](const core::Error& error) {
-         LOG_WARNING_MESSAGE("Could not get job state from Launcher: " + error.getMessage());
-      });
+   auditedJobUpdateResult = auditedJobStore().completeJob(auditedJob.id);
+   if (!auditedJobUpdateResult)
+   {
+      error.addProperty("description", "Could not mark job " + job->id + " as completed");
+      LOG_ERROR(error);
+      return;
    }
-   return Success();
 }
 
-} // anonymous namespace
+void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
+{
+   boost::shared_ptr<rstudio::core::database::IConnection> connection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id +
+         " - timed out while attempting to get database connection");
+      return;
+   }
 
+   std::string sessionId;
+   core::Error error = job_launcher::getSessionIdFromJob(job, &sessionId);
+   if( error )
+   {
+      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+         "- could not get session id from job: " + error.getMessage());
+      return;
+   }
+
+   // Use the last 8 chars of the session id, which is the actual session id and not all the concat ids
+   if( sessionId.size() < 8)
+   {
+      
+      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+         "- session id is not at least 8 characters: " + sessionId);
+      return;
+   }
+   sessionId = sessionId.substr(sessionId.size() - 8);
+
+   using namespace storage;
+   InternalDBSessionPolicy internalDBSessionPolicy(connection);
+   AuditDBSessionPolicy auditDBSessionPolicy;
+   DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> 
+   dbSessionStoragePolicy(internalDBSessionPolicy, auditDBSessionPolicy);
+
+   size_t numAffectedRows = 0;
+
+   // Be aware that these status change messages are coming in on different threads from one another whenever they are received
+   // Code may be executing part way through the update for one state when it starts executing the code to update a state that
+   // came in afterward. It is completely possible for statements to arrive to the database out of order, so the statements themselves
+   // must handle that. "Transition to state" -> "Transition complete" -> "Transition to next state" is not synchronized between processes.
+   if (job->status == "Pending")
+   {
+      error = dbSessionStoragePolicy.recordSessionPending(sessionId, &numAffectedRows);
+   }
+   else if (job->status == "Running")
+   {
+      error = dbSessionStoragePolicy.recordSessionRunning(sessionId, &numAffectedRows);
+   }
+
+   if( error )
+   {
+      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+         "- " + error.getMessage());
+   }
+   else if (!numAffectedRows)
+   {
+      // Could occur if another node updated the row first, which is expected behavior in load balanced environments
+      LOG_WARNING_MESSAGE("No rows were inserted from rserver when recording session state " + job->status + " for session with Job Id " + job->id);
+   }
+}
+
+void handleJobStatusMessage(const json::Object& jobStatusMessage)
+{
+   if (jobStatusMessage.isEmpty())
+   {
+      LOG_ERROR_MESSAGE("Job status message is empty");
+      return;
+   }
+
+   std::string jobId;
+   core::Error error = json::getOptionalParam(jobStatusMessage, "id", std::string(), &jobId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   auto whichCompletionHandler = [](const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job) -> void
+   {
+      const std::string tagIsAuditedJob = std::string(kAuditedJobTag) + ":true";
+      if (job->hasTag(tagIsAuditedJob))
+      {
+         handleAuditJobStatusMessage(job);
+      }
+      else if (job->hasTag(kLauncherRSessionTag))
+      {
+         handleSessionStatusMessage(job);
+      }
+   };
+
+   auto errorHandler = [](const core::Error& error) -> void
+   {
+      LOG_ERROR_MESSAGE("Global Status Monitor could not get job state from Launcher: " + error.getMessage());
+   };
+
+   job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), whichCompletionHandler, errorHandler);
+}
+} // anonymous namespace
 
 // Added for testability - Extract the job output truncation logic into a separate function
 std::string truncateJobOutput(const std::string& output, 
                               int maxLogCount, 
-                              int logCount) 
+                              int logCount)
 {
    int lineCount = std::count(output.begin(), output.end(), '\n');
    if (logCount + lineCount <= maxLogCount) {
@@ -357,6 +459,8 @@ void monitorLauncher()
 
          LOG_DEBUG_MESSAGE("Global status monitor - job status change: " + jobStatus.writeFormatted());
          handleJobStatusMessage(jobStatus);
+         
+
          return true;
       };
 

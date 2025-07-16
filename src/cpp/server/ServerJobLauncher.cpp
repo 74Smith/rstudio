@@ -2782,6 +2782,11 @@ Error launchSession(
           job.stdin = profileStr;
 
           // Track successful session launches, by editor
+          //
+          // Currently the same tag string is used to identify a job as a session and a session as using the rstudio editor
+          // To work around this for now, we default to the RStudio editor and explicitly check for every other editor.
+          // It would be better to default to an unknown editor and then check if we are using rstudio, but we can't.
+          // See #8516
           std::string editor = metrics::kEditorRStudio;
           code_server::Product product = code_server::Product::UNKNOWN;
           if (job.hasTag(kLauncherJupyterSessionTag))
@@ -2801,7 +2806,7 @@ Error launchSession(
 
           // Update the active_sessions_metadata table with the launching session
           //
-          // We'd like to record the session launch to DB after the response from the job launcher, currently, the transition to pending
+          // We'd like to record the session launch to DB after the response from the job launcher. Currently however, the transition to pending
           // will occur, as the job launcher does not wait for us and sends an status changes to the "global status monitor" to before the
           // response handler is called. So we record the session launch here, before submitting the job to record state changes in order.
           using namespace auth::handler;
@@ -2814,10 +2819,10 @@ Error launchSession(
                 using namespace storage;
                 InternalDBSessionPolicy internalDBSessionPolicy(connection);
                 AuditDBSessionPolicy auditDBSessionPolicy;
-                DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> 
-                dbSessionStoragePolicy(internalDBSessionPolicy, auditDBSessionPolicy);
+                DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> dbSessionStoragePolicy(internalDBSessionPolicy,
+                   auditDBSessionPolicy);
 
-                const std::string sessionId = profile.context.scope.id(); // Don't use session id, which is project id + id
+                const std::string sessionId = profile.context.scope.id(); // Don't use session id, which the long version of concat ids
                 const std::string userName = profile.context.username;
                 const std::string project = profile.context.scope.project();
                 const core::system::UidType userId = user.getUserId();

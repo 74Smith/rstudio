@@ -1,3 +1,6 @@
+ALTER TABLE active_session_metadata
+    ADD COLUMN IF NOT EXISTS running_timestamp text DEFAULT NULL;
+
 -- Stores group information
 CREATE TABLE IF NOT EXISTS groups (
    -- Unique identifier for a group used for FK relationships.
