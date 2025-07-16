@@ -186,8 +186,10 @@ set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_CURRENT_BINARY_DIR}/debian-contr
 # dynamically configured rpm scripts (only works with cmake 2.8.1 or higher).
 # alternatively you can get CPackRPM.cmake from the cmake tip and copy it into
 # your local cmake modules directory -- this is what we currently do
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rpm-script/${RPM_PREINST}
-               ${CMAKE_CURRENT_BINARY_DIR}/rpm-script/preinst.sh)
+if(RSTUDIO_SERVER)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rpm-script/${RPM_PREINST}
+                  ${CMAKE_CURRENT_BINARY_DIR}/rpm-script/preinst.sh)
+endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rpm-script/${RPM_POSTINST}
                ${CMAKE_CURRENT_BINARY_DIR}/rpm-script/postinst.sh)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rpm-script/${RPM_POSTRM}
