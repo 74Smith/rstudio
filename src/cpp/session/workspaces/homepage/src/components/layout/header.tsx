@@ -1,9 +1,18 @@
 import { Link } from "@tanstack/react-router"
-import { SettingsIcon } from "lucide-react"
-import { type SVGProps } from "react"
-import { useModel } from "@/lib/api/queries"
-import { cn } from "@/lib/utils"
+import { ChevronDownIcon, SettingsIcon } from "lucide-react"
+import { useState, type SVGProps } from "react"
+import { DropdownMenuItemSignOut } from "@/components/settings/sign_out_button"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown_menu"
 import { getUsername } from "@/lib/utils/model"
+import { cn } from "@/lib/utils"
+import { useModel } from "@/lib/api/queries"
 
 const PositIcon = (props: SVGProps<SVGSVGElement>) => {
   return (
@@ -60,13 +69,32 @@ const Navigation = ({
 }
 
 const Controls = ({ username }: { username: string }) => {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="flex justify-between gap-2">
-      <div id="current-user">{username}</div>
-      <Link to="/settings" className="cursor-pointer">
-        <SettingsIcon className="size-6" />
-      </Link>
-    </div>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <Button variant={"outline"} id="current-user" onClick={() => setOpen(!open)}>
+          {username}
+          <ChevronDownIcon className={cn("size-3 transition-transform", open && "rotate-180")} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56" align="start">
+        <DropdownMenuGroup>
+          <DropdownMenuItem>
+            <Link
+              to="/settings"
+              className="flex w-full cursor-pointer items-center gap-2 [&.active]:font-semibold"
+              onClick={() => setOpen(false)}
+            >
+              <SettingsIcon className="size-4" /> Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <DropdownMenuItemSignOut />
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

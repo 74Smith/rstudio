@@ -1,25 +1,17 @@
 import { BellIcon, LockIcon, MoonIcon, UserIcon } from "lucide-react"
-import { createRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { SignOutButton } from "./sign_out_button"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
-import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { env } from "@/env"
+import { useModel } from "@/lib/api/queries"
 import { useSettings } from "@/lib/settings/settings_provider"
 import type { Theme } from "@/lib/settings/settings_store"
-import { SERVER } from "@/lib/api"
-import { useModel } from "@/lib/api/queries"
 import { getUsername } from "@/lib/utils/model"
-import { useClearCodeOssDbs } from "@/lib/api/mutations"
 
 export function GeneralPage() {
-  const clearCodeOssDbs = useClearCodeOssDbs()
-
   const { theme, setTheme, disableNotifications } = useSettings()
   const { data: model } = useModel()
-
-  const formRef = createRef<HTMLFormElement>()
 
   return (
     <>
@@ -44,26 +36,7 @@ export function GeneralPage() {
                 <p className="font-medium">Username</p>
                 <p className="text-sm text-muted-foreground">{getUsername(model)}</p>
               </div>
-              <form
-                ref={formRef}
-                action={SERVER("auth-sign-out")}
-                method="POST"
-                className="justiy-center flex"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const target = formRef.current
-                  clearCodeOssDbs().then(() => {
-                    target?.submit()
-                  })
-                }}
-              >
-                <input
-                  type="hidden"
-                  name="rs-csrf-token"
-                  value={window.workbench?.csrfToken ?? env.PUBLIC_CSRF_TOKEN}
-                />
-                <Button type="submit">Sign Out</Button>
-              </form>
+              <SignOutButton />
             </div>
           </CardContent>
         </Card>

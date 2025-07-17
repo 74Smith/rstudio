@@ -29,9 +29,35 @@ test("Logo is clickable", async ({ page }) => {
 
 test("Settings gear is clickable", async ({ page }) => {
   await page.goto("/iframe.html?path=/story/layout-header--default")
+  // Find and trigger the dropdown
+  const username = page.getByText("User")
+  await expect(username).toBeVisible()
+  await username.click()
+
+  // Find the settings page link
   const settingsGearink = page.locator("a[href='/settings']")
 
+  // Sign out button should also be visible
+  const signOutLink = page.locator("form[action='/api/server/auth-sign-out']")
+  await expect(signOutLink).toBeVisible()
+
+  // Settings gear is visible but not active
+  await expect(settingsGearink).toBeVisible()
+  await expect(settingsGearink).not.toHaveAttribute("data-status")
+  await expect(settingsGearink).not.toHaveAttribute("aria-current")
+
+  // Click the settings gear link
   await settingsGearink.click()
+
+  // Dropdown should now be closed
+  await expect(settingsGearink).not.toBeVisible()
+  await expect(signOutLink).not.toBeVisible()
+
+  // Toggle dropdown open
+  await username.click()
+
+  // Settings gear should now be active
+  await expect(settingsGearink).toBeVisible()
   await expect(settingsGearink).toHaveAttribute("data-status", "active")
   await expect(settingsGearink).toHaveAttribute("aria-current", "page")
 })
