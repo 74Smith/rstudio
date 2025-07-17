@@ -47,10 +47,6 @@ Note that changes to the configuration will not take effect until the server is 
 
 The RRD files powering RStudio's Administrative Dashboard are available for your own analysis, too. You can find them in `/var/lib/rstudio-server/monitor/rrd` (unless you've changed `monitor-data-path` as described above); they store all the metrics you can see on the dashboard, so you can use the information for your own reports and insights.
 
-More information on how to read and visualize RRD data from R is available in the following blog post:
-
-[Reading and analysing log files in the RRD database format](https://rviews.rstudio.com/2018/06/20/reading-rrd-files/)
-
 ### Using Graphite
 
 If you are managing several servers it might be convenient to send server monitoring data to a centralized database and graphing facility as opposed to local RRD files. You can do this by configuring the server to send monitoring data to [Graphite](https://graphiteapp.org/) (or any other engine compatible with the Carbon protocol). This can be done in addition to or entirely in place of RRD.
