@@ -155,7 +155,6 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    core::database::Query query = dbConnection_->query(statement)
       .withInput(sessionIdAsString, "session_id")
       .withInput(licensedUserFK, "user_id")
-      .withInput(usernameAsString, "user_name")
       .withInput(workbench, "workbench")
       .withInput(createdTime, "created")
       .withInput(lastUsedTime, "last_used")
