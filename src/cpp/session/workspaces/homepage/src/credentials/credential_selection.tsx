@@ -199,8 +199,9 @@ function SelectButton({
     <Select onValueChange={onInput}>
       <div
         className={cn(
-          "relative grid flex-1 cursor-pointer items-center justify-items-center border border-input bg-input/30 outline-none first:-mr-px first:rounded-l-md last:rounded-r-md hover:bg-input/50",
-          "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "relative grid flex-1 cursor-pointer border border-input bg-input/30 outline-none first:-mr-px first:rounded-l-md last:rounded-r-md hover:bg-input/50",
+          "high-c:bg-input/15 high-c:hover:bg-input/50",
+          "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30",
           usingProvider && "active border-primary bg-input/80 hover:bg-input"
         )}
         {...rest}

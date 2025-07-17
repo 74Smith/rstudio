@@ -91,8 +91,7 @@ export function GeneralPage() {
                   <SelectItem value="system">System</SelectItem>
                   <SelectItem value="light">Light</SelectItem>
                   <SelectItem value="dark">Dark</SelectItem>
-                  <SelectItem value="posit">Posit</SelectItem>
-                  <SelectItem value="high_contrast">High Contrast</SelectItem>
+                  <SelectItem value="high-c">High Contrast</SelectItem>
                 </SelectContent>
               </Select>
             </div>

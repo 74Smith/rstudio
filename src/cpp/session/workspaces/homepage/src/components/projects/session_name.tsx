@@ -171,6 +171,7 @@ export function SessionNameEditor({
         aria-disabled={isPending}
         className={cn(
           "group -my-[1px] flex items-center justify-stretch rounded-sm border border-input bg-input/50 transition-colors",
+          "high-c:bg-input/15",
           error && "border-destructive",
           isPending && "pointer-events-none opacity-50"
         )}

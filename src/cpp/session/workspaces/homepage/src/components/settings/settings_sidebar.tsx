@@ -23,7 +23,8 @@ export function SettingsSidebar({ className, ...props }: React.HTMLProps<HTMLDiv
           className={cn(
             "flex h-9 cursor-pointer items-center rounded-sm px-3",
             "[&.active]:bg-input [&.active]:font-medium",
-            "hover:bg-input/50"
+            "hover:bg-input/50",
+            "high-c:[&.active]:bg-accent high-c:[&.active]:text-accent-foreground"
           )}
         >
           {link.label}

@@ -163,8 +163,11 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
             <div className={labelClass}>Tags</div>
             <div className="flex flex-wrap gap-1">
               {job.tags.map((tag, index) => (
-                <div className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs" key={index}>
-                  <TagIcon className="mr-1 inline-block size-4 opacity-50" />
+                <div
+                  className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
+                  key={index}
+                >
+                  <TagIcon className="mr-1 inline-block size-4 opacity-50 high-c:opacity-100" />
                   {tag}
                 </div>
               ))}

@@ -209,6 +209,7 @@ export function JobsTable({ data }: JobsTableProps) {
                   key={row.id}
                   className={cn(
                     "transition-colors hover:bg-input/50",
+                    "-outline-offset-1 high-c:hover:bg-input/25 high-c:hover:outline high-c:hover:outline-input",
                     isLastRow && "border-b",
                     index === 0 && "border-t"
                   )}

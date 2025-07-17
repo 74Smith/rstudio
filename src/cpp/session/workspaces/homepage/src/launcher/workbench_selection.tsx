@@ -54,7 +54,7 @@ export default function WorkbenchSelection({
                 icon = <JupyterNotebookIcon className={"h-8"} />
                 break
               case VSCode:
-                icon = <VsCodeIcon className={"h-8"} />
+                icon = <VsCodeIcon className={"h-8 rounded-full border border-muted/30"} />
                 break
               case RStudio:
                 icon = <RStudioProIcon className={"h-8"} />
