@@ -186,15 +186,21 @@ core::Error initialize()
 
    // if we are able to read the auth key file, we will use it
    FilePath authKeyPath = getServerPathOption(kPositPackageManagerApiKeyPath);
-   bool isReadable;
-   Error error = authKeyPath.isReadable(isReadable);
-   if (!error && isReadable)
+   if (authKeyPath.exists())
    {
       s_authKeyPath = authKeyPath;
+      LOG_INFO_MESSAGE("Using Posit Package Manager API key file at " + authKeyPath.getAbsolutePath());
+   }
+   else if (!isOptionDefault(kPositPackageManagerApiKeyPath))
+   {
+      LOG_ERROR_MESSAGE("Posit Package Manager API key file at " + authKeyPath.getAbsolutePath() + 
+                          " is not readable — check file permissions (expected readable by all users, e.g., mode 644)");
+   } else {
+      LOG_INFO_MESSAGE("No Posit Package Manager API key file provided, using unauthenticated access.");
    }
 
    // try to get the repos from the PPM - this will fail early if we can't connect to ppm
-   error = loadReposConf(s_ppmUrl, s_authKeyPath);
+   Error error = loadReposConf(s_ppmUrl, s_authKeyPath);
    if (error)
    {
       LOG_ERROR_MESSAGE("Failed to load repos from Posit Package Manager: " + error.getSummary());
@@ -235,7 +241,7 @@ core::Result<std::vector<Repo>> PPMClient::listRepos(const std::string type) con
       {
          // skip adding auth key if we can't read the file and just error - in general this 
          // shouldn't happen the file is checked at startup.
-         LOG_ERROR_MESSAGE("Posit Package Manager API key at " + authKeyPath_.value().getAbsolutePath() + " is not readable");
+         LOG_ERROR_MESSAGE("Posit Package Manager API key file at " + authKeyPath_.value().getAbsolutePath() + " exists but is not readable — check file permissions (expected readable by all users, e.g., mode 644)");
       } else {
          std::string authToken;
          core::base64::encode("__token__:" + authKey, &authToken);
@@ -309,60 +315,6 @@ core::Result<std::vector<Repo>> PPMClient::listRepos(const std::string type) con
    }
 
    return repos;
-}
-
-
-core::Result<bool> PPMClient::statusCheck() const {
-   http::Request getRequest;
-   getRequest.setMethod("GET");
-   getRequest.setUri(url_.absoluteURL() + "/__api__/status");
-   getRequest.setHeader("Content-Type", "application/json");
-   getRequest.setHeader("Accept", "application/json");
-   getRequest.setHeader("Host", url_.hostname() + ":" + std::to_string(url_.port()));
-
-   // Add authentication if available
-   if (authKeyPath_)
-   {
-      std::string authKey;
-      Error error = readStringFromFile(authKeyPath_.value(), &authKey);
-      if (!error)
-      {
-         std::string authToken;
-         core::base64::encode("__token__:" + authKey, &authToken);
-         std::string authHeader = "Basic " + authToken;
-         getRequest.setHeader("Authorization", authHeader);
-      }
-      else
-      {
-         LOG_WARNING_MESSAGE("Could not read auth key from " + 
-                            authKeyPath_.value().getAbsolutePath());
-      }
-   }
-
-   http::Response response;
-   Error error = sendRequest_(getRequest, &response);
-
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Failed to connect to PPM for status check: " + 
-                        error.getSummary());
-      return Unexpected(error);
-   }
-
-   // Simply check if status code is 200 OK
-   if (response.statusCode() == http::status::Ok)
-   {
-      return true;
-   }
-   else
-   {
-      Error err = Error(boost::system::errc::protocol_error, ERROR_LOCATION);
-      err.addProperty("message", 
-                     "Posit Package Manager status check failed with status code " + 
-                     std::to_string(response.statusCode()));
-      err.addProperty("url", url_.absoluteURL() + "/__api__/status");
-      return Unexpected(err);
-   }
 }
 
 } // namespace ppm
