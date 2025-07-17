@@ -2,35 +2,77 @@
 title: Posit Workbench
 subtitle: Version {{< var buildType >}} {{< var version >}}
 page-layout: full
+navbar: false
 ---
+
+<style>
+.custom-icon {
+  font-size: 35px;
+  margin: 17px;
+  display: inline-block;
+}
+</style>
 
 
 ```{=html}
-<ul class="doc-buttons">
-  <li class="doc-icons">
-    <a class="nav-link" href="admin/index.qmd">
-      <img src="images/index-icons/user-crown-light.png" style="width:35px; margin: 26px;"fig-alt="Admin Guide"><br>Admin Guide
-    </a>
-  </li>
-  <li class="doc-icons">
-    <a class="nav-link" href="user/index.qmd">
-      <img src="images/index-icons/user-light.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>User Guide
-    </a>
-  </li>
-  <li class="doc-icons">
-     <a class="nav-link" href="https://docs.posit.co/ide/news/#rstudio-{{< var version >}}">
-      <img src="images/index-icons/rocket-launch-light.png" style="width:35px; margin: 26px;"fig-alt="Release Notes"><br>Release Notes
-    </a>
-  </li>
-  <li class="doc-icons">
-    <a class="nav-link" href="https://docs.posit.co/ide/user/{{< var version >}}/">
-      <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>RStudio IDE User Guide
-    </a>
-  </li>
-  <li class="doc-icons">
-    <a class="nav-link" href="licenses/index.qmd">
-      <img src="images/index-icons/paper-plane-light.png" style="width:35px; margin: 26px;"fig-alt="Licenses Guide"><br>Licenses
-    </a>
-  </li>
-</ul>
+<div class="grid">
+<div class="g-col-4">
+  <h3>Workbench</h3>
+  <ul class="doc-buttons">
+    <li class="doc-icons">
+      <a class="nav-link" href="admin/index.qmd">
+        <img src="images/index-icons/user-crown-light.png" style="width:35px; margin: 26px;"fig-alt="Admin Guide"><br>Admin Guide
+      </a>
+    </li>
+    <li class="doc-icons">
+      <a class="nav-link" href="user/index.qmd">
+        <img src="images/index-icons/user-light.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>User Guide
+      </a>
+    </li>
+  </ul>
+</div>
+<div class="g-col-4">
+  <h3>Desktop/IDE</h3>
+  <ul class="doc-buttons">
+    <li class="doc-icons">
+      <a class="nav-link" href="https://docs.posit.co/ide/desktop-pro/{{< var version >}}/">
+        <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="Desktop Admin Guide"><br>RStudio Desktop Admin Guide
+      </a>
+    </li>
+    <li class="doc-icons">
+      <a class="nav-link" href="https://docs.posit.co/ide/user/{{< var version >}}/">
+        <img src="images/index-icons/rstudio-logo.png" style="width:35px; margin: 26px;"fig-alt="User Guide"><br>RStudio IDE User Guide
+      </a>
+    </li>
+    <li class="doc-icons">
+      <a class="nav-link" href="https://positron.posit.co/">
+        <img src="images/index-icons/positron-logo.png" style="width:35px; margin: 26px;"fig-alt="Positron Guide"><br>Positron Guide
+      </a>
+    </li>
+  </ul>
+</div>
+</div>
+
+<div class="grid">
+<div class="g-col-8">
+  <h3>Quick refs</h3>
+  <ul class="doc-buttons">
+    <li class="doc-icons">
+      <a class="nav-link" href="https://docs.posit.co/ide/news/#rstudio-{{< var version >}}">
+        <img src="images/index-icons/rocket-launch-light.png" style="width:35px; margin: 26px;"fig-alt="Release Notes"><br>Release Notes
+      </a>
+    </li>
+    <li class="doc-icons">
+      <a class="nav-link" href="licenses/index.qmd">
+        <img src="images/index-icons/paper-plane-light.png" style="width:35px; margin: 26px;"fig-alt="Licenses Guide"><br>Licenses
+      </a>
+    </li>
+    <li class="doc-icons">
+      <a class="nav-link" href="https://docs.posit.co/supported-versions/rstudio.html">
+        <i class="bi bi-archive custom-icon"></i><br>Supported versions
+      </a>
+    </li>
+  </ul>
+</div>
+</div>
 ```
