@@ -1,3 +1,5 @@
+import { docUrlWorkbenchLicenses } from "@/lib/utils/urls"
+
 export const Footer = ({
   debugBuild,
   copyrightYear,
@@ -19,6 +21,8 @@ export const Footer = ({
       </div>
       <div>
         <a href="https://posit.co">&copy; 2009 &ndash; {copyrightYear} Posit Software, PBC</a>
+        <span>&nbsp;|&nbsp;</span>
+        <a href={docUrlWorkbenchLicenses(version)}>Licenses</a>
       </div>
     </div>
   )
