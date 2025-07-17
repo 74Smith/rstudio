@@ -149,9 +149,7 @@ core::database::Driver getConfiguredDriver(const std::string& databaseConfigFile
 // returns boost::none if accessed before initialization
 boost::optional<core::database::ConnectionOptions> getConnectionOptions();
 
-boost::shared_ptr<core::database::IConnection> getConnection();
-bool getConnection(const boost::posix_time::time_duration& waitTime,
-                   boost::shared_ptr<core::database::IConnection>* pConnection);
+core::Error getConnection(boost::shared_ptr<core::database::IConnection> * pConnection);
 
 core::Error initialize(const std::string& databaseConfigFile, const boost::optional<core::system::User>& serverUser);
 

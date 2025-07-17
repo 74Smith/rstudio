@@ -33,6 +33,7 @@ namespace audit {
 using namespace core;
 
 constexpr const char* kConfigFile = "audit-database.conf";
+constexpr const char* kDatabaseMigrationsRootDir = "db/audit";
 namespace {
    
 }
@@ -76,11 +77,11 @@ public:
 
       if (utils::getConfiguredDriver(options_) == core::database::Driver::Unknown)
       {
-         LOG_INFO_MESSAGE("Either an unknown or no audit database driver was specified in configuration file: " + configFile_.getAbsolutePath() +
-                          ". Audit database will not be enabled.");
-         
-         // Return Success because it's okay to not use the audit database if it's not configured
-         return core::Success();
+         return core::Error(
+            boost::system::errc::protocol_error,
+            "Either an unknown or no audit database provider was specified in configuration file: " + configFile_.getAbsolutePath() +
+                          ". Audit database will not be enabled.",
+            ERROR_LOCATION);
       }
 
       // Process the configuration options
@@ -96,7 +97,7 @@ public:
          std::string poolSource;
          database::utils::determineConnectionPoolSize(options_, poolSize, poolSource);
 
-         LOG_DEBUG_MESSAGE("Determined connection pool size: " + std::to_string(poolSize) +
+         LOG_DEBUG_MESSAGE("Determined audit database connection pool size: " + std::to_string(poolSize) +
                            " (source: " + poolSource + ")");
          
          error = core::database::createConnectionPool(
@@ -116,6 +117,13 @@ public:
       }
 
       initialized_ = true;
+      error = ensureSchemaUpToDate();
+      if (error)
+      {
+         initialized_ = false;
+         return error;
+      }
+
       LOG_INFO_MESSAGE("Audit database initialized successfully with config file: " + configFile_.getAbsolutePath());
       return core::Success();
    }
@@ -143,6 +151,14 @@ public:
             boost::system::errc::protocol_error,
             "A schema update to the Audit database was attempted before the database was initialized",
             ERROR_LOCATION);
+      }
+
+      if (migrationsPath_.isEmpty())
+      {
+         // If migrations path is not set, use default path
+         core::Error error = utils::migrationsDir(kDatabaseMigrationsRootDir, &migrationsPath_);
+         if (error)
+            return error;
       }
 
       boost::shared_ptr<core::database::IConnection> pConnection;
@@ -276,22 +292,33 @@ core::Error initialize(const std::string& configFile, const boost::optional<syst
       core::Error error = createAuditDatabase(
          core::FilePath(configFile),
          serverUser, 
-         core::FilePath("audit/migrations"), // Default migrations path
+         core::FilePath(),
          pAuditDb);
 
       if (error)
       {
+         // If there was an error initializing the audit database, log it
+         // but return Success so we don't prevent the server from starting.
          LOG_ERROR(error);
-         return error;
+         return core::Success();
       }
-      
-      LOG_DEBUG_MESSAGE("Audit database initialized with config file: " + configFile);
 
       // Store the instance in the static shared pointer
       s_auditDb = pAuditDb;
    }
 
    return Success();
+}
+
+core::Error getConnection(boost::shared_ptr<core::database::IConnection> * pConnection)
+{
+   if (s_auditDb)
+   {
+      return s_auditDb->getConnection(pConnection);
+   }
+
+   core::Error error(boost::system::errc::operation_not_permitted, "Audit DB must be initialized before getConnection is called", ERROR_LOCATION);
+   return error;
 }
 
 } // namespace audit

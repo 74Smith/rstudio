@@ -26,7 +26,7 @@ constexpr const char* kDatabaseProviderPostgresql = "postgresql";
 constexpr const char* kDefaultWorkbenchDatabaseName = "rstudio";
 constexpr const char* kDefaultOpenSourceDatabaseName = "rstudio-os";
 
-constexpr const char* kDefaultWorkbenchAuditDatabaseName = "audit-db";
+constexpr const char* kDefaultWorkbenchAuditDatabaseName = "audit_db";
 
 // settings constants
 constexpr const char* kDatabaseProvider = "provider";

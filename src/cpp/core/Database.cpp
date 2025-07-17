@@ -1237,7 +1237,7 @@ Error SchemaUpdater::createSchema()
    if (error || !createTablesFile.exists())
    {
       if (connection_->driverName() == POSTGRESQL_DRIVER)
-      {
+      { 
          error = migrationsPath_.completeChildPath(std::string(CREATE_TABLES_STEM) + std::string(POSTGRESQL_EXTENSION), createTablesFile);
          if (error)
             return error;
