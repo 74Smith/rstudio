@@ -72,7 +72,7 @@ For example, to set the startup behavior to `manual` for all interpreters:
 ## Python Interpreter Settings
 
 :::{.callout-note}
-See the [Discovering Python Installations](https://positron.posit.co/python-installations.html) section of the Positron documentation for information on how Positron discovers and manages Python installations on a user's system.
+For information on how Positron discovers and manages Python installations on a user's system, see the Positron [Discovering Python Installations](https://positron.posit.co/python-installations.html) documentation.
 :::
 
 These settings configure which Python interpreters are available in {{< meta ide-name >}}. Use these settings to specify the default Python interpreter, include additional Python installations, exclude specific Python installations, and override the list of available Python installations.
