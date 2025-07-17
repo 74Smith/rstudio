@@ -79,7 +79,7 @@ In general, we recommend selecting the simplest possible architecture that meets
 | **High Availability**   | no                          | yes                           | yes                                       | yes                                    |
 | **Variable workloads**  | no                          | no                            | yes                                       | yes                                    |
 | **Admin skills**        | Linux system administration | Linux system administration   | Linux system administration + Docker, Kubernetes, Helm | Linux system administration + Cluster management tooling<sup>2</sup> |
-| **Minimum Tiers**       | {{< tier Basic >}}          | {{< tier Enhanced >}}       | {{< tier Advanced >}}                     | {{< tier Advanced >}}                  |
+| **Minimum Tier**       | {{< tier Basic >}}          | {{< tier Enhanced >}}       | {{< tier Advanced >}}                     | {{< tier Advanced >}}                  |
 
 <sup>1</sup> HPC stands for High-Performance Computing clusters such as Slurm, Apptainer, Singularity, and Altair Grid Engine.
 <sup>2</sup> Administration is simplified if using a cluster management tool such as AWS ParallelCluster or Azure CycleCloud
