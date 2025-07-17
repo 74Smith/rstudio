@@ -364,11 +364,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         ...limit,
         value: formatNumber(limit.value, resourceUnits(limit.type)) ?? limit.value
       }))
-      if (this.session.launch_parameters.resource_profile) {
-        this.setProfile(this.session.launch_parameters.resource_profile)
-      }
       if (this.session.launch_parameters.container_image) {
         this.setImage(this.session.launch_parameters.container_image)
+      }
+      if (this.session.launch_parameters.resource_profile) {
+        this.setProfile(this.session.launch_parameters.resource_profile)
       }
     } else {
       this.fire("spec-updated", this.spec)
@@ -508,6 +508,43 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.fire("set-workbench", workbench)
   }
 
+  getImage() {
+    // precedence: spec image > current session image > last used image > default image on workbench > default image on cluster > first available image in cluster images
+    const cluster = this.getCluster()
+
+    // no cluster or no container support means no image is possible
+    if (!cluster?.supportsContainers) {
+      return
+    }
+
+    const availableImages = this.getAvailableImages(cluster)
+    const isAvailable = (image: string): boolean => {
+      // allowUnknownImages means any image is always allowed, so skip the availability check
+      return cluster.allowUnknownImages ?? !!availableImages.find((img) => img.image === image)
+    }
+
+    // attempt to get the spec image
+    let result: string | undefined = this.spec.container_image
+    if (result && isAvailable(result)) {
+      return result
+    }
+
+    // attempt to get the session image
+    result = this.session?.launch_parameters?.container_image
+    if (result && isAvailable(result)) {
+      return result
+    }
+
+    // attempt to get the last used image
+    result = this.store?.getState().lastUsedImages[cluster.name]
+    if (result && isAvailable(result)) {
+      return result
+    }
+
+    // attempt to get the default image for the workbench
+    return this.getDefaultImage()
+  }
+
   setImage(image?: string) {
     const cluster = this.getCluster()
     if (!cluster?.supportsContainers) {
@@ -530,26 +567,20 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   getDefaultImage() {
+    // precedence for defaults: workbench default image > cluster default image > first available image in cluster images
     const cluster = this.getCluster()
     if (!cluster?.supportsContainers) {
       return
     }
 
-    if (!this.workbench) {
-      return
-    }
-
-    const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image
-    if (workbenchDefaultImage) {
-      return workbenchDefaultImage
+    if (this.workbench) {
+      const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image
+      if (workbenchDefaultImage) {
+        return workbenchDefaultImage
+      }
     }
 
     const availableImages = this.getAvailableImages(cluster)
-
-    const lastUsedImage = this.getLastUsedImage(cluster.name)
-    if (lastUsedImage && availableImages.find((image) => image.image === lastUsedImage)) {
-      return lastUsedImage
-    }
 
     if (cluster.defaultImage) {
       return cluster.defaultImage

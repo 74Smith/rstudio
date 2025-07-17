@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react"
 import { LauncherContext } from "./launcher_provider"
-import type { Cluster, Image, LaunchSpec } from "@/lib/api/launcher_types"
+import type { Cluster, LaunchSpec } from "@/lib/api/launcher_types"
 import {
   Select,
   SelectTrigger,
@@ -14,6 +14,7 @@ import type { Workbench } from "@/lib/workbenches"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { cn, isDefined } from "@/lib/utils"
 
 export interface ImageSelectionProps {
   cluster: Cluster
@@ -25,45 +26,71 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
 
   const launcherClient = useContext(LauncherContext)
 
-  const [defaultImage, setDefaultImage] = useState(launcherClient.getDefaultImage())
-  const [showCustom, setShowCustom] = useState(false)
-  const [images, setImages] = useState<Image[]>([])
-  const [image, setImage] = useState(launcherClient.spec.container_image || defaultImage)
+  /* image chosen by order of precedence */
+  const [image, setImage] = useState(launcherClient.getImage())
+
+  /* user-selected images */
+  const lastUsedImage = launcherClient.getLastUsedImage(cluster.name)
   const [sessionImage, setSessionImage] = useState(launcherClient.session?.launch_parameters?.container_image)
   const [customImage, setCustomImage] = useState(image)
 
-  const sessionImageOption = useMemo(() => {
-    return !cluster.allowUnknownImages || !sessionImage ? null : sessionImage
-  }, [cluster, sessionImage])
+  /* api-constrained image */
+  const [defaultImage, setDefaultImage] = useState(launcherClient.getDefaultImage())
 
-  const showImage = useMemo(() => {
-    return cluster.supportsContainers && (!!images.length || !!cluster.allowUnknownImages || !!defaultImage)
-  }, [defaultImage, images, cluster])
+  const [availableImages, setAvailableImages] = useState(launcherClient.getAvailableImages(cluster))
 
-  const imageGroups = useMemo(() => {
-    const groups = new Map<string, string[]>()
+  const [showCustom, setShowCustom] = useState(!availableImages.length)
+  const [showImage, setShowImage] = useState(!!launcherClient.getImage())
 
-    const getPrefix = (str: string) => str.split("/").slice(0, -1).join("/") || "Other"
-
-    // put the custom default in the list if it's not already there
-    if (defaultImage && defaultImage !== sessionImage && !images.find((img) => img.image === defaultImage)) {
-      groups.set(getPrefix(defaultImage), [defaultImage])
+  const images = useMemo(() => {
+    if (!cluster.supportsContainers) {
+      return []
     }
 
-    // put the custom image in the list if it's not already there
-    if (customImage && customImage !== sessionImage && !images.find((img) => img.image === customImage)) {
-      groups.set(getPrefix(customImage), [customImage])
+    const result = new Set<string>()
+
+    const isAvailable = (image: string) => {
+      return cluster.allowUnknownImages ?? availableImages.find((img) => img.image === image)
+    }
+    const addImage = (image?: string) => {
+      if (!image) {
+        return
+      }
+      if (!isAvailable(image)) {
+        return
+      }
+      result.add(image)
+    }
+
+    addImage(sessionImage)
+    addImage(lastUsedImage)
+    addImage(defaultImage)
+
+    for (const image of availableImages) {
+      result.add(image.image)
+    }
+
+    if (customImage && !result.has(customImage)) {
+      addImage(customImage)
+    }
+
+    return Array.from(result).sort((a, b) => a.localeCompare(b))
+  }, [customImage, sessionImage, lastUsedImage, defaultImage, availableImages, cluster])
+
+  const imageGroups = useMemo((): [string, string[]][] => {
+    const groups = new Map<string, Set<string>>()
+
+    const getPrefix = (str: string) => str.split("/").slice(0, -1).join("/") || "Other"
+    const addImage = (image: string) => {
+      const prefix = getPrefix(image)
+      const existingImages = groups.get(prefix) ?? new Set()
+      existingImages.add(image)
+      groups.set(prefix, existingImages)
     }
 
     for (const image of images) {
       // it just works - Todd Howard
-      const prefix = getPrefix(image.image)
-      let existingImages = groups.get(prefix)
-      if (!existingImages) {
-        existingImages = []
-        groups.set(prefix, existingImages)
-      }
-      existingImages.push(image.image)
+      addImage(image)
     }
 
     // take out the 'Other' group (if it's there) and append to last
@@ -71,23 +98,46 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
     const other = groups.get("Other")
     groups.delete("Other")
 
-    const result = Array.from(groups.entries()).sort((a, b) => {
-      return a[0].localeCompare(b[0])
-    })
+    const result: [string, string[]][] = Array.from(groups.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([group, images]) => [group, Array.from(images)])
 
     if (other) {
-      result.push(["Other", other])
+      result.push(["Other", Array.from(other)])
     }
 
     return result
-  }, [defaultImage, customImage, images, sessionImage])
+  }, [images])
+
+  // create a short map of full images-names to a set of identification tags based for which
+  // priority image it matches
+  // any of these three images could be the same image, and may be tagged with all three tags
+  // always process these images in the same order
+  const priorityImageTags = useMemo(() => {
+    const typeMap = new Map<string, string[]>()
+    const types = ["Session", "Last-used", "Default"]
+    for (const [t, image] of [sessionImage, lastUsedImage, defaultImage].entries()) {
+      if (!image) {
+        continue
+      }
+      if (!images.includes(image)) {
+        continue
+      }
+      const typeSet = typeMap.get(image) ?? []
+      const type = types[t]
+      typeSet.push(type)
+      typeMap.set(image, typeSet)
+    }
+    return typeMap
+  }, [sessionImage, lastUsedImage, defaultImage, images])
 
   useEffect(() => {
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
       setSessionImage(launcherClient.session?.launch_parameters?.container_image)
       if (typeof spec.container_image === "string") {
-        setImage(spec.container_image)
+        setImage(launcherClient.getImage())
       }
+      setShowImage(!!launcherClient.getImage())
     }
 
     launcherClient.on("spec-updated", onSpecUpdated)
@@ -99,15 +149,14 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
 
   useEffect(() => {
     const onWorkbenchUpdated = (workbench: Workbench) => {
-      setImages(launcherClient.getAvailableImages(cluster, workbench))
+      setAvailableImages(launcherClient.getAvailableImages(cluster, workbench))
       setDefaultImage(launcherClient.getDefaultImage())
+      setShowImage(!!launcherClient.getImage())
     }
 
+    setShowImage(!!launcherClient.getImage())
+
     launcherClient.on("set-workbench", onWorkbenchUpdated)
-    const image = launcherClient.getDefaultImage()
-    setDefaultImage(image)
-    setCustomImage(image)
-    setImages(launcherClient.getAvailableImages(cluster))
 
     return () => {
       launcherClient.off("set-workbench", onWorkbenchUpdated)
@@ -159,21 +208,27 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
                 <SelectValue placeholder="Select image" />
               </SelectTrigger>
               <SelectContent>
-                {!!sessionImageOption && (
-                  <SelectGroup>
-                    <SelectItem value={sessionImageOption}>{`${sessionImageOption} (session)`}</SelectItem>
-                  </SelectGroup>
-                )}
                 {imageGroups.map(([group, images]) => (
                   <SelectGroup key={group || emptyGroupTitle}>
                     <SelectLabel>{group || emptyGroupTitle}</SelectLabel>
-                    {images
-                      .filter((img) => !!img)
-                      .map((img) => (
-                        <SelectItem key={img} value={img}>
-                          {img.split("/").slice(-1)[0] + (img === defaultImage ? " (default)" : "")}
-                        </SelectItem>
-                      ))}
+                    {images.filter(isDefined).map((img) => (
+                      <SelectItem key={img} value={img}>
+                        {img.split("/").slice(-1)[0]}
+                        {priorityImageTags.has(img) &&
+                          (priorityImageTags.get(img) ?? []).map((type) => (
+                            <div
+                              className={cn(
+                                "rounded-sm bg-posit-blue px-2 py-[0.2rem] text-xs text-white",
+                                type === "Last-used" && "bg-posit-orange text-black",
+                                type === "Session" && "bg-posit-teal text-black"
+                              )}
+                              key={type}
+                            >
+                              {type}
+                            </div>
+                          ))}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
                 ))}
               </SelectContent>

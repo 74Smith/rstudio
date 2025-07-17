@@ -125,92 +125,94 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   }, [launcherClient])
 
   return !cluster || !hasOptions ? null : (
-    <fieldset className="mt-4" id="rstudio_label_cluster_options">
-      <legend className="mb-2 text-xl font-thin">Cluster Options</legend>
-      {(workbench === Positron || workbench == VSCode) && cluster.resourceLimits?.length && (
-        <div className="mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
+    <>
+      {!!cluster.queues?.length && (
+        <div className="col-span-full" id="rstudio_group_queue">
+          <QueueSelection
+            queue={launcherClient.spec.queues[0]}
+            defaultQueue={cluster.defaultQueue}
+            queues={cluster.queues}
+            disabled={!isCustom && !!profile?.queue}
+          />
+        </div>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
-        {profileSelectionVisible && (
-          <div className="resource-limit full-width col-span-full">
-            <Label htmlFor="rstudio_label_resource_profile">Resource Profile</Label>
-            <Select
-              onValueChange={(value) => {
-                launcherClient.setProfile(value)
-              }}
-              value={profileName}
-            >
-              <SelectTrigger id="rstudio_label_resource_profile" className="input w-full">
-                <SelectValue placeholder="Select a resource profile" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {(cluster.resourceProfiles ?? []).map((profile) => (
-                    <SelectItem disabled={!!profile.validationErrors?.length} key={profile.name} value={profile.name}>
-                      {profile.displayName ?? profile.name}
-                      {!!profile.validationErrors?.length && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
-                                <MessageSquareWarningIcon className="text-red-500" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <div className="flex flex-col">
-                                <div className="mb-1 font-bold">Profile is disabled due to an invalid setting</div>
-                                {profile.validationErrors.map((error, index) => (
-                                  <div key={index}>{error}</div>
-                                ))}
-                                <div className="mt-2">
-                                  Update the profile and redeploy Launcher to resolve the issue.
+      {showImage && (
+        <div className="col-span-full" id="rstudio_group_image">
+          <ImageSelection cluster={cluster} />
+        </div>
+      )}
+      <fieldset className="mt-4" id="rstudio_label_cluster_options">
+        <legend className="mb-2 text-xl font-thin">Cluster Options</legend>
+        {(workbench === Positron || workbench == VSCode) && cluster.resourceLimits?.length && (
+          <div className="mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
+          {profileSelectionVisible && (
+            <div className="resource-limit full-width col-span-full">
+              <Label htmlFor="rstudio_label_resource_profile">Resource Profile</Label>
+              <Select
+                onValueChange={(value) => {
+                  launcherClient.setProfile(value)
+                }}
+                value={profileName}
+              >
+                <SelectTrigger id="rstudio_label_resource_profile" className="input w-full">
+                  <SelectValue placeholder="Select a resource profile" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {(cluster.resourceProfiles ?? []).map((profile) => (
+                      <SelectItem disabled={!!profile.validationErrors?.length} key={profile.name} value={profile.name}>
+                        {profile.displayName ?? profile.name}
+                        {!!profile.validationErrors?.length && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="outline" className="pointer-events-auto size-6 rounded-full">
+                                  <MessageSquareWarningIcon className="text-red-500" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <div className="flex flex-col">
+                                  <div className="mb-1 font-bold">Profile is disabled due to an invalid setting</div>
+                                  {profile.validationErrors.map((error, index) => (
+                                    <div key={index}>{error}</div>
+                                  ))}
+                                  <div className="mt-2">
+                                    Update the profile and redeploy Launcher to resolve the issue.
+                                  </div>
                                 </div>
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        {cluster.resourceLimits
-          ?.filter((limit) => !["CPU Request", "Memory Request"].includes(limit.type))
-          .map((limit) => (
-            <div key={limit.type} className="resource-limit" id={`rstudio_group_${idName(limit.type)}`}>
-              <ResourceLimitField {...limit} {...launcherClient.getResourceLimit(limit.type)} disabled={!isCustom} />
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
             </div>
-          ))}
-        {!!cluster.placementConstraints?.length &&
-          placementConstraints.map(([name, values]) => (
-            <div key={name} className="resource-limit" id={`rstudio_group_${idName(name)}`}>
-              <PlacementConstraintField
-                {...launcherClient.getPlacementConstraint(name)}
-                name={name}
-                values={values}
-                disabled={!isCustom && !!profile?.placementConstraints?.find((pc) => pc.name === name)}
-              />
-            </div>
-          ))}
-        {!!cluster.queues?.length && (
-          <div className="col-span-full" id="rstudio_group_queue">
-            <QueueSelection
-              queue={launcherClient.spec.queues[0]}
-              defaultQueue={cluster.defaultQueue}
-              queues={cluster.queues}
-              disabled={!isCustom && !!profile?.queue}
-            />
-          </div>
-        )}
-        {showImage && (
-          <div className="col-span-full" id="rstudio_group_image">
-            <ImageSelection cluster={cluster} />
-          </div>
-        )}
-      </div>
-    </fieldset>
+          )}
+          {cluster.resourceLimits
+            ?.filter((limit) => !["CPU Request", "Memory Request"].includes(limit.type))
+            .map((limit) => (
+              <div key={limit.type} className="resource-limit" id={`rstudio_group_${idName(limit.type)}`}>
+                <ResourceLimitField {...limit} {...launcherClient.getResourceLimit(limit.type)} disabled={!isCustom} />
+              </div>
+            ))}
+          {!!cluster.placementConstraints?.length &&
+            placementConstraints.map(([name, values]) => (
+              <div key={name} className="resource-limit" id={`rstudio_group_${idName(name)}`}>
+                <PlacementConstraintField
+                  {...launcherClient.getPlacementConstraint(name)}
+                  name={name}
+                  values={values}
+                  disabled={!isCustom && !!profile?.placementConstraints?.find((pc) => pc.name === name)}
+                />
+              </div>
+            ))}
+        </div>
+      </fieldset>
+    </>
   )
 }
