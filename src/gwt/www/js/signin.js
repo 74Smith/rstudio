@@ -225,6 +225,7 @@ async function clearVSCodeDb() {
     } catch (error) {
       console.error('Error accessing IndexedDB: ', error);
     }
+    localStorage.removeItem("vscodeDataLoaded");
     dbDeleteInProgress = false;
   }
 }
