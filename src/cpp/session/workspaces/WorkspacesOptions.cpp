@@ -163,7 +163,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "time, in hours, to allow a vscode session to be idle before terminating it")
          ("positron-session-timeout-kill-hours",
           value<double>(&positronSessionTimeoutKillHours_)->default_value(0),
-          "time, in hours, to allow a positron session to be idle before terminating it");
+          "time, in hours, to allow a positron session to be idle before terminating it")
+         ("user-limit-status",
+          value<std::string>(&userLimitStatus_)->default_value("-1"),
+          "status of the user limit: -1 (under), 0 (at), 1 (over)");
 
    // read any session options that need to be available in workspaces
    options_description session("session");

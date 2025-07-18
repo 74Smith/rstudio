@@ -40,6 +40,8 @@
 #include <server/vscode/VSCode.hpp>
 #include <server/positron/Positron.hpp>
 
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
+
 #include <core/activation/Activation.hpp>
 #include <core/DistributedEvents.hpp>
 
@@ -56,6 +58,37 @@ namespace workspaces {
 
 namespace {
 
+enum UserLimitStatus
+{
+   USER_LIMIT_UNDER = -1, // under limit
+   USER_LIMIT_AT = 0,     // at limit
+   USER_LIMIT_OVER = 1    // over limit
+};
+
+
+int userLimitStatus()
+{
+   UserLimitStatus status = USER_LIMIT_UNDER; // default to under limit
+   uint32_t userLimit = core::activation::users();
+   if (userLimit > 0) // only check if there is a limit
+   {
+      size_t activeUsers = 0;
+      Error error;
+      std::tie(activeUsers, error) = server::auth::handler::overlay::getActiveUserCount();
+      if (!error)
+      {
+         if (activeUsers > userLimit)
+            status = USER_LIMIT_OVER; // over limit
+         else if (activeUsers == userLimit)
+            status = USER_LIMIT_AT;  // at limit
+      }
+      // If there's an error getting active user count, leave as -1 (under limit)
+   }
+
+   return status;
+}
+
+
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
    // if this is a request for a workspaces url
@@ -68,6 +101,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // strip the command line
       pProfile->config.args.clear();
+
+      // forward the user limit status
+      pProfile->config.args.push_back(
+         std::make_pair("--user-limit-status",
+                 std::to_string(userLimitStatus()))
+      );
 
       // forward the www path argument
       pProfile->config.args.push_back(

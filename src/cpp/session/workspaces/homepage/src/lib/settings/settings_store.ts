@@ -12,6 +12,8 @@ export interface SettingsState {
 
   freshSessions: Set<string>
   abnormalExitsLastChecked: number
+
+  dismissedUserLimitToast: number
 }
 
 export interface SettingsActions {
@@ -25,6 +27,8 @@ export interface SettingsActions {
   markSessionFresh: (id: string) => void
   markSessionUsed: (id: string) => void
   setAbnormalExitsLastChecked: (timestamp?: number) => void
+
+  setDismissedUserLimitToast: (timestamp?: number) => void
 }
 
 export type SettingsStore = SettingsState & SettingsActions
@@ -41,6 +45,7 @@ export const useSettingsStore = create<SettingsStore>()(
       notifyForSessions: new Set<string>(),
       freshSessions: new Set<string>(),
       abnormalExitsLastChecked: Date.now(),
+      dismissedUserLimitToast: 0,
       setAutoJoin: (autoJoin) => {
         set((_state) => ({ autoJoin }))
       },
@@ -73,7 +78,12 @@ export const useSettingsStore = create<SettingsStore>()(
       setAbnormalExitsLastChecked: (timestamp = Date.now()) =>
         set(() => ({
           abnormalExitsLastChecked: timestamp
+        })),
+      setDismissedUserLimitToast(timestamp) {
+        set(() => ({
+          dismissedUserLimitToast: timestamp
         }))
+      }
     }),
     {
       name: "settings-storage",
@@ -84,7 +94,8 @@ export const useSettingsStore = create<SettingsStore>()(
           sessionNotify: state.sessionNotify,
           theme: state.theme,
           freshSessions: state.freshSessions,
-          abnormalExitsLastChecked: state.abnormalExitsLastChecked
+          abnormalExitsLastChecked: state.abnormalExitsLastChecked,
+          dismissedUserLimitToast: state.dismissedUserLimitToast
         }
       },
       storage: createJSONStorage(() => localStorage, {

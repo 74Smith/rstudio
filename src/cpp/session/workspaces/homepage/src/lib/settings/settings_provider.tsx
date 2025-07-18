@@ -14,6 +14,7 @@ const SettingsContext = createContext<SettingsContextProps>({
   notifyForSessions: new Set<string>(),
   freshSessions: new Set<string>(),
   abnormalExitsLastChecked: Date.now(),
+  dismissedUserLimitToast: 0,
   setAutoJoin: () => null,
   setTheme: () => null,
   setSessionNotify: () => null,
@@ -22,7 +23,8 @@ const SettingsContext = createContext<SettingsContextProps>({
   clearNotifyForSessions: () => null,
   markSessionFresh: () => null,
   markSessionUsed: () => null,
-  setAbnormalExitsLastChecked: () => null
+  setAbnormalExitsLastChecked: () => null,
+  setDismissedUserLimitToast: () => void 0
 })
 
 export const SettingsProvider = ({

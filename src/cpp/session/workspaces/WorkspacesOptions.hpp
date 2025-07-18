@@ -22,6 +22,7 @@
 #include <boost/date_time/posix_time/posix_time_duration.hpp>
 
 #include <shared_core/FilePath.hpp>
+#include <shared_core/SafeConvert.hpp>
 
 namespace rstudio {
 namespace core {
@@ -201,6 +202,14 @@ public:
       return sessionUseFileStorage_ == "1";
    }
 
+   // Supplied by rserver. Should be passed directly through to the user_limit_status field in the model
+   int userLimitStatus() const
+   {
+      // This is just for displaying a banner warning when the user limit is over, so if something
+      // goes wrong, we just return -1 (under the limit).
+      return core::safe_convert::stringTo<int>(userLimitStatus_, -1);
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -238,6 +247,8 @@ private:
    double positronSessionTimeoutKillHours_;
 
    std::string sessionUseFileStorage_;
+
+   std::string userLimitStatus_;
 };
 
 } // namespace workspaces

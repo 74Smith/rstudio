@@ -1051,6 +1051,8 @@ private:
       modelJson["workbenches"] = workbenches;
       modelJson["workbench_session_timeout_kill_hours"] = workbenchTimeouts;
 
+      modelJson["user_limit_status"] = options().userLimitStatus();
+
       return modelJson;
    }
 

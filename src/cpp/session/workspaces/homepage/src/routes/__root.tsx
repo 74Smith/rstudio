@@ -40,7 +40,8 @@ function RootComponent() {
     copyrightYear: data.copyright_year,
     commit: data.commit,
     version: data.version,
-    releaseName: data.release_name
+    releaseName: data.release_name,
+    userLimitStatus: data.user_limit_status
   }
 
   useEffect(() => {
@@ -53,12 +54,12 @@ function RootComponent() {
   return (
     <React.Fragment>
       <div className="flex min-h-screen flex-col">
+        <Toaster />
         <Header />
         <div className="flex-1 px-8">
           <Outlet />
         </div>
         <Footer {...footerOptions} />
-        <Toaster />
       </div>
     </React.Fragment>
   )

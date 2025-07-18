@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
 import { Footer } from "@/components/layout/footer"
+import { Toaster } from "sonner"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -15,11 +16,26 @@ const meta = {
     copyrightYear: "2025",
     debugBuild: false,
     releaseName: "Sandyland Bluebonnet",
-    version: "1.0.0"
-  }
+    version: "1.0.0",
+    userLimitStatus: -1
+  },
+  decorators: [
+    (Story) => (
+      <div className="flex h-screen w-full items-end">
+        <Toaster />
+        <Story />
+      </div>
+    )
+  ]
 } satisfies Meta<typeof Footer>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+export const UserLimitError: Story = {
+  args: { userLimitStatus: 1 }
+}
+export const UserLimitWarning: Story = {
+  args: { userLimitStatus: 0 }
+}

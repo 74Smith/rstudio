@@ -196,7 +196,8 @@ export const zodSchemaModel = z.object({
   clear_vscode_db_on_logout: z.boolean().optional(),
   clear_positron_db_on_logout: z.boolean().optional(),
   workbench_session_timeout_kill_hours: z.record(z.number()).optional(),
-  error: z.string().optional()
+  error: z.string().optional(),
+  user_limit_status: z.number().default(-1)
 })
 
 export type ZodModel = z.infer<typeof zodSchemaModel>
