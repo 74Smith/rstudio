@@ -3,7 +3,9 @@ import "./app.css"
 // Import the generated route tree
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouteMask, createRouter, Navigate, RouterProvider } from "@tanstack/react-router"
+import { CodeOssDbManager } from "./components/code_oss_db"
 import { Monitor } from "./components/monitor"
+import { ExpirationMonitor } from "./components/monitors/expiration_monitor"
 import { PollingMonitor } from "./components/monitors/polling_monitor"
 import { createProjectsTableStore } from "./components/projects/projects_table_store"
 import { ProjectsTableStoreContext } from "./components/projects/projects_table_store_provider"
@@ -12,12 +14,11 @@ import { LauncherProvider } from "./launcher/launcher_provider"
 import { createLauncherStore } from "./launcher/launcher_store"
 import { LauncherStoreContext } from "./launcher/launcher_store_provider"
 import { ApiClientProvider } from "./lib/api/api_client_provider"
+import { ExpirationMonitorContext } from "./lib/api/expiration_provider"
+import { createExpirationStore } from "./lib/api/expiration_store"
 import { SettingsProvider } from "./lib/settings/settings_provider"
 import { routeTree } from "./routeTree.gen"
-import { CodeOssDbManager } from "./components/code_oss_db"
-import { createExpirationStore } from "./lib/api/expiration_store"
-import { ExpirationMonitorContext } from "./lib/api/expiration_provider"
-import { ExpirationMonitor } from "./components/monitors/expiration_monitor"
+import { StreamingJobStatusMonitor } from "./components/monitors/streaming_job_status_monitor"
 import { ROOT } from "@/lib/api/api_client"
 
 // Create a new router instance
@@ -76,6 +77,7 @@ function App() {
             <PollingMonitor />
             <ExpirationMonitor />
             <CodeOssDbManager />
+            <StreamingJobStatusMonitor />
             <CredentialsProvider>
               <LauncherProvider>
                 <LauncherStoreContext.Provider value={launcherStore}>

@@ -34,6 +34,7 @@ import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
 import { useSettingsStore } from "@/lib/settings/settings_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
+import { useQueryClient } from "@tanstack/react-query"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -49,6 +50,7 @@ export function LauncherDialog({
   title,
   ...props
 }: LauncherDialogProps) {
+  const client = useQueryClient()
   const autoJoin = useSettingsStore((state) => state.autoJoin)
   const sessionNotify = useSettingsStore((state) => state.sessionNotify)
   const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
@@ -266,6 +268,8 @@ export function LauncherDialog({
                 if (sessionNotify) {
                   setNotifyForSessions([session.id])
                 }
+
+                await client.invalidateQueries({ queryKey: ["model"] })
               } catch (error) {
                 console.log("Failed to launch session: ", error)
                 toast({

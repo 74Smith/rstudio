@@ -1,7 +1,6 @@
 import { Button } from "../ui/button"
 import { LoadingSpinner } from "../icons/loading_spinner"
 import { JobsTable } from "./jobs_table"
-import { useStreamAndUpdateJobStatus } from "@/lib/api/mutations"
 import type { ZodJob } from "@/lib/api/schemas"
 import { useJobs } from "@/lib/api/use_jobs"
 import { cn } from "@/lib/utils"
@@ -30,7 +29,6 @@ function filterJobs(jobs: ZodJob[]): ZodJob[] {
 
 export const JobsPage = () => {
   const { data, isPending, isError, fetchNextPage, isFetchingNextPage, hasNextPage } = useJobs()
-  useStreamAndUpdateJobStatus()
 
   if (isPending) {
     return <div>Loading jobs...</div>

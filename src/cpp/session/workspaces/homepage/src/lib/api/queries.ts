@@ -189,22 +189,16 @@ export const useJobInfoListIds = (ids: string[]) => {
   })
 }
 
-export const useStreamingJobStatus = (job?: Pick<ZodJob, "id" | "tags">) => {
+export const useStreamingJobStatus = (options?: { enabled: boolean }) => {
   const apiClient = useApiClient()
   const query = queryOptions({
-    queryKey: ["jobs", "status", job?.id, job?.tags],
+    queryKey: ["jobs", "status"],
     queryFn: streamedQuery({
       queryFn: ({ signal }) => {
-        if (job) {
-          const auditedId = getAuditedJobId(job)
-          if (auditedId) {
-            return apiClient.streamAuditedJobStatus(auditedId, signal)
-          }
-        }
         return apiClient.streamJobStatus(signal)
       }
     }),
-    enabled: !!job
+    ...options
   })
 
   return useQuery(query)

@@ -558,62 +558,6 @@ export class ApiClient {
     return blob
   }
 
-  async *streamAuditedJobStatus(jobId: string, signal?: AbortSignal) {
-    const response = await fetch(LAUNCHER("audited_job_status_stream"), {
-      method: "POST",
-      body: JSON.stringify({
-        method: "audited_job_status_stream",
-        params: ["", jobId]
-      }),
-      redirect: "manual",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...(this.csrfToken && { [CSRF_HEADER]: this.csrfToken })
-      },
-      signal
-    })
-
-    const reader = response.body?.getReader()
-    if (!reader) {
-      throw new HttpError("Response body is not readable or does not exist.")
-    }
-
-    try {
-      for await (const line of decodeStreamLines(reader)) {
-        let parsed: { jobId: string; status: ZodJobStatus } | ZodRpcError | undefined
-
-        try {
-          const json = JSON.parse(line) as unknown
-          parsed = z
-            .union([
-              z.object({
-                jobId: z.string(),
-                status: zodSchemaJobStatus
-              }),
-              zodSchemaRpcError
-            ])
-            .parse(json)
-        } catch (e) {
-          console.error(e)
-        }
-
-        if (parsed) {
-          if ("error" in parsed) {
-            throw new HttpError(parsed.error)
-          }
-          yield parsed
-        }
-      }
-    } catch (error) {
-      throw new HttpError(error)
-    } finally {
-      reader.releaseLock()
-    }
-
-    return response
-  }
-
   async *streamAuditedJobOutput(jobId: string, signal?: AbortSignal) {
     const response = await fetch(LAUNCHER("audited_job_output_stream"), {
       method: "POST",
