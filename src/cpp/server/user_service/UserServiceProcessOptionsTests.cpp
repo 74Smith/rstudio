@@ -67,6 +67,10 @@ test_context("User Service Process Options Tests")
           std::make_pair(kStartUidEnvVar, std::to_string(minStartUid));
       expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
 
+      expectedPair =
+          std::make_pair(kStartGidEnvVar, std::to_string(minStartGid));
+      expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());
+
       expectedPair = std::make_pair(kUserServiceRequestKeyEnvVar,
                                     userServiceRequestKey().value());
       expect_true(std::find(env.begin(), env.end(), expectedPair) != env.end());

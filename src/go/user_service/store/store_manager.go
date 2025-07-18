@@ -16,6 +16,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 
 	"github.com/rstudio/rstudio-pro/src/go/common"
@@ -87,6 +88,16 @@ func (sm *StoreManager) InitializeSchema() error {
 // Close closes the database connection
 func (sm *StoreManager) Close() error {
 	return sm.DB.Close()
+}
+
+func (sm *StoreManager) Clear(ctx context.Context) error {
+	if err := sm.UserStore.Clear(ctx); err != nil {
+		return err
+	}
+	if err := sm.GroupStore.Clear(ctx); err != nil {
+		return err
+	}
+	return nil
 }
 
 // newUserStoreWithConnection creates a user store with an existing connection

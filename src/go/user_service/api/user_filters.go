@@ -1,5 +1,5 @@
 /*
- * filters.go
+ * user_filters.go
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -17,18 +17,16 @@ package api
 
 import (
 	"context"
-	"log/slog"
-	"os/user"
-	"time"
-
 	"fmt"
+	"log/slog"
 	"math"
 	"os"
+	"os/user"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
-	"github.com/imulab/go-scim/pkg/v2/db"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	"github.com/imulab/go-scim/pkg/v2/spec"
@@ -46,7 +44,7 @@ var (
 	ErrLicenseLimit = &spec.Error{Status: 403, Type: "limitReached"}
 )
 
-type workbenchAttributes struct {
+type userAttributes struct {
 	Active        bool
 	UserId        int64
 	POSIXName     string
@@ -54,15 +52,15 @@ type workbenchAttributes struct {
 	Locked        bool
 }
 
-// WorkbenchFilter assigns and updates attributes from the Workbench user
+// UserFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
 // enforces their uniqueness on the local system.
-func WorkbenchFilter(db db.DB) filter.ByResource {
+func UserFilter(storeManager *store.StoreManager) filter.ByResource {
 	// The minimum UID to use for new users. This is configurable so that
 	// we can avoid conflicts with existing users on the system. The default
 	// is 1000, which is the default for Linux.
 	minUserId, err := strconv.Atoi(os.Getenv("WORKBENCH_MIN_USER_ID"))
-	if err != nil {
+	if err != nil || minUserId < 0 {
 		minUserId = defaultMinUserId
 	}
 	slog.Info("Using a minimum uid", "value", minUserId)
@@ -74,7 +72,7 @@ func WorkbenchFilter(db db.DB) filter.ByResource {
 		}
 		return b
 	}
-	database := getRawDb(db)
+	database := getRawDb(storeManager.UserStore)
 	if database != nil {
 		var maxDbId int
 		err := database.QueryRow("SELECT MAX(user_id) FROM licensed_users").Scan(&maxDbId)
@@ -86,16 +84,17 @@ func WorkbenchFilter(db db.DB) filter.ByResource {
 	if err != nil {
 		limit = 0
 	}
-	return &workbenchFilter{nextId, limit, db}
+	return &userFilter{nextId, limit, storeManager.UserStore, storeManager.GroupStore}
 }
 
-type workbenchFilter struct {
+type userFilter struct {
 	nextUserId      int
 	activeUserLimit int
-	db              db.DB
+	userStore       *store.UserStore
+	groupStore      *store.GroupStore
 }
 
-func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) error {
+func (f *userFilter) Filter(ctx context.Context, resource *prop.Resource) error {
 	var username string
 	var id int
 	var password string
@@ -170,7 +169,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	// need to check if the user is the same as the one we are trying to create.
 	// In the case of local users, posix_name will be the same as user_name.
 	filter := fmt.Sprintf(store.UserExtURI+":posixUserName eq \"%s\"", posixName)
-	queryResult, err := f.db.Query(ctx, filter, nil, nil, nil)
+	queryResult, err := f.userStore.Query(ctx, filter, nil, nil, nil)
 	if err != nil {
 		return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
 	}
@@ -186,6 +185,20 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 		if existingUserName != posixName {
 			return fmt.Errorf("%w: posixUserName '%s' is already taken", spec.ErrUniqueness, posixName)
 		}
+	}
+
+	// Check that the posix user name doesn't collide with a group's posix name
+	groupFilter := fmt.Sprintf(store.GroupExtURI+":posixGroupName eq \"%s\"", posixName)
+	groupQueryResult, err := f.groupStore.Query(ctx, groupFilter, nil, nil, nil)
+	if err != nil {
+		return fmt.Errorf("%w: error checking for existing group: %v", spec.ErrInternal, err)
+	}
+	existingGroup, err := resourceFromQueryResult(groupQueryResult)
+	if err != nil {
+		return err
+	}
+	if existingGroup != nil {
+		return fmt.Errorf("%w: posixUserName '%s' conflicts with existing group", spec.ErrUniqueness, posixName)
 	}
 
 	nav.Retract()
@@ -247,7 +260,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	return nil
 }
 
-func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
+func (f *userFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
 	// FilterRef is called when updating a resource, where current is the existing resource and resource is the new resource.
 	currentAttrs, err := extractAttributes(current, nil)
 	if err != nil {
@@ -281,7 +294,7 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 		}
 		// we also need to check the database to ensure that the posix name is unique
 		filter := fmt.Sprintf("%s:posixUserName eq \"%s\"", store.UserExtURI, updatedAttrs.POSIXName)
-		q, err := f.db.Query(context.Background(), filter, nil, nil, nil)
+		q, err := f.userStore.Query(context.Background(), filter, nil, nil, nil)
 		if err != nil {
 			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
 		}
@@ -364,9 +377,9 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	return nil
 }
 
-func (f *workbenchFilter) checkForHomeDirectoryUniqueness(posixName string, homeDirectory string) error {
+func (f *userFilter) checkForHomeDirectoryUniqueness(posixName string, homeDirectory string) error {
 	filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:homeDirectory eq \"%s\"", store.UserExtURI, posixName, store.UserExtURI, homeDirectory)
-	count, err := f.db.Count(context.Background(), filter)
+	count, err := f.userStore.Count(context.Background(), filter)
 	if err != nil {
 		return fmt.Errorf("%w: error checking for existing home directory: %v", spec.ErrInternal, err)
 	}
@@ -376,7 +389,7 @@ func (f *workbenchFilter) checkForHomeDirectoryUniqueness(posixName string, home
 	return nil
 }
 
-func (f *workbenchFilter) checkUnlockUser(user *prop.Resource) error {
+func (f *userFilter) checkUnlockUser(user *prop.Resource) error {
 	// In this context, we already know the user is currently locked and we are trying to unlock it.
 	// We need to check if the user's last sign in is within the last year to see if they would be considered an active user
 	nav := user.Navigator()
@@ -423,7 +436,7 @@ func (f *workbenchFilter) checkUnlockUser(user *prop.Resource) error {
 	return nil
 }
 
-func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
+func (f *userFilter) isUserActive(lastSignIn string) (bool, error) {
 	if lastSignIn == "" {
 		return false, nil
 	}
@@ -436,7 +449,7 @@ func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
 	return lastSignInTime.After(yearAgo), nil
 }
 
-func (f *workbenchFilter) isUserLimitReached() (bool, error) {
+func (f *userFilter) isUserLimitReached() (bool, error) {
 	// If the limit is set to 0, the license has no limit on named users
 	if f.activeUserLimit == 0 {
 		slog.Info("Named user limit is not set")
@@ -448,7 +461,7 @@ func (f *workbenchFilter) isUserLimitReached() (bool, error) {
 
 	// The number of active users is the number of users that are not locked and have signed in within the last year
 	filter := fmt.Sprintf("%s:locked eq false and %s:lastSignIn gt \"%s\"", store.UserExtURI, store.UserExtURI, yearAgoStr)
-	numActiveUsers, err := f.db.Count(context.Background(), filter)
+	numActiveUsers, err := f.userStore.Count(context.Background(), filter)
 	if err != nil {
 		return false, err
 	}
@@ -458,7 +471,7 @@ func (f *workbenchFilter) isUserLimitReached() (bool, error) {
 	return false, nil
 }
 
-func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Context) (int, error) {
+func (f *userFilter) uidForUser(username string, id int, ctx context.Context) (int, error) {
 	uidMu.Lock()
 	defer uidMu.Unlock()
 	var u *user.User
@@ -475,16 +488,25 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 	}
 	u, _ = user.Lookup(username)
 	if u != nil && id != 0 && u.Uid != strconv.Itoa(id) {
-		return id, fmt.Errorf("%w: user '%s' has ID %s, not %d",
+		return id, fmt.Errorf("%w: user '%s' already exists with ID %s, not %d",
 			spec.ErrConflict, u.Username, u.Uid, id)
 	}
 	if u != nil {
 		return strconv.Atoi(u.Uid)
 	}
 
-	// If we've been provided an id, we should use that, otherwise we need to
-	// find the next available.
+	// If we've been provided an id, we should use that, but first check if it's taken in the database
 	if id != 0 {
+		// Check the database to see if this uid is already taken by a different user
+		if err := checkUserIdTakenByOtherUser(ctx, f.userStore, id, username); err != nil {
+			return id, err
+		}
+
+		// Check the database to see if this uid conflicts with an existing group's gid
+		if err := checkUserIdConflictsWithGroup(ctx, f.groupStore, id); err != nil {
+			return id, err
+		}
+
 		slog.Debug("Using provided user ID", "id", id)
 		return id, nil
 	}
@@ -507,18 +529,42 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 			}
 			// first let's check the database to see if this uid is already taken by a different user,
 			// in case the pwb nss module is not configured
-			filter := fmt.Sprintf("%s:posixUserId eq %d and %s:posixUserName ne \"%s\"", store.UserExtURI, id, store.UserExtURI, username)
-			count, err := f.db.Count(ctx, filter)
-			if err != nil {
-				return id, fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
-			}
-			if count == 0 {
-				// if the uid is not taken, we can use it
-				return useUid(id)
+			if err := checkUserIdTakenByOtherUser(ctx, f.userStore, id, username); err == nil {
+				// Check if this uid conflicts with an existing group's gid
+				if err := checkUserIdConflictsWithGroup(ctx, f.groupStore, id); err == nil {
+					// if the uid is not taken by users or groups, we can use it
+					return useUid(id)
+				}
 			}
 		}
 		id++
 	}
+}
+
+// checkUserIdConflictsWithGroup checks if a user ID conflicts with any existing group ID
+func checkUserIdConflictsWithGroup(ctx context.Context, groupStore *store.GroupStore, userId int) error {
+	filter := fmt.Sprintf("%s:posixGroupId eq %d", store.GroupExtURI, userId)
+	count, err := groupStore.Count(ctx, filter)
+	if err != nil {
+		return fmt.Errorf("%w: error checking for existing group: %v", spec.ErrInternal, err)
+	}
+	if count > 0 {
+		return fmt.Errorf("%w: user ID %d conflicts with existing group ID", spec.ErrUniqueness, userId)
+	}
+	return nil
+}
+
+// checkUserIdTakenByOtherUser checks if a user ID is taken by another user (excluding specific username)
+func checkUserIdTakenByOtherUser(ctx context.Context, userStore *store.UserStore, userId int, excludeUserName string) error {
+	filter := fmt.Sprintf("%s:posixUserId eq %d and %s:posixUserName ne \"%s\"", store.UserExtURI, userId, store.UserExtURI, excludeUserName)
+	count, err := userStore.Count(ctx, filter)
+	if err != nil {
+		return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+	}
+	if count > 0 {
+		return fmt.Errorf("%w: user ID %d is already taken by another user", spec.ErrUniqueness, userId)
+	}
+	return nil
 }
 
 func resourceFromQueryResult(q []*prop.Resource) (*prop.Resource, error) {
@@ -544,9 +590,9 @@ func userNameFromResource(r *prop.Resource) (string, error) {
 }
 
 // ref will be used to replace any attributes that are missing
-func extractAttributes(r *prop.Resource, ref *workbenchAttributes) (workbenchAttributes, error) {
+func extractAttributes(r *prop.Resource, ref *userAttributes) (userAttributes, error) {
 	nav := r.Navigator()
-	var result workbenchAttributes
+	var result userAttributes
 	if nav.Dot("active").HasError() {
 		return result, nav.Error()
 	}

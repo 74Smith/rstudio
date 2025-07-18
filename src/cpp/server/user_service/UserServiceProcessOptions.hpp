@@ -30,6 +30,7 @@ static constexpr const char* kUserServiceHomeDirRootEnvVar =
 static constexpr const char* kMkHomeDirEnvVar = "WORKBENCH_MKHOMEDIR";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
+static constexpr const char* kStartGidEnvVar = "WORKBENCH_MIN_GROUP_ID";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
 static constexpr const char* kUserServiceRequestKeyEnvVar =
@@ -41,6 +42,7 @@ static constexpr const char* kUserServiceNssUserTokenEnvVar =
 static constexpr const char* kUserServiceSocket = "user-service.socket";
 
 static const int minStartUid = 1000;
+static const int minStartGid = 1000;
 
 core::Result<std::string> userServiceRequestKey();
 

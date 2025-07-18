@@ -42,18 +42,6 @@ func (s *UserStore) Raw() *sql.DB {
 	return s.db
 }
 
-// InitializeSchema restores a database to a clean slate and then populates it with
-// Workbench's database schema. It is primarily intended for testing.
-func (s *UserStore) InitializeSchema() error {
-	return InitializeDatabase(s.db, s.provider, s.username)
-}
-
-// Bootstrap is deprecated, use InitializeSchema instead.
-// Kept for backward compatibility.
-func (s *UserStore) Bootstrap() error {
-	return s.InitializeSchema()
-}
-
 // Clear drops all user records from the database.
 func (s *UserStore) Clear(ctx context.Context) error {
 	s.queryResourceCache.Clear()
@@ -212,6 +200,14 @@ WHERE id = $1`, id).
 	} else {
 		u.HomeDirectory = ""
 	}
+
+	// Load user groups
+	groups, err := s.loadUserGroups(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load user groups: %w", err)
+	}
+	u.Groups = groups
+
 	return u.Resource()
 }
 
@@ -287,6 +283,14 @@ FROM
 		} else {
 			u.HomeDirectory = ""
 		}
+
+		// Load user groups
+		groups, err := s.loadUserGroups(ctx, u.ID)
+		if err != nil {
+			return count, fmt.Errorf("failed to load user groups for user %s: %w", u.ID, err)
+		}
+		u.Groups = groups
+
 		r, err := u.Resource()
 		if err != nil {
 			return count, err
@@ -499,6 +503,14 @@ FROM
 		} else {
 			u.HomeDirectory = ""
 		}
+
+		// Load user groups
+		groups, err := s.loadUserGroups(ctx, u.ID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load user groups for user %s: %w", u.ID, err)
+		}
+		u.Groups = groups
+
 		r, err := u.Resource()
 		if err != nil {
 			return nil, err
@@ -542,4 +554,42 @@ func parseTimestamps(created, modified string) (int64, int64, error) {
 		return 0, 0, err
 	}
 	return ctime.Unix(), mtime.Unix(), nil
+}
+
+// loadUserGroups loads all groups that a user belongs to
+func (s *UserStore) loadUserGroups(ctx context.Context, userID string) ([]UserGroup, error) {
+	const query = `
+		SELECT g.uuid, g.display_name
+		FROM groups g
+		JOIN groups_licensed_users glu ON g.id = glu.group_id
+		WHERE glu.user_id = $1
+		ORDER BY g.display_name`
+
+	rows, err := s.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query user groups: %w", err)
+	}
+	defer rows.Close()
+
+	var groups []UserGroup
+	for rows.Next() {
+		var groupUUID, displayName string
+		if err := rows.Scan(&groupUUID, &displayName); err != nil {
+			return nil, fmt.Errorf("failed to scan group row: %w", err)
+		}
+
+		group := UserGroup{
+			Value:   groupUUID,
+			Ref:     groupResourceType.Endpoint() + "/" + groupUUID,
+			Display: displayName,
+			Type:    "direct", // All memberships are direct in our implementation
+		}
+		groups = append(groups, group)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over group rows: %w", err)
+	}
+
+	return groups, nil
 }

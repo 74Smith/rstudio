@@ -30,6 +30,7 @@ import (
 var (
 	sampleDisplayName = "Test User"
 	userId            = int64(1000)
+	groupId           = int64(2000)
 )
 
 func getSampleUser() (sampleUser sqlUser) {
@@ -42,6 +43,16 @@ func getSampleUser() (sampleUser sqlUser) {
 		Locked:      false,
 	}
 	userId++
+	return
+}
+
+func getSampleGroup() (sampleGroup sqlGroup) {
+	sampleGroup = sqlGroup{
+		DisplayName: fmt.Sprintf("Test Group %d", groupId),
+		GroupID:     groupId,
+		POSIXName:   fmt.Sprintf("testgroup%d", groupId),
+	}
+	groupId++
 	return
 }
 
@@ -497,6 +508,265 @@ func (suite *UserStoreSuite) TestResourceCacheCountWithFilter(c *check.C) {
 	cacheCount, ok := suite.DB.queryResourceCache.GetCount(filter)
 	c.Assert(ok, check.Equals, true)
 	c.Assert(cacheCount, check.Equals, count)
+}
+
+// TestUserGroupMembership tests that users correctly include group membership information
+func (suite *UserStoreSuite) TestUserGroupMembership(c *check.C) {
+	ctx := context.TODO()
+
+	// Create a test user
+	user := getSampleUser()
+	user.UserName = "groupuser@example.com"
+	user.Email = "groupuser@example.com"
+
+	userResource, err := user.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.DB.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	userId := resourceValueAt(userResource, "id").(string)
+
+	// Initially, user should have no groups
+	retrievedUser, err := suite.DB.Get(ctx, userId, nil)
+	c.Assert(err, check.IsNil)
+
+	groups := resourceValueAt(retrievedUser, "groups")
+	c.Check(groups, check.IsNil) // No groups initially
+
+	// Create two test groups using the group store
+	group1 := getSampleGroup()
+	group1.DisplayName = "Test Group 1"
+	group1Resource, err := group1.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.Manager.GroupStore.Insert(ctx, group1Resource)
+	c.Assert(err, check.IsNil)
+	group1Id := resourceValueAt(group1Resource, "id").(string)
+
+	group2 := getSampleGroup()
+	group2.DisplayName = "Test Group 2"
+	group2Resource, err := group2.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.Manager.GroupStore.Insert(ctx, group2Resource)
+	c.Assert(err, check.IsNil)
+	group2Id := resourceValueAt(group2Resource, "id").(string)
+
+	// Add user to both groups via direct database manipulation
+	// (in practice this would be done via SCIM group membership API)
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`INSERT INTO groups_licensed_users (user_id, group_id) 
+		 SELECT $1, g.id FROM groups g WHERE g.uuid = $2`,
+		userId, group1Id)
+	c.Assert(err, check.IsNil)
+
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`INSERT INTO groups_licensed_users (user_id, group_id) 
+		 SELECT $1, g.id FROM groups g WHERE g.uuid = $2`,
+		userId, group2Id)
+	c.Assert(err, check.IsNil)
+
+	// Fetch user again and verify groups are included
+	userWithGroups, err := suite.DB.Get(ctx, userId, nil)
+	c.Assert(err, check.IsNil)
+
+	groups = resourceValueAt(userWithGroups, "groups")
+	c.Assert(groups, check.NotNil)
+
+	groupsArray, ok := groups.([]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(len(groupsArray), check.Equals, 2)
+
+	// Verify group details (order may vary due to SQL ordering)
+	foundGroup1 := false
+	foundGroup2 := false
+
+	for _, g := range groupsArray {
+		groupData, ok := g.(map[string]interface{})
+		c.Assert(ok, check.Equals, true)
+
+		groupValue := groupData["value"].(string)
+		if groupValue == group1Id {
+			foundGroup1 = true
+			c.Check(groupData["display"], check.Equals, "Test Group 1")
+			c.Check(groupData["type"], check.Equals, "direct")
+			c.Check(groupData["$ref"], check.Equals, "/Groups/"+group1Id)
+		} else if groupValue == group2Id {
+			foundGroup2 = true
+			c.Check(groupData["display"], check.Equals, "Test Group 2")
+			c.Check(groupData["type"], check.Equals, "direct")
+			c.Check(groupData["$ref"], check.Equals, "/Groups/"+group2Id)
+		}
+	}
+
+	c.Check(foundGroup1, check.Equals, true)
+	c.Check(foundGroup2, check.Equals, true)
+}
+
+// TestUserGroupMembershipInQuery tests that groups are included when querying users
+func (suite *UserStoreSuite) TestUserGroupMembershipInQuery(c *check.C) {
+	ctx := context.TODO()
+
+	// Create a test user
+	user := getSampleUser()
+	user.UserName = "queryuser@example.com"
+	user.Email = "queryuser@example.com"
+
+	userResource, err := user.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.DB.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	userId := resourceValueAt(userResource, "id").(string)
+
+	// Create a test group
+	group := getSampleGroup()
+	group.DisplayName = "Query Test Group"
+	groupResource, err := group.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.Manager.GroupStore.Insert(ctx, groupResource)
+	c.Assert(err, check.IsNil)
+	groupId := resourceValueAt(groupResource, "id").(string)
+
+	// Add user to group
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`INSERT INTO groups_licensed_users (user_id, group_id) 
+		 SELECT $1, g.id FROM groups g WHERE g.uuid = $2`,
+		userId, groupId)
+	c.Assert(err, check.IsNil)
+
+	// Query all users and verify groups are included
+	users, err := suite.DB.Query(ctx, `userName eq "queryuser@example.com"`, nil, &crud.Pagination{StartIndex: 1, Count: 100}, nil)
+	c.Assert(err, check.IsNil)
+	c.Check(len(users), check.Equals, 1)
+
+	queriedUser := users[0]
+	groups := resourceValueAt(queriedUser, "groups")
+	c.Assert(groups, check.NotNil)
+
+	groupsArray, ok := groups.([]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(len(groupsArray), check.Equals, 1)
+
+	groupData, ok := groupsArray[0].(map[string]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(groupData["value"], check.Equals, groupId)
+	c.Check(groupData["display"], check.Equals, "Query Test Group")
+	c.Check(groupData["type"], check.Equals, "direct")
+	c.Check(groupData["$ref"], check.Equals, "/Groups/"+groupId)
+}
+
+// TestUserGroupMembershipInCount tests that groups work with Count operations
+func (suite *UserStoreSuite) TestUserGroupMembershipInCount(c *check.C) {
+	ctx := context.TODO()
+
+	// Create a test user
+	user := getSampleUser()
+	user.UserName = "countuser@example.com"
+	user.Email = "countuser@example.com"
+
+	userResource, err := user.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.DB.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	userId := resourceValueAt(userResource, "id").(string)
+
+	// Create a test group
+	group := getSampleGroup()
+	group.DisplayName = "Count Test Group"
+	groupResource, err := group.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.Manager.GroupStore.Insert(ctx, groupResource)
+	c.Assert(err, check.IsNil)
+	groupId := resourceValueAt(groupResource, "id").(string)
+
+	// Add user to group
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`INSERT INTO groups_licensed_users (user_id, group_id) 
+		 SELECT $1, g.id FROM groups g WHERE g.uuid = $2`,
+		userId, groupId)
+	c.Assert(err, check.IsNil)
+
+	// Test count operation (this should not fail even though it loads groups internally)
+	count, err := suite.DB.Count(ctx, `userName eq "countuser@example.com"`)
+	c.Assert(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+
+	// Test count with filter that might match our user
+	count, err = suite.DB.Count(ctx, `userName eq "countuser@example.com"`)
+	c.Assert(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+}
+
+// TestUserGroupMembershipRemoval tests that removing group membership works
+func (suite *UserStoreSuite) TestUserGroupMembershipRemoval(c *check.C) {
+	ctx := context.TODO()
+
+	// Create a test user
+	user := getSampleUser()
+	user.UserName = "removeuser@example.com"
+	user.Email = "removeuser@example.com"
+
+	userResource, err := user.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.DB.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	userId := resourceValueAt(userResource, "id").(string)
+
+	// Create a test group
+	group := getSampleGroup()
+	group.DisplayName = "Remove Test Group"
+	groupResource, err := group.Resource()
+	c.Assert(err, check.IsNil)
+
+	err = suite.Manager.GroupStore.Insert(ctx, groupResource)
+	c.Assert(err, check.IsNil)
+	groupId := resourceValueAt(groupResource, "id").(string)
+
+	// Add user to group
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`INSERT INTO groups_licensed_users (user_id, group_id) 
+		 SELECT $1, g.id FROM groups g WHERE g.uuid = $2`,
+		userId, groupId)
+	c.Assert(err, check.IsNil)
+
+	// Verify user has the group
+	userWithGroups, err := suite.DB.Get(ctx, userId, nil)
+	c.Assert(err, check.IsNil)
+
+	groups := resourceValueAt(userWithGroups, "groups")
+	c.Assert(groups, check.NotNil)
+	groupsArray, ok := groups.([]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(len(groupsArray), check.Equals, 1)
+
+	// Remove user from group
+	_, err = suite.DB.Raw().ExecContext(ctx,
+		`DELETE FROM groups_licensed_users WHERE user_id = $1 AND group_id = (
+			SELECT id FROM groups WHERE uuid = $2
+		)`,
+		userId, groupId)
+	c.Assert(err, check.IsNil)
+
+	// Verify user no longer has groups
+	userWithoutGroups, err := suite.DB.Get(ctx, userId, nil)
+	c.Assert(err, check.IsNil)
+
+	groups = resourceValueAt(userWithoutGroups, "groups")
+	// Groups should either be nil or an empty array
+	if groups != nil {
+		groupsArray, ok := groups.([]interface{})
+		c.Assert(ok, check.Equals, true)
+		c.Check(len(groupsArray), check.Equals, 0)
+	}
 }
 
 func TestUserStore(t *testing.T) {

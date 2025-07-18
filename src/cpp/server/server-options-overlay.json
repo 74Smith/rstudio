@@ -1249,6 +1249,12 @@
             "description": "Create user home directories from `/etc/skel` directly, rather than relying on PAM."
          },
          {
+            "name": {"constant": "kGroupProvisioningStartGid", "value": "group-provisioning-start-gid"},
+            "type": "int",
+            "defaultValue": 1000,
+            "description": "Specifies the minimum value to use when assigning GIDs to newly provisioned groups. To avoid conflicts with system group accounts, this value must be greater than or equal to 1000."
+         },
+         {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,

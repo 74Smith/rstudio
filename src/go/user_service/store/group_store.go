@@ -100,6 +100,13 @@ type GroupStore struct {
 	queryResourceCache *ResourceCache
 }
 
+// Clear drops all group records from the database.
+func (s *GroupStore) Clear(ctx context.Context) error {
+	s.queryResourceCache.Clear()
+	_, err := s.db.ExecContext(ctx, `DELETE FROM groups`)
+	return err
+}
+
 // Insert creates a new group in the database.
 func (s *GroupStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	s.queryResourceCache.Clear()

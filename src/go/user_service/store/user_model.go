@@ -22,7 +22,14 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/prop"
 )
 
-// TODO: Do we need to store password, locale, externalId, groups?
+// UserGroup represents a group membership for a user in SCIM format
+type UserGroup struct {
+	Value   string `json:"value"`   // The group UUID
+	Ref     string `json:"$ref"`    // The URI reference to the group
+	Display string `json:"display"` // The display name of the group
+	Type    string `json:"type"`    // Always "direct" for our implementation
+}
+
 type sqlUser struct {
 	ID      string `scim:"id"`
 	Version string `scim:"meta.version"`
@@ -36,6 +43,8 @@ type sqlUser struct {
 	// The email attribute is handled manually in the Resource() and newUserFromResource() methods.
 	// This is because optional complex attributes with a filtered path can't be captured by the facade.
 	Email string
+	// The groups attribute is also handled manually in the Resource() method since it's a complex multi-valued attribute.
+	Groups []UserGroup
 	// DisplayName can be used to construct a meaningful GECOS field.
 	DisplayName *string `scim:"displayName"`
 	// Active is equivalent to "not locked" for Workbench.
@@ -118,6 +127,28 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 			},
 		}
 		if nav.Replace(emails).HasError() {
+			return nil, nav.Error()
+		}
+	}
+	nav.Retract()
+
+	// Set the groups attribute manually if the user has groups
+	if len(u.Groups) > 0 {
+		if nav.Dot("groups").HasError() {
+			return nil, nav.Error()
+		}
+
+		groups := make([]interface{}, len(u.Groups))
+		for i, group := range u.Groups {
+			groups[i] = map[string]interface{}{
+				"value":   group.Value,
+				"$ref":    group.Ref,
+				"display": group.Display,
+				"type":    group.Type,
+			}
+		}
+
+		if nav.Replace(groups).HasError() {
 			return nil, nav.Error()
 		}
 	}

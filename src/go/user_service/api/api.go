@@ -106,11 +106,22 @@ func NewRouterWithConfig(storeManager *store.StoreManager, cfg *Config) (*httpro
 	// implementation, but I'm not sure they express what is required or
 	// possible in SCIM. Note also that the filters are order-dependent.
 	router.POST(BaseUri+"/Users", createHandler(cfg, store.UserResourceType(), storeManager.UserStore,
-		filter.ReadOnlyFilter(), filter.UUIDFilter()))
+		UserFilter(storeManager), filter.ReadOnlyFilter(), filter.UUIDFilter()))
 	router.PUT(BaseUri+"/Users/:id", replaceHandler(cfg, store.UserResourceType(),
-		storeManager.UserStore, filter.ReadOnlyFilter()))
+		storeManager.UserStore, UserFilter(storeManager), filter.ReadOnlyFilter()))
 	router.PATCH(BaseUri+"/Users/:id", patchHandler(cfg, storeManager.UserStore,
-		filter.ReadOnlyFilter()))
+		UserFilter(storeManager), filter.ReadOnlyFilter()))
+
+	// Group endpoints
+	router.GET(BaseUri+"/Groups/:id", getHandler(cfg, storeManager.GroupStore))
+	router.GET(BaseUri+"/Groups", queryHandler(cfg, storeManager.GroupStore))
+	router.DELETE(BaseUri+"/Groups/:id", deleteHandler(cfg, storeManager.GroupStore))
+	router.POST(BaseUri+"/Groups", createHandler(cfg, store.GroupResourceType(), storeManager.GroupStore,
+		GroupFilter(storeManager), filter.ReadOnlyFilter(), filter.UUIDFilter()))
+	router.PUT(BaseUri+"/Groups/:id", replaceHandler(cfg, store.GroupResourceType(),
+		storeManager.GroupStore, GroupFilter(storeManager), filter.ReadOnlyFilter()))
+	router.PATCH(BaseUri+"/Groups/:id", patchHandler(cfg, storeManager.GroupStore,
+		GroupFilter(storeManager), filter.ReadOnlyFilter()))
 
 	return router, nil
 }
@@ -194,11 +205,12 @@ func schemaByIdHandler(config *Config) httprouter.Handle {
 
 func resourceTypesHandler(config *Config) httprouter.Handle {
 	result := &service.QueryResponse{
-		TotalResults: 1,
+		TotalResults: 2,
 		StartIndex:   1,
-		ItemsPerPage: 1,
+		ItemsPerPage: 2,
 		Resources: []scimjson.Serializable{
 			scimjson.ResourceTypeToSerializable(store.UserResourceType()),
+			scimjson.ResourceTypeToSerializable(store.GroupResourceType()),
 		},
 	}
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -215,17 +227,30 @@ func resourceTypesHandler(config *Config) httprouter.Handle {
 }
 
 func resourceTypeByIdHandler(config *Config) httprouter.Handle {
-	raw, _ := scimjson.Serialize(
-		scimjson.ResourceTypeToSerializable(store.UserResourceType()))
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 		id := params.ByName("id")
 		path := params.MatchedRoutePath()
-		if id != store.UserResourceType().ID() {
-			detail := fmt.Errorf("%w: resource type not found",
-				spec.ErrNotFound)
+
+		var raw []byte
+		var err error
+
+		if id == store.UserResourceType().ID() {
+			raw, err = scimjson.Serialize(scimjson.ResourceTypeToSerializable(store.UserResourceType()))
+		} else if id == store.GroupResourceType().ID() {
+			raw, err = scimjson.Serialize(scimjson.ResourceTypeToSerializable(store.GroupResourceType()))
+		} else {
+			detail := fmt.Errorf("%w: resource type not found", spec.ErrNotFound)
 			_ = handlerutil.WriteError(res, detail)
 			return
 		}
+
+		if err != nil {
+			slog.Error("Error serializing resource type", "method", "GET",
+				"path", path, "id", id, "error", err)
+			_ = handlerutil.WriteError(res, spec.ErrInternal)
+			return
+		}
+
 		// TODO: Set cache headers?
 		res.Header().Set("Content-Type", spec.ApplicationScimJson)
 		if _, err := res.Write(raw); err != nil {
@@ -319,12 +344,18 @@ func getRawDb(database db.DB) *sql.DB {
 	return rawDb
 }
 
-func createHandler(config *Config, rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+// createHandler creates a POST handler for any resource type with the provided resource filter.
+// This handler can be reused for different resource types by passing the appropriate filter.
+// Example usage:
+//
+//	createHandler(config, store.UserResourceType(), database, UserFilter(database), filter.ReadOnlyFilter())
+//	createHandler(config, store.GroupResourceType(), database, GroupFilter(database), filter.ReadOnlyFilter())
+func createHandler(config *Config, rt *spec.ResourceType, database db.DB, resourceFilter filter.ByResource, propFilters ...filter.ByProperty) httprouter.Handle {
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(database),
+		resourceFilter,
 	}
 	svc := service.CreateService(rt, database, filters)
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -388,12 +419,14 @@ func createHandler(config *Config, rt *spec.ResourceType, database db.DB, propFi
 	}, config))
 }
 
-func replaceHandler(config *Config, rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+// replaceHandler creates a PUT handler for any resource type with the provided resource filter.
+// This handler can be reused for different resource types by passing the appropriate filter.
+func replaceHandler(config *Config, rt *spec.ResourceType, database db.DB, resourceFilter filter.ByResource, propFilters ...filter.ByProperty) httprouter.Handle {
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(database),
+		resourceFilter,
 	}
 	svc := service.ReplaceService(config.spec, rt, database, filters)
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -424,12 +457,14 @@ func replaceHandler(config *Config, rt *spec.ResourceType, database db.DB, propF
 	}, config))
 }
 
-func patchHandler(config *Config, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+// patchHandler creates a PATCH handler for any resource type with the provided resource filter.
+// This handler can be reused for different resource types by passing the appropriate filter.
+func patchHandler(config *Config, database db.DB, resourceFilter filter.ByResource, propFilters ...filter.ByProperty) httprouter.Handle {
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(database),
+		resourceFilter,
 	}
 	svc := service.PatchService(config.spec, database, nil, filters)
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {

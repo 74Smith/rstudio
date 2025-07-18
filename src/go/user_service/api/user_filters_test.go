@@ -19,7 +19,6 @@ import (
 
 type FiltersSuite struct {
 	filter filter.ByResource
-	store  *store.UserStore
 	mgr    *store.StoreManager
 }
 
@@ -29,15 +28,12 @@ func (s *FiltersSuite) SetUpSuite(c *check.C) {
 	c.Assert(err, check.IsNil)
 	err = s.mgr.InitializeSchema()
 	c.Assert(err, check.IsNil)
-	s.store = s.mgr.UserStore
-	err = s.store.Bootstrap()
-	c.Assert(err, check.IsNil)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "1")
-	s.filter = WorkbenchFilter(s.store)
+	s.filter = UserFilter(s.mgr)
 }
 
 func (s *FiltersSuite) TearDownTest(c *check.C) {
-	c.Assert(s.store.Clear(context.TODO()), check.IsNil)
+	c.Assert(s.mgr.Clear(context.TODO()), check.IsNil)
 }
 
 func (s *FiltersSuite) TestFilter(c *check.C) {
@@ -94,11 +90,11 @@ func (s *FiltersSuite) TestFilterRef(c *check.C) {
 	}`
 	user := userFromJson(userJson)
 	ctx := context.Background()
-	err := s.store.Insert(ctx, user)
+	err := s.mgr.UserStore.Insert(ctx, user)
 	c.Assert(err, check.IsNil)
 
 	// Update the user
-	userUpdate, err := s.store.Get(ctx, "1", nil)
+	userUpdate, err := s.mgr.UserStore.Get(ctx, "1", nil)
 	c.Assert(err, check.IsNil)
 	userUpdate.Navigator().Dot("userName").Replace("user2@example.com")
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(2000)
@@ -126,7 +122,7 @@ func (s *FiltersSuite) TestFilterRefUpdatePosixUserId(c *check.C) {
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	err = s.store.Insert(ctx, user)
+	err = s.mgr.UserStore.Insert(ctx, user)
 	c.Assert(err, check.IsNil)
 
 	// Update the user
@@ -160,7 +156,7 @@ func (s *FiltersSuite) TestFilterMigrateExistingPosixUserInDb(c *check.C) {
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	newUserJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
@@ -238,7 +234,7 @@ func (s *FiltersSuite) TestFilterExistingPosixUserName(c *check.C) {
 	ctx := context.Background()
 	user2 := userFromJson(user2Json)
 	s.filter.Filter(ctx, user2)
-	s.store.Insert(ctx, user2)
+	s.mgr.UserStore.Insert(ctx, user2)
 
 	// Existing SCIM user (userName != posixName)
 	newUserJson := `{
@@ -289,7 +285,7 @@ func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	newUserJson := `{
 		"id": "2",
@@ -340,10 +336,10 @@ func (s *FiltersSuite) TestFilterRefDuplicatePosixUserName(c *check.C) {
 	user2 := userFromJson(user2Json)
 	s.filter.Filter(ctx, user1)
 	s.filter.Filter(ctx, user2)
-	s.store.Insert(ctx, user1)
-	s.store.Insert(ctx, user2)
+	s.mgr.UserStore.Insert(ctx, user1)
+	s.mgr.UserStore.Insert(ctx, user2)
 
-	user2Update, err := s.store.Get(ctx, "2", nil)
+	user2Update, err := s.mgr.UserStore.Get(ctx, "2", nil)
 	c.Assert(err, check.IsNil)
 	user2Update.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace("user")
 	err = s.filter.FilterRef(ctx, user2Update, user2)
@@ -367,16 +363,16 @@ func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUsername(c *check.C) {
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
-	userUpdate, err := s.store.Get(ctx, "1", nil)
+	userUpdate, err := s.mgr.UserStore.Get(ctx, "1", nil)
 	c.Assert(err, check.IsNil)
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
 	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.NotNil)
 
 	// now try, but matching the uid of the existing user
-	userUpdate, _ = s.store.Get(ctx, "1", nil)
+	userUpdate, _ = s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
 	err = s.filter.FilterRef(ctx, userUpdate, user)
@@ -400,15 +396,15 @@ func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUserId(c *check.C) {
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
-	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
 	err := s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.NotNil)
 
 	// now try, but matching the posix username of the existing user
-	userUpdate, _ = s.store.Get(ctx, "1", nil)
+	userUpdate, _ = s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
 	err = s.filter.FilterRef(ctx, userUpdate, user)
@@ -432,10 +428,10 @@ func (s *FiltersSuite) TestFilterRefDuplicateHomeDirectory(c *check.C) {
 	user2 := userFromJson(user2Json)
 	s.filter.Filter(ctx, user1)
 	s.filter.Filter(ctx, user2)
-	s.store.Insert(ctx, user1)
-	s.store.Insert(ctx, user2)
+	s.mgr.UserStore.Insert(ctx, user1)
+	s.mgr.UserStore.Insert(ctx, user2)
 
-	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update, _ := s.mgr.UserStore.Get(ctx, "2", nil)
 	user2Update.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Replace("/home/user")
 	err := s.filter.FilterRef(ctx, user2Update, user2)
 	c.Assert(err, check.NotNil)
@@ -453,11 +449,11 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	existingShadowPassword := user.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string)
 
-	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdate.Navigator().Dot("password").Replace("newpassword")
 	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
@@ -476,7 +472,7 @@ func (s *FiltersSuite) TestFilterCanCreatePastLicenseLimit(c *check.C) {
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	// verify user
 	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user@okta.local")
@@ -491,7 +487,7 @@ func (s *FiltersSuite) TestFilterCanCreatePastLicenseLimit(c *check.C) {
 	user = userFromJson(userJson)
 	err = s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	// verify user
 	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user2@okta.local")
@@ -509,11 +505,11 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveFalseSetsLocked(c *check.C) {
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
 
-	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdate.Navigator().Dot("active").Replace(false)
 	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
@@ -533,7 +529,7 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserNoSignIn(c *check
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	user2Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
@@ -543,11 +539,11 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserNoSignIn(c *check
 	user2 := userFromJson(user2Json)
 	err = s.filter.Filter(ctx, user2)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user2)
+	s.mgr.UserStore.Insert(ctx, user2)
 
 	c.Assert(user2.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
 
-	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update, _ := s.mgr.UserStore.Get(ctx, "2", nil)
 	user2Update.Navigator().Dot("active").Replace(true)
 	err = s.filter.FilterRef(ctx, user2Update, user2)
 	c.Assert(err, check.IsNil)
@@ -571,13 +567,13 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserSignIn(c *check.C
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
-	userUpdateLastSignIn, _ := s.store.Get(ctx, "1", nil)
+	userUpdateLastSignIn, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	userUpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
-	s.store.Replace(ctx, user, userUpdateLastSignIn)
+	s.mgr.UserStore.Replace(ctx, user, userUpdateLastSignIn)
 
-	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Current().Raw().(string), check.Equals, nowString)
 	userUpdate.Navigator().Dot("active").Replace(true)
 	err = s.filter.FilterRef(ctx, userUpdate, user)
@@ -598,7 +594,7 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueDoesNotUnlockUser(c *check.C
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	now := time.Now().UTC()
 	nowString := now.Format("2006-01-02T15:04:05.000000Z")
@@ -612,15 +608,15 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueDoesNotUnlockUser(c *check.C
 	err = s.filter.Filter(ctx, user2)
 	c.Assert(err, check.IsNil)
 	c.Assert(user2.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
-	s.store.Insert(ctx, user2)
-	user1UpdateLastSignIn, _ := s.store.Get(ctx, "1", nil)
+	s.mgr.UserStore.Insert(ctx, user2)
+	user1UpdateLastSignIn, _ := s.mgr.UserStore.Get(ctx, "1", nil)
 	user1UpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
-	s.store.Replace(ctx, user, user1UpdateLastSignIn)
-	user2UpdateLastSignIn, _ := s.store.Get(ctx, "2", nil)
+	s.mgr.UserStore.Replace(ctx, user, user1UpdateLastSignIn)
+	user2UpdateLastSignIn, _ := s.mgr.UserStore.Get(ctx, "2", nil)
 	user2UpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
-	s.store.Replace(ctx, user2, user2UpdateLastSignIn)
+	s.mgr.UserStore.Replace(ctx, user2, user2UpdateLastSignIn)
 
-	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update, _ := s.mgr.UserStore.Get(ctx, "2", nil)
 	c.Assert(user2Update.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Current().Raw().(string), check.Equals, nowString)
 	user2Update.Navigator().Dot("active").Replace(true)
 	err = s.filter.FilterRef(ctx, user2Update, user2)
@@ -642,7 +638,7 @@ func (s *FiltersSuite) TestFilterRefUpdateMissingPosixUserId(c *check.C) {
 	err := s.filter.Filter(ctx, user)
 	userId := user.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	userUpdate := user.Clone()
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Delete()
@@ -663,7 +659,7 @@ func (s *FiltersSuite) TestFilterRefUpdateMissingPosixUserName(c *check.C) {
 	err := s.filter.Filter(ctx, user)
 	posixUserName := user.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	userUpdate := user.Clone()
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Delete()
@@ -684,7 +680,7 @@ func (s *FiltersSuite) TestFilterRefUpdateMissingHomeDirectory(c *check.C) {
 	err := s.filter.Filter(ctx, user)
 	homeDirectory := user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	userUpdate := user.Clone()
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Delete()
@@ -704,7 +700,7 @@ func (s *FiltersSuite) TestFilterRefUpdateMissingLocked(c *check.C) {
 	ctx := context.Background()
 	err := s.filter.Filter(ctx, user)
 	c.Assert(err, check.IsNil)
-	s.store.Insert(ctx, user)
+	s.mgr.UserStore.Insert(ctx, user)
 
 	userUpdate := user.Clone()
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Delete()
@@ -727,7 +723,7 @@ func (s *FiltersSuite) TestFilterRefUpdateNoHomeDirectory(c *check.C) {
 	user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Delete()
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().IsUnassigned(), check.Equals, true)
 	userUpdate := user.Clone()
-	err = s.store.Insert(ctx, user)
+	err = s.mgr.UserStore.Insert(ctx, user)
 	c.Assert(err, check.IsNil)
 
 	err = s.filter.FilterRef(ctx, userUpdate, user)
@@ -766,4 +762,141 @@ func randomUser(uid *int64) (string, int64) {
 		panic(err)
 	}
 	return randUserName, int64(uidInt)
+}
+
+func (s *FiltersSuite) TestFilterUserUidCollidesWithExistingGroupGid(c *check.C) {
+	// First, create a group with a unique name to avoid system conflicts
+	groupJson := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:Group",
+			"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+		],
+		"displayName": "Test Group",
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+			"posixGroupName": "collisiontestgroup"
+		}
+	}`
+	group := groupFromJson(groupJson)
+	groupFilter := GroupFilter(s.mgr)
+	err := groupFilter.Filter(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+	err = s.mgr.GroupStore.Insert(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+
+	// Get the actual assigned posixGroupId from the group
+	groupNav := group.Navigator()
+	c.Assert(groupNav.Dot(store.GroupExtURI).HasError(), check.Equals, false)
+	c.Assert(groupNav.Dot("posixGroupId").HasError(), check.Equals, false)
+	groupGid := int(groupNav.Current().Raw().(int64))
+	groupNav.Retract()
+
+	// Now try to create a user with the same UID as the group's GID
+	userJson := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:User",
+			"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+		],
+		"userName": "conflictuser@example.com",
+		"active": true,
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+			"posixUserName": "conflictuser",
+			"posixUserId": ` + fmt.Sprintf("%d", groupGid) + `
+		}
+	}`
+	user := userFromJson(userJson)
+	err = s.filter.Filter(context.TODO(), user)
+	// The collision check should prevent this
+	c.Assert(err, check.NotNil)
+	c.Assert(err.Error(), check.Matches, ".*conflicts with existing group.*")
+}
+
+func (s *FiltersSuite) TestFilterUserNameCollidesWithExistingGroupName(c *check.C) {
+	// First, create a group with a specific posix group name
+	groupJson := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:Group",
+			"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+		],
+		"displayName": "Shared Name Group",
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+			"posixGroupName": "shared_name"
+		}
+	}`
+	group := groupFromJson(groupJson)
+	groupFilter := GroupFilter(s.mgr)
+	err := groupFilter.Filter(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+	err = s.mgr.GroupStore.Insert(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+
+	// Now try to create a user with the same posix name as the group
+	userJson := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:User",
+			"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+		],
+		"userName": "user@example.com",
+		"active": true,
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+			"posixUserName": "shared_name"
+		}
+	}`
+	user := userFromJson(userJson)
+	err = s.filter.Filter(context.TODO(), user)
+	// The collision check should prevent this
+	c.Assert(err, check.NotNil)
+	c.Assert(err.Error(), check.Matches, ".*conflicts with existing group.*")
+}
+
+func (s *FiltersSuite) TestFilterUserAutoAssignUidAvoidGroupGid(c *check.C) {
+	// First create a user to see what the next UID would be
+	userJson1 := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:User"
+		],
+		"userName": "user1@example.com",
+		"active": true
+	}`
+	user1 := userFromJson(userJson1)
+	err := s.filter.Filter(context.TODO(), user1)
+	c.Assert(err, check.IsNil)
+	firstUid := user1.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64)
+	err = s.mgr.UserStore.Insert(context.TODO(), user1)
+	c.Assert(err, check.IsNil)
+
+	// Now create a group with the GID that would be the next auto-assigned UID
+	nextUid := firstUid + 1
+	groupJson := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:Group",
+			"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+		],
+		"displayName": "Blocking Group",
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+			"posixGroupName": "blocking_group",
+			"posixGroupId": ` + fmt.Sprintf("%d", nextUid) + `
+		}
+	}`
+	group := groupFromJson(groupJson)
+	groupFilter := GroupFilter(s.mgr)
+	err = groupFilter.Filter(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+	err = s.mgr.GroupStore.Insert(context.TODO(), group)
+	c.Assert(err, check.IsNil)
+
+	// Now create another user without specifying a UID - it should skip the blocked UID
+	userJson2 := `{
+		"schemas": [
+			"urn:ietf:params:scim:schemas:core:2.0:User"
+		],
+		"userName": "user2@example.com",
+		"active": true
+	}`
+	user2 := userFromJson(userJson2)
+	err = s.filter.Filter(context.TODO(), user2)
+	c.Assert(err, check.IsNil)
+
+	// Check that the auto-assigned UID skipped the blocked UID
+	assignedUid := user2.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64)
+	c.Assert(assignedUid > nextUid, check.Equals, true, check.Commentf("UID should be auto-assigned to avoid group GID collision, expected > %d, got %d", nextUid, assignedUid))
 }

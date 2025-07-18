@@ -81,6 +81,9 @@ Error UserServiceProcessOptions::configure(
    int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
    environment_.push_back(std::make_pair(kStartUidEnvVar, std::to_string(startUid)));
 
+   int startGid = getServerIntOption(kGroupProvisioningStartGid, minStartGid);
+   environment_.push_back(std::make_pair(kStartGidEnvVar, std::to_string(startGid)));
+
    if (getServerBoolOption(kUserServiceProfiling))
    {
       environment_.push_back({kUserServiceEnableProfilingEnvVar, "1"});

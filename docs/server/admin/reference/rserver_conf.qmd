@@ -1608,6 +1608,14 @@ When user provisioning is enabled, this path will serve as the parent for user h
 Type: string  
 Default: `/home  `
   
+#### **group-provisioning-start-gid** 
+{{< tier Workbench >}}
+  
+Specifies the minimum value to use when assigning GIDs to newly provisioned groups. To avoid conflicts with system group accounts, this value must be greater than or equal to 1000.  
+  
+Type: int  
+Default: `1000  `
+  
 #### **user-provisioning-start-uid** 
 {{< tier Workbench >}}
   

@@ -30,7 +30,7 @@ import (
 func InitializeDatabase(db *sql.DB, provider, username string) error {
 	if provider == "sqlite" {
 		// For SQLite, drop all existing database objects dynamically
-		if err := dropAllSQLiteObjects(db); err != nil {
+		if err := DropAllSQLiteObjects(db); err != nil {
 			return err
 		}
 
@@ -116,8 +116,8 @@ func CreateDatabaseConnection(options *Options, updateTable string, onUpdate fun
 	return conn, listener, nil
 }
 
-// dropAllSQLiteObjects drops all tables, indexes, triggers, and views from a SQLite database
-func dropAllSQLiteObjects(db *sql.DB) error {
+// DropAllSQLiteObjects drops all tables, indexes, triggers, and views from a SQLite database
+func DropAllSQLiteObjects(db *sql.DB) error {
 	// First, disable foreign key constraints to allow dropping tables in any order
 	if _, err := db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
 		return fmt.Errorf("failed to disable foreign keys: %w", err)

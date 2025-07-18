@@ -637,6 +637,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningMkHomeDir,
       value<std::string>(&overlayOptions_[kUserProvisioningMkHomeDir])->default_value("0"),
       "Create user home directories from `/etc/skel` directly, rather than relying on PAM.")
+      (kGroupProvisioningStartGid,
+      value<std::string>(&overlayOptions_[kGroupProvisioningStartGid])->default_value("1000"),
+      "Specifies the minimum value to use when assigning GIDs to newly provisioned groups. To avoid conflicts with system group accounts, this value must be greater than or equal to 1000.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
       "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must be greater than or equal to 1000.")
