@@ -19,6 +19,7 @@
 #include <server/auth/api/AuthTokenStore.hpp>
 
 #include <session/SessionWorkspaces.hpp>
+#include <core/http/URL.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include "../ServerJobLauncher.hpp"
@@ -94,7 +95,10 @@ void handleNewSessionUrlResponse(boost::shared_ptr<core::http::AsyncConnection> 
    json::Object proxyResult = proxyVal.getObject();
 
    // The protocol:://host of the external request accessing the api
-   std::string rootPrefix = ptrConnection->request().baseUri(core::http::BaseUriUse::External);
+   core::http::URL url(ptrConnection->request().proxiedUri());
+   std::string rootPrefix = url.protocol() + "://" + url.hostname();
+   if (url.port() != 80 && url.port() != 443)
+      rootPrefix += ":" + std::to_string(url.port());
 
    std::string sessionUrl, sessionId, projectId;
    error = json::readObject(proxyResult, 
