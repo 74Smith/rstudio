@@ -137,6 +137,8 @@
 #define kRSessionDiagnosticsDir                      "rsession-diagnostics-dir"
 #define kRSessionDiagnosticsStraceEnabled            "rsession-diagnostics-strace-enabled"
 #define kRSessionDiagnosticsLibSegFault              "rsession-diagnostics-libsegfault"
+#define kPositPackageManagerMetadataKey              "posit-package-manager-metadata-key"
+#define kPositPackageManagerMetadataKeyDisplayName   "posit-package-manager-metadata-key-display-name"
 #define kAuditDatabaseConfigFile                     "audit-database-config-file"
 #define kAuditDatabaseCommand                        "audit-db-command"
 #define kAuditDbConnectionTimeout                    "audit-db-connection-timeout"

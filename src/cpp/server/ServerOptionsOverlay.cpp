@@ -1001,6 +1001,19 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
 
    pArgs->push_back(std::make_pair("--" kAuditedJobsEnabled,
                                    getServerBoolOption(kAuditedJobs) ? "1" : "0"));
+
+   // pass posit package manager metadata options to session (only if key is configured)
+   std::string metadataKey = getServerStringOption(kPositPackageManagerMetadataKey);
+   if (!metadataKey.empty())
+   {
+      pArgs->push_back(std::make_pair("--" kPositPackageManagerMetadataKey, metadataKey));
+      
+      // use display name if provided, otherwise fall back to key name
+      std::string displayName = getServerStringOption(kPositPackageManagerMetadataKeyDisplayName);
+      if (displayName.empty())
+         displayName = metadataKey;
+      pArgs->push_back(std::make_pair("--" kPositPackageManagerMetadataKeyDisplayName, displayName));
+   }
 }
 
 bool loadBalanceWorkspaces()

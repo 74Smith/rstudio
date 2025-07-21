@@ -141,6 +141,18 @@
             "defaultValue": false,
             "isHidden": true,
             "description": "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro."
+         },
+         {
+            "name": {"constant": "kPositPackageManagerMetadataKey", "value": "posit-package-manager-metadata-key"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager."
+         },
+         {
+            "name": {"constant": "kPositPackageManagerMetadataKeyDisplayName", "value": "posit-package-manager-metadata-key-display-name"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the display name for the metadata key column in the IDE package pane. If not provided, the metadata key name will be used as the column header."
          }
       ],
       "r": [
