@@ -73,14 +73,14 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider>
           <ExpirationMonitorContext.Provider value={expirationStore}>
-            <Monitor />
-            <PollingMonitor />
-            <ExpirationMonitor />
-            <CodeOssDbManager />
-            <StreamingJobStatusMonitor />
             <CredentialsProvider>
               <LauncherProvider>
                 <LauncherStoreContext.Provider value={launcherStore}>
+                  <Monitor />
+                  <PollingMonitor />
+                  <ExpirationMonitor />
+                  <CodeOssDbManager />
+                  <StreamingJobStatusMonitor />
                   <ProjectsTableStoreContext.Provider value={projectsTableStore}>
                     <RouterProvider router={router} />
                   </ProjectsTableStoreContext.Provider>

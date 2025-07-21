@@ -6,6 +6,8 @@ import { ApiClientProvider } from "@/lib/api/api_client_provider"
 import type { ZodJob, ZodModel } from "@/lib/api/schemas"
 import { SettingsProvider } from "@/lib/settings/settings_provider"
 import { MOCK_MODEL } from "@/test/handlers"
+import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
+import { createLauncherStore } from "@/launcher/launcher_store"
 
 const meta = {
   title: "Monitor/Monitor",
@@ -18,7 +20,9 @@ const meta = {
       <SettingsProvider>
         <Toaster />
         <ApiClientProvider>
-          <Story />
+          <LauncherStoreContext.Provider value={createLauncherStore()}>
+            <Story />
+          </LauncherStoreContext.Provider>
         </ApiClientProvider>
       </SettingsProvider>
     )

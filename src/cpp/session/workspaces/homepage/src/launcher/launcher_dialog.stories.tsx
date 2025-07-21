@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
-import { http, HttpResponse } from "msw"
+import { delay, http, HttpResponse } from "msw"
 import LauncherClient from "./launcher_client"
 import { LauncherDialog } from "./launcher_dialog"
 import { createLauncherStore } from "./launcher_store"
@@ -53,31 +53,35 @@ const successfulHandlers = ({
   setInfo
 }: Partial<{ aws: boolean; databricks: boolean; snowflake: boolean; setInfo?: (info: InfoResult) => InfoResult }>) => [
   http.post("/api/launcher/get_info", () => HttpResponse.json(setInfo ? setInfo(baseInfo()) : baseInfo())),
-  http.post("/api/creds/aws_roles", () =>
+  http.post("/api/server/aws_roles", () =>
     HttpResponse.json({
       result: true,
       role_arns: !aws ? [] : TEST_ROLE_ARNS()
     })
   ),
-  http.post("/api/creds/databricks_instances", () =>
+  http.post("/api/server/databricks_instances", () =>
     HttpResponse.json({
       result: true,
       instances: !databricks ? [] : TEST_INSTANCES()
     })
   ),
-  http.post("/api/creds/snowflake_accounts", () =>
+  http.post("/api/server/snowflake_accounts", () =>
     HttpResponse.json({
       result: true,
       accounts: !snowflake ? [] : TEST_ACCOUNTS()
     })
   ),
-  http.post("/api/creds/snowflake_roles", () =>
+  http.post("/api/server/snowflake_roles", () =>
     HttpResponse.json({
       result: true,
       roles: !snowflake ? [] : TEST_ROLES(),
       refresh_allowed: true
     })
-  )
+  ),
+  http.get("/api/model", async () => {
+    await delay(10_000)
+    return HttpResponse.json(MOCK_MODEL)
+  })
 ]
 
 const apiClient = new ApiClient()
@@ -176,7 +180,7 @@ export const ExistingSessionWithProfile: Story = {
       })
 
       return (
-        <LauncherStoreContext.Provider value={createLauncherStore()}>
+        <LauncherStoreContext.Provider value={store}>
           <Story />
         </LauncherStoreContext.Provider>
       )
@@ -240,7 +244,7 @@ export const ExistingSessionCustom: Story = {
       })
 
       return (
-        <LauncherStoreContext.Provider value={createLauncherStore()}>
+        <LauncherStoreContext.Provider value={store}>
           <Story />
         </LauncherStoreContext.Provider>
       )

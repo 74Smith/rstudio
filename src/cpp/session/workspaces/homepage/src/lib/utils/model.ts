@@ -1,4 +1,5 @@
-import type { ZodModel } from "@/lib/api/schemas"
+import { Workbenches, workbenchName, type Workbench } from "../workbenches"
+import type { ZodModel, ZodSession } from "@/lib/api/schemas"
 
 export function getUsername(model?: Pick<ZodModel, "userDisplayName" | "username">): string {
   const username = model?.userDisplayName ?? model?.username
@@ -9,4 +10,38 @@ export function getUsername(model?: Pick<ZodModel, "userDisplayName" | "username
   }
 
   return username
+}
+
+const defaultPrefix = (workbench: Workbench) => {
+  return `${workbenchName(workbench)} Session`
+}
+
+export function getDefaultNames(model: {
+  sessions: Pick<ZodSession, "label" | "display_name" | "workbench">[]
+}): Map<Workbench, string> {
+  const maxVals = new Map<Workbench, number>(Workbenches.map((wb) => [wb, 0]))
+
+  // figure out the highest index of any sessions that have a name matching their respective default
+  for (const session of model.sessions) {
+    if (!session.workbench) {
+      continue
+    }
+
+    // match on a regexp that includes any numerals at the end
+    const reg = new RegExp(`^${defaultPrefix(session.workbench)} (?<val>[1-9][0-9]*)$`)
+
+    // this count return null if a session name without an index is present e.g.
+    // "RStudio Pro Session"
+    const matches = reg.exec(session.label ?? session.display_name)
+
+    // fallback to 1 if NaN (no match)
+    const val = Number(matches?.groups?.val) || 1
+    const existingVal = maxVals.get(session.workbench) ?? 0
+    if (val >= existingVal) {
+      // increment by one to actually de-dupe the value
+      maxVals.set(session.workbench, val + 1)
+    }
+  }
+
+  return new Map(maxVals.entries().map(([wb, val]) => [wb, `${defaultPrefix(wb)}${val ? ` ${val.toString(10)}` : ""}`]))
 }

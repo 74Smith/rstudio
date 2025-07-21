@@ -1,9 +1,9 @@
 import { useContext } from "react"
 import { create, useStore } from "zustand"
+import { persist } from "zustand/middleware"
 import { LauncherStoreContext } from "./launcher_store_provider"
 import { RStudio, type Workbench } from "@/lib/workbenches"
 import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
-import { persist } from "zustand/middleware"
 
 export interface LauncherOptions {
   project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">

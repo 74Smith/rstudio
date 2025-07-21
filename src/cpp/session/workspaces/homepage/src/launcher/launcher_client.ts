@@ -19,7 +19,7 @@ import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import { Evt } from "@/lib/evt"
 import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
 import { prettifyName } from "@/lib/formatter"
-import { JupyterLab, JupyterNotebook, Positron, RStudio, type Workbench } from "@/lib/workbenches"
+import { JupyterLab, JupyterNotebook, workbenchName, type Workbench } from "@/lib/workbenches"
 
 export function fieldName(type: string) {
   let name = ""
@@ -153,9 +153,9 @@ interface LauncherClientInitProps {
   project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
   workbenches?: Workbench[]
   workbench?: Workbench
-  defaultNames?: string[]
   session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
   info?: InfoResult
+  defaultNames?: Map<Workbench, string>
 }
 
 export default class LauncherClient extends Evt<LauncherClientEvents> {
@@ -186,8 +186,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   workbench?: Workbench
 
   project?: Pick<ZodRecentProject, "id" | "name" | "path">
-  defaultNames: string[] = []
   workbenches?: Workbench[] = []
+  defaultNames?: Map<Workbench, string>
 
   aws?: AWS
   databricks?: Databricks
@@ -250,11 +250,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
   }
 
-  async init({ store, project, workbenches, workbench, defaultNames, session, info }: LauncherClientInitProps) {
+  async init({ store, project, workbenches, workbench, session, info, defaultNames }: LauncherClientInitProps) {
     console.log("initializing launcher client with session: ", session)
 
     if (store) {
       this.store = store
+    }
+
+    if (defaultNames) {
+      this.defaultNames = defaultNames
     }
 
     // We can only initialize for a session or a project, not both.
@@ -272,9 +276,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.spec = { ...this.spec }
     this.customName = false
 
-    if (defaultNames?.length) {
-      this.defaultNames = defaultNames
-    }
     if (project) {
       this.spec.name = `${project.name} Session`
     }
@@ -623,6 +624,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.updateLaunchSpec({ name })
   }
 
+  updateDefaultNames(defaultNames: Map<Workbench, string>) {
+    this.defaultNames = defaultNames
+    if (!this.customName && this.workbench) {
+      this.updateLaunchSpec({ name: this.getDefaultName(this.workbench) })
+    }
+  }
+
   getProfile(profile = this.spec.resource_profile) {
     if (!this.spec.cluster || !this.info) {
       return
@@ -729,14 +737,13 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       return this.session.launch_parameters.name
     }
 
-    if (this.workbenches?.length && this.defaultNames.length) {
-      const index = this.workbenches.indexOf(workbench)
-      const defaultName = this.defaultNames.at(index)
+    if (this.workbenches?.length && this.defaultNames?.size) {
+      const defaultName = this.defaultNames.get(workbench)
       if (defaultName) {
         return defaultName
       }
     }
-    return `${workbench}${[RStudio, Positron].includes(workbench) ? " Pro" : ""} Session`
+    return `${workbenchName(workbench)} Session`
   }
 
   getAvailableClusters(workbench = this.workbench, showType: ShowClusterType = ShowClusterTypes.Interactive) {
@@ -1122,6 +1129,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
           working_directory: workingDir
         })
 
+    this.customName = false
+
     if (!session.when) {
       session.when = Date.now()
     }
@@ -1141,6 +1150,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const allLimits = [...(cluster.resourceLimits ?? []), ...(profile?.limits ?? [])]
 
     const errors: [string, string][] = []
+    if (!this.spec.name.trim()) {
+      errors.push(["Session name", "A session name is required"])
+    }
+
     for (const limit of spec.resource_limits) {
       const clusterLimit = allLimits.find((lim) => lim.type === limit.type)
       if (profile?.name !== "custom") {

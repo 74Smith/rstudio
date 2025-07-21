@@ -3,6 +3,7 @@ import type { DialogProps } from "@radix-ui/react-dialog"
 import { Link } from "@tanstack/react-router"
 import { MessageSquareWarningIcon, SettingsIcon } from "lucide-react"
 import { useShallow } from "zustand/shallow"
+import { useQueryClient } from "@tanstack/react-query"
 import { ClusterList } from "./cluster_list"
 import { ClusterOptions } from "./cluster_options"
 import LauncherClient, { fieldName } from "./launcher_client"
@@ -10,6 +11,7 @@ import { LauncherProvider } from "./launcher_provider"
 import { WorkbenchError } from "./workbench_error"
 import WorkbenchSelection from "./workbench_selection"
 import { useLauncherStore } from "./launcher_store"
+import { LauncherStoreContext } from "./launcher_store_provider"
 import type { Credential } from "@/credentials/credential"
 import type { LaunchSpec } from "@/lib/api/launcher_types"
 import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
@@ -33,19 +35,17 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CredentialSelection } from "@/credentials/credential_selection"
 import { CredentialsContext } from "@/credentials/credentials_provider"
 import { useSettingsStore } from "@/lib/settings/settings_store"
-import { LauncherStoreContext } from "./launcher_store_provider"
-import { useQueryClient } from "@tanstack/react-query"
+import { usePollingModel } from "@/lib/api/queries"
+import { getDefaultNames } from "@/lib/utils/model"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
-  defaultNames?: string[]
   trigger?: React.ReactNode
   title?: string
 }
 
 export function LauncherDialog({
   launcherClient,
-  defaultNames,
   trigger = <Button variant="default">New Session</Button>,
   title,
   ...props
@@ -55,6 +55,8 @@ export function LauncherDialog({
   const sessionNotify = useSettingsStore((state) => state.sessionNotify)
   const setNotifyForSessions = useSettingsStore((state) => state.setNotifyForSessions)
   const markSessionFresh = useSettingsStore((state) => state.markSessionFresh)
+
+  const { data: model } = usePollingModel()
 
   const { workbenches, workbench, project, session, setWorkbench, setWorkbenches } = useLauncherStore(
     useShallow((state) => ({
@@ -155,10 +157,16 @@ export function LauncherDialog({
       project,
       workbench,
       workbenches,
-      defaultNames,
       session
     })
-  }, [defaultNames, launcherClient, project, workbenches, workbench, session])
+  }, [launcherClient, project, workbenches, workbench, session])
+
+  useEffect(() => {
+    if (model && launcherOpen) {
+      const defaultNames = getDefaultNames(model)
+      launcherClient.updateDefaultNames(defaultNames)
+    }
+  }, [launcherClient, model, launcherOpen])
 
   const onSelectActiveWorkbench = (workbench: Workbench) => {
     launcherClient.setWorkbench(workbench)
@@ -192,10 +200,18 @@ export function LauncherDialog({
                     <Input
                       id="rstudio_label_session_name"
                       value={spec.name}
+                      required
+                      aria-describedby="session_name_required_error"
+                      aria-invalid={!spec.name.trim()}
                       onChange={(evt) => {
                         launcherClient.setName(evt.currentTarget.value)
                       }}
                     />
+                    {!spec.name.trim() && (
+                      <div id="session_name_required_error" className="text-sm text-destructive">
+                        A name is required
+                      </div>
+                    )}
                   </div>
                   {showProviders && [VSCode, RStudio, Positron].includes(workbench) && (
                     <fieldset className="relative mt-4" id="rstudio_label_session_credentials">
