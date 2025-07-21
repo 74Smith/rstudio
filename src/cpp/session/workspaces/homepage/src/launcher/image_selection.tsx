@@ -218,7 +218,7 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
                           (priorityImageTags.get(img) ?? []).map((type) => (
                             <div
                               className={cn(
-                                "rounded-sm bg-posit-blue px-2 py-[0.2rem] text-xs text-white",
+                                "rounded-sm bg-posit-blue px-2 py-[0.2rem] text-xs text-white high-c:text-black",
                                 type === "Last-used" && "bg-posit-orange text-black",
                                 type === "Session" && "bg-posit-teal text-black"
                               )}
