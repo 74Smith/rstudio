@@ -27,7 +27,7 @@ CREATE TABLE jobs(
    name TEXT,
    
    /* User who submitted the job. FK to users.id. */
-   user INTEGER,
+   user_fk INTEGER,
    
    /* Group for the job */
    groupname TEXT,
@@ -107,7 +107,7 @@ CREATE TABLE jobs(
    instance_id TEXT,
 
    PRIMARY KEY (id),
-   FOREIGN KEY (user) REFERENCES users(id) ON DELETE SET NULL
+   FOREIGN KEY (user_fk) REFERENCES users(id) ON DELETE SET NULL
 );
 
 /* Stores metadata about sessions */
@@ -120,7 +120,7 @@ CREATE TABLE sessions(
    job_id TEXT NOT NULL,
 
    /* The user that owned this session. FK to users.id. */
-   user INTEGER,
+   user_fk INTEGER,
 
    /* The type of workbench for this session */
    workbench TEXT NOT NULL,
@@ -175,5 +175,5 @@ CREATE TABLE sessions(
 
    PRIMARY KEY (id),
    FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
-   FOREIGN KEY (user) REFERENCES users(id) ON DELETE SET NULL
+   FOREIGN KEY (user_fk) REFERENCES users(id) ON DELETE SET NULL
 );
