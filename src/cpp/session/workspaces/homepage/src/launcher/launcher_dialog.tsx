@@ -197,16 +197,26 @@ export function LauncherDialog({
                 <>
                   <div>
                     <Label htmlFor="rstudio_label_session_name">Session Name</Label>
-                    <Input
-                      id="rstudio_label_session_name"
-                      value={spec.name}
-                      required
-                      aria-describedby="session_name_required_error"
-                      aria-invalid={!spec.name.trim()}
-                      onChange={(evt) => {
-                        launcherClient.setName(evt.currentTarget.value)
-                      }}
-                    />
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            <Input
+                              id="rstudio_label_session_name"
+                              value={spec.name}
+                              required
+                              aria-describedby="session_name_required_error"
+                              aria-invalid={!spec.name.trim()}
+                              disabled={!!session}
+                              onChange={(evt) => {
+                                launcherClient.setName(evt.currentTarget.value)
+                              }}
+                            />
+                          </div>
+                        </TooltipTrigger>
+                        {!!session && <TooltipContent>Session cannot be renamed while resuming.</TooltipContent>}
+                      </Tooltip>
+                    </TooltipProvider>
                     {!spec.name.trim() && (
                       <div id="session_name_required_error" className="text-sm text-destructive">
                         A name is required
