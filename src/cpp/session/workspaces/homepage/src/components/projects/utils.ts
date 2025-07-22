@@ -79,6 +79,7 @@ export const mapModelToSessions = (
       createdAt: session.created,
       runtime: session.r_version ? `R ${session.r_version}` : undefined, // TODO: This is just R. This R label can also be improved.
       status: mapSessionToStatus(session, jobs),
+      statusMessage: session.status_detail,
       projectWorkbenches: project?.workbenches,
       workbench: session.workbench,
       owner: project?.owner

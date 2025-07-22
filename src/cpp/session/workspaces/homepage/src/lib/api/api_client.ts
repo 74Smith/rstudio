@@ -362,7 +362,7 @@ export class ApiClient {
 
     try {
       for await (const line of decodeStreamLines(reader)) {
-        let parsed: { jobId: string; status: ZodJobStatus } | ZodRpcError | undefined
+        let parsed: { jobId: string; status: ZodJobStatus; statusMessage?: string } | ZodRpcError | undefined
 
         try {
           const json = JSON.parse(line) as unknown
@@ -370,7 +370,8 @@ export class ApiClient {
             .union([
               z.object({
                 jobId: z.string(),
-                status: zodSchemaJobStatus
+                status: zodSchemaJobStatus,
+                statusMessage: z.string().optional()
               }),
               zodSchemaRpcError
             ])

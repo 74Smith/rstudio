@@ -38,7 +38,7 @@ export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?
       ) {
         const data = event.action.data as ZodModel | undefined
         if (data) {
-          console.log("LauncherProvider: Updating launcher client with model data", data)
+          // console.log("LauncherProvider: Updating launcher client with model data", data)
           launcherClient.emptyProjectId = data.empty_project_id
           launcherClient.username = data.username
         }

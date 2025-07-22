@@ -14,7 +14,7 @@ import { populateDatabases } from "./code_oss_db"
 import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
 import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
 
-export const useModel = (options?: { enabled?: boolean }) => {
+export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
   const pollingStore = usePollingStore()
   return useQuery(getModelOptions(apiClient, pollingStore, options))
@@ -24,7 +24,7 @@ export const usePollingModel = () => {
   const apiClient = useApiClient()
   const pollingStore = usePollingStore()
 
-  return useQuery<ZodModel, Error, ZodModel, string[]>({
+  return useQuery({
     ...getModelOptions(apiClient, pollingStore, { poll: true }),
     refetchInterval: (query) => {
       // If the last query was an error, don't refetch. The query will fallback to using the built-in retry handling.
@@ -55,10 +55,10 @@ export const usePollingModel = () => {
   })
 }
 
-export const getModelOptions = (
+export const getModelOptions = <T = ZodModel>(
   apiClient: ApiClient,
   pollingStore?: PollingStore,
-  options?: { enabled?: boolean; poll?: boolean }
+  options?: { enabled?: boolean; poll?: boolean; select?: (data: ZodModel) => T }
 ) => {
   return queryOptions({
     queryKey: ["model"],
@@ -164,7 +164,7 @@ export const useJobInfo = (job?: Pick<ZodJob, "id" | "tags">) => {
   })
 }
 
-export const useJobInfoList = (tags: string[]) => {
+export const useJobInfoList = (tags: string[], options = { enabled: false }) => {
   const apiClient = useApiClient()
   return useQuery({
     queryKey: ["jobInfoList", tags],
@@ -172,12 +172,12 @@ export const useJobInfoList = (tags: string[]) => {
       const { jobs } = await apiClient.getJobs(tags)
       return jobs
     },
-    enabled: false
+    ...options
   })
 }
 
 // temporary workaround for the fact that useJobInfoList does not support ids
-export const useJobInfoListIds = (ids: string[]) => {
+export const useJobInfoListIds = (ids: string[], options = { enabled: false }) => {
   const apiClient = useApiClient()
   return useQuery({
     queryKey: ["jobInfoListIds", ids],
@@ -185,7 +185,7 @@ export const useJobInfoListIds = (ids: string[]) => {
       const results = await Promise.all(ids.map((id) => apiClient.getJob(id)))
       return results.map((result) => result.job)
     },
-    enabled: false
+    ...options
   })
 }
 
