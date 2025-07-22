@@ -197,6 +197,14 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
             pProfile->config.args.push_back(
                std::make_pair("--positron-profile-dir", profileDir.getAbsolutePath()));
          }
+
+         // positron user data directory - needed for settings initialization
+         std::string userDataDir = positron::options().userDataDir();
+         if (!userDataDir.empty())
+         {
+            pProfile->config.args.push_back(
+                     std::make_pair("--positron-user-data-dir", userDataDir));
+         }
       }
 
       // which type of session storage to use
