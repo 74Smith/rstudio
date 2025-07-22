@@ -72,19 +72,15 @@ Below we show a matrix that provides a starting framework for thinking about whi
 
 In general, we recommend selecting the simplest possible architecture that meets your current and near-term needs, then growing the complexity and scale as needed.
 
-+-------------------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
-|                                                             | Single Server               | Load-balanced Cluster       | Kubernetes                                | Slurm                                  |
-+=============================================================+=============================+=============================+===========================================+========================================+
-| Workload size                                               | small to medium             | medium to large             | large                                     | large                                  |
-+-------------------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
-| Can support High Availability                               | no                          | yes                         | yes                                       | yes                                    |
-+-------------------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
-| Well-suited for variable workflows and/or scaling workloads | no                          | no                          | yes                                       | yes                                    |
-+-------------------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
-| Relevant admin skill required                               | Linux system administration | Linux system administration | Linux system administration               | Linux system administration            |
-|                                                             |                             |                             |                                           |                                        |
-|                                                             |                             |                             | Familiarity with Docker, Kubernetes, Helm | Cluster management tooling<sup>1</sup> |
-+-------------------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
 
-<sup>1</sup> Administration is simplified if using a cluster management tool such as AWS ParallelCluster or Azure CycleCloud
+|                         | <small>Single Server</small> | <small>Load-balanced Cluster</small> | <small>Kubernetes</small> | <small>Slurm/HPC<sup>1</sup></small>           |
+|-------------------------|-----------------------------|-------------------------------|-------------------------------------------|----------------------------------------|
+| **Workload size**       | small to medium             | medium to large               | large                                     | large                                  |
+| **High Availability**   | no                          | yes                           | yes                                       | yes                                    |
+| **Variable workloads**  | no                          | no                            | yes                                       | yes                                    |
+| **Admin skills**        | Linux system administration | Linux system administration   | Linux system administration + Docker, Kubernetes, Helm | Linux system administration + Cluster management tooling<sup>2</sup> |
+| **Minimum Tier**       | {{< tier Basic >}}          | {{< tier Enhanced >}}       | {{< tier Advanced >}}                     | {{< tier Advanced >}}                  |
+
+<sup>1</sup> HPC stands for High-Performance Computing clusters such as Slurm, Apptainer, Singularity, and Altair Grid Engine.
+<sup>2</sup> Administration is simplified if using a cluster management tool such as AWS ParallelCluster or Azure CycleCloud
 
