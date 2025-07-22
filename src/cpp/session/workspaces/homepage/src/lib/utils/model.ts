@@ -43,5 +43,7 @@ export function getDefaultNames(model: {
     }
   }
 
-  return new Map(maxVals.entries().map(([wb, val]) => [wb, `${defaultPrefix(wb)}${val ? ` ${val.toString(10)}` : ""}`]))
+  return new Map(
+    Array.from(maxVals.entries()).map(([wb, val]) => [wb, `${defaultPrefix(wb)}${val ? ` ${val.toString(10)}` : ""}`])
+  )
 }
