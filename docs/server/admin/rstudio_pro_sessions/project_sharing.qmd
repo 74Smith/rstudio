@@ -15,7 +15,9 @@ Project Sharing is a feature of Posit Workbench that enables users to work toget
 
 ### Prerequisites
 
-The use of EFS (Elastic File System) for project sharing directories within AWS is not supported due to the absence of access control lists (ACLs) on EFS. We recommend using a traditional NFSv3 or NFSv4 mount instead.
+The use of Elastic File System (EFS) for project sharing directories within AWS is not supported due to the absence of access control lists (ACLs) on EFS. We recommend using a traditional NFSv3 or NFSv4 mount instead. 
+
+For more information about other cloud-managed storage options, see the [Cloud-specific recommendations](https://docs.posit.co/getting-started/storage.html#cloud-specific-recommendations) section of the Getting Started documentation. 
 
 The following sections outline additional prerequisites that your file system must meet.
 
