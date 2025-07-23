@@ -1142,6 +1142,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       sessionJson["display_name"] = pSession->label();
       sessionJson["project"] = pSession->project();
       sessionJson["status_detail"] = statusDetail;
+      sessionJson["last_used"] = pSession->lastUsed();
+      sessionJson["r_version"] = pSession->rVersion();
 
       if (isRSession)
       {
@@ -1160,8 +1162,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["working_dir"] = pSession->workingDir();
          sessionJson["executing"] = pSession->executing();
          sessionJson["save_prompt_required"] = pSession->savePromptRequired();
-         sessionJson["last_used"] = pSession->lastUsed();
-         sessionJson["r_version"] = pSession->rVersion();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
          sessionJson["r_version_home"] = pSession->rVersionHome();
          sessionJson["suspend_size"] = static_cast<boost::int64_t>(
