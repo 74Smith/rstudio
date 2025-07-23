@@ -15,6 +15,8 @@
 
 #include "LauncherLoadBalancer.hpp"
 
+#include <atomic>
+
 #include <core/ExponentialBackoff.hpp>
 #include <core/Log.hpp>
 #include <core/system/Crypto.hpp>
@@ -50,26 +52,6 @@ using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_conte
 namespace {
 
 const int kTimeoutSeconds = 30;
-
-boost::shared_ptr<ExecutorWorkGuard> createJobLauncherWork(boost::asio::io_context& pContext)
-{
-   return boost::make_shared<ExecutorWorkGuard>(pContext.get_executor());
-}
-
-void doJobLauncherOperations(boost::asio::io_context& pContext, boost::shared_ptr<ExecutorWorkGuard>& pWork)
-{
-   // reset pointer to execution work guard
-   //
-   // it should still be captured by any asynchronous callbacks, but freeing it here
-   // prevents the main thread from keeping a strong reference to it and thus blocking forever
-   pWork.reset();
-
-   // run io_context until the work item is destroyed (callbacks are completed)
-   pContext.run();
-
-   // io_context must be reset before being run again
-   pContext.restart();
-}
 
 void syncLoadBalancerState()
 {
@@ -161,33 +143,36 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
       return;
    }
 
-   // setup a workitem to fetch the job output
-   boost::asio::io_context pContext;
-   auto workItem = createJobLauncherWork(pContext);
+   // Setup synchronization for waiting on async completion
+   boost::mutex completionMutex;
+   boost::condition_variable completionCV;
+   bool operationCompleted = false;
    Error fetchOutputError;
    std::string jobOutput = "";
    int logCount = 0;
+   
+   // If the launcher client reads data for longer than kTimeoutSeconds, we want a way to signal that this
+   // function has already exited, taking all its variables (captured by reference in the lambdas) out of scope.
+   // We use this to prevent attempts to use dangling references in the lambdas.
+   auto timedOut = boost::make_shared<std::atomic<bool>>(false);
+   
    int maxLogCount = getServerIntOption(kAuditedJobsLogLimit, 300);
 
-   // Set up the timer to cancel the io_context if it expires
-   boost::asio::deadline_timer timer(pContext, boost::posix_time::seconds(kTimeoutSeconds));
-   timer.async_wait([&pContext](const boost::system::error_code& ec)
-   {
-      if (!ec)
-      {
-         LOG_WARNING_MESSAGE("io_context operation timed out after " + std::to_string(kTimeoutSeconds) + " seconds");
-         pContext.stop();
-      }
-   });
-
    const std::string jobIdCapture = job->id;
-   auto handleGetJobOutputCompleted = [workItem, &timer, &logCount, &jobOutput, &maxLogCount, &jobIdCapture](const json::Object& outputObj) -> bool
+   auto handleGetJobOutputCompleted = [timedOut, &completionMutex, &completionCV, &operationCompleted, &logCount, &jobOutput, &maxLogCount, &jobIdCapture](const json::Object& outputObj) -> bool
    {
+      // Check if we've already timed out - if so, don't proceed becase it means we're holding onto variable references that are no longer valid
+      if (timedOut->load()) {
+         return false;
+      }
+
       LOG_DEBUG_MESSAGE("Received job output for " + outputObj.write());
 
       if (outputObj.isEmpty())
       {
-         timer.cancel();
+         boost::lock_guard<boost::mutex> lock(completionMutex);
+         operationCompleted = true;
+         completionCV.notify_one();
          return false;
       }
 
@@ -203,7 +188,9 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
          parseError.addProperty("description", "Could not parse job output for job " + jobIdCapture + " - " + parseError.getMessage());
          parseError.addProperty("output", outputObj.write());
          LOG_ERROR(parseError);
-         timer.cancel();
+         boost::lock_guard<boost::mutex> lock(completionMutex);
+         operationCompleted = true;
+         completionCV.notify_one();
          return false;
       }
       
@@ -211,34 +198,55 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
       int lineCount = std::count(output.begin(), output.end(), '\n');
       if (logCount + lineCount > maxLogCount)
       {
-         LOG_WARNING_MESSAGE("Job output for " + jobIdCapture + " exceeds log limit of " + std::to_string(maxLogCount) + " lines. Truncating.");
+         LOG_WARNING_MESSAGE("Job output for " + jobIdCapture + " exceeds log limit of " + safe_convert::numberToString(maxLogCount) + " lines. Truncating.");
          auto truncatedOutput = truncateJobOutput(output, maxLogCount, logCount);
          json::Object truncatedOutputObj;
          truncatedOutputObj["outputType"] = outputType;
          truncatedOutputObj["output"] = truncatedOutput;
          jobOutput += truncatedOutputObj.write() + "\n";
-         timer.cancel();
+         boost::lock_guard<boost::mutex> lock(completionMutex);
+         operationCompleted = true;
+         completionCV.notify_one();
          return false;
       }
       else
       {
+         // not done, save this output and continue
          logCount += lineCount;
          jobOutput += outputObj.write() + "\n";
          return true;
       }
    };
 
-   auto handleGetJobOutputError = [workItem, &timer, &fetchOutputError](const Error& error) -> void
+   auto handleGetJobOutputError = [timedOut, &completionMutex, &completionCV, &operationCompleted, &fetchOutputError](const Error& error) -> void
    {
+      // Check if we've already timed out - if so, don't proceed becase it means we're holding onto variable references that are no longer valid
+      if (timedOut->load()) {
+         return;
+      }
+
       fetchOutputError = error;
       LOG_ERROR(error);
-      timer.cancel();
+      boost::lock_guard<boost::mutex> lock(completionMutex);
+      operationCompleted = true;
+      completionCV.notify_one();
    };
 
    job_launcher::launcherClient()->getJobOutput(job->id, options().serverUser(), handleGetJobOutputCompleted, handleGetJobOutputError);
 
-   // block until all getJobOutput finish execution - or we timeout.
-   doJobLauncherOperations(pContext, workItem);
+   // Wait for completion with timeout
+   boost::unique_lock<boost::mutex> lock(completionMutex);
+   bool success = completionCV.wait_for(lock, boost::chrono::seconds(kTimeoutSeconds), [&operationCompleted]{ return operationCompleted; });
+   
+   if (!success)
+   {
+      LOG_WARNING_MESSAGE("Reading AuditJob Output timed out after " + safe_convert::numberToString(kTimeoutSeconds) + " seconds");
+
+      // Alert the lambdas that we are timed out and they should not proceed to process input
+      timedOut->store(true);
+
+      // We don't return here because we can still sign and store the output (if any) that we've recieved up to this point
+   }
 
    std::string jobOutputSignature = "";
    if (fetchOutputError)
