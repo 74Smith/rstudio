@@ -391,7 +391,10 @@ inline core::Error getSharedProjects(int maxRecords,
          FilePath projFile = FilePath((*fileIt).getValue().getString());
          if (!projFile.exists())
             continue;
-         entry["created"] = projFile.getFileChangeTime();
+         
+         // the value returned by getFileChangeTime is wrong. Oh well
+         // at least we can make it into a proper millis timestamp like the others
+         entry["created"] = date_time::millisecondsSinceEpoch(projFile.getFileChangeTime());
       }
 
       // validate that we're on the list of users the project is shared with

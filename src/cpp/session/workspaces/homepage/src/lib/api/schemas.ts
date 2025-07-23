@@ -28,16 +28,17 @@ export const zodSchemaShareTime = z.object({
 })
 
 export const zodSchemaSharedProject = z.object({
-  shared_at: z.number(),
-  project_dir: z.string(),
-  project: z.string().nullable().optional(), // This is not in the original type, but it is in the API response
+  // this property exists but it's some random value
+  created: timestampOrIso8601ToNumber,
+  shared_at: timestampOrIso8601ToNumber,
   project_id: z.string(),
+  project_dir: z.string(),
+  project_file: z.string().optional(),
+  project: z.string().nullable().optional(), // This is not in the original type, but it is in the API response
   original_project_id: z.string(),
   shared_with: z.array(z.string()),
   share_times: z.array(zodSchemaShareTime),
-  project_owner: z.string(),
-  url: z.string(),
-  canonical_path: z.string()
+  project_owner: z.string()
 })
 
 const zodLauncherPlacementConstraint = z.object({

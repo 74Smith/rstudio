@@ -24,7 +24,7 @@ export const mapModelToSessions = (
       type: "project",
       id: project.id,
       workbenches: project.editors as Workbench[], // TODO
-      name: project.name,
+      name: project.display_name || project.name || project.path.slice(project.path.lastIndexOf("/") + 1),
       path: project.path,
       usedAt: project.last_used,
       createdAt: undefined, // TODO: This is not available in the project model
@@ -33,16 +33,22 @@ export const mapModelToSessions = (
   })
 
   const sharedProjects = model.shared_projects.map((project): ProjectRow => {
-    return {
+    const sharedAt = project.share_times.find(({ user }) => user === model.username)
+    const result: ProjectRow = {
       type: "project",
       id: project.project_id,
       workbenches: [RStudio], // TODO: hardcoded, is it correct?
       name: project.project_dir.slice(project.project_dir.lastIndexOf("/") + 1),
-      path: project.canonical_path,
+      path: project.project_dir,
       usedAt: undefined, // TODO: This is not available in the shared project model
       createdAt: project.shared_at, // TODO: This is the time the project was shared, not the created time
-      owner: project.project_owner
+      owner: project.project_owner,
+      shared: true
     }
+    if (sharedAt) {
+      result.sharedAt = sharedAt.time
+    }
+    return result
   })
 
   const notebooks = model.notebooks.map((notebook): ProjectRow => {
@@ -82,7 +88,9 @@ export const mapModelToSessions = (
       statusMessage: session.status_detail,
       projectWorkbenches: project?.workbenches,
       workbench: session.workbench,
-      owner: project?.owner
+      owner: project?.owner,
+      shared: project?.shared,
+      sharedAt: project?.sharedAt
     }
   })
 
@@ -95,7 +103,9 @@ export const mapModelToSessions = (
     path: project.path,
     workbenches: project.workbenches,
     usedAt: project.usedAt,
-    createdAt: project.createdAt
+    createdAt: project.createdAt,
+    shared: project.shared,
+    sharedAt: project.sharedAt
   }))
 
   const rows = [...sessions, ...projectRows.filter((p) => !projectIds.includes(p.id))].sort(sortData)

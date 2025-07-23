@@ -9,7 +9,7 @@ import {
 
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, Settings2, Share2Icon } from "lucide-react"
 import { useShallow } from "zustand/shallow"
 import React from "react"
 import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
@@ -43,6 +43,8 @@ export interface ProjectRow {
   path: string
   workbenches: Workbench[]
   owner?: string
+  shared?: boolean
+  sharedAt?: number
   usedAt?: number
   createdAt?: number
 }
@@ -61,6 +63,8 @@ export interface SessionRow {
   statusMessage?: string
   name?: string
   owner?: string
+  shared?: boolean
+  sharedAt?: number
   usedAt?: number
   createdAt?: number
   status?: SessionStatusCellProps & {
@@ -295,7 +299,24 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
       {
         accessorKey: "owner",
         header: "Owner",
-        sortingFn: "grouped"
+        sortingFn: "grouped",
+        cell: ({ row, getValue }) => {
+          return (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger className="flex items-center gap-1">
+                  {row.original.shared && <Share2Icon className="size-4" />}
+                  {getValue<string>()}
+                </TooltipTrigger>
+                {row.original.sharedAt && (
+                  <TooltipContent>
+                    <div>Shared at {formatDate(row.original.sharedAt)}</div>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+          )
+        }
       },
       {
         accessorKey: "actions",
