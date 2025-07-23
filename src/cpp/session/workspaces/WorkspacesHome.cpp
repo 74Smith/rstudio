@@ -241,8 +241,8 @@ void amendProjectsWithOwner(const json::Array& sharedProjectsJson,
       if (error)
          LOG_ERROR(error);
 
-      // default to "Me" as owner
-      projectJson["owner"] = "Me";
+      // This used to be 'Me' but this will make the new homepage easier
+      projectJson["owner"] = core::system::username();
 
       // see if we can find a shared project with the same id
       json::Array::Iterator it = std::find_if(
