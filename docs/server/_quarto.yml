@@ -459,7 +459,6 @@ website:
           - text: "Python Environments"
             href: user/vs-code/guide/python-environments.qmd
           - text: "Using Managed Credentials"
-          - section: "Reference"
             href: user/vs-code/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
