@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { LauncherDialogPage } from "../playwright/pages/launcher_dialog.page"
+import { GeneralLocatorsPage } from "@/playwright/pages/general_locators.page"
 
 interface LaunchPostData {
   launch_parameters: {
@@ -17,7 +18,7 @@ test("Start the session smoke", async ({ page }) => {
   const [request] = await Promise.all([
     page.waitForRequest((req) => req.url().includes("/api/new_session_url") && req.method() === "POST"),
     page.waitForResponse((res) => res.url().includes("/api/new_session_url")),
-    page.getByRole("button", { name: "Launch" }).click()
+    launcherDialogPage.launch_session_button.click()
   ])
   const postData = JSON.parse(request.postData() ?? "{}") as LaunchPostData
   expect(postData.launch_parameters.cluster).toBe("Local")
@@ -25,6 +26,16 @@ test("Start the session smoke", async ({ page }) => {
   expect(postData.workbench).toBe("VS Code")
   expect(postData.project_id).toMatch(/^[a-zA-Z0-9-]+$/) // Ensure project_id is a valid string
   expect(postData.project_id.length).toBeGreaterThan(0) // Ensure project_id is not empty
+})
+
+test("Session name is required when creating the session", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  const gen_locators = new GeneralLocatorsPage(page)
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--default")
+  await gen_locators.wait_for_storybook_component_to_load()
+  await launcherDialogPage.session_name_input.fill("")
+  await gen_locators.exact_text("A name is required").isVisible()
+  await expect(launcherDialogPage.launch_session_button).toBeDisabled()
 })
 
 test("Session name is present", async ({ page }) => {
@@ -209,4 +220,14 @@ test.skip("VS Code and RStudio Pro all fields for all clusters are dispalyed cor
     await launcherDialogPage.cluster.click()
     await launcherDialogPage.cluster_option("Local").click()
   }
+})
+
+test("Suspend Session: session name is disabled", async ({ page }) => {
+  const launcherDialogPage = new LauncherDialogPage(page)
+  await page.goto("/iframe.html?path=/story/launcher-launcher-dialog--existing-session-with-profile")
+  // hover over session name input
+  await launcherDialogPage.session_name_input.hover({ force: true })
+  //  check is the pop up message is visible that explains why the session name is disabled
+  await expect(launcherDialogPage.pop_up_message).toBeVisible()
+  await expect(launcherDialogPage.pop_up_message).toContainText("Session cannot be renamed while resuming.")
 })
