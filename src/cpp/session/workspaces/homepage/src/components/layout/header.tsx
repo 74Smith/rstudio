@@ -150,35 +150,18 @@ const PositIcon = (props: SVGProps<SVGSVGElement>) => {
   )
 }
 
-const Navigation = ({
-  links
-}: {
-  links: { name: string; path: string }[]
-  active?: string
-  onNavigate?: (link: string) => void
-}) => {
-  return (
-    <div className="flex">
-      {links.map((link) => (
-        <Link
-          key={link.name}
-          to={link.path}
-          className={cn("cursor-pointer border-b-2 pr-2 pl-2", "[&.active]:border-b-gray-500 [&.active]:font-medium")}
-        >
-          {link.name}
-        </Link>
-      ))}
-    </div>
-  )
-}
-
 const Controls = ({ username }: { username: string }) => {
   const [open, setOpen] = useState(false)
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant={"outline"} id="current-user" onClick={() => setOpen(!open)}>
-          {username}
+        <Button
+          className="max-w-full justify-self-end"
+          variant={"outline"}
+          id="current-user"
+          onClick={() => setOpen(!open)}
+        >
+          <p className="truncate">{username}</p>
           <ChevronDownIcon className={cn("size-3 transition-transform", open && "rotate-180")} />
         </Button>
       </DropdownMenuTrigger>
@@ -202,6 +185,28 @@ const Controls = ({ username }: { username: string }) => {
   )
 }
 
+const Navigation = ({
+  links
+}: {
+  links: { name: string; path: string }[]
+  active?: string
+  onNavigate?: (link: string) => void
+}) => {
+  return (
+    <div className="flex">
+      {links.map((link) => (
+        <Link
+          key={link.name}
+          to={link.path}
+          className={cn("cursor-pointer border-b-2 pr-2 pl-2", "[&.active]:border-b-gray-500 [&.active]:font-medium")}
+        >
+          {link.name}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
 export const Header = () => {
   const { data: model } = useModel()
   const links = [
@@ -215,15 +220,15 @@ export const Header = () => {
     }
   ]
   return (
-    <div className="flex items-center justify-between px-8 py-4">
-      <Link to="/" className="flex cursor-pointer">
+    <div className="grid grid-cols-3 items-center justify-items-center overflow-hidden px-8 py-4">
+      <Link to="/" className="flex justify-self-start">
         <PositIcon
           className="size-8"
           onClick={() => {
             console.log("Logo clicked")
           }}
         />
-        <PositTitle className="h-8 fill-current" />
+        <PositTitle className="h-8 max-w-[30vw] fill-current opacity-0 transition-opacity sm:opacity-100" />
       </Link>
       <Navigation links={links} />
       <Controls username={getUsername(model)} />
