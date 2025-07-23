@@ -1,9 +1,10 @@
 Official {{< meta ide >}} extensions are available for some providers. Their compatibility with Workbench-managed credentials is listed below (as of Workbench version {{< var version >}}). This is subject to change at the discretion of the extension providers.
 
-| Provider    | Extension Name  | Extension ID                             | Compatible |
-|:------------|:----------------|:-----------------------------------------|:----------:|
-| AWS         | AWS Toolkit     | amazonwebservices.aws-toolkit-vscode     |     ❌     |
-| Azure       | Azure Resources | ms-azuretools.vscode-azureresourcegroups |     ❌     |
-| Databricks  | Databricks      | databricks.databricks                    |     ✅     |
-| Snowflake   | Snowflake       | snowflake.snowflake-vsc                  |     ❌     |
-: Overview of supported official extensions for {{< meta ide >}}.
+| Provider   | Managed Credentials Supported | Compatible Extention Available | Extension ID.          |
+|:-----------|:-----------------------------:|:-------------------------------:|:---------------------:|
+| AWS        |  ✅                            |  ❌                            |                       |
+| Azure      |  ❌                            |  ❌                            |                       |
+| Databricks |  ✅                            |  ✅                            | databricks.databricks |
+| Snowflake  |  ✅                            |  ❌                            |                       |
+
+: Overview of supported official extensions for {{< meta ide >}}
