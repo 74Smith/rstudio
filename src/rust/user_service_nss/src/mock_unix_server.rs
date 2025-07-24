@@ -32,6 +32,13 @@ pub struct When {
 }
 
 impl When {
+    pub fn header(&mut self, key: &str, value: &str) -> &mut Self {
+        // Header values seem to come in to the mock server in lowercase,
+        // so we need to convert the key to lowercase to match
+        self.headers.push((key.to_string().to_lowercase(), value.to_string()));
+        self
+    }
+    
     pub fn hit(&mut self) {
         self.hits += 1;
     }
@@ -46,17 +53,6 @@ impl When {
         self
     }
 
-    pub fn header(&mut self, key: &str, value: &str) -> &mut Self {
-        // Header values seem to come in to the mock server in lowercase,
-        // so we need to convert the key to lowercase to match
-        self.headers.push((key.to_string().to_lowercase(), value.to_string()));
-        self
-    }
-
-    pub fn query_param(&mut self, key: &str, value: &str) -> &mut Self {
-        self.query_params.push((key.to_string(), value.to_string()));
-        self
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -72,10 +68,6 @@ impl Then {
         self
     }
 
-    pub fn header(&mut self, key: &str, value: &str) -> &mut Self {
-        self.headers.push((key.to_string(), value.to_string()));
-        self
-    }
 
     pub fn body(&mut self, body: &str) -> &mut Self {
         self.body = body.to_string();

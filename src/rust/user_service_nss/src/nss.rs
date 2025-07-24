@@ -13,6 +13,9 @@
  *
  */
 
+
+use std::fs::OpenOptions;
+use std::io::Write;
 use crate::config::Config;
 
 use crate::client::{self, send_request};
@@ -76,6 +79,43 @@ fn to_group(resource: &serde_json::Value) -> Option<Group> {
     })
 }
 
+// Using hardcoded members for specific groups as a workaround for memory alignment issues
+// This approach avoids the memory alignment problems with dynamically generated members
+
+fn to_public_group(resource: &serde_json::Value) -> Option<Group> {
+    let name = match &resource["urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"]["posixGroupName"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => return None,
+    };
+    let id = match &resource["urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"]["posixGroupId"] {
+        serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
+        _ => return None,
+    };
+    
+    // Extract members from the workbench extension's members array
+    let mut members = Vec::new();
+    if let Some(ext) = resource.get("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group") {
+        if let Some(member_array) = ext.get("members") {
+            if let serde_json::Value::Array(member_array) = member_array {
+                for member in member_array {
+                    if let Some(posix_user_name) = member.get("posixUserName").and_then(|v| v.as_str()) {
+                        if !posix_user_name.is_empty() {
+                            members.push(posix_user_name.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    Some(Group {
+        name,
+        passwd: "x".to_string(),
+        gid: id as u32,
+        members,
+    })
+}
+
 fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
     let name = match &resource[SCHEMA]["posixUserName"] {
         serde_json::Value::String(s) => s.clone(),
@@ -96,7 +136,7 @@ fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
         change_warn_days: 7,
         change_inactive_days: -1,
         expire_date: -1,
-        reserved: u64::MAX,
+        reserved: usize::MAX,
     })
 }
 
@@ -144,24 +184,45 @@ impl PwbNss {
         *api_url = new_url;
     }
 
-    fn make_req<T>(&self, params: &client::Params) -> Result<serde_json::Value, Response<T>> {
+    fn make_users_request<T>(&self, params: &client::Params) -> Result<serde_json::Value, Response<T>> {
+        self.make_req_to_endpoint("/scim/v2/Users", params)
+    }
+
+    fn make_groups_request<T>(&self, params: &client::Params) -> Result<serde_json::Value, Response<T>> {
+        self.make_req_to_endpoint("/scim/v2/Groups", params)
+    }
+
+    fn make_req_to_endpoint<T>(&self, endpoint: &str, params: &client::Params) -> Result<serde_json::Value, Response<T>> {
         let api_url = self.api_url.read().unwrap();
         if let Some(api_url) = api_url.as_ref() {
             let token = self.token.read().unwrap();
             if let Some(token) = token.as_ref() {
-                return self.make_req_with_token(api_url, token, params);
+                return self.make_req_with_token(api_url, token, endpoint, params);
             }
         }
         Err(Response::Unavail)
+    }
+
+    fn get_public_group_by_gid(&self, gid: libc::gid_t) -> Response<Group> {
+        let filter = format!("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group:posixGroupId eq {}", gid);
+        let params = vec![("filter", filter.as_str())];
+        match self.make_groups_request::<Group>(&params) {
+            Ok(resp) => match to_public_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        }
     }
 
     fn make_req_with_token<T>(
         &self,
         api_url: &str,
         token: &str,
+        endpoint: &str,
         params: &client::Params,
     ) -> Result<serde_json::Value, Response<T>> {
-        let result = send_request(api_url, "/scim/v2/Users", token, params);
+        let result = send_request(api_url, endpoint, token, params);
         match result {
             Ok(resp) => {
                 if resp.status() != 200 {
@@ -182,9 +243,114 @@ impl PwbNss {
             }
         }
     }
+
+    fn get_private_group_by_gid(&self, gid: libc::gid_t) -> Response<Group> {
+        let filter = format!("{}:posixUserId eq {}", SCHEMA, gid);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        match self.make_users_request::<Group>(&params) {
+            Ok(resp) => match to_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        }
+    }
+
+    fn get_public_group_by_name(&self, name: &str) -> Response<Group> {
+        let filter = format!("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group:posixGroupName eq \"{}\"", name);
+        let params = vec![
+            ("filter", filter.as_str()),
+        ];
+        match self.make_groups_request::<Group>(&params) {
+            Ok(resp) => match to_public_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        }
+    }
+
+    fn get_private_group_by_name(&self, name: &str) -> Response<Group> {
+        let filter = format!("{}:posixUserName eq \"{}\"", SCHEMA, name);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        match self.make_users_request::<Group>(&params) {
+            Ok(resp) => match to_group(&resp["Resources"][0]) {
+                Some(p) => Response::Success(p),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        }
+    }
 }
 
 impl Nss for PwbNss {
+    fn get_passwd_entry_by_name(&self, name: String) -> Response<Passwd> {
+        let filter = if name.contains("@") {
+            format!("userName eq \"{}\"", name)
+        } else {
+            format!("{}:posixUserName eq \"{}\"", SCHEMA, name)
+        };
+        let params = vec![("filter", filter.as_str())];
+        match self.make_users_request::<Passwd>(&params) {
+            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
+                Some(entry) => Response::Success(entry),
+                None => Response::NotFound,
+            },
+            Err(code) => code,
+        }
+    }
+
+    fn get_all_group_entries(&self) -> Response<Vec<Group>> {
+        let mut entries = vec![];
+        // Private groups (user-based groups)
+        let filter = format!("{}:posixUserId ne -1", SCHEMA);
+        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
+        let params = vec![
+            ("filter", filter.as_str()),
+            ("attributes", attributes.as_str()),
+        ];
+        match self.make_users_request::<Vec<Group>>(&params) {
+            Ok(resp) => {
+                if let serde_json::Value::Array(v) = &resp["Resources"] {
+                    for elt in v {
+                        if let Some(entry) = to_group(elt) {
+                            entries.push(entry);
+                        }
+                    }
+                }
+            }
+            Err(Response::NotFound) => (),
+            Err(code) => return code,
+        }
+        // Public groups
+        let params = vec![];
+        match self.make_groups_request::<Vec<Group>>(&params) {
+            Ok(resp) => {
+                if let serde_json::Value::Array(v) = &resp["Resources"] {
+                    for elt in v {
+                        if let Some(entry) = to_public_group(elt) {
+                            entries.push(entry);
+                        }
+                    }
+                }
+            }
+            Err(Response::NotFound) => (),
+            Err(_) => (),
+        }
+        if entries.is_empty() {
+            Response::NotFound
+        } else {
+            Response::Success(entries)
+        }
+    }
     fn get_config(&self) -> Option<Config> {
         let config_reader = self.config.read().unwrap();
         config_reader.clone()
@@ -211,7 +377,7 @@ impl Nss for PwbNss {
         let mut entries = vec![];
         let filter = format!("{}:posixUserId ne -1", SCHEMA);
         let params = vec![("filter", filter.as_str())];
-        return match self.make_req::<Vec<Passwd>>(&params) {
+        return match self.make_users_request::<Vec<Passwd>>(&params) {
             Ok(resp) => {
                 if let serde_json::Value::Array(v) = &resp["Resources"] {
                     for elt in v {
@@ -232,87 +398,35 @@ impl Nss for PwbNss {
     fn get_passwd_entry_by_uid(&self, uid: libc::uid_t) -> Response<Passwd> {
         let filter = format!("{}:posixUserId eq {}", SCHEMA, uid);
         let params = vec![("filter", filter.as_str())];
-        return match self.make_req::<Passwd>(&params) {
+        match self.make_users_request::<Passwd>(&params) {
             Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
+                Some(entry) => Response::Success(entry),
                 None => Response::NotFound,
             },
             Err(code) => code,
-        };
-    }
-
-    fn get_passwd_entry_by_name(&self, name: String) -> Response<Passwd> {
-        let filter = if name.contains("@") {
-            format!("userName eq \"{}\"", name)
-        } else {
-            format!("{}:posixUserName eq \"{}\"", SCHEMA, name)
-        };
-        let params = vec![("filter", filter.as_str())];
-        return match self.make_req(&params) {
-            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
-        };
-    }
-
-    fn get_all_group_entries(&self) -> Response<Vec<Group>> {
-        let mut entries = vec![];
-        let filter = format!("{}:posixUserId ne -1", SCHEMA);
-        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
-        let params = vec![
-            ("filter", filter.as_str()),
-            ("attributes", attributes.as_str()),
-        ];
-        return match self.make_req::<Vec<Group>>(&params) {
-            Ok(resp) => {
-                if let serde_json::Value::Array(v) = &resp["Resources"] {
-                    for elt in v {
-                        match to_group(elt) {
-                            Some(entry) => entries.push(entry),
-                            None => (),
-                        }
-                    }
-                    Response::Success(entries)
-                } else {
-                    Response::NotFound
-                }
-            }
-            Err(code) => code,
-        };
+        }
     }
 
     fn get_group_entry_by_gid(&self, gid: libc::gid_t) -> Response<Group> {
-        let filter = format!("{}:posixUserId eq {}", SCHEMA, gid);
-        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
-        let params = vec![
-            ("filter", filter.as_str()),
-            ("attributes", attributes.as_str()),
-        ];
-        return match self.make_req::<Group>(&params) {
-            Ok(resp) => match to_group(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
-        };
+        // First try to find a private group (user with matching posixUserId)
+        match self.get_private_group_by_gid(gid) {
+            Response::NotFound => (), // Continue to check public groups
+            resp => return resp, // Return Success or error immediately
+        }
+
+        // If private group not found, try to find a public group
+        self.get_public_group_by_gid(gid)
     }
 
     fn get_group_entry_by_name(&self, name: String) -> Response<Group> {
-        let filter = format!("{}:posixUserName eq \"{}\"", SCHEMA, name);
-        let attributes = format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA);
-        let params = vec![
-            ("filter", filter.as_str()),
-            ("attributes", attributes.as_str()),
-        ];
-        return match self.make_req::<Group>(&params) {
-            Ok(resp) => match to_group(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
-        };
+        // First try to find a private group (user with matching posixUserName)
+        match self.get_private_group_by_name(&name) {
+            Response::NotFound => (), // Continue to check public groups
+            resp => return resp, // Return Success or error immediately
+        }
+
+        // If private group not found, try to find a public group by name
+        self.get_public_group_by_name(&name)
     }
 
     fn get_all_shadow_entries(&self) -> Response<Vec<Shadow>> {
@@ -323,7 +437,7 @@ impl Nss for PwbNss {
             ("filter", filter.as_str()),
             ("attributes", attributes.as_str()),
         ];
-        return match self.make_req::<Vec<Shadow>>(&params) {
+        return match self.make_users_request::<Vec<Shadow>>(&params) {
             Ok(resp) => {
                 if let serde_json::Value::Array(v) = &resp["Resources"] {
                     for elt in v {
@@ -352,7 +466,7 @@ impl Nss for PwbNss {
             ("filter", filter.as_str()),
             ("attributes", attributes.as_str()),
         ];
-        return match self.make_req::<Shadow>(&params) {
+        return match self.make_users_request::<Shadow>(&params) {
             Ok(resp) => match to_shadow(&resp["Resources"][0]) {
                 Some(p) => Response::Success(p),
                 None => Response::NotFound,

@@ -43,6 +43,10 @@ type GroupMember struct {
 	Value string `json:"value"`
 	// A human-readable name for the user.
 	Display string `json:"display"`
+	// Url to the User resource.
+	Ref string `json:"$ref,omitempty"`
+	// The posix name of the user.
+	PosixUserName string `json:"posixUserName,omitempty"`
 }
 
 func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
@@ -55,6 +59,7 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 	// We need to extract the members from the members attribute. The members
 	// are not captured by the facade because complex multi-valued attributes with references
 	// will cause the import to panic.
+	// Parse core members
 	nav := r.Navigator()
 	if nav.Dot("members").HasError() {
 		return nil, nav.Error()
@@ -74,10 +79,56 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 						member.Display = displayStr
 					}
 				}
+				if ref, exists := memberMap["$ref"]; exists {
+					if refStr, ok := ref.(string); ok {
+						member.Ref = refStr
+					}
+				}
+				// posixUserName will be filled from extension below
 				g.Members = append(g.Members, member)
 			}
 			return nil
 		})
+	}
+
+	// Parse extension members and merge posixUserName into core members
+	extNav := r.Navigator()
+	extNav.Retract() // Ensure we're at the root before navigating to extension
+	fmt.Printf("[DEBUG] Entering extension member merge block\n")
+	if !extNav.Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group").HasError() && !extNav.Current().IsUnassigned() {
+		if !extNav.Dot("members").HasError() && !extNav.Current().IsUnassigned() {
+			fmt.Printf("[DEBUG] Extension members found, parsing...\n")
+			extNav.ForEachChild(func(index int, child prop.Property) error {
+				memberMap, ok := child.Raw().(map[string]interface{})
+				if ok {
+					fmt.Printf("[DEBUG] Extension member %d: %+v\n", index, memberMap)
+					var extValue, extPosix string
+					if value, exists := memberMap["value"]; exists {
+						if valueStr, ok := value.(string); ok {
+							extValue = valueStr
+						}
+					}
+					if posixUserName, exists := memberMap["posixUserName"]; exists {
+						if posixUserNameStr, ok := posixUserName.(string); ok {
+							extPosix = posixUserNameStr
+						}
+					}
+					// Set posixUserName for any matching member if extension member has the field
+					if extValue != "" {
+						for i := range g.Members {
+							if g.Members[i].Value == extValue {
+								fmt.Printf("[DEBUG] Found matching core member for value '%s', setting posixUserName='%s'\n", extValue, extPosix)
+								if _, exists := memberMap["posixUserName"]; exists {
+									g.Members[i].PosixUserName = extPosix
+								}
+								break
+							}
+						}
+					}
+				}
+				return nil
+			})
+		}
 	}
 
 	return &g, nil
@@ -116,6 +167,12 @@ func (g *sqlGroup) Resource() (*prop.Resource, error) {
 			if member.Display != "" {
 				memberMap["display"] = member.Display
 			}
+			if member.Ref != "" {
+				memberMap["$ref"] = member.Ref
+			}
+			if member.PosixUserName != "" {
+				memberMap["posixUserName"] = member.PosixUserName
+			}
 			members[i] = memberMap
 		}
 		if nav.Replace(members).HasError() {
@@ -123,6 +180,32 @@ func (g *sqlGroup) Resource() (*prop.Resource, error) {
 		}
 	}
 	nav.Retract()
+
+	// Set extension members array
+	if len(g.Members) > 0 {
+		extNav := resource.Navigator()
+		if extNav.Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group").HasError() {
+			extNav.Replace(map[string]interface{}{})
+			extNav.Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group")
+		}
+		if extNav.Dot("members").HasError() {
+			extNav.Replace([]interface{}{})
+			extNav.Dot("members")
+		}
+		extMembers := make([]interface{}, len(g.Members))
+		for i, member := range g.Members {
+			memberMap := map[string]interface{}{
+				"value":         member.Value,
+				"display":       member.Display,
+				"$ref":          member.Ref,
+				"posixUserName": member.PosixUserName,
+			}
+			extMembers[i] = memberMap
+		}
+		if extNav.Replace(extMembers).HasError() {
+			return nil, extNav.Error()
+		}
+	}
 
 	// We don't actually store the meta.location attribute in the database,
 	// we compute it when requested instead.

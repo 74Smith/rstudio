@@ -24,7 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSqlGroup_NewGroupFromResource(t *testing.T) {
+func TestSqlGroup_NewGroupFromResourceMinimal(t *testing.T) {
 	// Create a test resource using JSON based on RFC 7643 Figure 6: Example Group JSON Representation
 	// (simplified without meta attributes to avoid datetime parsing issues in tests)
 	groupJSON := `{
@@ -34,12 +34,10 @@ func TestSqlGroup_NewGroupFromResource(t *testing.T) {
 		"members": [
 			{
 				"value": "2819c223-7f76-453a-919d-413861904646",
-				"$ref": "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646",
 				"display": "Babs Jensen"
 			},
 			{
 				"value": "902c246b-6245-4190-8e05-00816be7344a",
-				"$ref": "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a",
 				"display": "Mandy Pepperidge"
 			}
 		]
@@ -65,6 +63,68 @@ func TestSqlGroup_NewGroupFromResource(t *testing.T) {
 	assert.Equal(t, "Mandy Pepperidge", group.Members[1].Display)
 }
 
+func TestSqlGroup_NewGroupFromResource(t *testing.T) {
+	// Create a test resource using JSON based on RFC 7643 Figure 6: Example Group JSON Representation
+	// (simplified without meta attributes to avoid datetime parsing issues in tests)
+	groupJSON := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+		"id": "e9e30dba-f08f-4109-8486-d5c6a331660a",
+		"displayName": "Tour Guides",
+		"members": [
+			{
+				"value": "2819c223-7f76-453a-919d-413861904646",
+				"display": "Babs Jensen",
+				"$ref": "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646"
+			},
+			{
+				"value": "902c246b-6245-4190-8e05-00816be7344a",
+				"display": "Mandy Pepperidge",
+				"$ref": "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a"
+			}
+		],
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+			"members": [
+				{
+					"value": "2819c223-7f76-453a-919d-413861904646",
+					"$ref": "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646",
+					"display": "Babs Jensen",
+					"posixUserName": "babs"
+				},
+				{
+					"value": "902c246b-6245-4190-8e05-00816be7344a",
+					"$ref": "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a",
+					"display": "Mandy Pepperidge",
+					"posixUserName": "mandy"
+				}
+			]
+		}
+	}`
+
+	resource := prop.NewResource(GroupResourceType())
+	err := scimJson.Deserialize([]byte(groupJSON), resource)
+	require.NoError(t, err)
+
+	// Convert to sqlGroup
+	group, err := newGroupFromResource(resource)
+	require.NoError(t, err)
+
+	// Verify basic properties
+	assert.Equal(t, "e9e30dba-f08f-4109-8486-d5c6a331660a", group.ID)
+	assert.Equal(t, "Tour Guides", group.DisplayName)
+
+	// Verify members
+	assert.Len(t, group.Members, 2)
+	assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", group.Members[0].Value)
+	assert.Equal(t, "Babs Jensen", group.Members[0].Display)
+	assert.Equal(t, "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646", group.Members[0].Ref)
+	assert.Equal(t, "babs", group.Members[0].PosixUserName)
+
+	assert.Equal(t, "902c246b-6245-4190-8e05-00816be7344a", group.Members[1].Value)
+	assert.Equal(t, "Mandy Pepperidge", group.Members[1].Display)
+	assert.Equal(t, "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a", group.Members[1].Ref)
+	assert.Equal(t, "mandy", group.Members[1].PosixUserName)
+}
+
 func TestSqlGroup_Resource(t *testing.T) {
 	// Create a test sqlGroup using data similar to RFC 7643 example
 	group := &sqlGroup{
@@ -73,8 +133,10 @@ func TestSqlGroup_Resource(t *testing.T) {
 		DisplayName: "Tour Guides",
 		Members: []GroupMember{
 			{
-				Value:   "2819c223-7f76-453a-919d-413861904646",
-				Display: "Babs Jensen",
+				Value:         "2819c223-7f76-453a-919d-413861904646",
+				Display:       "Babs Jensen",
+				PosixUserName: "babs",
+				Ref:           "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646",
 			},
 		},
 		GroupID:   1001,
@@ -91,7 +153,7 @@ func TestSqlGroup_Resource(t *testing.T) {
 	nav.Retract()
 	assert.Equal(t, "Tour Guides", nav.Dot("displayName").Current().Raw())
 
-	// Verify members
+	// Verify members in core namespace
 	nav.Retract()
 	require.NoError(t, nav.Dot("members").Error())
 	assert.False(t, nav.Current().IsUnassigned())
@@ -105,11 +167,28 @@ func TestSqlGroup_Resource(t *testing.T) {
 			_, hasType := memberMap["type"]
 			assert.False(t, hasType, "type field should not be present when empty")
 			assert.Equal(t, "Babs Jensen", memberMap["display"])
+			assert.Equal(t, "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646", memberMap["$ref"])
 		}
 		memberCount++
 		return nil
 	})
 	assert.Equal(t, 1, memberCount)
+
+	// Now check posixUserName in the extension namespace
+	extNav := resource.Navigator()
+	require.NoError(t, extNav.Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group").Error())
+	require.NoError(t, extNav.Dot("members").Error())
+	assert.False(t, extNav.Current().IsUnassigned())
+	extMemberCount := 0
+	extNav.ForEachChild(func(index int, child prop.Property) error {
+		memberMap := child.Raw().(map[string]interface{})
+		if index == 0 {
+			assert.Equal(t, "babs", memberMap["posixUserName"])
+		}
+		extMemberCount++
+		return nil
+	})
+	assert.Equal(t, 1, extMemberCount)
 
 	// Verify location is set
 	nav.Retract()

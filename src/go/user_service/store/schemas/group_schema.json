@@ -23,7 +23,7 @@
           "mutability": "immutable",
           "_index": 0,
           "_path": "members.value",
-          "_annotations":{
+          "_annotations": {
             "@Identity": {}
           }
         },
@@ -31,7 +31,7 @@
           "id": "urn:ietf:params:scim:schemas:core:2.0:Group:members.$ref",
           "name": "$ref",
           "type": "reference",
-          "mutability": "immutable",
+          "mutability": "readOnly",
           "_index": 1,
           "_path": "members.$ref"
         },

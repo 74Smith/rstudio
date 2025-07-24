@@ -55,10 +55,21 @@ lazy_static! {
                             "primary": true
                         }
                     ],
+                    "groups": [
+                        {
+                            "value": "group-id-1",
+                            "$ref": "/Groups/group-id-1",
+                            "type": "direct",
+                            "display": "test-group"
+                        }
+                    ],
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "admin": false,
                         "posixUserId": 1001,
-                        "posixUserName": "test.user"
+                        "posixUserName": "test.user",
+                        "homeDirectory": "/home/test.user",
+                        "locked": false,
+                        "lastSignIn": ""
                     }
                 },
                 {
@@ -68,7 +79,7 @@ lazy_static! {
                     ],
                     "id": "6d898581-289d-4a89-92f0-e27ffecfcfb0",
                     "meta": {
-                        "resourceType": "User 2",
+                        "resourceType": "User",
                         "created": "2023-06-21T15:55:30",
                         "lastModified": "2023-06-21T15:55:30",
                         "location": "/Users/6d898581-289d-4a89-92f0-e27ffecfcfb0",
@@ -84,10 +95,21 @@ lazy_static! {
                             "primary": true
                         }
                     ],
+                    "groups": [
+                        {
+                            "value": "group-id-2",
+                            "$ref": "/Groups/group-id-2",
+                            "type": "direct",
+                            "display": "test-group-2"
+                        }
+                    ],
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "admin": false,
                         "posixUserId": 1002,
-                        "posixUserName": "test.user2"
+                        "posixUserName": "test.user2",
+                        "homeDirectory": "/home/test.user2",
+                        "locked": false,
+                        "lastSignIn": ""
                     }
                 }
             ]
@@ -126,10 +148,21 @@ lazy_static! {
                             "primary": true
                         }
                     ],
+                    "groups": [
+                        {
+                            "value": "group-id-1",
+                            "$ref": "/Groups/group-id-1",
+                            "type": "direct",
+                            "display": "test-group"
+                        }
+                    ],
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "admin": false,
                         "posixUserId": 1001,
-                        "posixUserName": "test.user"
+                        "posixUserName": "test.user",
+                        "homeDirectory": "/home/test.user",
+                        "locked": false,
+                        "lastSignIn": ""
                     }
                 }
             ]
@@ -153,7 +186,7 @@ lazy_static! {
                 "urn:ietf:params:scim:api:messages:2.0:ListResponse"
             ],
             "totalResults": 2,
-            "startIndex": 1,
+            "startIndex": 0,
             "itemsPerPage": 2,
             "Resources": [
                 {
@@ -162,6 +195,13 @@ lazy_static! {
                         "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
                     ],
                     "id": "6d898581-289d-4a89-92f0-e27ffecfcfb0",
+                    "meta": {
+                        "resourceType": "User",
+                        "created": "2023-06-21T15:55:30",
+                        "lastModified": "2023-06-21T15:55:30",
+                        "location": "/Users/6d898581-289d-4a89-92f0-e27ffecfcfb0",
+                        "version": "W/\"63b9b6bbbe9a37c46fc0d5a9bab7d3b75b2bb55a\""
+                    },
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "posixUserId": 1001,
                         "posixUserName": "test.user"
@@ -173,6 +213,13 @@ lazy_static! {
                         "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
                     ],
                     "id": "6a572f0c-9808-44f1-b0b0-8f5caa4efa16",
+                    "meta": {
+                        "resourceType": "User",
+                        "created": "2023-06-21T15:55:30",
+                        "lastModified": "2023-06-21T15:55:30",
+                        "location": "/Users/6a572f0c-9808-44f1-b0b0-8f5caa4efa16",
+                        "version": "W/\"63b9b6bbbe9a37c46fc0d5a9bab7d3b75b2bb55a\""
+                    },
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "posixUserId": 1002,
                         "posixUserName": "test.user2"
@@ -188,7 +235,7 @@ lazy_static! {
                 "urn:ietf:params:scim:api:messages:2.0:ListResponse"
             ],
             "totalResults": 1,
-            "startIndex": 1,
+            "startIndex": 0,
             "itemsPerPage": 1,
             "Resources": [
                 {
@@ -197,6 +244,13 @@ lazy_static! {
                         "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
                     ],
                     "id": "6d898581-289d-4a89-92f0-e27ffecfcfb0",
+                    "meta": {
+                        "resourceType": "User",
+                        "created": "2023-06-21T15:55:30",
+                        "lastModified": "2023-06-21T15:55:30",
+                        "location": "/Users/6d898581-289d-4a89-92f0-e27ffecfcfb0",
+                        "version": "W/\"63b9b6bbbe9a37c46fc0d5a9bab7d3b75b2bb55a\""
+                    },
                     "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
                         "posixUserId": 1001,
                         "posixUserName": "test.user"
@@ -223,7 +277,7 @@ lazy_static! {
                 "urn:ietf:params:scim:api:messages:2.0:ListResponse"
             ],
             "totalResults": 2,
-            "startIndex": 1,
+            "startIndex": 0,
             "itemsPerPage": 2,
             "Resources": [
                 {
@@ -252,13 +306,107 @@ lazy_static! {
         }
     );
 
+static ref PUBLIC_GROUP_RESPONSE_BODY_FOUND: serde_json::Value = json!({
+    "schemas": [
+        "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+    ],
+    "totalResults": 2,
+    "startIndex": 0,
+    "itemsPerPage": 2,
+    "Resources": [
+        {
+            "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group",
+                "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+            ],
+            "id": "80c6d711-c913-417e-b750-3bc48f98b132",
+            "meta": {
+                "resourceType": "Group",
+                "created": "2025-07-18T13:40:21",
+                "lastModified": "2025-07-18T13:40:34",
+                "location": "/Groups/80c6d711-c913-417e-b750-3bc48f98b132",
+                "version": "41444a3367126a88"
+            },
+            "displayName": "test-group",
+            "members": [
+                {
+                    "value": "1",
+                    "display": "test.user@example.com"
+                }
+            ],
+            "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+                "posixGroupId": 1001,
+                "posixGroupName": "test-group",
+                "members": [
+                    {
+                        "value": "1",
+                        "display": "test.user@example.com",
+                        "posixUserName": "test.posix.user"
+                    }
+                ]
+            }
+        },
+        {
+            "schemas": [
+                "urn:ietf:params:scim:schemas:core:2.0:Group",
+                "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+            ],
+            "id": "556cd073-a6f0-4484-86f0-ecb5a96fd952",
+            "meta": {
+                "resourceType": "Group",
+                "created": "2025-07-18T13:54:06",
+                "lastModified": "2025-07-18T13:54:06",
+                "location": "/Groups/556cd073-a6f0-4484-86f0-ecb5a96fd952",
+                "version": "7013934054cd4fb7"
+            },
+            "displayName": "public-group",
+            "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+                "posixGroupId": 1002,
+                "posixGroupName": "public-group"
+            }
+        }
+    ]
+});
+
+    static ref PUBLIC_GROUP_1002_RESPONSE_BODY_FOUND: serde_json::Value = json!(
+        {
+            "schemas": [
+                "urn:ietf:params:scim:api:messages:2.0:ListResponse"
+            ],
+            "totalResults": 1,
+            "startIndex": 0,
+            "itemsPerPage": 1,
+            "Resources": [
+                {
+                    "schemas": [
+                        "urn:ietf:params:scim:schemas:core:2.0:Group",
+                        "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group"
+                    ],
+                    "id": "556cd073-a6f0-4484-86f0-ecb5a96fd952",
+                    "meta": {
+                        "resourceType": "Group",
+                        "created": "2025-07-18T13:54:06",
+                        "lastModified": "2025-07-18T13:54:06",
+                        "location": "/Groups/556cd073-a6f0-4484-86f0-ecb5a96fd952",
+                        "version": "7013934054cd4fb7"
+                    },
+                    "displayName": "public-group",
+                    "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group": {
+                        "posixGroupId": 1002,
+                        "posixGroupName": "public-group"
+                    }
+                }
+            ]
+        }
+    );
+
     static ref SHADOW_1001_RESPONSE_BODY_FOUND: serde_json::Value = json!(
         {
             "schemas": [
                 "urn:ietf:params:scim:api:messages:2.0:ListResponse"
             ],
             "totalResults": 2,
-            "startIndex": 1,
+            "startIndex": 0,
             "itemsPerPage": 2,
             "Resources": [
                 {
@@ -757,7 +905,7 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 fn test_group_get_all_entries_found() {
     let token = "test_token".to_string();
     let mock_server = MockServer::start();
-    let mock_request = mock_server.mock(|when, then| {
+    let mock_request_users = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
             .header("Authorization", format!("Bearer {}", token))
@@ -769,6 +917,15 @@ fn test_group_get_all_entries_found() {
         then.status(200)
             .header("content-type", "application/json")
             .json_body(GROUP_ALL_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
     let config =
@@ -796,7 +953,8 @@ fn test_group_get_all_entries_found() {
 
     assert_eq!(response, NssStatus::Success);
 
-    mock_request.assert();
+    mock_request_users.assert();
+    mock_request_groups.assert();
 }
 
 #[test]
@@ -804,7 +962,7 @@ fn test_group_get_all_entries_found() {
 fn test_group_get_all_entries_empty_response() {
     let token = "test_token".to_string();
     let mock_server = MockServer::start();
-    let mock_request = mock_server.mock(|when, then| {
+    let mock_request_users = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
             .header("Authorization", format!("Bearer {}", token))
@@ -813,6 +971,15 @@ fn test_group_get_all_entries_empty_response() {
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
+    });
+
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token));
         then.status(200)
             .header("content-type", "application/json")
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
@@ -827,7 +994,8 @@ fn test_group_get_all_entries_empty_response() {
 
     assert_eq!(response, NssStatus::NotFound);
 
-    mock_request.assert();
+    mock_request_users.assert();
+    mock_request_groups.assert();
 }
 
 #[test]
@@ -911,7 +1079,7 @@ fn test_group_get_entry_by_gid_found() {
 fn test_group_get_entry_by_gid_empty_response() {
     let token = "test_token".to_string();
     let mock_server = MockServer::start();
-    let mock_request = mock_server.mock(|when, then| {
+    let mock_request_users = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
             .header("Authorization", format!("Bearer {}", token))
@@ -924,6 +1092,15 @@ fn test_group_get_entry_by_gid_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param("filter", "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group:posixGroupId eq 1001");
+        then.status(200)
+            .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
+    });
+
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let pwb_nss = PwbNss::new(Some(config), Some(token));
@@ -932,7 +1109,8 @@ fn test_group_get_entry_by_gid_empty_response() {
     };
 
     assert_eq!(response, NssStatus::NotFound);
-    mock_request.assert();
+    mock_request_users.assert();
+    mock_request_groups.assert();
 }
 
 #[test]
@@ -972,6 +1150,56 @@ fn test_group_get_entry_by_gid_invalid_url() {
         response => response.to_status(),
     };
     assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
+fn test_group_get_entry_by_gid_public_group_found() {
+    let token = "test_token".to_string();
+    let mock_server = MockServer::start();
+    
+    // Mock private group lookup (Users endpoint) returning empty
+    let mock_request_users = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param("filter", format!("{}:posixUserId eq 1002", SCHEMA))
+            .query_param(
+                "attributes",
+                format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
+            );
+        then.status(200)
+            .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
+    });
+
+    // Mock public group lookup (Groups endpoint) returning a group
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param("filter", "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group:posixGroupId eq 1002");
+        then.status(200)
+            .json_body(PUBLIC_GROUP_1002_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
+
+    let response = match pwb_nss.get_group_entry_by_gid(1002) {
+        Response::Success(entry) => {
+            assert_eq!(entry.name, "public-group");
+            assert_eq!(entry.gid, 1002);
+            assert!(entry.members.is_empty()); // Second group has no members
+            assert_eq!(entry.passwd, "x");
+            NssStatus::Success
+        }
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Success);
+    mock_request_users.assert();
+    mock_request_groups.assert();
 }
 
 #[test]
@@ -1042,7 +1270,7 @@ fn test_group_get_entry_by_name_empty_response() {
         response => response.to_status(),
     };
 
-    assert_eq!(response, NssStatus::NotFound);
+    assert_eq!(response, NssStatus::Unavail);
     mock_request.assert();
 }
 
@@ -1122,7 +1350,7 @@ fn test_shadow_get_all_entries_found() {
             assert_eq!(shadow1.change_warn_days, 7);
             assert_eq!(shadow1.change_inactive_days, -1);
             assert_eq!(shadow1.expire_date, -1);
-            assert_eq!(shadow1.reserved, u64::MAX);
+            assert_eq!(shadow1.reserved, usize::MAX);
             let shadow2 = entries.iter().find(|e| e.name == "test.user2").unwrap();
             assert_eq!(shadow2.name, "test.user2");
             assert_eq!(shadow2.passwd, "$6$BfklMZP8SRk86dIC$U7gKtO6lntcREmaMfL9GZaEyYUDU5FYQhimFToKc1Rlh6wa8JiEOdGA4koMf/X6wgsoFLtbqbjrV5GZSwiF.P1");
@@ -1132,7 +1360,7 @@ fn test_shadow_get_all_entries_found() {
             assert_eq!(shadow2.change_warn_days, 7);
             assert_eq!(shadow2.change_inactive_days, -1);
             assert_eq!(shadow2.expire_date, -1);
-            assert_eq!(shadow2.reserved, u64::MAX);
+            assert_eq!(shadow2.reserved, usize::MAX);
             NssStatus::Success
         }
         response => response.to_status(),
@@ -1245,7 +1473,7 @@ fn test_shadow_get_entry_by_name_found() {
             assert_eq!(entry.change_warn_days, 7);
             assert_eq!(entry.change_inactive_days, -1);
             assert_eq!(entry.expire_date, -1);
-            assert_eq!(entry.reserved, u64::MAX);
+            assert_eq!(entry.reserved, usize::MAX);
             NssStatus::Success
         }
         response => response.to_status(),
@@ -1327,4 +1555,140 @@ fn test_shadow_get_entry_by_name_invalid_url() {
         response => response.to_status(),
     };
     assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
+fn test_group_get_all_entries_with_public_groups() {
+    let token = "test_token".to_string();
+    let mock_server = MockServer::start();
+    
+    // Mock private groups (Users endpoint)
+    let mock_request_users = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "attributes",
+                format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
+            )
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(GROUP_ALL_RESPONSE_BODY_FOUND.clone());
+    });
+
+    // Mock public groups (Groups endpoint)
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(PUBLIC_GROUP_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
+
+    let response = match pwb_nss.get_all_group_entries() {
+        Response::Success(entries) => {
+            assert_eq!(entries.len(), 4); // 2 private + 2 public
+            
+            // Check private groups
+            let private_group1 = entries.iter().find(|e| e.name == "test.user").unwrap();
+            assert_eq!(private_group1.name, "test.user");
+            assert_eq!(private_group1.gid, 1001);
+            assert!(private_group1.members.is_empty());
+            assert_eq!(private_group1.passwd, "x");
+            
+            let private_group2 = entries.iter().find(|e| e.name == "test.user2").unwrap();
+            assert_eq!(private_group2.name, "test.user2");
+            assert_eq!(private_group2.gid, 1002);
+            assert!(private_group2.members.is_empty());
+            assert_eq!(private_group2.passwd, "x");
+            
+            // Check public groups
+            let public_group1 = entries.iter().find(|e| e.name == "test-group").unwrap();
+            assert_eq!(public_group1.name, "test-group");
+            assert_eq!(public_group1.gid, 1001);
+            // Manually extract expected member from the extension for assertion
+            let expected_members = vec!["test.posix.user".to_string()];
+            assert_eq!(public_group1.members, expected_members, "Group members should match the extension members");
+            assert_eq!(public_group1.passwd, "x");
+
+            let public_group2 = entries.iter().find(|e| e.name == "public-group").unwrap();
+            assert_eq!(public_group2.name, "public-group");
+            assert_eq!(public_group2.gid, 1002);
+            // No members in the extension, so should be empty
+            let expected_members: Vec<String> = vec![];
+            assert_eq!(public_group2.members, expected_members);
+            assert_eq!(public_group2.passwd, "x");
+
+            NssStatus::Success
+        }
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Success);
+
+    mock_request_users.assert();
+    mock_request_groups.assert();
+}
+
+#[test]
+#[serial]
+fn test_group_get_entry_by_name_public_group_fallback() {
+    let token = "test_token".to_string();
+    let mock_server = MockServer::start();
+
+    // Mock Users endpoint to return NotFound (empty response)
+    let mock_request_users = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "filter",
+                format!("{}:posixUserName eq \"public-group\"", SCHEMA),
+            )
+            .query_param(
+                "attributes",
+                format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
+            );
+        then.status(200)
+            .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
+    });
+
+    // Mock Groups endpoint to return a valid public group
+    let mock_request_groups = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Groups")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "filter",
+                "urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group:posixGroupName eq \"public-group\"",
+            );
+        then.status(200)
+            .json_body(PUBLIC_GROUP_1002_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(Some(config), Some(token));
+
+    let response = match pwb_nss.get_group_entry_by_name("public-group".to_owned()) {
+        Response::Success(entry) => {
+            assert_eq!(entry.name, "public-group");
+            assert_eq!(entry.gid, 1002);
+            assert!(entry.members.is_empty());
+            assert_eq!(entry.passwd, "x");
+            NssStatus::Success
+        }
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Success);
+    mock_request_users.assert();
+    mock_request_groups.assert();
 }

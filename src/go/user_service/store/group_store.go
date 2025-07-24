@@ -37,7 +37,7 @@ const (
 		WHERE uuid = $1`
 
 	querySelectGroupMembers = `
-		SELECT glu.user_id, COALESCE(glu.display, lu.display_name, '') FROM groups_licensed_users glu
+		SELECT glu.user_id, COALESCE(glu.display, lu.display_name, ''), lu.posix_name as posix_user_name FROM groups_licensed_users glu
 		JOIN licensed_users lu ON glu.user_id = lu.id
 		WHERE glu.group_id = $1
 		ORDER BY lu.user_name`
@@ -492,10 +492,14 @@ func (s *GroupStore) loadGroupMembers(ctx context.Context, groupID string) ([]Gr
 	var members []GroupMember
 	for rows.Next() {
 		var member GroupMember
-		err := rows.Scan(&member.Value, &member.Display)
+		err := rows.Scan(&member.Value, &member.Display, &member.PosixUserName)
 		if err != nil {
 			return nil, err
 		}
+
+		// set the reference
+		member.Ref = userResourceType.Endpoint() + "/" + member.Value
+
 		members = append(members, member)
 	}
 	return members, rows.Err()
