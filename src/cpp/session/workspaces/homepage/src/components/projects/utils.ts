@@ -5,6 +5,7 @@ import type { ZodModel, ZodRecentProject, ZodRecentProjectMultiId } from "@/lib/
 import { mapSessionToStatus } from "@/lib/status"
 import { getJobsForSession } from "@/lib/utils/session_jobs"
 import { isDefined } from "@/lib/utils"
+import { decodeJobId } from "@/lib/utils/jobs"
 
 // Default sort is by usedAt descending. Undefined values come first
 const sortData = (a: ProjectTableRow, b: ProjectTableRow) => {
@@ -139,9 +140,11 @@ export const mapModelToSessions = (
       sharedProjects.find((p) => p.id === session.project) ??
       notebooks.find((p) => p.id === session.project)
 
-    const jobs = getJobsForSession(session.id, model.jobs)
+    const jobs = getJobsForSession(session.id, model.jobs).sort((a, b) => a.lastUpdateTime - b.lastUpdateTime)
 
-    return {
+    const latestJob = jobs.at(0)
+
+    const result: SessionRow = {
       id: session.id,
       type: "session",
       url: session.url,
@@ -162,6 +165,17 @@ export const mapModelToSessions = (
       shared: project?.shared,
       sharedAt: project?.sharedAt
     }
+    if (latestJob) {
+      result.latestJob = {
+        queue: latestJob.queues[0],
+        image: latestJob.container?.image,
+        host: latestJob.host,
+        cluster: latestJob.cluster,
+        id: decodeJobId(latestJob.id),
+        profile: latestJob.resourceProfile
+      }
+    }
+    return result
   })
 
   const projectIds = new Set(sessions.map((s) => s.projectId).filter(isDefined))

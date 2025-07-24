@@ -15,7 +15,7 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
-import { isJobTerminal, isJobAudited, getAuditedJobId } from "@/lib/utils/jobs"
+import { isJobTerminal, isJobAudited, getAuditedJobId, decodeJobId } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodJob } from "@/lib/api/schemas"
@@ -27,7 +27,11 @@ export interface JobsTableProps {
 }
 
 export function JobsTable({ data }: JobsTableProps) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    id: false,
+    queue: false,
+    image: false
+  })
 
   const columns: ColumnDef<JobsTableRow>[] = useMemo(
     () => [
@@ -91,12 +95,25 @@ export function JobsTable({ data }: JobsTableProps) {
         header: "Language"
       },
       {
-        accessorKey: "image",
-        header: "Image"
+        accessorKey: "host",
+        header: "Host"
       },
       {
         accessorKey: "cluster",
         header: "Cluster"
+      },
+      {
+        accessorKey: "id",
+        header: "Job ID",
+        cell: ({ getValue }) => <span>{decodeJobId(getValue<string>())}</span>
+      },
+      {
+        accessorKey: "queue",
+        header: "Queue"
+      },
+      {
+        accessorKey: "image",
+        header: "Image"
       },
       {
         accessorKey: "actions",

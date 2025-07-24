@@ -13,7 +13,7 @@ import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible"
 import { parseArgs } from "./utils"
-import { isJobAudited } from "@/lib/utils/jobs"
+import { decodeJobId, isJobAudited } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
 import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
@@ -96,6 +96,23 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
       </div>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Job ID</div>
+          <div>{decodeJobId(job.id)}</div>
+        </div>
+
+        {typeof job.exitCode === "number" && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Exit code</div>
+            <div>{job.exitCode}</div>
+          </div>
+        )}
+
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Host</div>
+          <div>{job.host}</div>
+        </div>
+
+        <div className={rowClass} tabIndex={0}>
           <div className={labelClass}>Cluster</div>
           <div>{job.cluster}</div>
         </div>
@@ -124,9 +141,28 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
           </div>
         </div>
 
+        {job.queues[0] && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Queue</div>
+            <div>{job.queues[0]}</div>
+          </div>
+        )}
+
+        {job.container?.image && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Image</div>
+            <div>{job.container.image}</div>
+          </div>
+        )}
+
         <div className={rowClass} tabIndex={0}>
           <div className={labelClass}>Submitted</div>
           <div>{formatDate(job.submissionTime)}</div>
+        </div>
+
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Last updated</div>
+          <div>{formatDate(job.lastUpdateTime)}</div>
         </div>
 
         {job.workingDirectory && (

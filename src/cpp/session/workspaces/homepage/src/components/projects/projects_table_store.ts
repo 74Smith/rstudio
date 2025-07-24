@@ -16,6 +16,17 @@ interface ProjectsTableActions {
   setColumnVisibility: OnChangeFn<VisibilityState>
 }
 
+export const defaultColumnVisibility = () => ({
+  host: false,
+  cluster: false,
+  jobId: false,
+  queue: false,
+  image: false,
+  awsRole: false,
+  databricksInstance: false,
+  snowflakeRole: false
+})
+
 export type ProjectsTableStore = ProjectsTableState & ProjectsTableActions
 
 /**
@@ -27,7 +38,7 @@ export const createProjectsTableStore = () =>
       (set) => ({
         rowSelection: {},
         sorting: [],
-        columnVisibility: {},
+        columnVisibility: { ...defaultColumnVisibility() },
         setRowSelection: (updater) =>
           set((state) => ({ rowSelection: updater instanceof Function ? updater(state.rowSelection) : updater })),
         setSorting: (updater) =>
@@ -41,7 +52,23 @@ export const createProjectsTableStore = () =>
         name: "projects-table",
         partialize: (state) => ({
           columnVisibility: state.columnVisibility
-        })
+        }),
+        version: 1,
+        migrate: (persistedState, version) => {
+          if (version === 0) {
+            const state = persistedState as Partial<ProjectsTableState>
+            const existingColumns = state.columnVisibility
+            // disable all new columns by default for returning users
+            // who happened to be on the old store
+            state.columnVisibility = {
+              ...defaultColumnVisibility(),
+              ...existingColumns
+            }
+            return state
+          }
+
+          return persistedState
+        }
       }
     )
   )

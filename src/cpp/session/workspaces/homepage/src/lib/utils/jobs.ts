@@ -42,3 +42,13 @@ export function getAuditedJobId({ tags }: Pick<ZodJob, "tags">): string | undefi
   const auditedTag = tags.find((tag) => tag.startsWith("pwb-audited-job-id:"))
   return auditedTag ? auditedTag.split(":")[1] : undefined
 }
+
+// decode Launcher's job IDs to get the platform-native representation.
+// see: decodeJobId() in Launcher's Utils.cpp
+export function decodeJobId(jobId: string): string {
+  try {
+    return atob(jobId.replace("-", "/")).split(":")[1]
+  } catch {
+    return jobId // use the encoded job ID as a fallback
+  }
+}

@@ -35,51 +35,79 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   const expiration = useExpirationData(session.id)
 
   const labelClass = "text-foreground/80"
+  const rowClass = "grid col-span-full grid-cols-subgrid gap-x-6"
 
   return (
     <>
       <h2 className="mb-2 text-xl">{session.display_name || session.label}</h2>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <div className={labelClass}>Working directory</div>
-        <div>{session.working_dir}</div>
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Working directory</div>
+          <div>{session.working_dir}</div>
+        </div>
 
         {session.r_version && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>R Version</div>
             <div>
               R {session.r_version}
               {session.r_version_label && "(" + session.r_version_label + ")"}
             </div>
-          </>
+          </div>
         )}
 
-        <div className={labelClass}>Status</div>
-        <div>
-          <StatusIndicator title={status.title} color={status.color} />
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Status</div>
+          <div>
+            <StatusIndicator title={status.title} color={status.color} />
+          </div>
         </div>
 
         {!session.running && !session.executing && !!session.suspend_size && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Suspended Size</div>
             <div>{formatSize(session.suspend_size)}</div>
-          </>
+          </div>
         )}
 
-        <div className={labelClass}>Created</div>
-        <div>{formatDate(session.created)}</div>
+        {session.launch_parameters?.aws_role && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>AWS Role</div>
+            <div>{session.launch_parameters.aws_role}</div>
+          </div>
+        )}
+
+        {session.launch_parameters?.databricks_instance && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Databricks Instance</div>
+            <div>{session.launch_parameters.databricks_instance}</div>
+          </div>
+        )}
+
+        {session.launch_parameters?.snowflake_role && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Snowflake Role</div>
+            <div>{session.launch_parameters.snowflake_role}</div>
+          </div>
+        )}
+
+        <div className={rowClass} tabIndex={0}>
+          <div className={labelClass}>Created</div>
+          <div>{formatDate(session.created)}</div>
+        </div>
 
         {session.last_used && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Last used</div>
             <div>{formatDate(session.last_used)}</div>
-          </>
+          </div>
         )}
 
         {!!expiration?.expirationTime && (
-          <>
+          <div className={rowClass} tabIndex={0}>
             <div className={labelClass}>Expires</div>
             <div>{formatDate(expiration.expirationTime)}</div>
-          </>
+          </div>
         )}
       </div>
       <Dialog>

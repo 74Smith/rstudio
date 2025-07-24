@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-table"
 
 import { useIsMutating } from "@tanstack/react-query"
-import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
+import type { ColumnDef, RowData, SortingFn, Column, Getter } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, Settings2, Share2Icon } from "lucide-react"
 import React from "react"
 import { useShallow } from "zustand/shallow"
@@ -73,6 +73,15 @@ export interface SessionRow {
     navigationEnabled: boolean
     promptRequired: boolean
   }
+  // props from active job
+  latestJob?: {
+    host: string
+    cluster: string
+    id: string
+    queue?: string
+    image?: string
+    profile?: string
+  }
 }
 
 export type ProjectTableRow = SessionRow | ProjectRow
@@ -88,6 +97,7 @@ declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     isPlaceholder?: boolean
+    columnGroup?: string
   }
 }
 
@@ -125,6 +135,10 @@ export function ProjectsTable({
 
   // Disable row selection when there are ongoing mutations
   const enableRowSelection = useIsMutating({ mutationKey: ["row-action"] }) === 0
+
+  const nowrap = ({ getValue }: { getValue: Getter<string> }) => {
+    return <span className="whitespace-nowrap">{getValue()}</span>
+  }
 
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
@@ -313,30 +327,127 @@ export function ProjectsTable({
         }
       },
       {
+        accessorKey: "host",
+        accessorFn: (row) => (row.type === "session" ? row.latestJob?.host : undefined),
+        header: "Host",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Launcher"
+        }
+      },
+      {
+        accessorKey: "cluster",
+        accessorFn: (row) => (row.type === "session" ? row.latestJob?.cluster : undefined),
+        header: "Cluster",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Launcher"
+        }
+      },
+      {
+        accessorKey: "jobId",
+        accessorFn: (row) => (row.type === "session" ? row.latestJob?.id : undefined),
+        header: "Job ID",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Launcher"
+        },
+        cell: nowrap
+      },
+      {
+        accessorKey: "queue",
+        accessorFn: (row) => (row.type === "session" ? row.latestJob?.queue : undefined),
+        header: "Queue",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Launcher"
+        },
+        cell: nowrap
+      },
+      {
+        accessorKey: "image",
+        accessorFn: (row) => (row.type === "session" ? row.latestJob?.image : undefined),
+        header: "Image",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Launcher"
+        },
+        cell: nowrap
+      },
+      {
+        accessorKey: "awsRole",
+        accessorFn: (row) => (row.type === "session" ? row.launch_parameters?.aws_role : undefined),
+        header: "AWS Role",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Credentials"
+        },
+        cell: nowrap
+      },
+      {
+        accessorKey: "databricksInstance",
+        accessorFn: (row) => (row.type === "session" ? row.launch_parameters?.databricks_instance : undefined),
+        header: "Databricks Instance",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Credentials"
+        },
+        cell: nowrap
+      },
+      {
+        accessorKey: "snowflakeRole",
+        accessorFn: (row) => (row.type === "session" ? row.launch_parameters?.snowflake_role : undefined),
+        header: "Snowflake Role",
+        sortingFn: "grouped",
+        meta: {
+          columnGroup: "Credentials"
+        },
+        cell: nowrap
+      },
+      {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
         header({ table }) {
+          // create a set of groups from the columnGroup meta
+          const groups = new Map<string, Column<ProjectTableRow>[]>()
+
+          for (const col of table.getAllColumns()) {
+            if (!col.getCanHide()) {
+              continue
+            }
+            const groupName = col.columnDef.meta?.columnGroup ?? "Details"
+            const cols = groups.get(groupName) ?? []
+            // only show columns that have the option to be hidden
+            cols.push(col)
+            groups.set(groupName, cols)
+          }
+
           return (
             <Popover>
               <PopoverTrigger>
                 <Settings2 aria-label="Column settings" />
               </PopoverTrigger>
-              <PopoverContent className="w-48">
+              <PopoverContent className="w-max">
                 <div className="flex flex-col">
-                  {table
-                    .getAllColumns()
-                    .filter((column) => column.getCanHide())
-                    .map((column) => (
-                      <label key={column.id} className="flex items-center gap-1">
-                        <Checkbox
-                          checked={column.getIsVisible()}
-                          disabled={!column.getCanHide()}
-                          onClick={column.getToggleVisibilityHandler()}
-                        />
-                        {column.columnDef.header?.toString() ?? ""}
-                      </label>
-                    ))}
+                  {Array.from(groups.entries()).map(([groupName, cols], index) => (
+                    <>
+                      {index > 0 && <hr className="my-2" />}
+                      <h3>
+                        <strong>{groupName}</strong>
+                      </h3>
+                      {cols.map((column) => (
+                        <label key={column.id} className="flex items-center gap-1">
+                          <Checkbox
+                            checked={column.getIsVisible()}
+                            disabled={!column.getCanHide()}
+                            onClick={column.getToggleVisibilityHandler()}
+                          />
+                          {column.columnDef.header?.toString() ?? ""}
+                        </label>
+                      ))}
+                    </>
+                  ))}
                 </div>
               </PopoverContent>
             </Popover>

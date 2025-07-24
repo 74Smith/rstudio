@@ -102,11 +102,15 @@ export const zodSchemaJob = z.object({
   tags: z.array(z.string()),
   user: z.string(),
   workingDirectory: z.string(),
-  // container?: Container
   // resourceLimits: ResourceLimit[]
   // placementConstraints: PlacementConstraint[]
   resourceProfile: z.string().optional(),
-  auditing_status: z.string().optional()
+  auditing_status: z.string().optional(),
+  container: z
+    .object({
+      image: z.string()
+    })
+    .optional()
 })
 
 export const zodSchemaSession = z.object({
