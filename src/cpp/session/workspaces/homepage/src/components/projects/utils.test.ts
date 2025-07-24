@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
-import { mapModelToSessions } from "./utils"
-import { zodSchemaModel } from "@/lib/api/schemas"
+import { mapModelToSessions, mergeProjects } from "./utils"
+import { zodSchemaModel, type ZodRecentProject } from "@/lib/api/schemas"
+import { Positron, RStudio, VSCode } from "@/lib/workbenches"
 
 describe("mapModelToSessions", () => {
   test.each([
@@ -170,5 +171,54 @@ describe("mapModelToSessions", () => {
     const g = zodSchemaModel.parse(f)
     const sessions = mapModelToSessions(g)
     expect(sessions.rows).toMatchObject(obj)
+  })
+})
+
+test("merge projects", () => {
+  const projectA: ZodRecentProject = {
+    created: 0,
+    path: "~/to/dir",
+    display_name: "My Project",
+    id: "12345",
+    last_used: 1000,
+    name: "",
+    canonical_path: "/path/to/dir",
+    editors: [RStudio],
+    last_editor: RStudio,
+    is_shared: false,
+    last_used_today: false,
+    owner: "Me",
+    workbenches: []
+  }
+  const projectB: ZodRecentProject = {
+    created: 1000,
+    path: "~/to/dir",
+    display_name: "My Project",
+    id: "54321",
+    last_used: 2000,
+    name: "",
+    canonical_path: "/path/to/dir",
+    editors: [VSCode, Positron],
+    last_editor: VSCode,
+    is_shared: false,
+    last_used_today: false,
+    owner: "gheld",
+    workbenches: []
+  }
+
+  expect(mergeProjects({ ...projectA, ids: new Map([[RStudio, "12345"]]) }, projectB)).toMatchObject({
+    created: 0,
+    path: "~/to/dir",
+    display_name: "My Project",
+    id: "12345",
+    last_used: 2000,
+    name: "",
+    canonical_path: "/path/to/dir",
+    editors: [RStudio, VSCode, Positron],
+    last_editor: VSCode,
+    is_shared: false,
+    last_used_today: false,
+    owner: "gheld",
+    workbenches: []
   })
 })

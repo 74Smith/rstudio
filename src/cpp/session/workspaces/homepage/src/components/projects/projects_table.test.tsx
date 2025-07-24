@@ -2,6 +2,7 @@ import { userEvent } from "@storybook/test"
 import { describe, expect, test, vi } from "vitest"
 import { ProjectsTable, type ProjectTableRow } from "./projects_table"
 import { act, render } from "@/test/utils"
+import { RStudio } from "@/lib/workbenches"
 
 const USED_AT = 61_000
 const CREATED_AT = 0
@@ -179,11 +180,13 @@ describe("<ProjectsTable />", () => {
       },
       {
         type: "project",
-        id: "5a77629b294dc", // pragma: allowlist secret
+        id: "1234567891011",
+        ids: new Map([[RStudio, "1234567891011"]]),
         name: "water-quality",
         owner: "Me",
         path: "~/water-quality",
-        workbenches: ["RStudio"],
+        workbenches: [RStudio],
+        lastEditor: RStudio,
         usedAt: 1750807493000
       }
     ]

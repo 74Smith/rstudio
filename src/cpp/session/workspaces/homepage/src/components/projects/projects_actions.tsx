@@ -54,7 +54,7 @@ const LauncherButton = ({
             const projectId = row.type === "project" ? row.id : row.projectId
             const project = projects.find((p) => p.id === projectId)
             if (project) {
-              setLauncherProject(project)
+              setLauncherProject({ ...project, last_editor: project.lastEditor })
               setLauncherOpen(true)
               return
             }

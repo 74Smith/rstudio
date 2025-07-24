@@ -10,37 +10,37 @@ import {
 import { useIsMutating } from "@tanstack/react-query"
 import type { ColumnDef, RowData, SortingFn } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, Settings2, Share2Icon } from "lucide-react"
-import { useShallow } from "zustand/shallow"
 import React from "react"
-import { JupyterLabIcon } from "../icons/jupyter_lab_icon"
-import { JupyterNotebookIcon } from "../icons/jupyter_notebook_icon"
-import { PositronIcon } from "../icons/positron_icon"
-import { RStudioIcon } from "../icons/rstudio_icon"
-import { VSCodeIcon } from "../icons/vscode_icon"
+import { useShallow } from "zustand/shallow"
+import { ProjectLogo } from "../icons/project_logo"
 import { Button } from "../ui/button"
-import { Skeleton } from "../ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
 
-import "./projects_table.css"
 import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
+import { ProjectNameCell } from "./project_name_cell"
 import { Checkbox } from "@/components/ui/checkbox"
-import { type Workbench } from "@/lib/workbenches"
-import { cn, groupedSort } from "@/lib/utils"
-import { useSettingsStore } from "@/lib/settings/settings_store"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import type { ZodLaunchParameters } from "@/lib/api/schemas"
-import { useLauncherStore } from "@/launcher/launcher_store"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { cn, groupedSort } from "@/lib/utils"
+import { type Workbench } from "@/lib/workbenches"
+import "./projects_table.css"
+
+import "./projects_table.css"
 
 export interface ProjectRow {
   id: string
+  ids: Map<string, string>
   projectId?: string | null
   type: "project"
   name: string
   path: string
+  lastEditor: Workbench
   workbenches: Workbench[]
   owner?: string
   shared?: boolean
@@ -59,6 +59,7 @@ export interface SessionRow {
   sessionName?: string
   workbench?: Workbench
   projectWorkbenches?: Workbench[]
+  projectLastEditor?: Workbench
   runtime?: string
   statusMessage?: string
   name?: string
@@ -87,23 +88,6 @@ declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData extends RowData, TValue> {
     isPlaceholder?: boolean
-  }
-}
-
-const ProjectLogo = ({ project }: { project: SessionRow }) => {
-  switch (project.workbench) {
-    case "JupyterLab":
-      return <JupyterLabIcon className="size-5" />
-    case "Jupyter Notebook":
-      return <JupyterNotebookIcon className="size-5" />
-    case "Positron":
-      return <PositronIcon className="size-5" />
-    case "RStudio":
-      return <RStudioIcon className="size-5" />
-    case "VS Code":
-      return <VSCodeIcon className="size-5" />
-    default:
-      return <Skeleton className="size-5 rounded-full" />
   }
 }
 
@@ -182,9 +166,12 @@ export function ProjectsTable({
           const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
           if (isFirstRow) {
             return (
-              <span className={cn("whitespace-nowrap", !Boolean(row.original.name) && "opacity-50")}>
-                {row.original.name ?? "(no project)"}
-              </span>
+              <ProjectNameCell
+                workbenches={
+                  (row.original.type === "project" ? row.original.workbenches : row.original.projectWorkbenches) ?? []
+                }
+                name={row.original.name}
+              />
             )
           }
         }
@@ -198,9 +185,11 @@ export function ProjectsTable({
           if (row.original.type === "project") {
             const project = {
               id: row.original.id,
+              ids: row.original.ids,
               name: row.original.name,
               path: row.original.path,
-              workbenches: row.original.workbenches
+              workbenches: row.original.workbenches,
+              last_editor: row.original.lastEditor
             }
             return (
               <Button
@@ -220,7 +209,7 @@ export function ProjectsTable({
               {freshSessions.has(row.id) && (
                 <div className="m-1 size-2 animate-(--fade-in) rounded-full bg-posit-blue" />
               )}
-              <ProjectLogo project={row.original} />
+              <ProjectLogo workbench={row.original.workbench} />
               <SessionName session={row.original} />
             </div>
           )
@@ -395,10 +384,7 @@ export function ProjectsTable({
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
-    sortDescFirst: false,
-    debugTable: true,
-    debugHeaders: true,
-    debugColumns: false
+    sortDescFirst: false
   })
 
   return (

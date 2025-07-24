@@ -1,6 +1,6 @@
 import type { StoreApi } from "zustand"
 import type { LauncherStore } from "./launcher_store"
-import type { ZodRecentProject, ZodSession } from "@/lib/api/schemas"
+import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 import { AWS } from "@/credentials/aws"
 import { Databricks } from "@/credentials/databricks"
 import { Snowflake } from "@/credentials/snowflake"
@@ -19,7 +19,7 @@ import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import { Evt } from "@/lib/evt"
 import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
 import { prettifyName } from "@/lib/formatter"
-import { JupyterLab, JupyterNotebook, workbenchName, type Workbench } from "@/lib/workbenches"
+import { JupyterLab, JupyterNotebook, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
 
 export function fieldName(type: string) {
   let name = ""
@@ -150,7 +150,7 @@ interface LauncherClientEvents {
 
 interface LauncherClientInitProps {
   store?: StoreApi<LauncherStore>
-  project?: Pick<ZodRecentProject, "id" | "name" | "path" | "workbenches">
+  project?: Pick<ZodRecentProjectMultiId, "id" | "ids" | "name" | "path" | "workbenches">
   workbenches?: Workbench[]
   workbench?: Workbench
   session?: Pick<ZodSession, "id" | "launch_parameters" | "url">
@@ -185,7 +185,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   workbench?: Workbench
 
-  project?: Pick<ZodRecentProject, "id" | "name" | "path">
+  project?: Pick<ZodRecentProjectMultiId, "id" | "ids" | "name" | "path">
   workbenches?: Workbench[] = []
   defaultNames?: Map<Workbench, string>
 
@@ -446,7 +446,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     return this.getAvailableClusters().find((cluster) => cluster.name === clusterName)
   }
 
-  setProject(project?: ZodRecentProject) {
+  setProject(project?: ZodRecentProjectMultiId) {
     this.project = project
     this.fire("set-project", project)
   }
@@ -1111,7 +1111,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // Capture API parameters in case the LaunchClient state is updated between API calls.
-    const projectId = this.project?.id ?? this.emptyProjectId
+    const projectId =
+      this.project?.ids.get(this.workbench === RStudio ? RStudio : "Extension") ??
+      this.project?.id ??
+      this.emptyProjectId
     const workingDir = this.project?.path ?? "~"
     const username = this.username ?? ""
 
@@ -1137,6 +1140,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     // Launch the session
     await this.apiClient.launchSession(spec, session.url, username)
+
+    // clear the custom name flag
+    this.setName(this.getDefaultName(this.workbench))
+    this.customName = false
+
     return session
   }
 

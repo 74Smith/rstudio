@@ -1,13 +1,14 @@
 import z from "zod"
-import { RStudio, Workbenches } from "../workbenches"
+import { Positron, Workbenches } from "../workbenches"
 import { timestampOrIso8601ToNumber } from "../zod"
 
 export const zodSchemaProject = z.object({
   canonical_path: z.string(),
+  created: timestampOrIso8601ToNumber.optional(),
   display_name: z.string(),
-  editors: z.array(z.string()).default([RStudio]),
+  editors: z.array(z.enum(Workbenches)).default([Positron]),
   id: z.string(),
-  last_editor: z.string().default(RStudio),
+  last_editor: z.enum(Workbenches).default(Positron),
   is_shared: z.boolean().default(false),
   last_used: z.number(),
   last_used_today: z.boolean().default(false),
@@ -16,11 +17,13 @@ export const zodSchemaProject = z.object({
   original_id: z.string().optional(),
   owner: z.string(),
   path: z.string(),
-  workbenches: z.array(z.enum(Workbenches)).default([RStudio]),
+  workbenches: z.array(z.enum(Workbenches)).default([Positron]),
   url: z.string().optional()
 })
 
 export type ZodRecentProject = z.infer<typeof zodSchemaProject>
+
+export type ZodRecentProjectMultiId = ZodRecentProject & { ids: Map<string, string> }
 
 export const zodSchemaShareTime = z.object({
   user: z.string(),
