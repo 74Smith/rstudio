@@ -143,7 +143,23 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       )}
       <fieldset className="mt-4" id="rstudio_label_cluster_options">
         <legend className="mb-2 text-xl font-thin">Cluster Options</legend>
-        {(workbench === Positron || workbench == VSCode) && cluster.resourceLimits?.length && (
+        {workbench === Positron && cluster.resourceLimits?.length && (
+          <div className="mb-1">
+            See{" "}
+            <a
+              className="text-posit-blue underline"
+              href={
+                "https://docs.posit.co/ide/server-pro/user/positron/reference/other-resources.html#allocate-sufficient-memory-for-your-positron-pro-session"
+              }
+              rel="noreferrer"
+              target="_blank"
+            >
+              Allocate sufficient memory for your Positron Pro session
+            </a>
+            .
+          </div>
+        )}
+        {workbench === VSCode && cluster.resourceLimits?.length && (
           <div className="mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
         )}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
