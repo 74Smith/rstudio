@@ -6,7 +6,6 @@ Official {{< meta ide >}} extensions are available for some providers. Their com
 | Azure      |  ❌                            |  ❌                            | [ms-azuretools.vscode-azureresourcegroups](https://open-vsx.org/extension/ms-azuretools/vscode-azureresourcegroups) |
 | Databricks |  ✅                            |  ✅                            | [databricks.databricks](https://open-vsx.org/extension/databricks/databricks)                    |
 | Snowflake  |  ✅                            |  ❌                            | [snowflake.snowflake-vsc](https://open-vsx.org/extension/snowflake/snowflake-vsc)                  |
-
 : Overview of supported official extensions for {{< meta ide >}}
 
 [^1]: Compatible extensions automatically pick up on ambient managed credentials. If extensions are not directly compatible with Posit Workbench managed credentials, users must sign in separately via the extension.
