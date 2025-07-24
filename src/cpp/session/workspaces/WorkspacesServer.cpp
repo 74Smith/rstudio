@@ -238,7 +238,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
       uri.erase(pos);
    
    // TODO: [new-homepage] eliminate changes before releasing!!!
-   auto neo = boost::algorithm::starts_with(request.virtualPath(), "/n");
+   auto neo = boost::algorithm::starts_with(request.virtualPath(), "/s");
    auto filepath = neo ? options().wwwPath().completePath("../homepage/dist") : options().wwwPath();
 
    // auto-append index.htm to request for root location
