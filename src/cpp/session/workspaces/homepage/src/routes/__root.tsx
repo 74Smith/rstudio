@@ -24,7 +24,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     const queryClient = context.queryClient
     const apiClient = new ApiClient()
     const modelOptions = getModelOptions(apiClient)
-    return await queryClient.ensureQueryData(modelOptions)
+    // We use a different querykey to ensure it doesn't pickup an active query, e.g. from a Monitor
+    // that may have loaded before the router. We want to ensure we do not retry so we can quickly
+    // fail and show an error to the user.
+    return queryClient.ensureQueryData({ ...modelOptions, queryKey: ["router-sanity-check"], retry: 0 })
   },
   validateSearch: rootSearchSchema
 })

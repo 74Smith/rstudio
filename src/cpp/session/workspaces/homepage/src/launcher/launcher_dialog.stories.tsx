@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react"
 
 import { delay, http, HttpResponse } from "msw"
+import { Toaster } from "sonner"
 import LauncherClient from "./launcher_client"
 import { LauncherDialog } from "./launcher_dialog"
 import { createLauncherStore } from "./launcher_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import { Button } from "@/components/ui/button"
-import { CredentialsProvider } from "@/credentials/credentials_provider"
-import { TEST_ROLE_ARNS, TEST_INSTANCES, TEST_ACCOUNTS, TEST_ROLES } from "@/test/handlers"
-import { ApiClient } from "@/lib/api/api_client"
+import { MOCK_GET_INFO, MOCK_MODEL, TEST_ACCOUNTS, TEST_INSTANCES, TEST_ROLE_ARNS, TEST_ROLES } from "@/test/handlers"
 import type { InfoResult } from "@/lib/api/launcher_types"
-import { MOCK_GET_INFO, MOCK_MODEL } from "@/test/handlers"
+import { ApiClient } from "@/lib/api/api_client"
+import { CredentialsProvider } from "@/credentials/credentials_provider"
+import { Button } from "@/components/ui/button"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -31,6 +31,14 @@ const meta = {
         <LauncherStoreContext.Provider value={createLauncherStore()}>
           <Story />
         </LauncherStoreContext.Provider>
+      )
+    },
+    (Story) => {
+      return (
+        <div>
+          <Story />
+          <Toaster />
+        </div>
       )
     }
   ]
@@ -302,6 +310,36 @@ export const StartSession: Story = {
         ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
         http.post("/api/new_session_url", () => HttpResponse.json({})),
         http.post("/api/launch_session", () => HttpResponse.json({}))
+      ]
+    }
+  }
+}
+
+export const StartSessionLoading: Story = {
+  args: {
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
+        http.post("/api/new_session_url", () => delay("infinite")),
+        http.post("/api/launch_session", () => delay("infinite"))
+      ]
+    }
+  }
+}
+
+export const StartSessionFailed: Story = {
+  args: {
+    launcherClient: launcherClient()
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...successfulHandlers({ aws: true, databricks: true, snowflake: true }),
+        http.post("/api/new_session_url", () => HttpResponse.json({})),
+        http.post("/api/launch_session", () => HttpResponse.error())
       ]
     }
   }
