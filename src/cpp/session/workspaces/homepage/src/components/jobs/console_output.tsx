@@ -17,7 +17,7 @@ export function ConsoleOutput({ entries, pending, error, fetching = false }: Con
 
   return (
     <div className="shadow-sm">
-      <div className="relative rounded-sm border bg-background p-2 text-sm">
+      <div className="relative rounded-sm border bg-background p-2 text-sm" id="job-logs">
         <Button
           variant="ghost"
           title="Scroll to bottom"
