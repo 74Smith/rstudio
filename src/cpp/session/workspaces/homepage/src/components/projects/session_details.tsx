@@ -176,7 +176,7 @@ export function SessionDetailsDialog({
           <DialogTitle>Session Details</DialogTitle>
           <DialogDescription>View session info and launcher diagnostics</DialogDescription>
         </DialogHeader>
-        <Tabs value="jobs">
+        <Tabs>
           <TabsList className="w-full">
             <TabsTrigger value="session">Session</TabsTrigger>
             <TabsTrigger value="jobs">Launcher Diagnostics</TabsTrigger>
