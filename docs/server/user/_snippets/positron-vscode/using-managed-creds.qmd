@@ -1,6 +1,6 @@
 Official {{< meta ide >}} extensions are available for some providers. Their compatibility with Workbench-managed credentials is listed below (as of Workbench version {{< var version >}}). This is subject to change at the discretion of the extension providers.
 
-| Provider   | Managed Credentials Supported | Compatible Extention Available  |        Extension ID                      |
+| Provider   | Managed Credentials Supported | Compatible[^1] `extension` Available  |        `extension` ID                      |
 |:-----------|:-----------------------------:|:-------------------------------:|:----------------------------------------:|
 | AWS        |  ✅                            |  ❌                            | amazonwebservices.aws-toolkit-vscode     |
 | Azure      |  ❌                            |  ❌                            | ms-azuretools.vscode-azureresourcegroups |
@@ -8,3 +8,5 @@ Official {{< meta ide >}} extensions are available for some providers. Their com
 | Snowflake  |  ✅                            |  ❌                            | snowflake.snowflake-vsc                  |
 
 : Overview of supported official extensions for {{< meta ide >}}
+
+[^1]: Compatible extensions automatically pickup on ambient managed credentials. If extensions are not directly compatible with Posit Workbench managed credentials, users must sign in separately via the extension.
