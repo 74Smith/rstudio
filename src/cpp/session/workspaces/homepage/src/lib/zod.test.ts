@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
-import { ZodError, ZodIssueCode } from "zod"
+import { z, ZodError, ZodIssueCode } from "zod"
 import { timestampOrIso8601ToNumber } from "./zod"
+import { safeArray } from "./api/schemas"
 
 describe("timestampOrIso8601ToNumber", () => {
   test("given a valid ISO8601 date string, it should return the timestamp", () => {
@@ -26,5 +27,35 @@ describe("timestampOrIso8601ToNumber", () => {
       message: "Not a valid date",
       path: []
     })
+  })
+})
+
+describe("safeArray", () => {
+  test("it can parse valid inputs", () => {
+    const schema = z.string()
+    const array = ["valid", "another valid", "also valid"]
+
+    // Zod would succeed on all items
+    const zodParsed = z.array(schema).safeParse(array)
+    expect(zodParsed.success).toBe(true)
+    expect(zodParsed.data).toEqual(["valid", "another valid", "also valid"])
+
+    // `safeArray` should also succeed
+    const parsed = safeArray(schema).safeParse(array)
+    expect(parsed.success).toBe(true)
+    expect(parsed.data).toEqual(["valid", "another valid", "also valid"])
+  })
+
+  test("it filters invalid items in arrays", () => {
+    const schema = z.string()
+    const array = ["valid", 123, "another valid"]
+
+    // Zod would fail on the second item
+    expect(z.array(schema).safeParse(array).success).toBe(false)
+
+    // `safeArray` should succeed and filter out the invalid item
+    const parsed = safeArray(schema).safeParse(array)
+    expect(parsed.success).toBe(true)
+    expect(parsed.data).toEqual(["valid", "another valid"])
   })
 })

@@ -2,6 +2,19 @@ import z from "zod"
 import { Positron, Workbenches } from "../workbenches"
 import { timestampOrIso8601ToNumber } from "../zod"
 
+export function safeArray<T extends z.ZodTypeAny>(schema: T) {
+  return z.preprocess((val) => {
+    const array = Array.isArray(val) ? val : [val]
+    return array.filter((item: unknown): item is T => {
+      const parsed = schema.safeParse(item)
+      if (!parsed.success) {
+        console.warn("Filtered out invalid item:", item, parsed.error)
+      }
+      return parsed.success
+    })
+  }, z.array(schema))
+}
+
 export const zodSchemaProject = z.object({
   canonical_path: z.string(),
   created: timestampOrIso8601ToNumber.optional(),
@@ -167,15 +180,15 @@ export const zodSchemaModel = z.object({
   username: z.string(),
   systemUsername: z.string(),
   userDisplayName: z.string().nullable().optional(),
-  sessions: z.array(zodSchemaSession),
+  sessions: safeArray(zodSchemaSession),
   remaining_sessions: z.number(),
-  shared_projects: z.array(zodSchemaSharedProject),
-  projects: z.array(zodSchemaProject),
-  notebooks: z.array(zodSchemaRecentNotebooks),
-  recently_published: z.array(z.any()).default([]), // recently_published: z.array(PublishRecordSchema),
-  published_apps: z.array(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
-  published_reports: z.array(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
-  jobs: z.array(zodSchemaJob).default([]),
+  shared_projects: safeArray(zodSchemaSharedProject),
+  projects: safeArray(zodSchemaProject),
+  notebooks: safeArray(zodSchemaRecentNotebooks),
+  recently_published: safeArray(z.any()).default([]), // recently_published: z.array(PublishRecordSchema),
+  published_apps: safeArray(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
+  published_reports: safeArray(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
+  jobs: safeArray(zodSchemaJob).default([]),
   jobs_error: zodSchemaRpcError.optional().nullable(),
   launcher_sessions: z.boolean(),
   commit: z.string(),
@@ -200,7 +213,7 @@ export const zodSchemaModel = z.object({
   // active_jobs: z.array(JobSchema),
   // completed_jobs: z.array(JobSchema),
   short_commit: z.string().optional(),
-  workbenches: z.array(z.enum(Workbenches)),
+  workbenches: safeArray(z.enum(Workbenches)),
   clear_vscode_db_on_logout: z.boolean().optional(),
   clear_positron_db_on_logout: z.boolean().optional(),
   workbench_session_timeout_kill_hours: z.record(z.number()).optional(),
