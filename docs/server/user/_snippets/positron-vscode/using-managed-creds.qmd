@@ -1,6 +1,6 @@
 Official {{< meta ide >}} extensions are available for some providers. Their compatibility with Workbench-managed credentials is listed below (as of Workbench version {{< var version >}}). This is subject to change at the discretion of the extension providers.
 
-| Provider   | Managed Credentials Supported | Compatible[^1] `extension` Available  |        `extension` ID                      |
+| Provider   | Managed Credentials Supported | Compatible[^1] Extension Available  |        Extension ID                      |
 |:-----------|:-----------------------------:|:-------------------------------:|:----------------------------------------:|
 | AWS        |  ✅                            |  ❌                            | amazonwebservices.aws-toolkit-vscode     |
 | Azure      |  ❌                            |  ❌                            | ms-azuretools.vscode-azureresourcegroups |
