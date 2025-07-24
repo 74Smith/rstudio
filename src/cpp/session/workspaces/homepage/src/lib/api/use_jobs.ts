@@ -56,15 +56,17 @@ export const useJobs = (): QueryResult<ZodJob[]> & {
   fetchNextPage: () => void
   isFetchingNextPage: boolean
   hasNextPage: boolean
+  refetch?: () => Promise<void>
 } => {
-  const { data: model, isPending: isModelPending, isError: isModelError } = usePollingModel()
+  const { data: model, isPending: isModelPending, isError: isModelError, refetch } = usePollingModel()
   const {
     data: auditedJobs,
     isPending: isAuditedJobsPending,
     isError: isAuditedJobError,
     fetchNextPage,
     isFetchingNextPage,
-    hasNextPage
+    hasNextPage,
+    refetch: refetchAuditedJobs
   } = useAuditedJobs()
 
   // Intentionally prefer error state over pending state
@@ -75,7 +77,15 @@ export const useJobs = (): QueryResult<ZodJob[]> & {
       isError: true,
       fetchNextPage,
       isFetchingNextPage,
-      hasNextPage
+      hasNextPage,
+      refetch: async () => {
+        if (isModelError) {
+          await refetch()
+        }
+        if (isAuditedJobError) {
+          await refetchAuditedJobs()
+        }
+      }
     }
   }
 

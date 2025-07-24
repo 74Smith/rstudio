@@ -109,9 +109,14 @@ const ProjectLogo = ({ project }: { project: SessionRow }) => {
 
 interface ProjectsTableProps {
   data: ProjectTableRow[]
+  className?: string
 }
 
-export function ProjectsTable({ data }: ProjectsTableProps) {
+export function ProjectsTable({
+  data,
+  className,
+  ...props
+}: ProjectsTableProps & React.HTMLAttributes<HTMLDivElement>) {
   // Table state
   const { sorting, setSorting, rowSelection, setRowSelection, columnVisibility, setColumnVisibility } =
     useProjectsTableStore(
@@ -397,7 +402,7 @@ export function ProjectsTable({ data }: ProjectsTableProps) {
   })
 
   return (
-    <div className="p-6">
+    <div className={cn("p-6", className)} {...props}>
       <div className="overflow-x-auto rounded-lg">
         <table className="w-full text-sm">
           <thead>

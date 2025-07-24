@@ -1,4 +1,7 @@
 import { useEffect } from "react"
+import { JobDetailsList } from "../jobs/job_details"
+import { StateError } from "../state_error"
+import { StateLoading } from "../state_loading"
 import { StatusIndicator } from "../status_indicator"
 import { Button } from "../ui/button"
 import {
@@ -12,13 +15,12 @@ import {
   DialogTrigger
 } from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
-import { JobDetailsList } from "../jobs/job_details"
 import { formatSize } from "@/lib/utils"
-import { type ZodSession } from "@/lib/api/schemas"
-import { formatDate } from "@/lib/date_fns"
-import { useKillSession } from "@/lib/api/mutations"
 import { mapSessionToStatus } from "@/lib/status"
+import { formatDate } from "@/lib/date_fns"
+import { type ZodSession } from "@/lib/api/schemas"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
+import { useKillSession } from "@/lib/api/mutations"
 import { useExpirationData } from "@/lib/api/expiration_store"
 
 export interface SessionDetailsProps {
@@ -146,7 +148,7 @@ export function SessionDetailsDialog({
           <DialogTitle>Session Details</DialogTitle>
           <DialogDescription>View session info and launcher diagnostics</DialogDescription>
         </DialogHeader>
-        <Tabs>
+        <Tabs value="jobs">
           <TabsList className="w-full">
             <TabsTrigger value="session">Session</TabsTrigger>
             <TabsTrigger value="jobs">Launcher Diagnostics</TabsTrigger>
@@ -156,9 +158,11 @@ export function SessionDetailsDialog({
           </TabsContent>
           <TabsContent value="jobs">
             {jobsPending ? (
-              <div>Loading jobs...</div>
+              <StateLoading />
             ) : jobsError ? (
-              <div>Error loading jobs</div>
+              <StateError description="There was an error loading the jobs." />
+            ) : jobInfoList.length === 0 ? (
+              <StateError title={false} description="No jobs found." />
             ) : (
               <JobDetailsList jobs={jobInfoList} className="max-h-[calc(100vh-18rem)] overflow-auto" />
             )}

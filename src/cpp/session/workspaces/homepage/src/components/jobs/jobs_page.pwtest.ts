@@ -33,7 +33,7 @@ test.skip("Jobs page displays correctly all values", async ({ page }) => {
 test("Empty jobs table shows correct message", async ({ page }) => {
   const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/jobs-tab-page--empty")
-  await expect(gen_locators.exact_text("No jobs found!")).toBeVisible()
+  await expect(gen_locators.exact_text("No jobs found.")).toBeVisible()
 })
 
 test("Jobs loading shows correct message", async ({ page }) => {
@@ -48,7 +48,8 @@ test("Jobs loading shows correct message", async ({ page }) => {
     method: "get_completed_audited_jobs",
     params: [{ offset: expect.any(Number), limit: expect.any(Number) }]
   })
-  await expect(page.getByText("Loading jobs...")).toBeVisible()
+
+  await expect(page.getByTestId("loading-indicator")).toBeVisible()
 })
 
 test("Jobs loading error shows correct message", async ({ page }) => {
@@ -63,5 +64,5 @@ test("Jobs loading error shows correct message", async ({ page }) => {
     method: "get_completed_audited_jobs",
     params: [{ offset: expect.any(Number), limit: expect.any(Number) }]
   })
-  await expect(page.getByText("Error loading jobs!")).toBeVisible()
+  await expect(page.getByText("There was an error loading the jobs.")).toBeVisible()
 })

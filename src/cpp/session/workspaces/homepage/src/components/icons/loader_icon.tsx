@@ -8,6 +8,7 @@ export function LoaderIcon(props: React.HTMLProps<SVGSVGElement>) {
       width="24"
       height="24"
       viewBox="0 0 24 24"
+      data-testid="loading-indicator"
     >
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
       <path

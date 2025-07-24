@@ -105,7 +105,7 @@ test("Projects tab: No projects found", async ({ page }) => {
   const responseData = (await response.json()) as ProjectResponse
   expect(responseData.projects).toEqual([])
   expect(responseData.sessions).toEqual([])
-  await page.waitForSelector("text=No projects found!", { state: "visible" })
+  await page.waitForSelector("text=No projects", { state: "visible" })
 })
 
 test("Projects tab polling status", async ({ page }) => {

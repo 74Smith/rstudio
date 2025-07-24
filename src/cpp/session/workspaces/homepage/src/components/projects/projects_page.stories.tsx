@@ -11,9 +11,6 @@ import { LauncherProvider } from "@/launcher/launcher_provider"
 const meta = {
   title: "Projects Tab/Page",
   component: ProjectsPage,
-  parameters: {
-    layout: "centered"
-  },
   decorators: [
     (Story) => {
       return (
@@ -31,9 +28,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const successfulHandlers = (json = MOCK_MODEL) => [
+const successfulHandlers = (json = MOCK_MODEL, extraDelay = 0) => [
   http.post("/api/launcher/get_info", () => HttpResponse.json(MOCK_GET_INFO)),
   http.get("/api/model", async ({ request }) => {
+    if (extraDelay > 0) {
+      await delay(extraDelay)
+    }
     const timestamp = new URL(request.url).searchParams.get("timestamp")
     if (timestamp && timestamp !== "0") {
       await delay(1_000)
@@ -46,7 +46,7 @@ export const Default: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers()]
+      handlers: [...successfulHandlers(undefined, 1_000)]
     }
   }
 }
@@ -79,6 +79,7 @@ export const Loading: Story = {
   }
 }
 
+// The model API will error, but the query retries forever, so it will always look like it's loading.
 export const Error: Story = {
   args: {},
   parameters: {

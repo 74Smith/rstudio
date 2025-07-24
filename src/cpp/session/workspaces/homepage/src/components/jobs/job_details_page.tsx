@@ -1,11 +1,13 @@
+import { StateError } from "../state_error"
+import { StateLoading } from "../state_loading"
 import { Card } from "../ui/card"
 import { AuditedJobDetailsView } from "./audited_job_details"
 import { ConsoleOutput } from "./console_output"
 import { JobDetails } from "./job_details"
 import { JobResourceReadout } from "./job_resource_readout"
 import { getAuditedJobId, isJobAudited, isJobTerminal } from "@/lib/utils/jobs"
-import { useJobInfo, useStreamingJobOutput, useStreamingJobResources } from "@/lib/api/queries"
 import { useJobs } from "@/lib/api/use_jobs"
+import { useJobInfo, useStreamingJobOutput, useStreamingJobResources } from "@/lib/api/queries"
 
 export interface JobDetailsPageProps {
   jobId: string
@@ -18,7 +20,7 @@ export function JobDetailsPage({ jobId }: JobDetailsPageProps) {
   const job = jobs?.find((j) => getAuditedJobId(j) === jobId || jobId === j.id)
   const audited = (job && isJobAudited(job)) ?? false
 
-  const { data: jobInfo, isPending, isError } = useJobInfo(job)
+  const { data: jobInfo, isPending, isError, refetch } = useJobInfo(job)
 
   // if the job is in the model and this is an audited job, use the modelJob status
   // because it has the optimistically mutated status
@@ -37,11 +39,11 @@ export function JobDetailsPage({ jobId }: JobDetailsPageProps) {
   const { data: resources, isPending: resourcesPending, isError: resourcesError } = useStreamingJobResources(job)
 
   if (isPending) {
-    return <div>Loading...</div>
+    return <StateLoading />
   }
 
   if (isError) {
-    return <div>Error loading job details</div>
+    return <StateError description="Error loading job details." refetch={refetch} />
   }
 
   return (

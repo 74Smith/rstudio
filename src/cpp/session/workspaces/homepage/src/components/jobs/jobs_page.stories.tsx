@@ -7,9 +7,6 @@ import { MOCK_API_JOBS } from "@/test/mocks"
 const meta = {
   title: "Jobs Tab/Page",
   component: JobsPage,
-  parameters: {
-    layout: "centered"
-  },
   args: {}
 } satisfies Meta<typeof JobsPage>
 

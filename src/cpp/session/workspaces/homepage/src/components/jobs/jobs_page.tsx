@@ -1,9 +1,11 @@
-import { Button } from "../ui/button"
 import { LoadingSpinner } from "../icons/loading_spinner"
+import { StateError } from "../state_error"
+import { StateLoading } from "../state_loading"
+import { Button } from "../ui/button"
 import { JobsTable } from "./jobs_table"
-import type { ZodJob } from "@/lib/api/schemas"
-import { useJobs } from "@/lib/api/use_jobs"
 import { cn } from "@/lib/utils"
+import { useJobs } from "@/lib/api/use_jobs"
+import type { ZodJob } from "@/lib/api/schemas"
 
 /**
  * Filter the jobs for the Jobs page.
@@ -28,34 +30,27 @@ function filterJobs(jobs: ZodJob[]): ZodJob[] {
 }
 
 export const JobsPage = () => {
-  const { data, isPending, isError, fetchNextPage, isFetchingNextPage, hasNextPage } = useJobs()
-
-  if (isPending) {
-    return <div>Loading jobs...</div>
-  }
-
-  if (isError) {
-    return <div>Error loading jobs!</div>
-  }
-
-  if (data.length === 0) {
-    return <div>No jobs found!</div>
-  }
+  const { data, isPending, isError, fetchNextPage, isFetchingNextPage, hasNextPage, refetch } = useJobs()
 
   return (
-    <>
-      <JobsTable data={filterJobs(data)} />
-      <div className="flex justify-center">
-        <Button
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage || !hasNextPage}
-          size={"lg"}
-          className={cn("cursor-pointer", !hasNextPage && "hidden")}
-        >
-          {isFetchingNextPage && <LoadingSpinner />}
-          Load More
-        </Button>
-      </div>
-    </>
+    <div className="flex flex-col">
+      <JobsTable data={filterJobs(data ?? [])} />
+      {isPending && <StateLoading />}
+      {data?.length === 0 && <StateError title={false} description="No jobs found." />}
+      {isError && <StateError description="There was an error loading the jobs." refetch={refetch} />}
+      {data && (
+        <div className="flex justify-center">
+          <Button
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage || !hasNextPage}
+            size={"lg"}
+            className={cn("cursor-pointer", !hasNextPage && "hidden")}
+          >
+            {isFetchingNextPage && <LoadingSpinner />}
+            Load More
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }

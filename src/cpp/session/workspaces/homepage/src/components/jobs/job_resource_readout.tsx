@@ -19,7 +19,7 @@ export function JobResourceReadout({
   return (
     <div className={className}>
       {error ? (
-        <div className="text-destructive">Error loading resources</div>
+        <div className="text-destructive">Error loading job resource usage</div>
       ) : (
         <div className={cn("flex justify-stretch gap-2", pending && "animate-pulse")}>
           <ReadoutCard label="CPU" value={!pending && `${cpuPercent.toFixed(2)}% (${cpuTime.toFixed(2)}s)`}>

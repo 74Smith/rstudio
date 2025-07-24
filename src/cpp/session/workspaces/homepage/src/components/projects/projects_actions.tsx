@@ -14,8 +14,9 @@ import { useLauncherStore } from "@/launcher/launcher_store"
 
 const LauncherButton = ({
   data,
-  projects
-}: { data: ProjectTableRow[]; projects: ProjectRow[] } & React.ComponentProps<"div">) => {
+  projects,
+  enabled = true
+}: { data: ProjectTableRow[]; projects: ProjectRow[]; enabled?: boolean } & React.ComponentProps<"div">) => {
   const {
     setLauncherProject,
     clearLauncherOptions,
@@ -44,7 +45,7 @@ const LauncherButton = ({
       variant="outline"
       size="sm"
       className="cursor-pointer"
-      disabled={selectedIds.length > 1}
+      disabled={!enabled || selectedIds.length > 1}
       onClick={() => {
         // If there is a single row selected, set the launcher options to that project.
         if (selectedIds.length === 1) {
@@ -171,11 +172,12 @@ const QuitButton = () => {
 export function ProjectsActions({
   data,
   projects,
-  className
-}: { data: ProjectTableRow[]; projects: ProjectRow[] } & React.ComponentProps<"div">) {
+  className,
+  enabled = true
+}: { data: ProjectTableRow[]; projects: ProjectRow[]; enabled?: boolean } & React.ComponentProps<"div">) {
   return (
     <div className={cn("flex flex-row gap-2", className)}>
-      <LauncherButton data={data} projects={projects} />
+      <LauncherButton data={data} projects={projects} enabled={enabled} />
       <QuitButton />
       <SuspendButton />
     </div>

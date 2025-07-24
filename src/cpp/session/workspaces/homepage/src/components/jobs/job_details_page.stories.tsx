@@ -102,7 +102,7 @@ const successfulHandlers = () => [
       job: { ...MOCK_API_JOBS[0], args: ["--arg1", "value1", "--arg2", "value2"] }
     })
   }),
-  http.post("api/launcher/get_audited_job", () => {
+  http.post("api/launcher/get_audited_job", async () => {
     return HttpResponse.json({
       result: true,
       audited_job: {
@@ -193,6 +193,75 @@ export const Default: Story = {
   parameters: {
     msw: {
       handlers: [...successfulHandlers()]
+    }
+  }
+}
+
+export const Loading: Story = {
+  parameters: {
+    msw: {
+      handlers: [http.post("api/launcher/get_audited_job", () => delay("infinite")), ...successfulHandlers()]
+    }
+  }
+}
+
+export const Error: Story = {
+  parameters: {
+    msw: {
+      handlers: [http.post("api/launcher/get_audited_job", () => HttpResponse.error()), ...successfulHandlers()]
+    }
+  }
+}
+
+export const LoadingOutputStream: Story = {
+  parameters: {
+    msw: {
+      handlers: [http.post("api/launcher/audited_job_output_stream", () => delay("infinite")), ...successfulHandlers()]
+    }
+  }
+}
+
+export const ErrorOutputStream: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("api/launcher/audited_job_output_stream", () => HttpResponse.error()),
+        ...successfulHandlers()
+      ]
+    }
+  }
+}
+
+export const LoadingUtilizationStream: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("api/launcher/resource_utilization_stream", () => delay("infinite")),
+        ...successfulHandlers()
+      ]
+    }
+  }
+}
+
+export const ErrorUtilizationStream: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("api/launcher/resource_utilization_stream", () => HttpResponse.error()),
+        ...successfulHandlers()
+      ]
+    }
+  }
+}
+
+export const ErrorUtilizationAndOutputStream: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("api/launcher/audited_job_output_stream", () => HttpResponse.error()),
+        http.post("api/launcher/resource_utilization_stream", () => HttpResponse.error()),
+        ...successfulHandlers()
+      ]
     }
   }
 }
