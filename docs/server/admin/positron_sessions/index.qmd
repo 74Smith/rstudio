@@ -43,6 +43,6 @@ Supported Python versions:
 
 #### Allocate sufficient memory for Positron Pro sessions
 
-If you have configured resource profiles following the instructions at [Setup resource profiles](../getting_started/installation/kubernetes_installation.qmd#setup-resource-profiles), you should allocate at a minimum 4 GB of RAM to each Positron Pro session. 
+If you have configured resource profiles following the instructions at [Setup resource profiles](../getting_started/installation/kubernetes_installation.qmd#setup-resource-profiles), you should allocate at a minimum 2.5 GB of RAM to each Positron Pro session with 4 GB recommended for a better user experience and additional headroom. However, the optimal memory allocation depends on your users' workload.
 
 For more information, see [Other Resources for Positron Pro](../../user/positron/reference/other-resources.qmd).
