@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { mapModelToSessions, mergeProjects } from "./utils"
-import { zodSchemaModel, type ZodRecentProject } from "@/lib/api/schemas"
+import type { ProjectRow } from "./projects_table"
+import { zodSchemaModel } from "@/lib/api/schemas"
 import { Positron, RStudio, VSCode } from "@/lib/workbenches"
 
 describe("mapModelToSessions", () => {
@@ -174,51 +175,322 @@ describe("mapModelToSessions", () => {
   })
 })
 
-test("merge projects", () => {
-  const projectA: ZodRecentProject = {
-    created: 0,
-    path: "~/to/dir",
-    display_name: "My Project",
-    id: "12345",
-    last_used: 1000,
-    name: "",
-    canonical_path: "/path/to/dir",
-    editors: [RStudio],
-    last_editor: RStudio,
-    is_shared: false,
-    last_used_today: false,
-    owner: "Me",
-    workbenches: []
-  }
-  const projectB: ZodRecentProject = {
-    created: 1000,
-    path: "~/to/dir",
-    display_name: "My Project",
-    id: "54321",
-    last_used: 2000,
-    name: "",
-    canonical_path: "/path/to/dir",
-    editors: [VSCode, Positron],
-    last_editor: VSCode,
-    is_shared: false,
-    last_used_today: false,
-    owner: "gheld",
-    workbenches: []
-  }
+describe("merge projects", () => {
+  test("merge projects nominal", () => {
+    const projectA: ProjectRow = {
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 1000,
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 0,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
 
-  expect(mergeProjects({ ...projectA, ids: new Map([[RStudio, "12345"]]) }, projectB)).toMatchObject({
-    created: 0,
-    path: "~/to/dir",
-    display_name: "My Project",
-    id: "12345",
-    last_used: 2000,
-    name: "",
-    canonical_path: "/path/to/dir",
-    editors: [RStudio, VSCode, Positron],
-    last_editor: VSCode,
-    is_shared: false,
-    last_used_today: false,
-    owner: "gheld",
-    workbenches: []
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [RStudio, VSCode, Positron],
+      lastEditor: VSCode,
+      shared: true,
+      owner: "other",
+      ids: new Map([
+        [RStudio, "12345"],
+        ["Extension", "54321"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge projects, both missing createdAt", () => {
+    const projectA: ProjectRow = {
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 0,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: undefined,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge projects, source missing createdAt", () => {
+    const projectA: ProjectRow = {
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 0,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge projects, alternate missing createdAt", () => {
+    const projectA: ProjectRow = {
+      createdAt: 1500,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 0,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1500,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+
+  test("merge projects, missing usedAt", () => {
+    const projectA: ProjectRow = {
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 0,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge shared project, display name takes precedence", () => {
+    const projectA: ProjectRow & { displayName?: string } = {
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      displayName: "Renamed Project",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 100,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "Renamed Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      sharedAt: 100,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge shared project, handles empty display name", () => {
+    const projectA: ProjectRow & { displayName?: string } = {
+      createdAt: 1000,
+      path: "~/to/dir",
+      name: "My Project",
+      displayName: "",
+      id: "54321",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron],
+      lastEditor: VSCode,
+      shared: false,
+      owner: "gheld",
+      ids: new Map([["Extension", "54321"]]),
+      type: "project"
+    }
+    const projectB: ProjectRow = {
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      workbenches: [RStudio],
+      lastEditor: RStudio,
+      shared: true,
+      sharedAt: 100,
+      owner: "other",
+      ids: new Map([[RStudio, "12345"]]),
+      type: "project"
+    }
+
+    expect(mergeProjects(projectA, projectB)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "My Project",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, Positron, RStudio],
+      lastEditor: VSCode,
+      shared: true,
+      sharedAt: 100,
+      owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
   })
 })
