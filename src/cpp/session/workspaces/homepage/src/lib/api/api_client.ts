@@ -103,7 +103,7 @@ export type ServerPaths = [
   "snowflake_accounts",
   "snowflake_roles",
   "refresh_snowflake_roles",
-  "add_app_role",
+  "api/add_app_role",
   "get_last_seen",
   "get_completed_audited_jobs",
   "auth-sign-out"
@@ -661,7 +661,7 @@ export class ApiClient {
   }
 
   async addAppRole(params: AddAppRoleRequest): Promise<{ result: boolean } & Partial<ServerError>> {
-    return this.execute(SERVER("add_app_role"), {
+    return this.execute(SERVER("api/add_app_role"), {
       method: "POST",
       body: JSON.stringify({
         method: "add_app_role",
