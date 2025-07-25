@@ -26,6 +26,10 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   const [workbench, setWorkbench] = useState<string | undefined>(launcherClient.workbench)
   const [isCustom, setIsCustom] = useState(false)
   const [profileName, setProfileName] = useState("")
+  const [memoryValue, setMemoryValue] = useState<string>(() => {
+    const memoryLimit = launcherClient.spec.resource_limits.find((limit) => limit.type === "memory")
+    return memoryLimit?.value ?? ""
+  })
 
   const profile = useMemo(() => {
     const result = launcherClient.getProfile(profileName)
@@ -78,6 +82,14 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
     )
   }, [cluster, launcherClient])
 
+  const showMemoryWarning = useMemo(() => {
+    if (!memoryValue) {
+      return false
+    }
+    const numericValue = Number(memoryValue)
+    return !Number.isNaN(numericValue) && numericValue < 2.5
+  }, [memoryValue])
+
   useEffect(() => {
     if (!cluster) {
       setIsCustom(true)
@@ -107,6 +119,8 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       if (typeof spec.resource_profile === "string") {
         setProfileName(spec.resource_profile)
       }
+      const memoryLimit = spec.resource_limits?.find((limit) => limit.type === "memory")
+      setMemoryValue(memoryLimit?.value ?? "")
     }
 
     const onSetWorkbench = (workbench: string) => {
@@ -143,9 +157,9 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       )}
       <fieldset className="mt-4" id="rstudio_label_cluster_options">
         <legend className="mb-2 text-xl font-thin">Cluster Options</legend>
-        {workbench === Positron && cluster.resourceLimits?.length && (
+        {workbench === Positron && cluster.resourceLimits?.length && showMemoryWarning && (
           <div className="mb-1">
-            See{" "}
+            When selecting a memory amount, use at least 2.5 GB. See{" "}
             <a
               className="text-posit-blue underline"
               href={
