@@ -760,7 +760,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg = "Load balancing is configured but no PostgreSQL "
                  "database specified. You must configure a PostgreSQL "
                  "database when using load balancing - see "
-                 "https://www.rstudio.org/links/rsp_upgrade_database for more information.";
+                 "https://docs.posit.co/ide/server-pro/admin/load_balancing/configuration.html for more information.";
       return false;
    }
 

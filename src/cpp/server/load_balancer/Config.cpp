@@ -136,7 +136,7 @@ Error Config::read(bool reloadingConfig)
          return systemError(
            boost::system::errc::not_supported,
            "Load balancer configuration error: You must connect to a PostgreSQL "
-           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
+           "database when load balancing is enabled. See https://docs.posit.co/ide/server-pro/admin/load_balancing/configuration.html "
            "for more information.",
            ERROR_LOCATION);
       }
