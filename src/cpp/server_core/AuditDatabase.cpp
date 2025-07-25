@@ -17,6 +17,7 @@
 
 #include <server_core/DatabaseConstants.hpp>
 #include <server_core/DatabaseUtils.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 #include <shared_core/system/User.hpp>
 
@@ -34,8 +35,236 @@ using namespace core;
 
 constexpr const char* kConfigFile = "audit-database.conf";
 constexpr const char* kDatabaseMigrationsRootDir = "db/audit";
+
 namespace {
-   
+
+/**
+ * Helper class for managing PostgreSQL database creation for any new database using an existing PostgreSQL connection.
+ */
+class PostgreSQLDatabaseCreator
+{
+public:
+   /**
+    * @param newDatabaseName The name of the new database to create.
+    */
+   explicit PostgreSQLDatabaseCreator(const std::string& newDatabaseName)
+      : newDatabaseName_(newDatabaseName)
+   {
+   }
+
+   /**
+    * Checks if the PostgreSQL database exists and creates it if necessary.
+    * This method coordinates the entire database creation workflow.
+    * 
+    * @param pConnection The PostgreSQL connection to use for the creation.
+    * @param created [out] Set to true if the database was created, false if it already existed.
+    * 
+    * @return Success if database exists or was created successfully, error with detailed message if creation failed
+    */
+   core::Error ensureDatabaseExists(boost::shared_ptr<core::database::IConnection> pConnection, bool& created)
+   {
+      // Step 1: Validate the database connection
+      core::Error error = validateConnection(pConnection);
+      if (error)
+         return error;
+
+      // Step 2: Check if connection is PostgreSQL
+      error = validatePostgreSQLConnection(pConnection);
+      if (error)
+         return error;
+      
+      // Step 3: Check if the new database already exists
+      bool databaseExists = false;
+      error = checkDatabaseExists(pConnection, databaseExists);
+      if (error)
+         return error;
+
+      if (databaseExists)
+      {
+         return core::Success(); // Database already exists
+      }
+
+      // Step 4: Check if the provided connection has permission to create databases
+      bool hasCreatePermission = false;
+      error = checkCreateDatabasePermission(pConnection, hasCreatePermission);
+      if (error)
+      {
+         return core::Error(
+            boost::system::errc::permission_denied,
+            "New Database Creation: Unable to verify database creation permissions: " + error.getMessage(),
+            ERROR_LOCATION);
+      }
+
+      if (!hasCreatePermission)
+      {
+         return core::Error(
+            boost::system::errc::permission_denied,
+            "New Database Creation: Provided database connection lacks CREATE DATABASE permissions required for new database creation",
+            ERROR_LOCATION);
+      }
+
+      // Step 5: Create the database
+      error = createDatabase(pConnection);
+      if (error)
+      {
+         return core::Error(
+            boost::system::errc::io_error,
+            "New Database Creation: Failed to create new database '" + newDatabaseName_ + "': " + error.getMessage(),
+            ERROR_LOCATION);
+      }
+
+      // Step 6: Sanity check to ensure the database was created
+      created = false;
+      error = checkDatabaseExists(pConnection, created);
+      if (error)
+      {
+         return core::Error(
+            boost::system::errc::io_error,
+            "Failed to verify new database creation: " + error.getMessage(),
+            ERROR_LOCATION);
+      }
+
+      if (!created)
+      {
+         return core::Error(
+            boost::system::errc::io_error,
+            "New database '" + newDatabaseName_ + "' was not created successfully",
+            ERROR_LOCATION);
+      }
+      
+      LOG_INFO_MESSAGE("New PostgreSQL database '" + newDatabaseName_ + "' created successfully.");
+      return core::Success();
+   }
+
+private:
+   /**
+    * Validates that the database connection is valid.
+    * 
+    * @param pConnection Database connection to validate
+    * @return Success if connection is valid, error otherwise
+    */
+   core::Error validateConnection(boost::shared_ptr<core::database::IConnection> pConnection)
+   {
+      if (!pConnection)
+      {
+         return core::Error(
+            boost::system::errc::no_such_device,
+            "New Database Creation: Invalid database connection provided",
+            ERROR_LOCATION);
+      }
+      return core::Success();
+   }
+
+   /**
+    * Validates that the connection is PostgreSQL.
+    * 
+    * @param connection Database connection to validate
+    * @return Success if connection is PostgreSQL, error otherwise
+    */
+   core::Error validatePostgreSQLConnection(boost::shared_ptr<core::database::IConnection> pConnection)
+   {
+      if (pConnection->driver() != core::database::Driver::Postgresql)
+      {
+         return core::Error(
+            boost::system::errc::operation_not_supported,
+            "New Database Creation is only supported for PostgreSQL connections",
+            ERROR_LOCATION);
+      }
+      return core::Success();
+   }
+
+   /**
+    * Checks if the specified database exists in PostgreSQL.
+    *
+    * @param pConnection Database connection to use for the check
+    * @param exists [out] Set to true if database exists, false otherwise
+    * @return Success if check completed successfully, error if check failed
+    */
+   core::Error checkDatabaseExists(boost::shared_ptr<core::database::IConnection> pConnection, bool& exists)
+   {
+      exists = false;
+
+      core::database::Query query = pConnection->query(
+         "SELECT 1 FROM pg_database WHERE datname = :database_name");
+      query.withInput(newDatabaseName_, "database_name");
+
+      core::database::Rowset rowset;
+      core::Error error = pConnection->execute(query, rowset);
+      if (error)
+         return error;
+
+      exists = (rowset.begin() != rowset.end());
+      return core::Success();
+   }
+
+   /**
+    * Checks if the current user has permission to create databases.
+    *
+    * @param pConnection PostgreSQL connection to use for the check
+    * @param hasPermission [out] Set to true if user can create databases, false otherwise
+    * @return Success if check completed successfully, error if check failed
+    */
+   core::Error checkCreateDatabasePermission(boost::shared_ptr<core::database::IConnection> pConnection, bool& hasPermission)
+   {
+      hasPermission = false;
+
+      // Check rolcreatedb permission using pg_roles system catalog
+      core::database::Query query = pConnection->query(
+         "SELECT CASE WHEN rolcreatedb THEN 1 ELSE 0 END FROM pg_roles WHERE rolname = current_user");
+      
+      core::database::Rowset rowset;
+      core::Error error = pConnection->execute(query, rowset);
+      if (error)
+         return error;
+      
+      auto iter = rowset.begin();
+      if (iter != rowset.end())
+      {
+         const core::database::Row& permRow = *iter;
+         if (permRow.size() > 0)
+         {
+            try
+            {
+               int canCreate = permRow.get<int>(0);
+               hasPermission = (canCreate != 0);
+            }
+            catch (const std::exception&)
+            {
+               // If we can't parse the result, assume no permission
+               hasPermission = false;
+            }
+         }
+      }
+      
+      return core::Success();
+   }
+
+   /**
+    * Creates the database using the provided connection.
+    *
+    * @param pConnection PostgreSQL connection with create database permissions
+    * @return Success if database created, error otherwise
+    */
+   core::Error createDatabase(boost::shared_ptr<core::database::IConnection> pConnection)
+   {
+      // Use executeStr for DDL statements like CREATE DATABASE
+      std::string createSql = "CREATE DATABASE \"" + newDatabaseName_ + "\"";
+
+      core::Error error = pConnection->executeStr(createSql);
+      if (error)
+      {
+         return core::Error(
+            boost::system::errc::io_error,
+            "New Database Creation: Failed to create new database '" + newDatabaseName_ + "': " + error.getMessage(),
+            ERROR_LOCATION);
+      }
+
+      return core::Success();
+   }
+
+   std::string newDatabaseName_;
+};
+
 }
 
 // static shared pointer to hold singleton Audit DB instance
@@ -75,7 +304,9 @@ public:
          return error;
       }
 
-      if (utils::getConfiguredDriver(options_) == core::database::Driver::Unknown)
+      auto provider = utils::getConfiguredDriver(options_);
+
+      if (provider == core::database::Driver::Unknown)
       {
          return core::Error(
             boost::system::errc::protocol_error,
@@ -88,6 +319,36 @@ public:
       error = processConfiguration();
       if (error)
          return error;
+
+      // Create the database if it does not exist and we have the permission to do so
+      if (settings.getBool(kAutoCreateDatabase, false) && provider == core::database::Driver::Postgresql)
+      {
+         bool databaseCreated = false;
+         boost::shared_ptr<core::database::IConnection> internalConnection = server_core::database::getConnection();
+         if (internalConnection)
+         {
+            LOG_DEBUG_MESSAGE("Ensuring audit database exists...");
+            PostgreSQLDatabaseCreator dbManager(kDefaultWorkbenchAuditDatabaseName);
+            error = dbManager.ensureDatabaseExists(internalConnection, databaseCreated);
+            if (error)
+            {
+               error.addOrUpdateProperty(
+                  "audit_database_creation_error",
+                  "Failed to create or verify audit database existence. Audit database will not be enabled.");
+               return error;
+            }
+
+            // Success() means the database exists or was created successfully
+            if (!databaseCreated)
+            {
+               LOG_DEBUG_MESSAGE("Audit database already exists, skipping creation.");
+            }
+            else
+            {
+               LOG_INFO_MESSAGE("Audit database created successfully.");
+            }
+         }
+      }
          
       // Create the connection pool, if necessary
       if (pConnectionPool_ == nullptr)
@@ -96,24 +357,12 @@ public:
          size_t poolSize;
          std::string poolSource;
          database::utils::determineConnectionPoolSize(options_, poolSize, poolSource);
-
-         LOG_DEBUG_MESSAGE("Determined audit database connection pool size: " + std::to_string(poolSize) +
-                           " (source: " + poolSource + ")");
          
          error = core::database::createConnectionPool(
             poolSize, options_, &pConnectionPool_);
 
          if (error)
             return error;
-      }
-
-      // Get a connection to initialize schema
-      boost::shared_ptr<core::database::IConnection> pConnection = pConnectionPool_->getConnection();
-
-      // Check PostgreSQL version if applicable
-      if (pConnection->driver() == core::database::Driver::Postgresql)
-      {
-         database::utils::validateMinimumPostgreSqlVersion(pConnection);
       }
 
       initialized_ = true;
@@ -124,7 +373,6 @@ public:
          return error;
       }
 
-      LOG_INFO_MESSAGE("Audit database initialized successfully with config file: " + configFile_.getAbsolutePath());
       return core::Success();
    }
 
@@ -260,8 +508,6 @@ core::Error createAuditDatabase(
    boost::shared_ptr<AuditDatabase> pDb =
       boost::make_shared<AuditDatabase>(configFile, fileUser, migrationsPath, pConnectionPool);
 
-   LOG_DEBUG_MESSAGE("Creating audit database instance with config file: " + configFile.getAbsolutePath());
-
    core::Error error = pDb->initialize();
    if (error)
       return error;
@@ -299,7 +545,7 @@ core::Error initialize(const std::string& configFile, const boost::optional<syst
       {
          // If there was an error initializing the audit database, log it
          // but return Success so we don't prevent the server from starting.
-         LOG_ERROR(error);
+         core::log::logErrorAsInfo(error);
          return core::Success();
       }
 
