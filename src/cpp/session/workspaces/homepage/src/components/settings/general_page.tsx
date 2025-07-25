@@ -6,11 +6,11 @@ import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { Separator } from "@/components/ui/separator"
 import { useModel } from "@/lib/api/queries"
 import { useSettings } from "@/lib/settings/settings_provider"
-import type { Theme } from "@/lib/settings/settings_store"
+import type { SettingsState, Theme } from "@/lib/settings/settings_store"
 import { getUsername } from "@/lib/utils/model"
 
 export function GeneralPage() {
-  const { theme, setTheme, disableNotifications } = useSettings()
+  const { theme, setTheme, disableNotifications, statusUpdateVerbosity, setStatusUpdateVerbosity } = useSettings()
   const { data: model } = useModel()
 
   return (
@@ -31,7 +31,7 @@ export function GeneralPage() {
             <CardDescription>Information about your account.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex cursor-pointer items-center justify-between">
+            <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Username</p>
                 <p className="text-sm text-muted-foreground">{getUsername(model)}</p>
@@ -50,7 +50,7 @@ export function GeneralPage() {
             <CardDescription>Customize how the application looks.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex cursor-pointer items-center justify-between">
+            <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Theme</p>
                 <p className="text-sm text-muted-foreground">Select your preferred theme.</p>
@@ -104,6 +104,27 @@ export function GeneralPage() {
                 </p>
               </div>
               <SessionNotify />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Status update verbosity</p>
+                <p className="text-sm text-muted-foreground">
+                  Enable or disable live updates in screen readers for session statuses
+                </p>
+              </div>
+              <Select
+                value={statusUpdateVerbosity}
+                onValueChange={(value) => setStatusUpdateVerbosity(value as SettingsState["statusUpdateVerbosity"])}
+              >
+                <SelectTrigger aria-label="Status update verbosity" className="w-64">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">Off</SelectItem>
+                  <SelectItem value="polite">Polite</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>

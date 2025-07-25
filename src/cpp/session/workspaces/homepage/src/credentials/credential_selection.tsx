@@ -231,7 +231,11 @@ function SelectButton({
           </div>
         </button>
         {showSelection && (
-          <SelectTrigger className="flex h-full w-full items-center justify-center" style={{ gridArea: "arrow" }}>
+          <SelectTrigger
+            className="flex h-full w-full items-center justify-center"
+            style={{ gridArea: "arrow" }}
+            aria-label={`Select${provider.providerName ? ` ${provider.providerName} ` : " "}credential`}
+          >
             <SelectIcon asChild>
               <ChevronDownIcon className="size-4 opacity-50" />
             </SelectIcon>

@@ -1,5 +1,13 @@
 import { useMemo } from "react"
-import { JupyterLab, JupyterNotebook, VSCode, RStudio, type Workbench, Positron } from "@/lib/workbenches"
+import {
+  JupyterLab,
+  JupyterNotebook,
+  VSCode,
+  RStudio,
+  type Workbench,
+  Positron,
+  workbenchName
+} from "@/lib/workbenches"
 import {
   JupyterLabIcon,
   JupyterNotebookIcon,
@@ -45,7 +53,7 @@ export default function WorkbenchSelection({
             const active = activeWorkbench === workbench
 
             let icon = <PositronIcon className={"h-8"} />
-            let title: string = workbench
+            const title = workbenchName(workbench)
             switch (workbench) {
               case JupyterLab:
                 icon = <JupyterLabIcon className={"h-8"} />
@@ -58,10 +66,8 @@ export default function WorkbenchSelection({
                 break
               case RStudio:
                 icon = <RStudioProIcon className={"h-8"} />
-                title = `${workbench} Pro`
                 break
               case Positron:
-                title = `${workbench} Pro`
                 break
             }
 
@@ -71,10 +77,11 @@ export default function WorkbenchSelection({
                 key={workbench}
                 value={workbench}
                 aria-controls="launcher-ui"
+                aria-label={title}
                 className={cn("h-12 flex-1", active && "active")}
               >
                 {icon}
-                <div>{title}</div>
+                <div className="hidden sm:block">{title}</div>
               </TabsTrigger>
             )
           })

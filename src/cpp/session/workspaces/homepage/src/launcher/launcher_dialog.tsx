@@ -186,7 +186,7 @@ export function LauncherDialog({
           <DialogDescription>{session ? "Resume an existing session" : "Create a new session"}</DialogDescription>
         </DialogHeader>
         <LauncherProvider value={launcherClient}>
-          <div className="flex flex-col items-stretch gap-3">
+          <div className="relative flex flex-col items-stretch gap-3">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
               workbenches={workbenches}
@@ -250,7 +250,8 @@ export function LauncherDialog({
           <Button asChild variant={"outline"} size="lg" className="px-4" onClick={() => autoJoinRef.current?.click()}>
             <div>
               <AutoJoin disabled={!canStart} comp="checkbox" ref={autoJoinRef} />
-              Join session when ready
+              <span className="hidden md:block">Auto-join session</span>
+              <span className="md:hidden">Auto-join</span>
             </div>
           </Button>
 
@@ -263,7 +264,8 @@ export function LauncherDialog({
           >
             <div>
               <SessionNotify disabled={!canStart} comp="checkbox" ref={sessionNotifyRef} />
-              Notify when session is ready
+              <span className="hidden md:block">Enable notifications</span>
+              <span className="md:hidden">Notify me</span>
             </div>
           </Button>
 

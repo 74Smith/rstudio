@@ -40,7 +40,7 @@ export function StatusIndicator({
     }
   })
   return (
-    <div className={cn(filled && indicator({ color }), "flex items-center", className)}>
+    <div className={cn(filled && indicator({ color }), "flex items-center", className)} aria-label={title}>
       {children}
       {dot && <span className={cn(indicator({ color }), "mr-[0.4rem] inline-block size-3 rounded-full")} />}
       {title}

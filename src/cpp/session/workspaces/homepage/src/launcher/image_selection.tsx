@@ -190,7 +190,7 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
       {!(images.length && !disabled) ? (
         <Input disabled value={image ?? "Default"} />
       ) : (
-        <div className="flex items-center justify-center">
+        <div className="flex items-center">
           {showCustom ? (
             <>
               <Label htmlFor={id} className="edit-field center bi bi-pencil-fill flex" />
@@ -204,7 +204,7 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
             </>
           ) : (
             <Select value={image} onValueChange={onInput}>
-              <SelectTrigger id={id} className="flex-1">
+              <SelectTrigger id={id} className="w-0 flex-1 basis-0">
                 <SelectValue placeholder="Select image" />
               </SelectTrigger>
               <SelectContent>
@@ -212,8 +212,12 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
                   <SelectGroup key={group || emptyGroupTitle}>
                     <SelectLabel>{group || emptyGroupTitle}</SelectLabel>
                     {images.filter(isDefined).map((img) => (
-                      <SelectItem key={img} value={img}>
-                        {img.split("/").slice(-1)[0]}
+                      <SelectItem
+                        key={img}
+                        value={img}
+                        className="[&>span]:flex [&>span]:max-w-[calc(100vw-8rem)] [&>span]:overflow-hidden"
+                      >
+                        <p className="flex-1 truncate">{img.split("/").slice(-1)[0]}</p>
                         {priorityImageTags.has(img) &&
                           (priorityImageTags.get(img) ?? []).map((type) => (
                             <div

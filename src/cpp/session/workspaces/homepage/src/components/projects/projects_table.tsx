@@ -501,7 +501,7 @@ export function ProjectsTable({
   return (
     <div className={cn("p-6", className)} {...props}>
       <div className="overflow-x-auto rounded-lg">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" aria-label="Projects table">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -545,10 +545,12 @@ export function ProjectsTable({
                 const lastRowIndex = (parentRow?.subRows.length ?? 1) - 1
                 const lastRow = parentRow?.subRows[lastRowIndex]
                 const isLastRow = lastRow?.id === row.id
+                const sessionName = row.original.type === "session" ? row.original.sessionName : undefined
 
                 return (
                   <tr
                     key={row.id}
+                    aria-label={`${row.original.name ?? "No project"}${sessionName ? `: ${sessionName}` : ""}`}
                     className={cn(
                       "transition-colors hover:bg-input/50",
                       "-outline-offset-1 high-c:hover:bg-input/25 high-c:hover:outline high-c:hover:outline-input",

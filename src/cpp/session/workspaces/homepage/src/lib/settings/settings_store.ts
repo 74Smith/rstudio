@@ -6,6 +6,7 @@ export type Theme = "dark" | "light" | "system" | "posit" | "high_contrast"
 export interface SettingsState {
   autoJoin: boolean
   sessionNotify: boolean
+  statusUpdateVerbosity: "off" | "polite"
   theme: Theme
 
   notifyForSessions: Set<string>
@@ -18,8 +19,9 @@ export interface SettingsState {
 
 export interface SettingsActions {
   setAutoJoin: (autoJoin: boolean) => void
-  setTheme: (theme: Theme) => void
   setSessionNotify: (sessionNotify: boolean) => void
+  setStatusUpdateVerbosity: (verbosity: SettingsState["statusUpdateVerbosity"]) => void
+  setTheme: (theme: Theme) => void
 
   setNotifyForSessions: (ids: string[]) => void
   clearNotifyForSessions: (ids: string[]) => void
@@ -43,6 +45,7 @@ export const useSettingsStore = create<SettingsStore>()(
       autoJoin: true,
       sessionNotify: false,
       notifyForSessions: new Set<string>(),
+      statusUpdateVerbosity: "off",
       freshSessions: new Set<string>(),
       abnormalExitsLastChecked: Date.now(),
       dismissedUserLimitToast: 0,
@@ -54,6 +57,9 @@ export const useSettingsStore = create<SettingsStore>()(
       },
       setSessionNotify: (sessionNotify) => {
         set((_state) => ({ sessionNotify }))
+      },
+      setStatusUpdateVerbosity: (statusUpdateVerbosity) => {
+        set((_state) => ({ statusUpdateVerbosity }))
       },
       setNotifyForSessions: (ids) =>
         set((state) => ({
@@ -92,6 +98,7 @@ export const useSettingsStore = create<SettingsStore>()(
         return {
           autoJoin: state.autoJoin,
           sessionNotify: state.sessionNotify,
+          statusUpdateVerbosity: state.statusUpdateVerbosity,
           theme: state.theme,
           freshSessions: state.freshSessions,
           abnormalExitsLastChecked: state.abnormalExitsLastChecked,
