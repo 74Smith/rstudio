@@ -71,13 +71,13 @@ const zodLauncherResourceLimit = z.object({
 
 export const zodLaunchSpec = z.object({
   cluster: z.string(),
-  container_image: z.string(),
+  container_image: z.string().optional(),
   default_image: z.string().optional(),
-  container_images: z.array(z.string()).optional(),
-  placement_constraints: z.array(zodLauncherPlacementConstraint),
-  queues: z.array(z.string()),
+  container_images: z.array(z.string()).default([]),
+  placement_constraints: z.array(zodLauncherPlacementConstraint).default([]),
+  queues: z.array(z.string()).default([]),
   name: z.string(),
-  resource_limits: z.array(zodLauncherResourceLimit),
+  resource_limits: z.array(zodLauncherResourceLimit).default([]),
   resource_profile: z.string().optional(),
   aws_role: z.string().optional(),
   databricks_instance: z.string().optional(),
