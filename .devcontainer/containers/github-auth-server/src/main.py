@@ -8,6 +8,7 @@ client_id = os.getenv("GITHUB_AUTH_CLIENT_ID")
 client_secret = os.getenv("GITHUB_AUTH_CLIENT_SECRET")
 session_secret = os.getenv("SESSION_SECRET")
 workbench_url = os.getenv("WORKBENCH_URL")
+groups = os.getenv("RSTUDIO_PASSTHROUGH_GROUPS")
 
 if not client_id or not client_secret:
     raise ValueError("Please set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET environment variables")
@@ -26,7 +27,8 @@ def index():
     if session.get('user_info'):
         return Response(
             f"Hello {session['user_info'].get('login')}! You are now logged in.",
-            headers={"X-RStudio-Username": session['user_info'].get("login")}
+            headers={"X-RStudio-Username": session['user_info'].get("login"),
+                     "X-RStudio-Groups": groups}
         )
     return redirect("/login")
 

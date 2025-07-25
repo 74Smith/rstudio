@@ -530,7 +530,9 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      auth/api/AuthTokenStoreTests.cpp
      ppm/PPMClientTests.cpp
      user_service/NssConfigTests.cpp
-     user_service/scim/ScimClientTests.cpp
+     user_service/scim/ScimClientUserTests.cpp
+     user_service/scim/ScimClientAuthTests.cpp
+     user_service/scim/ScimClientGroupTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp
      auth/api/TokenServiceRpcTests.cpp
      auth/api/TokenFileTests.cpp

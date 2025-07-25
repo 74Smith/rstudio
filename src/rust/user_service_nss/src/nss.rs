@@ -14,8 +14,6 @@
  */
 
 
-use std::fs::OpenOptions;
-use std::io::Write;
 use crate::config::Config;
 
 use crate::client::{self, send_request};

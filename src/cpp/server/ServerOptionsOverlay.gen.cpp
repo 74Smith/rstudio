@@ -416,6 +416,9 @@ void Options::addOverlayOptions(
       (kAuthOpenIdUsernameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
       "Specifies the name of the OpenID claim used to define the username.")
+      (kAuthOpenIdGroupClaims,
+      value<std::string>(&overlayOptions_[kAuthOpenIdGroupClaims])->default_value(""),
+      "Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims.")
       (kAuthOpenIdEmailClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdEmailClaim])->default_value("email"),
       "Specifies the name of the OpenID claim used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")
@@ -497,6 +500,9 @@ void Options::addOverlayOptions(
       (kAuthSamlSpAttributeHomeDir,
       value<std::string>(&overlayOptions_[kAuthSamlSpAttributeHomeDir])->default_value(""),
       "Specifies the name of the attribute in the SAML assertion used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled.")
+      (kAuthSamlSpAttributeGroups,
+      value<std::string>(&overlayOptions_[kAuthSamlSpAttributeGroups])->default_value(""),
+      "Specifies the name of the attribute in the SAML assertion used to define the user's groups. Only used if `user-provisioning-register-on-first-login` is enabled.")
       (kAuthProxy,
       value<std::string>(&overlayOptions_[kAuthProxy])->default_value("0"),
       "Enables/disables authentication via proxy by using a special header field.")
@@ -515,6 +521,9 @@ void Options::addOverlayOptions(
       (kAuthProxyUserHeaderRewrite,
       value<std::string>(&overlayOptions_[kAuthProxyUserHeaderRewrite])->default_value(""),
       "Specifies the re-write rule for the auth-proxy-user-header. The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
+      (kAuthProxyGroupsHeader,
+      value<std::string>(&overlayOptions_[kAuthProxyGroupsHeader])->default_value("X-RStudio-Groups"),
+      "Specifies the name of the HTTP header that RStudio should read the proxied user group identity from. This should be a comma-separated list of groups.")
       (kAuthProxyRequireHmac,
       value<std::string>(&overlayOptions_[kAuthProxyRequireHmac])->default_value("0"),
       "Used in previous releases to require HMAC signatures from the proxy.")

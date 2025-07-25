@@ -30,6 +30,7 @@
 
 #include "ScimUser.hpp"
 
+
 namespace rstudio {
 namespace server {
 namespace user_service {
@@ -47,6 +48,17 @@ struct AttributeOptions
    std::string posixIdAttribute;
    std::string posixNameAttribute;
    std::string homeDirectoryAttribute;
+   std::string groupsAttribute;
+};
+
+/**
+ * @brief The ScimGroup struct represents a SCIM group resource.
+ */
+struct ScimGroup
+{
+   std::string id;              // The unique identifier for the group
+   std::string displayName;     // The human-readable name of the group
+   std::vector<std::string> members;  // The members (usernames) in the group
 };
 
 enum class AuthProtocol
@@ -143,10 +155,12 @@ class ScimClient
     *
     * @param userName The username of the user to ensure existence for. Note
     * that this is the user's IdP username, not the posix username.
+    * @param groups The groups the user belongs to.
     * @return An instance of the core::Result class containing the ScimUser
     * object representing the user, or an error if the operation failed.
     */
-   core::Result<ScimUser> ensureUser(const std::string& userName) const;
+   core::Result<ScimUser> ensureUser(const std::string& userName,
+                                     const std::vector<std::string>& groups = {}) const;
 
    /**
     * @brief Ensures that a user with the specified username and attributes
@@ -245,6 +259,44 @@ class ScimClient
                   core::json::Object& attributes,
                   const AttributeOptions& options,
                   ScimUser& user) const;
+
+   /**
+    * @brief Finds a group by its display name.
+    *
+    * @param groupName The display name of the group to find.
+    * @return An instance of the core::Result class containing an optional ScimGroup.
+    *         If the group is found, the optional contains the group, otherwise it's empty.
+    */
+   core::Result<boost::optional<ScimGroup>> findGroupByName(const std::string& groupName) const;
+
+   /**
+    * @brief Creates a new group with the specified name and optional initial members.
+    *
+    * @param groupName The display name for the new group.
+    * @param member The user ID of the member to add to the group.
+    * @return An instance of the core::Result class containing the created ScimGroup,
+    *         or an error if the operation failed.
+    */
+   core::Result<ScimGroup> createGroup(const std::string& groupName,
+                                       const std::string& member) const;
+
+   /**
+    * @brief Adds a member to an existing group.
+    *
+    * @param groupId The ID of the group to modify.
+    * @param member The username of the member to add.
+    * @return An instance of the core::Error class representing any error that
+    *         occurred during the operation.
+    */
+   core::Error addMemberToGroup(const std::string& groupId, const std::string& member) const;
+   
+   /**
+    * @brief Ensures that a group with the specified name exists and has the specified member.
+    *
+    * @param groupName The name of the group to ensure.
+    * @param member The member to add to the group.
+    */
+   core::Error ensureGroupWithMember(const std::string& groupName, const std::string& member) const;
 
    SendRequestFunction sendRequest_;
    AttributeOptions openIdOptions_;

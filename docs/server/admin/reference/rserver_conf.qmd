@@ -1059,6 +1059,14 @@ Specifies the name of the OpenID claim used to define the username.
 Type: string  
 Default: `preferred_username  `
   
+#### **auth-openid-group-claims** 
+{{< tier Workbench >}}
+  
+Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **auth-openid-email-claim** 
 {{< tier Workbench >}}
   
@@ -1267,6 +1275,14 @@ Specifies the name of the attribute in the SAML assertion used to define the use
 Type: string  
 Default: `<empty string>  `
   
+#### **auth-saml-sp-attribute-groups** 
+{{< tier Workbench >}}
+  
+Specifies the name of the attribute in the SAML assertion used to define the user's groups. Only used if `user-provisioning-register-on-first-login` is enabled.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **auth-proxy** 
 {{< tier Workbench >}}
   
@@ -1314,6 +1330,14 @@ Specifies the re-write rule for the auth-proxy-user-header. The format of a re-w
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **auth-proxy-groups-header** 
+{{< tier Workbench >}}
+  
+Specifies the name of the HTTP header that RStudio should read the proxied user group identity from. This should be a comma-separated list of groups.  
+  
+Type: string  
+Default: `X-RStudio-Groups  `
   
 #### **auth-pam-sessions-enabled** 
 {{< tier Workbench >}}

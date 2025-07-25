@@ -135,6 +135,7 @@ The following table describes the available options for the `config.toml` file:
 | `devcontainer`                          | `add-launch-configurations` | bool     | `true`           | Whether to add VSCode launch configurations |
 | [`auth.proxy`](#proxied-authentication) | `github-client-id`          | string   | -                | GitHub OAuth app client ID                  |
 | [`auth.proxy`](#proxied-authentication) | `github-client-secret`      | string   | -                | GitHub OAuth app client secret              |
+| [`auth.proxy`](#proxied-authentication) | `rstudio-passthrough-groups`| string   | -                | Groups that will be added to each user.     |
 | `user-provisioning`                     | `token`                     | string   | -                | User provisioning token                     |
 | `db`                                    | `driver`                    | string   | -                | Database driver (`postgres`)                |
 | `db`                                    | `user`                      | string   | `"rstudio"`      | Database username                           |
@@ -169,6 +170,9 @@ Copy the client ID and secret into the `config.toml` file:
 [auth.proxy]
 github-client-id = "client-id"
 github-client-secret = "client-secret"
+
+# optionally roles can be passed through and each user will be assigned these roles on login.
+rstudio-passthrough-groups = "important,very-important"
 ```
 
 When the dev container is built, the Caddy and GitHub auth service containers will be started alongside the Workbench container. Workbench's `rserver.conf` will be configured to use proxied authentication.

@@ -803,6 +803,12 @@
             "description": "Specifies the name of the OpenID claim used to define the username."
          },
          {
+            "name": {"constant": "kAuthOpenIdGroupClaims", "value": "auth-openid-group-claims"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims."
+         },
+         {
            "name": {"constant": "kAuthOpenIdEmailClaim", "value": "auth-openid-email-claim"},
            "type": "string",
            "defaultValue": "email",
@@ -966,6 +972,12 @@
             "description": "Specifies the name of the attribute in the SAML assertion used to define the user's home directory path. Only used if `user-provisioning-register-on-first-login` is enabled."
          },
          {
+            "name": {"constant": "kAuthSamlSpAttributeGroups", "value": "auth-saml-sp-attribute-groups"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the name of the attribute in the SAML assertion used to define the user's groups. Only used if `user-provisioning-register-on-first-login` is enabled."
+         },
+         {
             "name": {"constant": "kAuthProxy", "value": "auth-proxy"},
             "type": "bool",
             "defaultValue": false,
@@ -1000,6 +1012,12 @@
             "type": "string",
             "defaultValue": "",
             "description": "Specifies the re-write rule for the auth-proxy-user-header. The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc."
+         },
+         {
+            "name": {"constant": "kAuthProxyGroupsHeader", "value": "auth-proxy-groups-header"},
+            "type": "string",
+            "defaultValue": "X-RStudio-Groups",
+            "description": "Specifies the name of the HTTP header that RStudio should read the proxied user group identity from. This should be a comma-separated list of groups."
          },
          {
             "name": {"constant": "kAuthProxyRequireHmac", "value": "auth-proxy-require-hmac"},

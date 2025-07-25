@@ -20,6 +20,7 @@
 #include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
+#include <algorithm>
 
 using namespace rstudio::core;
 
@@ -165,20 +166,40 @@ Error ScimClient::updateLastSignIn(const std::string& posixName, const boost::po
    return Success();
 }
 
-Result<ScimUser> ScimClient::ensureUser(const std::string& userName) const
+Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
+                                     const std::vector<std::string>& groups) const
 {
-   const auto existingUserResult = getUser(userName);
-   if (!existingUserResult)
-      return Unexpected(
-         existingUserResult.error());
+   const Result<boost::optional<ScimUser>> existingUserResult = getUser(userName);
+   if (!existingUserResult) 
+      return Unexpected(existingUserResult.error());
 
-   const auto existingUser = existingUserResult.value();
-   if (existingUser)
-      return existingUser.value();
-   
    ScimUser user;
-   user.userName = userName;
-   return provisionUser(user);
+   const boost::optional<ScimUser> existingUser = existingUserResult.value();
+   if (existingUser) {
+      user = existingUser.value();
+      LOG_DEBUG_MESSAGE("Found existing user: " + user.userName + " with ID: " + user.id + " and posixName: " + user.posixName);
+   } else {
+      user.userName = userName;
+      Result<ScimUser> maybeUser = provisionUser(user);
+      if (!maybeUser)
+      {
+         return Unexpected(maybeUser.error());
+      }
+      user = maybeUser.value();
+      LOG_DEBUG_MESSAGE("Created user: " + user.userName + " with ID: " + user.id + " and posixName: " + user.posixName);
+   }
+
+   for (const std::string& group : groups)
+   {
+      Error error = ensureGroupWithMember(group, user.id);
+      if (error)
+      {
+         return Unexpected(error);
+      }
+   }
+
+
+   return user;
 }
 
 Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
@@ -214,6 +235,9 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       return Unexpected(Error(errc::UnsupportedAuthProtocol,
                                     ERROR_LOCATION));
    }
+   
+   // Use the groups from the user object populated in adaptUserFromAttributes
+   std::vector<std::string> groups = user.groups;
 
    if (existingUser)
    {
@@ -282,12 +306,40 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
             return Unexpected(error);
          }
       }
+      
+      // Ensure user is in specified groups
+      for (const std::string& group : groups)
+      {
+         Error error = ensureGroupWithMember(group, user.posixName);
+         if (error)
+         {
+            return Unexpected(error);
+         }
+      }
 
       return user;
    }
    else 
    {
-      return provisionUser(user);
+      Result<ScimUser> maybeUser = provisionUser(user);
+      if (!maybeUser)
+      {
+         return Unexpected(maybeUser.error());
+      }
+      
+      user = maybeUser.value();
+      
+      // Ensure user is in specified groups
+      for (const std::string& group : groups)
+      {
+         Error error = ensureGroupWithMember(group, user.posixName);
+         if (error)
+         {
+            return Unexpected(error);
+         }
+      }
+      
+      return user;
    }
 }
 
@@ -860,6 +912,344 @@ void ScimClient::adaptUserFromAttributes(const std::string& userName,
          user.homeDirectory = attributes[homeDirAttribute].getString();
       }
    }
+   
+   // Extract groups from attributes
+   const auto groupsAttribute = attributeOptions.groupsAttribute;
+   if (!groupsAttribute.empty() && attributes.hasMember(groupsAttribute))
+   {
+      if (attributes[groupsAttribute].isArray())
+      {
+         json::Array groupsArray = attributes[groupsAttribute].getArray();
+         for (size_t i = 0; i < groupsArray.getSize(); i++)
+         {
+            if (groupsArray[i].isString())
+            {
+               user.groups.push_back(groupsArray[i].getString());
+            }
+         }
+      }
+      else if (attributes[groupsAttribute].isString())
+      {
+         // Handle comma-separated groups in a string
+         std::string groupsStr = attributes[groupsAttribute].getString();
+         boost::char_separator<char> sep(",");
+         boost::tokenizer<boost::char_separator<char>> tokens(groupsStr, sep);
+         for (const auto& token : tokens)
+         {
+            std::string trimmed = boost::trim_copy(token);
+            if (!trimmed.empty())
+            {
+               user.groups.push_back(trimmed);
+            }
+         }
+      }
+   }
+}
+
+
+Result<boost::optional<ScimGroup>> ScimClient::findGroupByName(const std::string& groupName) const {
+   // Prepare and send the request to find the group
+   http::Request getRequest;
+   getRequest.setMethod("GET");
+   std::string filter = "filter=displayName eq \"" + groupName + "\"";
+   encodeFilter(filter);
+   getRequest.setUri("/scim/v2/Groups?" + filter);
+   getRequest.setHeader("Content-Type", "application/json");
+   getRequest.setHeader("Accept", "application/json");
+
+   http::Response response;
+   Error error = sendRequest_(getRequest, &response);
+
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
+   if (response.statusCode() != http::status::Ok)
+   {
+      auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+      err.addProperty("message", 
+                     "Unable to find group, SCIM request failed with status " +
+                     std::to_string(response.statusCode()) + ": " +
+                     response.body());
+      return Unexpected(err);
+   }
+
+   // Parse the response
+   json::Object result;
+   error = result.parse(response.body());
+   if (error)
+   {
+      return Unexpected(error);
+   }
+
+   // Check if we have any results
+   if (result.hasMember("totalResults") && result["totalResults"].isInt())
+   {
+      if (result["totalResults"].getInt() == 0)
+      {
+         // Group doesn't exist
+         return boost::none;
+      }
+   }
+   
+   // Group exists, extract data
+   if (!result["Resources"].isArray())
+   {
+      return Unexpected(malformedScimError(ERROR_LOCATION, 
+                               "Resources is not an array: " + result.write()));
+   }
+   
+   json::Array resources = result["Resources"].getArray();
+   
+   if (resources.getSize() > 1)
+   {
+      // Multiple groups with the same name found
+      return Unexpected(Error(errc::TooManyUsersFoundError, ERROR_LOCATION));
+   }
+   
+   if (resources.getSize() == 0)
+   {
+      // No groups found despite totalResults > 0 (this shouldn't happen)
+      return boost::none;
+   }
+   
+   if (!resources[0].isObject())
+   {
+      return Unexpected(malformedScimError(ERROR_LOCATION,
+                               "Resource is not an object: " + 
+                               resources[0].write()));
+   }
+   
+   json::Object groupObject = resources[0].getObject();
+   
+   // Create a ScimGroup from the JSON data
+   ScimGroup group;
+   
+   // Extract group ID
+   if (groupObject.hasMember("id") && groupObject["id"].isString())
+   {
+      group.id = groupObject["id"].getString();
+   }
+   else
+   {
+      return Unexpected(malformedScimError(ERROR_LOCATION, 
+                               "Group ID is missing or not a string"));
+   }
+   
+   // Extract display name
+   if (groupObject.hasMember("displayName") && groupObject["displayName"].isString())
+   {
+      group.displayName = groupObject["displayName"].getString();
+   }
+   else
+   {
+      group.displayName = groupName; // Use the requested name if not in response
+   }
+   
+   // Extract members
+   if (groupObject.hasMember("members") && groupObject["members"].isArray())
+   {
+      json::Array members = groupObject["members"].getArray();
+      for (size_t i = 0; i < members.getSize(); i++)
+      {
+         if (members[i].isObject() && 
+             members[i].getObject().hasMember("value") && 
+             members[i].getObject()["value"].isString())
+         {
+            group.members.push_back(members[i].getObject()["value"].getString());
+         }
+      }
+   }
+   
+   return group;
+}
+
+Result<ScimGroup> ScimClient::createGroup(const std::string& groupName, 
+                                        const std::string& member) const {
+   // Create the group object
+   json::Object scimGroup;
+   json::Array schemas;
+   schemas.push_back("urn:ietf:params:scim:schemas:core:2.0:Group");
+   schemas.push_back("urn:rstudio:params:scim:schemas:extension:workbench:1.0:Group");
+   scimGroup["schemas"] = schemas;
+   
+   scimGroup["displayName"] = groupName;
+   json::Array membersArray;
+   json::Object memberObj;
+   memberObj["value"] = member;
+   membersArray.push_back(memberObj);
+   scimGroup["members"] = membersArray;
+   
+   // Send the request
+   http::Request postRequest;
+   postRequest.setMethod("POST");
+   postRequest.setUri("/scim/v2/Groups");
+   postRequest.setBody(scimGroup.write());
+   postRequest.setHeader("Content-Type", "application/json");
+   postRequest.setHeader("Accept", "application/json");
+   
+   http::Response createResponse;
+   Error error = sendRequest_(postRequest, &createResponse);
+   
+   if (error)
+   {
+      return Unexpected(error);
+   }
+   
+   if (createResponse.statusCode() != http::status::Created)
+   {
+      auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+      err.addProperty("message",
+                     "Unable to create group, SCIM request failed: Status " +
+                     std::to_string(createResponse.statusCode()) + ": " +
+                     createResponse.body());
+      return Unexpected(err);
+   }
+   
+   // Parse the response to get the created group
+   json::Object responseJson;
+   error = responseJson.parse(createResponse.body());
+   if (error)
+   {
+      return Unexpected(error);
+   }
+   
+   // Create the ScimGroup from response
+   ScimGroup group;
+   
+   // Extract group ID
+   if (responseJson.hasMember("id") && responseJson["id"].isString())
+   {
+      group.id = responseJson["id"].getString();
+   }
+   else
+   {
+      return Unexpected(malformedScimError(ERROR_LOCATION, 
+                              "Group ID is missing or not a string in response"));
+   }
+   
+   // Extract display name
+   if (responseJson.hasMember("displayName") && responseJson["displayName"].isString())
+   {
+      group.displayName = responseJson["displayName"].getString();
+   } else {
+      LOG_WARNING_MESSAGE("Group created without displayName, which is unexpected: " + groupName);
+   }
+   
+   
+   // Extract members
+   if (responseJson.hasMember("members") && responseJson["members"].isArray())
+   {
+      json::Array membersArray = responseJson["members"].getArray();
+      for (size_t i = 0; i < membersArray.getSize(); i++)
+      {
+         if (membersArray[i].isObject() && 
+             membersArray[i].getObject().hasMember("value") && 
+             membersArray[i].getObject()["value"].isString())
+         {
+            group.members.push_back(membersArray[i].getObject()["value"].getString());
+         }
+      }
+   } else {
+      LOG_WARNING_MESSAGE("Group created without members, which is unexpected: " + groupName);
+   }
+   
+   LOG_DEBUG_MESSAGE("Created group: " + group.displayName + " with ID: " + group.id + 
+                     " and members: " + boost::algorithm::join(group.members, ", "));
+   return group;
+}
+
+core::Error ScimClient::addMemberToGroup(const std::string& groupId, const std::string& member) const {
+   // Create the PATCH request body to add the member to the group
+   const auto requestBody = R"(
+{
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [
+      {
+         "op": "add",
+         "path": "members",
+         "value": [
+            {
+               "value": ")"+member+R"("
+            }
+         ]
+      }
+   ]
+})";
+
+   // Send the PATCH request
+   http::Request patchRequest;
+   http::Response response;
+   patchRequest.setMethod("PATCH");
+   patchRequest.setUri("/scim/v2/Groups/" + groupId);
+   patchRequest.setBody(requestBody);
+   patchRequest.setHeader("Content-Type", "application/json");
+   patchRequest.setHeader("Accept", "application/json");
+
+   Error error = sendRequest_(patchRequest, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   if (response.statusCode() != http::status::Ok && response.statusCode() != http::status::NoContent)
+   {
+      auto err = Error(errc::UserServiceError, ERROR_LOCATION);
+      err.addProperty("message",
+                     "Unable to add member to group, SCIM request failed: Status " +
+                     std::to_string(response.statusCode()) + ": " +
+                     response.body());
+      return err;
+   }
+
+   LOG_DEBUG_MESSAGE("Added member '" + member + "' to group with ID: " + groupId);
+
+   return Success();
+}
+
+Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std::string& userPosixId) const {
+   // Step 1: Check if the group exists
+   const Result<boost::optional<ScimGroup>> groupResult = findGroupByName(groupName);
+   if (!groupResult)
+   {
+      return groupResult.error();
+   }
+
+   // Step 2: If the group doesn't exist, create it with the member
+   if (!groupResult.value())
+   {
+      Result<ScimGroup> createResult = createGroup(groupName, userPosixId);
+      if (!createResult)
+      {
+         return createResult.error();
+      }
+      return Success();
+   }
+
+   // Step 3: Group exists, check if the member is already in it
+   const ScimGroup& group = groupResult.value().value();
+   bool memberExists = false;
+   for (const std::string& existingMember : group.members)
+   {
+      if (existingMember == userPosixId)
+      {
+         memberExists = true;
+         break;
+      }
+   }
+
+   // Step 4: If the member isn't in the group, add them
+   if (!memberExists)
+   {
+      Error error = addMemberToGroup(group.id, userPosixId);
+      if (error)
+      {
+         return error;
+      }
+   }
+   
+   return Success();
 }
 
 } // namespace user_service

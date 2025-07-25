@@ -137,6 +137,35 @@ std::string getUsernameFromHeader(const core::http::Request& request)
    return proxyUsername;
 }
 
+std::vector<std::string> getGroupsFromHeader(const core::http::Request& request)
+{
+   std::string headerName = server::options().getOverlayOption(kAuthProxyGroupsHeader);
+   std::string groupsHeader = request.headerValue(headerName);
+   
+   std::vector<std::string> groups;
+   if (!groupsHeader.empty())
+   {
+      boost::algorithm::split(groups, groupsHeader, boost::algorithm::is_any_of(","));
+      
+      // Trim whitespace from each group name
+      for (std::string& group : groups)
+      {
+         boost::algorithm::trim(group);
+      }
+      
+      // Remove any empty entries
+      groups.erase(std::remove_if(groups.begin(), groups.end(), 
+                                 [](const std::string& s) { return s.empty(); }), 
+                 groups.end());
+
+      LOG_DEBUG_MESSAGE(
+         (boost::format("Found %1% groups in header '%2%': %3%") %
+         groups.size() % headerName % boost::algorithm::join(groups, ", ")).str());
+   }
+   
+   return groups;
+}
+
 std::string getUserIdentifier(const core::http::Request& request)
 {
    std::string proxyUsername = getUsernameFromHeader(request);
@@ -236,8 +265,9 @@ void doSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 
    if (getServerBoolOption(kUserProvisioningRegisterOnFirstLogin))
    {
+      std::vector<std::string> groups = getGroupsFromHeader(request);
       const auto userResult =
-          user_service::userServiceClient().ensureUser(proxyUsername);
+          user_service::userServiceClient().ensureUser(proxyUsername, groups);
       if (!userResult)
       {
          LOG_ERROR(userResult.error());
@@ -285,6 +315,15 @@ void sessionProxyRequestFilter(core::http::Request* pRequest)
 
    // set the user display as a header to forward to rsession
    pRequest->setHeader(kRStudioUserIdentityDisplay, userDisplay);
+   
+   // get the auth proxy groups header name
+   std::string groupsHeader = options().getOverlayOption(kAuthProxyGroupsHeader);
+   
+   // get the value of the groups header
+   std::string groups = pRequest->headerValue(groupsHeader);
+   
+   // remove the groups header
+   pRequest->removeHeader(groupsHeader);
 }
 
 } // anonymous namespace

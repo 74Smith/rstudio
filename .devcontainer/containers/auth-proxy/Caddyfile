@@ -19,6 +19,7 @@
       header_up -Connection
       uri /verify
       copy_headers X-RStudio-Username
+      copy_headers X-RStudio-Groups
     }
     reverse_proxy workbench:8787
   }

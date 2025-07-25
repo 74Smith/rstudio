@@ -25,6 +25,7 @@ struct ScimUser
    std::string lastSignIn{""};
    std::string created{""};
    std::string lastModified{""};
+   std::vector<std::string> groups{};
 
    explicit operator bool()
    {

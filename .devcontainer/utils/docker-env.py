@@ -55,6 +55,7 @@ auth = config.get("auth")
 if auth:
     proxy = auth.get("proxy")
     if proxy:
+        env["RSTUDIO_PASSTHROUGH_GROUPS"] = proxy.get("rstudio-passthrough-groups") or ""
         env["GITHUB_AUTH_CLIENT_ID"] = proxy.get("github-client-id") or ""
         env["GITHUB_AUTH_CLIENT_SECRET"] = proxy.get("github-client-secret") or ""
         env["SESSION_SECRET"] = os.urandom(64).hex()
