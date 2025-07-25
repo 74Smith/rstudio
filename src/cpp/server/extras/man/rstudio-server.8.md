@@ -172,6 +172,12 @@ The server's license can be managed through the **license-manager** command, whi
 **version**
 : Reports the current version of the server and exits.
 
+**vs-code-version**
+: Reports the current version of PWB Code Server and exits.
+
+**positron-version**
+: Reports the current version of Positron and exits.
+
 ## VS CODE
 
 **configure-vs-code** {{< requirement root >}}

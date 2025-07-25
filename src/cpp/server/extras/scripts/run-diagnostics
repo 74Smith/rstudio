@@ -224,6 +224,14 @@ cat_log_file () {
 
 }
 
+get_pwb_code_server_version() {
+	rstudio-server vs-code-version 2>/dev/null || echo "not available"
+}
+
+get_positron_version() {
+	rstudio-server positron-version 2>/dev/null || echo "not available"
+}
+
 echo "Generating diagnostics report in ${OUTPUT_FILE} ..." 
 echo ""
 
@@ -239,7 +247,15 @@ echo "=============================================="
 echo "Started rstudio-diagnostics at $(date)"
 echo ""
 echo "Posit Workbench Version: $(rstudio-server version)"
-
+echo ""
+PWB_CODE_SERVER_VERSION=$(get_pwb_code_server_version)
+echo "Posit Workbench Code Server Version:"
+echo "$PWB_CODE_SERVER_VERSION"
+echo ""
+POSITRON_VERSION=$(get_positron_version)
+echo "Positron Version:"
+echo "$POSITRON_VERSION"
+echo ""
 echo "Hostname: $(hostname)"
 
 if [ "$LOG_FILE_USER" != "" ] ; then

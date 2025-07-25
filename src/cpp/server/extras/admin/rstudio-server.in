@@ -289,6 +289,97 @@ isServerRunning() {
  pgrep -x rserver &> /dev/null
 }
 
+# helper function to find config directories using the same pattern as the extension install scripts
+findConfigDirs() {
+  local configDirs="$XDG_CONFIG_DIRS:/etc"
+  local origIFS=$IFS
+  IFS=':'; read -ra configDirList <<< "$configDirs"
+  IFS=$origIFS
+  echo "$${EMPTY}{configDirList[@]}"
+}
+
+# locate the PWB Code Server executable
+getPwbCodeServerExe() {
+  local server_bin_dir="/usr/lib/rstudio-server/bin"
+  local cs_exe=""
+  
+  # default to use the code-server executable set by Workbench
+  if [[ -n "$VSCODE_EXEC_COMMAND" ]]; then
+    cs_exe="$VSCODE_EXEC_COMMAND"
+  else
+    # look for vscode.conf in config directories
+    local configDirList=($(findConfigDirs))
+    local configFile=""
+    for configDir in "$${EMPTY}{configDirList[@]}"; do
+      if test -e "$configDir/rstudio/vscode.conf"; then
+        configFile="$configDir/rstudio/vscode.conf"
+        break
+      fi
+    done
+    
+    if [[ -f "$configFile" ]]; then
+      cs_exe=$(grep "^[ \t]*exe[ \t]*=" "$configFile" | sed 's/.*exe[ \t]*=[ \t]*\([^ \t]*\).*/\1/')
+    fi
+    
+    # fall back to default location
+    if [ -z "$cs_exe" ]; then
+      cs_exe="$server_bin_dir/pwb-code-server/bin/code-server"
+    fi
+  fi
+  
+  echo "$cs_exe"
+}
+
+# locate the Positron executable
+getPositronExe() {
+  local server_bin_dir="/usr/lib/rstudio-server/bin"
+  local cs_exe=""
+
+  # default to use the environment variable set by Workbench
+  if [[ -n "$POSITRON_EXEC_COMMAND" ]]; then
+    cs_exe="$POSITRON_EXEC_COMMAND"
+  else
+    # look for positron.conf in config directories
+    local configDirList=($(findConfigDirs))
+    local configFile=""
+    for configDir in "$${EMPTY}{configDirList[@]}"; do
+      if test -e "$configDir/rstudio/positron.conf"; then
+        configFile="$configDir/rstudio/positron.conf"
+        break
+      fi
+    done
+    
+    if [[ -f "$configFile" ]]; then
+      cs_exe=$(grep "^[ \t]*exe[ \t]*=" "$configFile" | sed 's/.*exe[ \t]*=[ \t]*\([^ \t]*\).*/\1/')
+    fi
+
+    # fall back to default location
+    if [ -z "$cs_exe" ]; then
+      cs_exe="$server_bin_dir/positron-server/bin/positron-server"
+    fi
+  fi
+  
+  echo "$cs_exe"
+}
+
+getPwbCodeServerVersion() {
+  local cs_exe=$(getPwbCodeServerExe)
+  if [[ -x "$cs_exe" ]]; then
+    "$cs_exe" --version 2>/dev/null || echo "not available"
+  else
+    echo "not found at: $cs_exe"
+  fi
+}
+
+getPositronVersion() {
+  local cs_exe=$(getPositronExe)
+  if [[ -x "$cs_exe" ]]; then
+    "$cs_exe" --version 2>/dev/null || echo "not available"
+  else
+    echo "not found at: $cs_exe"
+  fi
+}
+
 case "$1" in
 
     status)
@@ -434,6 +525,14 @@ case "$1" in
 
     version)
         echo "${CPACK_PACKAGE_VERSION} Workbench (${RSTUDIO_RELEASE_NAME}) for ${RSTUDIO_PACKAGE_OS}"
+        ;;
+
+    vs-code-version)
+        getPwbCodeServerVersion
+        ;;
+
+    positron-version)
+        getPositronVersion
         ;;
 
     license-manager)
@@ -592,7 +691,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "   Server control:"
         echo "      status, start, stop, restart, reload, offline, online"
         echo "   Diagnostics:"
-        echo "      version, test-config, verify-installation, run-diagnostics, upload-minidump" 
+        echo "      version, vs-code-version, positron-version, test-config, verify-installation, run-diagnostics, upload-minidump" 
         echo "   Session control:"
         echo "      active-sessions, suspend-session, suspend-all, force-suspend-session,"
         echo "      force-suspend, kill-session, kill-all"
