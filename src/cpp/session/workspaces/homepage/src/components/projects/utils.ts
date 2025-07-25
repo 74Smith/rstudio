@@ -188,7 +188,7 @@ export const mapModelToSessions = (
       projectId: project?.id ?? session.project,
       launch_parameters: session.launch_parameters,
       sessionName: session.display_name,
-      path: session.working_dir,
+      path: project?.path ?? session.working_dir, // TODO: at some point the back end might report this correctly
       usedAt: session.last_used,
       createdAt: session.created,
       runtime: session.r_version ? `R ${session.r_version}` : undefined, // TODO: This is just R. This R label can also be improved.
