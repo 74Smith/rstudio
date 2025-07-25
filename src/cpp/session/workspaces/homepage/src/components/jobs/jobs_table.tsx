@@ -8,13 +8,13 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { CountupComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
-import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { Button } from "../ui/button"
 import { isJobTerminal, isJobAudited, getAuditedJobId, decodeJobId } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
@@ -32,6 +32,8 @@ export function JobsTable({ data }: JobsTableProps) {
     queue: false,
     image: false
   })
+
+  const navigate = useNavigate()
 
   const columns: ColumnDef<JobsTableRow>[] = useMemo(
     () => [
@@ -146,10 +148,11 @@ export function JobsTable({ data }: JobsTableProps) {
           )
         },
         cell: ({ row }) => {
+          const jobId = encodeURIComponent(getAuditedJobId(row.original) ?? row.original.id)
           return (
-            <Link to="/jobs/$jobId" params={{ jobId: getAuditedJobId(row.original) ?? row.original.id }}>
-              <Button variant="ghost" size="sm">
-                <ListIcon />
+            <Link to="/jobs/$jobId" params={{ jobId }} mask={{ to: "/", search: { job: jobId } }}>
+              <Button variant="link" size="sm">
+                <ListIcon className="size-4" />
                 Details
               </Button>
             </Link>
@@ -157,7 +160,7 @@ export function JobsTable({ data }: JobsTableProps) {
         }
       }
     ],
-    []
+    [navigate]
   )
 
   const table = useReactTable({

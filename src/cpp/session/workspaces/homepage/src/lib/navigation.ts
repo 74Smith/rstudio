@@ -15,6 +15,7 @@
 
 import type { ZodJob } from "./api/schemas"
 import { ROOT } from "@/lib/api/api_client"
+import { env } from "@/env"
 
 // perform an interface merge with the existing Window interface
 declare global {
@@ -34,7 +35,7 @@ export function navigate(url: string, newTab = false): Window | undefined {
 
 export function handle401(response: Response | XMLHttpRequest) {
   if (response.status === 401) {
-    navigate("../../../auth-sign-in")
+    navigate(env.PUBLIC_AUTH_SIGN_IN_PATH)
   }
 }
 
