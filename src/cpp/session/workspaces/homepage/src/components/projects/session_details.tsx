@@ -166,7 +166,7 @@ export function SessionDetailsDialog({
 
   const session = model?.sessions.find((s) => s.id === sessionId)
   if (!session) {
-    return <div>Session not found</div>
+    return
   }
 
   return (
