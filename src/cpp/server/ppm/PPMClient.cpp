@@ -58,8 +58,7 @@ PPMClient::PPMClient(const SendRequestFunction sendRequest,
 
 bool usingPPM() 
 {
-   std::string ppmUrl = getServerStringOption(kPositPackageManagerUrl);
-   return !ppmUrl.empty();
+   return !s_repoUrl.empty();
 }
 
 std::string getRepoUrl()
@@ -178,9 +177,7 @@ core::Error initialize()
    if (!url.isValid())
    {
       LOG_ERROR_MESSAGE("Failed to parse Posit Package Manager URL: " + ppmUrl);
-      Error err = Error(boost::system::errc::invalid_argument, ERROR_LOCATION);
-      err.addProperty("message", "Invalid URL format");
-      return err;
+      return Success(); // don't fail the server startup if the URL is invalid
    } 
    s_ppmUrl = url;
 
@@ -203,8 +200,8 @@ core::Error initialize()
    Error error = loadReposConf(s_ppmUrl, s_authKeyPath);
    if (error)
    {
+      // log the error but don't fail the server startup - we will retry periodically in the background
       LOG_ERROR_MESSAGE("Failed to load repos from Posit Package Manager: " + error.getSummary());
-      return error;
    } 
 
    // in the background we will update the repo list periodically
