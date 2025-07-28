@@ -8,8 +8,8 @@ import {
 } from "@tanstack/react-table"
 
 import { useIsMutating } from "@tanstack/react-query"
-import type { ColumnDef, RowData, SortingFn, Column, Getter } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, ListIcon, Settings2, Share2Icon } from "lucide-react"
+import type { Column, ColumnDef, Getter, RowData, SortingFn } from "@tanstack/react-table"
+import { ArrowDownIcon, ArrowUpIcon, CirclePlusIcon, Columns3CogIcon, ListIcon, Share2Icon } from "lucide-react"
 import React from "react"
 import { useShallow } from "zustand/shallow"
 import { ProjectLogo } from "../icons/project_logo"
@@ -19,7 +19,6 @@ import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
 
-import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
 import { ProjectNameCell } from "./project_name_cell"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -30,6 +29,7 @@ import { useSettingsStore } from "@/lib/settings/settings_store"
 import { cn, groupedSort } from "@/lib/utils"
 import { type Workbench } from "@/lib/workbenches"
 import "./projects_table.css"
+import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
 
 import "./projects_table.css"
 
@@ -146,9 +146,52 @@ export function ProjectsTable({
         accessorKey: "checkbox",
         enableSorting: false,
         enableHiding: false,
-        header: "",
-        meta: {
-          isPlaceholder: true
+        header: ({ table }) => {
+          // create a set of groups from the columnGroup meta
+          const groups = new Map<string, Column<ProjectTableRow>[]>()
+
+          for (const col of table.getAllColumns()) {
+            if (!col.getCanHide()) {
+              continue
+            }
+            const groupName = col.columnDef.meta?.columnGroup ?? "Details"
+            const cols = groups.get(groupName) ?? []
+            // only show columns that have the option to be hidden
+            cols.push(col)
+            groups.set(groupName, cols)
+          }
+
+          return (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant={"invisible"} size={"icon"}>
+                  <Columns3CogIcon aria-label="Column settings" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-max">
+                <div className="flex flex-col">
+                  {Array.from(groups.entries()).map(([groupName, cols], index) => (
+                    <>
+                      {index > 0 && <hr className="my-2" />}
+                      <h3>
+                        <strong>{groupName}</strong>
+                      </h3>
+                      {cols.map((column) => (
+                        <label key={column.id} className="flex items-center gap-1">
+                          <Checkbox
+                            checked={column.getIsVisible()}
+                            disabled={!column.getCanHide()}
+                            onClick={column.getToggleVisibilityHandler()}
+                          />
+                          {column.columnDef.header?.toString() ?? ""}
+                        </label>
+                      ))}
+                    </>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )
         },
         cell: ({ row }) => {
           if (row.original.type === "project") {
@@ -406,53 +449,11 @@ export function ProjectsTable({
       },
       {
         accessorKey: "actions",
+        meta: {
+          isPlaceholder: true
+        },
         enableHiding: false,
         enableSorting: false,
-        header({ table }) {
-          // create a set of groups from the columnGroup meta
-          const groups = new Map<string, Column<ProjectTableRow>[]>()
-
-          for (const col of table.getAllColumns()) {
-            if (!col.getCanHide()) {
-              continue
-            }
-            const groupName = col.columnDef.meta?.columnGroup ?? "Details"
-            const cols = groups.get(groupName) ?? []
-            // only show columns that have the option to be hidden
-            cols.push(col)
-            groups.set(groupName, cols)
-          }
-
-          return (
-            <Popover>
-              <PopoverTrigger>
-                <Settings2 aria-label="Column settings" />
-              </PopoverTrigger>
-              <PopoverContent className="w-max">
-                <div className="flex flex-col">
-                  {Array.from(groups.entries()).map(([groupName, cols], index) => (
-                    <>
-                      {index > 0 && <hr className="my-2" />}
-                      <h3>
-                        <strong>{groupName}</strong>
-                      </h3>
-                      {cols.map((column) => (
-                        <label key={column.id} className="flex items-center gap-1">
-                          <Checkbox
-                            checked={column.getIsVisible()}
-                            disabled={!column.getCanHide()}
-                            onClick={column.getToggleVisibilityHandler()}
-                          />
-                          {column.columnDef.header?.toString() ?? ""}
-                        </label>
-                      ))}
-                    </>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )
-        },
         cell: ({ row }) => {
           if (row.original.type === "session") {
             return (

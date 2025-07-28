@@ -39,6 +39,7 @@ interface LaunchSessionRequest {
 
 async function hide_column_check_visibility(page: Page, columnName: string, columnNames: string[]) {
   const always_visible_columns = ["Project", "Session"]
+  await expect(page.getByRole("button", { name: "Column settings" })).toBeVisible()
   await page.getByRole("button", { name: "Column settings" }).click()
   if (always_visible_columns.includes(columnName)) {
     //  make sure that this column names are not in the checkbox dropdown
