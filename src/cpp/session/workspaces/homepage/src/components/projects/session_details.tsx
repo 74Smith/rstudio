@@ -3,24 +3,14 @@ import { JobDetailsList } from "../jobs/job_details"
 import { StateError } from "../state_error"
 import { StateLoading } from "../state_loading"
 import { StatusIndicator } from "../status_indicator"
-import { Button } from "../ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from "../ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
+import { ForceQuitSessionDialog } from "./force_quit_session_dialog"
 import { formatSize } from "@/lib/utils"
 import { mapSessionToStatus } from "@/lib/status"
 import { formatDate } from "@/lib/date_fns"
 import { type ZodSession } from "@/lib/api/schemas"
 import { useJobInfoList, usePollingModel } from "@/lib/api/queries"
-import { useKillSession } from "@/lib/api/mutations"
 import { useExpirationData } from "@/lib/api/expiration_store"
 
 export interface SessionDetailsProps {
@@ -31,7 +21,6 @@ export function SessionDetails({ session }: SessionDetailsProps) {
   const status = mapSessionToStatus(session)
   // TODO: need to get session expiration data
 
-  const { mutate: forceQuitSession, isPending } = useKillSession()
   const expiration = useExpirationData(session.id)
 
   const labelClass = "text-foreground/80"
@@ -110,30 +99,7 @@ export function SessionDetails({ session }: SessionDetailsProps) {
           </div>
         )}
       </div>
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="secondary" disabled={isPending} className="mt-4">
-            Force quit
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-lg">
-              <strong>Force Quit</strong>
-            </DialogTitle>
-            <DialogDescription>Forcefully quit an unresponsive session</DialogDescription>
-          </DialogHeader>
-          This operation is destructive and may result in an unpredictable state. Use with caution.
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button>Cancel</Button>
-            </DialogClose>
-            <Button variant="secondary" onClick={() => forceQuitSession(session)}>
-              Force Quit
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ForceQuitSessionDialog session={session} />
     </>
   )
 }
