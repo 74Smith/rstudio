@@ -44,6 +44,7 @@
 #include <core/text/DcfParser.hpp>
 
 #include <core/SocketRpc.hpp>
+#include <server_core/AuditDatabase.hpp>
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
 #include <server_core/UrlPorts.hpp>
@@ -2702,195 +2703,190 @@ Error launchSession(
 
    // determine if this session is containerized
    return getIsContainerSession(
-       launcherClient,
-       launchParams.containerImage(),
-       launchParams.cluster(),
-       profile.context.username,
-       [=](SessionContainerInfo containerInfo) mutable
-       {
-          std::string project = http::util::urlEncode(
-              profile.context.scope.projectId().asString());
-          std::string shortSessionId = profile.context.scope.id();
-          std::string sessionIdentifier = project + profile.context.scope.id();
+      launcherClient,
+      launchParams.containerImage(),
+      launchParams.cluster(),
+      profile.context.username,
+      [=](SessionContainerInfo containerInfo) mutable
+      {
+         std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+         std::string shortSessionId = profile.context.scope.id();
+         std::string sessionIdentifier = project + profile.context.scope.id();
 
-          // Just in case we are resuming a session, make sure the old endpoint
-          // ssl, and proxy port caches are removed first
-          removeSessionCaches(sessionIdentifier, profile.context.username);
+         // Just in case we are resuming a session, make sure the old endpoint
+         // ssl, and proxy port caches are removed first
+         removeSessionCaches(sessionIdentifier, profile.context.username);
 
-          Error profileError = setProfile(sessionUrl,
-                                          project,
-                                          shortSessionId,
-                                          sessionIdentifier,
-                                          user,
-                                          containerInfo,
-                                          isSecureRequest,
-                                          &profile);
-          if (profileError)
-          {
-             errorHandler(profileError);
-             return;
-          }
+         Error profileError = setProfile(sessionUrl,
+                                       project,
+                                       shortSessionId,
+                                       sessionIdentifier,
+                                       user,
+                                       containerInfo,
+                                       isSecureRequest,
+                                       &profile);
+         if (profileError)
+         {
+            errorHandler(profileError);
+            return;
+         }
 
-          rstudio::job_launcher::impls::Job job;
-          constructJob(sessionUrl,
-                       project,
-                       shortSessionId,
-                       sessionIdentifier,
-                       profile,
-                       args,
-                       launchParams,
-                       containerInfo,
-                       user,
-                       &job);
+         rstudio::job_launcher::impls::Job job;
+         constructJob(sessionUrl,
+                     project,
+                     shortSessionId,
+                     sessionIdentifier,
+                     profile,
+                     args,
+                     launchParams,
+                     containerInfo,
+                     user,
+                     &job);
 
-          WorkbenchScope workbenchScope =
-              workbenchScopeFromSessionScope(profile.context.scope);
-          applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
-          applyConfiguredEnvironment(JobTypeScope::SESSION,
-                                     workbenchScope,
-                                     &job,
-                                     &profile.config.environment);
+         WorkbenchScope workbenchScope =
+            workbenchScopeFromSessionScope(profile.context.scope);
+         applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
+         applyConfiguredEnvironment(JobTypeScope::SESSION,
+                                    workbenchScope,
+                                    &job,
+                                    &profile.config.environment);
 
-          if (!profile.password.empty() && passwordManager().isActive())
-          {
-             std::string encryptedPassword;
-             Error error =
-                 r_util::encryptProfilePassword(profile, &encryptedPassword);
-             if (error)
-             {
-                // could not encrypt, clear the password on error to not send
-                // the plain text
-                profile.password = "";
-                profile.encryptionKey = "";
-                LOG_ERROR(error);
-             }
-             else
-             {
-                std::string passwordId =
-                    profile.context.username + profile.context.scope.id();
+         if (!profile.password.empty() && passwordManager().isActive())
+         {
+            std::string encryptedPassword;
+            Error error = r_util::encryptProfilePassword(profile, &encryptedPassword);
+            if (error)
+            {
+               // could not encrypt, clear the password on error to not send
+               // the plain text
+               profile.password = "";
+               profile.encryptionKey = "";
+               LOG_ERROR(error);
+            }
+            else
+            {
+               std::string passwordId = profile.context.username + profile.context.scope.id();
 
-                // load balancing - make use password available for all nodes
-                // each individual session has one key, so the username is not
-                // sufficient to find the key. Also the username by itself is
-                // reserved for the actual user password
-                pam_auth::overlay::onUserPasswordAvailable(passwordId,
-                                                           encryptedPassword);
-             }
-          }
+               // load balancing - make use password available for all nodes
+               // each individual session has one key, so the username is not
+               // sufficient to find the key. Also the username by itself is
+               // reserved for the actual user password
+               pam_auth::overlay::onUserPasswordAvailable(passwordId,
+                                                         encryptedPassword);
+            }
+         }
 
-          // write the profile to a string, which will be written to the
-          // launcher process via stdin
-          std::string profileStr =
-              r_util::sessionLaunchProfileToJson(profile).write();
-          job.stdin = profileStr;
+         // write the profile to a string, which will be written to the
+         // launcher process via stdin
+         std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
+         job.stdin = profileStr;
 
-          // Track successful session launches, by editor
-          //
-          // Currently the same tag string is used to identify a job as a session and a session as using the rstudio editor
-          // To work around this for now, we default to the RStudio editor and explicitly check for every other editor.
-          // It would be better to default to an unknown editor and then check if we are using rstudio, but we can't.
-          // See #8516
-          std::string editor = metrics::kEditorRStudio;
-          code_server::Product product = code_server::Product::UNKNOWN;
-          if (job.hasTag(kLauncherJupyterSessionTag))
-          {
-             editor = metrics::kEditorJupyter;
-          }
-          else if (job.hasTag(kLauncherVSCodeSessionTag))
-          {
-             editor = metrics::kEditorVSCode;
-             product = code_server::Product::VSCode;
-          }
-          else if (job.hasTag(kLauncherPositronSessionTag))
-          {
-             editor = metrics::kEditorPositron;
-             product = code_server::Product::Positron;
-          }
+         // Track successful session launches, by editor
+         //
+         // Currently the same tag string is used to identify a job as a session and a session as using the rstudio editor
+         // To work around this for now, we default to the RStudio editor and explicitly check for every other editor.
+         // It would be better to default to an unknown editor and then check if we are using rstudio, but we can't.
+         // See #8516
+         std::string editor = metrics::kEditorRStudio;
+         code_server::Product product = code_server::Product::UNKNOWN;
+         if (job.hasTag(kLauncherJupyterSessionTag))
+         {
+            editor = metrics::kEditorJupyter;
+         }
+         else if (job.hasTag(kLauncherVSCodeSessionTag))
+         {
+            editor = metrics::kEditorVSCode;
+            product = code_server::Product::VSCode;
+         }
+         else if (job.hasTag(kLauncherPositronSessionTag))
+         {
+            editor = metrics::kEditorPositron;
+            product = code_server::Product::Positron;
+         }
 
-          // Update the active_sessions_metadata table with the launching session
-          //
-          // We'd like to record the session launch to DB after the response from the job launcher. Currently however, the transition to pending
-          // will occur, as the job launcher does not wait for us and sends an status changes to the "global status monitor" to before the
-          // response handler is called. So we record the session launch here, before submitting the job to record state changes in order.
-          using namespace auth::handler;
-          boost::shared_ptr<UserSession> userSession = UserSession::getOrCreateUserSession(profile.context.username);
-          if (userSession)
-          {
-             boost::shared_ptr<rstudio::core::database::IConnection> connection;
-             if (server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
-             {
-                using namespace storage;
-                InternalDBSessionPolicy internalDBSessionPolicy(connection);
-                AuditDBSessionPolicy auditDBSessionPolicy;
-                DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> dbSessionStoragePolicy(internalDBSessionPolicy,
-                   auditDBSessionPolicy);
+         // Update the active_sessions_metadata table with the launching session
+         //
+         // We'd like to record the session launch to DB after the response from the job launcher. Currently however, the transition to pending
+         // will occur, as the job launcher does not wait for us and sends an status changes to the "global status monitor" to before the
+         // response handler is called. So we record the session launch here, before submitting the job to record state changes in order.
+         using namespace auth::handler;
+         boost::shared_ptr<UserSession> userSession = UserSession::getOrCreateUserSession(profile.context.username);
+         if (userSession)
+         {
+            const std::string sessionId = profile.context.scope.id(); // Don't use session id, which is the long version of concat ids
+            
+            using namespace storage;
+            auto result = CreateDBSessionPolicy();
+            if( result )
+            {
+               auto dbSessionStoragePolicy = std::move(result.value());
 
-                const std::string sessionId = profile.context.scope.id(); // Don't use session id, which the long version of concat ids
-                const std::string userName = profile.context.username;
-                const std::string project = profile.context.scope.project();
-                const core::system::UidType userId = user.getUserId();
-                const core::FilePath workingDirectory(job.workingDirectory);
-                const std::string label = launchParams.name();
-                const core::json::Object launchParamsJson = launchParams.toJson();
+               const std::string userName = profile.context.username;
+               const std::string project = profile.context.scope.project();
+               const core::system::UidType userId = user.getUserId();
+               const core::FilePath workingDirectory(job.workingDirectory);
+               const std::string label = launchParams.name();
+               const core::json::Object launchParamsJson = launchParams.toJson();
+               const std::string workbench = profile.context.scope.workbench();
 
-                size_t numAffectedRows = 0;
-                Error error = dbSessionStoragePolicy.recordSessionLaunch(sessionId, userId, userName, project, workingDirectory, label, launchParamsJson, &numAffectedRows);
-                if (error)
-                {
-                   LOG_ERROR(error);
-                }
-                else if (!numAffectedRows)
-                {
-                   // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces getting there first
-                   LOG_WARNING_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
-                }
-             }
-             else
-             {
-                LOG_ERROR_MESSAGE("Could not create db record for session - timed out while attempting to get database connection");
-             }
-          }
+               size_t numAffectedRows = 0;
+               Error error = dbSessionStoragePolicy->recordSessionLaunch(sessionId, userId, userName, workbench, project, workingDirectory, label, launchParamsJson, &numAffectedRows);
+               if (error)
+               {
+                  LOG_ERROR(error);
+               }
+               else if (!numAffectedRows)
+               {
+                  // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces or another node getting there first
+                  LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
+               }
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE("Could not create db record for session " + sessionId + ". Error: " + result.error().getMessage());
+            }
+         }
 
-          const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
-          {
-             responseHandler(resp);
-             if (resp.statusCode() == 200)
-             {
-                if (userSession)
-                {
-                   std::string guid(userSession->guid());
-                   metrics::sessionLaunch(editor, guid);
-                }
-                else
-                {
-                   LOG_ERROR_MESSAGE(
-                       "Unable to create user session for: '" + profile.context.username +
-                       "' No statistics recorded for session launch.");
-                }
+         const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
+         {
+            responseHandler(resp);
+            if (resp.statusCode() == 200)
+            {
+               if (userSession)
+               {
+                  std::string guid(userSession->guid());
+                  metrics::sessionLaunch(editor, guid);
+               }
+               else
+               {
+                  LOG_ERROR_MESSAGE(
+                     "Unable to create user session for: '" + profile.context.username +
+                     "' No statistics recorded for session launch.");
+               }
 
-                if (product == code_server::Product::VSCode)
-                {
-                   vscode::sendHeartbeatIfEnabled(
-                       profile.context.scope.sessionId(),
-                       profile.context.username);
-                }
-                else if (product == code_server::Product::Positron)
-                {
-                   positron::sendHeartbeatIfEnabled(
-                       profile.context.scope.sessionId(),
-                       profile.context.username);
-                }
-             }
-          };
+               if (product == code_server::Product::VSCode)
+               {
+                  vscode::sendHeartbeatIfEnabled(
+                     profile.context.scope.sessionId(),
+                     profile.context.username);
+               }
+               else if (product == code_server::Product::Positron)
+               {
+                  positron::sendHeartbeatIfEnabled(
+                     profile.context.scope.sessionId(),
+                     profile.context.username);
+               }
+            }
+         };
 
-          error = launcherClient->submitJob(
-              profile.context.username, job, handlerWrapper, errorHandler);
-          if (error)
-          {
-             errorHandler(error);
-          }
-       },
-       errorHandler);
+         error = launcherClient->submitJob(
+            profile.context.username, job, handlerWrapper, errorHandler);
+         if (error)
+         {
+            errorHandler(error);
+         }
+      },
+      errorHandler);
 }
 
 Error getLaunchParameters(const json::JsonRpcRequest& jsonRequest,

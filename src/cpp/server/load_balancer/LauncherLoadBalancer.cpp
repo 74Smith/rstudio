@@ -23,6 +23,7 @@
 
 #include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/SecureKeyFile.hpp>
+#include <server_core/AuditDatabase.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -298,14 +299,6 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
 
 void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
 {
-   boost::shared_ptr<rstudio::core::database::IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
-   {
-      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id +
-         " - timed out while attempting to get database connection");
-      return;
-   }
-
    std::string sessionId;
    core::Error error = job_launcher::getSessionIdFromJob(job, &sessionId);
    if( error )
@@ -318,7 +311,6 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    // Use the last 8 chars of the session id, which is the actual session id and not all the concat ids
    if( sessionId.size() < 8)
    {
-      
       LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
          "- session id is not at least 8 characters: " + sessionId);
       return;
@@ -326,24 +318,40 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    sessionId = sessionId.substr(sessionId.size() - 8);
 
    using namespace storage;
-   InternalDBSessionPolicy internalDBSessionPolicy(connection);
-   AuditDBSessionPolicy auditDBSessionPolicy;
-   DBSessionsStoragePolicy<InternalDBSessionPolicy, AuditDBSessionPolicy> 
-   dbSessionStoragePolicy(internalDBSessionPolicy, auditDBSessionPolicy);
+   auto result = CreateDBSessionPolicy();
+   if( !result )
+   {
+      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+      return;
+   }
 
+   auto dbSessionStoragePolicy = std::move(result.value());
    size_t numAffectedRows = 0;
 
    // Be aware that these status change messages are coming in on different threads from one another whenever they are received
    // Code may be executing part way through the update for one state when it starts executing the code to update a state that
    // came in afterward. It is completely possible for statements to arrive to the database out of order, so the statements themselves
    // must handle that. "Transition to state" -> "Transition complete" -> "Transition to next state" is not synchronized between processes.
-   if (job->status == "Pending")
+   if (job->status == rstudio::job_launcher::impls::Job::Status::Pending)
    {
-      error = dbSessionStoragePolicy.recordSessionPending(sessionId, &numAffectedRows);
+      error = dbSessionStoragePolicy->recordSessionPending(sessionId, &numAffectedRows);
    }
-   else if (job->status == "Running")
+   else if (job->status == rstudio::job_launcher::impls::Job::Status::Running)
    {
-      error = dbSessionStoragePolicy.recordSessionRunning(sessionId, &numAffectedRows);
+      error = dbSessionStoragePolicy->recordSessionRunning(sessionId, &numAffectedRows);
+   }
+   else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
+   {
+      int exitCode = 0;
+      if( !job->exitCode.has_value() )
+      {
+         // Terminal job is expected to have an exit code
+         LOG_ERROR_MESSAGE("Terminal job " + job->id + " reported without an exit code. This will appear in the audit db as -1.");
+         exitCode = -1;
+      }
+      exitCode = job->exitCode.value();
+
+      error = dbSessionStoragePolicy->recordSessionTerminated(sessionId, job->id, job->status, exitCode);
    }
 
    if( error )
@@ -354,7 +362,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    else if (!numAffectedRows)
    {
       // Could occur if another node updated the row first, which is expected behavior in load balanced environments
-      LOG_WARNING_MESSAGE("No rows were inserted from rserver when recording session state " + job->status + " for session with Job Id " + job->id);
+      LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session state " + job->status + " for session with Job Id " + job->id);
    }
 }
 

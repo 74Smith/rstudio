@@ -16,23 +16,37 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
+#include <server_core/AuditDatabase.hpp>
+#include <server_core/ServerDatabase.hpp>
+
+#include <server/ServerOptions.hpp>
+
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/DBSessionStoragePolicy.hpp>
 
 #include <algorithm>
 
+// Not really sure why this isn't in the include directory
+#include <../job_launcher/Job.hpp>
+
 
 namespace rstudio {
 namespace server {
+
+bool isTerminalJobStatus(std::string_view status)
+{
+   return rstudio::job_launcher::impls::Job::Status::isTerminal(std::string(status));
+}
+
 namespace storage {
 
 
-InternalDBSessionPolicy::InternalDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
+DefaultInternalDBSessionPolicy::DefaultInternalDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
    : dbConnection_(dbConnection)
 {};
 
-std::optional<bool> InternalDBSessionPolicy::stringToBool(std::string value)
+std::optional<bool> DefaultInternalDBSessionPolicy::stringToBool(std::string value)
 {
    if (value.empty())
    {
@@ -49,7 +63,7 @@ std::optional<bool> InternalDBSessionPolicy::stringToBool(std::string value)
     return false;
 }
 
-core::Error InternalDBSessionPolicy::getKeyLicensedUsersTable(core::system::UidType userId, std::string_view userName, int * licensedUserKey)
+core::Error DefaultInternalDBSessionPolicy::getKeyLicensedUsersTable(core::system::UidType userId, std::string_view userName, int * licensedUserKey)
 {
    // The SOCI library we are currently using will not accept std::string_view, const char *, char *. It only accept std::string for text 
    // fields. Not only that, but the string has to have a lifetime that outlast, both the query and the execution, so making temporary 
@@ -93,9 +107,9 @@ core::Error InternalDBSessionPolicy::getKeyLicensedUsersTable(core::system::UidT
    return core::Success();
 }
 
-core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessionId, core::system::UidType userId, std::string_view userName,
-   std::string_view project, const core::FilePath & workingDir, std::string_view displayLabel, const core::json::Object & launchParamsJson,
-   size_t * numAffectedRows)
+core::Error DefaultInternalDBSessionPolicy::recordSessionLaunch(std::string_view sessionId, core::system::UidType userId, std::string_view userName,
+   std::string_view workbench, std::string_view project, const core::FilePath & workingDir, std::string_view displayLabel, 
+   const core::json::Object & launchParamsJson, size_t * numAffectedRows)
 {
    if (numAffectedRows)
       *numAffectedRows = 0;
@@ -115,13 +129,16 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    // strings in our wrapper of the library won't work either. Therefore, we will convert here and hope SOCI updates in the future, such that
    // this will be the only location needing edits when they do.
    const std::string usernameAsString(userName);
-   const std::string workbench(kWorkbenchRStudio);
+   const std::string workbenchAsString(workbench);
    const std::string projectAsString(project);
    const std::string displayLabelAsString(displayLabel);
 
    // These are params that need to be transformed
    std::string workingDirAsString = workingDir.getAbsolutePath();
    std::replace(workingDirAsString.begin(), workingDirAsString.end(), '\\', '/');
+
+   // TODO - The JSON here is not consistant, in that, it sometimes uses an empty string and sometimes just omits the field.
+   //        For example container_image appears as \"\". For now, we are taking what we are given.
    const std::string launchParamsAsString = launchParamsJson.write();
 
    // These are values that were not passed in as params which we will set according to a launching context
@@ -135,7 +152,7 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    // r_version_home
    // save_prompt_required
 
-   // We much get the Foreign Key for the user from licensed_users
+   // We must get the Foreign Key for the user from licensed_users
    int licensedUserFK = -1;
    core::Error error = getKeyLicensedUsersTable(userId, usernameAsString, &licensedUserFK);
    if (error)
@@ -155,7 +172,7 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    core::database::Query query = dbConnection_->query(statement)
       .withInput(sessionIdAsString, "session_id")
       .withInput(licensedUserFK, "user_id")
-      .withInput(workbench, "workbench")
+      .withInput(workbenchAsString, "workbench")
       .withInput(createdTime, "created")
       .withInput(lastUsedTime, "last_used")
       .withInput(projectAsString, "project")
@@ -179,7 +196,7 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    return core::Success();
 }
 
-[[nodiscard]] core::Error InternalDBSessionPolicy::recordSessionPending(std::string_view sessionId, size_t * numAffectedRows)
+[[nodiscard]] core::Error DefaultInternalDBSessionPolicy::recordSessionPending(std::string_view sessionId, size_t * numAffectedRows)
 {
    if (numAffectedRows)
       *numAffectedRows = 0;
@@ -218,7 +235,7 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
    return core::Success();
 }
 
-[[nodiscard]] core::Error InternalDBSessionPolicy::recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows)
+[[nodiscard]] core::Error DefaultInternalDBSessionPolicy::recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows)
 {
    if (numAffectedRows)
       *numAffectedRows = 0;
@@ -261,6 +278,517 @@ core::Error InternalDBSessionPolicy::recordSessionLaunch(std::string_view sessio
       *numAffectedRows = query.getAffectedRows();
 
    return core::Success();
+}
+
+core::Error DefaultInternalDBSessionPolicy::getSessionRecord(std::string_view sessionId, SessionRecord * sessionRecord)
+{
+   sessionRecord->sessionId_ = sessionId;
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionRecord->sessionId_ = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   core::database::Query query = dbConnection_->query("SELECT user_id, workbench, created, running_timestamp, last_used, r_version, r_version_label, r_version_home, "
+      "project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, "
+      "blocking_suspend, suspend_timestamp FROM active_session_metadata WHERE session_id = :session_id")
+      .withInput(sessionRecord->sessionId_, "session_id");
+
+   core::database::Rowset rows;
+   core::Error error = dbConnection_->execute(query, rows);
+   if (error)
+      return error;
+
+   auto firstRow = rows.begin();
+   if (firstRow == rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Session record not found for id: " + std::string(sessionId), ERROR_LOCATION);
+   }
+
+   auto secondRow = firstRow;  // Order of these two operations is important
+   ++secondRow;                // because you can only iterate through a rowset once
+   if (secondRow != rows.end())
+   {
+      LOG_WARNING_MESSAGE("Multiple session records found in database for: " + std::string(sessionId) + " . Using the first row in the result.");
+   }
+
+   if (error = rows.getValue<int>(firstRow, "user_id", &(sessionRecord->userFK_))) { return error;}
+   if (error = rows.getValue<std::string>(firstRow, "workbench", &(sessionRecord->workbench_))) { return error; }
+   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "created", &(sessionRecord->createdTimestampUTC_))) { return error; }
+   if (error = rows.getISO8601StrValue(firstRow, "running_timestamp", &(sessionRecord->runningTimestampUTC_))) { return error; }
+   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_used", &(sessionRecord->lastUsedTimestampUTC_))) { return error; }
+   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version", &(sessionRecord->rVersion_))) { return error; }
+   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version_label", &(sessionRecord->rVersionLabel_))) { return error; }
+   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version_home", &(sessionRecord->rVersionHome_))) { return error; }
+   if (error = rows.getOptionalValue<std::string>(firstRow, "project", &(sessionRecord->project_))) { return error; }
+   if (error = rows.getFilepathStrValue(firstRow, "working_directory", &(sessionRecord->workingDirectory_))) { return error; }
+   if (error = rows.getValue<std::string>(firstRow, "activity_state", &(sessionRecord->activityState_))) { return error; }
+   if (error = rows.getValue<std::string>(firstRow, "label", &(sessionRecord->displayLabel_))) { return error; }
+   if (error = rows.getJSONStrValue(firstRow, "launch_parameters", &(sessionRecord->launchParamsJson_))) { return error; }
+   if (error = rows.getBoolStrValue(firstRow, "save_prompt_required", &(sessionRecord->isSavePromptRequired_))) { return error; }
+   if (error = rows.getBoolStrValue(firstRow, "executing", &(sessionRecord->isExecuting_))) { return error; }
+   if (error = rows.getBoolStrValue(firstRow, "running", &(sessionRecord->isRunning_))) { return error; }
+   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_state_updated", &(sessionRecord->lastStateUpdatedTimestampUTC_))) { return error; }
+   if (error = rows.getBoolStrValue(firstRow, "initial", &(sessionRecord->isInitial_))) { return error; }
+   if (error = rows.getISO8601StrValue(firstRow, "last_resumed", &(sessionRecord->lastResumedTimestampUTC_))) { return error; }
+   if (error = rows.getOptionalValue<std::string>(firstRow, "blocking_suspend", &(sessionRecord->blockingSuspend_))) { return error; }
+   if (error = rows.getISO8601StrValue(firstRow, "suspend_timestamp", &(sessionRecord->suspendTimestampUTC_))) { return error; }
+
+   return core::Success();
+}
+
+core::Error DefaultInternalDBSessionPolicy::deleteSessionRecord(std::string_view sessionId, size_t * numAffectedRows)
+{
+   std::string sessionIdAsString(sessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionIdAsString = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   core::database::Query query = dbConnection_->query("DELETE FROM active_session_metadata WHERE session_id = :session_id")
+      .withInput(sessionIdAsString, "session_id");
+
+   core::Error error = dbConnection_->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   return core::Success();
+}
+
+
+DefaultAuditDBSessionPolicy::DefaultAuditDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
+   : dbConnection_(dbConnection)
+{}
+
+core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRecord, size_t * numAffectedRows, int * jobKey)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   if (jobKey)
+      *jobKey = -1;
+
+   // Unfortunatly, we can't modify our database interface to take types like FilePath, ptime, or json, or boost optionals containing those types
+   // and do the translations to string there, because the SOCI lib requires we call into it with l-value whose lifetime will survice past the binding
+   // calls when we make the query and the execution of that query.
+   if (jobRecord.createdTimestampUTC_.is_not_a_date_time())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Cannot record job " + jobRecord.id_ + " to audit database. Created timestamp "
+         "is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
+   }
+   std::string createdTimeAsString = boost::posix_time::to_iso_string(jobRecord.createdTimestampUTC_);
+
+   if (jobRecord.terminatedTimestampUTC_.is_not_a_date_time())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Cannot record job " + jobRecord.id_ + " to audit database. Terminated timestamp "
+         "is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
+   }
+   std::string terminatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.createdTimestampUTC_);
+
+   if (jobRecord.lastStateUpdatedTimestampUTC_.is_not_a_date_time())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Cannot record job " + jobRecord.id_ + " to audit database. Last State Updated timestamp "
+         "is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
+   }
+   std::string lastStateUpdatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.lastStateUpdatedTimestampUTC_);
+
+   boost::optional<std::string> queuesAsOptionalString;
+   if (jobRecord.queues_.has_value())
+      queuesAsOptionalString = jobRecord.queues_.value().write();
+
+   boost::optional<std::string> workingDirectoryAsOptionalString;
+   if (jobRecord.workingDirectory_.has_value())
+   {
+      std::string workingDirAsString = jobRecord.workingDirectory_.value().getAbsolutePath();
+      std::replace(workingDirAsString.begin(), workingDirAsString.end(), '\\', '/');
+      workingDirectoryAsOptionalString = workingDirAsString;
+   }
+
+   boost::optional<std::string> placementConstraintsAsOptionalString;
+   if (jobRecord.placementConstraints_.has_value())
+      placementConstraintsAsOptionalString = jobRecord.placementConstraints_.value().write();
+
+   boost::optional<std::string> mountsAsOptionalString;
+   if (jobRecord.mounts_.has_value())
+      mountsAsOptionalString = jobRecord.mounts_.value().write();
+
+   boost::optional<std::string> configAsOptionalString;
+   if (jobRecord.config_.has_value())
+      configAsOptionalString = jobRecord.config_.value().write();
+
+   boost::optional<std::string> resourceLimitsAsOptionalString;
+   if (jobRecord.resourceLimits_.has_value())
+      resourceLimitsAsOptionalString = jobRecord.resourceLimits_.value().write();
+
+   boost::optional<std::string> runningTimeAsOptionalString;
+   if (jobRecord.runningTimestampUTC_.has_value() && jobRecord.runningTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      runningTimeAsOptionalString = boost::posix_time::to_iso_string(jobRecord.runningTimestampUTC_.value());
+
+   boost::optional<std::string> argsAsOptionalString;
+   if (jobRecord.args_.has_value())
+      argsAsOptionalString = jobRecord.args_.value().write();
+
+   boost::optional<std::string> tagsAsOptionalString;
+   if (jobRecord.tags_.has_value())
+      tagsAsOptionalString = jobRecord.tags_.value().write();
+
+   boost::optional<std::string> environmentAsOptionalString;
+   if (jobRecord.environment_.has_value())
+      environmentAsOptionalString = jobRecord.environment_.value().write();
+
+   boost::optional<std::string> submissionTimeAsOptionalString;
+   if (jobRecord.submissionTimestampUTC_.has_value() && jobRecord.submissionTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      submissionTimeAsOptionalString = boost::posix_time::to_iso_string(jobRecord.submissionTimestampUTC_.value());
+
+   boost::optional<std::string> metaDataAsOptionalString;
+   if (jobRecord.metaData_.has_value())
+      metaDataAsOptionalString = jobRecord.metaData_.value().write();
+
+   std::string statement =
+      "INSERT INTO jobs(id, cluster, name, licensed_user_key, groupname, queues, working_directory, container_image, host, placement_constraints, mounts, config, resource_limits, "
+      "   status, status_message, status_code, exit_code, created_timestamp, running_timestamp, terminated_timestamp, last_state_updated_timestamp, "
+      "   command, exe, args, stdin, tags, environment, submission_timestamp, metadata, resource_profile, instance_id) "
+      "SELECT :id, :cluster, :name, :licensed_user_key, :groupname, :queues, :working_directory, :container_image, :host, :placement_constraints, :mounts, :config, :resource_limits, "
+      "   :status, :status_message, :status_code, :exit_code, :created_timestamp, :running_timestamp, :terminated_timestamp, :last_state_updated_timestamp, "
+      "   :command, :exe, :args, :stdin, :tags, :environment, :submission_timestamp, :metadata, :resource_profile, :instance_id "
+      "WHERE NOT EXISTS ( "
+      "   SELECT 1 FROM jobs WHERE id = :id"
+      ") ";
+
+   core::database::Query query = dbConnection_->query(statement)
+      .withInput(jobRecord.id_, "id")
+      .withOptionalInput(jobRecord.cluster_, "cluster")
+      .withOptionalInput(jobRecord.jobName_, "name")
+      .withInput(jobRecord.licensed_user_key_, "licensed_user_key")
+      .withOptionalInput(jobRecord.groupName_, "groupname")
+      .withOptionalInput(queuesAsOptionalString, "queues")
+      .withOptionalInput(workingDirectoryAsOptionalString, "working_directory")
+      .withOptionalInput(jobRecord.containerImage_, "container_image")
+      .withInput(jobRecord.host_, "host")
+      .withOptionalInput(placementConstraintsAsOptionalString, "placement_constraints")
+      .withOptionalInput(mountsAsOptionalString, "mounts")
+      .withOptionalInput(configAsOptionalString, "config")
+      .withOptionalInput(resourceLimitsAsOptionalString, "resource_limits")
+      .withInput(jobRecord.status_, "status")
+      .withOptionalInput(jobRecord.statusMessage_, "status_message")
+      .withOptionalInput(jobRecord.statusCode_, "status_code")
+      .withInput(jobRecord.exitCode_, "exit_code")
+      .withInput(createdTimeAsString, "created_timestamp")
+      .withOptionalInput(runningTimeAsOptionalString, "running_timestamp")
+      .withInput(terminatedTimeAsString, "terminated_timestamp")
+      .withInput(lastStateUpdatedTimeAsString, "last_state_updated_timestamp")
+      .withOptionalInput(jobRecord.command_, "command")
+      .withOptionalInput(jobRecord.executable_, "exe")
+      .withOptionalInput(argsAsOptionalString, "args")
+      .withOptionalInput(jobRecord.stdin_, "stdin")
+      .withOptionalInput(tagsAsOptionalString, "tags")
+      .withOptionalInput(environmentAsOptionalString, "environment")
+      .withOptionalInput(submissionTimeAsOptionalString, "submission_timestamp")
+      .withOptionalInput(metaDataAsOptionalString, "metadata")
+      .withOptionalInput(jobRecord.resourceProfile_, "resource_profile")
+      .withOptionalInput(jobRecord.instanceId_, "instance_id");
+
+   core::Error error = dbConnection_->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   // Unfortunately sqlite < 3.35 does not support 'returning' and we are stuck because we support RHEL8
+   // So we'll have to query after the insertion for the key that was generated. This isn't fullproof 
+   // in a loadbalanced env, because another node could have inserted betwween these two queries, but
+   // we'll get very close to safe using the most recent and the id.
+   if (numAffectedRows && jobKey && *numAffectedRows == 1)
+   {
+      std::string statement = "SELECT job_key FROM jobs WHERE id = :id ORDER BY terminated_timestamp DESC LIMIT 1";
+
+      core::database::Query query = dbConnection_->query(statement)
+         .withInput(jobRecord.id_, "id")
+         .withOutput(*jobKey);
+
+      core::Error error = dbConnection_->execute(query);
+      if (error)
+         return error;
+   }
+
+   return core::Success();
+}
+
+core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord & sessionRecord, size_t * numAffectedRows, int * sessionKey)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   // Unfortunatly, we can't modify our database interface to take types like FilePath, ptime, or json, or boost optionals containing those types
+   // and do the translations to string there, because the SOCI lib requires we call into it with l-value whose lifetime will survice past the binding
+   // calls when we make the query and the execution of that query.
+   if (sessionRecord.lastUsedTimestampUTC_.is_not_a_date_time())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Cannot record session " + sessionRecord.id_ + " to audit database. "
+         "Last used timestamp is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
+   }
+   std::string lastUsedTimeAsString = boost::posix_time::to_iso_string(sessionRecord.lastUsedTimestampUTC_);
+
+   boost::optional<std::string> isSavePromptRequiredAsOptionalString;
+   if (sessionRecord.isSavePromptRequired_.has_value())
+      isSavePromptRequiredAsOptionalString = core::safe_convert::numberToString<bool>(sessionRecord.isSavePromptRequired_.value());
+
+   boost::optional<std::string> isExecutingAsOptionalString;
+   if (sessionRecord.isExecuting_.has_value())
+      isExecutingAsOptionalString = core::safe_convert::numberToString<bool>(sessionRecord.isExecuting_.value());
+
+   boost::optional<std::string> isRunningAsOptionalString;
+   if (sessionRecord.isRunning_.has_value())
+      isRunningAsOptionalString = core::safe_convert::numberToString<bool>(sessionRecord.isRunning_.value());
+
+   boost::optional<std::string> isInitialAsOptionalString;
+   if (sessionRecord.isInitial_.has_value())
+      isInitialAsOptionalString = core::safe_convert::numberToString<bool>(sessionRecord.isInitial_.value());
+
+   boost::optional<std::string> lastResumedTimeAsOptionalString;
+   if (sessionRecord.lastResumedTimestampUTC_.has_value() && sessionRecord.lastResumedTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      lastResumedTimeAsOptionalString = boost::posix_time::to_iso_string(sessionRecord.lastResumedTimestampUTC_.value());
+
+   boost::optional<std::string> suspendTimeAsOptionalString;
+   if (sessionRecord.suspendTimestampUTC_.has_value() && sessionRecord.suspendTimestampUTC_.value() != boost::posix_time::not_a_date_time)
+      suspendTimeAsOptionalString = boost::posix_time::to_iso_string(sessionRecord.suspendTimestampUTC_.value());
+
+   const std::string statement =
+      "INSERT INTO sessions(id, job_fk, workbench, last_used_timestamp, r_version, r_version_label, r_version_home, project, label, "
+      "   is_save_prompt_required, is_executing, is_running, is_initial, last_resumed_timestamp, blocking_suspend, suspend_timestamp) "
+      "SELECT :id, :job_fk, :workbench, :last_used_timestamp, :r_version, :r_version_label, :r_version_home, :project, :label, "
+      "   :is_save_prompt_required, :is_executing, :is_running, :is_initial, :last_resumed_timestamp, :blocking_suspend, :suspend_timestamp "
+      "WHERE NOT EXISTS ( "
+      "   SELECT 1 FROM sessions WHERE id = :id"
+      ")";
+   
+   core::database::Query query = dbConnection_->query(statement)
+      .withInput(sessionRecord.id_, "id")
+      .withInput(sessionRecord.jobFK_, "job_fk")
+      .withInput(sessionRecord.workbench_, "workbench")
+      .withInput(lastUsedTimeAsString, "last_used_timestamp")
+      .withOptionalInput(sessionRecord.rVersion_, "r_version")
+      .withOptionalInput(sessionRecord.rVersionLabel_, "r_version_label")
+      .withOptionalInput(sessionRecord.rVersionHome_, "r_version_home")
+      .withOptionalInput(sessionRecord.project_, "project")
+      .withInput(sessionRecord.displayLabel_, "label")
+      .withOptionalInput(isSavePromptRequiredAsOptionalString, "is_save_prompt_required")
+      .withOptionalInput(isExecutingAsOptionalString, "is_executing")
+      .withOptionalInput(isRunningAsOptionalString, "is_running")
+      .withOptionalInput(isInitialAsOptionalString, "is_initial")
+      .withOptionalInput(lastResumedTimeAsOptionalString, "last_resumed_timestamp")
+      .withOptionalInput(sessionRecord.blockingSuspend_, "blocking_suspend")
+      .withOptionalInput(suspendTimeAsOptionalString, "suspend_timestamp");
+
+   core::Error error = dbConnection_->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   // Unfortunately sqlite < 3.35 does not support 'returning' and we are stuck because we support RHEL8
+   // So we'll have to query after the insertion for the key that was generated. This isn't fullproof 
+   // in a loadbalanced env, because another node could have inserted betwween these two queries, but
+   // we'll get very close to safe using the most recent and the id.
+   if (numAffectedRows && sessionKey && *numAffectedRows == 1)
+   {
+      std::string statement = "SELECT session_key FROM sessions s JOIN jobs j ON s.job_fk = j.job_key "
+         "WHERE s.id = :id ORDER BY j.terminated_timestamp DESC LIMIT 1";
+
+      core::database::Query query = dbConnection_->query(statement)
+         .withInput(sessionRecord.id_, "id")
+         .withOutput(*sessionKey);
+
+      core::Error error = dbConnection_->execute(query);
+      if (error)
+         return error;
+   }
+
+   return core::Success();
+}
+
+void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
+   const DefaultInternalDBSessionPolicy::SessionRecord& internalDBSessionRecord,
+   std::string_view jobId, std::string_view status, int exitCode, boost::posix_time::ptime terminatedTimestampUTC,
+   DefaultAuditDBSessionPolicy::JobRecord * auditDBJobRecord,
+   DefaultAuditDBSessionPolicy::SessionRecord * auditDBSessionRecord) const
+{
+   if (!auditDBJobRecord)
+   {
+      LOG_ERROR_MESSAGE("Invalid parameter - auditDBJobRecord pointer is null");
+      return;
+   }
+   *auditDBJobRecord = DefaultAuditDBSessionPolicy::JobRecord{};
+   auditDBJobRecord->jobKey_ = -1;
+
+   if (!auditDBSessionRecord)
+   {
+      LOG_ERROR_MESSAGE("Invalid parameter - auditDBSessionRecord pointer is null");
+      return;
+   }
+   *auditDBSessionRecord = DefaultAuditDBSessionPolicy::SessionRecord{};
+   auditDBSessionRecord->sessionKey_ = -1;
+
+   // Fill out the job with all the NOT NULL fields
+   auditDBJobRecord->id_ = jobId;
+   auditDBJobRecord->licensed_user_key_ = internalDBSessionRecord.userFK_;
+   auditDBJobRecord->status_ = status;
+   auditDBJobRecord->exitCode_ = exitCode;
+   auditDBJobRecord->terminatedTimestampUTC_ = terminatedTimestampUTC;
+   auditDBJobRecord->lastStateUpdatedTimestampUTC_ = terminatedTimestampUTC;
+
+   // Fill out the job with fields that were in the internal DB session record
+   // The audit db is more normalized than the internal db, and the internal db has no jobs table currently
+   auditDBJobRecord->workingDirectory_ = internalDBSessionRecord.workingDirectory_;
+   auditDBJobRecord->createdTimestampUTC_ = internalDBSessionRecord.createdTimestampUTC_;
+   auditDBJobRecord->runningTimestampUTC_ = internalDBSessionRecord.runningTimestampUTC_;
+
+   // Fill out the job with any fields we can from the launch params
+   // TODO - Not all of the fields were present in dev testing launch params json as expected.
+   //        We will have to determine if the rest of the fields are available and from where
+
+   // The readObject function used in the json implementation does not behave the way it should
+   // See rstudio #16250
+   // Therefore we will use an uninitialized boost::optional for each of these calls and copy, rather than the structure's members directly
+   // TODO - Change this to use the structures data members after that ticket is done.
+   boost::optional<std::string> optionalString;
+   core::Error error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "cluster", &optionalString);
+   optionalString.has_value() ? auditDBJobRecord->cluster_ = optionalString : auditDBJobRecord->cluster_ = boost::none;
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get cluster from launch params json. Error: " + error.getMessage());
+   }
+  
+   optionalString = boost::none;
+   error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "container_image", &optionalString);
+   optionalString.has_value() ? auditDBJobRecord->containerImage_ = optionalString : auditDBJobRecord->containerImage_ = boost::none;
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get container_image from launch params json. Error: " + error.getMessage());
+   }
+
+   optionalString = boost::none;
+   error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "name", &optionalString);
+   optionalString.has_value() ? auditDBJobRecord->jobName_ = optionalString : auditDBJobRecord->jobName_ = boost::none;
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get name from launch params json. Error: " + error.getMessage());
+   }
+
+   boost::optional<core::json::Array> optionalJsonArray;
+   error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "placement_constraints", &optionalJsonArray);
+   if( optionalJsonArray.has_value() )
+   {
+      core::json::Object jsonObject;
+      jsonObject.insert("placement_constraints", optionalJsonArray.value());
+      auditDBJobRecord->placementConstraints_ = jsonObject;
+   }
+   else
+   {
+      auditDBJobRecord->placementConstraints_ = boost::none;
+   }
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get placement_constraints from launch params json. Error: " + error.getMessage());
+   }
+
+   optionalJsonArray = boost::none;
+   error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "resource_limits", &optionalJsonArray);
+   if( optionalJsonArray.has_value() )
+   {
+      core::json::Object jsonObject;
+      jsonObject.insert("resource_limits", optionalJsonArray.value());
+      auditDBJobRecord->resourceLimits_ = jsonObject;
+   }
+   else
+   {
+      auditDBJobRecord->resourceLimits_ = boost::none;
+   }
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get resource_limits from launch params json. Error: " + error.getMessage());
+   }
+
+   optionalJsonArray = boost::none;
+   error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "queues", &optionalJsonArray);
+   if( optionalJsonArray.has_value() )
+   {
+      core::json::Object jsonObject;
+      jsonObject.insert("queues", optionalJsonArray.value());
+      auditDBJobRecord->queues_ = jsonObject;
+   }
+   else
+   {
+      auditDBJobRecord->queues_ = boost::none;
+   }
+   if (error)
+   {
+      LOG_WARNING_MESSAGE("Failed to get queues from launch params json. Error: " + error.getMessage());
+   }
+
+   // Transform the internal DB session record into the audit DB session record
+   auditDBSessionRecord->id_ = internalDBSessionRecord.sessionId_;
+   auditDBSessionRecord->jobFK_ = auditDBJobRecord->jobKey_;
+   auditDBSessionRecord->workbench_ = internalDBSessionRecord.workbench_;
+   auditDBSessionRecord->lastUsedTimestampUTC_ = internalDBSessionRecord.lastUsedTimestampUTC_;
+   auditDBSessionRecord->rVersion_ = internalDBSessionRecord.rVersion_;
+   auditDBSessionRecord->rVersionLabel_ = internalDBSessionRecord.rVersionLabel_;
+   auditDBSessionRecord->rVersionHome_ = internalDBSessionRecord.rVersionHome_;
+   auditDBSessionRecord->project_ = internalDBSessionRecord.project_;
+   auditDBSessionRecord->displayLabel_ = internalDBSessionRecord.displayLabel_;
+   auditDBSessionRecord->isSavePromptRequired_ = internalDBSessionRecord.isSavePromptRequired_;
+   auditDBSessionRecord->isExecuting_ = internalDBSessionRecord.isExecuting_;
+   auditDBSessionRecord->isRunning_ = false;                                                // If we are terminated, we ain't running
+   auditDBSessionRecord->isInitial_ = internalDBSessionRecord.isInitial_;
+   auditDBSessionRecord->lastResumedTimestampUTC_ = internalDBSessionRecord.lastResumedTimestampUTC_;
+   auditDBSessionRecord->blockingSuspend_ = internalDBSessionRecord.blockingSuspend_;
+   auditDBSessionRecord->suspendTimestampUTC_ = internalDBSessionRecord.suspendTimestampUTC_;
+}
+
+
+core::Result<std::unique_ptr<DBSessionsStoragePolicy<DefaultInternalDBSessionPolicy, 
+                                                     DefaultAuditDBSessionPolicy,
+                                                     DefaultInternalDBToAuditDBSessionRecordTransform>>> 
+CreateDBSessionPolicy()
+{
+   boost::shared_ptr<rstudio::core::database::IConnection> internalDbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &internalDbConnection))
+   {
+      core::Error error(boost::system::errc::not_connected, "Timed out while attempting to get database connection", ERROR_LOCATION);
+      return core::Unexpected(error);
+   }
+
+   boost::shared_ptr<DefaultAuditDBSessionPolicy> auditDBSessionPolicy = nullptr;
+   if (server_core::database::audit::isEnabled())
+   {
+      boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;  
+      core::Error error = server_core::database::audit::getConnection(&auditDBConnection);
+      if (error)
+      {
+         return core::Unexpected(error);
+      }
+
+      auditDBSessionPolicy = boost::make_shared<DefaultAuditDBSessionPolicy>(auditDBConnection);
+   }
+
+   return std::make_unique<DBSessionsStoragePolicy<DefaultInternalDBSessionPolicy,
+                                                   DefaultAuditDBSessionPolicy,
+                                                   DefaultInternalDBToAuditDBSessionRecordTransform>>(
+      boost::make_shared<DefaultInternalDBSessionPolicy>(internalDbConnection),
+      auditDBSessionPolicy,
+      DefaultInternalDBToAuditDBSessionRecordTransform{});   // Move semantics
 }
 
 } // namespace storage

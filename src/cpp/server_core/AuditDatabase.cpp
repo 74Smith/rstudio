@@ -567,6 +567,17 @@ core::Error getConnection(boost::shared_ptr<core::database::IConnection> * pConn
    return error;
 }
 
+bool isEnabled()
+{
+   if (s_auditDb)
+   {
+      return s_auditDb->isEnabled();
+   }
+
+   // If the audit database is not initialized, it is not enabled
+   return false;
+}
+
 } // namespace audit
 } // namespace database
 } // namespace server_core

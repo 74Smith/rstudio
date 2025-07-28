@@ -153,6 +153,8 @@ core::Error getConnection(boost::shared_ptr<core::database::IConnection> * pConn
 
 core::Error initialize(const std::string& databaseConfigFile, const boost::optional<core::system::User>& serverUser);
 
+bool isEnabled();
+
 } // namespace audit
 } // namespace database
 } // namespace server_core

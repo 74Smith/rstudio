@@ -9,14 +9,12 @@ CREATE TABLE schema_version(
 
 INSERT INTO schema_version (current_version, release_name) VALUES ('20250717195347727645509', 'Cucumberleaf Sunflower');
 
-CREATE TABLE users(
-   id SERIAL PRIMARY KEY,
-
-   username TEXT NOT NULL
-);
-
 /* Stores job launcher job data */
 CREATE TABLE jobs(
+
+   /* Auto-incrementing primary key */
+   job_key SERIAL PRIMARY KEY,
+
    /* Unique job identifier from the job launcher */
    id TEXT NOT NULL,
    
@@ -26,8 +24,8 @@ CREATE TABLE jobs(
    /* Job name */
    name TEXT,
    
-   /* User who submitted the job. FK to users.id. */
-   user_fk INTEGER,
+   /* Identifies the row in the internal database's licensed_users table that the job was associated with. That user may not be there at a later date */  
+   licensed_user_key INTEGER NOT NULL,
    
    /* Group for the job */
    groupname TEXT,
@@ -62,7 +60,7 @@ CREATE TABLE jobs(
    
    /* Current job status. Maps to Status struct in server/job_launcher/Job.hpp */
    /* Should be one of: Suspended, Failed, Finished, Killed, Canceled */
-   status TEXT,
+   status TEXT NOT NULL,
    
    /* Status message */
    status_message TEXT,
@@ -71,8 +69,20 @@ CREATE TABLE jobs(
    status_code TEXT,
    
    /* Exit code of the job */
-   exit_code INTEGER,
-   
+   exit_code INTEGER NOT NULL,
+
+   /* Time the job was first created. ISO-8601 */
+   created_timestamp TEXT NOT NULL,
+
+   /* Time the job changed to the running state. ISO-8601 */
+   running_timestamp TEXT,
+
+   /* Time the job changed to a terminated state. ISO-8601 */
+   terminated_timestamp TEXT NOT NULL,
+
+   /* Time last job state updated. ISO-8601 */
+   last_state_updated_timestamp TEXT NOT NULL,
+
    /* Command to run within the job. Only one of command or exe should be specified */
    command TEXT,
    
@@ -82,7 +92,7 @@ CREATE TABLE jobs(
    /* Arguments passed to the command or executable, as JSON array */
    args TEXT,
    
-   /* The data that was written to the stdin stream of the job when its process launched */
+   /* Data that was written to the stdin stream of the job when its process launched */
    stdin TEXT,
    
    /* Tags applied to this job, as JSON array */
@@ -91,11 +101,8 @@ CREATE TABLE jobs(
    /* Environment variables defined for the job's runtime environment, (name, value) pairs as JSON array */
    environment TEXT,
    
-   /* Last update time. ISO-8601 */
-   last_update_time TEXT,
-   
    /* Submission time. ISO-8601 */
-   submission_time TEXT,
+   submission_timestamp TEXT,
    
    /* Arbitrary JSON which can be stored with the job. Used by some plugins to provide additional functionality. Currently only available to the Kubernetes plugin. */
    metadata TEXT,
@@ -104,72 +111,56 @@ CREATE TABLE jobs(
    resource_profile TEXT,
    
    /* Launcher instance ID */
-   instance_id TEXT,
-
-   PRIMARY KEY (id),
-   
-   CONSTRAINT fk_jobs_user
-      FOREIGN KEY (user_fk) 
-         REFERENCES users(id) 
-         ON DELETE SET NULL
+   instance_id TEXT
 );
 
 /* Stores metadata about sessions */
 CREATE TABLE sessions(
 
-   /* The Session ID for the session which this row describes */
+   /* Auto-incrementing primary key */
+   session_key SERIAL PRIMARY KEY,
+
+   /* Session ID for the session which this row describes */
    id TEXT NOT NULL,
 
-   /* The ID of the job this session ran in. FK to jobs.id */
-   job_id TEXT NOT NULL,
+   /* FK to jobs */
+   job_fk INTEGER NOT NULL,
 
-   /* The user that owned this session. FK to users.id. */
-   user_fk INTEGER,
-
-   /* The type of workbench for this session */
+   /* Type of workbench for this session */
    workbench TEXT NOT NULL,
 
-   /* Time at which this session was first created. ISO-8601 */
-   created TEXT NOT NULL,
-
    /* Time at which this session was last used. ISO-8601 */
-   last_used TEXT NOT NULL,
+   last_used_timestamp TEXT NOT NULL,
 
-   /* The version of R in use, if this session's workbench type is R */
+   /* Version of R in use, if this session's workbench type is R */
    r_version TEXT,
 
-   /* The label of the version of R in use, if this session's workbench type is R */
+   /* Label of the version of R in use, if this session's workbench type is R */
    r_version_label TEXT,
 
-   /* The R home of the version of R in use, if this session's workbench type is R */
+   /* R home of the version of R in use, if this session's workbench type is R */
    r_version_home TEXT,
 
-   /* The open project, if any */
+   /* Open project, if any */
    project TEXT,
 
-   /* The absolute working directory of the session */
-   working_directory TEXT,
-
-   /* The state of the session (launching, pending, running, executing, suspended) */
-   activity_state TEXT NOT NULL,
-
-   /* The display label for this session */
+   /* Display label for this session */
    label TEXT NOT NULL,
 
+   /* Whether or not a save prompt is required. 1 or 0 as text. */
+   is_save_prompt_required text,
+
    /* Whether the session is currently executing R code. 1 or 0 as TEXT */
-   executing TEXT,
+   is_executing TEXT,
 
    /* Whether the session is currently running. 1 or 0 as TEXT */
-   running TEXT,
-
-   /* Time last session state updated. ISO-8601 */
-   last_state_updated TEXT,
+   is_running TEXT,
 
    /* Whether or not this is the initial run for the session. 1 or 0 as TEXT */
-   initial TEXT,
+   is_initial TEXT,
 
    /* Time the session was last resumed. ISO-8601 */
-   last_resumed TEXT,
+   last_resumed_timestamp TEXT,
 
    /* Things which are blocking the suspension of the session, if any */
    blocking_suspend TEXT,
@@ -177,15 +168,8 @@ CREATE TABLE sessions(
    /* Time at which the session suspended. ISO-8601 */
    suspend_timestamp TEXT,
 
-   PRIMARY KEY (id),
-   
    CONSTRAINT fk_sessions_job
-      FOREIGN KEY (job_id) 
-         REFERENCES jobs(id) 
-         ON DELETE CASCADE,
-
-   CONSTRAINT fk_sessions_user
-      FOREIGN KEY (user_fk) 
-         REFERENCES users(id) 
-         ON DELETE SET NULL
+      FOREIGN KEY (job_fk)
+         REFERENCES jobs(job_key)
+         ON DELETE CASCADE
 );
