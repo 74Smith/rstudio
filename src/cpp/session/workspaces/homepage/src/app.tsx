@@ -35,6 +35,16 @@ const router = createRouter({
   routeMasks: [
     createRouteMask({
       routeTree,
+      from: "/projects",
+      to: "/"
+    }),
+    createRouteMask({
+      routeTree,
+      from: "/projects/jobs/$jobId",
+      to: "/"
+    }),
+    createRouteMask({
+      routeTree,
       from: "/jobs",
       to: "/"
     }),

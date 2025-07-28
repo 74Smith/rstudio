@@ -14,9 +14,11 @@ import { Route as rootRoute } from './routes/__root'
 import { Route as SettingsImport } from './routes/settings'
 import { Route as IndexImport } from './routes/index'
 import { Route as SettingsIndexImport } from './routes/settings.index'
+import { Route as ProjectsIndexImport } from './routes/projects.index'
 import { Route as JobsIndexImport } from './routes/jobs.index'
 import { Route as SettingsCredentialsImport } from './routes/settings.credentials'
 import { Route as JobsJobIdImport } from './routes/jobs.$jobId'
+import { Route as ProjectsJobsJobIdImport } from './routes/projects.jobs.$jobId'
 
 // Create/Update Routes
 
@@ -38,6 +40,12 @@ const SettingsIndexRoute = SettingsIndexImport.update({
   getParentRoute: () => SettingsRoute,
 } as any)
 
+const ProjectsIndexRoute = ProjectsIndexImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRoute,
+} as any)
+
 const JobsIndexRoute = JobsIndexImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -53,6 +61,12 @@ const SettingsCredentialsRoute = SettingsCredentialsImport.update({
 const JobsJobIdRoute = JobsJobIdImport.update({
   id: '/jobs/$jobId',
   path: '/jobs/$jobId',
+  getParentRoute: () => rootRoute,
+} as any)
+
+const ProjectsJobsJobIdRoute = ProjectsJobsJobIdImport.update({
+  id: '/projects/jobs/$jobId',
+  path: '/projects/jobs/$jobId',
   getParentRoute: () => rootRoute,
 } as any)
 
@@ -95,12 +109,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JobsIndexImport
       parentRoute: typeof rootRoute
     }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsIndexImport
+      parentRoute: typeof rootRoute
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof SettingsIndexImport
       parentRoute: typeof SettingsImport
+    }
+    '/projects/jobs/$jobId': {
+      id: '/projects/jobs/$jobId'
+      path: '/projects/jobs/$jobId'
+      fullPath: '/projects/jobs/$jobId'
+      preLoaderRoute: typeof ProjectsJobsJobIdImport
+      parentRoute: typeof rootRoute
     }
   }
 }
@@ -127,7 +155,9 @@ export interface FileRoutesByFullPath {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/settings/credentials': typeof SettingsCredentialsRoute
   '/jobs': typeof JobsIndexRoute
+  '/projects': typeof ProjectsIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/projects/jobs/$jobId': typeof ProjectsJobsJobIdRoute
 }
 
 export interface FileRoutesByTo {
@@ -135,7 +165,9 @@ export interface FileRoutesByTo {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/settings/credentials': typeof SettingsCredentialsRoute
   '/jobs': typeof JobsIndexRoute
+  '/projects': typeof ProjectsIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/projects/jobs/$jobId': typeof ProjectsJobsJobIdRoute
 }
 
 export interface FileRoutesById {
@@ -145,7 +177,9 @@ export interface FileRoutesById {
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/settings/credentials': typeof SettingsCredentialsRoute
   '/jobs/': typeof JobsIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/projects/jobs/$jobId': typeof ProjectsJobsJobIdRoute
 }
 
 export interface FileRouteTypes {
@@ -156,9 +190,18 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/settings/credentials'
     | '/jobs'
+    | '/projects'
     | '/settings/'
+    | '/projects/jobs/$jobId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/jobs/$jobId' | '/settings/credentials' | '/jobs' | '/settings'
+  to:
+    | '/'
+    | '/jobs/$jobId'
+    | '/settings/credentials'
+    | '/jobs'
+    | '/projects'
+    | '/settings'
+    | '/projects/jobs/$jobId'
   id:
     | '__root__'
     | '/'
@@ -166,7 +209,9 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/settings/credentials'
     | '/jobs/'
+    | '/projects/'
     | '/settings/'
+    | '/projects/jobs/$jobId'
   fileRoutesById: FileRoutesById
 }
 
@@ -175,6 +220,8 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRouteWithChildren
   JobsJobIdRoute: typeof JobsJobIdRoute
   JobsIndexRoute: typeof JobsIndexRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
+  ProjectsJobsJobIdRoute: typeof ProjectsJobsJobIdRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
@@ -182,6 +229,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRouteWithChildren,
   JobsJobIdRoute: JobsJobIdRoute,
   JobsIndexRoute: JobsIndexRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
+  ProjectsJobsJobIdRoute: ProjectsJobsJobIdRoute,
 }
 
 export const routeTree = rootRoute
@@ -197,7 +246,9 @@ export const routeTree = rootRoute
         "/",
         "/settings",
         "/jobs/$jobId",
-        "/jobs/"
+        "/jobs/",
+        "/projects/",
+        "/projects/jobs/$jobId"
       ]
     },
     "/": {
@@ -220,9 +271,15 @@ export const routeTree = rootRoute
     "/jobs/": {
       "filePath": "jobs.index.tsx"
     },
+    "/projects/": {
+      "filePath": "projects.index.tsx"
+    },
     "/settings/": {
       "filePath": "settings.index.tsx",
       "parent": "/settings"
+    },
+    "/projects/jobs/$jobId": {
+      "filePath": "projects.jobs.$jobId.tsx"
     }
   }
 }

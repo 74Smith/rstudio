@@ -1,10 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { ProjectsPage } from "@/components/projects/projects_page"
+import { createFileRoute, Navigate } from "@tanstack/react-router"
 
 export const Route = createFileRoute("/")({
-  component: Index
+  component: () => <Navigate to="/projects" />
 })
-
-function Index() {
-  return <ProjectsPage />
-}

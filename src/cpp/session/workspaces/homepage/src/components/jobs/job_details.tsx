@@ -52,6 +52,8 @@ export interface JobDetailsProps {
 export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
   const status = mapJobToStatus(job)
 
+  const sessionJob = job.tags.some((tag) => tag === "rstudio-r-session")
+
   const labelClass = "text-foreground/80"
   const rowClass = "grid col-span-full grid-cols-subgrid gap-x-6"
 
@@ -74,7 +76,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
           />
           {showDetailsButton && (
             <div className="relative flex items-center rounded-md bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80">
-              <Link to="/jobs/$jobId" params={{ jobId: job.id }}>
+              <Link to={!sessionJob ? "/jobs/$jobId" : "/projects/jobs/$jobId"} params={{ jobId: job.id }}>
                 <Button variant="ghost">
                   <SquareChevronRightIcon />
                   Details

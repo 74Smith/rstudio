@@ -212,7 +212,7 @@ export const Header = () => {
   const links = [
     {
       name: "Projects",
-      path: "/"
+      path: "/projects"
     },
     {
       name: "Jobs",
@@ -221,7 +221,7 @@ export const Header = () => {
   ]
   return (
     <div className="grid grid-cols-3 items-center justify-items-center overflow-hidden px-8 py-4">
-      <Link to="/" className="flex justify-self-start">
+      <Link to="/projects" className="flex justify-self-start">
         <PositIcon
           className="size-8"
           onClick={() => {
