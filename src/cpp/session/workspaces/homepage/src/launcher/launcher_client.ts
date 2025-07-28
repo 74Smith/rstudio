@@ -1,6 +1,5 @@
 import type { StoreApi } from "zustand"
 import type { LauncherStore } from "./launcher_store"
-import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 import { AWS } from "@/credentials/aws"
 import { Databricks } from "@/credentials/databricks"
 import { Snowflake } from "@/credentials/snowflake"
@@ -16,10 +15,11 @@ import type {
   WorkbenchInfo
 } from "@/lib/api/launcher_types"
 import { ShowClusterTypes } from "@/lib/api/launcher_types"
+import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 import { Evt } from "@/lib/evt"
 import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
 import { prettifyName } from "@/lib/formatter"
-import { JupyterLab, JupyterNotebook, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
+import { JupyterLab, JupyterNotebook, Positron, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
 
 export function fieldName(type: string) {
   let name = ""
@@ -340,13 +340,25 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       this.setWorkbench(workbench)
     } else if (workbenches?.length === 1) {
       // Pick first workbench from supported workbenches
-      this.spec.name = this.getDefaultName(workbenches[0])
-      this.setWorkbench(workbenches[0])
+      const workbench = workbenches.at(0)
+      if (workbench) {
+        this.spec.name = this.getDefaultName(workbench)
+        this.setWorkbench(workbench)
+      }
     } else {
-      // Fallback
       const favoriteWorkbench = getFavoriteWorkbench(workbenches)
-      this.spec.name = this.getDefaultName(favoriteWorkbench)
-      this.setWorkbench(favoriteWorkbench)
+      if (favoriteWorkbench) {
+        // Favorite
+        this.spec.name = this.getDefaultName(favoriteWorkbench)
+        this.setWorkbench(favoriteWorkbench)
+      } else if (this.workbenches.length >= 1) {
+        // Fallback, with preference for Positron
+        const workbench = this.workbenches.find((wb) => wb === Positron) ?? this.workbenches.at(0)
+        if (workbench !== undefined) {
+          this.spec.name = this.getDefaultName(workbench)
+          this.setWorkbench(workbench)
+        }
+      }
     }
 
     if (!this.spec.cluster && this.info.clusters.at(0)) {

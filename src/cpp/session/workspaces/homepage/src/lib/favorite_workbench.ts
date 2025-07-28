@@ -1,4 +1,4 @@
-import { Positron, type Workbench } from "./workbenches"
+import { type Workbench } from "./workbenches"
 
 export const FAVORITE_WORKBENCHES = "favorite-workbenches"
 
@@ -8,7 +8,7 @@ export const favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(
   window.localStorage.getItem(FAVORITE_WORKBENCHES) ?? "{}"
 ) as FavoriteWorkbenches
 
-export function getFavoriteWorkbench(availableWorkbenches: Workbench[] = []): Workbench {
+export function getFavoriteWorkbench(availableWorkbenches: Workbench[] = []): Workbench | undefined {
   // empty array means all workbenches
   if (!availableWorkbenches.length) {
     availableWorkbenches = Object.keys(favoriteWorkbenches) as Workbench[]
@@ -18,7 +18,7 @@ export function getFavoriteWorkbench(availableWorkbenches: Workbench[] = []): Wo
     )
   }
 
-  const maxCountWorkbench: [Workbench, number] = [Positron, 0]
+  const maxCountWorkbench: [Workbench | undefined, number] = [undefined, 0]
   for (const workbench of availableWorkbenches) {
     const timestamp = favoriteWorkbenches[workbench] ?? 0
     if (timestamp > maxCountWorkbench[1]) {
