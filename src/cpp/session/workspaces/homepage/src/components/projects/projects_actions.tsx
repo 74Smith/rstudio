@@ -1,14 +1,15 @@
 import { PauseCircleIcon, PlusCircleIcon, PowerCircleIcon } from "lucide-react"
 import { useEffect } from "react"
 import { useShallow } from "zustand/shallow"
+import { LoadingSpinner } from "../icons/loading_spinner"
 import { toast } from "../toasts/toast"
 import { Button } from "../ui/button"
-import { LoadingSpinner } from "../icons/loading_spinner"
 import { type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { useProjectsTableStore } from "./projects_table_store"
 import { pluralize } from "@/lib/utils/pluralize"
 import { cn } from "@/lib/utils"
 import { usePollingModel } from "@/lib/api/queries"
+import { canSuspendSession } from "@/lib/api/permissions"
 import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
 import { useLauncherStore } from "@/launcher/launcher_store"
 
@@ -87,12 +88,16 @@ const SuspendButton = () => {
   const setRowSelection = useProjectsTableStore((state) => state.setRowSelection)
 
   const selectedIds = Object.entries(rowSelection)
-    .filter((entry) => entry[1])
-    .map((entry) => entry[0])
+    .filter((entry) => entry[1]) // Filter for selected rows
+    .map((entry) => entry[0]) // RowSelectionState -> id
+
+  const canSuspendAll = selectedIds
+    .map((id) => model?.sessions.find((s) => s.id === id)) // id -> session
+    .every((s) => s && canSuspendSession(s))
 
   return (
     <Button
-      disabled={isPending || selectedIds.length === 0}
+      disabled={isPending || selectedIds.length === 0 || !canSuspendAll}
       variant={"outline"}
       size={"sm"}
       className="cursor-pointer"
