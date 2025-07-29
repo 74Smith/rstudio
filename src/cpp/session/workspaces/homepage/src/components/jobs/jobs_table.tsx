@@ -139,7 +139,7 @@ export function JobsTable({ data }: JobsTableProps) {
         enableSorting: false,
         header: undefined,
         cell: ({ row }) => {
-          const jobId = encodeURIComponent(getAuditedJobId(row.original) ?? row.original.id)
+          const jobId = getAuditedJobId(row.original) ?? row.original.id
           return (
             <Link to="/jobs/$jobId" params={{ jobId }} mask={{ to: "/", search: { job: jobId } }}>
               <Button variant="link" size="sm">
