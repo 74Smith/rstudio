@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "@tanstack/react-router"
 import {
   flexRender,
   getCoreRowModel,
@@ -6,16 +7,14 @@ import {
   type ColumnDef,
   type VisibilityState
 } from "@tanstack/react-table"
-import { ArrowDownIcon, ArrowUpIcon, ListIcon, Settings2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, ListIcon } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Link, useNavigate } from "@tanstack/react-router"
 import { CountupComponent } from "../duration"
 import { AuditedJobIcon } from "../icons/audited_job_icon"
-import { Checkbox } from "../ui/checkbox"
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { ColumnVisibilityPopover } from "../projects/column_visibility_popover"
 import { Button } from "../ui/button"
-import { isJobTerminal, isJobAudited, getAuditedJobId, decodeJobId } from "@/lib/utils/jobs"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { decodeJobId, getAuditedJobId, isJobAudited, isJobTerminal } from "@/lib/utils/jobs"
 import { cn } from "@/lib/utils"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodJob } from "@/lib/api/schemas"
@@ -40,9 +39,11 @@ export function JobsTable({ data }: JobsTableProps) {
       {
         accessorKey: "pwb-audited-job",
         accessorFn: (row) => isJobAudited(row),
-        header: undefined,
         enableHiding: false,
         enableSorting: false,
+        header({ table }) {
+          return <ColumnVisibilityPopover table={table} />
+        },
         cell: ({ getValue }) => {
           return getValue() ? <AuditedJobIcon /> : null
         }
@@ -98,55 +99,45 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "host",
-        header: "Host"
+        header: "Host",
+        meta: {
+          columnGroup: "Launcher"
+        }
       },
       {
         accessorKey: "cluster",
-        header: "Cluster"
+        header: "Cluster",
+        meta: {
+          columnGroup: "Launcher"
+        }
       },
       {
         accessorKey: "id",
         header: "Job ID",
+        meta: {
+          columnGroup: "Launcher"
+        },
         cell: ({ getValue }) => <span>{decodeJobId(getValue<string>())}</span>
       },
       {
         accessorKey: "queue",
-        header: "Queue"
+        header: "Queue",
+        meta: {
+          columnGroup: "Launcher"
+        }
       },
       {
         accessorKey: "image",
-        header: "Image"
+        header: "Image",
+        meta: {
+          columnGroup: "Launcher"
+        }
       },
       {
         accessorKey: "actions",
         enableHiding: false,
         enableSorting: false,
-        header({ table }) {
-          return (
-            <Popover>
-              <PopoverTrigger>
-                <Settings2 aria-label="Column settings" />
-              </PopoverTrigger>
-              <PopoverContent className="w-48">
-                <div className="flex flex-col">
-                  {table
-                    .getAllColumns()
-                    .filter((column) => column.getCanHide())
-                    .map((column) => (
-                      <label key={column.id} className="flex items-center gap-1">
-                        <Checkbox
-                          checked={column.getIsVisible()}
-                          disabled={!column.getCanHide()}
-                          onClick={column.getToggleVisibilityHandler()}
-                        />
-                        {column.columnDef.header?.toString() ?? ""}
-                      </label>
-                    ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )
-        },
+        header: undefined,
         cell: ({ row }) => {
           const jobId = encodeURIComponent(getAuditedJobId(row.original) ?? row.original.id)
           return (
