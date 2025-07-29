@@ -31,4 +31,4 @@ jobs:
           owner: rstudio
           project_number: 90
           closed_statuses: "Done ✅"
-          open_statuses: "To Do 📋,Ready 🔖,In progress 🏗,Test 👀"
+          open_statuses: Triage 🆕,To Do 📋,In progress 🏗,Test 👀"
