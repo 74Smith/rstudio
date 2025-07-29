@@ -96,7 +96,8 @@ export const mapModelToSessions = (
       path: project.path,
       usedAt: project.last_used,
       createdAt: project.created,
-      owner: project.owner
+      // always show the current user as the project owner if using legacy "Me" value
+      owner: project.owner === "Me" ? model.username : project.owner
     }
   })
 
@@ -161,7 +162,7 @@ export const mapModelToSessions = (
       path: notebook.path,
       usedAt: notebook.last_used,
       createdAt: undefined,
-      owner: "Me"
+      owner: model.username
     }
   })
 

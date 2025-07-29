@@ -3,6 +3,7 @@ import { mapModelToSessions, mergeProjects } from "./utils"
 import type { ProjectRow } from "./projects_table"
 import { zodSchemaModel } from "@/lib/api/schemas"
 import { Positron, RStudio, VSCode } from "@/lib/workbenches"
+import { MOCK_MODEL } from "@/test/handlers"
 
 describe("mapModelToSessions", () => {
   test.each([
@@ -172,6 +173,15 @@ describe("mapModelToSessions", () => {
     const g = zodSchemaModel.parse(f)
     const sessions = mapModelToSessions(g)
     expect(sessions.rows).toMatchObject(obj)
+  })
+
+  test('replace legacy "Me" with model user', () => {
+    const model = structuredClone(MOCK_MODEL)
+
+    model.projects[0].owner = "Me"
+
+    const sessions = mapModelToSessions(model)
+    expect(sessions.projects[0].owner).toBe(model.username)
   })
 })
 
