@@ -10,5 +10,6 @@ exclude:
     - ./user_service/store/user_store_test.go
     - ./user_service/store/store_manager_test.go
     - ./user_service/store/database_utils.go
+    - ./db_migrate/migrate_test.go
     # Otherwise snyk complains about hardcoded usernames.
     - ./git-credential/main.go
