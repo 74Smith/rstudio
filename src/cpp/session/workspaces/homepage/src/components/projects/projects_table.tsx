@@ -518,7 +518,12 @@ export function ProjectsTable({
                   >
                     {row.getVisibleCells().map((cell) => {
                       return (
-                        <td key={cell.id} className="relative z-10 px-4 py-3" onClick={row.getToggleExpandedHandler()}>
+                        <td
+                          key={cell.id}
+                          className="relative z-10 px-4 py-3"
+                          onClick={row.getToggleExpandedHandler()}
+                          data-testid={`cell-${cell.column.id}-${row.id}`}
+                        >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
                       )

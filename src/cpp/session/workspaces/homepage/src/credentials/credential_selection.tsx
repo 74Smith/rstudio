@@ -235,6 +235,7 @@ function SelectButton({
             className="flex h-full w-full items-center justify-center"
             style={{ gridArea: "arrow" }}
             aria-label={`Select${provider.providerName ? ` ${provider.providerName} ` : " "}credential`}
+            data-testid="credential-dropdown-arrow"
           >
             <SelectIcon asChild>
               <ChevronDownIcon className="size-4 opacity-50" />
