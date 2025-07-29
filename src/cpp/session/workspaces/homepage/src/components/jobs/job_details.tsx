@@ -34,11 +34,13 @@ export function JobDetailsList({
       {!jobs.length ? (
         <div>No jobs</div>
       ) : (
-        jobs.map((job) => (
-          <div className="relative" key={job.id}>
-            <JobDetails job={job} />
-          </div>
-        ))
+        jobs
+          .toSorted((a, b) => b.lastUpdateTime - a.lastUpdateTime)
+          .map((job) => (
+            <div className="relative" key={job.id}>
+              <JobDetails job={job} />
+            </div>
+          ))
       )}
     </div>
   )
