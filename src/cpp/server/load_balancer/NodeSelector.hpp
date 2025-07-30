@@ -22,7 +22,7 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 namespace rstudio {
 namespace server {

@@ -26,7 +26,7 @@
 
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
-#include "Config.hpp"
+#include <server/load_balancer/Config.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;

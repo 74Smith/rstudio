@@ -18,6 +18,9 @@
 #include "ActivationRemote.hpp"
 #include "ActivationLocal.hpp"
 
+#include <iomanip>
+#include <sstream>
+
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
 
@@ -30,6 +33,7 @@
 #include <core/http/Response.hpp>
 
 #include <core/system/ShellUtils.hpp>
+#include <core/system/Crypto.hpp>
 
 using namespace rstudio::core;
 
@@ -281,6 +285,14 @@ LicenseState parseLicenseState(const std::string& output)
    }
    else if (status == "activated")
    {
+      // read the product key. Evals don't have this
+      std::string productKey;
+      error = json::getOptionalParam(statusJson, "product-key", std::string(), &productKey);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+
       // read optional max concurrent users
       // we read this as a signed int because the JSON library we use cannot properly decipher 0 as
       // a uint
@@ -379,7 +391,7 @@ LicenseState parseLicenseState(const std::string& output)
          licenseInfo += concurrentUsers;
 
       LOG_INFO_MESSAGE(licenseInfo);
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier, skuYear, isLegacyLicense);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier, skuYear, isLegacyLicense, productKey);
    }
    else if (status == "expired")
    {
@@ -592,6 +604,39 @@ bool isLegacyLicense()
 {
    LicenseState state = s_licenseState.get();
    return state.legacyLicense;
+}
+
+std::string getProductKeyHash()
+{
+   LicenseState state = s_licenseState.get();
+   
+   // If there's no product key, return empty string
+   if (state.productKey.empty())
+      return std::string();
+   
+   std::string hash;
+   Error error = system::crypto::sha256(state.productKey, &hash);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return std::string(); // Return empty string on error
+   }
+   
+   // Convert binary hash to hexadecimal string
+   std::ostringstream hexStream;
+   hexStream << std::hex << std::setfill('0');
+   for (unsigned char c : hash)
+   {
+      hexStream << std::setw(2) << static_cast<unsigned int>(c);
+   }
+   
+   return hexStream.str();
+}
+
+bool isTrialLicense()
+{
+   LicenseState state = s_licenseState.get();
+   return (state.status == LicenseEvaluation);
 }
 
 } // namespace activation

@@ -57,7 +57,8 @@ struct LicenseState
         launcherEnabled(false),
         tier(Advanced),
         skuYear(2023),
-        legacyLicense(false)
+        legacyLicense(false),
+        productKey("")
    {
    }
 
@@ -93,7 +94,8 @@ struct LicenseState
          LicError code,
          LicenseTier tier,
          uint32_t skuYear,
-         bool legacyLicense)
+         bool legacyLicense, 
+         const std::string& productKey)
    {
       LicenseState state;
       state.status = LicenseActivated;
@@ -106,6 +108,7 @@ struct LicenseState
       state.tier = tier;
       state.skuYear = skuYear;
       state.legacyLicense = legacyLicense;
+      state.productKey = productKey;
       return state;
    }
 
@@ -164,6 +167,9 @@ struct LicenseState
 
    // is this a pre-2024 license with no tier?
    bool legacyLicense;
+   
+   // the product key used to activate the license, if applicable
+   std::string productKey;
 };
 
 } // namespace activation

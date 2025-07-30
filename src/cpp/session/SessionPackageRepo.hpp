@@ -35,7 +35,7 @@ namespace session {
  *
  * @return std::string The URL of the P3M repository.
  */
-std:: string getP3MBinaryPackageRepo();
+std::string getP3MBinaryPackageRepo();
 
 /**
  * @brief Returns the appropriate Public Package Manager (P3M) repository based on the provided

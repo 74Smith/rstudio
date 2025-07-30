@@ -31,11 +31,11 @@
 #include <server/DBSessionStoragePolicy.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/load_balancer/Config.hpp>
 
 #include <../audited_jobs/AuditDetailsStore.hpp>
 #include <../audited_jobs/ServerAuditedJobs.hpp>
 
-#include "Config.hpp"
 #include "LoadBalancer.hpp"
 #include "../ServerJobLauncher.hpp"
 

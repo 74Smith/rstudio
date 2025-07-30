@@ -99,6 +99,13 @@ bool isLegacyLicense();
 // Returns the date of license expiry.
 boost::posix_time::ptime expiration();
 
+// Gets a base16 encoded SHA256sum of the product key, if available.
+// Returns an empty string if no product key is available.
+std::string getProductKeyHash();
+
+// True if the license is a trial license.
+bool isTrialLicense();
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

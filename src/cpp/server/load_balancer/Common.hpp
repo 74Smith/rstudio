@@ -31,7 +31,7 @@
 
 #include <server/session/ServerSessionProxy.hpp>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 namespace rstudio {
 namespace core {

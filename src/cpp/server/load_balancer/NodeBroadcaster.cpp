@@ -23,7 +23,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
-#include "Config.hpp"
+#include <server/load_balancer/Config.hpp>
 #include "Common.hpp"
 
 using namespace rstudio::core;

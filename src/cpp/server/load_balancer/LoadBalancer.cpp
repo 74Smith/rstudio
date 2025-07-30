@@ -60,8 +60,8 @@
 #include <session/SessionWorkspaces.hpp>
 #include <session/SessionRoute.hpp>
 
+#include <server/load_balancer/Config.hpp>
 #include "Common.hpp"
-#include "Config.hpp"
 #include "LauncherLoadBalancer.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"

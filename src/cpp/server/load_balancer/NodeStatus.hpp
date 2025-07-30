@@ -23,7 +23,7 @@
 
 #include <core/http/AsyncConnection.hpp>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 #define kStatusPath     kLoadBalancerPath "/status"
 #define kNodeStatusPath kLoadBalancerPath "/node-status"

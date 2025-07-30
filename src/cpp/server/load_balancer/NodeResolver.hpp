@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 #include <server/ServerOptions.hpp>
 

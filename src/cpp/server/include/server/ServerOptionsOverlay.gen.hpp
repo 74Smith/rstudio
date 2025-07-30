@@ -47,6 +47,7 @@
 #define kServerNginxWorkerConnectionsPathOption      "server-nginx-worker-connections-path"
 #define kServerNginxStaticDirectivesPathOption       "server-nginx-static-directives-path"
 #define kServerUpstreamVersionPathOption             "server-upstream-version-path"
+#define kServerProductCheck                          "server-product-check"
 #define kServerHealthCheckEnabled                    "server-health-check-enabled"
 #define kServerLicenseManagerPath                    "server-license-manager-path"
 #define kServerLicenseType                           "server-license-type"

@@ -40,8 +40,8 @@
 #include <server/ServerProcessSupervisor.hpp>
 #include "../ServerDistributedEvents.hpp"
 
+#include <server/load_balancer/Config.hpp>
 #include "load_balancer/LoadBalancer.hpp"
-#include "load_balancer/Config.hpp"
 
 #define kActiveFileId  "active_file_id"
 #define kInitialData   "initial_data"

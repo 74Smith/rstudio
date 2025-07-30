@@ -33,8 +33,8 @@
 #include <server/ServerConstants.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 
-#include "Node.hpp"
-#include "Config.hpp"
+#include <server/load_balancer/Node.hpp>
+#include <server/load_balancer/Config.hpp>
 
 namespace rstudio {
 namespace server {

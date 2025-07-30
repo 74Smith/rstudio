@@ -125,6 +125,12 @@
             "isHidden": true
          },
          {
+            "name": {"constant": "kServerProductCheck", "value": "server-product-check"},
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Whether to enable the product check, which periodically notifies a Posit service that Posit Workbench is running."
+         },
+         {
             "name": {"constant": "kServerHealthCheckEnabled", "value": "server-health-check-enabled"},
             "type": "bool",
             "defaultValue": false,

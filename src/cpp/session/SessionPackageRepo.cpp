@@ -23,6 +23,9 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/join.hpp>
 
+#include <core/system/PosixSystem.hpp>
+#include <shared_core/Error.hpp>
+
 #include <session/SessionOptionsOverlay.hpp>
 
 #include "SessionPackageRepo.hpp"
@@ -126,44 +129,21 @@ std::string getP3MLinuxRepo(const std::string& linuxName, const std::string& def
    return buildUrlPath(defaultPPMRepo, {defaultSuffix});
 }
 
-std::tuple<std::string, std::string, std::string> parseOsReleaseContent(const std::string& content)
-{
-   std::string id = "";
-   std::string version = "";
-   std::string versionCodename = "";
-   std::istringstream osReleaseStream(content);
-   std::string line;
-   while (std::getline(osReleaseStream, line))
-   {
-      if (versionCodename.empty() && boost::starts_with(line, "VERSION_CODENAME="))
-      {
-         versionCodename = line.substr(strlen("VERSION_CODENAME="));
-         boost::trim_if(versionCodename, boost::is_any_of("\""));
-      }
-      else if (id.empty() && boost::starts_with(line, "ID="))
-      {
-         id = line.substr(strlen("ID="));
-         boost::trim_if(id, boost::is_any_of("\""));
-      }
-      else if (version.empty() && boost::starts_with(line, "VERSION_ID="))
-      {
-         version = line.substr(strlen("VERSION_ID="));
-         boost::trim_if(version, boost::is_any_of("\""));
-      }
-   }
-   return std::make_tuple(id, version, versionCodename);
-}
-
 std::string getP3MBinaryPackageRepo()
 {
    std::string defaultPackageManagerRepoUrl = options().getOverlayOption(kRDefaultPackageManagerRepoUrl);
 #ifdef __linux__
    // For Linux, we want a distro-specific URL if possible
-   std::ifstream osReleaseFile("/etc/os-release");
-   std::string content((std::istreambuf_iterator<char>(osReleaseFile)), std::istreambuf_iterator<char>());
-   std::string id, version, versionCodename;
-   std::tie(id, version, versionCodename) = parseOsReleaseContent(content);
-   return getP3MLinuxRepo(getP3MLinuxCodename(id, version, versionCodename), defaultPackageManagerRepoUrl);
+   core::system::OSInfo info;
+   core::Error error = core::system::getOsInfo(&info);
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_WARNING_MESSAGE("Failed to get OS info, falling back to default P3M repo URL");
+      return defaultPackageManagerRepoUrl + "/latest";
+   }
+
+   return getP3MLinuxRepo(getP3MLinuxCodename(info.osId, info.osVersion, info.osVersionCodename), defaultPackageManagerRepoUrl);
 #else
    // For non-Linux, we can use the generic P3M URL
    return defaultPackageManagerRepoUrl + "/latest";

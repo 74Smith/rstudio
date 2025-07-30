@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 #include <core/http/AsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>

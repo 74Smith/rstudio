@@ -23,7 +23,7 @@
 
 #include <core/http/AsyncClient.hpp>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 namespace rstudio {
 namespace core {

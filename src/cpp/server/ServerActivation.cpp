@@ -25,14 +25,20 @@
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/URL.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
 #include <core/system/ShellUtils.hpp>
+#include <core/system/System.hpp>
+#include <core/system/Xdg.hpp>
 
+#include "server-config.h"
 #include <server/ServerScheduler.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessSupervisor.hpp>
+#include <server/load_balancer/Config.hpp>
 
 using namespace rstudio::core;
 
@@ -195,6 +201,107 @@ void acquireLicense()
       onLicenseFailure);
 }
 
+bool makeProductCheck()
+{
+   std::string productKeyHash = core::activation::getProductKeyHash();
+   if (productKeyHash.empty())
+   {
+      if (core::activation::isTrialLicense())
+         productKeyHash = "trial";
+      else
+      {
+         LOG_WARNING_MESSAGE("Skipping product check: no product key hash available.");
+         return true; // No product key, but try again later in case a license gets added.
+      }
+   }
+   
+   LOG_INFO_MESSAGE("Performing product check.");
+   const std::string productCheckUrl = "https://cdn.posit.co/workbench/product-check";
+
+   // Gather the needed information:
+   // 1. id (SHA 256 has of the product key)
+   // 2. product ("workbench")
+   // 3. version (full calver)
+   // 4. os (OS distribution as seen as ID in /etc/os-release)
+   // 5. os_version (OS version as seen as VERSION_ID in /etc/os-release)
+   // 6. arch (amd64, arm64, etc.)
+   // 7. cluster_id (hostname - we have a cluster ID, but it's hard coded to 1 right now, so not useful)
+
+   http::Fields queryParams;
+   queryParams.push_back(std::make_pair("id", productKeyHash));
+   queryParams.push_back(std::make_pair("product", "workbench"));
+   queryParams.push_back(std::make_pair("version", RSTUDIO_VERSION));
+
+   system::OSInfo osInfo;
+   Error error = system::getOsInfo(&osInfo);
+   if (error)
+      LOG_ERROR_MESSAGE("Failed to get OS information for product check: " + error.asString());
+   else
+   {
+      queryParams.push_back(std::make_pair("os", osInfo.osId));
+      queryParams.push_back(std::make_pair("os_version", osInfo.osVersion));
+   }
+
+   if (boost::iequals(RSTUDIO_PACKAGE_ARCH, "aarch64") || boost::iequals(RSTUDIO_PACKAGE_ARCH, "arm64"))
+      queryParams.push_back(std::make_pair("arch", "arm64"));
+   else if (boost::iequals(RSTUDIO_PACKAGE_ARCH, "x86_64") || boost::iequals(RSTUDIO_PACKAGE_ARCH, "amd64"))
+      queryParams.push_back(std::make_pair("arch", "amd64"));
+   else
+      queryParams.push_back(std::make_pair("arch", "unknown"));
+
+   const auto& lbConfig = load_balancer::config();
+   if (lbConfig.isActive())
+      queryParams.push_back(std::make_pair("cluster_id", lbConfig.localNode().host));
+   else
+   {
+      queryParams.push_back(std::make_pair("cluster_id", system::getHostname()));
+   }
+
+   std::string queryString;
+   http::util::buildQueryString(queryParams, &queryString);
+
+   std::string fullUrl = productCheckUrl + "?" + queryString;
+
+   // Parse the URL
+   http::URL url(fullUrl);
+   
+   // Create request
+   http::Request request;
+   request.setMethod("GET");
+   request.setUri(url.path() + "?" + queryString);
+   request.setHost(url.host());
+
+   http::Response response;
+   LOG_DEBUG_MESSAGE("Sending product check request to " + fullUrl);
+   error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, &response);
+   
+   if (error)
+      LOG_ERROR_MESSAGE("Product check failed: " + error.asString());
+   else if (response.statusCode() == 200)
+      LOG_INFO_MESSAGE("Product check successful.");
+   else
+      LOG_WARNING_MESSAGE("Product check returned status: " + 
+                         safe_convert::numberToString(response.statusCode()));
+
+   // Keep this command running periodically
+   return true;
+}
+
+bool shouldProductCheck()
+{
+   bool enabled = getServerBoolOption(kServerProductCheck);
+   if (!enabled)
+      LOG_INFO_MESSAGE("Product check is disabled by the configuration.");
+
+   FilePath forceDisabledFile = FilePath(system::xdg::systemConfigDir()).completePath("product-check-disabled");
+   bool forceDisabled = forceDisabledFile.exists();
+
+   if (forceDisabled)
+      LOG_INFO_MESSAGE("Product check is disabled by the existence of " + forceDisabledFile.getAbsolutePath());
+
+   return enabled && !forceDisabled;
+}
+
 } // anonymous namespace
 
 bool allowProductUsage()
@@ -263,6 +370,20 @@ Error initialize()
       LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
             "product license cannot not be loaded.");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
+
+   // Start the product check, if enabled
+   // This needs to happen after the license state is initialized, since the product check
+   // requires the product key to be set.
+   if (shouldProductCheck())
+   {
+      LOG_INFO_MESSAGE("Starting product check...");
+      makeProductCheck();
+      // Schedule the product check to run once a day, starting now
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+         new PeriodicCommand(boost::posix_time::hours(24),
+                             boost::bind(makeProductCheck),
+                             false)));
    }
 
    return Success();

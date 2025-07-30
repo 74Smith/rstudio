@@ -29,7 +29,7 @@
 #include <server_core/ServerDatabase.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 #define kLoadBalancerConfig       "load-balancer"
 #define kLauncherBalancingEnabled "launcher-balancing-enabled"

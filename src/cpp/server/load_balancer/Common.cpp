@@ -34,7 +34,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "Config.hpp"
+#include <server/load_balancer/Config.hpp>
 
 using namespace rstudio::core;
 

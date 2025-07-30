@@ -22,7 +22,7 @@
 #include <core/Database.hpp>
 
 #include <shared_core/Error.hpp>
-#include "Node.hpp"
+#include <server/load_balancer/Node.hpp>
 
 namespace rstudio {
 namespace server {

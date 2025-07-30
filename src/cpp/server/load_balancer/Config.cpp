@@ -13,7 +13,7 @@
  *
  */
 
-#include "Config.hpp"
+#include <server/load_balancer/Config.hpp>
 
 #include <iostream>
 #include <set>

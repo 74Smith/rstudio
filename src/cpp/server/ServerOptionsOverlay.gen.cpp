@@ -85,6 +85,9 @@ void Options::addOverlayOptions(
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
+      (kServerProductCheck,
+      value<std::string>(&overlayOptions_[kServerProductCheck])->default_value("1"),
+      "Whether to enable the product check, which periodically notifies a Posit service that Posit Workbench is running.")
       (kServerHealthCheckEnabled,
       value<std::string>(&overlayOptions_[kServerHealthCheckEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the server health check URL.")
