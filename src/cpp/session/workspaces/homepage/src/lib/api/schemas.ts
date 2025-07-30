@@ -23,7 +23,7 @@ export const zodSchemaProject = z.object({
   id: z.string(),
   last_editor: z.enum(Workbenches).default(Positron),
   is_shared: z.boolean().default(false),
-  last_used: z.number(),
+  last_used: z.number().nullable(),
   last_used_today: z.boolean().default(false),
   name: z.string(),
   not_found: z.boolean().optional(),

@@ -94,7 +94,7 @@ export const mapModelToSessions = (
       workbenches: project.editors,
       lastEditor: project.last_editor,
       path: project.path,
-      usedAt: project.last_used,
+      usedAt: project.last_used ?? undefined, // coerce to undefined from null
       createdAt: project.created,
       // always show the current user as the project owner if using legacy "Me" value
       owner: project.owner === "Me" ? model.username : project.owner
