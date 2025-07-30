@@ -95,6 +95,11 @@ export function JobsTable({ data }: JobsTableProps) {
       },
       {
         accessorKey: "runtime",
+        accessorFn: (row) =>
+          row.tags
+            .find((tag) => tag.startsWith("job-runtime-env"))
+            ?.split(":")
+            .at(1),
         header: "Language"
       },
       {
