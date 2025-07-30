@@ -83,44 +83,48 @@ export function mergeProjects(source: ProjectRowNamed, alternate: ProjectRowName
 export const mapModelToSessions = (
   model: ZodModel
 ): { rows: ProjectTableRow[]; sessions: SessionRow[]; projects: ProjectRow[] } => {
-  const modelProjects = model.projects.map((project): ProjectRowNamed => {
-    const type = project.last_editor === RStudio ? RStudio : "Extension"
-    return {
-      type: "project",
-      id: project.id,
-      ids: new Map([[type, project.id]]),
-      name: project.display_name || project.name || project.path.slice(project.path.lastIndexOf("/") + 1),
-      displayName: project.display_name,
-      workbenches: project.editors,
-      lastEditor: project.last_editor,
-      path: project.path,
-      usedAt: project.last_used ?? undefined, // coerce to undefined from null
-      createdAt: project.created,
-      // always show the current user as the project owner if using legacy "Me" value
-      owner: project.owner === "Me" ? model.username : project.owner
-    }
-  })
+  const modelProjects = model.projects
+    .toSorted((a, b) => (b.created ?? Number.MAX_SAFE_INTEGER) - (a.created ?? Number.MAX_SAFE_INTEGER))
+    .map((project): ProjectRowNamed => {
+      const type = project.last_editor === RStudio ? RStudio : "Extension"
+      return {
+        type: "project",
+        id: project.id,
+        ids: new Map([[type, project.id]]),
+        name: project.display_name || project.name || project.path.slice(project.path.lastIndexOf("/") + 1),
+        displayName: project.display_name,
+        workbenches: project.editors,
+        lastEditor: project.last_editor,
+        path: project.path,
+        usedAt: project.last_used ?? undefined, // coerce to undefined from null
+        createdAt: project.created,
+        // always show the current user as the project owner if using legacy "Me" value
+        owner: project.owner === "Me" ? model.username : project.owner
+      }
+    })
 
-  const sharedProjects = model.shared_projects.map((project): ProjectRow => {
-    const sharedAt = project.share_times.find(({ user }) => user === model.username)
-    const result: ProjectRow = {
-      type: "project",
-      id: project.project_id,
-      ids: new Map([[RStudio, project.project_id]]),
-      workbenches: [RStudio], // TODO: hardcoded, is it correct?
-      lastEditor: RStudio,
-      name: project.project_dir.slice(project.project_dir.lastIndexOf("/") + 1),
-      path: project.project_dir,
-      usedAt: undefined, // TODO: This is not available in the shared project model
-      createdAt: project.shared_at, // TODO: This is the time the project was shared, not the created time
-      owner: project.project_owner,
-      shared: true
-    }
-    if (sharedAt) {
-      result.sharedAt = sharedAt.time
-    }
-    return result
-  })
+  const sharedProjects = model.shared_projects
+    .toSorted((a, b) => b.shared_at - a.shared_at)
+    .map((project): ProjectRow => {
+      const sharedAt = project.share_times.find(({ user }) => user === model.username)
+      const result: ProjectRow = {
+        type: "project",
+        id: project.project_id,
+        ids: new Map([[RStudio, project.project_id]]),
+        workbenches: [RStudio], // TODO: hardcoded, is it correct?
+        lastEditor: RStudio,
+        name: project.project_dir.slice(project.project_dir.lastIndexOf("/") + 1),
+        path: project.project_dir,
+        usedAt: undefined, // TODO: This is not available in the shared project model
+        createdAt: project.shared_at, // TODO: This is the time the project was shared, not the created time
+        owner: project.project_owner,
+        shared: true
+      }
+      if (sharedAt) {
+        result.sharedAt = sharedAt.time
+      }
+      return result
+    })
 
   const projectMap = new Map<string, ProjectRow>()
   for (const project of [...modelProjects, ...sharedProjects]) {

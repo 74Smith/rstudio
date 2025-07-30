@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { mapModelToSessions, mergeProjects } from "./utils"
 import type { ProjectRow } from "./projects_table"
-import { zodSchemaModel } from "@/lib/api/schemas"
+import { zodSchemaModel, type ZodRecentProject } from "@/lib/api/schemas"
 import { Positron, RStudio, VSCode } from "@/lib/workbenches"
 import { MOCK_MODEL } from "@/test/handlers"
 
@@ -496,6 +496,79 @@ describe("merge projects", () => {
       shared: true,
       sharedAt: 100,
       owner: "other",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+  })
+  test("merge shared projects produces same result for different ordered list", () => {
+    const projectA: ZodRecentProject = {
+      path: "~/to/dir",
+      display_name: "",
+      id: "12345",
+      last_used: 1000,
+      name: "project_a",
+      canonical_path: "/home/to/dir",
+      editors: [RStudio],
+      last_editor: RStudio,
+      is_shared: false,
+      last_used_today: false,
+      owner: "Me",
+      workbenches: [],
+      created: 1
+    }
+    const projectB: ZodRecentProject = {
+      path: "~/to/dir",
+      display_name: "Name",
+      id: "54321",
+      last_used: 2000,
+      name: "project_b",
+      canonical_path: "/home/to/dir",
+      editors: [VSCode],
+      last_editor: VSCode,
+      is_shared: false,
+      last_used_today: false,
+      owner: "gheld",
+      workbenches: [],
+      created: 2
+    }
+
+    const model = structuredClone(MOCK_MODEL)
+    model.projects = [projectA, projectB]
+
+    let { projects } = mapModelToSessions(model)
+    expect(projects.length).toBe(1)
+    expect(projects.at(0)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "Name",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, RStudio],
+      lastEditor: VSCode,
+      owner: "gheld",
+      ids: new Map([
+        ["Extension", "54321"],
+        [RStudio, "12345"]
+      ]),
+      type: "project"
+    })
+
+    model.projects = [projectB, projectA]
+
+    projects = mapModelToSessions(model).projects
+    expect(projects.length).toBe(1)
+    expect(projects.at(0)).toMatchObject({
+      createdAt: 1,
+      path: "~/to/dir",
+      name: "Name",
+      id: "12345",
+      usedAt: 2000,
+      workbenches: [VSCode, RStudio],
+      lastEditor: VSCode,
+      owner: "gheld",
       ids: new Map([
         ["Extension", "54321"],
         [RStudio, "12345"]
