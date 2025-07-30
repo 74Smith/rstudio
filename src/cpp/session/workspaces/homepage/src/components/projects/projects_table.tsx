@@ -15,22 +15,21 @@ import { useShallow } from "zustand/shallow"
 import { ProjectLogo } from "../icons/project_logo"
 import { Button } from "../ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
+import { ColumnVisibilityPopover } from "./column_visibility_popover"
+import { ProjectNameCell } from "./project_name_cell"
+import "./projects_table.css"
 import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
-
-import { ProjectNameCell } from "./project_name_cell"
-import { Checkbox } from "@/components/ui/checkbox"
-import { useLauncherStore } from "@/launcher/launcher_store"
-import type { ZodLaunchParameters } from "@/lib/api/schemas"
-import { formatDate, formatRelativeDate } from "@/lib/date_fns"
-import { useSettingsStore } from "@/lib/settings/settings_store"
-import { cn, groupedSort } from "@/lib/utils"
-import { type Workbench } from "@/lib/workbenches"
-import "./projects_table.css"
 import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
+import { Checkbox } from "@/components/ui/checkbox"
+import { type Workbench } from "@/lib/workbenches"
+import { cn, groupedSort } from "@/lib/utils"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { useSettingsStore } from "@/lib/settings/settings_store"
+import { formatDate, formatRelativeDate } from "@/lib/date_fns"
+import type { ZodLaunchParameters } from "@/lib/api/schemas"
 
-import { ColumnVisibilityPopover } from "./column_visibility_popover"
 import "./projects_table.css"
 
 export interface ProjectRow {
@@ -155,7 +154,7 @@ export function ProjectsTable({
           }
 
           return (
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-center">
               <Checkbox
                 checked={row.getIsSelected()}
                 disabled={!row.getCanSelect()}
@@ -520,7 +519,7 @@ export function ProjectsTable({
                       return (
                         <td
                           key={cell.id}
-                          className="relative z-10 px-4 py-3"
+                          className={cn("relative z-10", cell.column.id !== "checkbox" && "px-4 py-3")}
                           onClick={row.getToggleExpandedHandler()}
                           data-testid={`cell-${cell.column.id}-${row.id}`}
                         >
