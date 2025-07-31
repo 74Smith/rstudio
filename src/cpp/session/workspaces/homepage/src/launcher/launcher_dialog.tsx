@@ -183,7 +183,11 @@ export function LauncherDialog({
       <DialogContent className="sm:max-w-[calc(100%-2rem)] lg:max-w-[94ch]">
         <DialogHeader>
           <DialogTitle>{title ?? (session ? "Resume Session" : "New Session")}</DialogTitle>
-          <DialogDescription>{session ? "Resume an existing session" : "Create a new session"}</DialogDescription>
+          <DialogDescription>
+            {session
+              ? "Resume an existing session"
+              : `Create a new session${project ? ` in project "${project.name}"` : ""}`}
+          </DialogDescription>
         </DialogHeader>
         <LauncherProvider value={launcherClient}>
           <div className="relative flex flex-col items-stretch gap-3">

@@ -2,7 +2,7 @@ import { useContext } from "react"
 import { create, useStore } from "zustand"
 import { persist } from "zustand/middleware"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import { JupyterLab, Positron, RStudio, VSCode, type Workbench } from "@/lib/workbenches"
+import { Positron, RStudio, VSCode, type Workbench } from "@/lib/workbenches"
 import type { ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 
 export interface LauncherOptions {
@@ -49,7 +49,7 @@ export const createLauncherStore = () =>
             //
             // For any other project, RStudio is restricted because RStudio requires a .Rproj file in
             // order to open correctly
-            const workbenches = new Set<Workbench>([JupyterLab, Positron, VSCode, RStudio])
+            const workbenches = new Set<Workbench>([Positron, VSCode, RStudio])
             if (!project?.workbenches.includes(RStudio)) {
               workbenches.delete(RStudio)
             }
