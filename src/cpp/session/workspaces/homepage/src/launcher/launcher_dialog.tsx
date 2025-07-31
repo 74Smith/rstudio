@@ -224,10 +224,14 @@ export function LauncherDialog({
                     )}
                   </div>
                   {showProviders && [VSCode, RStudio, Positron].includes(workbench) && (
-                    <fieldset className="relative mt-4" id="rstudio_label_session_credentials">
+                    <fieldset
+                      className="relative mt-4"
+                      id="rstudio_label_session_credentials"
+                      aria-label="Session credentials selection"
+                    >
                       <legend className="mb-2 flex w-full items-center gap-2 text-xl font-thin">
                         <span className="flex-1">Session Credentials</span>
-                        <Link to="/settings/credentials">
+                        <Link to="/settings/credentials" aria-label="Managed credentials settings">
                           <SettingsIcon />
                         </Link>
                       </legend>

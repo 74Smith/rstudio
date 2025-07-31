@@ -174,7 +174,9 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
           </div>
         )}
         {workbench === VSCode && cluster.resourceLimits?.length && (
-          <div className="mb-1 text-amber-600">When selecting a memory amount, use at least 4 GB</div>
+          <div className="mb-1 text-amber-700 dark:text-amber-600 high-c:text-amber-300">
+            When selecting a memory amount, use at least 4 GB
+          </div>
         )}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
           {profileSelectionVisible && (

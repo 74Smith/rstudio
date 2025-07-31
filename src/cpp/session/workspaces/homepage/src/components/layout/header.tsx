@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronDownIcon, SettingsIcon } from "lucide-react"
+import { ChevronDownIcon, SettingsIcon, UserIcon } from "lucide-react"
 import { useState, type SVGProps } from "react"
 import { DropdownMenuItemSignOut } from "@/components/settings/sign_out_button"
 import { Button } from "@/components/ui/button"
@@ -161,13 +161,14 @@ const Controls = ({ username }: { username: string }) => {
           id="current-user"
           onClick={() => setOpen(!open)}
         >
+          <UserIcon />
           <p className="truncate">{username}</p>
           <ChevronDownIcon className={cn("size-3 transition-transform", open && "rotate-180")} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
         <DropdownMenuGroup>
-          <DropdownMenuItem>
+          <DropdownMenuItem asChild>
             <Link
               to="/settings"
               className="flex w-full cursor-pointer items-center gap-2 [&.active]:font-semibold"
@@ -176,9 +177,7 @@ const Controls = ({ username }: { username: string }) => {
               <SettingsIcon className="size-4" /> Settings
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>
-            <DropdownMenuItemSignOut />
-          </DropdownMenuItem>
+          <DropdownMenuItemSignOut />
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

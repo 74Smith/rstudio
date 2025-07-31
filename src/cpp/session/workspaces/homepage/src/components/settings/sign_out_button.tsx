@@ -1,5 +1,6 @@
 import { LogOutIcon } from "lucide-react"
 import { useRef } from "react"
+import { DropdownMenuItem } from "../ui/dropdown_menu"
 import { Button } from "@/components/ui/button"
 import { env } from "@/env"
 import { SERVER } from "@/lib/api"
@@ -49,7 +50,7 @@ export function DropdownMenuItemSignOut() {
   }
 
   return (
-    <div className="inline-block w-full" onClick={onSubmit}>
+    <DropdownMenuItem className="w-full" onClick={onSubmit}>
       <form
         ref={ref}
         action={SERVER("auth-sign-out")}
@@ -60,6 +61,6 @@ export function DropdownMenuItemSignOut() {
         <input type="hidden" name="rs-csrf-token" value={window.workbench?.csrfToken ?? env.PUBLIC_CSRF_TOKEN} />
         <LogOutIcon className="size-4" /> Sign Out
       </form>
-    </div>
+    </DropdownMenuItem>
   )
 }
