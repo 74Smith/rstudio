@@ -23,7 +23,10 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/algorithm/string/join.hpp>
 
+#ifndef _WIN32
 #include <core/system/PosixSystem.hpp>
+#endif
+
 #include <shared_core/Error.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
