@@ -16,7 +16,6 @@
 package api
 
 import (
-	"crypto/rand"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -47,6 +46,14 @@ var sha512CryptCases = []struct {
 	{"jI4JlpHb/sgAOk9N", 5000, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "$6$jI4JlpHb/sgAOk9N$N6xd9EJ6M00vA/TZHWG7N8sgQFZBAGgGtU0MckKjvMP2A7o6ZXlR8MqWMwa2tSyWt.FcatBCTBmQXtAVTJvin/"},
 	{"BaHhISLIHLxsbeBE", 5000, "supersecret", "$6$BaHhISLIHLxsbeBE$c04LDQlatjeWJtoEpjKQbHW38y52e5FCvZiZ9Dk4a7v56bTn53qCZwFY0U5sEpMz0xte1E95ZZvFJC966BzQL1"},
 }
+
+// NOTE: We previously tested entropy failure handling by swapping out crypto
+// rand.Reader and asserting an error from GenerateSHA512CryptFromPassword. As
+// of Go 1.24, any crypto/rand failure results in a fatal panic that cannot be
+// recovered or tested in-process. See: https://go.dev/issue/66821
+//
+// If Go's behavior changes in the future to allow recoverable entropy failures
+// again, consider re-adding a test for this scenario.
 
 func (_ *CryptSuite) TestSHA512Crypt(c *check.C) {
 	for i, tc := range sha512CryptCases {
@@ -127,15 +134,4 @@ func (_ *CryptSuite) TestAgainstMkpasswd(c *check.C) {
 		c.Check(string(got), check.Equals, tc.want+"\n",
 			check.Commentf("test case %d", i))
 	}
-}
-
-func (_ *CryptSuite) TestEntropyFailure(c *check.C) {
-	// Swap out the standard library's crypto reader so we can simulate a
-	// failure to generate random bits.
-	randReader := rand.Reader
-	rand.Reader = &errReader{}
-	defer func() { rand.Reader = randReader }()
-	_, err := GenerateSHA512CryptFromPassword([]byte("supersecret"))
-	c.Check(err, check.Not(check.IsNil))
-	c.Check(err, check.ErrorMatches, `cannot read`)
 }

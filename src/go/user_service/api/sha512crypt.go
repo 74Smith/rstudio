@@ -27,10 +27,9 @@ import (
 // that do not support bcrypt for C library crypt() calls.
 func GenerateSHA512CryptFromPassword(password []byte) (string, error) {
 	salt := make([]byte, 12)
-	_, err := rand.Read(salt)
-	if err != nil {
-		return "", err
-	}
+	// As of Go 1.24, rand.Read() aborts rather than returning an error.
+	// See: https://go.dev/issue/66821
+	_, _ = rand.Read(salt)
 	saltString := base64Crypt(salt)
 	return sha512crypt(password, saltString, 5000)
 }
