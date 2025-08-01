@@ -84,6 +84,8 @@ export const mapModelToSessions = (
   model: ZodModel
 ): { rows: ProjectTableRow[]; sessions: SessionRow[]; projects: ProjectRow[] } => {
   const modelProjects = model.projects
+    // project path must be truthy and must not be the (aliased) home directory of the current user
+    .filter((project) => project.path && project.path !== "~")
     .toSorted((a, b) => (b.created ?? Number.MAX_SAFE_INTEGER) - (a.created ?? Number.MAX_SAFE_INTEGER))
     .map((project): ProjectRowNamed => {
       const type = project.last_editor === RStudio ? RStudio : "Extension"
@@ -194,7 +196,7 @@ export const mapModelToSessions = (
       projectId: project?.id ?? session.project ?? undefined,
       launch_parameters: session.launch_parameters,
       sessionName: session.display_name,
-      path: project?.path ?? session.working_dir, // TODO: at some point the back end might report this correctly
+      path: session.working_dir,
       usedAt: session.last_used,
       createdAt: session.created,
       runtime: session.r_version ? `R ${session.r_version}` : undefined, // TODO: This is just R. This R label can also be improved.

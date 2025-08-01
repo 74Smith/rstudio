@@ -30,10 +30,12 @@ export function SessionDetails({ session }: SessionDetailsProps) {
     <>
       <h2 className="mb-2 text-xl">{session.display_name || session.label}</h2>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <div className={rowClass} tabIndex={0}>
-          <div className={labelClass}>Working directory</div>
-          <div>{session.working_dir}</div>
-        </div>
+        {session.working_dir && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Working directory</div>
+            <div>{session.working_dir}</div>
+          </div>
+        )}
 
         {session.r_version && (
           <div className={rowClass} tabIndex={0}>
