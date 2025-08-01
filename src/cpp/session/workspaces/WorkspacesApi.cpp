@@ -1144,6 +1144,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       sessionJson["status_detail"] = statusDetail;
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
+      sessionJson["working_dir"] = pSession->workingDir();
 
       if (isRSession)
       {
@@ -1159,7 +1160,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
 
          sessionJson["running"] = pSession->running();
-         sessionJson["working_dir"] = pSession->workingDir();
          sessionJson["executing"] = pSession->executing();
          sessionJson["save_prompt_required"] = pSession->savePromptRequired();
          sessionJson["r_version_label"] = pSession->rVersionLabel();
@@ -1171,7 +1171,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       else
       {
          sessionJson["running"] = jobIsRunning;
-         sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["workbench"] = editor;
       }
 
@@ -1766,7 +1765,7 @@ Error createNewSession(const std::string& hostPageUrl,
       }
 
       // Storing active session for all types of sessions so we can track the status, name, etc. outside of the job launcher info
-      Error error = sessions->create(projectPath, std::string(), launchParams, true, workbench, &sessionId);
+      Error error = sessions->create(projectPath, workingDir, launchParams, true, workbench, &sessionId);
       if (error)
          return error;
 
