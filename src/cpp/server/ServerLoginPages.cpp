@@ -83,6 +83,8 @@ std::string loginErrorMessage(ErrorType error)
          return "OpenID returned no user identification. Please contact an administrator.";
       case kErrorProxiedBadSignature:
          return "Invalid proxy request";
+      case kErrorUserIsLocked:
+         return "This account has been locked. Please contact an administrator.";
    }
    return "";
 }

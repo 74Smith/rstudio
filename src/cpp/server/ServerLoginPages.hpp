@@ -58,6 +58,7 @@ enum ErrorType
    kErrorOpenIdBadStatus,
    kErrorOpenIdNoUser,
    kErrorProxiedBadSignature,
+   kErrorUserIsLocked
 };
 
 void loadLoginPage(const core::http::Request& request,

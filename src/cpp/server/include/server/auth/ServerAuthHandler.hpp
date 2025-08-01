@@ -235,10 +235,12 @@ core::Error addUserToDatabase(const boost::shared_ptr<core::database::IConnectio
                               bool isAdmin);
 
 core::Error isUserLicensed(const std::string& username,
-                           bool* pLicensed);
+                           bool* pLicensed,
+                           bool* pLocked);
 core::Error isUserLicensed(const core::system::User& user,
                            bool isAdmin,
                            bool* pLicensed,
+                           bool* pLocked,
                            bool isSigningIn=true);
 /**
  * Retrieves the database primary key ID associated with the given username.
