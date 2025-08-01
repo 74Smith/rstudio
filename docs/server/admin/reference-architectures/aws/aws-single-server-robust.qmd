@@ -50,7 +50,7 @@ When considering which FSx file system to use:
 
 Workbench’s file system usage for configuration and state storage is modest, likely less than a few GB for a production system. Therefore, the size of your FSx volume depends almost entirely on end-user usage patterns. Some data science teams store very little in their home directories and only need a few GB per person. Other teams may download large files into their home directories and need much more. Administrators should consult with their user groups to determine the appropriate size.
 
-FSx for OpenZFS volumes are provisioned in 1.2 TB chunks. This amount can be shared across all user home directories, Workbench configuration, and Workbench state storage.
+FSx for Lustre volumes are provisioned in 1.2 TB chunks. This amount can be shared across all user home directories, Workbench configuration, and Workbench state storage.
 
 For more information on the differences between file systems, please refer to the [Cloud-specific recommentations](https://docs.posit.co/getting-started/storage.html#cloud-specific-recommendations) in the Posit Team Storage documentation.
 

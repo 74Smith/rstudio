@@ -66,6 +66,8 @@ website:
                 href: admin/reference-architectures/aws/aws-single-server.qmd
               - text: "Single Server - Robust"
                 href: admin/reference-architectures/aws/aws-single-server-robust.qmd
+              - text: "Load Balanced"
+                href: admin/reference-architectures/aws/aws-load-balanced.qmd
               - text: "Slurm"
                 href: admin/reference-architectures/aws/aws-parallelcluster.qmd
               - text: "Kubernetes"
