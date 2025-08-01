@@ -1,10 +1,11 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { ProjectLogo } from "../icons/project_logo"
 import { cn } from "@/lib/utils"
-import { JupyterLab, Positron, VSCode, type Workbench } from "@/lib/workbenches"
+import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
 
 export function ProjectNameCell({ name, workbenches }: { name?: string; workbenches: Workbench[] }) {
-  const showWorkbenches = Array.from(new Set<Workbench>([...workbenches, JupyterLab, Positron, VSCode]))
+  // TODO: Add JupyterLab back once we have proper project support for it
+  const showWorkbenches = Array.from(new Set<Workbench>([...workbenches, /*JupyterLab,*/ Positron, VSCode]))
 
   return workbenches.length < 1 ? (
     <span className={cn("whitespace-nowrap", !!name && "opacity-50")}>{name ?? "(no project)"}</span>
@@ -15,7 +16,7 @@ export function ProjectNameCell({ name, workbenches }: { name?: string; workbenc
           <span className="whitespace-nowrap">{name}</span>
         </TooltipTrigger>
         <TooltipContent>
-          <div className="relative z-10 flex items-center gap-2 p-1">
+          <div className="relative z-10 flex items-center gap-3 p-1">
             {showWorkbenches.map((workbench) => (
               <div
                 key={workbench}

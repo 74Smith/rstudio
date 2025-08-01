@@ -242,7 +242,7 @@ export function ProjectsTable({
           if (row.original.usedAt) {
             return (
               <TooltipProvider>
-                <Tooltip delayDuration={700}>
+                <Tooltip>
                   <TooltipTrigger>
                     <span className="whitespace-nowrap">{formatRelativeDate(getValue<number>())}</span>
                   </TooltipTrigger>
