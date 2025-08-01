@@ -142,7 +142,8 @@ export function ProjectsTable({
   const columns = React.useMemo<ColumnDef<ProjectTableRow>[]>(
     () => [
       {
-        accessorKey: "checkbox",
+        accessorKey: "projectId",
+        accessorFn: (row) => row.projectId,
         enableSorting: false,
         enableHiding: false,
         header: ({ table }) => {
@@ -446,7 +447,7 @@ export function ProjectsTable({
     },
     initialState: {
       expanded: true,
-      grouping: ["name"]
+      grouping: ["projectId"]
     },
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
@@ -519,7 +520,7 @@ export function ProjectsTable({
                       return (
                         <td
                           key={cell.id}
-                          className={cn("relative z-10", cell.column.id !== "checkbox" && "px-4 py-3")}
+                          className={cn("relative z-10", cell.column.id !== "projectId" && "px-4 py-3")}
                           onClick={row.getToggleExpandedHandler()}
                           data-testid={`cell-${cell.column.id}-${row.id}`}
                         >

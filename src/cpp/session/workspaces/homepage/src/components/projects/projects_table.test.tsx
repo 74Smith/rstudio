@@ -21,6 +21,7 @@ describe("<ProjectsTable />", () => {
         type: "session",
         url: "http://localhost:3040/s/5a7766ae9dc1bca23f9d6/",
         sessionName: "1. Positron Pro Session",
+        projectId: undefined,
         path: "/home/brice",
         createdAt: CREATED_AT + 1_000 * 60,
         status: {
@@ -63,7 +64,7 @@ describe("<ProjectsTable />", () => {
         id: "7f9a6165",
         type: "session",
         url: "http://localhost:3040/s/5a776cfc78a317f9a6165/",
-        projectId: null,
+        projectId: undefined,
 
         sessionName: "5. RStudio Pro Session",
         path: "/home/brice",
@@ -85,7 +86,7 @@ describe("<ProjectsTable />", () => {
         id: "9b92dacf",
         type: "session",
         url: "http://localhost:3040/s/5a776cfc78a319b92dacf/",
-        projectId: null,
+        projectId: undefined,
 
         sessionName: "4. RStudio Pro Session",
         path: "/home/brice",
@@ -181,6 +182,7 @@ describe("<ProjectsTable />", () => {
       {
         type: "project",
         id: "1234567891011",
+        projectId: "1234567891011",
         ids: new Map([[RStudio, "1234567891011"]]),
         name: "water-quality",
         owner: "Me",
@@ -207,10 +209,8 @@ describe("<ProjectsTable />", () => {
       "7. RStudio Pro Session~/example1 minute ago3 minutes agoR 4.4.3SuspendedMeDetails",
       "water-quality Create new session~/water-qualityjust nowMe"
     ]
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i]
-      expect(row.textContent).toEqual(expected1[i])
-    }
+
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected1)
 
     const usedAtHeader = getByRole("columnheader", { name: "Last used" })
 
@@ -232,10 +232,7 @@ describe("<ProjectsTable />", () => {
       "4. RStudio Pro Session/home/brice4 minutes ago6 minutes agoR 4.4.3SuspendedDetails",
       "1. Positron Pro Session/home/brice9 minutes agoActiveDetails"
     ]
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i]
-      expect(row.textContent).toEqual(expected2[i])
-    }
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected2)
 
     await act(async () => {
       await userEvent.click(usedAtHeader)
@@ -254,9 +251,6 @@ describe("<ProjectsTable />", () => {
       "7. RStudio Pro Session~/example1 minute ago3 minutes agoR 4.4.3SuspendedMeDetails",
       "water-quality Create new session~/water-qualityjust nowMe"
     ]
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i]
-      expect(row.textContent).toEqual(expected3[i])
-    }
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected3)
   })
 })

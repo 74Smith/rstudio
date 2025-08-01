@@ -144,6 +144,7 @@ export const mapModelToSessions = (
     type: "project",
     id: project.id,
     ids: project.ids,
+    projectId: project.id,
     name: project.name,
     owner: project.owner,
     path: project.path,
@@ -190,7 +191,7 @@ export const mapModelToSessions = (
       type: "session",
       url: session.url,
       name: project?.name,
-      projectId: project?.id ?? session.project,
+      projectId: project?.id ?? session.project ?? undefined,
       launch_parameters: session.launch_parameters,
       sessionName: session.display_name,
       path: project?.path ?? session.working_dir, // TODO: at some point the back end might report this correctly
