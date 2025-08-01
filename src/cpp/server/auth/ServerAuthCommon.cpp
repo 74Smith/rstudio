@@ -271,7 +271,8 @@ ErrorType checkUser(const std::string& username, bool authenticated)
 
    // ensure user is licensed to use the product
    bool isLicensed = false;
-   core::Error error = auth::handler::isUserLicensed(username, &isLicensed);
+   bool isLocked = false;
+   core::Error error = auth::handler::isUserLicensed(username, &isLicensed, &isLocked);
    if (error)
    {
       using namespace monitor;
@@ -284,6 +285,21 @@ ErrorType checkUser(const std::string& username, bool authenticated)
       error.addProperty("username", username);
       LOG_ERROR(error);
       return kErrorUserLicenseSystemUnavailable;
+   }
+
+   if (isLocked)
+   {
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLicenseFailedEvent,
+                              "",
+                              username));
+
+      error.addProperty("detail", "Error checking user license - user is locked");
+      error.addProperty("username", username);
+      LOG_ERROR(error);
+      return kErrorUserIsLocked;
+
    }
 
    if (!isLicensed)

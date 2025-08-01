@@ -79,7 +79,7 @@ std::string createLockButton(const std::string& username)
    json::Value result;
    FilePath socketPath(core::system::getenv(kServerRpcSocketPathEnvVar));
    Error error = socket_rpc::invokeRpc(socketPath,
-                                       "/licensed-users",
+                                       "/all-users",
                                        json::Object(),
                                        &result);
    if (!error)

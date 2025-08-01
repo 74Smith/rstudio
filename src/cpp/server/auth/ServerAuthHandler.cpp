@@ -610,7 +610,12 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    *pExists = foundUser;
 
    if (foundUser)
-      LOG_DEBUG_MESSAGE("Found user in db: " + user.getUsername());
+   {
+      if (*pLocked)
+         LOG_DEBUG_MESSAGE("Found locked user in db: " + user.getUsername());
+      else
+         LOG_DEBUG_MESSAGE("Found unlocked user in db: " + user.getUsername());
+   }
    else
       LOG_DEBUG_MESSAGE("No record found for user in db: " + user.getUsername());
    return Success();
@@ -658,11 +663,18 @@ Error addUser(boost::asio::io_context& ioContext,
    if (!exists)
    {
       // user doesn't exist - check to see if we can add them
-      bool isLicensed;
-      Error error = isUserLicensed(user, isAdmin, &isLicensed, false);
+      bool isLicensed, isLocked;
+      Error error = isUserLicensed(user, isAdmin, &isLicensed, &isLocked, false);
       if (error)
       {
          return error;
+      }
+
+      if (isLocked)
+      {
+         return systemError(boost::system::errc::operation_canceled,
+                            "User: " + username + " is locked from logging in by the system admin",
+                            ERROR_LOCATION);
       }
 
       if (!isLicensed)
@@ -824,15 +836,16 @@ Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
 }
 
 Error isUserLicensed(const std::string& username,
-                     bool* pLicensed)
+                     bool* pLicensed,
+                     bool* pLocked)
 {
    system::User user;
    Error error = system::getUserFromUsername(username, user);
    if (error)
       return error;
 
-   error = isUserLicensed(user, false, pLicensed);
-   if (overlay::getNamedUserLimit() == 0)
+   error = isUserLicensed(user, false, pLicensed, pLocked);
+   if (overlay::getNamedUserLimit() == 0 && !*pLocked)
    {
       if (error)
          LOG_ERROR(error);
@@ -845,9 +858,13 @@ Error isUserLicensed(const std::string& username,
    }
    else
    {
-      if (!*pLicensed)
+      if (*pLocked)
       {
          LOG_WARNING_MESSAGE("User '" + username + "' is locked or there is no license available");
+      }
+      if (!*pLicensed)
+      {
+         LOG_WARNING_MESSAGE("No license available for user '" + username);
       }
       // named user licensing is in place, so forward the result
       // of the licensing check
@@ -858,6 +875,7 @@ Error isUserLicensed(const std::string& username,
 Error isUserLicensed(const system::User& user,
                      bool isAdmin,
                      bool* pLicensed,
+                     bool* pLocked,
                      bool isSigningIn)
 {
    const unsigned int userLimit = overlay::getNamedUserLimit();
@@ -868,15 +886,20 @@ Error isUserLicensed(const system::User& user,
 
    // check to see if the user is in the list of named users
    boost::posix_time::ptime lastSignin;
-   bool exists = false, locked = false;
-   Error error = getUserFromDatabase(connection, user, &locked, &lastSignin, &exists);
+   bool exists = false;
+   Error error = getUserFromDatabase(connection, user, pLocked, &lastSignin, &exists);
    if (error)
       return error;
+
+   if (*pLocked)
+     LOG_DEBUG_MESSAGE("Found locked user in database: " + user.getUsername());
+   else
+     LOG_DEBUG_MESSAGE("Found unlocked user in database: " + user.getUsername());
 
    // If they already exist, just update their last sign-in
    if (exists)
    {
-      if (locked)
+      if (*pLocked)
       {
          *pLicensed = false;
          return Success();
