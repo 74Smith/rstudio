@@ -606,6 +606,138 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Workbench",
+      "key": "workbench",
+      "description": "Core configuration settings that apply to Posit Workbench itself such as authentication, network configuration, logging, and more.",
+      "sections": [
+        {
+          "name": "Database",
+          "key": "database",
+          "description": "Configuration settings for the databases used by Posit Workbench",
+          "sections": [
+            {
+              "name": "Internal Database",
+              "key": "internalDatabase",
+              "description": "Posit Workbench uses the internal database to store and track application data for users, sessions, and other application state.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/admin/database/database.html",
+              "docUrlLabel": "Internal Database",
+              "source": "database.conf",
+              "fields":[
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "default": "sqlite",
+                  "constraints": {
+                    "inList": ["sqlite", "postgresql"]
+                  },
+                  "description": "The database provider to use for the internal database. The default is SQLite which is suitable for small deployments. For larger deployments, or Load Balanced environments, use PostgreSQL."
+                },
+                {
+                  "name": "directory",
+                  "type": "string",
+                  "default": "/var/lib/rstudio-server",
+                  "description": "[SQLite-only setting] The directory where the database is stored. This directory must be accessable and writable by the Workbench `rstudio-server` user."
+                },
+                {
+                  "name": "host",
+                  "type": "string",
+                  "default": "localhost",
+                  "description": "[PostgreSQL-only setting] The hostname or IP address of the PostgreSQL server."
+                },
+                {
+                  "name": "port",
+                  "type": "float",
+                  "default": 5432,
+                  "constraints": {
+                    "minimum": 1,
+                    "maximum": 65535
+                  },
+                  "description": "[PostgreSQL-only setting] The port number on which the PostgreSQL server is listening."
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] The username to use when connecting to the PostgreSQL server."
+                },
+                {
+                  "name": "password",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
+                },
+                {
+                  "name": "connection-uri",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] A connection URI to use when connecting to the PostgreSQL server. The URI should be in the format `postgresql://username@host:port/database_name?<other settings here>`. This can be used if you need to set special database settings that are not available with the other parameters. If set, this parameter will override any other postgresql parameters that have been set, with the exception of the password. A password in  the URI is supported as a convenience but we strongly recommend using the separate password field, which will always replace any password specified in the URI."
+                }
+              ]
+            },
+            {
+              "name": "Audit Database",
+              "key": "auditDatabase",
+              "description": "The Audit Database is used to store historical usage information for Posit Workbench such as user logins, session starts and ends, and other events. This database is separate from the internal database, though it is configured in much the same way.",
+              "docUrl": "",
+              "docUrlLabel": "",
+              "source": "audit-database.conf",
+              "fields":[
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "default": "",
+                  "constraints": {
+                    "inList": ["sqlite", "postgresql"]
+                  },
+                  "description": "The database provider to use for the audit database. The Audit Database will only be used if the provider is set to a value. If there is no provider set, or the audit-database.conf file does not exist, then the audit database will not be used."
+                },
+                {
+                  "name": "directory",
+                  "type": "string",
+                  "default": "/var/lib/rstudio-server",
+                  "description": "[SQLite-only setting] The directory where the database is stored. This directory must be accessable and writable by the Workbench `rstudio-server` user."
+                },
+                {
+                  "name": "host",
+                  "type": "string",
+                  "default": "localhost",
+                  "description": "[PostgreSQL-only setting] The hostname or IP address of the PostgreSQL server."
+                },
+                {
+                  "name": "port",
+                  "type": "float",
+                  "default": 5432,
+                  "constraints": {
+                    "minimum": 1,
+                    "maximum": 65535
+                  },
+                  "description": "[PostgreSQL-only setting] The port number on which the PostgreSQL server is listening."
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] The username to use when connecting to the PostgreSQL server."
+                },
+                {
+                  "name": "password",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
+                },
+                {
+                  "name": "connection-uri",
+                  "type": "string",
+                  "default": "",
+                  "description": "[PostgreSQL-only setting] A connection URI to use when connecting to the PostgreSQL server. The URI should be in the format `postgresql://username@host:port/database_name?<other settings here>`. This can be used if you need to set special database settings that are not available with the other parameters. If set, this parameter will override any other postgresql parameters that have been set, with the exception of the password. A password in  the URI is supported as a convenience but we strongly recommend using the separate password field, which will always replace any password specified in the URI."
+                }
+              ]
+            }
+          ]
+        }
+      ]    
     }
   ]
 }
