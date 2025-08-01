@@ -15,6 +15,7 @@
 
 #include "WorkbenchApi.hpp"
 #include "VersionEndpoint.hpp"
+#include "GetHistoricalSessionApi.hpp"
 #include "GetSessionApi.hpp"
 
 #include <core/http/Request.hpp>
@@ -46,6 +47,7 @@ Error initialize()
    {  
       uri_handlers::add(kApiPrefix + kMethodVersion, boost::bind(handleVersionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetComputeEnvs, boost::bind(handleGetComputeEnvsRequest, _1));
+      uri_handlers::add(kApiPrefix + kMethodGetHistoricalSession, boost::bind(handleGetHistoricalSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodGetSession, boost::bind(handleGetSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchSession, boost::bind(handleLaunchSessionRequest, _1));
       uri_handlers::add(kApiPrefix + kMethodLaunchJob, boost::bind(handleLaunchJobRequest, _1));;

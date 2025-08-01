@@ -889,6 +889,52 @@ core::Error Rowset::getJSONStrValue(RowsetIterator & row, const std::string& col
    return core::Success();
 }
 
+core::Error Rowset::getJSONStrValue(RowsetIterator & row, const std::string& columnName, boost::optional<core::json::Array> * result)
+{
+   *result = boost::none;
+
+   boost::optional<std::string> jsonAsOptionalString;
+   core::Error error = getOptionalValue<std::string>(row, columnName, &jsonAsOptionalString);
+   if (error)
+   {
+      return error;
+   }
+
+   if (!jsonAsOptionalString.has_value())
+   {
+      return core::Success();
+   }
+
+   core::json::Array jsonArray;
+   error = jsonArray.parse(jsonAsOptionalString.value());
+   if( error )
+   {
+      return core::Error(boost::system::errc::invalid_argument,
+         "Could not convert field " + columnName + " from JSON string to JSON Array: " + error.asString(), ERROR_LOCATION);
+   }
+   *result = jsonArray;
+
+   return core::Success();
+}
+
+core::Error Rowset::getJSONStrValue(RowsetIterator & row, const std::string& columnName, core::json::Array * result)
+{
+   boost::optional<core::json::Array> optionalJson;
+   core::Error error = getJSONStrValue(row, columnName, &optionalJson);
+   if (error)
+   {
+      return error;
+   }
+
+   if( !optionalJson.has_value() )
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Column " + columnName + " is NULL", ERROR_LOCATION);
+   }
+
+   *result = optionalJson.value();
+   return core::Success();
+}
+
 Connection::Connection(const soci::backend_factory& factory,
                        const std::string& connectionStr) :
    session_(factory, connectionStr)

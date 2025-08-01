@@ -365,6 +365,61 @@ core::Error DefaultInternalDBSessionPolicy::deleteSessionRecord(std::string_view
    return core::Success();
 }
 
+core::Error DefaultInternalDBSessionPolicy::getLicensedUserKeyForUsername(const std::string& userName, int& licensedUserKey)
+{
+   core::database::Rowset rows;
+   core::database::Query userQuery = dbConnection_->query("SELECT id FROM licensed_users WHERE user_name = :user_name")
+      .withInput(userName, "user_name");
+
+   core::Error error = dbConnection_->execute(userQuery, rows);
+   if (error)
+      return error;
+
+   auto firstRow = rows.begin();
+   if (firstRow == rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "User not found in database for username: " + userName, ERROR_LOCATION);
+   }
+
+   auto secondRow = firstRow;
+   ++secondRow;
+   if (secondRow != rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Multiple users found in database for username: " + userName, ERROR_LOCATION);
+   }
+
+   licensedUserKey = firstRow->get<int>("id", -1);
+   if (licensedUserKey == -1)
+   {
+      // This should never happen unless the DB wrapper, SOCI library, or schema changes
+      return core::Error(boost::system::errc::invalid_argument, "ID for row in licensed_users was not a valid integer. Username: " + userName, ERROR_LOCATION);
+   }
+
+   return core::Success();
+}
+
+core::Error DefaultInternalDBSessionPolicy::getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKeyToUsernameMap)
+{
+   core::database::Rowset rows;
+   core::database::Query userQuery = dbConnection_->query("SELECT id, user_name FROM licensed_users");
+   core::Error error = dbConnection_->execute(userQuery, rows);
+   if (error)
+      return error;
+
+   for (const auto& row : rows)
+   {
+      int userId = row.get<int>("id");
+      std::string userName = row.get<std::string>("user_name");
+      if (userName.empty())
+      {
+         LOG_WARNING_MESSAGE("User name is empty for user id: " + std::to_string(userId) + ". This may indicate a data integrity issue.");
+         continue; // Skip this user if the name is empty
+      }
+      userKeyToUsernameMap[userId] = userName;
+   }
+
+   return core::Success();
+}
 
 DefaultAuditDBSessionPolicy::DefaultAuditDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
    : dbConnection_(dbConnection)
@@ -619,6 +674,214 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
    return core::Success();
 }
 
+core::Error DefaultAuditDBSessionPolicy::getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin, 
+                                        const boost::posix_time::ptime & filterTimeEnd,
+                                        std::vector<std::pair<SessionRecord, JobRecord>> & records)
+{
+   return getHistoricalSessionsForUser(ALL_USERS, filterTimeBegin, filterTimeEnd, records);
+}
+
+core::Error DefaultAuditDBSessionPolicy::getHistoricalSessionsForUser(const int licensedUserFk, const boost::posix_time::ptime & filterTimeBegin, const boost::posix_time::ptime & filterTimeEnd,std::vector<std::pair<SessionRecord, JobRecord>> & records)
+{
+   // Build the base query
+   std::string query = R"(
+      SELECT 
+         s.id,
+         s.job_fk,
+         s.workbench,
+         s.last_used_timestamp,
+         s.r_version,
+         s.r_version_label,
+         s.r_version_home,
+         s.project,
+         s.label,
+         s.is_save_prompt_required,
+         s.is_executing,
+         s.is_running,
+         s.is_initial,
+         s.last_resumed_timestamp,
+         s.blocking_suspend,
+         s.suspend_timestamp,
+         j.id as job_id,
+         j.cluster,
+         j.name as job_name,
+         j.licensed_user_key,
+         j.groupname,
+         j.queues,
+         j.working_directory as job_working_directory,
+         j.container_image,
+         j.init_container_image,
+         j.host,
+         j.placement_constraints,
+         j.mounts,
+         j.config,
+         j.resource_limits,
+         j.status,
+         j.status_message,
+         j.status_code,
+         j.exit_code,
+         j.created_timestamp,
+         j.running_timestamp,
+         j.terminated_timestamp,
+         j.last_state_updated_timestamp,
+         j.command,
+         j.exe,
+         j.args,
+         j.stdin,
+         j.tags,
+         j.environment,
+         j.submission_timestamp,
+         j.metadata,
+         j.resource_profile,
+         j.instance_id
+      )";
+
+   // Add FROM clause
+   query += R"(
+      FROM sessions s
+      INNER JOIN jobs j ON s.job_fk = j.job_key
+   )";
+
+   // Add WHERE clause if we have conditions
+   bool hasStartTime = !filterTimeBegin.is_neg_infinity() && !filterTimeBegin.is_not_a_date_time();
+   bool hasStopTime = !filterTimeEnd.is_pos_infinity() && !filterTimeEnd.is_not_a_date_time();
+   bool hasUserFilter = licensedUserFk != ALL_USERS;
+   
+   if (hasStartTime || hasStopTime || hasUserFilter)
+   {
+      query += " WHERE ";
+      
+      bool needsAnd = false;
+      
+      if (hasUserFilter)
+      {
+         query += "j.licensed_user_key = :licensed_user_key";
+         needsAnd = true;
+      }
+      
+      if (hasStartTime)
+      {
+         if (needsAnd)
+            query += " AND ";
+         query += "j.terminated_timestamp >= :start_time";
+         needsAnd = true;
+      }
+      
+      if (hasStopTime)
+      {
+         if (needsAnd)
+            query += " AND ";
+         query += "j.terminated_timestamp <= :stop_time";
+      }
+   }
+
+   query += " ORDER BY j.terminated_timestamp DESC";
+
+   // Create the database query with parameters
+   core::database::Query dbQuery = dbConnection_->query(query);
+   
+   // Declare time strings outside if blocks to ensure proper lifetime for SOCI binding
+   std::string startTimeStr;
+   std::string stopTimeStr;
+   
+   // Add user filter parameter if needed
+   if (hasUserFilter)
+   {
+      dbQuery = dbQuery.withInput(licensedUserFk, "licensed_user_key");
+      LOG_INFO_MESSAGE("Query licensed_user_key parameter: " + std::to_string(licensedUserFk));
+   }
+   
+   // Add time parameters if needed
+   if (hasStartTime)
+   {
+      startTimeStr = boost::posix_time::to_iso_string(filterTimeBegin);
+      dbQuery = dbQuery.withInput(startTimeStr, "start_time");
+      LOG_INFO_MESSAGE("Query start time parameter: " + startTimeStr);
+   }
+   
+   if (hasStopTime)
+   {
+      stopTimeStr = boost::posix_time::to_iso_string(filterTimeEnd);
+      dbQuery = dbQuery.withInput(stopTimeStr, "stop_time");
+      LOG_INFO_MESSAGE("Query stop time parameter: " + stopTimeStr);
+   }
+
+   LOG_INFO_MESSAGE("Executing query: " + query);
+
+   // Execute the query
+   core::database::Rowset rowset;
+   core::Error error = dbConnection_->execute(dbQuery, rowset);
+   if (error)
+      return error;
+
+   for (auto it = rowset.begin(); it != rowset.end(); ++it)
+   {
+      // Create session record
+      SessionRecord sessionRecord;
+      sessionRecord.sessionKey_ = -1; // Auto-incrementing key, not retrieved from audit DB
+      
+      // Extract session fields
+      if (error = rowset.getValue<std::string>(it, "id", &sessionRecord.id_)) { return error; }
+      if (error = rowset.getValue<int>(it, "job_fk", &sessionRecord.jobFK_)) { return error; }
+      if (error = rowset.getValue<std::string>(it, "workbench", &sessionRecord.workbench_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "last_used_timestamp", &sessionRecord.lastUsedTimestampUTC_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "r_version", &sessionRecord.rVersion_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "r_version_label", &sessionRecord.rVersionLabel_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "r_version_home", &sessionRecord.rVersionHome_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "project", &sessionRecord.project_)) { return error; }
+      if (error = rowset.getValue<std::string>(it, "label", &sessionRecord.displayLabel_)) { return error; }
+      if (error = rowset.getBoolStrValue(it, "is_save_prompt_required", &sessionRecord.isSavePromptRequired_)) { return error; }
+      if (error = rowset.getBoolStrValue(it, "is_executing", &sessionRecord.isExecuting_)) { return error; }
+      if (error = rowset.getBoolStrValue(it, "is_running", &sessionRecord.isRunning_)) { return error; }
+      if (error = rowset.getBoolStrValue(it, "is_initial", &sessionRecord.isInitial_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "last_resumed_timestamp", &sessionRecord.lastResumedTimestampUTC_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "blocking_suspend", &sessionRecord.blockingSuspend_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "suspend_timestamp", &sessionRecord.suspendTimestampUTC_)) { return error; }
+      
+      // Create job record
+      JobRecord jobRecord;
+      jobRecord.jobKey_ = sessionRecord.jobFK_; // Auto-incrementing key, not retrieved from audit DB
+      
+      // Extract job fields
+      if (error = rowset.getValue<std::string>(it, "job_id", &jobRecord.id_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "cluster", &jobRecord.cluster_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "job_name", &jobRecord.jobName_)) { return error; }
+      if (error = rowset.getValue<int>(it, "licensed_user_key", &jobRecord.licensed_user_key_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "groupname", &jobRecord.groupName_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "queues", &jobRecord.queues_)) { return error; }
+      if (error = rowset.getFilepathStrValue(it, "job_working_directory", &jobRecord.workingDirectory_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "container_image", &jobRecord.containerImage_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "init_container_image", &jobRecord.initContainerImage_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "host", &jobRecord.host_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "placement_constraints", &jobRecord.placementConstraints_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "mounts", &jobRecord.mounts_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "config", &jobRecord.config_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "resource_limits", &jobRecord.resourceLimits_)) { return error; }
+      if (error = rowset.getValue<std::string>(it, "status", &jobRecord.status_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "status_message", &jobRecord.statusMessage_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "status_code", &jobRecord.statusCode_)) { return error; }
+      if (error = rowset.getValue<int>(it, "exit_code", &jobRecord.exitCode_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "created_timestamp", &jobRecord.createdTimestampUTC_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "running_timestamp", &jobRecord.runningTimestampUTC_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "terminated_timestamp", &jobRecord.terminatedTimestampUTC_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "last_state_updated_timestamp", &jobRecord.lastStateUpdatedTimestampUTC_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "command", &jobRecord.command_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "exe", &jobRecord.executable_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "args", &jobRecord.args_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "stdin", &jobRecord.stdin_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "tags", &jobRecord.tags_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "environment", &jobRecord.environment_)) { return error; }
+      if (error = rowset.getISO8601StrValue(it, "submission_timestamp", &jobRecord.submissionTimestampUTC_)) { return error; }
+      if (error = rowset.getJSONStrValue(it, "metadata", &jobRecord.metaData_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "resource_profile", &jobRecord.resourceProfile_)) { return error; }
+      if (error = rowset.getOptionalValue<std::string>(it, "instance_id", &jobRecord.instanceId_)) { return error; }
+      
+      // Add records to output vector as pairs, using move semantics for efficiency
+      records.emplace_back(std::move(sessionRecord), std::move(jobRecord));
+   }
+   return core::Success();
+}
+
 void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
    const DefaultInternalDBSessionPolicy::SessionRecord& internalDBSessionRecord,
    std::string_view jobId, std::string_view status, int exitCode, boost::posix_time::ptime terminatedTimestampUTC,
@@ -691,9 +954,7 @@ void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
    error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "placement_constraints", &optionalJsonArray);
    if( optionalJsonArray.has_value() )
    {
-      core::json::Object jsonObject;
-      jsonObject.insert("placement_constraints", optionalJsonArray.value());
-      auditDBJobRecord->placementConstraints_ = jsonObject;
+      auditDBJobRecord->placementConstraints_ = std::move(optionalJsonArray);
    }
    else
    {
@@ -708,9 +969,7 @@ void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
    error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "resource_limits", &optionalJsonArray);
    if( optionalJsonArray.has_value() )
    {
-      core::json::Object jsonObject;
-      jsonObject.insert("resource_limits", optionalJsonArray.value());
-      auditDBJobRecord->resourceLimits_ = jsonObject;
+      auditDBJobRecord->resourceLimits_ = std::move(optionalJsonArray);
    }
    else
    {
@@ -725,9 +984,7 @@ void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
    error = core::json::getOptionalParam(internalDBSessionRecord.launchParamsJson_, "queues", &optionalJsonArray);
    if( optionalJsonArray.has_value() )
    {
-      core::json::Object jsonObject;
-      jsonObject.insert("queues", optionalJsonArray.value());
-      auditDBJobRecord->queues_ = jsonObject;
+      auditDBJobRecord->queues_ = std::move(optionalJsonArray);
    }
    else
    {

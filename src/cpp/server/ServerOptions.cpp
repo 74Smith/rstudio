@@ -193,7 +193,7 @@ ProgramStatus Options::read(int argc,
    std::string sameSite;
 
    program_options::OptionsDescription optionsDesc =
-         buildOptions(&automation, &verify, &server, &www, &rsession, &database, &auditDatabase, &auth, &monitor,
+         buildOptions(&automation, &verify, &server, &www, &rsession, &database, &auth, &monitor,
                       &sameSite, &wwwAllowedOrigins, &authLoginPageHtml, &authRdpLoginPageHtml,
                       &authMinimumUserId);
 

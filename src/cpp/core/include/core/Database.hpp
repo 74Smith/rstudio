@@ -302,6 +302,8 @@ public:
    static core::Error getFilepathStrValue(RowsetIterator & row, const std::string& columnName, boost::optional<core::FilePath> * result);
    static core::Error getJSONStrValue(RowsetIterator & row, const std::string& columnName, core::json::Object * result);
    static core::Error getJSONStrValue(RowsetIterator & row, const std::string& columnName, boost::optional<core::json::Object> * result);
+   static core::Error getJSONStrValue(RowsetIterator & row, const std::string& columnName, core::json::Array * result);
+   static core::Error getJSONStrValue(RowsetIterator & row, const std::string& columnName, boost::optional<core::json::Array> * result);
 
 private:
    friend class Connection;

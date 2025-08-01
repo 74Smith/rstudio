@@ -28,9 +28,22 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
-#include <shared_core/json/Json.hpp>
 
 namespace rstudio {
+namespace core {
+namespace json {
+   class Array;
+}// namespace json
+}// namespace core
+
+namespace server_core {
+namespace database {
+namespace audit {
+// Forward declaration for templates to use
+bool isEnabled();
+} // namespace audit
+} // namespace database
+} // namespace server_core
 namespace server {
 
 /*
@@ -153,6 +166,21 @@ public:
    * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
    */
    [[nodiscard]] core::Error deleteSessionRecord(std::string_view sessionId, size_t * numAffectedRows = nullptr);
+
+   /*
+   * @brief Gets the licensed user key for a given username
+   * @param userName - Username to look up
+   * @param OUT licensedUserKey - The primary key for the licensed_user_table that matches userName.
+   * @return If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   core::Error getLicensedUserKeyForUsername(const std::string& userName, int& licensedUserKey);
+
+   /*
+   * @brief Gets all licensed user keys and their matching username in the licensed_users table
+   * @param OUT userKeyToUsernameMap - Map of <key, username> pairs to fill from the table
+   * @return If the operation was successful, returns core::Success(). Otherwise, returns an error.
+   */
+   core::Error getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKeyToUsernameMap);
 };
 
 
@@ -174,15 +202,15 @@ public:
       boost::optional<std::string> jobName_;                              // Name of the job
       int licensed_user_key_;                                             // Key to the internal db's licensed_users table
       boost::optional<std::string> groupName_;                            // Group for the job
-      boost::optional<core::json::Object> queues_;                        // TODO - What is it?
+      boost::optional<core::json::Array> queues_;                         // Array of queue names as defined by the Job Launcher API
       boost::optional<core::FilePath> workingDirectory_;                  // Absolute path to the working directory of the job
       boost::optional<std::string> containerImage_;                       // Name of the container image the job is running on
       boost::optional<std::string> initContainerImage_;                   // TODO - What is it?
       boost::optional<std::string> host_;                                 // Host on which the job is running
-      boost::optional<core::json::Object> placementConstraints_;          // TODO - What is it?
-      boost::optional<core::json::Object> mounts_;                        // TODO - What is it?
-      boost::optional<core::json::Object> config_;                        // Any additional job configuration that only applies to the type of the requested cluster
-      boost::optional<core::json::Object> resourceLimits_;                // TODO - What is it?
+      boost::optional<core::json::Array> placementConstraints_;           // Array of placement constraints as defined by the Job Launcher API
+      boost::optional<core::json::Array> mounts_;                         // Array of mount configurations as defined by the Job Launcher API
+      boost::optional<core::json::Array> config_;                         // Array of additional job configurations that only applies to the type of the requested cluster
+      boost::optional<core::json::Array> resourceLimits_;                 // Array of resource limit configurations as defined by the Job Launcher API
       std::string status_;                                                // Current job status. Maps to Status struct in server/job_launcher/Job.hpp
       boost::optional<std::string> statusMessage_;                        // TODO - What is it?
       boost::optional<std::string> statusCode_;                           // TODO - What is it?
@@ -193,10 +221,10 @@ public:
       boost::posix_time::ptime lastStateUpdatedTimestampUTC_;             // Time the job state last updated
       boost::optional<std::string> command_;                              // Command line command to run within the job
       boost::optional<std::string> executable_;                           // Executable to run within the job
-      boost::optional<core::json::Object> args_;                          // Arguments passed to the command or executable
+      boost::optional<core::json::Array> args_;                           // Array of arguments passed to the command or executable as defined by the Job Launcher API
       boost::optional<std::string> stdin_;                                // Data that was written to the stdin stream of the job when its process launched
-      boost::optional<core::json::Object> tags_;                          // Tags associated with the job. Each has its own meaning.
-      boost::optional<core::json::Object> environment_;                   // Environment variables for the job
+      boost::optional<core::json::Array> tags_;                           // Array of tags associated with the job. Each has its own meaning.
+      boost::optional<core::json::Array> environment_;                    // Array of environment variables for the job as defined by the Job Launcher API
       boost::optional<boost::posix_time::ptime> submissionTimestampUTC_ ; // When the job was last submitted
       boost::optional<core::json::Object> metaData_;                      // Arbitrary JSON which can be stored with the job. Used by some plugins to provide additional functionality.
       boost::optional<std::string> resourceProfile_;                      // TODO - What is it?
@@ -231,6 +259,9 @@ protected:
    boost::shared_ptr<rstudio::core::database::IConnection> dbConnection_;
 
 public:
+   // Constant to indicate "all users" in queries
+   static constexpr int ALL_USERS = -1;
+
    DefaultAuditDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection);
 
    /*
@@ -253,6 +284,34 @@ public:
    * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
    */
    core::Error createSessionRecord(const SessionRecord & sessionRecord, size_t * numAffectedRows = nullptr, int * sessionKey = nullptr);
+
+   /*
+   * @brief Retrieves all finished sessions from the audit database
+   *
+   * @param filterTimeBegin - The start time for filtering finished sessions.
+   * @param filterTimeEnd - The end time for filtering finished sessions.
+   * @param sessions - The array to populate with the retrieved session information.
+   * 
+   * @return core::Error - Success() on success; error otherwise.
+   */
+   core::Error getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin, 
+                                        const boost::posix_time::ptime & filterTimeEnd,
+                                        std::vector<std::pair<SessionRecord, JobRecord>> & records);
+
+   /*
+   * @brief Retrieves finished sessions from the audit database for a given user's licensed user foreign key ID.
+   *
+   * @param licensedUserFk - FK from the licensed_users table in the internal database.
+   * @param filterTimeBegin - The start time for filtering finished sessions.
+   * @param filterTimeEnd - The end time for filtering finished sessions.
+   * @param sessions - The array to populate with the retrieved session information.
+   * 
+   * @return core::Error - Success() on success; error otherwise.
+   */
+   core::Error getHistoricalSessionsForUser(const int licensedUserFk, 
+                                         const boost::posix_time::ptime & filterTimeBegin, 
+                                         const boost::posix_time::ptime & filterTimeEnd,
+                                         std::vector<std::pair<SessionRecord, JobRecord>> & records);
 };
 
 

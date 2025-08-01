@@ -295,7 +295,7 @@ Returns a result object with a `job` property containing the [WorkbenchJob](#wor
 
 ### Method get_session
 
-Returns session and job information for a given user. An admin or super-admin API token is required to retrieve a session for a user other the API token's owner.
+Returns session and job information for a given user for sessions that are currently active. For information about sessions that have already ended, see the `get_historical_session` endpoint. An admin or super-admin API token is required to retrieve a session for a user other the API token's owner.
 
 ```bash
 POST /api/get_session {
@@ -376,6 +376,100 @@ On error, either a 40x, 50x http status code, or a JSON RPC error will be return
         "r_version_home": "/usr/lib/R",
         "suspend_size": 20324197,
         "workbench": "RStudio"
+      }
+    ]
+  }
+}
+```
+
+
+
+
+
+
+### Method get_historical_session
+
+Returns session and job information for historical sessions that are no longer active. To retrieve active session data, see the `get_session` endpoint. 
+
+Historical sessions may be filtered by their recorded end time to only return sessions that ended before a given date-time, after a given date-time, or between two given date-times. If no date-time filters are given, all historical sessions are returned.
+
+An admin or super-admin API token is required to retrieve a session for a user other the API token's owner. 
+
+ Note that the `username` field in the session depends on the user existing in the `licensed_users` table in the internal database. If a user has historical sessions, but has beed deleted from Workbench, the `username` field in the resulting output will be a `null` value.
+
+```bash
+POST /api/get_historical_session {
+   "method": "get_historical_session",
+   "kwparams": {
+      "filter_time_begin": "2025-07-23T00:00:00.000000Z",
+      "filter_time_end": "2025-07-30T23:59:59.999999Z",
+      "include_jobs" : true
+   }
+}
+```
+
+
+
+#### Parameters
+
+| Name                   |    Type                               |  Summary                                           |
+|------------------------|---------------------------------------|----------------------------------------------------|
+| filter_time_begin      | string                                | ISO-8601 formatted date-time lower bound. If provided, API will only return sessions that ended after (≥) this time. If not provided, defaults to the beginning of time |
+| filter_time_end        | string                                | ISO-8601 formatted date-time upper bound. If provided, API will only return sessions that ended before (≤) this time. If not provided, defaults to the heat death of the universe. |
+| include_jobs           | boolean                               | Set to true to include job information in the response. |
+| include_all_users      | boolean                               | Set to true to include sessions for all users the API token can access. For user tokens, this is limited to the owner of the token. For admin and super admin tokens, this includes all users |
+
+
+#### Result
+
+Returns a result object with an array of historical [sessions](#workbenchsession) and optionally [jobs](#workbenchjob)
+
+On error, either a 40x, 50x http status code, or a JSON RPC error will be returned with `code`, and `message` properties. Any problems associated with the user's account, or configuration problems on the server node will generate a JSON RPC error with an appropriate message.
+
+
+   
+| Property name    | Type                 | Summary                            |
+|------------------|----------------------|------------------------------------|
+| sessions         | array of [WorkbenchSession](#workbenchsession) |  |
+| jobs             | array of [WorkbenchJob](#workbenchjob) |  |
+
+
+
+#### Example results:
+   
+
+```json
+{
+  "result": {
+    "sessions": [
+      {
+        "id": "d1552b86",
+        "username": "user1",
+        "launch_parameters": {
+          "cluster": "Local",
+          "container_image": ""
+        },
+        "created": "2025-07-26T05:30:21.424300",
+        "label": "VS Code Session",
+        "display_name": "VS Code Session",
+        "project": "5a7763c9ab5a7",
+        "running": false,
+        "executing": false,
+        "save_prompt_required": false,
+        "last_used": "2025-07-26T05:42:56",
+        "workbench": "VS Code",
+        "job": {
+          "name": "VS Code Session",
+          "cluster": "Local",
+          "id": "<job ID>",
+          "container": "",
+          "status": "Finished",
+          "exitCode": 143,
+          "submissionTime": "2025-07-26T05:30:40.132000",
+          "lastUpdateTime": "2025-07-26T05:42:56",
+          "terminatedTime": "2025-07-26T05:42:40.132000",
+          "runningTimestamp": "2025-07-26T05:42:40.241694"
+        }
       }
     ]
   }
@@ -997,7 +1091,7 @@ Used to define parameters for Job launcher sessions.
 
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
-| name             | string               |  |
+| name             | string               | The name of the session when it was launched. Displayed in the homepage. If the session is renamed, this value remains unchanged, but the name property in the Session object is updated to reflect the new name. |
 | cluster          | string               | The compute environment to launch the session |
 | container_image  | string               |  |
 | placement_constraints | array of [PlacementConstraint](#placementconstraint) |  |
@@ -1015,7 +1109,13 @@ Used to define parameters for Job launcher sessions.
 
 #### WorkbenchSession
 
-The metadata workbench manages for a given session.
+The metadata workbench manages for a given session. 
+
+Some fields will only be present if the session is active or if the session has ended.
+
+( \* ): Field is only present if the session is active.
+
+( † ): Field is only present if the session has ended.
 
 
 
@@ -1024,26 +1124,26 @@ The metadata workbench manages for a given session.
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
 | name             | string               |  |
-| id               | string               |  |
-| url              | string               |  |
+| id               | string               | The ID of the session |
+| url              | string               | ( \* ) The URL to use to join the session |
 | launch_parameters |                      |  |
-| created          | number               |  |
-| activity_state   | string               | Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting, and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio) |
-| last_state_updated | number               | Timestamp for last state change |
-| label            | string               |  |
-| display_name     | string               |  |
+| created          | number(\*) or string(†) | Timestamp in milliseconds(\*) or ISO 8601 formatted string(†) when the session was created |
+| activity_state   | string               | ( \* ) Overall state of the session at a given moment, for the launch process: launching/resuming, pending, starting, and finally running.  Also represents exit states: finished, suspended, failed, killed, and suspending for sessions that support suspension (i.e. RStudio) |
+| last_state_updated | number               | ( \* )Timestamp for last state change |
+| label            | string               | The label of the session, used to identify it in the UI. |
+| display_name     | string               | ( \* ) The name of the session as displayed on the homepage |
 | project          | string               |  |
-| project_id       | string               |  |
-| working_dir      | string               |  |
-| running          | boolean              |  |
-| executing        | boolean              | The session is active and busy. |
+| project_id       | string               | ID of the project |
+| working_dir      | string               | ( \* ) The working directory of the session |
+| running          | boolean              | The session is currently running |
+| executing        | boolean              | The session is active and busy |
 | save_prompt_required | boolean              |  |
-| last_used        | number               |  |
+| last_used        | number(\*) or string(†) | Timestamp in milliseconds(\*) or ISO 8601 formatted string(†) when the session was last used |
 | r_version        | string               |  |
 | r_version_label  | string               |  |
 | r_version_home   | string               |  |
 | suspend_size     | number               |  |
-| workbench        | string               |  |
+| workbench        | string               | The name of the workbench (aka IDE) used for the session, e.g. RStudio, JupyterLab, Positron, or VS Code |
 
 
 

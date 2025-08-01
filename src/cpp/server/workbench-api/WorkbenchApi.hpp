@@ -33,6 +33,7 @@ namespace rstudio {
 namespace server {
 namespace api {
 
+const std::string kMethodGetHistoricalSession = "get_historical_session";
 const std::string kMethodGetSession = "get_session";
 const std::string kMethodLaunchSession = "launch_session";
 const std::string kMethodLaunchJob = "launch_job";

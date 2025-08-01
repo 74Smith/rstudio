@@ -170,6 +170,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/WorkbenchApi.cpp
    workbench-api/VersionEndpoint.cpp
    workbench-api/GetComputeEnvsApi.cpp
+   workbench-api/GetHistoricalSessionApi.cpp
    workbench-api/GetSessionApi.cpp
    workbench-api/LaunchSessionApi.cpp
    workbench-api/LaunchJobApi.cpp

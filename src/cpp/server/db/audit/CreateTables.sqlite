@@ -7,7 +7,7 @@ CREATE TABLE schema_version(
    release_name text NOT NULL
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20250717195347727645509', 'Cucumberleaf Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20250730214028410017680', 'Cucumberleaf Sunflower');
 
 /* Stores job launcher job data */
 CREATE TABLE jobs(
@@ -170,3 +170,7 @@ CREATE TABLE sessions(
 
    FOREIGN KEY (job_fk) REFERENCES jobs(job_key) ON DELETE CASCADE
 );
+
+-- Create indexes to improve query performance
+CREATE INDEX idx_jobs_terminated ON sessions(terminated_timestamp);
+CREATE INDEX idx_jobs_user ON jobs(licensed_user_key);
