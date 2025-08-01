@@ -37,7 +37,9 @@
 #include <shared_core/json/Json.hpp>
 #include <shared_core/system/User.hpp>
 
+#include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -49,8 +51,10 @@ namespace handler {
 
 // should be taken whenever user data is modified. 
 boost::mutex s_mutex;
-// tracks the last id of the last user modified so we can determine if cached user data might be stale
-std::string s_userListUid;
+
+// Tracks the last id of the last user modified so we can determine if cached user data might be stale
+core::thread::ThreadsafeValue<std::string> s_userListUid;
+
 
 
 namespace {
@@ -149,27 +153,49 @@ void onCookieRevoked(const std::string& cookie)
    data["payload"] = encryptedCookie;
    DistributedEvent event(DistEvtRevokedCookie, data, "server");
 
-   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
-                                                                kDistEvtTargetServer,
-                                                                event);
-   if (error)
+   auto onDistributedEventCompleted = [](const core::json::Value &) -> void {};
+   auto onDistributedEventError = [](const Error& error) -> void
+   {
       LOG_ERROR(error);
+   };
+
+   core::distributed_events::emitDistributedEventAsync(server()->ioContext(), kDistEvtTargetServer, kDistEvtTargetServer, event,
+      onDistributedEventCompleted, onDistributedEventError);
 }
 
-void syncNamedUsersState()
+/*
+* @brief Sends a distributed event telling other reserver nodes to check the userListUid portion of the cookie and possibly reauthenticate users
+* @param userNamesToInvalidate Any user names that this node has invalidated, that other nodes should also invalidate
+*/
+void syncNamedUsersState(const std::vector<std::string> & userNamesToInvalidate)
 {
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-
-   // create and send message to resync state with other nodes
    json::Object data;
-   data["uid"] = s_userListUid;
+   {
+      data["uid"] = s_userListUid.get();
+   }
+
+   if (!userNamesToInvalidate.empty())
+   {
+      json::Array jsonUserNamesToInvalidate;
+
+      for(const auto & userName : userNamesToInvalidate)
+      {
+         jsonUserNamesToInvalidate.push_back(userName);
+      }
+
+      data["userNamesToInvalidate"] = jsonUserNamesToInvalidate;
+   }
+
    DistributedEvent event(DistEvtSyncNamedUsers, data, "server");
 
-   Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer,
-                                                                kDistEvtTargetServer,
-                                                                event);
-   if (error)
+   auto onDistributedEventCompleted = [](const core::json::Value &) -> void {};
+   auto onDistributedEventError = [](const Error& error) -> void
+   {
       LOG_ERROR(error);
+   };
+
+   core::distributed_events::emitDistributedEventAsync(server()->ioContext(), kDistEvtTargetServer, kDistEvtTargetServer, event,
+      onDistributedEventCompleted, onDistributedEventError);
 }
 
 FilePath namedUsersFile()
@@ -185,6 +211,8 @@ FilePath namedUsersLockFile()
 Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& lock,
                                      const boost::shared_ptr<IConnection>& connection)
 {
+   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
+   //        Does the entire function need to be under lock? why? See issue # 7549
    BOOST_ASSERT(lock.owns_lock());
 
    // gain exclusive access to the file
@@ -230,8 +258,9 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
             return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
          }
 
+         std::string tempUid;
          error = json::readObject(val.getObject(),
-                                  "uid", s_userListUid,
+                                  "uid", tempUid,
                                   "users", namedUsers);
          if (error)
          {
@@ -239,6 +268,7 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
                                 namedUsersFile().getAbsolutePath());
             return Success();
          }
+         s_userListUid.set(tempUid);
       }
 
       std::vector<User> users;
@@ -292,8 +322,9 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       }
 
       // then, write database metadata
+      std::string tempUid = s_userListUid.get();
       Query query = connection->query("INSERT INTO licensed_users_metadata (uid) VALUES (:uid)")
-            .withInput(s_userListUid);
+            .withInput(tempUid);
 
       error = connection->execute(query);
       if (error)
@@ -332,17 +363,24 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
 Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
                           const boost::shared_ptr<IConnection>& connection)
 {
+   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
+   //        Does this entire funtion need to be under the lock? why? See issue # 7549
    BOOST_ASSERT(lock.owns_lock());
 
+   std::string tempUid;
    Query query = connection->query("SELECT uid FROM licensed_users_metadata")
-         .withOutput(s_userListUid);
+         .withOutput(tempUid);
 
    bool dataReturned = false;
    Error error = connection->execute(query, &dataReturned);
    if (error)
       return error;
 
-   if (!dataReturned)
+   if (dataReturned)
+   {
+      s_userListUid.set(tempUid);
+   }
+   else
    {
       // no data was returned, indicating that the database hasn't been used yet
       // (and no previous data was imported from the user file)
@@ -357,12 +395,13 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
       else
       {
          // no previous named users file exists - simply generate new metadata
-         s_userListUid = core::system::generateUuid(false);
-         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + s_userListUid);
+         tempUid = core::system::generateUuid(false);
+         s_userListUid.set(tempUid);
+         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + tempUid);
 
          Query metadataQuery = connection->query("INSERT INTO licensed_users_metadata (uid) SELECT (:uid) "
                                                     "WHERE NOT EXISTS (SELECT uid FROM licensed_users_metadata)")
-               .withInput(s_userListUid);
+               .withInput(tempUid);
 
          error = connection->execute(metadataQuery);
          if (error)
@@ -373,10 +412,8 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    return Success();
 }
 
-Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
-                            const boost::shared_ptr<IConnection>& connection)
+Error updateLicenseMetaData(const boost::shared_ptr<IConnection>& connection)
 {
-   BOOST_ASSERT(lock.owns_lock());
    std::string newUid = core::system::generateUuid(false);
 
    Query query = connection->query("UPDATE licensed_users_metadata SET uid = :uid")
@@ -385,8 +422,8 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    Error error = connection->execute(query);
    if (!error) 
    {
-      s_userListUid = newUid;
-      LOG_DEBUG_MESSAGE("Updated license meta - set user list uid to " + s_userListUid);
+      s_userListUid.set(newUid);
+      LOG_DEBUG_MESSAGE("Updated license meta - set user list uid to " + newUid);
       return Success();
    }
 
@@ -396,6 +433,9 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
 Error initializeNamedUsers()
 {
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+
+   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
+   //        Does this entire function need to be under the lock? why? See issue # 7549
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Error error = readLicenseMetaData(lock, connection);
@@ -527,6 +567,8 @@ Error lockUser(boost::asio::io_context& ioContext,
       return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
 
+   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
+   //        See issue # 7549
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
@@ -542,20 +584,20 @@ Error lockUser(boost::asio::io_context& ioContext,
    if (error)
       return error;
 
-   // update license metadata - this will cause
-   // existing users that are signed in to be required to sign back in to
-   // ensure that they are not locked out
-   error = updateLicenseMetaData(lock, connection);
+   // Update license metadata - this will cause existing users that are signed in to be required to sign back in
+   // to ensure that they are not locked out
+   error = updateLicenseMetaData(connection);
    if (error)
       return error;
 
    transaction.commit();
 
-   // post to the io service to sync user state on next loop
-   // this has to be posted or for some reason, this distributed event
-   // connection will block the thread (some weird interaction between
-   // the handler this is running on and the blocking http sender)
-   boost::asio::post(ioContext, syncNamedUsersState);
+   // Evidently, anything that sends a distributed event will cause a deadlock here.
+   // Posting to boost::asio again is a workaround.
+   //   I suspect the blockingclient that is used is trying to create another ioservice in addition to the one we already have here
+   //   and run it on the same thread, which is not allowed, causing deadlocks and/or UB.
+   auth::handler::UserSession::invalidateUserSession(username);
+   syncNamedUsersState(std::vector<std::string>{username});
 
    return Success();
 }
@@ -623,11 +665,7 @@ Error unlockUser(boost::asio::io_context& ioContext,
 
    transaction.commit();
 
-   // post to the io service to sync user state on next loop
-   // this has to be posted or for some reason, this distributed event
-   // connection will block the thread (some weird interaction between
-   // the handler this is running on and the blocking http sender)
-   boost::asio::post(ioContext, syncNamedUsersState);
+   syncNamedUsersState(std::vector<std::string>{});
 
    return Success();
 }
@@ -767,11 +805,7 @@ Error deleteUser(boost::asio::io_context& ioContext,
 
    transaction.commit();
 
-   // post to the io service to sync user state on next loop
-   // this has to be posted or for some reason, this distributed event
-   // connection will block the thread (some weird interaction between
-   // the handler this is running on and the blocking http sender)
-   boost::asio::post(ioContext, syncNamedUsersState);
+   syncNamedUsersState(std::vector<std::string>{username});
 
    return Success();
 }
@@ -959,9 +993,10 @@ bool isUserListCookieValid(const std::string& cookieValue)
       return true;
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
+   std::string tempUid = s_userListUid.get();
 
-   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + s_userListUid);
-   if (boost::starts_with(cookieValue, s_userListUid))
+   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + tempUid);
+   if (boost::starts_with(cookieValue, tempUid))
       return true;
 
    // the user list uid did not match - it is possible that our cached value
@@ -984,15 +1019,14 @@ bool isUserListCookieValid(const std::string& cookieValue)
       LOG_ERROR(error);
       return true;
    }
-   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + s_userListUid);
+   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + tempUid);
 
-   return boost::starts_with(cookieValue, s_userListUid);
+   return boost::starts_with(cookieValue, tempUid);
 }
 
 std::string getUserListCookieValue()
 {
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-   return s_userListUid;
+   return s_userListUid.get();
 }
 
 bool isUserActive(const boost::posix_time::ptime& lastSignin,
@@ -1101,8 +1135,7 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         boost::unique_lock<boost::mutex> lock(s_mutex);
-         s_userListUid = uid;
+         s_userListUid.set(uid);
       }
    }
 }
