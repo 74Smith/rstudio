@@ -95,6 +95,18 @@ export const zodSchemaJobStatus = z.enum([
   "Suspended"
 ])
 
+export const zodSchemaPlacementConstraint = z.object({
+  name: z.string(),
+  value: z.string().optional()
+})
+
+export const zodSchemaResourceLimit = z.object({
+  type: z.string(),
+  value: z.string().optional(),
+  defaultValue: z.string().optional(),
+  maxValue: z.string().optional()
+})
+
 export const zodSchemaJob = z.object({
   args: z.array(z.string()),
   command: z.string(),
@@ -115,8 +127,8 @@ export const zodSchemaJob = z.object({
   tags: z.array(z.string()),
   user: z.string(),
   workingDirectory: z.string(),
-  // resourceLimits: ResourceLimit[]
-  // placementConstraints: PlacementConstraint[]
+  resourceLimits: z.array(zodSchemaResourceLimit).default([]),
+  placementConstraints: z.array(zodSchemaPlacementConstraint).default([]),
   resourceProfile: z.string().optional(),
   auditing_status: z.string().optional(),
   container: z

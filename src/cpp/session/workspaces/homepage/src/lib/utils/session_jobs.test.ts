@@ -18,7 +18,9 @@ const mockJobs = (): ZodJob[] => [
     submissionTime: 0,
     tags: ["session1"],
     user: "",
-    workingDirectory: ""
+    workingDirectory: "",
+    placementConstraints: [],
+    resourceLimits: []
   },
   {
     args: [],
@@ -35,7 +37,9 @@ const mockJobs = (): ZodJob[] => [
     submissionTime: 0,
     tags: ["session1"],
     user: "",
-    workingDirectory: ""
+    workingDirectory: "",
+    placementConstraints: [],
+    resourceLimits: []
   },
   {
     args: [],
@@ -52,7 +56,9 @@ const mockJobs = (): ZodJob[] => [
     submissionTime: 0,
     tags: ["session2"],
     user: "",
-    workingDirectory: ""
+    workingDirectory: "",
+    placementConstraints: [],
+    resourceLimits: []
   }
 ]
 

@@ -19,6 +19,7 @@ import { mapJobToStatus } from "@/lib/status"
 import { openJobDetails } from "@/lib/navigation"
 import { formatDate } from "@/lib/date_fns"
 import type { ZodJobInfo } from "@/lib/api/schemas"
+import { fieldName, formatNumber, resourceUnits } from "@/launcher/launcher_client"
 
 export interface JobDetailsListProps {
   jobs: ZodJobInfo[]
@@ -211,6 +212,45 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
                   {tag}
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {!!job.resourceLimits.length && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Resource limits</div>
+            <div className="flex flex-wrap gap-1">
+              {job.resourceLimits.map((lim, index) => {
+                const units = resourceUnits(lim.type)
+                return (
+                  <div
+                    className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
+                    key={index}
+                  >
+                    {fieldName(lim.type)}: {formatNumber(lim.value, resourceUnits(lim.type))}
+                    {units && <span className="ml-1">({units})</span>}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {!!job.placementConstraints.length && (
+          <div className={rowClass} tabIndex={0}>
+            <div className={labelClass}>Placement constraints</div>
+            <div className="flex flex-wrap gap-1">
+              {job.placementConstraints.map((pl, index) => {
+                return (
+                  <div
+                    className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
+                    key={index}
+                  >
+                    {pl.name}
+                    {!!pl.value && <span>: {pl.value}</span>}
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}

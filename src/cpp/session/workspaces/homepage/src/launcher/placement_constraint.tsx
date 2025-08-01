@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react"
+import { useContext, useEffect, useId, useState } from "react"
 import { idName } from "./launcher_client"
 import { LauncherContext } from "./launcher_provider"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
@@ -20,15 +20,17 @@ export function PlacementConstraintField({ name, value: propValue, values, disab
 
   const [value, setValue] = useState(propValue ?? "")
 
+  const clearValue = useId()
+
   useEffect(() => {
     if (typeof propValue === "undefined") {
       return
     }
-    setValue(propValue)
-  }, [propValue])
+    setValue(propValue === "" ? clearValue : propValue)
+  }, [propValue, clearValue])
 
   const onChange = (value: string) => {
-    launcherClient.setPlacementConstraint(name, value)
+    launcherClient.setPlacementConstraint(name, value === clearValue ? "" : value)
   }
 
   return (
@@ -46,12 +48,12 @@ export function PlacementConstraintField({ name, value: propValue, values, disab
         />
       ) : (
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger id={id}>
-            <SelectValue placeholder="Select a value" />
+          <SelectTrigger id={id} className="w-full">
+            <SelectValue placeholder="Default" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value={value}>Default</SelectItem>
+              <SelectItem value={clearValue}>Default</SelectItem>
               {values.filter(isDefined).map((value) => (
                 <SelectItem key={value} value={value}>
                   {value}

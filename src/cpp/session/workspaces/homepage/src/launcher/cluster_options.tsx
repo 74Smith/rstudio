@@ -31,10 +31,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
     return memoryLimit?.value ?? ""
   })
 
-  const profile = useMemo(() => {
-    const result = launcherClient.getProfile(profileName)
-    return result
-  }, [launcherClient, profileName])
+  const profile = launcherClient.getProfile(profileName)
 
   const hasOptions = useMemo(() => {
     if (!cluster) {
@@ -233,16 +230,18 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               </div>
             ))}
           {!!cluster.placementConstraints?.length &&
-            placementConstraints.map(([name, values]) => (
-              <div key={name} className="resource-limit" id={`rstudio_group_${idName(name)}`}>
-                <PlacementConstraintField
-                  {...launcherClient.getPlacementConstraint(name)}
-                  name={name}
-                  values={values}
-                  disabled={!isCustom && !!profile?.placementConstraints?.find((pc) => pc.name === name)}
-                />
-              </div>
-            ))}
+            placementConstraints
+              .toSorted(([a], [b]) => a.localeCompare(b))
+              .map(([name, values]) => (
+                <div key={name} className="resource-limit" id={`rstudio_group_${idName(name)}`}>
+                  <PlacementConstraintField
+                    {...launcherClient.getPlacementConstraint(name)}
+                    name={name}
+                    values={values}
+                    disabled={!isCustom && !!profile?.placementConstraints?.find((pc) => pc.name === name)}
+                  />
+                </div>
+              ))}
         </div>
       </fieldset>
     </>
