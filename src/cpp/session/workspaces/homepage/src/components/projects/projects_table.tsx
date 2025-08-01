@@ -161,6 +161,7 @@ export function ProjectsTable({
                 disabled={!row.getCanSelect()}
                 onCheckedChange={row.getToggleSelectedHandler()}
                 className="cursor-pointer"
+                aria-label={`${row.getIsSelected() ? "Deselect" : "select"} ${row.original.sessionName ?? "row"}`}
               />
             </div>
           )

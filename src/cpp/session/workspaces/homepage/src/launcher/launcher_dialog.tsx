@@ -190,7 +190,7 @@ export function LauncherDialog({
           </DialogDescription>
         </DialogHeader>
         <LauncherProvider value={launcherClient}>
-          <div className="relative flex flex-col items-stretch gap-3">
+          <div className="relative flex flex-col items-stretch gap-3" id="launcher-ui">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
               workbenches={workbenches}

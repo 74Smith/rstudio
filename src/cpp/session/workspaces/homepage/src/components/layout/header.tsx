@@ -16,7 +16,7 @@ import { useModel } from "@/lib/api/queries"
 
 const PositTitle = (props: SVGProps<SVGSVGElement>) => {
   return (
-    <svg version="1.1" viewBox="180 0 1632 190" {...props}>
+    <svg version="1.1" viewBox="180 0 1632 190" {...props} role="presentation">
       <g id="posit-title">
         <path
           id="fullLogo"
@@ -129,6 +129,7 @@ const PositIcon = (props: SVGProps<SVGSVGElement>) => {
       y={0}
       viewBox="0 0 184 182.5"
       {...props}
+      role="presentation"
     >
       <style>{".st0{fill:#ee6331}.st1{fill:#447099}"}</style>
       <g id="posit-logo">
@@ -220,13 +221,8 @@ export const Header = () => {
   ]
   return (
     <div className="grid grid-cols-3 items-center justify-items-center overflow-hidden px-8 py-4">
-      <Link to="/projects" className="flex justify-self-start">
-        <PositIcon
-          className="size-8"
-          onClick={() => {
-            console.log("Logo clicked")
-          }}
-        />
+      <Link to="/projects" className="flex justify-self-start" aria-label="Workbench projects">
+        <PositIcon className="size-8" />
         <PositTitle className="h-8 max-w-[30vw] fill-current opacity-0 transition-opacity sm:opacity-100" />
       </Link>
       <Navigation links={links} />

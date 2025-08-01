@@ -19,7 +19,7 @@ test("Abnormal Exit Toast", async ({ page }) => {
     await expect(genLocators.exact_text(field)).toBeVisible()
   }
   await expect(page.getByText("Finished").first()).toBeVisible()
-  await expect(page.getByLabel("Abnormal exits").getByRole("button", { name: "Details" })).toBeVisible()
+  await expect(page.getByLabel("Abnormal exits").getByRole("button", { name: "Details", exact: true })).toBeVisible()
   await expect(page.getByRole("button").filter({ hasText: /^$/ })).toBeVisible()
   await page.keyboard.press("Escape")
   await toastsPage.abnormal_exit_toast.waitFor({ state: "hidden" })

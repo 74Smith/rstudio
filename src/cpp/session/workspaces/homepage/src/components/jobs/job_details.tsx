@@ -92,6 +92,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
                 onClick={() => {
                   openJobDetails(job, true)
                 }}
+                aria-label="Open details in new tab"
               >
                 <ExternalLinkIcon />
               </Button>
