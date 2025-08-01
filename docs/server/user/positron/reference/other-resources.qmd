@@ -7,14 +7,6 @@ In addition to the resources on this site, you may find these helpful:
 - Positron Documentation: <https://positron.posit.co/>
 - Positron Feedback and Issues: <https://positron.posit.co/feedback.html>
 
-<!-- Start - TODO: remove/rework this content once Positron on Workbench is no longer in preview -->
-
-## Positron feature preview tips
-
-Positron Pro sessions are available as a preview feature on [Posit Workbench](https://posit.co/products/enterprise/workbench/) as of its 2024.12.0 release. The following sections highlight a few ways to have the best possible experience during this preview period.
-
-If you run into any other issues, please reach out to the Positron team through [Feedback and Issues](https://positron.posit.co/feedback.html).
-
 ### Avoid slow R package installation
 
 Posit Workbench runs on Linux, but CRAN doesn't build Linux binaries for R packages. You can install R packages using the default configuration, but it's likely that the process is extremely slow. Instead, consider using a CRAN-like repository that provides binaries for your Linux architecture, such as [Posit Package Manager](https://packagemanager.posit.co/client/#/repos/cran/setup) and set that via `options()` in R.
