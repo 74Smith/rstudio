@@ -54,7 +54,7 @@ export function ForceQuitSessionDialog({
               } catch (error) {
                 toast({
                   title: "Failed to force quit session",
-                  description: "There was an unexpeted error attempting to force quit the session."
+                  description: "There was an unexpected error attempting to force quit the session."
                 })
                 console.log(error)
               }
