@@ -22,7 +22,7 @@ export function StateError({
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         {refetch && (
           <div className="mt-6">
-            <Button onClick={refetch}>
+            <Button data-testid="retry-button" onClick={refetch}>
               <Redo2Icon aria-hidden="true" className="mr-1.5 -ml-0.5 size-5" />
               Retry
             </Button>

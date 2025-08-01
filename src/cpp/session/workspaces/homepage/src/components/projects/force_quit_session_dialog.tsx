@@ -46,6 +46,7 @@ export function ForceQuitSessionDialog({
           </DialogClose>
           <Button
             variant="secondary"
+            data-testid="confirm-force-quit-button"
             onClick={async () => {
               try {
                 await mutateAsync(session)

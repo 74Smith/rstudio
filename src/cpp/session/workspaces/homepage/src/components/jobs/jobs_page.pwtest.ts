@@ -7,17 +7,25 @@ interface AuditedJobsRequest {
   params: [{ offset: number; limit: number }]
 }
 
-test.skip("Jobs page displays correctly all values", async ({ page }) => {
+test("Jobs page displays correctly all values", async ({ page }) => {
   const jobs_tab_page = new JobsTabPage(page)
   const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/jobs-tab-page--fetched")
   //  make sure the component is fully loaded
   await gen_locators.wait_for_storybook_component_to_load()
-  const jobs_column_names = ["Job Name", "Job Status", "Duration", "Start Time", "Language", "Image", "Cluster Name"]
+  //  check all visible columsn are present
+  const jobs_column_names = ["Name", "Status", "Duration", "Start Time", "Language", "Host", "Cluster"]
   await jobs_tab_page.all_jobs_column_name_are_present(jobs_column_names)
-  const checkboxes = ["Job Status", "Duration", "Start Time", "Language", "Image", "Cluster Name"]
+  //  check checkboxes are present in column settings dropdown
+  const checkboxes = ["Status", "Duration", "Start Time", "Language", "Host", "Cluster"]
   for (const checkbox of checkboxes) {
     await jobs_tab_page.hide_jobs_column_check_visibility(checkbox, jobs_column_names)
+  }
+  // check additional columns are visible in column settings dropdown
+  const additional_column_checkboxes = ["Job ID", "Queue", "Image"]
+  await jobs_tab_page.job_column_setting.click()
+  for (const checkbox of additional_column_checkboxes) {
+    await expect(jobs_tab_page.gen_locators.checkbox_by_name(checkbox)).toBeVisible()
   }
   const rows = jobs_tab_page.job_page_rows
   await expect(rows).toHaveCount(3)
@@ -53,6 +61,7 @@ test("Jobs loading shows correct message", async ({ page }) => {
 })
 
 test("Jobs loading error shows correct message", async ({ page }) => {
+  const jobs_tab_page = new JobsTabPage(page)
   const [request_audited_jobs] = await Promise.all([
     page.waitForRequest(
       (req) => req.url().includes("/api/server/get_completed_audited_jobs") && req.method() === "POST"
@@ -64,5 +73,7 @@ test("Jobs loading error shows correct message", async ({ page }) => {
     method: "get_completed_audited_jobs",
     params: [{ offset: expect.any(Number), limit: expect.any(Number) }]
   })
+  await expect(page.getByRole("heading", { name: "Error" })).toBeVisible()
   await expect(page.getByText("There was an error loading the jobs.")).toBeVisible()
+  await expect(jobs_tab_page.retry_button).toBeVisible()
 })

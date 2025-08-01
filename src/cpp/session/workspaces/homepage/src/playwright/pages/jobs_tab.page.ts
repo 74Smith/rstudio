@@ -37,6 +37,7 @@ export class JobsTabPage {
   readonly audit_details_download_button: Locator
   readonly job_output_card_button_scroll: Locator
   readonly audited_job_info_submitted_date_time: Locator
+  readonly retry_button: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -75,6 +76,7 @@ export class JobsTabPage {
     this.jobs_info_card_status_value = page.locator("//div[text()='Status']/..//span")
     this.jobs_output_panel = page.locator("//*[@class='shadow-sm']")
     this.job_output_card_button_scroll = page.locator("[title='Scroll to bottom']")
+    this.retry_button = page.getByTestId("retry-button")
   }
 
   fields_on_jobs_info_card(field: string) {
@@ -96,7 +98,7 @@ export class JobsTabPage {
     await this.job_column_setting.click()
     for (const setting_column_name of jobs_column_names) {
       // check that all job column names are visible excpet Job name
-      if (setting_column_name !== "Job Name") {
+      if (setting_column_name !== "Name") {
         await expect(this.gen_locators.dialog_by_text(setting_column_name)).toBeVisible()
       }
     }
