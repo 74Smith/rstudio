@@ -1,3 +1,4 @@
+
 import React, { useCallback } from 'react';
 import { IModel } from '../client/Interface';
 import WorkbenchIcon from '../comps/WorkbenchIcon';
@@ -65,6 +66,16 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
               { !DEVELOPMENT ? null : 
                 <a onClick={ () => { client.downloadModelContents(); } }>DEVELOPMENT</a>
               }
+              <a
+                style={ { marginRight: '1rem' } }
+                href="#"
+                onClick={ () => {
+                  window.localStorage.removeItem('use-legacy-homepage');
+                  window.location.reload();
+                } }
+              >
+                Swtich to new homepage
+              </a>
               <div id="currentUser">
                 <div className="user">
                   <div className="userName">{ model.userDisplayName ?? model.username }</div>

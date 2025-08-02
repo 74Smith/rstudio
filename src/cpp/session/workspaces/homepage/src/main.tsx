@@ -9,3 +9,10 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>
 )
+
+if (localStorage.getItem("use-legacy-homepage") === "true") {
+  const match = /(\/)(s)(\/[a-zA-Z0-9]{21}\/workspaces\/)/.exec(window.location.pathname)
+  if (match && match.length === 4) {
+    window.location.href = window.location.pathname.slice(0, match.index) + match[1] + "n" + match[3]
+  }
+}

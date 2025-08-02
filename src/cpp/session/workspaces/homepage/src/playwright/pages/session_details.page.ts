@@ -15,7 +15,7 @@ export class SessionDetailsPage {
     this.page = page
     this.session_details_dialog_session_tab = page.getByRole("tab", { name: "Session" })
     this.session_details_dialog_jobs_tab = page.getByRole("tab", { name: "Launcher Diagnostics" })
-    this.launcher_diagnostics_details_button = page.getByRole("button", { name: "Details" })
+    this.launcher_diagnostics_details_button = page.getByRole("button", { name: "Details", exact: true })
     this.launcher_diagnostics_finished_label = page
       .locator("div")
       .filter({ hasText: /^FinishedDetails$/ })

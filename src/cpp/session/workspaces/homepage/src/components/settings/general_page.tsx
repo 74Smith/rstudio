@@ -1,6 +1,7 @@
 import { BellIcon, LockIcon, MoonIcon, UserIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { Button } from "../ui/button"
 import { SignOutButton } from "./sign_out_button"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { Separator } from "@/components/ui/separator"
@@ -67,6 +68,25 @@ export function GeneralPage() {
                   <SelectItem value="high-c">High Contrast</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">Default Homepage</p>
+                <p className="text-sm text-muted-foreground">Use the legacy homepage by default</p>
+              </div>
+              <Button
+                variant="secondary"
+                className="bg-input/30"
+                onClick={() => {
+                  window.localStorage.setItem("use-legacy-homepage", "true")
+                  window.location.reload()
+                }}
+              >
+                Switch to Legacy Homepage
+              </Button>
             </div>
           </CardContent>
         </Card>

@@ -31,8 +31,18 @@ if (theme) {
   setCurrentTheme(theme || 'default');
 } else {
   // if no stored preference can be found, query the media for dark-mode preference
-  setCurrentTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'darkMode' : 'default', true);
+  setCurrentTheme(
+    window.matchMedia('(prefers-color-scheme: dark)').matches ? 'darkMode' : 'default',
+    true,
+  );
 }
 
 ReactDOM.render(<AppRoute />, document.getElementById('app') as HTMLElement);
 
+if (localStorage.getItem('use-legacy-homepage') !== 'true') {
+  const match = /(\/)(n)(\/[a-zA-Z0-9]{21}\/workspaces\/)/.exec(window.location.pathname);
+  if (match && match.length === 4) {
+    window.location.href =
+      window.location.pathname.slice(0, match.index) + match[1] + 's' + match[3];
+  }
+}
