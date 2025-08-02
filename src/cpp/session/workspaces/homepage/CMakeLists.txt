@@ -54,6 +54,12 @@ add_custom_command(
       --emptyOutDir
       ${WORKBENCH_HOMEPAGE_BUILD_ARGS}
       VERBATIM
+   COMMAND ${CMAKE_COMMAND}
+      -E env PATH="${MODIFIED_PATH}"
+      ${NPX}
+      vitest
+      run
+      VERBATIM
    )
 
 
