@@ -151,7 +151,13 @@ export const zodSchemaSession = z.object({
   r_version_label: z.string().optional(),
   r_version_home: z.string().optional(),
   save_prompt_required: z.boolean().default(false),
-  project: z.string().nullable().optional(), // TODO: verify this
+  // can be an empty string, which we want to treat like undefined
+  project: z
+    .string()
+    .nullable()
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    .transform((val) => val || undefined)
+    .optional(), // TODO: verify this
   project_id: z.string().optional(),
   working_dir: z.string(),
   created: timestampOrIso8601ToNumber,

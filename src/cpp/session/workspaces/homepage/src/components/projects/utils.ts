@@ -181,7 +181,7 @@ export const mapModelToSessions = (
             return true
           }
         }
-        return p.path === session.project
+        return p.path === session.project || p.path === session.working_dir
       }) ?? notebooks.find((p) => p.id === session.project)
 
     const jobs = getJobsForSession(session.id, model.jobs).sort((a, b) => a.lastUpdateTime - b.lastUpdateTime)
