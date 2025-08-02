@@ -967,6 +967,7 @@ Error isUserLicensed(const system::User& user,
       // When users are provisioned from an external identity provider, only
       // existing users can be considered licensed.
       *pLicensed = false;
+      *pLocked = false;
       return Success();
    }
    else
@@ -983,6 +984,7 @@ Error isUserLicensed(const system::User& user,
       {
          // no more space for this user, so don't let them sign in
          *pLicensed = false;
+         *pLocked = false;
          return Success();
       }
 
@@ -1000,6 +1002,7 @@ Error isUserLicensed(const system::User& user,
       
       // added successfully, and there's space for the user
       *pLicensed = true;
+      *pLocked = false;
       return Success();
    }
 }
@@ -1132,7 +1135,7 @@ const std::string UserSession::guid()
 boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string& username)
 {
    boost::shared_ptr<UserSession> pUserSession;
-   int activeSessions;
+   int activeSessions = 0;
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
       pUserSession = UserSession::lookupUserSession(username);
@@ -1241,7 +1244,7 @@ boost::shared_ptr<UserSession> UserSession::getOrCreateUserSession(const std::st
 
 void UserSession::removeUserSession(const std::string& username)
 {
-   int activeSessions;
+   int activeSessions = 0;
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
       s_userSessions.erase(username);

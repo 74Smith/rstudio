@@ -139,6 +139,9 @@ Error dbUnavailableError(const std::string& msg,
 
 void onCookieRevoked(const std::string& cookie)
 {
+   if (!server() || !server()->isRunning())
+      return;
+
    // encrypt cookie using secure cookie key
    std::string iv;
    std::string encryptedCookie;
@@ -169,10 +172,14 @@ void onCookieRevoked(const std::string& cookie)
 */
 void syncNamedUsersState(const std::vector<std::string> & userNamesToInvalidate)
 {
+   if (!server() || !server()->isRunning())
+      return;
+
    json::Object data;
    {
       data["uid"] = s_userListUid.get();
    }
+
 
    if (!userNamesToInvalidate.empty())
    {
