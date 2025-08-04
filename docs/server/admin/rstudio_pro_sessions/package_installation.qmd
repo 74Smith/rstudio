@@ -15,6 +15,59 @@ You can customize the location of user packages installed from CRAN as well as t
 The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 :::
 
+### Posit Package Manager integration
+
+You can integrate a different instance of Posit Package Manager with Workbench by including the URL in configuration. For example:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+posit-package-manager-url=https://<your-posit-package-manager-url
+```
+
+Integrating your Package Manager instance unlocks a number of features, discussed in detail below, for all RStudio Pro sessions launched in Workbench.
+
+#### R binaries
+
+Installing R binaries is faster than installing from source. If integrated with a Package Manager instance, Rstudio IDE sessions use R binaries provided by Package Manager when they are loaded, rather than installing from source.
+
+#### Repository selection
+
+Workbench will choose a default repository from the Posit Package Manager instance selected in the following way:
+
+1) Retrieve available repositories from the `repo` [endpoint](https://docs.posit.co/rspm/admin/swagger.html#navigating-to-the-server-api-guide).
+2) Filter out repositories that are `hidden` and only include `R` type repositories.
+3) Choose the first repository returned, if there are multiple.
+
+
+This integration only supports use cases where there is a single `R` repository, but that repository may have [multiple sources](https://docs.posit.co/rspm/admin/repositories.html#sources).
+
+#### Additional Package information
+
+When this integration is used, RStudio IDE sessions will also include additional information about packages from Package Manager. This includes information about security vulnerabilities, the source repository of installed packages, as well as the current default repository selected for the IDE.
+
+Package Manager custom metadata associated with a package is disabled by default, but you can enable it. For information on custom metadata and how to enable it, see the [Custom metadata](https://docs.posit.co/rspm/admin/metadata/metadata.html) section of the Package Manager Admin Guide.
+
+To improve the visibility of an important field, you can select a single metadata field to be displayed in the RStudio Pro package pane as a column.
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+posit-package-manager-metadata-key=score
+posit-package-manager-metadata-key-display-name=Score
+```
+
+:::{.callout-note}
+Integration with custom metadata is currently released as preview due to performance issues with a large number of packages.
+:::
+
+#### Authentication
+
+##### API token
+
+If your Package Manager repo requires authentication, you can supply Workbench with a Package Manager API token. Workbench uses this token to determine the default repository. End users also use it when interacting with authenticated repos. For more information, see the [API Tokens](https://docs.posit.co/rspm/admin/authentication.html#api-tokens) section of the Package Manager Admin Guide.
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+posit-package-manager-api-key-path=/etc/rstudio/ppm-api-key
+```
+
+This API token must be readable at the specified path by both the Workbench instance and your users' sessions.
 
 ### User library
 
@@ -52,7 +105,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN repositories
 
-By default, RStudio Pro sessions use Posit Public Package Manager's (3PM) CRAN repository. Package Manager delivers Posit-built binary CRAN packages. Binary packages are recommended when available for your Linux distribution, as they are faster to install than source packages and usually don't require additional build dependencies. Visit [Posit Public Package Mananger](https://packagemanager.posit.co/client/#/) for more information.
+By default, RStudio Pro sessions use Posit Public Package Manager's (P3M) CRAN repository. Package Manager delivers Posit-built binary CRAN packages. Binary packages are recommended when available for your Linux distribution, as they are faster to install than source packages and usually don't require additional build dependencies. Visit [Posit Public Package Mananger](https://packagemanager.posit.co/client/#/) for more information.
 
 However, you can override the default CRAN repository. Configure this with the `r-cran-repos` settings. For example:
 
@@ -68,7 +121,9 @@ allow-r-cran-repos-edit=0
 
 Note that even with user editing turned off it's still possible for users to install packages from alternative repositories by directly specifying the `repos` parameter in a call to `install.packages`.
 
-To specify a list of CRAN repos, define a `/etc/rstudio/repos.conf` file containing the primary `CRAN` repo and named secondary repos. For example:
+#### Multiple CRAN repositories
+
+To specify a list of CRAN repos for RStudio Pro sessions to use, define a `/etc/rstudio/repos.conf` file containing the primary `CRAN` repo and named secondary repos. For example:
 
 ```{.ini filename="/etc/rstudio/repos.conf"}
 CRAN=https://packagemanager.posit.co/cran/__linux__/rhel9/latest
