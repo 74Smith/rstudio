@@ -49,12 +49,12 @@ const (
 	queryCheckDuplicateGroup = `
 		SELECT id
 		FROM groups
-		WHERE gid = $1 OR name = $2`
+		WHERE gid = $1 OR name = $2 OR display_name = $3`
 
 	queryCheckDuplicateGroupExcludeCurrent = `
 		SELECT id
 		FROM groups
-		WHERE (gid = $1 OR name = $2) AND uuid != $3`
+		WHERE (gid = $1 OR name = $2 OR display_name = $3) AND uuid != $4`
 
 	queryInsertGroup = `
 		INSERT INTO groups (gid, name, uuid, display_name)
@@ -127,12 +127,13 @@ func (s *GroupStore) Insert(ctx context.Context, resource *prop.Resource) error 
 	}
 	defer tx.Rollback()
 
-	// Check for duplicate gid or name
+	// Check for duplicate gid, name or displayName
 	var existingId int64
-	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroup, g.GroupID, g.POSIXName).Scan(&existingId)
+	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroup, g.GroupID, g.POSIXName, g.DisplayName).Scan(&existingId)
 	if err == nil {
 		// Group already exists
-		return translateInsertError(fmt.Errorf("group with gid %d or name %s already exists", g.GroupID, g.POSIXName))
+		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists", 
+			spec.ErrUniqueness, g.GroupID, g.POSIXName, g.DisplayName)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return translateInsertError(err)
 	}
@@ -326,12 +327,13 @@ func (s *GroupStore) Replace(ctx context.Context, ref *prop.Resource, replacemen
 		return fmt.Errorf("%w: group update conflict", spec.ErrConflict)
 	}
 
-	// Check for duplicate gid or name (but exclude the current group by UUID)
+	// Check for duplicate gid, name or displayName (but exclude the current group by UUID)
 	var existingId int64
-	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroupExcludeCurrent, update.GroupID, update.POSIXName, current.ID).Scan(&existingId)
+	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroupExcludeCurrent, update.GroupID, update.POSIXName, update.DisplayName, current.ID).Scan(&existingId)
 	if err == nil {
-		// Another group with the same gid or name exists
-		return fmt.Errorf("%w: group with gid %d or name %s already exists", spec.ErrUniqueness, update.GroupID, update.POSIXName)
+		// Another group with the same gid, name or displayName exists
+		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists", 
+			spec.ErrUniqueness, update.GroupID, update.POSIXName, update.DisplayName)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
