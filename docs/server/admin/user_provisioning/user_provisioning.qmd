@@ -10,11 +10,10 @@ aliases:
 
 Posit Workbench can be configured to automatically manage local accounts for users that authenticate via an external identity provider (IdP).
 
-Workbench supports two methods of native user provisioning:
+Workbench supports two methods of native user and group provisioning:
 
-- Users are provisioned externally by an IdP via the System for Cross-domain Identity Management (SCIM) protocol. Reference the [SCIM: System for Cross-domain Identity Management](https://scim.cloud/) documentation for additional information on the SCIM specification.
+- An identity provider (IdP) provisions users and groups externally using the System for Cross-domain Identity Management (SCIM) protocol. For more details on the SCIM specification, see the [SCIM: System for Cross-domain Identity Management](https://scim.cloud/) documentation.
 - Users are provisioned via Just-in-Time (JIT) provisioning. Reference the [Just-in-Time Provisioning](./just_in_time_provisioning.qmd) section of this guide for more information on configuring JIT.
-
 
 ## Supported IdPs
 
@@ -70,14 +69,31 @@ https://<workbench-hostname>/scim/v2
 
 Workbench uses a bearer token to authenticate requests to the SCIM API. See the [Managing tokens](./managing_tokens.qmd) section below for more information on managing Workbench user service tokens.
 
+### Group Provisioning
+
+Workbench stores the following information for each group:
+
+- `group_id`: The group ID (GID) of the group, used as the POSIX/Operating-System-Level ID of the group.
+- `name`: The group's POSIX name used at the Operating System level.
+- `display_name`: The group's display name as provided by the IdP.
+- `uuid`: A unique identifier for the group.
+
+Workbench stores this information in the groups table and stores group membership in the `groups_licensed_users` table, which associates users with their respective groups.
+
+#### Group ID and name assignment
+
+When Workbench creates a group, it assigns a GID to the group. Workbench uses the GID as the POSIX/Operating-System-Level ID for the group. By default, Workbench provisions groups starting with a minimum GID of 1000, but you can configure this. See the [Configuring the minimum starting GID for provisioned groups](./configuration.qmd#configuring-the-minimum-starting-gid-for-provisioned-groups) section for more information.
+
+The IdP can provide a GID in the provisioning request to Workbench, and Workbench uses the provided GID if it is available. If the provided GID is already in use by another group on the system, Workbench returns an error. See the section on [Adding Workbench attributes to identity providers](./configuration.qmd#custom-workbench-attributes-in-idp) for more information.
+
 ### NSS module
 
-Workbench provides a Name Service Switch (NSS) module that surfaces users from a Posit Workbench instance to a local Linux system by querying Workbench's SCIM API. The system uses this module to retrieve necessary user information. The NSS module is installed in the system when Workbench is installed, and provides functionality for the following NSS databases:
+Workbench provides a Name Service Switch (NSS) module that queries the Workbench SCIM API to surface users and groups from a Workbench instance to a local Linux system. The system uses this module to retrieve necessary user and group information. When you install Workbench, the NSS module is installed on the system and supports the following NSS databases:
 
 - `passwd`
 - `group`
 - `shadow`
 
-This NSS module is a required component for Workbench user provisioning, as it is used by Workbench, sessions, and other components to retrieve user information.
+Workbench requires this NSS module for user and group provisioning. Workbench, sessions, and other components use the NSS module to retrieve user and group information.
 
 Reference [Name Service Switch - Wikipedia](https://en.wikipedia.org/wiki/Name_Service_Switch) for additional information on NSS.
