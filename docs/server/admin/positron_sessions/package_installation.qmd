@@ -57,7 +57,7 @@ Inside the Positron Pro session, the `positron.r.defaultRepositories` must be se
 
 ##### Other considerations
 
-The `repos.conf` file found by the `positron.r.defaultRepositories` option in Positron can be overridden by an `Rprofile.site` file or a user's `.Rprofile` file. If you've completed the above steps, but Positron's R Console isn't using your `repos.conf` file as you expect, verify it isn't being superseded by other R configuration options. 
+The `repos.conf` file found by the `positron.r.defaultRepositories` option in Positron can be overridden by an `Rprofile.site` file or a user's `.Rprofile` file. If you've completed the above steps, but Positron Pro's R Console isn't using your `repos.conf` file as you expect, verify it isn't being superseded by other R configuration options. 
 
 ## Python packages
 
