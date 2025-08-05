@@ -18,17 +18,17 @@ Posit Workbench supports two ways to manage extensions based on your needs:
 
 By default, users can install extensions to their home directory from the Positron Extension Marketplace.
 
-Positron comes preconfigured with two categories of extensions:
+Positron Pro comes preconfigured with two categories of extensions:
 
-1.  Built-in extensions: These extensions are built into the Positron source code. To view the complete list, start a Positron Pro session, open the Marketplace, and filter by `@builtin` .
+1.  Built-in extensions: These extensions are built into the Positron Pro source code. To view the complete list, start a Positron Pro session, open the Marketplace, and filter by `@builtin` .
 
-2.  Bootstrap extensions: These extensions are bundled as `.vsix` files in Positron and installed to a user's home directory when they launch their first Positron session. To view bootstrapped extensions, launch a Positron Pro session for a user that hasn't installed any extensions, and open the Marketplace. Do not type in a filter. All visible extensions are bootstrap extensions. Users can upgrade, uninstall, enable, and disable these extensions on their own.
+2.  Bootstrap extensions: These extensions are bundled as `.vsix` files in Positron Pro and installed to a user's home directory when they launch their first Positron Pro session. To view bootstrapped extensions, launch a Positron Pro session for a user that hasn't installed any extensions, and open the Marketplace. Do not type in a filter. All visible extensions are bootstrap extensions. Users can upgrade, uninstall, enable, and disable these extensions on their own.
 
 ### Pre-configuring extensions
 
 There are two methods administrators can use to pre-configure extensions to be installed in their users' environments:
 
-1.  [Bootstrap extensions](#bootstrap-extensions): Add `.vsix` files to the Positron bootstrap extensions directory so they are installed for each user on their first session launch alongside the Positron-bundled bootstrap extensions. We highly recommend using this method to avoid relying on network calls to Open VSX.
+1.  [Bootstrap extensions](#bootstrap-extensions): Add `.vsix` files to the Positron Pro bootstrap extensions directory so they are installed for each user on their first session launch alongside the Positron Pro-bundled bootstrap extensions. We highly recommend using this method to avoid relying on network calls to Open VSX.
 
 2.  [Install from Open VSX at session launch](#open-vsx-session-launch): Create a `positron.extensions.conf` file in your configuration directory and populate this with a list of extensions to be installed for each user from <https://open-vsx.org/> at session launch. This method is similar to how we recommend you pre-configure VS Code extensions for users.
 
@@ -37,7 +37,7 @@ There are two methods administrators can use to pre-configure extensions to be i
 To configure additional bootstrap extensions, download each extension `.vsix` file from the desired location (we recommend starting with <https://open-vsx.org/> or the extension's GitHub page), to `/usr/lib/rstudio-server/bin/positron-server/extensions/custom-bootstrap`. These extension files must exist on the node where the session is launched, which may differ from where Workbench is installed in Kubernetes and Slurm environments.
 
 ::: callout-note
-Positron only installs bootstrap extensions on each user's first session launch after Positron has been initially installed or upgraded. If your users have already launched Positron Pro sessions and you want to ensure they get the new extensions before the next Positron upgrade, instruct them to remove the hidden file from their Positron User Data Directory. The default location for this file is at `~/.positron-server/extensions/.version` or consider using a `positron.extensions.conf` file.
+Positron Pro only installs bootstrap extensions on each user's first session launch after Positron Pro has been initially installed or upgraded. If your users have already launched Positron Pro sessions and you want to ensure they get the new extensions before the next Positron Pro upgrade, instruct them to remove the hidden file from their Positron Pro User Data Directory. The default location for this file is at `~/.positron-server/extensions/.version` or consider using a `positron.extensions.conf` file.
 :::
 
 #### Install from Open VSX at session launch {#open-vsx-session-launch}
@@ -84,9 +84,9 @@ When Positron Pro sessions are configured with a global extensions directory, us
 
 The following options and examples require write access and are executed via command line:
 
-**Option 1: Install the extension from [Open VSX](https://open-vsx.org) using Positron Server**<a name="option-1"></a>
+**Option 1: Install the extension from [Open VSX](https://open-vsx.org) using Positron Pro Server**<a name="option-1"></a>
 
--   To install the extension from Open VSX using Positron Server:
+-   To install the extension from Open VSX using Positron Pro Server:
 
     ``` bash
     positron-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>

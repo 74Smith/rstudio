@@ -63,7 +63,7 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
           <WorkbenchIcon/>
           <div id="rightSideContainer">
             <div className="flexCenter">
-              { !DEVELOPMENT ? null : 
+              { !DEVELOPMENT ? null :
                 <a onClick={ () => { client.downloadModelContents(); } }>DEVELOPMENT</a>
               }
               <a
@@ -74,7 +74,7 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
                   window.location.reload();
                 } }
               >
-                Swtich to new homepage
+                Switch to new homepage
               </a>
               <div id="currentUser">
                 <div className="user">

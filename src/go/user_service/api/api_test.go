@@ -870,12 +870,45 @@ func (suite *ApiSuite) TestGroupNameCollisions(c *check.C) {
 	c.Check(scimErr.ScimType, check.Equals, "uniqueness")
 	c.Check(scimErr.Detail, check.Matches, ".*already taken.*")
 
+	// Test for Issue #8740: Creating groups with duplicate displayName
+	// Create a group with a specific displayName
+	duplicateDisplayNameGroup := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+		"displayName": "group_ZVNFshLIJZ"
+	}`
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Groups", strings.NewReader(duplicateDisplayNameGroup), writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Assert(res.Result().StatusCode, check.Equals, 201)
+	
+	duplicateGroupResponseBody, _ := io.ReadAll(res.Result().Body)
+	duplicateGroup := prop.NewResource(store.GroupResourceType())
+	err = scimjson.Deserialize(duplicateGroupResponseBody, duplicateGroup)
+	c.Assert(err, check.IsNil)
+	duplicateGroupId := resourceValueAt(duplicateGroup, "id").(string)
+	
+	// Try to create another group with the exact same displayName - should return 409 Conflict, not 500
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Groups", strings.NewReader(duplicateDisplayNameGroup), writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 409) // Should be Conflict (409), not Internal Server Error (500)
+	
+	var duplicateDisplayNameErr scimError
+	json.NewDecoder(res.Result().Body).Decode(&duplicateDisplayNameErr)
+	c.Check(duplicateDisplayNameErr.Status, check.Equals, 409)
+	c.Check(duplicateDisplayNameErr.ScimType, check.Equals, "uniqueness")
+	c.Check(duplicateDisplayNameErr.Detail, check.Matches, ".*already exists.*")
+
 	// Clean up
 	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", userId), nil, writeToken)
 	res = httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 
 	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", group1Id), nil, writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	
+	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", duplicateGroupId), nil, writeToken)
 	res = httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 }

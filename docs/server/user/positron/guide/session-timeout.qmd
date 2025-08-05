@@ -3,7 +3,7 @@ title: "Session Timeout"
 ide-file: positron
 ide-filename: positron
 ide-pathname: positron
-ide: Positron
+ide: Positron Pro
 ---
 
 {{< include ../../_snippets/positron-vscode/timeout-intro.qmd >}}
@@ -41,6 +41,6 @@ ide: Positron
 
 ### Why did my session timeout while running a long R or Python cosole command? {#console-timeout}
 
-Running R or Python commands in the Positron console does count as activity--even a long-running command that doesn't require user input. However, closing the browser window will also terminate the Workbench extension process. The extension is what reports active sessions to Workbench, so if it's shut down the session will appear idle to Workbench. This is a known limitation. The workaround is to keep your browser window open.
+Running R or Python commands in the Positron Pro console does count as activity--even a long-running command that doesn't require user input. However, closing the browser window will also terminate the Workbench extension process. The extension is what reports active sessions to Workbench, so if it's shut down the session will appear idle to Workbench. This is a known limitation. The workaround is to keep your browser window open.
 
 {{< include ../../_snippets/positron-vscode/timeout-tips.qmd >}}
