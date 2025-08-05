@@ -778,11 +778,6 @@ func (suite *ApiSuite) TestGroupWithCustomAttributes(c *check.C) {
 	c.Check(resourceValueAt(group, store.GroupExtURI, "posixGroupName"), check.Equals, "custom_group")
 	c.Check(resourceValueAt(group, store.GroupExtURI, "posixGroupId"), check.Equals, int64(5000))
 
-	// Clean up
-	id := resourceValueAt(group, "id").(string)
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", id), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 // TestGroupNameCollisions tests various collision scenarios
@@ -808,7 +803,6 @@ func (suite *ApiSuite) TestGroupNameCollisions(c *check.C) {
 	user := prop.NewResource(store.UserResourceType())
 	err := scimjson.Deserialize(userResponseBody, user)
 	c.Assert(err, check.IsNil)
-	userId := resourceValueAt(user, "id").(string)
 
 	// Try to create a group with the same posix name - should fail
 	groupBody := `{
@@ -846,7 +840,6 @@ func (suite *ApiSuite) TestGroupNameCollisions(c *check.C) {
 	group1 := prop.NewResource(store.GroupResourceType())
 	err = scimjson.Deserialize(groupResponseBody, group1)
 	c.Assert(err, check.IsNil)
-	group1Id := resourceValueAt(group1, "id").(string)
 	group1PosixName := resourceValueAt(group1, store.GroupExtURI, "posixGroupName").(string)
 
 	// Try to create another group with the same posix name - should fail
@@ -880,37 +873,23 @@ func (suite *ApiSuite) TestGroupNameCollisions(c *check.C) {
 	res = httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Assert(res.Result().StatusCode, check.Equals, 201)
-	
+
 	duplicateGroupResponseBody, _ := io.ReadAll(res.Result().Body)
 	duplicateGroup := prop.NewResource(store.GroupResourceType())
 	err = scimjson.Deserialize(duplicateGroupResponseBody, duplicateGroup)
 	c.Assert(err, check.IsNil)
-	duplicateGroupId := resourceValueAt(duplicateGroup, "id").(string)
-	
+
 	// Try to create another group with the exact same displayName - should return 409 Conflict, not 500
 	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Groups", strings.NewReader(duplicateDisplayNameGroup), writeToken)
 	res = httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Check(res.Result().StatusCode, check.Equals, 409) // Should be Conflict (409), not Internal Server Error (500)
-	
+
 	var duplicateDisplayNameErr scimError
 	json.NewDecoder(res.Result().Body).Decode(&duplicateDisplayNameErr)
 	c.Check(duplicateDisplayNameErr.Status, check.Equals, 409)
 	c.Check(duplicateDisplayNameErr.ScimType, check.Equals, "uniqueness")
 	c.Check(duplicateDisplayNameErr.Detail, check.Matches, ".*already exists.*")
-
-	// Clean up
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", userId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", group1Id), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-	
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", duplicateGroupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 // TestGroupErrors tests various error scenarios
@@ -1017,10 +996,6 @@ func (suite *ApiSuite) TestGroupAuthAndPermissions(c *check.C) {
 	suite.Router.ServeHTTP(res, req)
 	c.Check(res.Result().StatusCode, check.Equals, 403)
 
-	// Clean up
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 // TestGroupMembershipFlow tests complete group membership operations
@@ -1144,18 +1119,37 @@ func (suite *ApiSuite) TestGroupMembershipFlow(c *check.C) {
 	c.Assert(ok, check.Equals, true)
 	c.Check(len(patchedMembersSlice), check.Equals, 2)
 
-	// Test replacing all members using PUT
-	replaceGroupBody := fmt.Sprintf(`{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
-		"displayName": "Team Group",
-		"members": [
-			{
-				"value": "%s",
-				"display": "%s"
-			}
-		]
-	}`, user2Id, user2Name)
-	req = newRequestWithAuth("PUT", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), strings.NewReader(replaceGroupBody), writeToken)
+	// Test replacing all members using PUT - use the same approach as the working user test
+	// First GET the group, modify it, then PUT it back
+	req = newRequestWithAuth("GET", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, userReadToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 200)
+
+	getGroupBody, _ := io.ReadAll(res.Result().Body)
+	existingGroup := prop.NewResource(store.GroupResourceType())
+	err = scimjson.Deserialize(getGroupBody, existingGroup)
+	c.Assert(err, check.IsNil)
+
+	// Now modify the group using the navigator like the successful user test does
+	nav := existingGroup.Navigator()
+	c.Assert(nav.HasError(), check.Equals, false)
+
+	// Replace members with only user2
+	c.Assert(nav.Dot("members").HasError(), check.Equals, false)
+	newMembers := []interface{}{
+		map[string]interface{}{
+			"value":   user2Id,
+			"$ref":    "/Users/" + user2Id,
+			"display": user2Name,
+		},
+	}
+	c.Assert(nav.Replace(newMembers).HasError(), check.Equals, false)
+
+	putBody, err := scimjson.Serialize(existingGroup)
+	c.Assert(err, check.IsNil)
+
+	req = newRequestWithAuth("PUT", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), bytes.NewReader(putBody), writeToken)
 	res = httptest.NewRecorder()
 	suite.Router.ServeHTTP(res, req)
 	c.Check(res.Result().StatusCode, check.Equals, 200)
@@ -1205,18 +1199,6 @@ func (suite *ApiSuite) TestGroupMembershipFlow(c *check.C) {
 		}
 	}
 
-	// Clean up - delete users and group
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", user1Id), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", user2Id), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 // TestGroupMembershipErrors tests error scenarios for group membership
@@ -1288,10 +1270,6 @@ func (suite *ApiSuite) TestGroupMembershipErrors(c *check.C) {
 	suite.Router.ServeHTTP(res, req)
 	// Should return 400 Bad Request for malformed member structure
 
-	// Clean up
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 // TestGroupMembershipQueries tests querying groups by member
@@ -1350,7 +1328,6 @@ func (suite *ApiSuite) TestGroupMembershipQueries(c *check.C) {
 	emptyGroup := prop.NewResource(store.GroupResourceType())
 	err = scimjson.Deserialize(emptyGroupResponseBody, emptyGroup)
 	c.Assert(err, check.IsNil)
-	emptyGroupId := resourceValueAt(emptyGroup, "id").(string)
 
 	// Query for groups that have this specific user as a member
 	var list service.QueryResponse
@@ -1377,18 +1354,6 @@ func (suite *ApiSuite) TestGroupMembershipQueries(c *check.C) {
 		}
 	}
 
-	// Clean up
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Users/%s", userId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
-
-	req = newRequestWithAuth("DELETE", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", emptyGroupId), nil, writeToken)
-	res = httptest.NewRecorder()
-	suite.Router.ServeHTTP(res, req)
 }
 
 func newRequestWithAuth(method string, url string, body io.Reader, token string) *http.Request {

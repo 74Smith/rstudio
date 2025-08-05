@@ -25,8 +25,17 @@ func (s *GroupFiltersSuite) SetUpSuite(c *check.C) {
 	s.filter = GroupFilter(s.mgr)
 }
 
-func (s *GroupFiltersSuite) TearDownTest(c *check.C) {
-	c.Assert(s.mgr.Clear(context.TODO()), check.IsNil)
+func (s *GroupFiltersSuite) SetUpTest(c *check.C) {
+	// Clear all data between tests to ensure clean state
+	err := s.mgr.UserStore.Clear(context.TODO())
+	c.Assert(err, check.IsNil)
+	err = s.mgr.GroupStore.Clear(context.TODO())
+	c.Assert(err, check.IsNil)
+}
+
+func (s *GroupFiltersSuite) TearDownSuite(c *check.C) {
+	err := s.mgr.Close()
+	c.Assert(err, check.IsNil)
 }
 
 func (s *GroupFiltersSuite) TestGroupFilter(c *check.C) {
@@ -294,6 +303,35 @@ func (s *GroupFiltersSuite) TestCoerceToPosixName(c *check.C) {
 		result := coerceToPosixName(test.displayName)
 		c.Assert(result, check.Equals, test.expected, check.Commentf("Input: %s", test.displayName))
 	}
+}
+
+func (s *GroupFiltersSuite) TestGroupFilterMissingDisplayName(c *check.C) {
+	// Test creating a group without a displayName
+	groupJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"]
+	}`
+	group := groupFromJson(groupJson)
+	err := s.filter.Filter(context.TODO(), group)
+	c.Assert(err, check.NotNil)
+
+	// Check that it's a 400-level client error, not a 500-level server error
+	c.Assert(err.Error(), check.Matches, ".*missing required field 'displayName'.*")
+	c.Assert(err.Error(), check.Not(check.Matches), ".*internal.*")
+}
+
+func (s *GroupFiltersSuite) TestGroupFilterEmptyDisplayName(c *check.C) {
+	// Test creating a group without a displayName
+	groupJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+		"displayName": ""
+	}`
+	group := groupFromJson(groupJson)
+	err := s.filter.Filter(context.TODO(), group)
+	c.Assert(err, check.NotNil)
+
+	// Check that it's a 400-level client error, not a 500-level server error
+	c.Assert(err.Error(), check.Matches, ".*missing required field 'displayName'.*")
+	c.Assert(err.Error(), check.Not(check.Matches), ".*internal.*")
 }
 
 func groupFromJson(jsonData string) *prop.Resource {
