@@ -43,7 +43,7 @@ using namespace rstudio::core;
 static const boost::posix_time::seconds kConnectTimeout(5);
 static const int secondBetweenRuns = 600; // 10 minutes
 
-// Cached value for the contents of the repos.conf file 
+// Cached value for the default repo that we should use for R sessions.
 static http::URL s_ppmUrl;
 static boost::optional<core::FilePath> s_authKeyPath = boost::none;
 static std::string s_repoUrl = "";
@@ -126,17 +126,17 @@ Error loadReposConf(const http::URL& ppmUrl,
       return maybeRepos.error();
    }
 
-   // we have a valid list of repos - now we need to create the repos.conf file
+   // we have a valid list of repos - now we find the default repo
    std::vector<Repo> repos = maybeRepos.value();
    if (repos.empty())
    {
-      // no repos found - we will return an empty repos.conf file
+      // no repos found
       LOG_WARNING_MESSAGE("No R repos found in PPM: " + ppmUrl.absoluteURL());
       s_repoUrl = "";
       return Success();
    }
    
-   // we only use the first repo in the list for the repos.conf file
+   // we use the first repo in the list
    Repo firstRepo = repos[0];
    LOG_INFO_MESSAGE("Found " + std::to_string(repos.size()) + " repos from PPM. Using " + firstRepo.name + " at " + firstRepo.url);
    s_repoUrl = firstRepo.url;

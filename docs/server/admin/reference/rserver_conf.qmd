@@ -883,7 +883,7 @@ Default: `<empty string>  `
 #### **posit-package-manager-metadata-key** 
 {{< tier Workbench >}}
   
-Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager.  
+Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager. Authentication is required to access the package manager's metadata.  
   
 Type: string  
 Default: `<empty string>  `
