@@ -85,7 +85,7 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
         </TabsList>
         {signing && (
           <TabsContent className={layoutClass} value="signature">
-            <div id="audit-signature-verified" tabIndex={0} className={rowClass}>
+            <div id="audit-signature-verified" className={rowClass}>
               <label className={labelClass}>Verified</label>
               <div className="flex items-center gap-2">
                 {signing.verified ? (
@@ -102,23 +102,23 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
               </div>
             </div>
 
-            <div id="audit-algo" tabIndex={0} className={rowClass}>
+            <div id="audit-algo" className={rowClass}>
               <label className={labelClass}>Algorithm</label>
               <pre className={preClass}>{signing.algorithm}</pre>
             </div>
 
-            <div id="audit-pubkey-id" tabIndex={0} className={rowClass}>
+            <div id="audit-pubkey-id" className={rowClass}>
               <label className={labelClass}>Public Key ID</label>
               <pre className={preClass}>{signing.public_key_id}</pre>
             </div>
 
-            <div id="audit-signature-value" tabIndex={0} className={rowClass}>
+            <div id="audit-signature-value" className={rowClass}>
               <label className={labelClass}>Signature</label>
               <pre className={preClass}>{signing.signature}</pre>
             </div>
 
             {signing.verification_error && (
-              <div id="audit-verification-error" tabIndex={0} className={rowClass}>
+              <div id="audit-verification-error" className={rowClass}>
                 <label className={labelClass}>Verification Error</label>
                 <div aria-labelledby="audit-verification-error">{signing.verification_error}</div>
               </div>
@@ -127,25 +127,25 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
         )}
         {os && (
           <TabsContent className={layoutClass} value="system">
-            <div id="sys-os" tabIndex={0} className={rowClass}>
+            <div id="sys-os" className={rowClass}>
               <label className={labelClass}>OS</label>
               <pre className={preClass}>{os.name}</pre>
             </div>
 
-            <div id="sys-kernel" tabIndex={0} className={rowClass}>
+            <div id="sys-kernel" className={rowClass}>
               <label className={labelClass}>Kernel</label>
               <pre className={preClass}>{os.version}</pre>
             </div>
 
             {os.architecture && (
-              <div id="sys-arch" tabIndex={0} className={rowClass}>
+              <div id="sys-arch" className={rowClass}>
                 <label className={labelClass}>Architecture</label>
                 <pre className={preClass}>{os.architecture}</pre>
               </div>
             )}
 
             {environment.summary.locale && (
-              <div id="sys-locale" tabIndex={0} className={rowClass}>
+              <div id="sys-locale" className={rowClass}>
                 <label className={labelClass}>Locale</label>
                 <pre className={preClass}>
                   {environment.summary.locale
@@ -164,27 +164,27 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
         )}
         {rEnv && (
           <TabsContent className={layoutClass} value="r_env">
-            <div id="r-env-version" tabIndex={0} className={rowClass}>
+            <div id="r-env-version" className={rowClass}>
               <label className={labelClass}>Version</label>
               <pre className={preClass}>{rEnv.version}</pre>
             </div>
 
             {rEnv.blas_lib && (
-              <div id="r-env-blas" tabIndex={0} className={rowClass}>
+              <div id="r-env-blas" className={rowClass}>
                 <label className={labelClass}>BLAS</label>
                 <pre className={preClass}>{rEnv.blas_lib}</pre>
               </div>
             )}
 
             {rEnv.lapack_lib && (
-              <div id="r-env-lapack" tabIndex={0} className={rowClass}>
+              <div id="r-env-lapack" className={rowClass}>
                 <label className={labelClass}>LAPACK</label>
                 <pre className={preClass}>{rEnv.lapack_lib}</pre>
               </div>
             )}
 
             {rEnv.lib_paths && (
-              <div id="r-env-libs" tabIndex={0} className={rowClass}>
+              <div id="r-env-libs" className={rowClass}>
                 <label className={labelClass}>Libraries({rEnv.lib_paths.length})</label>
                 <pre className={preClass}>
                   {rEnv.lib_paths.map((line, index) => (
@@ -195,7 +195,7 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
             )}
 
             {rEnv.packages && (
-              <div id="r-env-packages" tabIndex={0} className={rowClass}>
+              <div id="r-env-packages" className={rowClass}>
                 <label className={labelClass}>Packages({rEnv.packages.length})</label>
                 <pre className={preClass}>
                   {rEnv.packages.map(({ name, version }) => (
@@ -210,13 +210,13 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
         )}
         {pyEnv && (
           <TabsContent className={layoutClass} value="py_env">
-            <div id="py-env-version" tabIndex={0} className={rowClass}>
+            <div id="py-env-version" className={rowClass}>
               <label className={labelClass}>Version</label>
               <pre className={preClass}>{pyEnv.version}</pre>
             </div>
 
             {pyEnv.packages && (
-              <div id="py-env-packages" tabIndex={0} className={rowClass}>
+              <div id="py-env-packages" className={rowClass}>
                 <label className={labelClass}>Packages({pyEnv.packages.length})</label>
                 <pre className={preClass}>
                   {pyEnv.packages.map(({ name, version }) => (
