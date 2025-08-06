@@ -2,6 +2,6 @@
   "name": "osx-packaging",
   "version": "1.0.0",
   "dependencies": {
-    "@electron/universal": "2.0.2"
+    "@electron/universal": "3.0.1"
   }
 }
