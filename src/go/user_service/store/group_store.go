@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/imulab/go-scim/pkg/v2/crud"
@@ -132,7 +133,7 @@ func (s *GroupStore) Insert(ctx context.Context, resource *prop.Resource) error 
 	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroup, g.GroupID, g.POSIXName, g.DisplayName).Scan(&existingId)
 	if err == nil {
 		// Group already exists
-		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists", 
+		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists",
 			spec.ErrUniqueness, g.GroupID, g.POSIXName, g.DisplayName)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return translateInsertError(err)
@@ -332,7 +333,7 @@ func (s *GroupStore) Replace(ctx context.Context, ref *prop.Resource, replacemen
 	err = tx.QueryRowContext(ctx, queryCheckDuplicateGroupExcludeCurrent, update.GroupID, update.POSIXName, update.DisplayName, current.ID).Scan(&existingId)
 	if err == nil {
 		// Another group with the same gid, name or displayName exists
-		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists", 
+		return fmt.Errorf("%w: group with gid %d, name %s, or displayName %s already exists",
 			spec.ErrUniqueness, update.GroupID, update.POSIXName, update.DisplayName)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
@@ -509,14 +510,27 @@ func (s *GroupStore) loadGroupMembers(ctx context.Context, groupID string) ([]Gr
 
 // addGroupMembers adds members to a group within a transaction
 func (s *GroupStore) addGroupMembers(ctx context.Context, tx *sql.Tx, groupID int, members []GroupMember, groupName string) error {
+	// Track which user IDs we've already added to avoid duplicates
+	addedMembers := make(map[string]bool)
+
 	for _, member := range members {
+		// Skip if we've already added this member
+		if addedMembers[member.Value] {
+			slog.Debug("Skipping duplicate group member",
+				"group_name", groupName,
+				"member_id", member.Value,
+				"member_display", member.Display,
+			)
+			continue
+		}
+
 		// Check if the user exists in licensed_users
 		var userID int
 		err := tx.QueryRowContext(ctx, querySelectUserById, member.Value).Scan(&userID)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				// User doesn't exist in licensed_users, log a warning
-				slog.Warn("Group member not found in licensed_users",
+				// User doesn't exist in licensed_users, log a debug message
+				slog.Debug("Skipping non-existent group member",
 					"group_name", groupName,
 					"member_id", member.Value,
 					"member_display", member.Display,
@@ -535,8 +549,20 @@ func (s *GroupStore) addGroupMembers(ctx context.Context, tx *sql.Tx, groupID in
 		}
 		_, err = tx.ExecContext(ctx, queryInsertGroupMember, userID, groupID, displayValue)
 		if err != nil {
+			errMsg := strings.ToLower(err.Error())
+			if strings.Contains(errMsg, "unique constraint") {
+				slog.Debug("Skipping duplicate group member",
+					"group_name", groupName,
+					"member_id", member.Value,
+					"member_display", member.Display,
+				)
+				continue
+			}
 			return err
 		}
+
+		// Mark this member as added
+		addedMembers[member.Value] = true
 	}
 	return nil
 }

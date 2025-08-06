@@ -938,6 +938,169 @@ func (suite *GroupStoreSuite) TestGroupStoreDisplayValueFallback(c *check.C) {
 	c.Assert(storedDisplay.Valid, check.Equals, false) // Should be NULL (invalid)
 }
 
+// TestGroupStoreDuplicateMembers verifies that duplicate group members are properly handled
+func (suite *GroupStoreSuite) TestGroupStoreDuplicateMembers(c *check.C) {
+	manager := suite.setupStoreManager(c)
+	defer manager.Close()
+
+	ctx := context.TODO()
+	store := manager.GroupStore
+
+	// Create a test user first
+	user := sqlUser{
+		UserName:    "duplicateuser@example.com",
+		Email:       "duplicateuser@example.com",
+		DisplayName: func() *string { s := "Duplicate User"; return &s }(),
+		Active:      true,
+		UserID:      5001,
+		Locked:      false,
+	}
+
+	// Insert user into the store
+	userResource := user.MustResource()
+	err := manager.UserStore.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	// Get the user's ID
+	userID := resourceValueAt(userResource, "id").(string)
+
+	// Create a group with duplicate members (same user twice)
+	group := sqlGroup{
+		DisplayName: "Duplicate Member Test",
+		GroupID:     5100,
+		POSIXName:   "duplicate-member-test",
+		Members: []GroupMember{
+			{Value: userID, Display: "Duplicate User"},
+			{Value: userID, Display: "Duplicate User"}, // Same user repeated
+		},
+	}
+
+	resource := group.MustResource()
+	err = store.Insert(ctx, resource)
+	c.Assert(err, check.IsNil)
+
+	// Verify the group was created
+	groupID := resourceValueAt(resource, "id").(string)
+	
+	// First get the internal ID from the UUID
+	var internalGroupID int64
+	err = manager.DB.QueryRow("SELECT id FROM groups WHERE uuid = ?", groupID).Scan(&internalGroupID)
+	c.Assert(err, check.IsNil)
+
+	// In the current implementation, duplicates are deduplicated, so we should see only one entry
+	var membershipCount int
+	err = manager.DB.QueryRow("SELECT COUNT(*) FROM groups_licensed_users WHERE group_id = ?", internalGroupID).Scan(&membershipCount)
+	c.Assert(err, check.IsNil)
+	
+	// Even though we specified the user twice, there should only be one membership in the database
+	// due to deduplication in the code and SQL unique constraints
+	c.Assert(membershipCount, check.Equals, 1)
+
+	// Retrieve the group to check the returned representation
+	retrieved, err := store.Get(ctx, groupID, nil)
+	c.Assert(err, check.IsNil)
+
+	// Check members in the retrieved resource
+	nav := retrieved.Navigator()
+	nav.Dot("members")
+	c.Assert(nav.HasError(), check.Equals, false)
+	c.Assert(nav.Current().IsUnassigned(), check.Equals, false)
+
+	memberCount := 0
+	memberValues := make(map[string]bool)
+	nav.ForEachChild(func(index int, child prop.Property) error {
+		memberCount++
+		memberMap := child.Raw().(map[string]interface{})
+		c.Assert(memberMap["value"], check.NotNil)
+		memberValues[memberMap["value"].(string)] = true
+		return nil
+	})
+	
+	// The retrieved members should reflect what's in the database (deduplicated)
+	c.Assert(memberCount, check.Equals, 1)
+	c.Assert(memberValues[userID], check.Equals, true)
+}
+
+// TestGroupStoreDatabaseConstraints tests that database constraint errors when adding
+// duplicate members are properly handled
+func (suite *GroupStoreSuite) TestGroupStoreDatabaseConstraints(c *check.C) {
+	manager := suite.setupStoreManager(c)
+	defer manager.Close()
+
+	ctx := context.TODO()
+	store := manager.GroupStore
+
+	// Create a test user first
+	user := sqlUser{
+		UserName:    "constraintuser@example.com",
+		Email:       "constraintuser@example.com",
+		DisplayName: func() *string { s := "Constraint Test User"; return &s }(),
+		Active:      true,
+		UserID:      5002,
+		Locked:      false,
+	}
+
+	// Insert user into the store
+	userResource := user.MustResource()
+	err := manager.UserStore.Insert(ctx, userResource)
+	c.Assert(err, check.IsNil)
+
+	// Get the user's ID
+	userID := resourceValueAt(userResource, "id").(string)
+
+	// Create a group with the user as a member
+	group := sqlGroup{
+		DisplayName: "Constraint Test Group",
+		GroupID:     5200,
+		POSIXName:   "constraint-test-group",
+		Members: []GroupMember{
+			{Value: userID, Display: "Constraint Test User"},
+		},
+	}
+
+	// Insert the group
+	resource := group.MustResource()
+	err = store.Insert(ctx, resource)
+	c.Assert(err, check.IsNil)
+
+	// Get the internal database ID of the group
+	groupID := resourceValueAt(resource, "id").(string)
+	var internalGroupID int64
+	err = manager.DB.QueryRow("SELECT id FROM groups WHERE uuid = ?", groupID).Scan(&internalGroupID)
+	c.Assert(err, check.IsNil)
+
+	// Verify there is one member in the group
+	var membershipCount int
+	err = manager.DB.QueryRow("SELECT COUNT(*) FROM groups_licensed_users WHERE group_id = ?", internalGroupID).Scan(&membershipCount)
+	c.Assert(err, check.IsNil)
+	c.Assert(membershipCount, check.Equals, 1)
+
+	// Create a new slice of members with the same user (to bypass the map check in our code)
+	// This simulates what would happen if there was a race condition or if the map check somehow failed
+	sameMembers := []GroupMember{
+		{Value: userID, Display: "Constraint Test User"},
+	}
+
+	// Call addGroupMembers directly with a transaction to test the SQL constraint handling
+	// This bypasses the map-based deduplication to test the database constraint error path
+	tx, err := manager.DB.Begin()
+	c.Assert(err, check.IsNil)
+	defer tx.Rollback()
+
+	// Add the same member again - this should be caught by the database constraint
+	err = store.addGroupMembers(ctx, tx, int(internalGroupID), sameMembers, "constraint-test-group")
+	c.Assert(err, check.IsNil) // Should succeed but skip the duplicate due to constraint
+
+	// Verify that the member count is still 1 (no duplicates were added)
+	err = tx.QueryRow("SELECT COUNT(*) FROM groups_licensed_users WHERE group_id = ?", internalGroupID).Scan(&membershipCount)
+	c.Assert(err, check.IsNil)
+	c.Assert(membershipCount, check.Equals, 1)
+
+	// Commit the transaction
+	err = tx.Commit()
+	c.Assert(err, check.IsNil)
+}
+
 func TestGroupStore(t *testing.T) {
 	check.TestingT(t)
 }
