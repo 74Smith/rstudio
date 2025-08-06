@@ -37,6 +37,10 @@ user-provisioning-register-on-first-login=1
 
 Users provisioned with JIT follow the same process as users provisioned with SCIM. See the [How it works](./user_provisioning.qmd#how-it-works) section of this guide for more information on how users are provisioned and the user attributes that are stored by Workbench.
 
+### Group provisioning
+
+Groups provisioned with JIT follow the same process as groups provisioned with SCIM. See the [How it works](./user_provisioning.qmd#how-it-works) for more information. Additionally group membership is adjusted on login and the user is added and removed to groups based on the claims provided.
+
 ## Proxied Authentication
 
 When using Proxied Authentication with JIT, Workbench will create a new user account for the authenticated user based on the user's username header. See the [Proxied Authentication](../authenticating_users/proxied_authentication.qmd#forwarding-the-username) section of this guide for more information on how to forward the user's username to Workbench.
@@ -55,6 +59,7 @@ Workbench supports the following settings in `/etc/rstudio/rserver.conf` to cont
 | `auth-openid-email-claim` | `email` | The claim that contains the user's email address. |
 | `auth-openid-name-claim` | `name` | The claim that contains the user's full name. |
 | `auth-openid-posix-id-claim` | None | The claim that contains the user's POSIX ID. |
+| `auth-openid-group-claims` | None | The claim that contains the user's groups. |
 | `auth-openid-posix-name-claim` | None | The claim that contains the user's POSIX username. |
 | `auth-openid-homedir-claim` | None | The claim that contains the user's home directory path. |
 
@@ -76,6 +81,7 @@ Workbench supports the following settings in `/etc/rstudio/rserver.conf` to cont
 | `auth-saml-sp-attribute-email` | None | The attribute that contains the user's email address. |
 | `auth-saml-sp-attribute-name` | None | The attribute that contains the user's full name. |
 | `auth-saml-sp-attribute-posix-id` | None | The attribute that contains the user's POSIX ID. |
+| `auth-saml-sp-attribute-groups` | None | The attribute that contains the user's groups. |
 | `auth-saml-sp-attribute-posix-name` | None | The attribute that contains the user's POSIX username. |
 | `auth-saml-sp-attribute-homedir` | None | The attribute that contains the user's home directory path. |
 

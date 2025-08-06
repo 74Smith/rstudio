@@ -145,6 +145,11 @@ if [[ -n "$${EMPTY}{PWB_PPM_REPO_URL}" ]]; then
    fi
 fi
 
+# If metadata key is set, check if we have an API key path available
+if [[ -n "$${EMPTY}{PWB_PPM_METADATA_KEY}" && (-z "$${EMPTY}{PWB_PPM_API_KEY_PATH}" || ! -f "$${EMPTY}{PWB_PPM_API_KEY_PATH}") ]]; then
+   echo "Warning: posit-package-manager-metadata-key is configured but posit-package-manager-api-key-path is not available. Metadata features require authentication."
+fi
+
 # if PWB_PPM_API_KEY_PATH is set read the API key and create a netrc file - set NETRC to the path of the netrc file
 if [[ -n "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then 
    if [[ -f "$${EMPTY}{PWB_PPM_API_KEY_PATH}" ]]; then
@@ -162,6 +167,16 @@ EOF
 
          chmod 600 "$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc"
          export NETRC="$${EMPTY}{USER_PPM_CONFIG_DIR}/netrc"
+
+         # Only pass metadata key arguments to the R session if we have a valid API key
+         if [[ -n "$${EMPTY}{PWB_PPM_METADATA_KEY}" ]]; then
+            RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --posit-package-manager-metadata-key $${EMPTY}{PWB_PPM_METADATA_KEY}"
+            
+            # Use the display name passed from ServerJobLauncherRpc.cpp
+            if [[ -n "$${EMPTY}{PWB_PPM_METADATA_KEY_DISPLAY_NAME}" ]]; then
+               RSESSION_ARGS="$${EMPTY}{RSESSION_ARGS} --posit-package-manager-metadata-key-display-name $${EMPTY}{PWB_PPM_METADATA_KEY_DISPLAY_NAME}"
+            fi
+         fi
 
          if [[ "$${EMPTY}USER_DIAG_MODE" =~ debug|strace ]]; then
             echo "Created $${EMPTY}{USER_PPM_CONFIG_DIR}/netrc file with PWB API key from $${EMPTY}{PWB_PPM_API_KEY_PATH}."

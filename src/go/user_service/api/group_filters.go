@@ -43,7 +43,7 @@ var (
 )
 
 type groupAttributes struct {
-	GroupId     int64
+	GroupId     *int64
 	POSIXName   string
 	DisplayName string
 }
@@ -126,11 +126,20 @@ func (f *groupFilter) FilterRef(_ context.Context, resource *prop.Resource, curr
 		return err
 	}
 
-	if updatedAttrs.GroupId != currentAttrs.GroupId {
+	// Helper to determine if GroupIds are different
+	groupIdsAreDifferent := false
+	if (updatedAttrs.GroupId == nil && currentAttrs.GroupId != nil) || 
+	   (updatedAttrs.GroupId != nil && currentAttrs.GroupId == nil) {
+		groupIdsAreDifferent = true
+	} else if updatedAttrs.GroupId != nil && currentAttrs.GroupId != nil {
+		groupIdsAreDifferent = *updatedAttrs.GroupId != *currentAttrs.GroupId
+	}
+	
+	if groupIdsAreDifferent && updatedAttrs.GroupId != nil {
 		// check if the new group id can be used. db.go will enforce the uniqueness of the group id in the database
-		g, _ := user.LookupGroupId(strconv.Itoa(int(updatedAttrs.GroupId)))
+		g, _ := user.LookupGroupId(strconv.Itoa(int(*updatedAttrs.GroupId)))
 		if g != nil && g.Name != updatedAttrs.POSIXName {
-			return fmt.Errorf("%w: group ID %d is already taken by '%s'", spec.ErrUniqueness, updatedAttrs.GroupId, g.Name)
+			return fmt.Errorf("%w: group ID %d is already taken by '%s'", spec.ErrUniqueness, *updatedAttrs.GroupId, g.Name)
 		}
 	}
 
@@ -143,7 +152,7 @@ func (f *groupFilter) FilterRef(_ context.Context, resource *prop.Resource, curr
 			if err != nil {
 				return fmt.Errorf("%w: error checking for existing group: %v", spec.ErrInternal, err)
 			}
-			if existingGid != int(updatedAttrs.GroupId) {
+			if updatedAttrs.GroupId == nil || existingGid != int(*updatedAttrs.GroupId) {
 				return fmt.Errorf("%w: group '%s' already exists with groupId %d", spec.ErrUniqueness, updatedAttrs.POSIXName, existingGid)
 			}
 		}
@@ -234,11 +243,11 @@ func (f *groupFilter) gidForGroup(groupname string, id int, ctx context.Context)
 func displayNameFromResource(r *prop.Resource) (string, error) {
 	nav := r.Navigator()
 	if nav.Dot("displayName").HasError() {
-		return "", nav.Error()
+		return "", fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
 	result, ok := nav.Current().Raw().(string)
 	if !ok {
-		return "", fmt.Errorf("%w: displayName is not a string", spec.ErrInternal)
+		return "", fmt.Errorf("%w: displayName is not a string", spec.ErrInvalidValue)
 	}
 	return result, nil
 }
@@ -249,45 +258,84 @@ func extractGroupAttributes(r *prop.Resource, ref *groupAttributes) (groupAttrib
 	var result groupAttributes
 
 	if nav.Dot("displayName").HasError() {
-		return result, nav.Error()
+		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	displayName, ok := nav.Current().Raw().(string)
-	if !ok {
-		return result, fmt.Errorf("%w: displayName is not a string", spec.ErrInternal)
+	
+	// Check if display name is empty or not a string
+	rawDisplayName := nav.Current().Raw()
+	if rawDisplayName == nil || nav.Current().IsUnassigned() {
+		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
+	}
+	
+	displayName, ok := rawDisplayName.(string)
+	if !ok || displayName == "" {
+		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
 	result.DisplayName = displayName
 	nav.Retract()
 
 	if nav.Dot(store.GroupExtURI).HasError() {
+		// We don't need to validate schema here since the ValidationFilter already does that
+		// Just pass through the error from the Navigator
 		return result, nav.Error()
 	}
 	if nav.Dot("posixGroupId").HasError() {
-		return result, nav.Error()
-	}
-	if nav.Current().IsUnassigned() && ref != nil {
-		if nav.Replace(ref.GroupId).HasError() {
-			return result, nav.Error()
+		if strings.Contains(nav.Error().Error(), "not found") {
+			// This is fine if we have a reference to use
+			if ref != nil {
+				result.GroupId = ref.GroupId
+				nav.Retract()
+			} else {
+				// Signal that a new group ID should be assigned later
+				// This will be handled by gidForGroup which assigns IDs based on minGroupId
+				result.GroupId = nil
+				nav.Retract()
+			}
+		} else {
+			return result, fmt.Errorf("%w: invalid posixGroupId", spec.ErrInvalidValue)
 		}
+	} else {
+		if nav.Current().IsUnassigned() && ref != nil {
+			if nav.Replace(ref.GroupId).HasError() {
+				return result, fmt.Errorf("%w: failed to assign reference GroupId", spec.ErrInvalidValue)
+			}
+		}
+		groupId, ok := nav.Current().Raw().(int64)
+		if !ok {
+			return result, fmt.Errorf("%w: posixGroupId is not an int64", spec.ErrInvalidValue)
+		}
+		// Create a copy of the value to store as pointer
+		value := groupId
+		result.GroupId = &value
+		nav.Retract()
 	}
-	groupId, ok := nav.Current().Raw().(int64)
-	if !ok {
-		return result, fmt.Errorf("%w: posixGroupId is not an int64", spec.ErrInternal)
-	}
-	result.GroupId = groupId
-	nav.Retract()
+
 	if nav.Dot("posixGroupName").HasError() {
-		return result, nav.Error()
-	}
-	if nav.Current().IsUnassigned() && ref != nil {
-		if nav.Replace(ref.POSIXName).HasError() {
-			return result, nav.Error()
+		if strings.Contains(nav.Error().Error(), "not found") {
+			if ref != nil {
+				result.POSIXName = ref.POSIXName
+				nav.Retract()
+			} else {
+				// We'll derive it from displayName
+				result.POSIXName = coerceToPosixName(result.DisplayName)
+				nav.Retract()
+			}
+		} else {
+			return result, fmt.Errorf("%w: invalid posixGroupName", spec.ErrInvalidValue)
 		}
+	} else {
+		if nav.Current().IsUnassigned() && ref != nil {
+			if nav.Replace(ref.POSIXName).HasError() {
+				return result, fmt.Errorf("%w: failed to assign reference POSIXName", spec.ErrInvalidValue)
+			}
+		}
+		posixName, ok := nav.Current().Raw().(string)
+		if !ok {
+			return result, fmt.Errorf("%w: posixGroupName is not a string", spec.ErrInvalidValue)
+		}
+		result.POSIXName = posixName
 	}
-	posixName, ok := nav.Current().Raw().(string)
-	if !ok {
-		return result, fmt.Errorf("%w: posixGroupName is not a string", spec.ErrInternal)
-	}
-	result.POSIXName = posixName
+
 	return result, nil
 }
 
@@ -426,18 +474,39 @@ func (f *groupFilter) validateAndDefaultPosixAttributes(ctx context.Context, res
 
 	// Grab the displayName for later use
 	if nav.Dot("displayName").HasError() {
-		return "", 0, nav.Error()
+		// Return a client error (400 Bad Request) instead of an internal server error
+		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	displayName, _ = nav.Current().Raw().(string)
+	
+	// Check if display name is empty or not a string
+	rawDisplayName := nav.Current().Raw()
+	if rawDisplayName == nil || nav.Current().IsUnassigned() {
+		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
+	}
+	
+	var ok bool
+	displayName, ok = rawDisplayName.(string)
+	if !ok || displayName == "" {
+		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
+	}
+	
 	nav.Retract()
 
 	if nav.Dot(store.GroupExtURI).HasError() {
+		// We don't need to validate schema here since the ValidationFilter already does that
+		// Just pass through the error from the Navigator
 		return "", 0, nav.Error()
 	}
 
 	// Handle posixGroupId
 	if nav.Dot("posixGroupId").HasError() {
-		return "", 0, nav.Error()
+		if strings.Contains(nav.Error().Error(), "not found") {
+			// This is fine, we'll assign a default value later
+			nav.Retract()
+			nav.Dot(store.GroupExtURI) // Return to the extension namespace
+		} else {
+			return "", 0, fmt.Errorf("%w: invalid posixGroupId", spec.ErrInvalidValue)
+		}
 	}
 	if !nav.Current().IsUnassigned() {
 		id = int(nav.Current().Raw().(int64))
@@ -446,7 +515,13 @@ func (f *groupFilter) validateAndDefaultPosixAttributes(ctx context.Context, res
 
 	// Handle posixGroupName
 	if nav.Dot("posixGroupName").HasError() {
-		return "", 0, nav.Error()
+		if strings.Contains(nav.Error().Error(), "not found") {
+			// This is fine, we'll derive it from displayName
+			nav.Retract()
+			nav.Dot(store.GroupExtURI) // Return to the extension namespace
+		} else {
+			return "", 0, fmt.Errorf("%w: invalid posixGroupName", spec.ErrInvalidValue)
+		}
 	}
 	var posixName string
 	if !nav.Current().IsUnassigned() {

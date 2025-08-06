@@ -101,29 +101,29 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         </div>
       </div>
       <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Job ID</div>
           <div>{decodeJobId(job.id)}</div>
         </div>
 
         {typeof job.exitCode === "number" && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Exit code</div>
             <div>{job.exitCode}</div>
           </div>
         )}
 
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Host</div>
           <div>{job.host}</div>
         </div>
 
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Cluster</div>
           <div>{job.cluster}</div>
         </div>
 
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Status</div>
           <div>
             {!job.statusMessage ? (
@@ -148,45 +148,45 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         </div>
 
         {job.queues[0] && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Queue</div>
             <div>{job.queues[0]}</div>
           </div>
         )}
 
         {job.container?.image && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Image</div>
             <div>{job.container.image}</div>
           </div>
         )}
 
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Submitted</div>
           <div>{formatDate(job.submissionTime)}</div>
         </div>
 
-        <div className={rowClass} tabIndex={0}>
+        <div className={rowClass}>
           <div className={labelClass}>Last updated</div>
           <div>{formatDate(job.lastUpdateTime)}</div>
         </div>
 
         {job.workingDirectory && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Working directory</div>
             <div>{job.workingDirectory}</div>
           </div>
         )}
 
         {job.exe && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Executable</div>
             <div>{job.exe}</div>
           </div>
         )}
 
         {!!job.args.length && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Arguments</div>
             <div className="overflow-x-auto">
               {parseArgs(job.args).map(({ arg, value }, index) => (
@@ -201,7 +201,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         )}
 
         {!!job.tags.length && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Tags</div>
             <div className="flex flex-wrap gap-1">
               {job.tags.map((tag, index) => (
@@ -218,7 +218,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         )}
 
         {!!job.resourceLimits.length && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Resource limits</div>
             <div className="flex flex-wrap gap-1">
               {job.resourceLimits.map((lim, index) => {
@@ -238,7 +238,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
         )}
 
         {!!job.placementConstraints.length && (
-          <div className={rowClass} tabIndex={0}>
+          <div className={rowClass}>
             <div className={labelClass}>Placement constraints</div>
             <div className="flex flex-wrap gap-1">
               {job.placementConstraints.map((pl, index) => {

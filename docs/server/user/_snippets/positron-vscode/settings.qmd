@@ -29,7 +29,8 @@ When utilizing the Settings editor, either of the first two tabs can change User
 
     `SERVER_ADDRESS` is your actual Posit Workbench server address and the port it is using.
 
-![Setting editor tabs](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-editor-tabs.png){fig-alt="{{< meta ide >}} settings UI tabs"}
+![Setting editor tabs](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-editor-tabs.png){fig-alt="Setting editor tab UI"}
+
 
 #### File menu
 

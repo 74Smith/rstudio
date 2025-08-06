@@ -364,7 +364,7 @@ void Options::addOverlayOptions(
       "Specifies the path to libSegFault.so library which is used for dumping stack trace information when session diagnostics are collected.")
       (kPositPackageManagerMetadataKey,
       value<std::string>(&overlayOptions_[kPositPackageManagerMetadataKey])->default_value(""),
-      "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager.")
+      "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager. Authentication is required to access the package manager's metadata.")
       (kPositPackageManagerMetadataKeyDisplayName,
       value<std::string>(&overlayOptions_[kPositPackageManagerMetadataKeyDisplayName])->default_value(""),
       "Specifies the display name for the metadata key column in the IDE package pane. If not provided, the metadata key name will be used as the column header.");

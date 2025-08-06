@@ -793,9 +793,13 @@ bool validPwbProject(const core::json::Object& projMetadata)
 
    if (!path.empty())
    {
-      if (!FilePath(expandTilde(path)).isDirectory())
+      auto fullPath = expandTilde(path);
+      // it could be a code workspace if it's not a directory
+      if (!FilePath(fullPath).isDirectory() && !boost::ends_with(fullPath, ".code-workspace"))
       {
-         LOG_DEBUG_MESSAGE("Invalid recent project: path: " + path + " is not a directory");
+         // we are assuming that the .code-workspace file hasn't been tampered with,
+         // even though we don't read it in workbench
+         LOG_DEBUG_MESSAGE("Invalid recent project: path: " + path + " is not a directory or .code-workspace");
          return false;
       }
    }

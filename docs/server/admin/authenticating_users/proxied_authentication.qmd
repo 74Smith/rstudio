@@ -66,9 +66,9 @@ During proxied authentication in Workbench, there is a brief transition page tha
 auth-proxy-sign-in-delay=4
 ```
 
-#### Forwarding the username {#forwarding-the-username}
+#### Forwarding the username and groups {#forwarding-the-username}
 
-When proxying pre-authenticated traffic to Workbench you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
+When proxying pre-authenticated traffic to Workbench, you need to include a special HTTP header (by default, `X-RStudio-Username` and `X-RStudio-Groups`) with each request indicating which user the request is associated with. For example:
 
 ```ini
 X-RStudio-Username: jsmith
@@ -80,8 +80,14 @@ It's also possible to specify both a system username and a display username (in 
 X-RStudio-Username: rsuser24/jsmith
 ```
 
+It is also possible to specify groups that the user belongs to. These are provided as a comma separated list,
+
+```ini
+X-RStudio-Groups: admin,user
+```
+
 ::: {.callout-note}
-It is highly recommended that you *do not use* the default `X-RStudio-Username` header name. The reasons for this are described in the section on [Proxy security considerations](#proxy-security-considerations) below.
+It is highly recommended that you *do not use* the default `X-RStudio-Username` and `X-RStudio-Groups` header name. The reasons for this are described in the section on [Proxy security considerations](#proxy-security-considerations) below.
 :::
 
 #### Rewriting usernames
@@ -98,29 +104,41 @@ The format of a re-write rule is a regular expression followed by a space and th
 
 When using proxied authentication, Workbench trusts that the proxy server is the only element in the network capable of sending the special header with the username. Be sure to follow the recommendations below to decrease security risks in your implementation.
 
-#### Keeping the header name secret
+### Changing the user and group headers
+
+The simplest security improvement is to change the name of the user and group header. To change the names, do the following:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+auth-proxy-groups-header=X-RStudio-Secret-Groups
+auth-proxy-user-header=X-RStudio-Secret-Username
+```
 
 Using the default header name `X-RStudio-Username` may create a security problem if code running behind the proxy (e.g., code within RStudio Pro Sessions) can form requests directly back to the Workbench server. In that case, code running in the session from one trusted user could be used to impersonate another (by simply inserting the header in their request).
 
 To prevent these loopback requests, see the [Preventing internal access] section below.
 
-It's also recommended to specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
+#### Keeping the header name secret
+
+Store the user name header in a separate file to keep it secret from internal users who have access to the `rserver.conf` file. To do this, create a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the header name. Then, set strict file permissions to prevent normal users from reading it. For example:
 
 ```bash
 sudo sh -c "echo 'X-Secret-User-Header' > /etc/rstudio/secure-proxy-user-header"
 sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 ```
 
-#### Preventing remote use of the header
+::: {.callout-note}
+This is not supported for groups.
+:::
 
-When implementing the proxy it's important to remember that Workbench will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client). Workbench will reject requests containing multiple conflicting occurrences of the username header.
+#### Preventing remote use of the headers
+
+When implementing the proxy, remember that Workbench always trusts the username and group header to authenticate users. Therefore, from a security standpoint, the proxy must explicitly set these headers for all requests it sends (rather than allowing remote clients to specify them). Workbench rejects requests that include multiple conflicting username or group headers.
 
 #### Preventing internal access
 
 ::: {.callout-note}
 In previous versions, Workbench offered the option `auth-proxy-require-hmac` to require trust signatures from the proxy, though most proxies have no straightforward means for providing this signature. Therefore, this option has been retired. Following the recommendation below mitigates the same security risks previously covered by the option. If your installation used this option, it should removed from `/etc/rstudio/rserver.conf`. Workbench will refuse to start if this option is still present and enabled.
 :::
-
 
 Your Workbench and proxy configuration should be done in a way where it is impossible for anything other than the proxy to make requests to Workbench. Be sure that:
 

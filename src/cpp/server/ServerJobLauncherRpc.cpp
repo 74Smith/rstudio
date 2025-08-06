@@ -4191,6 +4191,19 @@ void sendLaunchSession(
          http::URL ppmUrl = getPPMURL();
          extractedEnvironment.push_back(std::make_pair("PWB_PPM_API_KEY_PATH", ppmKeyPath.value().getAbsolutePath()));
          extractedEnvironment.push_back(std::make_pair("PWB_PPM_HOST_NAME", ppmUrl.host()));
+
+         // Pass metadata keys as environment variables
+         std::string metadataKey = getServerStringOption(kPositPackageManagerMetadataKey);
+         if (!metadataKey.empty()) {
+            extractedEnvironment.push_back(std::make_pair("PWB_PPM_METADATA_KEY", metadataKey));
+            
+            // Use display name if provided, otherwise fall back to key name
+            std::string displayName = getServerStringOption(kPositPackageManagerMetadataKeyDisplayName);
+            if (displayName.empty()) {
+               displayName = metadataKey;
+            }
+            extractedEnvironment.push_back(std::make_pair("PWB_PPM_METADATA_KEY_DISPLAY_NAME", displayName));
+         }
       }
    }
 

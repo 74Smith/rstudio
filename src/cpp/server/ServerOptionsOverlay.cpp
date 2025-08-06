@@ -76,7 +76,7 @@ bool s_loadBalanceWorkspaces = false;
 // stores entries indicating if a particular option has not been changed from its default
 std::map<std::string, bool> s_defaultedOptions;
 
-void validatePpmUrl(const boost::optional<core::FilePath>& ppmKeyPath)
+void validatePpmUrl()
 {
    std::string ppmUrl = getServerStringOption(kPositPackageManagerUrl);
    if (ppmUrl.empty())
@@ -843,7 +843,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
       }
    }
-  
 
    // validate audited jobs public key paths
    boost::optional<core::FilePath> ppmKeyPath = boost::none;
@@ -863,24 +862,30 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          } 
       }
       LOG_DEBUG_MESSAGE("Audited jobs public key paths found " + auditedJobPublicKeys);
+   }
 
-      // validate the PPM API key
-      FilePath auditedJobSigningKey = getServerPathOption(kPositPackageManagerApiKeyPath);
-      if (auditedJobSigningKey.exists())
-      {
-         ppmKeyPath = auditedJobSigningKey;
-         LOG_DEBUG_MESSAGE("PPM API key path found " + auditedJobSigningKey.getAbsolutePath());
+   // validate the PPM API key
+   FilePath auditedJobSigningKey = getServerPathOption(kPositPackageManagerApiKeyPath);
+   if (auditedJobSigningKey.exists())
+   {
+      ppmKeyPath = auditedJobSigningKey;
+      LOG_DEBUG_MESSAGE("PPM API key path found " + auditedJobSigningKey.getAbsolutePath());
+   } 
+   else 
+   {
+      if (getServerStringOption(kPositPackageManagerMetadataKey) != "") {
+         LOG_WARNING_MESSAGE("Authentication is required for PPM metadata to work. Value for PPM API key path does not exist but a metadata key is set to " + getServerStringOption(kPositPackageManagerMetadataKey));
       } 
-      else if (!isOptionDefault(kPositPackageManagerApiKeyPath)) 
-      {
-         LOG_ERROR_MESSAGE("PPM API key path does not exist: " + auditedJobSigningKey.getAbsolutePath());
-         *pErrMsg = "Value PPM API key path does not exist";
+
+      // log an error if the API key path is set explicitly (not the default) but we can't find it
+      if (auditedJobSigningKey.getAbsolutePath() != kDefaultPositPackageManagerApiKeyPath) {
+         *pErrMsg = "Value PPM API key path does not exist: " + auditedJobSigningKey.getAbsolutePath();
          return false;
       }
    }
 
    // validate that if the ppm url is set we can reach the ppm instance.
-   validatePpmUrl(ppmKeyPath);
+   validatePpmUrl();
 
    return true;
 }
@@ -1002,18 +1007,6 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    pArgs->push_back(std::make_pair("--" kAuditedJobsEnabled,
                                    getServerBoolOption(kAuditedJobs) ? "1" : "0"));
 
-   // pass posit package manager metadata options to session (only if key is configured)
-   std::string metadataKey = getServerStringOption(kPositPackageManagerMetadataKey);
-   if (!metadataKey.empty())
-   {
-      pArgs->push_back(std::make_pair("--" kPositPackageManagerMetadataKey, metadataKey));
-      
-      // use display name if provided, otherwise fall back to key name
-      std::string displayName = getServerStringOption(kPositPackageManagerMetadataKeyDisplayName);
-      if (displayName.empty())
-         displayName = metadataKey;
-      pArgs->push_back(std::make_pair("--" kPositPackageManagerMetadataKeyDisplayName, displayName));
-   }
 }
 
 bool loadBalanceWorkspaces()

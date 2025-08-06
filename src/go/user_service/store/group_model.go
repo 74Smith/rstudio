@@ -17,6 +17,7 @@ package store
 
 import (
 	"fmt"
+	"log/slog"
 
 	"github.com/imulab/go-scim/pkg/v2/facade"
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -64,31 +65,50 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 	if nav.Dot("members").HasError() {
 		return nil, nav.Error()
 	}
+	
+	// Track unique members by value to handle duplicates
+	memberMap := make(map[string]GroupMember)
+	
 	if !nav.Current().IsUnassigned() {
 		nav.ForEachChild(func(index int, child prop.Property) error {
-			memberMap, ok := child.Raw().(map[string]interface{})
+			rawMemberMap, ok := child.Raw().(map[string]interface{})
 			if ok {
 				member := GroupMember{}
-				if value, exists := memberMap["value"]; exists {
+				if value, exists := rawMemberMap["value"]; exists {
 					if valueStr, ok := value.(string); ok {
 						member.Value = valueStr
 					}
 				}
-				if display, exists := memberMap["display"]; exists {
+				if display, exists := rawMemberMap["display"]; exists {
 					if displayStr, ok := display.(string); ok {
 						member.Display = displayStr
 					}
 				}
-				if ref, exists := memberMap["$ref"]; exists {
+				if ref, exists := rawMemberMap["$ref"]; exists {
 					if refStr, ok := ref.(string); ok {
 						member.Ref = refStr
 					}
 				}
 				// posixUserName will be filled from extension below
-				g.Members = append(g.Members, member)
+				
+				// Only add if the member value is not empty and not already added
+				if member.Value != "" {
+					if _, exists := memberMap[member.Value]; exists {
+						// Log when we drop a duplicate member
+						slog.Debug("Dropping duplicate group member from request payload",
+							"member_id", member.Value,
+							"member_display", member.Display)
+					}
+					memberMap[member.Value] = member
+				}
 			}
 			return nil
 		})
+	}
+	
+	// Convert the map to a slice
+	for _, member := range memberMap {
+		g.Members = append(g.Members, member)
 	}
 
 	// Parse extension members and merge posixUserName into core members

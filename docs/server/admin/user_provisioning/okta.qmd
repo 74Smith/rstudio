@@ -6,6 +6,8 @@ aliases:
 
 {{< tier Workbench >}}
 
+### User provisioning 
+
 To configure Okta to work with Workbench, SSO must be configured in Workbench via SAML or OIDC. See the [SAML Single Sign-On Authentication](../authenticating_users/saml_sso.qmd) section or the [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd) section of this guide for more information. See the [Authenticating Users](../authenticating_users/authenticating_users.qmd) section of this guide for more general information on configuring authentication in Workbench.
 
 Below is an example of how to configure Okta to use Workbench's user provisioning SCIM API. This example assumes that Workbench is configured to use SAML for authentication. Please reference the [About provisioning](https://help.okta.com/en-us/content/topics/provisioning/lcm/con-okta-prov.htm) section of Okta's documentation for more information on getting started with provisioning and how to configure Okta to use SCIM for your application.
@@ -40,11 +42,6 @@ Once your authentication application is configured in Okta, you can configure Ok
         - **Import New Users and Profile Updates**
         - **Push New Users** 
         - **Push Profile Updates**
-
-          ::: {.callout-note collapse="true"}
-          ## Push Groups option
-          The Push Groups option is not supported by Workbench at this time.
-          :::
     
     a. From the **Authentication Mode** drop-down, select **HTTP Header**.
     
@@ -61,4 +58,12 @@ Once your authentication application is configured in Okta, you can configure Ok
 
 1. Click **Close** to dismiss the message. Click **Save** to save the configuration.
 
-With provisioning configured successfully, any users that are assigned to the Workbench application in Okta are automatically created in Workbench.
+With provisioning configured successfully, any users that are assigned to the Workbench application in Okta are automatically created in Workbench. 
+
+### Group provisioning
+
+Workbench also supports group provisioning, but it is not required for Okta integration. This can be enabled with the the additional group checkboxes when selecting **Supported provisioning actions** above:
+
+![](images/user-prov/okta-provisioning-group.png)
+
+If you have enabled group provisioning, groups assigned to the application will also be synchronized with Workbench.

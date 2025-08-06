@@ -125,6 +125,44 @@ func TestSqlGroup_NewGroupFromResource(t *testing.T) {
 	assert.Equal(t, "mandy", group.Members[1].PosixUserName)
 }
 
+func TestSqlGroup_NewGroupFromResourceWithDuplicateMembers(t *testing.T) {
+	// Create a test resource with duplicate member values
+	groupJSON := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+		"id": "e9e30dba-f08f-4109-8486-d5c6a331660a",
+		"displayName": "Tour Guides",
+		"members": [
+			{
+				"value": "2819c223-7f76-453a-919d-413861904646",
+				"display": "Babs Jensen"
+			},
+			{
+				"value": "2819c223-7f76-453a-919d-413861904646",
+				"display": "Babs Jensen"
+			},
+			{
+				"value": "902c246b-6245-4190-8e05-00816be7344a",
+				"display": "Mandy Pepperidge"
+			}
+		]
+	}`
+
+	resource := prop.NewResource(GroupResourceType())
+	err := scimJson.Deserialize([]byte(groupJSON), resource)
+	require.NoError(t, err)
+
+	// Convert to sqlGroup
+	group, err := newGroupFromResource(resource)
+	require.NoError(t, err)
+
+	// Verify basic properties
+	assert.Equal(t, "e9e30dba-f08f-4109-8486-d5c6a331660a", group.ID)
+	assert.Equal(t, "Tour Guides", group.DisplayName)
+
+	// After our implementation change, duplicates are now deduplicated
+	assert.Len(t, group.Members, 2)
+}
+
 func TestSqlGroup_Resource(t *testing.T) {
 	// Create a test sqlGroup using data similar to RFC 7643 example
 	group := &sqlGroup{

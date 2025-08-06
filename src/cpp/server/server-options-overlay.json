@@ -701,7 +701,7 @@
             "name": {"constant": "kPositPackageManagerMetadataKey", "value": "posit-package-manager-metadata-key"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager."
+            "description": "Specifies the metadata key to retrieve from Posit Package Manager that will be displayed as a column in the IDE package pane. This key corresponds to package metadata available in the package manager. Authentication is required to access the package manager's metadata."
          },
          {
             "name": {"constant": "kPositPackageManagerMetadataKeyDisplayName", "value": "posit-package-manager-metadata-key-display-name"},

@@ -32,6 +32,18 @@ After setting this option and restarting Workbench, new users are provisioned wi
 
 The minimum supported value for this configuration option is `1000`.
 
+### Configuring the minimum starting GID for provisioned groups
+
+By default, Workbench provisions groups starting with a minimum GID of `1000`. To change this, set the `group-provisioning-start-gid` configuration option in the `/etc/rstudio/rserver.conf` file. For example, to start provisioning groups with a minimum GID of `2000`, add the following setting to `/etc/rstudio/rserver.conf`:
+
+```{.ini filename="rserver.conf"}
+group-provisioning-start-gid=2000
+```
+
+After setting this option and restarting Workbench, new groups are provisioned with the next available GID, starting from the value specified in this configuration option.
+
+The minimum supported value for this configuration option is `1000`.
+
 ## workbench-nss.conf
 
 Workbench automatically generates the `workbench-nss.conf` configuration file required by the NSS module at `/etc/rstudio/workbench-nss.conf`. This file must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception is sessions running in containerized environments, as these sessions should use the `launcher-sessions-create-container-user` option.
@@ -184,12 +196,18 @@ If you are using Slurm compute nodes with Workbench, you must install and config
 
 ## Adding Workbench attributes to identity providers {#custom-workbench-attributes-in-idp}
 
-Workbench supports the following SCIM extension attributes:
+Workbench supports the following SCIM extension attributes for users:
 
 - `admin`: A boolean value indicating whether the user is a Workbench administrator or not. By default this is `false`.
 - `posixUserName`: The user's posix username. This is the username that is used when starting sessions in Workbench.
 - `posixUserId`: The user's posix user ID. This is the local user ID that is associated with the user on Workbench.
 - `homeDirectory`: The user's home directory. By default this uses the value of the `user-homedir-path` configuration option in Workbench.
+
+Similarly for groups the following SCIM extension attributes are supported:
+
+- `posixGroupId`: The group's posix group id. This is the local group ID that is associated with the group in Workbench.
+- `posixGroupName`: The group's posix group name. This is the local group name that is associated with the group in Workbench.
+
 
 By default, these fields are derived from the user's standard attributes in the identity provider and Workbench's configuration. However, it is possible to add custom attributes to the user profile in the identity provider and set these values when assigning users to the Workbench application.
 
