@@ -193,7 +193,7 @@ export const mapModelToSessions = (
       type: "session",
       url: session.url,
       name: project?.name,
-      projectId: project?.id ?? session.project ?? undefined,
+      projectId: project?.id,
       launch_parameters: session.launch_parameters,
       sessionName: session.display_name,
       path: session.working_dir,
