@@ -38,21 +38,7 @@ The minimum supported value for this configuration option is `1000`.
 
 ### Configuring the minimum starting GID for provisioned groups
 
-By default, Workbench provisions groups starting with a minimum GID of `1000`. To change this, set the `group-provisioning-start-gid` configuration option in the `/etc/rstudio/rserver.conf` file. 
-
-For example, to start provisioning groups with a minimum GID of `2000`, add the following setting to `/etc/rstudio/rserver.conf`:
-
-```{.ini filename="rserver.conf"}
-group-provisioning-start-gid=2000
-```
-
-After setting this option and restarting Workbench, new groups provision with the next available GID, starting from the value specified in this configuration option.
-
-The minimum supported value for this configuration option is `1000`.
-
-### Configuring the minimum starting GID for provisioned groups
-
-By default, Workbench provisions groups starting with a minimum GID of `1000`. To change this, set the `group-provisioning-start-gid` configuration option in the `/etc/rstudio/rserver.conf` file. 
+By default, Workbench provisions groups starting with a minimum group ID (GID) of `1000`. To change this, set the `group-provisioning-start-gid` configuration option in the `/etc/rstudio/rserver.conf` file. 
 
 For example, to start provisioning groups with a minimum GID of `2000`, add the following setting to `/etc/rstudio/rserver.conf`:
 
