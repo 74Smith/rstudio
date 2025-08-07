@@ -1,8 +1,9 @@
 import { useContext } from "react"
 import { create, useStore } from "zustand"
-import { persist } from "zustand/middleware"
+import { createJSONStorage, persist } from "zustand/middleware"
+import z from "zod"
 import { LauncherStoreContext } from "./launcher_store_provider"
-import { Positron, RStudio, VSCode, type Workbench } from "@/lib/workbenches"
+import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
 import type { ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 
 export interface LauncherOptions {
@@ -11,6 +12,7 @@ export interface LauncherOptions {
   workbenches: Workbench[]
   workbench?: Workbench
   lastUsedImages: Record<string, string> // { cluster: image }
+  lastUsedWorkbenches: Map<Workbench, number>
 }
 
 export type LauncherState = {
@@ -28,6 +30,7 @@ interface LauncherActions {
   setLauncherOptions: (options: LauncherOptions) => void
   setLauncherOpen: (open: boolean) => void
   setLastUsedImage: (cluster: string, image: string) => void
+  setLastUsedWorkbench: (workbench: Workbench, ts: number) => void
 }
 
 export type LauncherStore = LauncherState & LauncherActions
@@ -42,6 +45,7 @@ export const createLauncherStore = () =>
         workbench: undefined,
         open: false,
         lastUsedImages: {},
+        lastUsedWorkbenches: new Map(),
         setLauncherProject: (project) =>
           set(() => {
             // For RStudio projects specifically, all four workbenches are allowed
@@ -81,12 +85,44 @@ export const createLauncherStore = () =>
               ...state.lastUsedImages,
               [cluster]: image
             }
-          }))
+          })),
+        setLastUsedWorkbench: (workbench, ts) =>
+          set((state) => {
+            const wbs = new Map(state.lastUsedWorkbenches)
+            wbs.set(workbench, ts)
+            return { lastUsedWorkbenches: wbs }
+          })
       }),
       {
         name: "launcher-store",
         // Limit which properties are persisted
-        partialize: (state) => ({ lastUsedImages: state.lastUsedImages })
+        partialize: (state) => ({
+          lastUsedImages: state.lastUsedImages,
+          lastUsedWorkbenches: state.lastUsedWorkbenches
+        }),
+        storage: createJSONStorage(() => localStorage, {
+          reviver: (key, value) => {
+            const wbSchema = z.tuple([z.enum(Workbenches), z.number()]).array()
+            switch (key) {
+              case "lastUsedWorkbenches": {
+                try {
+                  return new Map(wbSchema.parse(value))
+                } catch (_err) {
+                  return new Map()
+                }
+              }
+            }
+            return value
+          },
+          replacer: (key, value) => {
+            switch (key) {
+              case "lastUsedWorkbenches": {
+                return Array.from((value as Map<Workbench, number>).entries())
+              }
+            }
+            return value
+          }
+        })
       }
     )
   )
