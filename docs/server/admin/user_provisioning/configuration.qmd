@@ -8,7 +8,7 @@ aliases:
 
 ## rserver.conf
 
-To enable user provisioning:
+To enable user provisioning, make the following changes in the `/etc/rstudio/rserver.conf` file:
 
 1. In the file `/etc/rstudio/rserver.conf`, set the configuration option `user-provisioning-enabled` to `1`:
 
@@ -16,7 +16,7 @@ To enable user provisioning:
     user-provisioning-enabled=1
     ```
 
-1. Restart Workbench:
+1. Restart Posit Workbench:
 
     ``` {.bash filename="terminal"}
     sudo rstudio-server restart
@@ -24,9 +24,9 @@ To enable user provisioning:
 
 ### Configuring the minimum starting UID for provisioned users
 
-By default, Workbench starts provisioning users with a minimum user ID (UID) of `1000`. To change this, set the `user-provisioning-start-uid`  configuration option in the `/etc/rstudio/rserver.conf` file. 
+By default, Workbench starts provisioning users with a minimum user ID (UID) of `1000`. To change this, set the `user-provisioning-start-uid` configuration option in the `/etc/rstudio/rserver.conf` file. 
 
-For example, to start provisioning users with a minimum UID of `2000`, set the following configuration option in the file `/etc/rstudio/rserver.conf`:
+For example, to start provisioning users with a minimum UID of `2000`, set the following configuration option in the `rserver.conf` file:
 
 ```{.ini filename="rserver.conf"}
 user-provisioning-start-uid=2000
@@ -38,7 +38,7 @@ The minimum supported value for this configuration option is `1000`.
 
 ### Configuring the minimum starting GID for provisioned groups
 
-By default, Workbench provisions groups starting with a minimum group ID (GID) of `1000`. To change this, set the `group-provisioning-start-gid` configuration option in the `/etc/rstudio/rserver.conf` file. 
+By default, Workbench provisions groups starting with a minimum group ID (GID) of `1000`. To change this,  in the `/etc/rstudio/rserver.conf` file, set the `group-provisioning-start-gid` configuration option. 
 
 For example, to start provisioning groups with a minimum GID of `2000`, add the following setting to `/etc/rstudio/rserver.conf`:
 
@@ -68,7 +68,7 @@ XDG_CONFIG_DIRS=/etc:/shared/etc
 In this example, using `XDG_CONFIG_DIRS` allows shared configuration files to be placed in `/shared/etc/rstudio`, and `workbench-nss.conf`can be placed in `/etc/rstudio`.
 :::
 
-The `workbench-nss.conf` file may contain the following configuration options:
+The `workbench-nss.conf` file could contain the following configuration options:
 
 ```{.ini filename="workbench-nss.conf"}
 server-address=https://<workbench-hostname>|unix:<workbench-user-service-socket-path>
@@ -80,7 +80,7 @@ verify-ssl-certs=<1|0>
 
 The `server-address` option specifies the Workbench server URL the NSS module uses to query the Workbench System for Cross-domain Identity Management (SCIM) API. 
 
-When generating the `workbench-nss.conf` file, Workbench automatically sets this option to the Workbench user service socket path. This is located in the Workbench run-time directory, informed by the `server-data-dir` configuration option. The default value is `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`.
+When Workbench generates the `workbench-nss.conf file`, it automatically sets this option to the Workbench user service socket path. This path resides in the Workbench run-time directory, which Workbench determines based on the`server-data-dir` configuration option. The default value is `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`.
 
 :::{.callout-important}
 When configuring `workbench-nss.conf` on nodes not running Workbench (such as Slurm compute nodes), you must set the `server-address` configuration option to the Workbench server URL. For example: `https://workbench.example.com`
@@ -90,7 +90,7 @@ When configuring `workbench-nss.conf` on nodes not running Workbench (such as Sl
 
 The `admin-token-path` and `user-token-path` options specify the locations of the authentication tokens the NSS module uses.
 
-When generating the `workbench-nss.conf` file, Workbench automatically sets these options to the default locations `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section.
+When Workbench generates the `workbench-nss.conf` file, it automatically sets these options to the default locations `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section.
 
 ### `verify-ssl-certs`
 
