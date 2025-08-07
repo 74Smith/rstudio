@@ -316,7 +316,9 @@ export class Snowflake extends Credential<SnowflakeRole> {
     if (!role) { return; }
     if (!this.canAuthenticate(role.uid)) { return; }
 
-    const serverUrl = window.location.href.split('/s/')[0];
+    // The legacy homepage has been moved to the /n/ prefix, but we also support /s/ just in case.
+    const split = window.location.href.includes('/n/') ? '/n/' : '/s/';
+    const serverUrl = window.location.href.split(split)[0];
 
     const scopes = [ 'refresh_token' ];
     if (role.name !== '') {
@@ -409,7 +411,10 @@ export class Snowflake extends Credential<SnowflakeRole> {
       const account = this.accounts.get(role.account_id);
       if (!account) { return; }
 
-      const serverUrl = window.location.href.split('/s/')[0];
+      // The legacy homepage has been moved to the /n/ prefix, but we also support /s/ just in case.
+      const split = window.location.href.includes('/n/') ? '/n/' : '/s/';
+      const serverUrl = window.location.href.split(split)[0];
+
       client = new WorkbenchOAuthClient(
         '', '', account.issuer, [], serverUrl, this.csrfToken);
     }
