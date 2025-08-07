@@ -44,6 +44,21 @@ ScimClient::ScimClient(SendRequestFunction sendRequest,
                        AttributeOptions samlOptions)
     : sendRequest_(sendRequest), openIdOptions_(openIdOptions), samlOptions_(samlOptions)
 {
+   LOG_DEBUG_MESSAGE(std::string("ScimClient initialized with OpenID options: ") +
+                     "email: " + openIdOptions_.emailAttribute + ", " +
+                     "name: " + openIdOptions_.nameAttribute + ", " +
+                     "posixId: " + openIdOptions_.posixIdAttribute + ", " +
+                     "posixName: " + openIdOptions_.posixNameAttribute + ", " +
+                     "homeDirectory: " + openIdOptions_.homeDirectoryAttribute + ", " +
+                     "groups: " + openIdOptions_.groupsAttribute);
+
+   LOG_DEBUG_MESSAGE(std::string("ScimClient initialized with SAML options: ") +
+                     "email: " + samlOptions_.emailAttribute + ", " +
+                     "name: " + samlOptions_.nameAttribute + ", " +
+                     "posixId: " + samlOptions_.posixIdAttribute + ", " +
+                     "posixName: " + samlOptions_.posixNameAttribute + ", " +
+                     "homeDirectory: " + samlOptions_.homeDirectoryAttribute + ", " +
+                     "groups: " + samlOptions_.groupsAttribute);
 }
 
 Error ScimClient::lockUser(const std::string& posixName) const
@@ -206,6 +221,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
                                         json::Object& attributes,
                                         AuthProtocol authProtocol) const
 {
+   LOG_DEBUG_MESSAGE("Handling login for user: " + userName + " with auth_protocol: " + toString(authProtocol));
    ScimUser user;
    ScimUser existingUser;
 
@@ -215,11 +231,13 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
 
    if (existingUserResult.value())
    {
+      LOG_DEBUG_MESSAGE("Found existing user: " + userName);
       user = existingUserResult.value().value();
       existingUser = user;
    }
    else
    {
+      LOG_DEBUG_MESSAGE("No existing user found for: " + userName);
       user.userName = userName;
    }
 
@@ -235,7 +253,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       return Unexpected(Error(errc::UnsupportedAuthProtocol,
                                     ERROR_LOCATION));
    }
-   
+
    // Use the groups from the user object populated in adaptUserFromAttributes
    std::vector<std::string> groups = user.groups;
 
@@ -944,6 +962,13 @@ void ScimClient::adaptUserFromAttributes(const std::string& userName,
          }
       }
    }
+
+   LOG_DEBUG_MESSAGE("Adapted user from attributes: " + user.userName +
+                      ", email: " + user.email + ", displayName: " +
+                      user.displayName + ", posixName: " + user.posixName +
+                      ", homeDirectory: " + user.homeDirectory +
+                      ", userId: " + std::to_string(user.userId) +
+                      ", groups: " + boost::algorithm::join(user.groups, ", "));
 }
 
 

@@ -128,13 +128,13 @@ func (f *groupFilter) FilterRef(_ context.Context, resource *prop.Resource, curr
 
 	// Helper to determine if GroupIds are different
 	groupIdsAreDifferent := false
-	if (updatedAttrs.GroupId == nil && currentAttrs.GroupId != nil) || 
-	   (updatedAttrs.GroupId != nil && currentAttrs.GroupId == nil) {
+	if (updatedAttrs.GroupId == nil && currentAttrs.GroupId != nil) ||
+		(updatedAttrs.GroupId != nil && currentAttrs.GroupId == nil) {
 		groupIdsAreDifferent = true
 	} else if updatedAttrs.GroupId != nil && currentAttrs.GroupId != nil {
 		groupIdsAreDifferent = *updatedAttrs.GroupId != *currentAttrs.GroupId
 	}
-	
+
 	if groupIdsAreDifferent && updatedAttrs.GroupId != nil {
 		// check if the new group id can be used. db.go will enforce the uniqueness of the group id in the database
 		g, _ := user.LookupGroupId(strconv.Itoa(int(*updatedAttrs.GroupId)))
@@ -260,13 +260,13 @@ func extractGroupAttributes(r *prop.Resource, ref *groupAttributes) (groupAttrib
 	if nav.Dot("displayName").HasError() {
 		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	
+
 	// Check if display name is empty or not a string
 	rawDisplayName := nav.Current().Raw()
 	if rawDisplayName == nil || nav.Current().IsUnassigned() {
 		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	
+
 	displayName, ok := rawDisplayName.(string)
 	if !ok || displayName == "" {
 		return result, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
@@ -296,8 +296,10 @@ func extractGroupAttributes(r *prop.Resource, ref *groupAttributes) (groupAttrib
 		}
 	} else {
 		if nav.Current().IsUnassigned() && ref != nil {
-			if nav.Replace(ref.GroupId).HasError() {
-				return result, fmt.Errorf("%w: failed to assign reference GroupId", spec.ErrInvalidValue)
+			if ref.GroupId != nil {
+				if nav.Replace(*ref.GroupId).HasError() {
+					return result, fmt.Errorf("%w: failed to assign reference GroupId", spec.ErrInvalidValue)
+				}
 			}
 		}
 		groupId, ok := nav.Current().Raw().(int64)
@@ -477,19 +479,19 @@ func (f *groupFilter) validateAndDefaultPosixAttributes(ctx context.Context, res
 		// Return a client error (400 Bad Request) instead of an internal server error
 		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	
+
 	// Check if display name is empty or not a string
 	rawDisplayName := nav.Current().Raw()
 	if rawDisplayName == nil || nav.Current().IsUnassigned() {
 		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	
+
 	var ok bool
 	displayName, ok = rawDisplayName.(string)
 	if !ok || displayName == "" {
 		return "", 0, fmt.Errorf("%w: missing required field 'displayName'", spec.ErrInvalidValue)
 	}
-	
+
 	nav.Retract()
 
 	if nav.Dot(store.GroupExtURI).HasError() {

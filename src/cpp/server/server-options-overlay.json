@@ -809,10 +809,10 @@
             "description": "Specifies the name of the OpenID claim used to define the username."
          },
          {
-            "name": {"constant": "kAuthOpenIdGroupClaims", "value": "auth-openid-group-claims"},
+            "name": {"constant": "kAuthOpenIdGroupsClaim", "value": "auth-openid-groups-claim"},
             "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims."
+            "defaultValue": "groups",
+            "description": "Specifies the name of the OpenID claim used to define the user's groups."
          },
          {
            "name": {"constant": "kAuthOpenIdEmailClaim", "value": "auth-openid-email-claim"},

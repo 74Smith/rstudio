@@ -419,9 +419,9 @@ void Options::addOverlayOptions(
       (kAuthOpenIdUsernameClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdUsernameClaim])->default_value("preferred_username"),
       "Specifies the name of the OpenID claim used to define the username.")
-      (kAuthOpenIdGroupClaims,
-      value<std::string>(&overlayOptions_[kAuthOpenIdGroupClaims])->default_value(""),
-      "Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims.")
+      (kAuthOpenIdGroupsClaim,
+      value<std::string>(&overlayOptions_[kAuthOpenIdGroupsClaim])->default_value("groups"),
+      "Specifies the name of the OpenID claim used to define the user's groups.")
       (kAuthOpenIdEmailClaim,
       value<std::string>(&overlayOptions_[kAuthOpenIdEmailClaim])->default_value("email"),
       "Specifies the name of the OpenID claim used to define the user's email address. Only used if `user-provisioning-register-on-first-login` is enabled.")

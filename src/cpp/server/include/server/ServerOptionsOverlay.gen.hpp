@@ -155,7 +155,7 @@
 #define kAuthOpenIdIssuer                            "auth-openid-issuer"
 #define kAuthOpenIdScopes                            "auth-openid-scopes"
 #define kAuthOpenIdUsernameClaim                     "auth-openid-username-claim"
-#define kAuthOpenIdGroupClaims                       "auth-openid-group-claims"
+#define kAuthOpenIdGroupsClaim                       "auth-openid-groups-claim"
 #define kAuthOpenIdEmailClaim                        "auth-openid-email-claim"
 #define kAuthOpenIdNameClaim                         "auth-openid-name-claim"
 #define kAuthOpenIdPosixIdClaim                      "auth-openid-posix-id-claim"

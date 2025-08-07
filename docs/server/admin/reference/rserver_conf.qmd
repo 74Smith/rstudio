@@ -1067,13 +1067,13 @@ Specifies the name of the OpenID claim used to define the username.
 Type: string  
 Default: `preferred_username  `
   
-#### **auth-openid-group-claims** 
+#### **auth-openid-groups-claim** 
 {{< tier Workbench >}}
   
-Specifies the name of the OpenID claim used to define the user's groups. This can be a single claim or a comma-separated list of claims.  
+Specifies the name of the OpenID claim used to define the user's groups.  
   
 Type: string  
-Default: `<empty string>  `
+Default: `groups  `
   
 #### **auth-openid-email-claim** 
 {{< tier Workbench >}}
