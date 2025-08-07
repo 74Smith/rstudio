@@ -10,7 +10,7 @@ aliases:
 
 To enable user provisioning, make the following changes in the `/etc/rstudio/rserver.conf` file:
 
-1. In the file `/etc/rstudio/rserver.conf`, set the configuration option `user-provisioning-enabled` to `1`:
+1. Set the configuration option `user-provisioning-enabled` to `1`:
 
     ```{.ini filename="rserver.conf"}
     user-provisioning-enabled=1
@@ -130,7 +130,7 @@ To configure the NSS module in these cases, create a custom `authselect` profile
     sudo authselect select custom/pwb with-mkhomedir
     ```
 
-   To make sure the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active, run:
+1. Verify that the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active by running:
 
     ```{.bash filename="terminal"}
     systemctl enable --now oddjobd.service
