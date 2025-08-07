@@ -328,7 +328,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       // Ensure user is in specified groups
       for (const std::string& group : groups)
       {
-         Error error = ensureGroupWithMember(group, user.posixName);
+         Error error = ensureGroupWithMember(group, user.id);
          if (error)
          {
             return Unexpected(error);
@@ -350,7 +350,7 @@ Result<ScimUser> ScimClient::ensureUser(const std::string& userName,
       // Ensure user is in specified groups
       for (const std::string& group : groups)
       {
-         Error error = ensureGroupWithMember(group, user.posixName);
+         Error error = ensureGroupWithMember(group, user.id);
          if (error)
          {
             return Unexpected(error);
@@ -1233,7 +1233,7 @@ core::Error ScimClient::addMemberToGroup(const std::string& groupId, const std::
    return Success();
 }
 
-Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std::string& userPosixId) const {
+Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std::string& scimId) const {
    // Step 1: Check if the group exists
    const Result<boost::optional<ScimGroup>> groupResult = findGroupByName(groupName);
    if (!groupResult)
@@ -1244,7 +1244,7 @@ Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std:
    // Step 2: If the group doesn't exist, create it with the member
    if (!groupResult.value())
    {
-      Result<ScimGroup> createResult = createGroup(groupName, userPosixId);
+      Result<ScimGroup> createResult = createGroup(groupName, scimId);
       if (!createResult)
       {
          return createResult.error();
@@ -1257,7 +1257,7 @@ Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std:
    bool memberExists = false;
    for (const std::string& existingMember : group.members)
    {
-      if (existingMember == userPosixId)
+      if (existingMember == scimId)
       {
          memberExists = true;
          break;
@@ -1267,7 +1267,7 @@ Error ScimClient::ensureGroupWithMember(const std::string& groupName, const std:
    // Step 4: If the member isn't in the group, add them
    if (!memberExists)
    {
-      Error error = addMemberToGroup(group.id, userPosixId);
+      Error error = addMemberToGroup(group.id, scimId);
       if (error)
       {
          return error;
