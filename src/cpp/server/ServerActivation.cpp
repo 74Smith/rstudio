@@ -368,7 +368,7 @@ Error initialize()
    {
       core::activation::setLicenseExpired();
       LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
-            "product license cannot not be loaded.");
+            "product license cannot be loaded.");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
 
