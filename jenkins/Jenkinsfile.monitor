@@ -146,7 +146,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'jammy', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
+            values 'jammy', 'rhel8', 'rhel9', 'rhel10', 'opensuse15', 'fedora36'
           }
           axis {
             name 'ARCH'

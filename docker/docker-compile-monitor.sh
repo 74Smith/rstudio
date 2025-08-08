@@ -124,6 +124,9 @@ case "$IMAGE_SHORT" in
    rhel9)
       CONTAINER_OS="rhel9"
       ;;
+   rhel10)
+      CONTAINER_OS="rhel10"
+      ;;
    fedora36)
       CONTAINER_OS="fedora36"
       ;;
@@ -141,11 +144,11 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Compiles RStudio Monitor inside a Docker container."
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
     echo -e "Valid distros:\n"
-    echo -e "focal"
     echo -e "jammy"
     echo -e "fedora36"
     echo -e "rhel8"
     echo -e "rhel9"
+    echo -e "rhel10"
     echo -e "opensuse15"
     echo -e "\nValid products:\n"
     echo -e "connect"
