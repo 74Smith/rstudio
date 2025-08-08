@@ -31,12 +31,22 @@ const runTests = async() => {
     
     const output = JSON.parse(outputRaw)
     if (output.numFailedTestSuites || output.numFailedTests) {
-      process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed and ${output.numFailedTestSuites > 1 ? 's' : ''} failed\n`)
-      for (const result of output.testResults) {
-        for (const assertion of result.assertionResults) {
-          if (assertion.status.toLowerCase() === 'failed') {
-            process.stderr.write(`\n\t- ${assertion.fullName}\n`)
-            process.stderr.write(`\t\x1B[;31m${assertion.failureMessages.join('\n')}\x1B[;m\n`)
+      if (output.numFailedTestSuites) {
+        process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed and ${output.numFailedTestSuites > 1 ? 's' : ''} failed\n`)
+        for (const result of output.testResults) {
+          if (result.status.toLowerCase() === 'failed') {
+            process.stderr.write(`\t- ${result.name}\n`)
+          }
+        }
+      }
+      if (output.numFailedTests) {
+        process.stderr.write(`${output.numFailedTests} test${output.numFailedTest > 1 ? 's' : ''} failed and ${output.numFailedTestSuites > 1 ? 's' : ''} failed\n`)
+        for (const result of output.testResults) {
+          for (const assertion of result.assertionResults) {
+            if (assertion.status.toLowerCase() === 'failed') {
+              process.stderr.write(`\n\t- ${assertion.fullName}\n`)
+              process.stderr.write(`\t\x1B[;31m${assertion.failureMessages.join('\n')}\x1B[;m\n`)
+            }
           }
         }
       }
