@@ -314,10 +314,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
 
       this.info = this.postProcessInfo(info)
-
-      this.aws?.setUseCredential(true)
-      this.databricks?.setUseCredential(true)
-      this.snowflake?.setUseCredential(true)
     }
 
     // Set the supported workbenches
