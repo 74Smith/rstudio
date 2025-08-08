@@ -105,6 +105,10 @@ findLibSegFault()
 
 runHooks "start"
 
+# eval variables like $USER in XDG_DATA_HOME and XDG_STATE_HOME
+XDG_DATA_HOME=$(eval echo $XDG_DATA_HOME)
+XDG_STATE_HOME=$(eval echo $XDG_STATE_HOME)
+
 USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
 
 # If system-level diagnostics are not enabled...
