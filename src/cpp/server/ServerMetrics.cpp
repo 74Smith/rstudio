@@ -152,7 +152,6 @@ prometheus::Family<prometheus::Counter>* s_pSessionsLaunched;
 prometheus::Family<prometheus::Counter>* s_pSessionsFailed;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartTime;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartConnectTime;
-prometheus::Family<prometheus::Histogram>* s_pSessionDuration;
 prometheus::Gauge* s_pActiveUserSessions;
 prometheus::Family<prometheus::Counter>* s_pJobsLaunched;
 
@@ -250,16 +249,11 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
         .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
-void sessionExit(const std::string& editor, const std::string& state,
-                 boost::posix_time::time_duration duration)
+void sessionExit(const std::string& editor, const std::string& state)
 {
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
       return;
 
-   // Buckets for my best-guess at realistic session times: 5m, 30m, 1h, 3h, 6h,
-   // 24h, 72h, 10d.
-   static prometheus::Histogram::BucketBoundaries buckets =
-      {0, 300, 1800, 3600, 10800, 21600, 86400, 259200, 864000};
 
    if (editor.empty() || !core::r_util::ActiveSession::isExitedState(state))
    {
@@ -267,15 +261,14 @@ void sessionExit(const std::string& editor, const std::string& state,
    }
 
    prometheus::Labels labels = {{"type", editor}};
-   if (state != core::r_util::kActivityStateFinished &&
-       state != core::r_util::kActivityStateSuspended)
+
+   // Evidentlly, job launcher uses capital letters in status
+   std::string stateLowercase = state;
+   std::transform(stateLowercase.begin(), stateLowercase.end(), stateLowercase.begin(), [](unsigned char c){ return std::tolower(c); });
+   if (stateLowercase != core::r_util::kActivityStateFinished &&
+       stateLowercase != core::r_util::kActivityStateSuspended)
    {
       s_pSessionsFailed->Add(labels).Increment();
-   }
-   if (!duration.is_not_a_date_time() && !duration.is_negative())
-   {
-      s_pSessionDuration->Add(labels, buckets)
-         .Observe((double) duration.total_seconds());
    }
 }
 
@@ -363,11 +356,6 @@ core::Error initialize()
    s_pSessionStartConnectTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_and_connect_duration_seconds")
          .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
-         .Register(*registry()));
-
-   s_pSessionDuration = &(prometheus::BuildHistogram()
-         .Name(prefix() + "session_duration_seconds")
-         .Help("Total session duration, in seconds. Includes sessions that exited abnormally.")
          .Register(*registry()));
 
    s_pActiveUserSessions = &(prometheus::BuildGauge()

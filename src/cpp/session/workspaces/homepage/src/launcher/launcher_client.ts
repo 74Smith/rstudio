@@ -17,7 +17,6 @@ import type {
 import { ShowClusterTypes } from "@/lib/api/launcher_types"
 import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 import { Evt } from "@/lib/evt"
-import { getFavoriteWorkbench } from "@/lib/favorite_workbench"
 import { prettifyName } from "@/lib/formatter"
 import { JupyterLab, JupyterNotebook, Positron, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
 
@@ -315,10 +314,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
 
       this.info = this.postProcessInfo(info)
-
-      this.aws?.setUseCredential(true)
-      this.databricks?.setUseCredential(true)
-      this.snowflake?.setUseCredential(true)
     }
 
     // Set the supported workbenches
@@ -346,7 +341,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         this.setWorkbench(workbench)
       }
     } else {
-      const favoriteWorkbench = getFavoriteWorkbench(workbenches)
+      const favoriteWorkbench = this.getFavoriteWorkbench(workbenches)
       if (favoriteWorkbench) {
         // Favorite
         this.spec.name = this.getDefaultName(favoriteWorkbench)
@@ -1153,6 +1148,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     // Launch the session
     await this.apiClient.launchSession(spec, session.url, username)
 
+    // set the last-used workbench
+    this.store?.getState().setLastUsedWorkbench(this.workbench, Date.now())
+
     // clear the custom name flag
     this.setName(this.getDefaultName(this.workbench))
     this.customName = false
@@ -1216,5 +1214,33 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   public setLastUsedImage(cluster: string, image: string) {
     this.store?.getState().setLastUsedImage(cluster, image)
+  }
+
+  getFavoriteWorkbench(availableWorkbenches: Workbench[] = []): Workbench | undefined {
+    if (!this.store) {
+      return
+    }
+
+    const favoriteWorkbenches = this.store.getState().lastUsedWorkbenches
+
+    // empty array means all workbenches
+    if (!availableWorkbenches.length) {
+      availableWorkbenches = [...favoriteWorkbenches.keys()]
+    } else {
+      availableWorkbenches = [...favoriteWorkbenches.keys()].filter((workbench) =>
+        availableWorkbenches.includes(workbench)
+      )
+    }
+
+    const maxCountWorkbench: [Workbench | undefined, number] = [undefined, 0]
+    for (const workbench of availableWorkbenches) {
+      const timestamp = favoriteWorkbenches.get(workbench) ?? 0
+      if (timestamp > maxCountWorkbench[1]) {
+        maxCountWorkbench[0] = workbench
+        maxCountWorkbench[1] = timestamp
+      }
+    }
+
+    return maxCountWorkbench[0]
   }
 }

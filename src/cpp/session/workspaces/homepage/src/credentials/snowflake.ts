@@ -61,7 +61,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
   getDefaultCredential(): string | undefined {
     const defaultCred = localStorage.getItem(this.storageKey)
     if (!defaultCred) {
-      return this.credentials.at(0)?.uid
+      return this.firstUsableCredential()
     }
     const { defaultAccountId, defaultRole } = JSON.parse(defaultCred) as DefaultCredential
     return this.getSnowflakeCredUid(defaultAccountId, defaultRole)

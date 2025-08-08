@@ -17,6 +17,7 @@ package store
 
 import (
 	"testing"
+	"sort"
 
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -55,12 +56,21 @@ func TestSqlGroup_NewGroupFromResourceMinimal(t *testing.T) {
 	assert.Equal(t, "e9e30dba-f08f-4109-8486-d5c6a331660a", group.ID)
 	assert.Equal(t, "Tour Guides", group.DisplayName)
 
-	// Verify members
+	// Verify members - sort them first to ensure consistent order for testing
 	assert.Len(t, group.Members, 2)
-	assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", group.Members[0].Value)
-	assert.Equal(t, "Babs Jensen", group.Members[0].Display)
-	assert.Equal(t, "902c246b-6245-4190-8e05-00816be7344a", group.Members[1].Value)
-	assert.Equal(t, "Mandy Pepperidge", group.Members[1].Display)
+	
+	// Sort members by Value for consistent testing
+	sortedMembers := make([]GroupMember, len(group.Members))
+	copy(sortedMembers, group.Members)
+	sort.Slice(sortedMembers, func(i, j int) bool {
+		return sortedMembers[i].Value < sortedMembers[j].Value
+	})
+	
+	// Now test with the sorted members
+	assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", sortedMembers[0].Value)
+	assert.Equal(t, "Babs Jensen", sortedMembers[0].Display)
+	assert.Equal(t, "902c246b-6245-4190-8e05-00816be7344a", sortedMembers[1].Value)
+	assert.Equal(t, "Mandy Pepperidge", sortedMembers[1].Display)
 }
 
 func TestSqlGroup_NewGroupFromResource(t *testing.T) {
@@ -112,17 +122,26 @@ func TestSqlGroup_NewGroupFromResource(t *testing.T) {
 	assert.Equal(t, "e9e30dba-f08f-4109-8486-d5c6a331660a", group.ID)
 	assert.Equal(t, "Tour Guides", group.DisplayName)
 
-	// Verify members
+	// Verify members - sort them first to ensure consistent order for testing
 	assert.Len(t, group.Members, 2)
-	assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", group.Members[0].Value)
-	assert.Equal(t, "Babs Jensen", group.Members[0].Display)
-	assert.Equal(t, "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646", group.Members[0].Ref)
-	assert.Equal(t, "babs", group.Members[0].PosixUserName)
+	
+	// Sort members by Value for consistent testing
+	sortedMembers := make([]GroupMember, len(group.Members))
+	copy(sortedMembers, group.Members)
+	sort.Slice(sortedMembers, func(i, j int) bool {
+		return sortedMembers[i].Value < sortedMembers[j].Value
+	})
+	
+	// Now test with the sorted members
+	assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", sortedMembers[0].Value)
+	assert.Equal(t, "Babs Jensen", sortedMembers[0].Display)
+	assert.Equal(t, "https://example.com/v2/Users/2819c223-7f76-453a-919d-413861904646", sortedMembers[0].Ref)
+	assert.Equal(t, "babs", sortedMembers[0].PosixUserName)
 
-	assert.Equal(t, "902c246b-6245-4190-8e05-00816be7344a", group.Members[1].Value)
-	assert.Equal(t, "Mandy Pepperidge", group.Members[1].Display)
-	assert.Equal(t, "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a", group.Members[1].Ref)
-	assert.Equal(t, "mandy", group.Members[1].PosixUserName)
+	assert.Equal(t, "902c246b-6245-4190-8e05-00816be7344a", sortedMembers[1].Value)
+	assert.Equal(t, "Mandy Pepperidge", sortedMembers[1].Display)
+	assert.Equal(t, "https://example.com/v2/Users/902c246b-6245-4190-8e05-00816be7344a", sortedMembers[1].Ref)
+	assert.Equal(t, "mandy", sortedMembers[1].PosixUserName)
 }
 
 func TestSqlGroup_NewGroupFromResourceWithDuplicateMembers(t *testing.T) {
@@ -198,7 +217,7 @@ func TestSqlGroup_Resource(t *testing.T) {
 
 	memberCount := 0
 	nav.ForEachChild(func(index int, child prop.Property) error {
-		memberMap := child.Raw().(map[string]interface{})
+		memberMap := child.Raw().(map[string]any)
 		if index == 0 {
 			assert.Equal(t, "2819c223-7f76-453a-919d-413861904646", memberMap["value"])
 			// Type field should not be present when empty, as per SCIM behavior
@@ -219,7 +238,7 @@ func TestSqlGroup_Resource(t *testing.T) {
 	assert.False(t, extNav.Current().IsUnassigned())
 	extMemberCount := 0
 	extNav.ForEachChild(func(index int, child prop.Property) error {
-		memberMap := child.Raw().(map[string]interface{})
+		memberMap := child.Raw().(map[string]any)
 		if index == 0 {
 			assert.Equal(t, "babs", memberMap["posixUserName"])
 		}

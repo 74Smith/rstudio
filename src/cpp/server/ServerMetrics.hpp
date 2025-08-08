@@ -66,8 +66,7 @@ void sessionStart(const std::string& editor, const std::string& username, boost:
 
 void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 
-void sessionExit(const std::string& editor, const std::string& state,
-                 boost::posix_time::time_duration duration);
+void sessionExit(const std::string& editor, const std::string& state);
 
 void setActiveUserSessionCount(int count);
 

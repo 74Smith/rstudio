@@ -18,6 +18,10 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
+#include <server_core/launcher/LauncherConstants.hpp>
+
 
 namespace rstudio {
 namespace job_launcher {
@@ -1052,7 +1056,7 @@ bool Job::matchesTags(const std::vector<std::string>& expectedTags)
    return true;
 }
 
-bool Job::hasTag(const std::string& expectedTag)
+bool Job::hasTag(const std::string& expectedTag) const
 {
    std::vector<std::string>::const_iterator iter = std::find_if(tags.begin(), tags.end(),
         [expectedTag](const std::string& toMatch)
@@ -1079,6 +1083,35 @@ bool Job::getJobConfig(const std::string& configOption, std::string* pValue)
 bool Job::userCanAccess(const std::string& username)
 {
    return (username == "*" || username == user);
+}
+
+boost::optional<std::string> Job::getEditor() const
+{
+   // Currently the same tag string is used to identify a job as a session and a session as using the rstudio editor
+   // To work around this for now, we default to the RStudio editor and explicitly check for every other editor.
+   // See #8516
+   boost::optional<std::string> editor;
+   if(!hasTag(kLauncherRSessionTag))
+   {
+      // Not a session
+      return editor;
+   }
+
+   editor = kWorkbenchRStudio;
+   if (hasTag(kLauncherJupyterSessionTag))
+   {
+      editor = kWorkbenchJupyterLab;
+   }
+   else if (hasTag(kLauncherVSCodeSessionTag))
+   {
+      editor = kWorkbenchVSCode;
+   }
+   else if (hasTag(kLauncherPositronSessionTag))
+   {
+      editor = kWorkbenchPositron;
+   }
+
+   return editor;
 }
 
 boost::unique_lock<boost::mutex> Job::lock()

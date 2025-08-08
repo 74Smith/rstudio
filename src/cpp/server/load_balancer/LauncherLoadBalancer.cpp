@@ -29,15 +29,17 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/DBSessionStoragePolicy.hpp>
+#include <server/load_balancer/Config.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/load_balancer/Config.hpp>
 
 #include <../audited_jobs/AuditDetailsStore.hpp>
 #include <../audited_jobs/ServerAuditedJobs.hpp>
 
 #include "LoadBalancer.hpp"
 #include "../ServerJobLauncher.hpp"
+#include <../ServerMetrics.hpp>
+
 
 using namespace rstudio::core;
 using namespace rstudio::server;
@@ -352,6 +354,16 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       exitCode = job->exitCode.value();
 
       error = dbSessionStoragePolicy->recordSessionTerminated(sessionId, job->id, job->status, exitCode);
+
+      boost::optional<std::string> editor = job->getEditor();
+      if (editor.has_value())
+      {
+         metrics::sessionExit(editor.value(), job->status);
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Unable to get editor from job tags for job: " + job->id + ". Skipping prometheus metrics for session exit.");
+      }
    }
 
    if( error )

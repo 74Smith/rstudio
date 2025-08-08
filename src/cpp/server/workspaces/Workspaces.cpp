@@ -338,15 +338,8 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
    }
    else if (event.type() == DistEvtSessionExit)
    {
-      server_core::sessions::SessionExit exit;
-      Error error = server_core::sessions::SessionExit::fromJson(data, &exit);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-      metrics::sessionExit(metrics::editorFromSessionContextEditor(exit.editor),
-                           exit.state, exit.finished - exit.started);
+      // Do nothing
+      // TODO - If this was the only location that handles this message, we can stop sending it
    }
    else
       LOG_DEBUG_MESSAGE("In handleEventFromWorkspaces - not the valid event type");

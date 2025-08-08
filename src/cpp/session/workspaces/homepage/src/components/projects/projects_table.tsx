@@ -46,6 +46,7 @@ export interface ProjectRow {
   sharedAt?: number
   usedAt?: number
   createdAt?: number
+  notFound?: boolean
 }
 
 export interface SessionRow {
@@ -59,6 +60,7 @@ export interface SessionRow {
   workbench?: Workbench
   projectWorkbenches?: Workbench[]
   projectLastEditor?: Workbench
+  projectNotFound?: boolean
   runtime?: string
   statusMessage?: string
   name?: string
@@ -185,6 +187,7 @@ export function ProjectsTable({
                   (row.original.type === "project" ? row.original.workbenches : row.original.projectWorkbenches) ?? []
                 }
                 name={row.original.name}
+                notFound={row.original.type === "project" ? row.original.notFound : row.original.projectNotFound}
               />
             )
           }
@@ -197,6 +200,9 @@ export function ProjectsTable({
         sortingFn: "grouped",
         cell: ({ row }) => {
           if (row.original.type === "project") {
+            if (row.original.notFound) {
+              return null
+            }
             const project = {
               id: row.original.id,
               ids: row.original.ids,
@@ -208,7 +214,7 @@ export function ProjectsTable({
             return (
               <Button
                 variant="link"
-                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+                className="-ml-3 cursor-pointer whitespace-nowrap text-posit-blue opacity-70 group-hover:opacity-100 hover:underline focus:opacity-100 high-c:opacity-100"
                 onClick={() => {
                   setLauncherProject(project)
                   setLauncherOpen(true)
@@ -510,7 +516,7 @@ export function ProjectsTable({
                     key={row.id}
                     aria-label={`${row.original.name ?? "No project"}${sessionName ? `: ${sessionName}` : ""}`}
                     className={cn(
-                      "transition-colors hover:bg-input/50",
+                      "group transition-colors hover:bg-input/50",
                       "-outline-offset-1 high-c:hover:bg-input/25 high-c:hover:outline high-c:hover:outline-input",
                       isLastRow && "border-b",
                       index === 0 && "border-t",

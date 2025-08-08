@@ -89,7 +89,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
       }
     }
     if (!this.activeCredential) {
-      this.setActiveCredential(this.getDefaultCredential())
+      this.setUseCredential(true, this.getDefaultCredential())
     }
   }
 
@@ -98,7 +98,7 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
     if (item) {
       return item
     }
-    let cred = this.defaultCredential
+    let cred = this.defaultCredential ?? this.firstUsableCredential()
     if (typeof cred === "undefined") {
       const credType = typeof this.credentials[0]
       if (this.credentialKey) {

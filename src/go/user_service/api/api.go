@@ -344,6 +344,26 @@ func getRawDb(database db.DB) *sql.DB {
 	return rawDb
 }
 
+// readAndLogBody reads the request body, logs it for debugging, and restores it for further use
+func readAndLogBody(req *http.Request, method, path, id string) ([]byte, error) {
+	bodyBytes, err := io.ReadAll(req.Body)
+	if err != nil {
+		return nil, fmt.Errorf("%w: failed to read request body", spec.ErrInternal)
+	}
+
+	if len(bodyBytes) > 0 {
+		if id != "" {
+			slog.Debug("Request body", "method", method, "path", path, "id", id, "body", string(bodyBytes))
+		} else {
+			slog.Debug("Request body", "method", method, "path", path, "body", string(bodyBytes))
+		}
+	}
+
+	// Restore the body for further use
+	req.Body = io.NopCloser(bytes.NewReader(bodyBytes))
+	return bodyBytes, nil
+}
+
 // createHandler creates a POST handler for any resource type with the provided resource filter.
 // This handler can be reused for different resource types by passing the appropriate filter.
 // Example usage:
@@ -388,10 +408,10 @@ func createHandler(config *Config, rt *spec.ResourceType, database db.DB, resour
 			}
 		}
 
-		// Read the body into a byte slice so we can retry if necessary.
-		bodyBytes, err := io.ReadAll(req.Body)
+		// Read and log the request body for debugging
+		bodyBytes, err := readAndLogBody(req, req.Method, path, "")
 		if err != nil {
-			_ = handlerutil.WriteError(res, fmt.Errorf("%w: failed to read request body", spec.ErrInternal))
+			_ = handlerutil.WriteError(res, err)
 			return
 		}
 
@@ -432,6 +452,14 @@ func replaceHandler(config *Config, rt *spec.ResourceType, database db.DB, resou
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 		id := params.ByName("id")
 		path := params.MatchedRoutePath()
+
+		// Read and log the request body for debugging
+		_, err := readAndLogBody(req, req.Method, path, id)
+		if err != nil {
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+
 		scimReq := &service.ReplaceRequest{
 			ResourceID:    id,
 			PayloadSource: req.Body,
@@ -470,6 +498,14 @@ func patchHandler(config *Config, database db.DB, resourceFilter filter.ByResour
 	return logMiddleware(authMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 		id := params.ByName("id")
 		path := params.MatchedRoutePath()
+
+		// Read and log the request body for debugging
+		_, err := readAndLogBody(req, req.Method, path, id)
+		if err != nil {
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+
 		scimReq := &service.PatchRequest{
 			ResourceID:    id,
 			PayloadSource: req.Body,

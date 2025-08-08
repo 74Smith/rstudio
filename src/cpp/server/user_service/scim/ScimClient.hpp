@@ -68,6 +68,25 @@ enum class AuthProtocol
 };
 
 /**
+ * @brief Converts an AuthProtocol enum value to its string representation.
+ * 
+ * @param protocol The AuthProtocol enum value to convert.
+ * @return A string representation of the AuthProtocol.
+ */
+inline std::string toString(AuthProtocol protocol)
+{
+   switch (protocol)
+   {
+      case AuthProtocol::OpenId:
+         return "OpenId";
+      case AuthProtocol::Saml:
+         return "Saml";
+      default:
+         return "Unknown";
+   }
+}
+
+/**
  * @brief The ScimClient class represents a client for interacting with a SCIM
  * (System for Cross-domain Identity Management) server.
  *

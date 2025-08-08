@@ -308,7 +308,7 @@ TEST_CASE_METHOD(ScimClientAuthTestFixture, "ScimClient Auth Tests", "[scim][aut
          
          auto* createGroup1Tx = new MockTransaction();
          http::Request createGroup1Req;
-         expectedCreateGroupRequest(createGroup1Req, "group1", "testuser");
+         expectedCreateGroupRequest(createGroup1Req, "group1", "2");
          http::Response createGroup1Resp;
          createGroup1Resp.setBody(groupCreatedResponseBody);
          createGroup1Resp.setStatusCode(http::status::Created);
@@ -320,7 +320,7 @@ TEST_CASE_METHOD(ScimClientAuthTestFixture, "ScimClient Auth Tests", "[scim][aut
          
          auto* createGroup2Tx = new MockTransaction();
          http::Request createGroup2Req;
-         expectedCreateGroupRequest(createGroup2Req, "group2", "testuser");
+         expectedCreateGroupRequest(createGroup2Req, "group2", "2");
          http::Response createGroup2Resp;
          createGroup2Resp.setBody(groupCreatedResponseBody);
          createGroup2Resp.setStatusCode(http::status::Created);
@@ -359,7 +359,7 @@ TEST_CASE_METHOD(ScimClientAuthTestFixture, "ScimClient Auth Tests", "[scim][aut
          
          auto* createGroup1Tx = new MockTransaction();
          http::Request createGroup1Req;
-         expectedCreateGroupRequest(createGroup1Req, "group1", "testuser");
+         expectedCreateGroupRequest(createGroup1Req, "group1", "2");
          http::Response createGroup1Resp;
          createGroup1Resp.setBody(groupCreatedResponseBody);
          createGroup1Resp.setStatusCode(http::status::Created);
@@ -371,7 +371,7 @@ TEST_CASE_METHOD(ScimClientAuthTestFixture, "ScimClient Auth Tests", "[scim][aut
          
          auto* createGroup2Tx = new MockTransaction();
          http::Request createGroup2Req;
-         expectedCreateGroupRequest(createGroup2Req, "group2", "testuser");
+         expectedCreateGroupRequest(createGroup2Req, "group2", "2");
          http::Response createGroup2Resp;
          createGroup2Resp.setBody(groupCreatedResponseBody);
          createGroup2Resp.setStatusCode(http::status::Created);
@@ -383,7 +383,7 @@ TEST_CASE_METHOD(ScimClientAuthTestFixture, "ScimClient Auth Tests", "[scim][aut
          
          auto* createGroup3Tx = new MockTransaction();
          http::Request createGroup3Req;
-         expectedCreateGroupRequest(createGroup3Req, "group3", "testuser");
+         expectedCreateGroupRequest(createGroup3Req, "group3", "2");
          http::Response createGroup3Resp;
          createGroup3Resp.setBody(groupCreatedResponseBody);
          createGroup3Resp.setStatusCode(http::status::Created);

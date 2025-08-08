@@ -71,6 +71,9 @@ export function mergeProjects(source: ProjectRowNamed, alternate: ProjectRowName
     result.owner = alternate.owner
   }
 
+  // if one of the two projects is found, merged project must be found
+  result.notFound = !!source.notFound && !!alternate.notFound
+
   // shared projects take precedence
   if (source.shared || alternate.shared) {
     result.shared = true
@@ -101,7 +104,8 @@ export const mapModelToSessions = (
         usedAt: project.last_used ?? undefined, // coerce to undefined from null
         createdAt: project.created,
         // always show the current user as the project owner if using legacy "Me" value
-        owner: project.owner === "Me" ? model.username : project.owner
+        owner: project.owner === "Me" ? model.username : project.owner,
+        notFound: project.not_found
       }
     })
 
@@ -142,20 +146,9 @@ export const mapModelToSessions = (
     projectMap.set(project.path, { ...project, ids: new Map([[type, project.id]]) })
   }
 
-  const projectRows: ProjectRow[] = [...projectMap.values()].map((project) => ({
-    type: "project",
-    id: project.id,
-    ids: project.ids,
-    projectId: project.id,
-    name: project.name,
-    owner: project.owner,
-    path: project.path,
-    workbenches: project.workbenches,
-    lastEditor: project.lastEditor,
-    usedAt: project.usedAt,
-    createdAt: project.createdAt,
-    shared: project.shared,
-    sharedAt: project.sharedAt
+  const projectRows = [...projectMap.values()].map((project) => ({
+    ...project,
+    projectId: project.id
   }))
 
   const notebooks = model.notebooks.map((notebook): ProjectRow => {
@@ -204,6 +197,7 @@ export const mapModelToSessions = (
       statusMessage: session.status_detail,
       projectWorkbenches: project?.workbenches,
       projectLastEditor: project?.lastEditor,
+      projectNotFound: project?.notFound,
       workbench: session.workbench,
       owner: project?.owner,
       shared: project?.shared,

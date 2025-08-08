@@ -196,7 +196,7 @@ function SelectButton({
   const id = useId()
 
   return !showProvider ? null : (
-    <Select onValueChange={onInput}>
+    <Select onValueChange={onInput} value={activeCredential}>
       <div
         className={cn(
           "relative grid flex-1 cursor-pointer border border-input bg-input/30 outline-none first:-mr-px first:rounded-l-md last:rounded-r-md hover:bg-input/50",

@@ -37,8 +37,6 @@ For methods of user provisioning that use PAM Sessions, PAM is responsible for t
 
 To enable authentication with OpenID you add the `auth-openid` option to the Workbench configuration file:
 
-
-
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-openid=1
 ```
@@ -134,6 +132,20 @@ These restrictions my vary depending on the flavor of Linux, but the 32 characte
 
 Also, be aware that Workbench currently does not support custom post-processing (or mapping) of claims. 
 
+### Group claims
+
+Group claims are not retrieved by default. To retrieve group claims, you must include the `groups` scope in the list of additional scopes to request during login:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+auth-openid-scopes=groups
+```
+
+When this scope is requested, Workbench will add the user to the groups specified in the group claim during login. If your environment requires it, you can configure an alternative group claim name:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+auth-openid-groups-claim=my-group-claim
+```
+
 ## SP-initiated SSO
 
 After configuring your OpenID Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
@@ -145,7 +157,6 @@ After configuring your OpenID Provider and Workbench, the sign-in process can be
 ## Advanced options
 
 Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". Workbench automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
-
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-openid-scopes=scope1 scope2
