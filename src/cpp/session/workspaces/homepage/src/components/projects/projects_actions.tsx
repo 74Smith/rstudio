@@ -49,12 +49,14 @@ const LauncherButton = ({
       disabled={!enabled || selectedIds.length > 1}
       onClick={() => {
         // If there is a single row selected, set the launcher options to that project.
+        // Prevent launching if the row's project is not found
         if (selectedIds.length === 1) {
           const row = data.find((p) => p.id === selectedIds[0])
           if (row) {
             const projectId = row.type === "project" ? row.id : row.projectId
+            const notFound = row.type === "project" ? row.notFound : row.projectNotFound
             const project = projects.find((p) => p.id === projectId)
-            if (project) {
+            if (project && !notFound) {
               setLauncherProject({ ...project, last_editor: project.lastEditor })
               setLauncherOpen(true)
               return

@@ -5,6 +5,7 @@ import { MOCK_MODEL, MOCK_GET_INFO } from "@/test/handlers"
 import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 import { LauncherProvider } from "@/launcher/launcher_provider"
+import { RStudio } from "@/lib/workbenches"
 // import { mock } from "node:test"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -42,11 +43,28 @@ const successfulHandlers = (json = MOCK_MODEL, extraDelay = 0) => [
   })
 ]
 
+const modelWithMissingProj = structuredClone(MOCK_MODEL)
+modelWithMissingProj.projects.push({
+  path: "/path/is/missing",
+  display_name: "",
+  id: "88888888",
+  last_used: Date.now(),
+  name: "What once was",
+  canonical_path: "/path/is/missing",
+  editors: [RStudio],
+  last_editor: RStudio,
+  is_shared: false,
+  last_used_today: false,
+  owner: "gheld",
+  workbenches: [RStudio],
+  not_found: true
+})
+
 export const Default: Story = {
   args: {},
   parameters: {
     msw: {
-      handlers: [...successfulHandlers(undefined, 1_000)]
+      handlers: [...successfulHandlers(modelWithMissingProj, 1_000)]
     }
   }
 }
