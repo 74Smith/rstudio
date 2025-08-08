@@ -353,9 +353,14 @@ public:
    std::string instanceId;
 
    bool matchesTags(const std::vector<std::string>& tags);
-   bool hasTag(const std::string& tags);
+   bool hasTag(const std::string& tags) const;
    bool getJobConfig(const std::string& configOption, std::string* pValue);
    bool userCanAccess(const std::string& username);
+
+   /*
+   * @brief If the job is a session, returns the editor name
+   */
+   boost::optional<std::string> getEditor() const;
 
    struct Status
    {
