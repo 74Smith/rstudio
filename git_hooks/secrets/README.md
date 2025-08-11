@@ -30,11 +30,23 @@ const my_secret = "my_secret"  // line 3
 ```
 
 ## False positives
-If you are receiving false positives from the pre-commit hook, you can update the baseline secrets file to mark the detected "secrets" as okay to commit.
+There are two options to mark detected "secrets" as okay to commit and resolve false positives from the pre-commit hook:
 
-First, update the baseline secrets file to include the new strings. Then, run the audit command to mark the new strings as false positives. Once complete, commit the updated baseline secrets file.
+1. Inline pragma (recommended)
+2. Update baseline secrets file
+
+### Inline pragma (recommended)
+You can use a pragma to ignore a specific line in the file. For example, if you have a false positive in a JavaScript file, you can add the following comment to ignore that line:
+
+```js
+const password = "..." // pragma: allowlist secret
+```
+
+This method is preferred as it does not require modifying the baseline secrets file and keeping line numbers in sync.
 
 ### Updating the baseline secrets file
+First, update the baseline secrets file to include the new strings. Then, run the audit command to mark the new strings as false positives. Once complete, commit the updated baseline secrets file.
+
 From the root of the project:
 1. Run `./git_hooks/secrets/run-detect-secrets update-baseline` to scan for new secrets and update the baseline secrets file
 2. See [Auditing the baseline secrets file](#auditing-the-baseline-secrets-file) below to audit the baseline secrets file
