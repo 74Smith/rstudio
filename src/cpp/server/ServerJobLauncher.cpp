@@ -118,6 +118,9 @@ collection::LruCache<std::string,
                      rstudio::job_launcher::client::SessionEndpoint>
     s_endpointCache(2000);
 
+// session job status cache
+collection::LruCache<std::string, std::string> s_jobStatusCache(2000);
+
 // key variables
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
@@ -2976,6 +2979,19 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob,
 
    *pSessionId = iter->substr(colonPos + 1);
    return Success();
+}
+
+std::string getSessionJobStatus(const std::string& sessionId)
+{
+   std::string result;
+   if (s_jobStatusCache.get(sessionId, &result))
+      return result;
+    return std::string();
+}
+
+void updateSessionJobStatus(const std::string& sessionId, const std::string& jobStatus)
+{
+   s_jobStatusCache.insert(sessionId, jobStatus);
 }
 
 std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
