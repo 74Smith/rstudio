@@ -237,7 +237,7 @@ export function ProjectsTable({
       },
       {
         accessorKey: "path",
-        header: "Directory",
+        header: "Path",
         sortingFn: "grouped"
       },
       {
