@@ -1,6 +1,7 @@
 import type { ZodJob, ZodSession } from "./api/schemas"
 import { formatSize } from "./utils"
 import { pluralize } from "./utils/pluralize"
+import { RStudio } from "./workbenches"
 
 export type StatusColor = "grey50" | "gold" | "orange-super-pale" | "red-orange" | "red" | "med-blue" | "olive"
 
@@ -145,7 +146,9 @@ export function mapSessionToStatus(
     case "finished":
       result.color = "olive"
       result.description = "All processes are finished for this session."
-      result.navigationEnabled = true
+      // RStudio sessions can be resumed from the finished state
+      result.navigationEnabled = session.workbench === RStudio ? true : false
+      result.interactionEnabled = session.workbench === RStudio ? true : false
       break
   }
 
