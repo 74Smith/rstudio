@@ -31,7 +31,9 @@ launcher-verify-ssl-certs                       | Whether or not to verify SSL c
 launcher-sessions-clusters                      | List of clusters to allow for submitting interactive session jobs to. The default allows all job launcher clusters to run interactive sessions. | **N**          |               |
 launcher-adhoc-clusters                         | List of clusters to allow for submitting ad hoc jobs from the Launcher pane. The default allows all job launcher clusters to run ad hoc jobs.     | **N**          |               |
 launcher-sessions-container-image               | The default container image to use when creating sessions. Only required if using a plugin that requires containerization. If none is specified, the Job launcher-specified default will be used, if the plugin supports it. | **N**           |               |
-launcher-sessions-auto-update        | Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes. | **N**          | 0             |
+launcher-sessions-auto-update                   | Indicates whether or not to automatically update session components on non-Local clusters. Only supported on Kubenernetes. | **N**          | 0             |
+launcher-sessions-init-container-image-name     | Specifies the image name to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes. | **N** | `rstudio/workbench-session-init` |
+launcher-sessions-init-container-image-tag      | Specifies the image tag to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes. | **N** | `jammy-<workbench version>`, where `<workbench version>` is the version of Workbench you are running. |
 launcher-sessions-container-images              | Comma-separated list of images which may be used for launching sessions. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running the session. Leave blank to allow all images to be used. | **N**          |               |
 launcher-adhoc-container-images                 | Comma-separated list of images which may be used for launching ad hoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an ad hoc job. Leave blank to allow all images to be used. | **N**          |               |
 launcher-sessions-container-run-as-root         | Whether or not to run as root within the session container. We recommend you do not use this in most cases.                                     | **N**          | 0             |
@@ -241,7 +243,61 @@ The session init container is not enabled by default, but is the recommended con
 launcher-sessions-auto-update=1
 ```
 
-Posit maintains an official [init container image](https://hub.docker.com/r/rstudio/workbench-session-init) which is 1:1 with the Workbench version. When a session Pod is created in Kubernetes, Workbench also creates an `EmptyDir` volume. This empty directory is used as a staging area for the Workbench session components. The init container is then responsible for copying the session components to the staging area so that they are available to the session container.
+When a session Pod is created in Kubernetes, Workbench also creates an `EmptyDir` volume. This empty directory is used as a staging area for the Workbench session components. The init container then copies the session components to the staging area so that they are available to the session container.
+
+Posit maintains an official [init container image](https://hub.docker.com/r/rstudio/workbench-session-init) that is versioned 1:1 with the Workbench version. This is the default image, and it provides the best experience for effortlessly ensuring session components are always up-to-date, since the image tag automatically synchronizes with the Workbench version. For example, if you are running Workbench version `2024.12.1+563.pro5`, the default init container image is  `rstudio/workbench-session-init:jammy-2024.12.1-563.pro5`.
+
+In some environments, such as those with restricted corporate networks or private container registries, you might need to use an internally published init container image instead of the default. To configure this, specify the following options in the `/etc/rstudio/rserver.conf` file:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-init-container-image-name=<my-corp-registry/internal-workbench-session-init>
+launcher-sessions-init-container-image-tag=<image-tag>
+```
+
+Alternatively, you can take advantage of the automatic version-tag synchronization by omitting the `launcher-sessions-init-container-image-tag` option. In this case, Workbench automatically adds the current version tag to the specified image name. For example:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+launcher-sessions-init-container-image-name=my-corp-registry/internal-workbench-session-init
+```
+
+In this configuration, if your Workbench version is `2024.12.1+563.pro5`, Workbench looks for an image named `my-corp-registry/internal-workbench-session-init:jammy-2024.12.1-563.pro5`. 
+
+To prepare your internal init container image, follow these steps:
+
+1. Pull the official init container image from Docker Hub:
+   ```bash
+   docker pull rstudio/workbench-session-init:jammy-<workbench-version>
+   ```
+
+   For example, if you are using Workbench version `2024.12.1+563.pro5`, you would run:
+
+   ```bash
+   docker pull rstudio/workbench-session-init:jammy-2024.12.1-563.pro5
+   ```
+
+1. Tag the image with your internal repository name and version:
+   ```bash
+   docker tag rstudio/workbench-session-init:jammy-<workbench-version> <repo/image>:jammy-<workbench-version>
+   ```
+
+   For example, if your internal image is `my-corp-registry/internal-workbench-session-init`, you would run:
+
+    ```bash
+    docker tag rstudio/workbench-session-init:jammy-2024.12.1-563.pro5 my-corp-registry/internal-workbench-session-init:jammy-2024.12.1-563.pro5
+    ```
+
+1. Push the image to your internal container registry:
+   ```bash
+   docker push <repo/image>:jammy-<workbench-version>
+   ```
+
+   For example:
+
+    ```bash
+    docker push my-corp-registry/internal-workbench-session-init:jammy-2024.12.1-563.pro5
+    ```
+
+This approach simplifies maintenance by ensuring the init container image version always matches the Workbench version.
 
 #### Launcher mounts
 
