@@ -46,7 +46,7 @@ For example, to start provisioning groups with a minimum GID of `2000`, add the 
 group-provisioning-start-gid=2000
 ```
 
-After setting this option and restarting Workbench, new groups provision with the next available GID, starting from the value specified in this configuration option.
+After you set this option and restart Workbench, Workbench assigns new groups the next available GID, starting from the value specified in this configuration option.
 
 The minimum supported value for this configuration option is `1000`.
 
