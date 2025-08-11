@@ -86,6 +86,16 @@ When Workbench creates a group, it assigns a GID to the group. Workbench uses th
 
 The IdP can provide a GID in the provisioning request to Workbench, and Workbench uses the provided GID if it is available. If the provided GID is already in use by another group on the system, Workbench returns an error. See the section on [Adding Workbench attributes to identity providers](./configuration.qmd#custom-workbench-attributes-in-idp) for more information.
 
+If names are not already valid UNIX group names, names provided will be coerced into valid UNIX group names. Specifically, this means the following transformation may occur:
+
+* The name is converted to all lowercase letters.
+* All spaces are replaced with underscores (`_`).
+* Any character that is not a letter, digit, underscore, or hyphen is replaced with an underscore and consecutive underscores are collapsed into a single underscore.
+* If the name is empty, starts with a digit, or does not start with a letter or underscore, `group_` is prepended.
+* The name is truncated to a maximum of 32 characters.
+
+If any changes were made, Workbench logs the original name, the final name, and the transformations applied.
+
 ### NSS module
 
 Workbench provides a Name Service Switch (NSS) module that queries the Workbench SCIM API to surface users and groups from a Workbench instance to a local Linux system. The system uses this module to retrieve necessary user and group information. When you install Workbench, the NSS module is installed on the system and supports the following NSS databases:
