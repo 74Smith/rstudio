@@ -224,6 +224,10 @@ void addRpcEnvVars(const std::string& username,
                    const boost::posix_time::time_duration& validDuration,
                    core::system::Options& env);
 
+void updateSessionJobStatus(const std::string& sessionId, const std::string& jobStatus);
+
+std::string getSessionJobStatus(const std::string& sessionId);
+
 core::Error initialize();
 
 } // namespace job_launcher

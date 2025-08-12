@@ -66,8 +66,8 @@ test("Project tab: column visibility", async ({ page }) => {
   const gen_locators = new GeneralLocatorsPage(page)
   await page.goto("/iframe.html?path=/story/projects-tab-page--fetched")
   await gen_locators.wait_for_storybook_component_to_load()
-  const column_names = ["Directory", "Last used", "Created", "Runtime", "Status", "Owner"]
-  const checkboxes = ["Directory", "Last used", "Created", "Runtime", "Status", "Owner"]
+  const column_names = ["Path", "Last used", "Created", "Runtime", "Status", "Owner"]
+  const checkboxes = ["Path", "Last used", "Created", "Runtime", "Status", "Owner"]
   for (const column_name of column_names) {
     await expect(page.getByRole("cell", { name: column_name, exact: true })).toBeVisible()
   }

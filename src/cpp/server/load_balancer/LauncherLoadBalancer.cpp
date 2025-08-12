@@ -319,15 +319,14 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    }
    sessionId = sessionId.substr(sessionId.size() - 8);
 
-   using namespace storage;
-   auto result = CreateDBSessionPolicy();
-   if( !result )
-   {
-      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+   // No changes to record
+   std::string cachedJobStatus = job_launcher::getSessionJobStatus(sessionId);
+   if (!cachedJobStatus.empty() && cachedJobStatus == job->status)
       return;
-   }
 
-   auto dbSessionStoragePolicy = std::move(result.value());
+   job_launcher::updateSessionJobStatus(sessionId, cachedJobStatus);
+
+   using namespace storage;
    size_t numAffectedRows = 0;
 
    // Be aware that these status change messages are coming in on different threads from one another whenever they are received
@@ -336,10 +335,26 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    // must handle that. "Transition to state" -> "Transition complete" -> "Transition to next state" is not synchronized between processes.
    if (job->status == rstudio::job_launcher::impls::Job::Status::Pending)
    {
+      auto result = CreateDBSessionPolicy();
+      if( !result )
+      {
+         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         return;
+      }
+
+      auto dbSessionStoragePolicy = std::move(result.value());
       error = dbSessionStoragePolicy->recordSessionPending(sessionId, &numAffectedRows);
    }
    else if (job->status == rstudio::job_launcher::impls::Job::Status::Running)
    {
+      auto result = CreateDBSessionPolicy();
+      if( !result )
+      {
+         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         return;
+      }
+
+      auto dbSessionStoragePolicy = std::move(result.value());
       error = dbSessionStoragePolicy->recordSessionRunning(sessionId, &numAffectedRows);
    }
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
@@ -352,6 +367,15 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
          exitCode = -1;
       }
       exitCode = job->exitCode.value();
+
+      auto result = CreateDBSessionPolicy();
+      if( !result )
+      {
+         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         return;
+      }
+
+      auto dbSessionStoragePolicy = std::move(result.value());
 
       error = dbSessionStoragePolicy->recordSessionTerminated(sessionId, job->id, job->status, exitCode);
 
@@ -403,7 +427,9 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
       }
       else if (job->hasTag(kLauncherRSessionTag))
       {
+         LOG_DEBUG_MESSAGE("Handling session status message");
          handleSessionStatusMessage(job);
+         LOG_DEBUG_MESSAGE("Done handling session status message");
       }
    };
 
@@ -485,8 +511,9 @@ void monitorLauncher()
             return false;
          }
 
-         LOG_DEBUG_MESSAGE("Global status monitor - job status change: " + jobStatus.writeFormatted());
+         LOG_DEBUG_MESSAGE("Global status monitor - job status change start: " + jobStatus.writeFormatted());
          handleJobStatusMessage(jobStatus);
+         LOG_DEBUG_MESSAGE("Global status monitor - job status change end "); 
          
 
          return true;

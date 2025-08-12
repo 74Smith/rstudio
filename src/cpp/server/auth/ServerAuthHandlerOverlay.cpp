@@ -52,9 +52,8 @@ namespace handler {
 // should be taken whenever user data is modified. 
 boost::mutex s_mutex;
 
-// Tracks the last id of the last user modified so we can determine if cached user data might be stale
-core::thread::ThreadsafeValue<std::string> s_userListUid;
-
+// tracks the last id of the last user modified so we can determine if cached user data might be stale
+std::string s_userListUid;
 
 
 namespace {
@@ -175,11 +174,14 @@ void syncNamedUsersState(const std::vector<std::string> & userNamesToInvalidate)
    if (!server() || !server()->isRunning())
       return;
 
+   // create and send message to resync state with other nodes
    json::Object data;
-   {
-      data["uid"] = s_userListUid.get();
-   }
 
+   {
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+
+      data["uid"] = s_userListUid;
+   }
 
    if (!userNamesToInvalidate.empty())
    {
@@ -218,8 +220,6 @@ FilePath namedUsersLockFile()
 Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& lock,
                                      const boost::shared_ptr<IConnection>& connection)
 {
-   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
-   //        Does the entire function need to be under lock? why? See issue # 7549
    BOOST_ASSERT(lock.owns_lock());
 
    // gain exclusive access to the file
@@ -265,9 +265,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
             return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
          }
 
-         std::string tempUid;
          error = json::readObject(val.getObject(),
-                                  "uid", tempUid,
+                                  "uid", s_userListUid,
                                   "users", namedUsers);
          if (error)
          {
@@ -275,7 +274,6 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
                                 namedUsersFile().getAbsolutePath());
             return Success();
          }
-         s_userListUid.set(tempUid);
       }
 
       std::vector<User> users;
@@ -329,9 +327,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       }
 
       // then, write database metadata
-      std::string tempUid = s_userListUid.get();
       Query query = connection->query("INSERT INTO licensed_users_metadata (uid) VALUES (:uid)")
-            .withInput(tempUid);
+            .withInput(s_userListUid);
 
       error = connection->execute(query);
       if (error)
@@ -370,24 +367,17 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
 Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
                           const boost::shared_ptr<IConnection>& connection)
 {
-   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
-   //        Does this entire funtion need to be under the lock? why? See issue # 7549
    BOOST_ASSERT(lock.owns_lock());
 
-   std::string tempUid;
    Query query = connection->query("SELECT uid FROM licensed_users_metadata")
-         .withOutput(tempUid);
+         .withOutput(s_userListUid);
 
    bool dataReturned = false;
    Error error = connection->execute(query, &dataReturned);
    if (error)
       return error;
 
-   if (dataReturned)
-   {
-      s_userListUid.set(tempUid);
-   }
-   else
+   if (!dataReturned)
    {
       // no data was returned, indicating that the database hasn't been used yet
       // (and no previous data was imported from the user file)
@@ -402,13 +392,12 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
       else
       {
          // no previous named users file exists - simply generate new metadata
-         tempUid = core::system::generateUuid(false);
-         s_userListUid.set(tempUid);
-         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + tempUid);
+         s_userListUid = core::system::generateUuid(false);
+         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + s_userListUid);
 
          Query metadataQuery = connection->query("INSERT INTO licensed_users_metadata (uid) SELECT (:uid) "
                                                     "WHERE NOT EXISTS (SELECT uid FROM licensed_users_metadata)")
-               .withInput(tempUid);
+               .withInput(s_userListUid);
 
          error = connection->execute(metadataQuery);
          if (error)
@@ -427,10 +416,20 @@ Error updateLicenseMetaData(const boost::shared_ptr<IConnection>& connection)
          .withInput(newUid);
 
    Error error = connection->execute(query);
-   if (!error) 
+   // If we failed to update it - someone else must have so just skip that but grab the current value
+   if (!error)
    {
-      s_userListUid.set(newUid);
-      LOG_DEBUG_MESSAGE("Updated license meta - set user list uid to " + newUid);
+      if (query.getAffectedRows() == 1)
+      {
+         LOG_DEBUG_MESSAGE("Updated license meta - setting user list uid to " + s_userListUid);
+
+         boost::unique_lock<boost::mutex> lock(s_mutex);
+
+         s_userListUid = newUid;
+      }
+      else
+         LOG_DEBUG_MESSAGE("Updated license meta - did not update user-list-id - no rows updated");
+
       return Success();
    }
 
@@ -574,9 +573,7 @@ Error lockUser(boost::asio::io_context& ioContext,
       return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
 
-   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
-   //        See issue # 7549
-   boost::unique_lock<boost::mutex> lock(s_mutex);
+   LOG_DEBUG_MESSAGE("In lock user - locking: " + username);
 
    Transaction transaction(connection);
 
@@ -591,13 +588,13 @@ Error lockUser(boost::asio::io_context& ioContext,
    if (error)
       return error;
 
+   transaction.commit();
+
    // Update license metadata - this will cause existing users that are signed in to be required to sign back in
    // to ensure that they are not locked out
    error = updateLicenseMetaData(connection);
    if (error)
       return error;
-
-   transaction.commit();
 
    // Evidently, anything that sends a distributed event will cause a deadlock here.
    // Posting to boost::asio again is a workaround.
@@ -636,8 +633,6 @@ Error unlockUser(boost::asio::io_context& ioContext,
    {
       return dbUnavailableError("Cannot unlock user", username, ERROR_LOCATION);
    }
-
-   boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
 
@@ -1000,10 +995,9 @@ bool isUserListCookieValid(const std::string& cookieValue)
       return true;
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
-   std::string tempUid = s_userListUid.get();
 
-   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + tempUid);
-   if (boost::starts_with(cookieValue, tempUid))
+   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + s_userListUid);
+   if (boost::starts_with(cookieValue, s_userListUid))
       return true;
 
    // the user list uid did not match - it is possible that our cached value
@@ -1026,14 +1020,15 @@ bool isUserListCookieValid(const std::string& cookieValue)
       LOG_ERROR(error);
       return true;
    }
-   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + tempUid);
+   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + s_userListUid);
 
-   return boost::starts_with(cookieValue, tempUid);
+   return boost::starts_with(cookieValue, s_userListUid);
 }
 
 std::string getUserListCookieValue()
 {
-   return s_userListUid.get();
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   return s_userListUid;
 }
 
 bool isUserActive(const boost::posix_time::ptime& lastSignin,
@@ -1142,7 +1137,8 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         s_userListUid.set(uid);
+         boost::unique_lock<boost::mutex> lock(s_mutex);
+         s_userListUid = uid;
       }
    }
 }

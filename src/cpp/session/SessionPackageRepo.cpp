@@ -106,7 +106,7 @@ std::string getP3MLinuxRepo(const std::string& linuxName, const std::string& def
    // Set of standard distros with 1:1 mapping
    static const std::unordered_set<std::string> standardDistros = {
       "bookworm", "bullseye", "focal", "jammy", "noble", 
-      "opensuse155", "opensuse156", "rhel9"
+      "opensuse155", "opensuse156", "rhel9", "rhel10"
    };
    
    // If Linux name is empty, return default repo
