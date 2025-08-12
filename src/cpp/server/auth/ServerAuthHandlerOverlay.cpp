@@ -408,20 +408,28 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    return Success();
 }
 
-Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
-                            const boost::shared_ptr<IConnection>& connection)
+Error updateLicenseMetaData(const boost::shared_ptr<IConnection>& connection)
 {
-   BOOST_ASSERT(lock.owns_lock());
    std::string newUid = core::system::generateUuid(false);
 
    Query query = connection->query("UPDATE licensed_users_metadata SET uid = :uid")
          .withInput(newUid);
 
    Error error = connection->execute(query);
-   if (!error) 
+   // If we failed to update it - someone else must have so just skip that but grab the current value
+   if (!error)
    {
-      s_userListUid = newUid;
-      LOG_DEBUG_MESSAGE("Updated license meta - set user list uid to " + s_userListUid);
+      if (query.getAffectedRows() == 1)
+      {
+         LOG_DEBUG_MESSAGE("Updated license meta - setting user list uid to " + s_userListUid);
+
+         boost::unique_lock<boost::mutex> lock(s_mutex);
+
+         s_userListUid = newUid;
+      }
+      else
+         LOG_DEBUG_MESSAGE("Updated license meta - did not update user-list-id - no rows updated");
+
       return Success();
    }
 
@@ -565,9 +573,7 @@ Error lockUser(boost::asio::io_context& ioContext,
       return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
 
-   // TODO - This mutex is ambiguous and used for everything under the sun in this module. What is it meant to protect here?
-   //        See issue # 7549
-   boost::unique_lock<boost::mutex> lock(s_mutex);
+   LOG_DEBUG_MESSAGE("In lock user - locking: " + username);
 
    Transaction transaction(connection);
 
@@ -582,13 +588,13 @@ Error lockUser(boost::asio::io_context& ioContext,
    if (error)
       return error;
 
+   transaction.commit();
+
    // Update license metadata - this will cause existing users that are signed in to be required to sign back in
    // to ensure that they are not locked out
-   error = updateLicenseMetaData(lock, connection);
+   error = updateLicenseMetaData(connection);
    if (error)
       return error;
-
-   transaction.commit();
 
    // Evidently, anything that sends a distributed event will cause a deadlock here.
    // Posting to boost::asio again is a workaround.
@@ -627,8 +633,6 @@ Error unlockUser(boost::asio::io_context& ioContext,
    {
       return dbUnavailableError("Cannot unlock user", username, ERROR_LOCATION);
    }
-
-   boost::unique_lock<boost::mutex> lock(s_mutex);
 
    Transaction transaction(connection);
 
