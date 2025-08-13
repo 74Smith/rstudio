@@ -35,6 +35,7 @@ export class JobsTabPage {
   readonly audit_details_r_env_lapack: Locator
   readonly audit_details_r_env_libraries: Locator
   readonly audit_details_download_button: Locator
+  readonly audit_details_user_data: Locator
   readonly job_output_card_button_scroll: Locator
   readonly audited_job_info_submitted_date_time: Locator
   readonly retry_button: Locator
@@ -70,6 +71,7 @@ export class JobsTabPage {
     this.audit_details_r_env_lapack = page.locator("#r-env-lapack")
     this.audit_details_r_env_libraries = page.locator("#r-env-libs")
     this.audit_details_download_button = page.locator("#download-audit-details")
+    this.audit_details_user_data = page.locator("div[id^='audit-user-data-']")
     this.job_output_card = page.locator("//h2[text()='Job Output']/..")
     this.resource_usage_and_job_output_card = page.locator("//h2[text()='Resource Usage and Job Output']/..")
     this.jobs_info_card_status_label = page.locator("//div[contains(@class, 'status')]")
@@ -151,10 +153,16 @@ export class JobsTabPage {
     await expect(this.audit_details_card).toBeVisible()
     await expect(this.audit_details_card_content_body).toBeVisible()
     await expect(this.audit_details_card_tabs_list).toBeVisible()
-    await expect(this.audit_details_card_tabs_list_buttons).toHaveCount(4)
+    await expect(this.audit_details_card_tabs_list_buttons).toHaveCount(5)
     await expect(this.audit_details_download_button).toBeVisible()
     await expect(this.audit_details_download_button).toBeEnabled()
-    const audit_details_tabs_names = ["Digital Signature", "System", "Python Environment", "R Environment"]
+    const audit_details_tabs_names = [
+      "Digital Signature",
+      "System",
+      "Python Environment",
+      "R Environment",
+      "User-defined Data"
+    ]
     for (let i = 0; i < audit_details_tabs_names.length; i++) {
       const tabName = audit_details_tabs_names[i]
       const button = this.audit_details_card_tabs_list_buttons.nth(i)
@@ -181,6 +189,8 @@ export class JobsTabPage {
         await expect(this.audit_details_r_env_blas).toBeVisible()
         await expect(this.audit_details_r_env_lapack).toBeVisible()
         await expect(this.audit_details_r_env_libraries).toBeVisible()
+      } else if (tabName === "User-defined Data") {
+        await expect(this.audit_details_user_data).toHaveCount(2)
       }
     }
   }
