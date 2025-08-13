@@ -1,0 +1,28 @@
+---
+title: Configuring Okta for OIDC in Posit Workbench
+---
+
+Posit Workbench is a registered application with Okta.
+
+## Configuring Application in Okta
+
+1. In Okta, navigate to Applications → Browse App Catalog and search for "Posit Workbench".
+1. Click the **Add Integration** button to add the Posit Workbench app to your organization.
+1. Assign the users or groups that should have access to Workbench.
+1. Navigate to the **Posit Workbench App** > **General** tab.
+1. In the **App Settings** section, click **Edit**.
+1. Enter the base URL of your Workbench server in the **Workbench Base URL** field.
+1. Click **Save**.
+1. Navigate to the **Posit Workbench App** > **Sign On** tab.
+1. Under **Sign on methods**, select the **OpenID Connect** option.
+1. Copy the `Client ID` and `Client secret`.
+1. Copy the link to the **OpenID Provider Metadata**.
+1. Click **Save**.
+
+## Configure Workbench
+
+Follow the steps in [Configuring Workbench for OpenID Connect](../openid_connect_authentication.qmd#configuring-workbench-for-openid-connect) to configure Workbench with the Workbench Okta app.
+
+Any user who has been given access via the Workbench app in Okta should now be able to log in.
+
+[Return to main OIDC documentation](../openid_connect_authentication.qmd)
