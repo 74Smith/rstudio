@@ -531,6 +531,8 @@ format:
     grid:
       sidebar-width: 350px
     lightbox: true
+    include-in-header: 
+      - assets/_version-toast.html
 
 version-badge:
   version: 1.4
