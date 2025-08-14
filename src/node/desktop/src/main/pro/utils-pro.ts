@@ -22,12 +22,13 @@ export function findLicenseManagerPath(installPath: FilePath, devMode: boolean):
   if (app.isPackaged && process.platform === 'darwin' && process.arch === 'arm64') {
     licenseManagerBinary = 'license-manager-arm64';
   }
-  return fixupExecutablePath(installPath.completePath(`${devMode ? 'activation/' : 'bin/'}${licenseManagerBinary}`));
-}
 
-export function preventAppQuitOnLastWindowClosed() {
-  // TODO - do we need to implement this for Electron?
-  // if (!activation().getLicenseEngine().getMainWindow()) {
-  //   qApp->setQuitOnLastWindowClosed(false);
-  // }
+  if (devMode) {
+    const srcCppPath = installPath.completePath('src/cpp');
+    if (srcCppPath.existsSync()) {
+      // cmake was generated from root of project instead of from the cpp source folder
+      installPath = installPath.completePath('src/cpp');
+    }
+  }
+  return fixupExecutablePath(installPath.completePath(`${devMode ? 'activation/' : 'bin/'}${licenseManagerBinary}`));
 }
