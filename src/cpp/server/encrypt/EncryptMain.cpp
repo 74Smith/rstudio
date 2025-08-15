@@ -21,7 +21,6 @@
 #include <shared_core/system/Crypto.hpp>
 #include <shared_core/system/encryption/EncryptionConfiguration.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
