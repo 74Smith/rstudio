@@ -48,7 +48,7 @@ int main(int argc, char* const argv[])
       core::system::crypto::encryption::initialize();
 
       // read the secure-cookie-key from the passed path
-      error = core::http::secure_cookie::initialize(secureKeyFile);
+      Error error = core::http::secure_cookie::initialize(secureKeyFile);
       if (error)
       {
          LOG_ERROR(error);
