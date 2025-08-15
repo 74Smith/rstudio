@@ -97,7 +97,6 @@ website:
           - admin/server_management/core_administrative_tasks.qmd
           - admin/server_management/logging.qmd
           - admin/server_management/administrative_dashboard.qmd
-          - admin/server_management/automated_crash_reporting.qmd
           - admin/server_management/session_storage.qmd
           - admin/server_management/backup_guide.qmd
           - admin/server_management/server_migration.qmd

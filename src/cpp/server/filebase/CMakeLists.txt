@@ -42,7 +42,6 @@ add_stripped_executable(filebase
 target_link_libraries(filebase
    rstudio-core
    ${Boost_LIBRARIES}
-   ${CRASHPAD_LIBRARIES}
 )
 
 # define executable (for running unit tests)
@@ -60,7 +59,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    target_link_libraries(filebase-tests
       rstudio-core
       ${Boost_LIBRARIES}
-      ${CRASHPAD_LIBRARIES}
    )
 endif()
 

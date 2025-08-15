@@ -22,14 +22,14 @@
 #include <boost/thread/reverse_lock.hpp>
 #include <boost/asio.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
-#include <core/Log.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/json/Json.hpp>
+
+#include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/System.hpp>
-#include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
@@ -509,11 +509,6 @@ SentryFile& sentryFile()
 
 int main(int argc, char** argv)
 {
-   // catch unhandled exceptions
-   Error error = core::crash_handler::initialize();
-   if (error)
-      LOG_ERROR(error);
-
    // the main WebSocket server
    server wsServer;
 

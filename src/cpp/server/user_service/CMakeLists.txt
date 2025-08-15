@@ -40,7 +40,6 @@ add_stripped_executable(workbench-user-service-helper
 target_link_libraries(workbench-user-service-helper
    rstudio-core
    rstudio-server-core
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

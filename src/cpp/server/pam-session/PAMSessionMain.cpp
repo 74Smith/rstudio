@@ -12,18 +12,19 @@
 #include <boost/bind/bind.hpp>
 #include <boost/make_shared.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
+
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/StringUtils.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
-#include <server_core/system/PAMSession.hpp>
-
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
+
+#include <server_core/system/PAMSession.hpp>
+
 
 #include "PAMSessionOptions.hpp"
 
@@ -101,11 +102,6 @@ int main(int argc, char * const argv[])
 
       // ignore SIGPIPE
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
-      if (error)
-         LOG_ERROR(error);
-
-      // catch unhandled exceptions
-      error = rstudio::core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 

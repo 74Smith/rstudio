@@ -46,7 +46,6 @@ target_link_libraries(rserver-acls
    cap
    nfs4acl
    ${ACLS_LIBRARIES}
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

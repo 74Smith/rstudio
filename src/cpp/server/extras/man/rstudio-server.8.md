@@ -162,9 +162,6 @@ The server's license can be managed through the **license-manager** command, whi
 **test-config** {{< requirement root >}}
 : Tests the server's configuration for validity.
 
-**upload-minidump** `MINIDUMP`
-: Uploads a previously collected crash dump file (.dmp) to Workbench's crash reporting service. Requires an active Internet connection. Crash dump files can be found in the `crash-db-path` path set in your `crash-handler.conf` file.
-
 **verify-installation** {{< requirement root >}}
 : Performs a variety of tests to ensure that the server is installed and working correctly, including starting an R session, launching a trial job (if the Job Launcher is configured), etc.
 : Note that the server must be stopped in order for these tests to run, so use the **stop** command first if your server is running.

@@ -50,7 +50,6 @@ The Builder jobs are triggered by Dispatchers to do any necessary prepwork befor
 - Rebuild Docker images, if necessary
 - Build Docs, if necessary
 - Check if there were code changes that warrant starting a product build
-- Create Sentry release
 
 There are two Builder jobs: a Daily Builder, and an Hourly Builder. The Daily builder works with both the `main` and previous product release branches to start a daily product build. The Hourly Builder only works with the `main` branch to start an hourly product build. 
 

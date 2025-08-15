@@ -16,7 +16,6 @@
 project (SERVER)
 
 add_subdirectory(pam)
-add_subdirectory(crash-handler-proxy)
 
 # Include module for standard install dirs; used by PandocMan
 include(GNUInstallDirs)
@@ -286,7 +285,6 @@ target_link_libraries(rserver
    rstudio-server-core
    rstudio-monitor
    prometheus-cpp::core
-   ${CRASHPAD_LIBRARIES}
    ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
 )
@@ -561,7 +559,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-server-core
      rstudio-monitor
      prometheus-cpp::core
-     ${CRASHPAD_LIBRARIES}
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}
   )

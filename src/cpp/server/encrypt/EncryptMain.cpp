@@ -17,10 +17,11 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/system/Crypto.hpp>
 #include <shared_core/system/encryption/EncryptionConfiguration.hpp>
+
+#include <core/CrashHandler.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
@@ -39,11 +40,6 @@ int main(int argc, char* const argv[])
       // initialize log
       core::log::setProgramId("rserver-encrypt");
       core::system::initializeLog("rserver-encrypt", core::log::LogLevel::WARN);
-
-      // catch unhandled exceptions
-      Error error = core::crash_handler::initialize();
-      if (error)
-         LOG_ERROR(error);
 
       FilePath secureKeyFile;
       if (argc > 1)

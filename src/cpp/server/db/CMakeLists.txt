@@ -33,7 +33,6 @@ add_stripped_executable(rserver-db
 target_link_libraries(rserver-db
    rstudio-core
    rstudio-server-core
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

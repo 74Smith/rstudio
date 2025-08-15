@@ -165,27 +165,6 @@ pipeline {
                 }
 
                 stages {
-                  stage ('Sentry Upload') {
-                    when { expression { return params.DAILY } }
-
-                    environment {
-                      SENTRY_API_KEY = credentials('ide-sentry-api-key')
-                    }
-                    
-                    steps {
-                      // Upload Sentry
-                      dir("${PACKAGE_DIR}/src/cpp") {
-                        retry(5) {
-                          timeout(activity: true, time: 15) {
-                            script {
-                              utils.sentryUpload 'elf'
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-
                   stage("Upload Package") {
                     steps {
                       withAWS(role: 'ide-build', region: 'us-east-1') {

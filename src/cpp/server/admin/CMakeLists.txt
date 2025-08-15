@@ -59,7 +59,6 @@ target_link_libraries(rserver-admin
    rstudio-core
    rstudio-server-core
    rstudio-monitor
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

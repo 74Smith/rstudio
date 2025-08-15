@@ -57,7 +57,6 @@ target_link_libraries(rworkspaces
    rstudio-server-core
    ${RSTUDIO_CORE_ZLIB}
    rstudio-monitor
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

@@ -499,10 +499,6 @@ case "$1" in
         fi
         ;;
 
-    upload-minidump)
-        ${CMAKE_INSTALL_PREFIX}/bin/crashpad_http_upload -f upload_file_minidump=$2 -u https://sentry.io/api/1379214/minidump/?sentry_key=4e76b8d2cffb49419fec1b431e09247c
-        ;;
-
     offline)
         mkdir -p /var/lib/rstudio-server
         touch /var/lib/rstudio-server/offline
@@ -691,7 +687,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "   Server control:"
         echo "      status, start, stop, restart, reload, offline, online"
         echo "   Diagnostics:"
-        echo "      version, vs-code-version, positron-version, test-config, verify-installation, run-diagnostics, upload-minidump" 
+        echo "      version, vs-code-version, positron-version, test-config, verify-installation, run-diagnostics" 
         echo "   Session control:"
         echo "      active-sessions, suspend-session, suspend-all, force-suspend-session,"
         echo "      force-suspend, kill-session, kill-all"

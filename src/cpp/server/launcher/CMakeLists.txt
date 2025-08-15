@@ -46,7 +46,6 @@ target_link_libraries(rserver-launcher
    rstudio-server-core
    rstudio-monitor
    ${PAM_LIBRARIES}
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules
@@ -69,7 +68,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       rstudio-server-core
       rstudio-monitor
       ${PAM_LIBRARIES}
-      ${CRASHPAD_LIBRARIES}
    )
 endif()
 

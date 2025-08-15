@@ -20,7 +20,6 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/make_shared.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/SocketRpc.hpp>
@@ -903,11 +902,6 @@ int main(int argc, char * const argv[])
 
       // restrict core dumps (shared secret in memory)
       error = core::system::restrictCoreDumps();
-      if (error)
-         LOG_ERROR(error);
-
-      // catch unhandled exceptions
-      error = core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 

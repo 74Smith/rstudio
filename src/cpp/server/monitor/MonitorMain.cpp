@@ -5,8 +5,8 @@
  *
  */
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
+
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
@@ -66,11 +66,6 @@ int main(int argc, char * const argv[])
 
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
-      if (error)
-         LOG_ERROR(error);
-
-      // catch unhandled exceptions
-      error = core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 

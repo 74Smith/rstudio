@@ -36,11 +36,6 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     version: '10.42'
   },
   {
-    name: 'crashpad',
-    path: '/opt/rstudio-tools/x86_64/crashpad',
-    version: 'Our own fork'
-  },
-  {
     name: 'soci',
     path: '/opt/rstudio-tools/x86_64/soci-4.0.3',
     version: '4.0.3'

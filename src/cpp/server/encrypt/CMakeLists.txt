@@ -39,7 +39,6 @@ target_link_libraries(rserver-encrypt
    rstudio-core
    rstudio-server-core
    ${ENCRYPT_LIBRARIES}
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

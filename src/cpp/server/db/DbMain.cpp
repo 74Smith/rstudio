@@ -17,7 +17,6 @@
 #include <boost/date_time/c_local_time_adjustor.hpp>
 #include <boost/regex.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -1039,11 +1038,6 @@ int main(int argc, char * const argv[])
       log::setProgramId("rserver-db");
       core::system::initializeLog("rserver-db", core::log::LogLevel::WARN);
 
-      // catch unhandled exceptions
-      Error error = crash_handler::initialize();
-      if (error)
-         LOG_ERROR(error);
-
       if (!core::system::realUserIsRoot())
       {
          // we require root privilege to ensure database users are not modified by someone
@@ -1054,11 +1048,11 @@ int main(int argc, char * const argv[])
       // read options
       db::Options& options = db::options();
       ProgramStatus status = options.read(argc, argv);
-      if ( status.exit() )
+      if (status.exit())
          return status.exitCode();
 
       // cache executable path
-      error = core::system::executablePath(argv[0], &s_executablePath);
+      Error error = core::system::executablePath(argv[0], &s_executablePath);
       if (error)
       {
          LOG_ERROR_MESSAGE("Cannot determine executable path");

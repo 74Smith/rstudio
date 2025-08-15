@@ -37,7 +37,6 @@ target_link_libraries(rserver-session-reaper
    rstudio-core
    rstudio-server-core
    cap
-   ${CRASHPAD_LIBRARIES}
 )
 
 # installation rules

@@ -37,7 +37,6 @@ target_link_libraries(pam-session
    rstudio-core
    rstudio-server-core
    ${PAM_LIBRARIES}
-   ${CRASHPAD_LIBRARIES}
 )
 
 # configure test script

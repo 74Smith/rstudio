@@ -27,12 +27,12 @@
 #include <sys/types.h>
 #include <sys/capability.h>
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
-#include <core/Log.hpp>
-#include <core/system/PosixSystem.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/json/Json.hpp>
+
+#include <core/Log.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RUserData.hpp>
 
@@ -1081,16 +1081,11 @@ int main(int argc, char* const argv[])
       core::log::setProgramId("rserver-acls");
       core::system::initializeLog("rserver-acls", core::log::LogLevel::WARN);
 
-      // catch unhandled exceptions
-      Error error = core::crash_handler::initialize();
-      if (error)
-         LOG_ERROR(error);
-
       json::Object result;
       std::vector<std::string> failedPaths;
 
       // create the ACL provider
-      error = executeJob(argc, argv, &failedPaths);
+      Error error = executeJob(argc, argv, &failedPaths);
 
       if (error)
       {

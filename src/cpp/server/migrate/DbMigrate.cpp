@@ -15,7 +15,6 @@
 
 #include <core/Log.hpp>
 #include <core/LogOptions.hpp>
-#include <core/CrashHandler.hpp>
 #include <core/FileUtils.hpp>
 
 #include <server_core/ServerDatabase.hpp>

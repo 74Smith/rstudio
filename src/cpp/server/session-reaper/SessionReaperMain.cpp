@@ -23,8 +23,8 @@
 #include <boost/foreach.hpp>
 #include <boost/thread/thread.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <shared_core/Error.hpp>
+
 #include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -228,11 +228,6 @@ int main(int argc, char * const argv[])
 
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
-      if (error)
-         LOG_ERROR(error);
-
-      // catch unhandled exceptions
-      error = core::crash_handler::initialize();
       if (error)
          LOG_ERROR(error);
 

@@ -15,7 +15,6 @@
 
 #include <boost/program_options.hpp>
 
-#include <core/CrashHandler.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileUtils.hpp>
 #include <core/Log.hpp>
@@ -388,11 +387,6 @@ int main(int argc, char* const argv[])
       core::system::initializeLog("workbench-user-service-helper",
                                   core::log::LogLevel::WARN);
 
-      // catch unhandled exceptions
-      Error error = crash_handler::initialize();
-      if (error)
-         LOG_ERROR(error);
-
       if (!core::system::realUserIsRoot())
       {
          return core::system::exitFailure("Command must be run as root",
@@ -400,7 +394,7 @@ int main(int argc, char* const argv[])
       }
 
       // cache executable path
-      error = core::system::executablePath(argv[0], &s_executablePath);
+      Error error = core::system::executablePath(argv[0], &s_executablePath);
       if (error)
       {
          LOG_ERROR_MESSAGE("Cannot determine executable path");
