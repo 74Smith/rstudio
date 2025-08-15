@@ -203,6 +203,9 @@ void acquireLicense()
 
 bool makeProductCheck()
 {
+   const std::string cdnHost = "cdn.posit.co";
+   const std::string httpsPort = "443";
+
    std::string productKeyHash = core::activation::getProductKeyHash();
    if (productKeyHash.empty())
    {
@@ -216,7 +219,7 @@ bool makeProductCheck()
    }
    
    LOG_INFO_MESSAGE("Performing product check.");
-   const std::string productCheckUrl = "https://cdn.posit.co/workbench/product-check";
+   const std::string productCheckUrl = "https://" + cdnHost + "/workbench/product-check";
 
    // Gather the needed information:
    // 1. id (SHA 256 has of the product key)
@@ -260,20 +263,23 @@ bool makeProductCheck()
    std::string queryString;
    http::util::buildQueryString(queryParams, &queryString);
 
-   std::string fullUrl = productCheckUrl + "?" + queryString;
-
-   // Parse the URL
-   http::URL url(fullUrl);
+   std::string fullUri = productCheckUrl + "?" + queryString;
    
    // Create request
    http::Request request;
    request.setMethod("GET");
-   request.setUri(url.path() + "?" + queryString);
-   request.setHost(url.host());
+   request.setUri(fullUri);
+   request.setHost(cdnHost);
 
    http::Response response;
-   LOG_DEBUG_MESSAGE("Sending product check request to " + fullUrl);
-   error = http::sendSslRequest(url.hostname(), url.portStr(), true, request, &response);
+   LOG_DEBUG_MESSAGE("Sending product check request to " + request.uri());
+   error = http::sendSslRequest(
+      request.host(),
+      httpsPort,
+      true,
+      boost::posix_time::seconds(30),
+      request,
+      &response);
    
    if (error)
       LOG_ERROR_MESSAGE("Product check failed: " + error.asString());
