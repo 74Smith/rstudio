@@ -27,6 +27,11 @@ SAML authentication still requires that users have a corresponding local system 
 For methods of user provisioning that use PAM Sessions, PAM is responsible for the creation of user home directories via the `pam_mkhomedir` or `pam_oddjob_mkhomedir` module. 
 :::
 
+## Supported Features
+
+- Service Provider (SP)-initiated Single-Sign-On (SSO)
+- Just-in-Time (JIT) Provisioning
+
 ## Enabling SAML SSO
 
 To enable authentication with SAML you add the `auth-saml` option to the Workbench configuration file `/etc/rstudio/rserver.conf`:
@@ -129,13 +134,14 @@ Once Workbench knows about your IdP, use the administration UI of your IdP to ad
 
 ### Integrated Providers
 
-Workbench has preconfigured entries in:
+Workbench provides a pre-configured application for the following Identity Providers:
 
+- [Okta](./integrated_providers/okta_saml.qmd)
 - [OneLogin](./integrated_providers/onelogin_saml.qmd)
 - [Microsoft Entra ID, formerly Azure Active Directory](./integrated_providers/azure_ad_saml.qmd)
 - JumpCloud. 
 
-In some cases, you only need to provide the URL to your server.
+Follow the steps in the linked guides to configure Workbench with the Identity Provider. In some cases, you only need to provide the URL to your server.
 
 ### Service provider metadata setup
 
@@ -159,6 +165,14 @@ Some IdPs must be configured with Workbench's metadata before they will allow Wo
 - If your Identity Provider expects signed requests from Workbench, you will need to provide the signing certificate used by Workbench, see [SAML request signing] below. Any signing algorithm you choose in your IdP must match Workbench's configuration.
 - [SAML attributes] as mentioned above.
 - Also, information requested about [Unsupported SAML options] in Workbench should be left blank.
+
+## SP-initiated SSO
+
+After configuring your SAML Provider and Workbench, the sign-in process can be initiated from the Workbench login page.
+
+1. Navigate to the Workbench login page. 
+1. Click the **Sign in with SAML** button. You will be redirected to your SAML Provider's login page.
+1. Enter your credentials and sign in. You will be redirected back to Workbench and automatically logged in.
 
 ## Advanced options
 

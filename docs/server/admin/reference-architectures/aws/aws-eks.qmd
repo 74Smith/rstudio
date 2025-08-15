@@ -57,7 +57,7 @@ Karpenter allows administrators to choose multiple instance types by supplying a
 
 ### Database
 
-This configuration requires a PostgreSQL database for the Workbench product database. This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
+This configuration requires a PostgreSQL database for the Workbench internal database. This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
 
 ### Storage
 

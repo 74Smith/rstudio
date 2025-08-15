@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuditedJobDetails } from "@/lib/api/queries"
 import type { ZodAuditingDetails } from "@/lib/api/schemas"
 import { useDownloadAuditedJobDetails } from "@/lib/api/mutations"
+import { decodeBase64 } from "@/lib/utils/base64_decode"
 
 export interface AuditedJobDetailsViewProps {
   jobId: string
@@ -58,6 +59,7 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
   const pyEnv = environment?.summary.python_environment
   const rEnv = environment?.summary.r_environment
   const signing = script_output.signing
+  const userData = script_output.user_defined_data
 
   return (
     <Card className="p-4 text-sm lg:text-base">
@@ -82,6 +84,7 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
           {os && <TabsTrigger value="system">System</TabsTrigger>}
           {pyEnv?.version && <TabsTrigger value="py_env">Python Environment</TabsTrigger>}
           {rEnv?.version && <TabsTrigger value="r_env">R Environment</TabsTrigger>}
+          {!!userData?.length && <TabsTrigger value="user_data">User-defined Data</TabsTrigger>}
         </TabsList>
         {signing && (
           <TabsContent className={layoutClass} value="signature">
@@ -227,6 +230,16 @@ export function AuditedJobDetails({ jobId, environment, script_output }: Audited
                 </pre>
               </div>
             )}
+          </TabsContent>
+        )}
+        {!!userData?.length && (
+          <TabsContent className={layoutClass} value="user_data">
+            {userData.map((data, index) => (
+              <div key={data.file_name} id={`audit-user-data-${(index + 1).toString(10)}`} className={rowClass}>
+                <label className={labelClass}>{data.file_name}</label>
+                <pre className={preClass}>{decodeBase64(data.file_contents)}</pre>
+              </div>
+            ))}
           </TabsContent>
         )}
       </Tabs>

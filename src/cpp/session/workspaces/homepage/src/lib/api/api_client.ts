@@ -436,6 +436,10 @@ export class ApiClient {
           total += parsed.output.length
           if (total > MAX_JOB_OUTPUT_SIZE) {
             // If the total output size exceeds the limit, stop streaming lines
+            const overLimit = total - MAX_JOB_OUTPUT_SIZE
+            parsed.output = parsed.output.slice(0, parsed.output.length - overLimit)
+            parsed.truncated = true
+            yield parsed
             break
           }
           yield parsed
@@ -599,6 +603,10 @@ export class ApiClient {
           total += parsed.output.length
           if (total > MAX_JOB_OUTPUT_SIZE) {
             // If the total output size exceeds the limit, stop streaming lines
+            const overLimit = total - MAX_JOB_OUTPUT_SIZE
+            parsed.output = parsed.output.slice(0, parsed.output.length - overLimit)
+            parsed.truncated = true
+            yield parsed
             break
           }
           yield parsed

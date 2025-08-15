@@ -4,9 +4,16 @@ aliases:
 - /authenticating_users/integrated_providers/azure_ad_saml.html
 ---
 
-Posit Workbench is a registered application with Microsoft Entra ID, formerly Azure Active Directory (AD).
+Posit Workbench is a registered application with Microsoft Entra ID, formerly Azure AD.
 
 ## Configure Application in Microsoft Entra ID
+
+These labels are used in the documentation below:
+
+- `<RSW-SERVER>`: The domain name that Workbench is served from.
+- `<PATH>`: The path to Workbench under that domain name, without a leading slash. This will be blank if you are not serving Workbench through a subpath of a proxy server.
+
+For example, if you access Workbench through `https://my.domain/services/workbench`, then `<RSW-SERVER>` is my.domain and `<PATH>` is services/workbench.
 
 1. Navigate to the [Microsoft Azure portal](https://portal.azure.com/#allservices) and then to **Microsoft Entra ID**.
 1. From the **Overview** page, click the **Add** drop-down and select **Enterprise Application**.
@@ -42,7 +49,8 @@ Additionally, we recommend reviewing the [Azure documentation](https://docs.micr
     auth-saml-metadata-url=<federation-metadata-URI>
     auth-saml-sp-name-id-format=emailaddress
     auth-saml-sp-attribute-username=NameID
-    auth-saml-sp-base-uri=<RStudio-Server-URI>
+    # If <PATH> is blank, omit the following line.
+    auth-saml-sp-base-uri=https://<RSW-SERVER>/<PATH>
     ```
 
 2. Restart Workbench by running the following:

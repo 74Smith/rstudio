@@ -5,7 +5,7 @@ aliases:
 - /database/configuration.html
 ---
 
-In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain sensitive information, such as a password or access token, this file must be user read/write **only** (file mask `600`) and should be owned by `root`. On start up, Posit Workbench will attempt to set the permissions of the *database.conf* file to `root:root 600`.
+In order to set up the internal database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain sensitive information, such as a password or access token, this file must be user read/write **only** (file mask `600`) and should be owned by `root`. On start up, Posit Workbench will attempt to set the permissions of the *database.conf* file to `root:root 600`.
 
 ### SQLite
 
@@ -133,7 +133,7 @@ Posit Workbench will refuse to start when given a schema that does not already e
 
 #### PostgreSQL account
 
-When setting up your PostgreSQL database for use with Posit Workbench, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. If using password authentication, aways ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the Posit Workbench database for maximum security.
+When setting up your PostgreSQL database for use with Posit Workbench, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. If using password authentication, aways ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the Posit Workbench internal database for maximum security.
 
 #### PostgreSQL connection testing and troubleshooting
 
@@ -141,7 +141,7 @@ Once the settings have been entered in `/etc/rstudio/database.conf`, use the `su
 
 ### Connection pool
 
-Posit Workbench will create a pool of connections to the database at startup. The size of this pool defaults to the number of logical CPUs on the host running Posit Workbench, up to 6. It is not generally recommended that you adjust the size of this pool manually unless you need to address a specific problem, such as exceeding a connection limit on the database or experiencing delays in Posit Workbench caused by unavailable connections.
+Posit Workbench will create a pool of connections to the internal database at startup. The size of this pool defaults to the number of logical CPUs on the host running Posit Workbench, up to 6. It is not generally recommended that you adjust the size of this pool manually unless you need to address a specific problem, such as exceeding a connection limit on the database or experiencing delays in Posit Workbench caused by unavailable connections.
 
 When load balancing, make sure the database can support enough connections for all servers.
 

@@ -52,7 +52,7 @@ sudo chmod 0600 /etc/rstudio/secure-cookie-key
 
 If using the job launcher, also create `launcher.pem` and `launcher.pub` files and distribute them as well. See the [job launcher configuration](../job_launcher/configuration.qmd#authentication) documentation for details.
 
-When the first workbench node in the cluster is started, it will initialize the cluster in the database. The cluster data contains the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. These must match for all nodes in the cluster.
+When the first workbench node in the cluster is started, it will initialize the cluster in the internal database. The cluster data contains the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. These must match for all nodes in the cluster.
 
 ::: callout-note
 Changing keys requires a clean restart of all sessions and services so be careful to start services with the proper key when setting up a load balanced cluster.

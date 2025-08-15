@@ -8,14 +8,6 @@ aliases:
 - /rstudio_pro_sessions/package_installation.html
 ---
 
-## R packages
-
-You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of RStudio Pro to discourage end-user package installation in the case where packages are deployed centrally to a site library.
-
-::: {.callout-important}
-The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
-:::
-
 ### Posit Package Manager integration
 
 You can integrate a different instance of Posit Package Manager with Workbench by including the URL in configuration. For example:
@@ -31,7 +23,7 @@ Integrating your Package Manager instance unlocks a number of features, discusse
 
 #### R binaries
 
-Installing R binaries is faster than installing from source. If integrated with a Package Manager instance, Rstudio IDE sessions use R binaries provided by Package Manager when they are loaded, rather than installing from source.
+Installing R binaries is faster than installing from source. If integrated with a Package Manager instance, RStudio IDE sessions use R binaries provided by Package Manager when they are loaded, rather than installing from source.
 
 #### Repository selection
 
@@ -72,6 +64,12 @@ posit-package-manager-api-key-path=/etc/rstudio/ppm-api-key
 ```
 
 This API token must be readable at the specified path by both the Workbench instance and your users' sessions.
+
+## Other option for R packages
+
+You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of RStudio Pro to discourage end-user package installation in the case where packages are deployed centrally to a site library.
+
+The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 ### User library
 

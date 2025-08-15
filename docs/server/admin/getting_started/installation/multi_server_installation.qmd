@@ -286,7 +286,7 @@ See [Launcher Configuration](../../job_launcher/configuration.qmd) for all confi
 
 #### /etc/rstudio/database.conf
 
-Before creating the database configuration file, determine whether you'll be authenticating Workbench with the PostgreSQL server via password or SSL certificate authorization.
+Before creating the internal database configuration file, determine whether you'll be authenticating Workbench with the PostgreSQL server via password or SSL certificate authorization.
 
 Run the appropriate bash snippet in a shell to generate or append to `/etc/rstudio/database.conf`, then distribute both this file and the secure-cookie-key file to all nodes in the cluster.
 

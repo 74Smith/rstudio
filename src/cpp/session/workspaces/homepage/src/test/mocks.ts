@@ -319,7 +319,16 @@ export const MOCK_AUDITED_JOB_DETAILS = {
       public_key_id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       verification_error: ""
     },
-    user_defined_data: []
+    user_defined_data: [
+      {
+        file_name: "file.txt",
+        file_contents: btoa("this is the file contents")
+      },
+      {
+        file_name: "other_file.md",
+        file_contents: btoa("_this_ is the file contents\nwith a newline")
+      }
+    ]
   },
   environment: {
     summary: {

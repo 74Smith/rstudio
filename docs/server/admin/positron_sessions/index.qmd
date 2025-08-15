@@ -41,6 +41,17 @@ Supported Python versions:
   Positron follows the [Python EoL schedule](https://devguide.python.org/versions/) and works with actively supported Python versions.
   :::
 
+### Upgrade from preview releases
+
+Starting with Posit Workbench 2025.08, Positron Pro is no longer a preview feature. When upgrading an existing Posit Workbench installation from version 2025.05 or earlier, the upgrade process will automatically back up any existing Positron Pro configuration files to ensure production-ready defaults are properly installed.
+
+During the upgrade, the following files will be backed up if they exist:
+
+- `/etc/rstudio/positron.conf` as `/etc/rstudio/positron.conf.bak`
+- `/etc/rstudio/positron-user-settings.conf` as `/etc/rstudio/positron-user-settings.conf.bak`
+
+After the package upgrade, review the backup files and the new default configuration files, then merge any customizations as needed.
+
 #### Allocate sufficient memory for Positron Pro sessions
 
 If you have configured resource profiles following the instructions at [Setup resource profiles](../getting_started/installation/kubernetes_installation.qmd#setup-resource-profiles), you should allocate at a minimum 2.5 GB of RAM to each Positron Pro session with 4 GB recommended for a better user experience and additional headroom. However, the optimal memory allocation depends on your users' workload.

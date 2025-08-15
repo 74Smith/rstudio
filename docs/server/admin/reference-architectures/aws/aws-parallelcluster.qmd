@@ -77,7 +77,7 @@ Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely t
 
 This configuration requires two database components:
 
-- PostgreSQL as the Workbench product database 
+- PostgreSQL as the Workbench internal database 
 - MySQL database for Slurm accounting
 
 This configuration puts minimal stress on the databases. We have tested up to 5,000 concurrent sessions with `db.t3.micro` instances for both the Postgres and MySQL databases, and witnessed no performance degradation.

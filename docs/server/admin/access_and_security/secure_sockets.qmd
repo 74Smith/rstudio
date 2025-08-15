@@ -181,8 +181,8 @@ Although we do not recommend disabling HSTS, you can disable it by setting `ssl-
 
   ```{.ini filename="/etc/rstudio/rserver.conf"}
   ssl-enabled=1  # <1>
-  ssl-certificate=/var/certs/your_domain_name.crt #<2>
-  ssl-certificate-key=/var/certs/your_domain_name.key #<3>
+  ssl-certificate=/etc/rstudio/your_domain_name.crt #<2>
+  ssl-certificate-key=/etc/rstudio/your_domain_name.key #<3>
   ```
   1. Enable SSL
   1. Add the SSL certificate location
@@ -218,15 +218,33 @@ When installing the certificate .crt file, link together any intermediate certif
 
   The resulting file should then be specified in the `ssl-certificate` option.
 
-Ensure that the file permissions on your SSL certificate key are as restrictive as possible so it can't be read by ordinary users. 
+Ensure that the file permissions on your SSL certificate are as restrictive as possible. The certificate file requires 644 permissions.
 
-- The file should typically be owned by the `root` user and be set as owner readable and writable. For example:
+- The certificate file should typically be owned by the `rstudio-server` user and be set as owner readable and writable and ordinary user readable. For example:
 
   ``` {.bash}
-  sudo chmod 600 /var/certs/your_domain_name.key 
+  sudo chown rstudio-server:rstudio-server /etc/rstudio/your_domain_name.crt
+  sudo chmod 644 /etc/rstudio/your_domain_name.crt 
   ```
 
-  ::: {.callout-note}
+Ensure that the file permissions on your SSL certificate key are as restrictive as possible so it can't be read by ordinary users. The certificate key file requires 600 permissions.
+
+- The certificate key file should typically be owned by the `rstudio-server` user and be set as owner readable and writable. For example:
+
+  ``` {.bash}
+  sudo chown rstudio-server:rstudio-server /etc/rstudio/your_domain_name.key
+  sudo chmod 600 /etc/rstudio/your_domain_name.key 
+  ```
+
+::: {.callout-warning}
+Workbench does not allow certificate private keys to have a passphrase. If one exists, remove the passphrase by using the following example:
+
+```{.bash filename="Terminal"}
+$ openssl rsa -in [original.key] -out [new.key]
+```
+:::  
+
+::: {.callout-note}
 When using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster needs to be reset. See [Load Balancing Configuration](../load_balancing/configuration.qmd) for more information.
 :::
 
@@ -248,8 +266,8 @@ Example Launcher configuration:
 
 ```{.ini filename="/etc/rstudio/launcher.conf"}
 enable-ssl=1
-certificate-file=/var/certs/your_domain_name.crt
-certificate-key-file=/var/certs/your_domain_name.key  
+certificate-file=/etc/rstudio/your_domain_name.crt
+certificate-key-file=/etc/rstudio/your_domain_name.key  
 ```
 
 #### Restrict TLS versions

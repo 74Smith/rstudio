@@ -31,7 +31,6 @@ For methods of user provisioning that use PAM Sessions, PAM is responsible for t
 
 - Service Provider (SP)-initiated Single-Sign-On (SSO)
 - Just-in-Time (JIT) Provisioning
-- SCIM User Provisioning
 
 ## Enabling OpenID Connect
 
@@ -53,6 +52,9 @@ In order to use OpenID with Workbench you need to register your server on your O
 Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
 :::
 
+### Integrated Providers
+
+Workbench provides a pre-configured application for [Okta](./integrated_providers/okta_oidc.qmd). Follow the steps in the linked guide to configure Workbench with Okta.
 
 ### OpenID URLs
 
@@ -60,9 +62,11 @@ Workbench expects an OAuth2 callback in order to complete the OpenID authenticat
 
 ### Client credentials
 
-As part of the Workbench registration on your OP, a "client ID" and a "client secret" may be presented to you. You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret`. For example, the configuration file might look like this:
+As part of the Workbench registration on your OP, a _client ID_ and a _client secret_ may be presented to you. Copy these values for later.
 
+## Configuring Workbench for OpenID Connect
 
+You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret` provided by your OpenID Connect provider. For example, the configuration file might look like this:
 
 ```{.ini filename="/etc/rstudio/openid-client-secret"}
 client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx

@@ -5,9 +5,9 @@ aliases:
 - /database/migration.html
 ---
 
-When changing database providers, you **must** migrate your existing database data from your current database provider to the new provider to prevent unexpected data loss.
+When changing database providers, you **must** migrate your existing internal database data from your current database provider to the new provider to prevent unexpected data loss.
 
-Posit Workbench uses the database for storing the status of users and for sharing information between servers when load balancing. It also has a schema_version table that is used to record the current database schema version so that Workbench can apply any necessary updates when installing a new version.
+Posit Workbench uses the internal database for storing the status of users and for sharing information between servers when load balancing. It also has a `schema_version` table that is used to record the current database schema version so that Workbench can apply any necessary updates when installing a new version.
 
 The following steps should be taken to perform a successful migration from SQLite to PostgreSQL:
 

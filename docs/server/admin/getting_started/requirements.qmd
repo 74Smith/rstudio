@@ -93,7 +93,7 @@ RStudio Pro and VS Code do not require Python. However, we recommend installing 
 
 ## Database Connectivity
 
-<br>Workbench requires database connectivity. In most cases, no additional configuration is needed; an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
+<br>Workbench requires database connectivity for its internal database. In most cases, no additional configuration is needed; an SQLite database will be created and used automatically for Workbench's internal database. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Internal Database](../database/database.qmd) section for more information.
 
 ## User home directories
 
