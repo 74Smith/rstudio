@@ -67,7 +67,7 @@ export function SessionNotify({ comp = "switch", ...props }) {
         onSetNotify(!sessionNotify)
       }}
       onCheckedChange={(checked) => {
-        onSetNotify(Boolean(checked))
+        onSetNotify(checked)
       }}
       aria-label={`${sessionNotify ? "Disable" : "Enable"} browser notifications`}
       {...props}

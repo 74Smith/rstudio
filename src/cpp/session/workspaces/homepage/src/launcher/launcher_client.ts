@@ -761,7 +761,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     // Filter out the clusters to only show the available clusters for this selected workbench
     const filter = (cluster: Cluster, property: keyof WorkbenchInfo) => {
       const workbenchInfo = cluster.workbenches[workbench]
-      return !!workbenchInfo[property]
+      return workbenchInfo[property]
     }
 
     let result: Cluster[] = []
@@ -808,7 +808,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     const filter = (image: Image, property: keyof WorkbenchInfo) => {
       const workbenchInfo = image.workbenches[workbench]
-      return !!workbenchInfo[property]
+      return workbenchInfo[property]
     }
     let result: Image[] = []
     switch (showType) {

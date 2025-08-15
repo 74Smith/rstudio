@@ -5,7 +5,7 @@ import { defineConfig, loadEnv } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react-swc"
 import { createEnv } from "@t3-oss/env-core"
-import { TanStackRouterVite } from "@tanstack/router-plugin/vite"
+import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import { envOptions } from "./env.config"
 
 // https://vite.dev/config/
@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
   createEnv({ ...envOptions, runtimeEnv: vars })
 
   return {
-    plugins: [TanStackRouterVite({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
+    plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
     test: {
       globals: true,
       environment: "jsdom",
