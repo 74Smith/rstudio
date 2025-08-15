@@ -1203,6 +1203,7 @@ func (suite *ApiSuite) TestGroupMembershipFlow(c *check.C) {
 
 // TestGroupMembershipErrors tests error scenarios for group membership
 func (suite *ApiSuite) TestGroupMembershipErrors(c *check.C) {
+
 	// Test creating a group with invalid member (non-existent user)
 	invalidMemberBody := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
@@ -1270,6 +1271,138 @@ func (suite *ApiSuite) TestGroupMembershipErrors(c *check.C) {
 	suite.Router.ServeHTTP(res, req)
 	// Should return 400 Bad Request for malformed member structure
 
+}
+
+// TestGroupMemberRemoval tests the fix for the SCIM group member removal bug
+// where removing a member using a PATCH operation with path filter expression
+// like 'members[value eq "XX"]' would fail with "noTarget" error
+// Related to: https://github.com/imulab/go-scim/issues/96
+// Checks for: https://github.com/rstudio/rstudio-pro/issues/8805
+func (suite *ApiSuite) TestGroupMemberRemoval(c *check.C) {
+	// Create two test users
+	user1Body := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "memberremoval1@example.com",
+		"active": true
+	}`
+	req := newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(user1Body), writeToken)
+	res := httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Assert(res.Result().StatusCode, check.Equals, 201)
+
+	user1ResponseBody, _ := io.ReadAll(res.Result().Body)
+	user1 := prop.NewResource(store.UserResourceType())
+	err := scimjson.Deserialize(user1ResponseBody, user1)
+	c.Assert(err, check.IsNil)
+	user1Id := resourceValueAt(user1, "id").(string)
+
+	user2Body := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "memberremoval2@example.com",
+		"active": true
+	}`
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Users", strings.NewReader(user2Body), writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Assert(res.Result().StatusCode, check.Equals, 201)
+
+	user2ResponseBody, _ := io.ReadAll(res.Result().Body)
+	user2 := prop.NewResource(store.UserResourceType())
+	err = scimjson.Deserialize(user2ResponseBody, user2)
+	c.Assert(err, check.IsNil)
+	user2Id := resourceValueAt(user2, "id").(string)
+
+	// Create a group with both users as members
+	groupBody := fmt.Sprintf(`{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+		"displayName": "Member Removal Test Group",
+		"members": [
+			{
+				"value": "%s",
+				"display": "User One"
+			},
+			{
+				"value": "%s",
+				"display": "User Two"
+			}
+		]
+	}`, user1Id, user2Id)
+
+	req = newRequestWithAuth("POST", "http://localhost"+BaseUri+"/Groups", strings.NewReader(groupBody), writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Assert(res.Result().StatusCode, check.Equals, 201)
+
+	groupResponseBody, _ := io.ReadAll(res.Result().Body)
+	group := prop.NewResource(store.GroupResourceType())
+	err = scimjson.Deserialize(groupResponseBody, group)
+	c.Assert(err, check.IsNil)
+	groupId := resourceValueAt(group, "id").(string)
+
+	// Verify the group has both members initially
+	req = newRequestWithAuth("GET", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, userReadToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 200)
+
+	getGroupBody, _ := io.ReadAll(res.Result().Body)
+	initialGroup := prop.NewResource(store.GroupResourceType())
+	err = scimjson.Deserialize(getGroupBody, initialGroup)
+	c.Assert(err, check.IsNil)
+
+	// Check that we have 2 members initially
+	initialMembers := resourceValueAt(initialGroup, "members")
+	c.Assert(initialMembers, check.NotNil)
+	initialMembersSlice, ok := initialMembers.([]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(len(initialMembersSlice), check.Equals, 2)
+
+	// Now send a PATCH request to remove user1
+	// This is the operation that was failing with "noTarget: no target at index '1' from 'members'"
+	removeMemberPatch := fmt.Sprintf(`{
+		"schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+		"Operations": [{
+			"op": "remove",
+			"path": "members[value eq \"%s\"]"
+		}]
+	}`, user1Id)
+
+	req = newRequestWithAuth("PATCH", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), strings.NewReader(removeMemberPatch), writeToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+
+	// The key test - this should return 200 OK, not 400 Bad Request
+	c.Check(res.Result().StatusCode, check.Equals, 200)
+
+	// If we get 400, check for the specific error
+	if res.Result().StatusCode == 400 {
+		var scimErr scimError
+		json.NewDecoder(res.Result().Body).Decode(&scimErr)
+		c.Log("SCIM Error:", scimErr.Detail)
+		c.Fail() // Fail the test if we got a 400 error
+	}
+
+	// Verify the group now only has user2 as a member
+	req = newRequestWithAuth("GET", fmt.Sprintf("http://localhost"+BaseUri+"/Groups/%s", groupId), nil, userReadToken)
+	res = httptest.NewRecorder()
+	suite.Router.ServeHTTP(res, req)
+	c.Check(res.Result().StatusCode, check.Equals, 200)
+
+	finalGroupBody, _ := io.ReadAll(res.Result().Body)
+	finalGroup := prop.NewResource(store.GroupResourceType())
+	err = scimjson.Deserialize(finalGroupBody, finalGroup)
+	c.Assert(err, check.IsNil)
+
+	// Verify that only one member remains (user2)
+	finalMembers := resourceValueAt(finalGroup, "members")
+	c.Assert(finalMembers, check.NotNil)
+	finalMembersSlice, ok := finalMembers.([]interface{})
+	c.Assert(ok, check.Equals, true)
+	c.Check(len(finalMembersSlice), check.Equals, 1)
+
+	// Verify it's the correct member (user2, not user1)
+	finalMember := finalMembersSlice[0].(map[string]interface{})
+	c.Check(finalMember["value"], check.Equals, user2Id)
 }
 
 // TestGroupMembershipQueries tests querying groups by member

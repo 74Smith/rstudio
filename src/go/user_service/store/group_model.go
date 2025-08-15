@@ -65,10 +65,10 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 	if nav.Dot("members").HasError() {
 		return nil, nav.Error()
 	}
-	
+
 	// Track unique members by value to handle duplicates
 	memberMap := make(map[string]GroupMember)
-	
+
 	if !nav.Current().IsUnassigned() {
 		nav.ForEachChild(func(index int, child prop.Property) error {
 			rawMemberMap, ok := child.Raw().(map[string]interface{})
@@ -89,8 +89,7 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 						member.Ref = refStr
 					}
 				}
-				// posixUserName will be filled from extension below
-				
+
 				// Only add if the member value is not empty and not already added
 				if member.Value != "" {
 					if _, exists := memberMap[member.Value]; exists {
@@ -105,7 +104,7 @@ func newGroupFromResource(r *prop.Resource) (*sqlGroup, error) {
 			return nil
 		})
 	}
-	
+
 	// Convert the map to a slice
 	for _, member := range memberMap {
 		g.Members = append(g.Members, member)

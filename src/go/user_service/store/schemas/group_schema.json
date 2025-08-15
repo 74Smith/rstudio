@@ -46,7 +46,6 @@
       "_index": 101,
       "_path": "members",
       "_annotations": {
-        "@AutoCompact": {},
         "@ElementAnnotations": {
           "@StateSummary": {}
         }
