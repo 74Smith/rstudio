@@ -1064,17 +1064,20 @@ Name/values that choose launch options defined in the server configuration
 
 #### ResourceLimit
 
+Used to provide limits for the session: memory, cpus, or gpus
 
 
+**Required Properties:** type, value
 
 
 ##### Properties
 
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
-| name             | string               |  |
-| value            | string               |  |
-| valueType        | string               |  |
+| type             | string               | Type of resource to limit (memory, cpu, or gpus) |
+| value            | string               | Limit to apply to resource type (ex. core count or GB of memory |
+| max_value        | string               | The maximum allowed amount of a resource that may be requested for a submitted job |
+| default_value    | string               | The default amount of a resource limit that will be applied to a submitted job if none is specified |
 
 
 
@@ -1123,8 +1126,9 @@ Some fields will only be present if the session is active or if the session has 
 
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
-| name             | string               |  |
+| name             | string               | ( \* ) The name of the session |
 | id               | string               | The ID of the session |
+| username         | string               | (†)The name of the user that owns this session, if available. `null` if the user has been deleted from Workbench's `licensed_users` table |
 | url              | string               | ( \* ) The URL to use to join the session |
 | launch_parameters |                      |  |
 | created          | number(\*) or string(†) | Timestamp in milliseconds(\*) or ISO 8601 formatted string(†) when the session was created |
@@ -1132,17 +1136,17 @@ Some fields will only be present if the session is active or if the session has 
 | last_state_updated | number               | ( \* )Timestamp for last state change |
 | label            | string               | The label of the session, used to identify it in the UI. |
 | display_name     | string               | ( \* ) The name of the session as displayed on the homepage |
-| project          | string               |  |
+| project          | string               | ( \* ) The name of the project |
 | project_id       | string               | ID of the project |
 | working_dir      | string               | ( \* ) The working directory of the session |
 | running          | boolean              | The session is currently running |
 | executing        | boolean              | The session is active and busy |
-| save_prompt_required | boolean              |  |
+| save_prompt_required | boolean              | Flag indicating that quitting an RStudio session will display a prompt to save unsaved work |
 | last_used        | number(\*) or string(†) | Timestamp in milliseconds(\*) or ISO 8601 formatted string(†) when the session was last used |
-| r_version        | string               |  |
-| r_version_label  | string               |  |
-| r_version_home   | string               |  |
-| suspend_size     | number               |  |
+| r_version        | string               | The version of R being used by RStudio |
+| r_version_label  | string               | The (optional) display name of the version of R being used by RStudio |
+| r_version_home   | string               | The location on disk of `R_HOME` for the version of R being used by RStudio |
+| suspend_size     | number               | ( \* ) The size, in bytes, of RStudio suspend data that's been saved to disk |
 | workbench        | string               | The name of the workbench (aka IDE) used for the session, e.g. RStudio, JupyterLab, Positron, or VS Code |
 
 
@@ -1164,22 +1168,24 @@ The metadata workbench manages for a given session.
 | args             | array of string      | List of string arguments to provide to the exe. |
 | command          | string               | An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`). |
 | working_directory | string               | Provides the initial working directory for the job. |
-| user             | string               | The username of the job's owner |
-| queues           | array of string      |  |
-| tags             | array of string      |  |
+| user             | string               | ( \* ) The username of the job's owner |
+| queues           | array of string      | Candidate queues for submission of a job.  This is only applicable to batch systems such as LSF |
+| tags             | array of string      | Metadata tags added to the job by Workbench to aid in tracking jobs |
 | id               | string               | The job's id, returned from the launch_job API. |
-| container        | string               |  |
-| host             | string               |  |
+| container        | string               | (optional) The container image name used to run the job in |
+| host             | string               | The host that the job runs on |
 | group            | string               |  |
-| status           | string               |  |
-| statusMessage    | string               |  |
-| statusCode       | string               |  |
-| pid              | number               |  |
-| exitCode         | number               |  |
-| stdoutFile       | string               |  |
-| stderrFile       | string               |  |
-| submissionTime   | string               |  |
-| lastUpdateTime   | string               |  |
+| status           | string               | Status of the job, one of Pending, Canceled, Running, Suspended, Failed, Finished, Killed |
+| statusMessage    | string               | Human readable information about why the job is in its current status, if available |
+| statusCode       | string               | Machine readable code for the reason behind the status, if available |
+| pid              | number               | ( \* ) Process ID of the job |
+| exitCode         | number               | Exit code of the job, if the job has ended |
+| stdoutFile       | string               | ( \* ) Path to the `stdout` file used by the job |
+| stderrFile       | string               | ( \* ) Path to the `stdin` file used by the job |
+| submissionTime   | string               | ISO 8601 formatted string when the job was submitted |
+| lastUpdateTime   | string               | ISO 8601 formatted string when the job was last updated |
+| terminatedTime   | string               | (†)ISO 8601 formatted string when the job ended |
+| runningTimestamp | string               | (†)ISO 8601 formatted string when the job transitioned to a Running state |
 
 
 
