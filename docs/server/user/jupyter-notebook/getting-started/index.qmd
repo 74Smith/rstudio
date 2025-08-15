@@ -3,6 +3,12 @@ title: "Getting Started with Jupyter Notebook"
 ide: Jupyter Notebook
 ---
 
+:::: {.callout-warning}
+
+Jupyter Notebooks V6 is deprecated and out of support. Notebooks V7 and onward can still be used within JupyterLab
+
+::::
+
 Posit Workbench supports launching Jupyter Notebook sessions from the Posit Workbench home page. [Jupyter Notebook](https://jupyter.org) is a browser-based tool for interactive authoring of documents that combines explanatory text, mathematics, computations, and their rich media output.
 
 This section of the Workbench User Guide contains information specific to using Jupyter Notebook within Posit Workbench. For complete details on using Jupyter Notebook please refer to the [Jupyter Notebook Documentation](https://jupyter-notebook.readthedocs.io/en/latest/index.html).

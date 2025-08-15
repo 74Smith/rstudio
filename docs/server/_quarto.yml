@@ -500,7 +500,7 @@ website:
       - section: "Jupyter Notebook"
         contents:
           - text: "Getting Started"
-          - user/jupyter-notebook/getting-started/index.qmd
+            href: user/jupyter-notebook/getting-started/index.qmd
           - user/jupyter-notebook/guide/index.qmd
           - section: "Reference"
             contents:
