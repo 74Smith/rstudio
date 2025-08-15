@@ -30,7 +30,7 @@ Audited Workbench jobs provide two limits that prevent a single job from consumi
 - The number of log lines captured for a particular audited Workbench job
 - The amount of user-defined data that can be supplied to audit details
 
-Additionally, audited Workbench jobs eventually expire, as configured by `audited-jobs-deletion-expiry`. Shortly after the job becomes eligible for deletion, the job is deleted from the database, and its data is removed from disk.
+Additionally, audited Workbench jobs eventually expire, as configured by `audited-jobs-deletion-expiry`. Shortly after the job becomes eligible for deletion, the job is deleted from the internal database, and its data is removed from disk.
 
 ## Containerized environments
 

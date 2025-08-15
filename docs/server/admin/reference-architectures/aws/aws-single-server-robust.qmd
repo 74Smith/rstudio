@@ -10,7 +10,7 @@ You can configure Posit Workbench to run on a single server using an external da
 This architecture uses the following components:
 
 - A single [AWS Elastic Compute Cloud (EC2)](https://docs.aws.amazon.com/ec2/) instance running Workbench
-- [AWS Relational Database Service (RDS)](https://docs.aws.amazon.com/rds/) for PostgreSQL, serving as the application database
+- [AWS Relational Database Service (RDS)](https://docs.aws.amazon.com/rds/) for PostgreSQL, serving as the internal database
 - [Amazon FSx](https://aws.amazon.com/fsx) using either OpenZFS or Lustre, to provide a networked file system to store file data
 
 ## Architecture diagram
@@ -37,7 +37,7 @@ User sessions and Workbench Jobs consume memory. The number of users and how the
 
 ### Database
 
-This configuration requires a PostgreSQL database for the Workbench product database. This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
+This configuration requires a PostgreSQL database for the Workbench internal database. This configuration puts little stress on the database. Up to 5,000 concurrent sessions with a `db.t3.micro` instance have been tested with no notable performance degradation.
 
 ### Storage
 
@@ -68,5 +68,5 @@ The architecture is implemented in a virtual private cloud, utilizing both publi
 
 This architecture does not provide high availability or fault tolerance by itself. If the EC2 instance fails or there are outages within the Availability Zone, Workbench is unavailable until service is restored. Because this architecture uses an ALB, additional EC2 instances can be added to improve availability.
 
-Unlike the normal AWS Single Server architecture, this architecture is made more robust by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../../database/database.qmd) and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) documentation for more information.
+Unlike the normal AWS Single Server architecture, this architecture is made more robust by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Internal Database](../../database/database.qmd) and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) documentation for more information.
 

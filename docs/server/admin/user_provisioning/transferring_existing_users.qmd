@@ -59,7 +59,7 @@ To transfer `sssd`/AD users to Workbench user provisioning:
 
 ### Transfer an existing user when the username provided by the IdP matches the `user_name` in the database
 
-1. An existing user with the POSIX account name `jdoe` exists in the Workbench database:
+1. An existing user with the POSIX account name `jdoe` exists in the Workbench internal database:
 
     ```{.bash filename="terminal"}
     > SELECT * FROM licensed_users;
@@ -82,7 +82,7 @@ To transfer `sssd`/AD users to Workbench user provisioning:
 
 ### Transfer an existing user when the username provided by the IdP does not match the `user_name` in the database
 
-1. An existing user with the POSIX account name `jdoe` exists in the Workbench database:
+1. An existing user with the POSIX account name `jdoe` exists in the Workbench internal database:
 
     ```{.bash filename="terminal"}
     > SELECT * FROM licensed_users;

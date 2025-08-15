@@ -48,7 +48,7 @@ This directory includes your R version, session, Workbench, and launcher configu
 
 #### Workbench server state {#backup-server-state}
 
-Posit Workbench stores its state on the file system and in a [database](../database/configuration.qmd). The file system locations are:
+Posit Workbench stores its state on the file system and in an [internal database](../database/configuration.qmd). The file system locations are:
 
 -   `/var/lib/rstudio-server`
 

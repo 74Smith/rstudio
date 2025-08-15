@@ -14,7 +14,7 @@ This architecture uses the following components:
 
 - A single [AWS Elastic Compute Cloud (EC2)](https://docs.aws.amazon.com/ec2/) instance running Workbench
 - The local [Elastic Block Store (EBS)](https://docs.aws.amazon.com/ebs/) storage provisioned for the EC2 instance
-- [SQLite](https://www.sqlite.org/) as the application database
+- [SQLite](https://www.sqlite.org/) as the internal database
 
 Because a standalone instance of Workbench includes user data as well as the internal Workbench SQLite database, we recommend you follow your organization's backup and retention strategies to maintain snapshots of the EBS volume associated with the EC2 instance.
 
@@ -40,7 +40,7 @@ User sessions and Workbench Jobs consume memory. The number of users and how the
 
 ### Database
 
-SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholly managed by Workbench. More information about SQLite, and the database generally, is found in the [Database](../../database/database.qmd) documentation. Additionally, the SQLite database has low latency because it is on disk.
+SQLite is the default database provider for Workbench and does not require any setup or maintenance. Its sizing is not configurable, and this database is wholly managed by Workbench. More information about SQLite, and the database generally, is found in the [Internal Database](../../database/database.qmd) documentation. Additionally, the SQLite database has low latency because it is on disk.
 
 ### Storage
 
@@ -60,5 +60,5 @@ This architecture does not provide high availability or fault tolerance. If the 
 
 As a best practice, conduct regular backups of the EBS volume associated with the EC2 instance to ensure that you can recover user data and the Workbench database in the event of a failure. Refer to the [Backup Guide](../../server_management/backup_guide.qmd) for more information.
 
-Achieve a more robust architecture by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Database](../../database/database.qmd) documentation and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
+Achieve a more robust architecture by utilizing a Postgres database for the product metadata and a shared file system for storage. This architecture positions Workbench for easier scaling and allows for more robust backup and recovery strategies. Review the [Internal Database](../../database/database.qmd) documentation and [Mount shared storage](../../getting_started/installation/multi_server_installation.qmd#mount-shared-storage) section for more information.
 
