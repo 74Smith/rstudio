@@ -304,7 +304,8 @@ export const zodSchemaJobOutput = z.object({
   jobId: z.string().optional(),
   output: z.string(),
   outputSource: z.string().optional(),
-  outputType: z.string()
+  outputType: z.string(),
+  truncated: z.boolean().optional()
 })
 
 export type ZodJobOutput = z.infer<typeof zodSchemaJobOutput>

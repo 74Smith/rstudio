@@ -1,8 +1,9 @@
-import { ListEndIcon } from "lucide-react"
+import { ListEndIcon, OctagonXIcon } from "lucide-react"
 import { Button } from "../ui/button"
 import type { ZodJobOutput } from "@/lib/api/schemas"
-import { cn } from "@/lib/utils"
+import { cn, formatSize } from "@/lib/utils"
 import { LoadingSpinner } from "@/components/icons/loading_spinner"
+import { MAX_JOB_OUTPUT_SIZE } from "@/lib/constants"
 
 export interface ConsoleOutputProps {
   entries?: ZodJobOutput[]
@@ -34,6 +35,12 @@ export function ConsoleOutput({ entries, pending, error, fetching = false }: Con
         {entries?.map((entry, index) => (
           <div key={index} className={cn(entry.outputType === "stderr" && "text-destructive")}>
             <pre className="text-wrap">{entry.output}</pre>
+            {entry.truncated && (
+              <div id="job-output-truncated" className="mt-2 flex items-center gap-2 opacity-70 high-c:opacity-100">
+                <OctagonXIcon className="size-5" />
+                <pre>Output limit ({formatSize(MAX_JOB_OUTPUT_SIZE)}) has been reached</pre>
+              </div>
+            )}
           </div>
         ))}
         {fetching && <LoadingSpinner />}
