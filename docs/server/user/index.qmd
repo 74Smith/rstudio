@@ -19,7 +19,7 @@ If you're new to Workbench, review the [Workbench Setup Guide](posit-workbench/g
 
 ## Choose your IDE
 
-Once Workbench has been configured, users can choose between five different IDEs: Positron Pro, RStudio, VS Code, JupyterLab, and Jupyter Notebook:
+Once Workbench has been configured, users can choose between four different IDEs: Positron Pro, RStudio Pro, VS Code, and JupyterLab:
 
 ```{=html}
 
@@ -31,7 +31,7 @@ Once Workbench has been configured, users can choose between five different IDEs
   </li>
   <li class="doc-icons">
     <a class="nav-link" href="rstudio-pro/getting-started/index.qmd">
-      <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio
+      <img src="images/rstudio-logo.png" style="width:55px; margin: 26px;"fig-alt="RStudio logo" >RStudio Pro
     </a>
   </li>
   <li class="doc-icons">
@@ -42,11 +42,6 @@ Once Workbench has been configured, users can choose between five different IDEs
   <li class="doc-icons">
     <a class="nav-link" href="jupyter-lab/getting-started/index.qmd">
       <img src="images/jupyter-lab.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Lab logo" >JupyterLab
-    </a>
-  </li>
-  <li class="doc-icons">
-    <a class="nav-link" href="jupyter-notebook/getting-started/index.qmd">
-      <img src="images/jupyter-logo.png" style="width:77px; margin: 15px;"fig-alt="Jupyter Notebook logo" ><br>Jupyter Notebook
     </a>
   </li>
 </ul>

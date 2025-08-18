@@ -949,16 +949,20 @@
         ],
         "properties": {
           "type": {
-            "type": "string"
+            "type": "string",
+            "summary": "Type of resource to limit (memory, cpu, or gpus)"
           },
           "value": {
-            "type": "string"
+            "type": "string",
+            "summary": "Limit to apply to resource type (ex. core count or GB of memory"
           },
           "max_value": {
-            "type": "string"
+            "type": "string",
+            "summary": "The maximum allowed amount of a resource that may be requested for a submitted job"
           },
           "default_value": {
-            "type": "string"
+            "type": "string",
+            "summary": "The default amount of a resource limit that will be applied to a submitted job if none is specified"
           }
         }
       },
@@ -1023,8 +1027,9 @@
       "WorkbenchSession": {
          "summary": "The metadata workbench manages for a given session. \n\nSome fields will only be present if the session is active or if the session has ended.\n\n( \\* ): Field is only present if the session is active.\n\n( † ): Field is only present if the session has ended.",
          "properties": {
-             "name": { "type": "string" },
+             "name": { "type": "string", "summary": "( \\* ) The name of the session" },
              "id": { "type": "string", "summary": "The ID of the session" },
+             "username": { "type": "string", "summary": "(†)The name of the user that owns this session, if available. `null` if the user has been deleted from Workbench's `licensed_users` table"},
              "url": { "type": "string", "summary": "( \\* ) The URL to use to join the session" },
              "launch_parameters": { "$ref": "#/components/schemas/LaunchParameters" },
              "created": {"type": "number(\\*) or string(†)", "summary": "Timestamp in milliseconds(\\*) or ISO 8601 formatted string(†) when the session was created"},
@@ -1032,17 +1037,17 @@
              "last_state_updated": {"type": "number", "summary": "( \\* )Timestamp for last state change"},
              "label": {"type": "string", "summary": "The label of the session, used to identify it in the UI."},
              "display_name": {"type": "string", "summary": "( \\* ) The name of the session as displayed on the homepage"},
-             "project": {"type": "string"},
+             "project": {"type": "string", "summary": "( \\* ) The name of the project"},
              "project_id": {"type": "string", "summary": "ID of the project"},
              "working_dir": {"type": "string", "summary": "( \\* ) The working directory of the session"},
              "running": {"type": "boolean", "summary": "The session is currently running"},
              "executing": {"type": "boolean", "summary": "The session is active and busy"}, 
-             "save_prompt_required": {"type": "boolean"}, 
+             "save_prompt_required": {"type": "boolean", "summary": "Flag indicating that quitting an RStudio session will display a prompt to save unsaved work"}, 
              "last_used": {"type": "number(\\*) or string(†)", "summary": "Timestamp in milliseconds(\\*) or ISO 8601 formatted string(†) when the session was last used"},
-             "r_version": {"type": "string"},
-             "r_version_label": {"type": "string"},
-             "r_version_home": {"type": "string"},
-             "suspend_size": {"type": "number"},
+             "r_version": {"type": "string", "summary": "The version of R being used by RStudio"},
+             "r_version_label": {"type": "string", "summary": "The (optional) display name of the version of R being used by RStudio"},
+             "r_version_home": {"type": "string", "summary": "The location on disk of `R_HOME` for the version of R being used by RStudio"},
+             "suspend_size": {"type": "number", "summary": "( \\* ) The size, in bytes, of RStudio suspend data that's been saved to disk"},
              "workbench": {"type": "string", "summary": "The name of the workbench (aka IDE) used for the session, e.g. RStudio, JupyterLab, Positron, or VS Code"}
          }
       },
@@ -1055,34 +1060,24 @@
              "args": { "type": "array", "summary": "List of string arguments to provide to the exe.", "items": { "type": "string"} },
              "command": { "type": "string", "summary": "An alternative to exe for providing a shell command to run (i.e. the job is run as: `/bin/sh -c command arg1 arg2...`)." },
              "working_directory": { "type": "string", "summary": "Provides the initial working directory for the job." },
-
-             "user": { "type": "string", "summary": "The username of the job's owner" },
-
-             "queues": {
-               "type": "array",
-               "items": {
-                 "type": "string"
-               }
-             },
-             "tags": {
-               "type": "array",
-               "items": {
-                 "type": "string"
-               }
-             },
+             "user": { "type": "string", "summary": "( \\* ) The username of the job's owner" },
+             "queues": { "type": "array", "items": { "type": "string" }, "summary": "Candidate queues for submission of a job.  This is only applicable to batch systems such as LSF" },
+             "tags": { "type": "array", "items": { "type": "string" }, "summary": "Metadata tags added to the job by Workbench to aid in tracking jobs" },
              "id": { "type": "string", "summary": "The job's id, returned from the launch_job API." },
-             "container": { "type": "string" },
-             "host": { "type": "string" },
-             "group": { "type": "string" },
-             "status": { "type": "string" },
-             "statusMessage": { "type": "string" },
-             "statusCode": { "type": "string" },
-             "pid": { "type": "number" },
-             "exitCode": { "type": "number" },
-             "stdoutFile": { "type": "string" },
-             "stderrFile": { "type": "string" },
-             "submissionTime": { "type": "string" },
-             "lastUpdateTime": { "type": "string" }
+             "container": { "type": "string", "summary": "(optional) The container image name used to run the job in" },
+             "host": { "type": "string", "summary": "The host that the job runs on" },
+             "group": { "type": "string", "group": "The name of the group the job is run under" },
+             "status": { "type": "string", "summary": "Status of the job, one of Pending, Canceled, Running, Suspended, Failed, Finished, Killed"},
+             "statusMessage": { "type": "string", "summary": "Human readable information about why the job is in its current status, if available" },
+             "statusCode": { "type": "string", "summary": "Machine readable code for the reason behind the status, if available" },
+             "pid": { "type": "number", "summary": "( \\* ) Process ID of the job" },
+             "exitCode": { "type": "number", "summary": "Exit code of the job, if the job has ended" },
+             "stdoutFile": { "type": "string", "summary": "( \\* ) Path to the `stdout` file used by the job" },
+             "stderrFile": { "type": "string", "summary": "( \\* ) Path to the `stdin` file used by the job" },
+             "submissionTime": { "type": "string", "summary": "ISO 8601 formatted string when the job was submitted" },
+             "lastUpdateTime": { "type": "string", "summary": "ISO 8601 formatted string when the job was last updated" },
+             "terminatedTime": { "type": "string", "summary": "(†)ISO 8601 formatted string when the job ended" },
+             "runningTimestamp": { "type": "string", "summary": "(†)ISO 8601 formatted string when the job transitioned to a Running state" }
          }
       },
       "WorkbenchAuditedJob": {
@@ -1125,13 +1120,6 @@
          }
       },
       "JobConfig": {
-         "properties": {
-            "name": {"type": "string" },
-            "value": {"type": "string" },
-            "valueType": {"type": "string" }
-         }
-      },
-      "ResourceLimit": {
          "properties": {
             "name": {"type": "string" },
             "value": {"type": "string" },

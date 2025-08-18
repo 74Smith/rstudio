@@ -79,4 +79,6 @@ format:
   html:
     code-overflow: scroll
     format-links: false
+    include-in-header: 
+      - assets/_version-toast.html
 
