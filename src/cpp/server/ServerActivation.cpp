@@ -270,6 +270,7 @@ bool makeProductCheck()
    request.setMethod("GET");
    request.setUri(fullUri);
    request.setHost(cdnHost);
+   request.addHeader("User-Agent", "Posit-Workbench/" RSTUDIO_VERSION);
 
    http::Response response;
    LOG_DEBUG_MESSAGE("Sending product check request to " + request.uri());
