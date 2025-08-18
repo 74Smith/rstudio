@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { SessionDetails } from "./session_details"
 import { MOCK_MODEL } from "@/test/handlers"
 import { zodSchemaSession } from "@/lib/api/schemas"

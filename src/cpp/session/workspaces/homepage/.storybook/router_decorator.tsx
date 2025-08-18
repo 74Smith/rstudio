@@ -1,4 +1,4 @@
-import type { Decorator, Preview } from "@storybook/react"
+import type { Decorator, Preview } from "@storybook/react-vite"
 import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router"
 
 export const RouterDecorator: Decorator = (Story) => {

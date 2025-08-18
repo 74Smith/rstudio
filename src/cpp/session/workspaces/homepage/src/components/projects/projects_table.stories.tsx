@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react"
-import { expect, screen, userEvent, within } from "@storybook/test"
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect, screen, userEvent, within } from "storybook/test"
 import { ProjectsTable, type ProjectTableRow, type SessionRow } from "./projects_table"
 
 import { createLauncherStore } from "@/launcher/launcher_store"

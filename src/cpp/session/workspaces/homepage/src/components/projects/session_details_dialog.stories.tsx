@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
 import { SessionDetailsDialog } from "./session_details"
 import { MOCK_API_MODEL } from "@/test/handlers"

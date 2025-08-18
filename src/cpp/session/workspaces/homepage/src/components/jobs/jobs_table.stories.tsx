@@ -1,8 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { JobsTable } from "./jobs_table"
 import { MOCK_JOBS } from "@/test/mocks"
-import type { JobsTab } from "@/components/layout/header.stories"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -12,9 +11,8 @@ const meta = {
     layout: "centered"
   },
   tags: ["autodocs"],
-
   args: {}
-} satisfies Meta<typeof JobsTab>
+} satisfies Meta<typeof JobsTable>
 
 export default meta
 type Story = StoryObj<typeof meta>

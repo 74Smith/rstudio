@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { Toaster, toast as sonnerToast } from "sonner"
 import { toast } from "./toast"
 import { Button } from "@/components/ui/button"

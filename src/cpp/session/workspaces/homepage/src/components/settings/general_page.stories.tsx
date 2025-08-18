@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react"
-import { expect, within } from "@storybook/test"
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { expect, within } from "storybook/test"
 import { GeneralPage } from "./general_page"
 import { SettingsProvider, type SettingsContextProps } from "@/lib/settings/settings_provider"
 

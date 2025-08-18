@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { JobDetails } from "./job_details"
 import { MOCK_JOB_INFO } from "@/test/handlers"

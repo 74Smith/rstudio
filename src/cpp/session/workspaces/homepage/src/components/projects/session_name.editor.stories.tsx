@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
 import { SessionNameEditor } from "./session_name"
 import { MOCK_SESSION_ROW } from "./projects_table.stories"

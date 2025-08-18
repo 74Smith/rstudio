@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
 import { MOCK_SESSION_ROW } from "./projects_table.stories"
 import { SessionNameTitle } from "./session_name"
 import { createLauncherStore } from "@/launcher/launcher_store"
