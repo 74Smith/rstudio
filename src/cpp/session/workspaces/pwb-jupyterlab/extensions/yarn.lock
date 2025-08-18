@@ -2176,9 +2176,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/buildutils@npm:^4.0.5":
-  version: 4.4.0
-  resolution: "@jupyterlab/buildutils@npm:4.4.0"
+"@jupyterlab/buildutils@npm:^4.4.6":
+  version: 4.4.6
+  resolution: "@jupyterlab/buildutils@npm:4.4.6"
   dependencies:
     "@yarnpkg/core": ^4.0.3
     "@yarnpkg/parsers": ^3.0.0
@@ -2205,7 +2205,7 @@ __metadata:
     update-dependency: lib/update-dependency.js
     update-dist-tag: lib/update-dist-tag.js
     update-staging-lock: lib/update-staging-lock.js
-  checksum: a241bca8ec371edd0d49f32aea207fcbf2f7c132873df34743ad9e4df7d7827fa6797d779094574cb4896d225e7fe1d71c7e0c8c7e95bbf88dc96f0758ffcb3f
+  checksum: 0fde5cef47512949fc6620afdef8d24154e20b087df01fbd813f8d5d4d9ee1e40769406c9411927f3fb83b400a8941d87382a11ab51178d3bf24e8a7f063a889
   languageName: node
   linkType: hard
 
@@ -7200,15 +7200,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"form-data@npm:^4.0.0, form-data@npm:~4.0.0":
-  version: 4.0.2
-  resolution: "form-data@npm:4.0.2"
+"form-data@npm:^4.0.4":
+  version: 4.0.4
+  resolution: "form-data@npm:4.0.4"
   dependencies:
     asynckit: ^0.4.0
     combined-stream: ^1.0.8
     es-set-tostringtag: ^2.1.0
+    hasown: ^2.0.2
     mime-types: ^2.1.12
-  checksum: e887298b22c13c7c9c5a8ba3716f295a479a13ca78bfd855ef11cbce1bcf22bc0ae2062e94808e21d46e5c667664a1a1a8a7f57d7040193c1fefbfb11af58aab
+  checksum: 9b7788836df9fa5a6999e0c02515b001946b2a868cfe53f026c69e2c537a2ff9fbfb8e9d2b678744628f3dc7a2d6e14e4e45dfaf68aa6239727f0bdb8ce0abf2
   languageName: node
   linkType: hard
 
@@ -11601,7 +11602,7 @@ __metadata:
     "@jupyterlab/application": ^4.2.0
     "@jupyterlab/apputils": ^4.3.0
     "@jupyterlab/builder": ^4.0.0
-    "@jupyterlab/buildutils": ^4.0.5
+    "@jupyterlab/buildutils": ^4.4.6
     "@jupyterlab/coreutils": ^6.0.11
     "@jupyterlab/notebook": ^4.2.0
     "@jupyterlab/services": ^7.0.12
