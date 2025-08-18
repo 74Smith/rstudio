@@ -245,12 +245,15 @@ bool makeProductCheck()
       queryParams.push_back(std::make_pair("os_version", osInfo.osVersion));
    }
 
+   std::string arch;
    if (boost::iequals(RSTUDIO_PACKAGE_ARCH, "aarch64") || boost::iequals(RSTUDIO_PACKAGE_ARCH, "arm64"))
-      queryParams.push_back(std::make_pair("arch", "arm64"));
+      arch = "arm64";
    else if (boost::iequals(RSTUDIO_PACKAGE_ARCH, "x86_64") || boost::iequals(RSTUDIO_PACKAGE_ARCH, "amd64"))
-      queryParams.push_back(std::make_pair("arch", "amd64"));
+      arch = "amd64";
    else
-      queryParams.push_back(std::make_pair("arch", "unknown"));
+      arch = "unknown";
+
+   queryParams.push_back(std::make_pair("arch", arch));
 
    const auto& lbConfig = load_balancer::config();
    if (lbConfig.isActive())
@@ -264,12 +267,15 @@ bool makeProductCheck()
    http::util::buildQueryString(queryParams, &queryString);
 
    std::string fullUri = productCheckUrl + "?" + queryString;
-   
+   std::string userAgent = boost::str(boost::format("Posit Workbench/%1% (%2%; %3%; %4%)") % RSTUDIO_VERSION
+                     % osInfo.osId % osInfo.osVersion % arch);
+
    // Create request
    http::Request request;
    request.setMethod("GET");
    request.setUri(fullUri);
    request.setHost(cdnHost);
+   request.addHeader("User-Agent", userAgent);
 
    http::Response response;
    LOG_DEBUG_MESSAGE("Sending product check request to " + request.uri());
