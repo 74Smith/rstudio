@@ -6,23 +6,31 @@ This page covers the basics of using the Posit Workbench home page to work in a 
 
 ## The home page
 
-After logging in, the Workbench home page that consists of three sections (panes) for session management displays:
+After logging in, the Posit Workbench home page contains two sections (tabs) for project, session, and job management:
 
-- **Sessions** pane: manage sessions and create new ones.
-- **Projects** pane: create sessions for recently used/shared projects.
-- **Recently Published** pane: create sessions for recently published projects.
+- **Projects** tab contains a table of projects and their sessions.
+- **Jobs** tab contains a table of [Workbench Jobs](../../rstudio-pro/guide/workbench-jobs.html) and [Audited Workbench Jobs](../../rstudio-pro/guide/workbench-jobs.html#audited-workbench-jobs).
+- **User menu** dropdown to open user-level settings or sign-out.
+
+### Projects
 
 ![The Workbench home page](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench home page"}
 
 To help track your running sessions, the home page allows users to:
 
+ - Launch new standalone sessions or in projects.
+ - Group sessions by project for easy organization.
  - View the session state of all running sessions:
    - active, idle, suspended, pending, or shut down
+ - Sort the table by column (for example, by last used).
+ - Toggle the visibility of columns.
  - Gracefully or forcefully exit a running session.
- - View recently accessed projects.
- - View recently published projects.
- - Participate in one or more shared projects.
- - Run multiple analyses in parallel.
+
+### Workbench Jobs
+
+You can also monitor the status of running and completed Workbench Jobs on the Workbench home page.
+
+![The Workbench Jobs Tab](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench home page section showing executing Workbench Jobs" width="450"}
 
 ## What are sessions?
 
@@ -62,15 +70,16 @@ Sessions may be in one of the following states:
 
 ### Session state behavior explained
 
-When sessions have been idle (no processing or user interaction) for a specified period (2 hours by default), they are suspended to free up server resources.
+When RStudio Pro, Positron Pro, or VS Code sessions have been idle (no processing or user interaction) for a specified period, they are killed ([Positron Pro](../../positron/guide/session-timeout.html)/[VS Code](../../vs-code/guide/session-timeout.html)) or suspended ([RStudio Pro](../../rstudio-pro/guide/session-timeout.html)) to free up server resources.
 
-When you next interact with that session, it restores with all active work preserved, and you can resume work from where you had last left off. To change the session idle configuration, update the `session-timeout-minutes` option. Refer your server administrator to the [Session Timeout](../../../admin/rstudio_pro_sessions/user_and_group_profiles.qmd) section of the Admin Guide.
-
-As a general rule, the larger the objects, the longer it takes to resume a session that was suspended.
+| Type             |  Timeout and Kill | Suspend |
+|------------------|-------------------|---------|
+| **RStudio Pro**  | ✅                | ✅      |
+| **Positron Pro** | ✅                | ❌      |
+| **VS Code**      | ✅                | ❌      |
+| **JupyterLab**   | ❌                | ❌      |
 
 :::{.callout-note}
-Only objects that have been allocated within R's memory are written to disk and may be restored later. Generally, this means that any object that could be saved as a .rds file is safely suspended and restored later. Any R objects that cannot be saved to .rds, such as objects requiring deserialization or relying on external pointers, may experience unexpected behavior when suspending and could be inaccessible upon restoration.
-
 Currently, only sessions using RStudio Pro have the capability to be suspended and later restored.
 :::
 
@@ -78,11 +87,11 @@ Currently, only sessions using RStudio Pro have the capability to be suspended a
 
 ### Starting new sessions
 
-To start a new session, from the  **Sessions** section click **+ New Session**.
+To start a new session, from the  **Projects** section click **+ New Session**.
 
 ![Creating a new session in Workbench](../../images/workbench/click_new_session.png){fig-alt="Creating a new session in Workbench"}
 
-When creating a new session, you may choose from the different editor options that have been [configured by your administrator](../../../admin/job_launcher/job_launcher.qmd), including RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook.
+When creating a new session, you can choose from the different editor options that have been [configured by your administrator](../../../admin/job_launcher/job_launcher.qmd), including Positron Pro, RStudio Pro, VS Code, and JupyterLab.
 
 ![Editor options](../../images/workbench/workbench_new_session.png){fig-alt="Editor options"}
 
@@ -105,16 +114,23 @@ Depending on the Workbench configuration, the following resource options may be 
 
 Additional options may also be available. Consult your server administrator for more information.
 
-### Opening existing sessions and sessions from projects
+### Opening existing sessions
 
 Open an existing session by clicking the session name.
 
 ![Opening an existing session in Workbench](../../images/workbench/workbench_sessions.png){fig-alt="Opening an existing session in Workbench"}
 
-You can open an existing or shared project in a new session from the Projects page by clicking either:
+### Opening sessions in projects
 
-- A project listed in the Projects section.
-- A recently published project listed in the Recently Published section.
+You can open an existing project in a new session from the Projects tab by either:
+
+- Clicking **Create new session** on a project row.
+
+  ![Opening a new session in an empty project](../../images/workbench/workbench_sessions_empty.png){fig-alt="Opening a new session in an empty project"}
+
+- Selecting the row of an existing project and then clicking **New Session**.
+
+  ![Opening a new session in a project with existing sessions](../../images/workbench/workbench_sessions_existing.png){fig-alt="Opening a new session in a project with existing sessions"}
 
 
 A New Project Session dialog displays to create a session. The project is already loaded for you using your preferred editor.
@@ -123,9 +139,16 @@ A New Project Session dialog displays to create a session. The project is alread
 
 :::{.callout-note}
 
+## One session per project
+
+It is best practice to have only one active session per project. While it is possible to have multiple sessions for a single project, it is not recommended.
+:::
+
+:::{.callout-note}
+
 ## Automatic editor selection
 
-When opening a project listed in the Projects and Recently Published columns (within the Projects pane), Workbench attempts to match with the appropriate editor based on the project type. R Projects prompt with the RStudio IDE as the preferred editor and Jupyter notebooks prompt with the choice between JupyterLab or Jupyter Notebook. Currently, projects are not matched with the VS Code editor regardless of the project type.
+When opening a project listed in the Projects table, Workbench attempts to match with the appropriate editor based on the project type. R Projects prompt with the RStudio IDE as the preferred editor and Positron or VS Code for others.
 :::
 
 ## Quitting sessions
@@ -138,26 +161,20 @@ When quitting a session, all unsaved work is lost. Be sure to save work to your 
 
 To quit a single session:
 
-- To the right of the session that you wish to force quit, click the **Quit** button.
-- Click the **Quit Session** button.
+1. Select the row of the session that you wish to quit.
+1. Click the **Quit** button.
 
-  ![Quitting sessions in Workbench](../../images/workbench/workbench_quit.png){fig-alt="Quitting sessions in Workbench"}
-
-To end (quit) all open sessions:
-
-- At the top right of the Sessions section, click **Quit All**.
-
-  ![Quit all sessions](../../images/workbench/quit_all_button.png){fig-alt="Quit all sessions button"}
+  ![Quitting sessions in Workbench](../../images/workbench/workbench_sessions_quit.png){fig-alt="Quitting sessions in Workbench"}
 
 In some rare cases, it might be necessary to force quit sessions. Typically, this is done when a session is not responding to inputs and may be part of a larger troubleshooting effort.
 
 To forcefully quit your session:
 
-- Located to the right of the session you wish to force quit, click the **Info** button
-- In the Session section, scroll down until the Force Quit button displays.
-- Click the **Force Quit**.
+1. Click the **Details** button located to the right of the session you wish to force quit.
+1. In the **Session** section, scroll down until the **Force Quit** button displays.
+1. Click **Force Quit**.
 
-  ![Forcefully quitting sessions in Workbench](../../images/workbench/force_quit.png){fig-alt="Forcefully quitting sessions in Workbench"}
+  ![Forcefully quitting sessions in Workbench](../../images/workbench/workbench_sessions_force_quit.png){fig-alt="Forcefully quitting sessions in Workbench"}
 
 This forcefully stops your process and all of its descendant processes. Force quitting doesn't allow them to attempt to gracefully quit on their own. Consider using this option only as a last resort.
 
@@ -167,26 +184,69 @@ Automatic cleanup of forgotten, long-running jobs is an optional setting, disabl
 If you are encountering unexpected session behavior that you suspect is due to this setting, refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](../../../admin/rstudio_pro_sessions/user_and_group_profiles.qmd#session-timeout-kill).
 :::
 
+
+## Column sorting
+
+By default, the projects and sessions table is sorted by the last used date. You can customize the sort of any column by clicking the column header. An arrow pointing up or down indicates if the column is ascending or descending, respectively.
+
+![Column sorting controls in Workbench](../../images/workbench/table-columns-sort.png){fig-alt="Column sorting controls in Workbench"}
+
+## Column visibility
+
+The projects and sessions table can be customized to show or hide columns. To toggle column visibility, click the gear icon located in the first column of the table. The following columns are available:
+
+* Path
+* Last Used
+* Created
+* Runtime
+* Status
+* Owner
+* Host
+* Cluster
+* Job ID
+* Queue
+* Image
+* AWS Role
+* Databricks Instance
+* Snowflake Role
+
+![Column visibility controls in Workbench](../../images/workbench/table-column-visibility.png){fig-alt="Column visibility controls in Workbench"}
+
+## User-level settings
+
+User-level settings can be found by accessing the dropdown menu in the top-right of the screen.
+
+### General settings
+
+* Enable session notifications
+* Toggle auto-join session behavior
+* Change themes
+* Switch to legacy homepage
+* Sign out
+
+### Managed Credentials
+
+The [Managed Credentials settings](../managed-credentials/managed-credentials.html#managed-credentials-settings) page provides additional authentication and provider-specific controls not found in the **New Session** dialog.
+
 ## Troubleshooting
 
 ### Find session diagnostics for active sessions
 
 To find the diagnostics for an active session:
 
-- Navigate to the Workbench home page.
-- Locate the session that you wish to view diagnostics for and click **Info**.
+1. Navigate to the Workbench home page.
+1. Locate the session that you wish to view diagnostics for and click **Details**.
 
-    ![Getting session's info](../../images/workbench/troubleshooting/session-info.png){fig-alt="Click session info button"}
+    ![Getting session's info](../../images/workbench/troubleshooting/workbench_sessions_dialog.png){fig-alt="Click session info button"}
 
-- From the RStudio Pro Session window, select the **Launcher Diagnostics** tab.
+1. From the RStudio Pro Session window, select the **Launcher Diagnostics** tab.
 
-    ![Getting session's launcher diagnostics](../../images/workbench/troubleshooting/launcher-diag.png){fig-alt="Get session's launcher diagnostics"}
+    ![Getting session's launcher diagnostics](../../images/workbench/troubleshooting/workbench_sessions_dialog_launcher.png){fig-alt="Get session's launcher diagnostics"}
 
-- Under the Running status icon, click **Details**.
+1. Under the Running status icon, click **Details**.
 
-    ![Getting session's details](../../images/workbench/troubleshooting/session-details.png){fig-alt="Get session's details"}
+    ![Getting session's details](../../images/workbench/troubleshooting/workbench_sessions_dialog_launcher_details.png){fig-alt="Get session's details"}
 
+The session diagnostics page includes additional information such as resource usage and job output:
 
-Below is an example of a session's diagnostics:
-
-![Example diagnostics](../../images/workbench/troubleshooting/example-diagnostics.png){fig-alt="Session diagnostics example"}
+![Example diagnostics](../../images/workbench/troubleshooting/workbench_sessions_details.png){fig-alt="Session diagnostics example"}

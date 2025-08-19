@@ -433,6 +433,8 @@ website:
           href: user/rstudio-pro/guide/project-sharing.qmd
         - text: Workbench Jobs
           href: user/rstudio-pro/guide/workbench-jobs.qmd
+        - text: Session Timeout
+          href: user/rstudio-pro/guide/session-timeout.qmd
         - text: Using Managed Credentials
           href: user/rstudio-pro/guide/using-managed-credentials.qmd
         - text: Databricks
