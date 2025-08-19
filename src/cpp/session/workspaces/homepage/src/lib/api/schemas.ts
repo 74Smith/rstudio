@@ -2,7 +2,7 @@ import z from "zod"
 import { Positron, Workbenches } from "../workbenches"
 import { timestampOrIso8601ToNumber } from "../zod"
 
-export function safeArray<T extends z.ZodTypeAny>(schema: T) {
+export function safeArray<T extends z.ZodType>(schema: T) {
   return z.preprocess((val) => {
     const array = Array.isArray(val) ? val : [val]
     return array.filter((item: unknown): item is T => {
@@ -170,7 +170,7 @@ export const zodSchemaSession = z.object({
   activity_state: z.string().optional(),
   last_state_updated: z.number().optional(),
   status_detail: z.string().optional(),
-  launch_parameters: zodLaunchSpec.nullish().transform((value) => value ?? undefined),
+  launch_parameters: zodLaunchSpec.optional().catch(undefined),
   jobs: z.array(zodSchemaJob).default([])
 })
 
@@ -234,7 +234,7 @@ export const zodSchemaModel = z.object({
   workbenches: safeArray(z.enum(Workbenches)),
   clear_vscode_db_on_logout: z.boolean().optional(),
   clear_positron_db_on_logout: z.boolean().optional(),
-  workbench_session_timeout_kill_hours: z.record(z.number()).optional(),
+  workbench_session_timeout_kill_hours: z.record(z.string(), z.number()).optional(),
   error: z.string().optional(),
   user_limit_status: z.number().default(-1)
 })

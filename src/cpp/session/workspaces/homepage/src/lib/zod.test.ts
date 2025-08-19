@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { z, ZodError, ZodIssueCode } from "zod"
+import { z, ZodError } from "zod"
 import { timestampOrIso8601ToNumber } from "./zod"
 import { safeArray } from "./api/schemas"
 
@@ -23,7 +23,7 @@ describe("timestampOrIso8601ToNumber", () => {
     const result = timestampOrIso8601ToNumber.safeParse(invalidDateString)
     expect(result.success).toBe(false)
     expect(result.error?.issues).toContainEqual({
-      code: ZodIssueCode.custom,
+      code: "custom",
       message: "Not a valid date",
       path: []
     })

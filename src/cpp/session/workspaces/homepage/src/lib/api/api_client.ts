@@ -1,4 +1,4 @@
-import { z, type ZodTypeAny } from "zod"
+import { z, type ZodType } from "zod"
 import { MAX_JOB_OUTPUT_SIZE } from "../constants"
 import { VSCode, type Positron } from "../workbenches"
 import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "./errors"
@@ -127,7 +127,7 @@ export class ApiClient {
   async execute<T>(
     path: string,
     init?: RequestInit,
-    schema?: ZodTypeAny,
+    schema?: ZodType,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
     const options: RequestInit = {
