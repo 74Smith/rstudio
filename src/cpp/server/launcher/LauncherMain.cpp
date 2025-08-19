@@ -445,6 +445,18 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       setEditorExecutablePath(kPositronPathEnvVar, kPositronExecEnvVar, kPositronExecutableName, kPositronPathDefault, &profile.config.environment);
    }
 
+   // Before going through the login process, let's double-check that the user really does exist on the system
+   // this helps prevent a bad condition where the user no longer exists after forking
+   // but before exec, which can cause rserver-launcher to hang indefinitely
+   core::system::User user;
+   Error error = core::system::User::getUserFromIdentifier(profile.context.username, user);
+   if (error)
+   {
+      error.addProperty("description", "Failed to get user from identifier: " + profile.context.username);
+      LOG_ERROR(error);
+      return error;
+   }
+
    // For server mode, this is the request handler thread of the parent process. 
    // Need to call PAMSession login in the child process, i.e. with pamAfterFork = true.
    bool pamAfterFork = !options().stdinMode();
