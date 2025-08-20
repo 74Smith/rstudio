@@ -619,8 +619,12 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       ProjectMapIterT iter = uniquePaths.find(canonicalAliasedPath);
       if (iter != uniquePaths.end())
       {
-         json::Object& duplicateProjectJson = iter->second;
-         duplicateProjectJson["path"] = duplicateProjectJson["canonical_path"];
+         json::Value canonicalPathJson = iter->second["canonical_path"];
+         if (canonicalPathJson.isString())
+         {
+            std::string canonicalPath = canonicalPathJson.getString();
+            iter->second["path"] = canonicalPath;
+         }
       }
       else
       {
