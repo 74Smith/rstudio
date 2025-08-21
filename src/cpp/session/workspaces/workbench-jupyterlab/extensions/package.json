@@ -52,7 +52,7 @@
   "dependencies": {
     "@jupyterlab/application": "^3.6.1",
     "@jupyterlab/apputils": "^3.6.1",
-    "@jupyterlab/buildutils": "^4.0.5",
+    "@jupyterlab/buildutils": "^4.4.6",
     "@jupyterlab/coreutils": "^5.6.1",
     "@jupyterlab/notebook": "^3.6.1",
     "@jupyterlab/services": "^6.6.1",
@@ -119,7 +119,8 @@
     "braces": "^3.0.3",
     "ws": "^7.5.10",
     "cross-spawn": "^7.0.5",
-    "body-parser": "^1.20.3"
+    "body-parser": "^1.20.3",
+    "form-data": "^4.0.4"
   },
   "resolutions": {
     "semver": "^7.5.4",
@@ -127,7 +128,8 @@
     "braces": "^3.0.3",
     "ws": "^7.5.10",
     "cross-spawn": "^7.0.5",
-    "body-parser": "^1.20.3"
+    "body-parser": "^1.20.3",
+    "form-data": "^4.0.4"
   },
   "packageManager": "yarn@3.5.1+sha512.8cd0e31bd60779ef4ca92b855fb3462c7ec35ce8b345752b7349a68239776417f46d41d79c8047242d9c93b48a1516f64c7444ebe747d9a02bf26868e6fa1f2b"
 }

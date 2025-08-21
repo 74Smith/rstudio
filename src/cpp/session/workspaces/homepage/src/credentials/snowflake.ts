@@ -307,7 +307,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
       return
     }
 
-    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
+    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.href).toString()
     const scopes = ["refresh_token"]
     if (role.name !== "") {
       scopes.push(this.prepareScopeParam(role.name))
@@ -416,7 +416,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
         return
       }
 
-      const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
+      const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.href).toString()
       client = new WorkbenchOAuthClient("", "", account.issuer, [], serverUrl, this.apiClient.csrfToken)
     }
 

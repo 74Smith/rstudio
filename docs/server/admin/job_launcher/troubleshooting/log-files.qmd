@@ -51,7 +51,7 @@ logs for individual sessions using the following steps:
 
 1. From the Workbench home page, click **+ New Session**:
 
-    <img class="img-border" src="images/session-logs-1a.png" alt="Workbench Home Page - New Session Button"/>
+    <img class="img-border" src="images/session-logs-1a.png" alt="Workbench Home Page - New Session Button" width="500px"/>
 
 2. Start a new session in Kubernetes (you may wish to clear **Join session when ready**):
 

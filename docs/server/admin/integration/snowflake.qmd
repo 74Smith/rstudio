@@ -139,15 +139,13 @@ sudo rstudio-server restart
 
 Workbench is able to automatically discover Snowflake roles assigned to users once they have successfully logged in with at least one role. Upon initial authentication with a role, Workbench automatically sends a request to the Snowflake SQL API and retrieves all of the roles the user has been assigned for that account. See Snowflake's [Snowflake SQL REST API](https://docs.snowflake.com/en/developer-guide/sql-api/index) documentation for more information.
 
-The discovered roles are added to Workbench and available for users to select from the drop-down lists in the Session Credentials widget and the Edit Credentials dialog:
+The discovered roles are added to Workbench and available for users to select from the drop-down lists in the Session Credentials widget and the Managed Credentials settings:
 
 ![Snowflake roles in the Session Credentials widget](./snowflake/images/snowflake_credential_widget_roles.png)
 
-![Snowflake roles in the Edit Credentials dialog](./snowflake/images/snowflake_edit_credentials_roles.png)
+Users can also trigger a manual refresh of their roles by clicking the refresh control in the Managed Credentials settings:
 
-Users can also trigger a manual refresh of their roles by clicking the refresh control in the Edit Credentials dialog:
-
-![Refresh Snowflake roles control in the Edit Credentials dialog](./snowflake/images/snowflake_refresh_roles_control.png)
+![Refresh Snowflake roles control in the Managed Credentials Settings](./snowflake/images/snowflake_refresh_roles_control.png)
 
 Automatic discovery of Snowflake roles is enabled by default. To disable this feature, set `allow-refresh-snowflake-roles=0`:
 
@@ -155,7 +153,7 @@ Automatic discovery of Snowflake roles is enabled by default. To disable this fe
 allow-refresh-snowflake-roles=0
 ```
 
-This prevents Workbench from querying the Snowflake SQL API for users' roles, and also disables the refresh control in the Edit Credentials dialog.
+This prevents Workbench from querying the Snowflake SQL API for users' roles, and also disables the refresh control in the Managed Credentials settings.
 
 ### Troubleshooting
 

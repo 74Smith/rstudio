@@ -15,7 +15,7 @@
         {
           "name": "workbench",
           "required": true,
-          "summary": "The IDE name to use: one of: `RStudio`, `JupyterLab`, `Jupyter Notebook`, `VS Code`.",
+          "summary": "The IDE name to use: one of: `RStudio`, `Positron`, `JupyterLab`, `Jupyter Notebook`, `VS Code`.",
           "schema": {
              "type": "string"
           }

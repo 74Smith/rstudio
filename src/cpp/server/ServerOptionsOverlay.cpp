@@ -1027,10 +1027,6 @@ std::string getDefaultInitContainerImageTag()
 {
    std::string tag = "jammy-" RSTUDIO_VERSION;
    boost::replace_all(tag, "+", "-");
-   if (std::string(RSTUDIO_BUILD_TYPE) == "Daily") {
-      // prepend "dev"
-      tag = "dev-" + tag;
-   }
    return tag;
 }
 

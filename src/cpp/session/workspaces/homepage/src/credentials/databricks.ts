@@ -42,7 +42,7 @@ export class Databricks extends Credential<DatabricksInstance> {
       return []
     }
 
-    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.origin).toString()
+    const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.href).toString()
     const instances: DatabricksInstance[] = []
     for (const entry of result.instances) {
       const instance: DatabricksInstance = { ...entry, oauth_client: null }

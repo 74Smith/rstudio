@@ -373,29 +373,30 @@ website:
             href: user/posit-workbench/getting-started/index.qmd
           - text: "System Requirements"
             href: user/posit-workbench/guide/requirements.qmd
-          - text: "Session Management"
-            href: user/posit-workbench/guide/session-management.qmd
           - text: "Users, Admins, and Superusers"
             href: user/posit-workbench/guide/users-admins-superusers.qmd
           - text: "R"
             href: user/posit-workbench/guide/r.qmd
           - text: "Python"
             href: user/posit-workbench/guide/python.qmd
-          - section: "Managed Credentials"
-            contents:
-              - user/posit-workbench/managed-credentials/managed-credentials.qmd
-              - text: "AWS"
-                href: user/posit-workbench/managed-credentials/aws.qmd
-              - text: "Databricks"
-                href: user/posit-workbench/managed-credentials/databricks.qmd
-              - text: "Snowflake"
-                href: user/posit-workbench/managed-credentials/snowflake.qmd
           - section: "Reference"
             contents:
               - text: "FAQ"
                 href: user/posit-workbench/reference/faq.qmd
               - text: "Other Resources"
-                href: user/posit-workbench/reference/other-resources.qmd
+                href: user/posit-workbench/reference/other-resources.qmd      
+      - text: "Session Management"
+        href: user/posit-workbench/guide/session-management.qmd
+      - section: "Managed Credentials"
+        contents:
+          - text: Overview
+            href: user/posit-workbench/managed-credentials/managed-credentials.qmd
+          - text: "AWS"
+            href: user/posit-workbench/managed-credentials/aws.qmd
+          - text: "Databricks"
+            href: user/posit-workbench/managed-credentials/databricks.qmd
+          - text: "Snowflake"
+            href: user/posit-workbench/managed-credentials/snowflake.qmd
       - section: "Positron Pro"
         contents:
           - text: "Getting Started"
@@ -432,6 +433,8 @@ website:
           href: user/rstudio-pro/guide/project-sharing.qmd
         - text: Workbench Jobs
           href: user/rstudio-pro/guide/workbench-jobs.qmd
+        - text: Session Timeout
+          href: user/rstudio-pro/guide/session-timeout.qmd
         - text: Using Managed Credentials
           href: user/rstudio-pro/guide/using-managed-credentials.qmd
         - text: Databricks

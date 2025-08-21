@@ -28,7 +28,7 @@ POST /api/launch_session {
 
 | Name                   |    Type                               |  Summary                                           |
 |------------------------|---------------------------------------|----------------------------------------------------|
-| workbench (required)   | string                                | The IDE name to use: one of: `RStudio`, `JupyterLab`, `Jupyter Notebook`, `VS Code`. |
+| workbench (required)   | string                                | The IDE name to use: one of: `RStudio`, `Positron`, `JupyterLab`, `Jupyter Notebook`, `VS Code`. |
 | username               | string                                | Start the session on behalf of this user. If not provided, the auth-token's username is used. |
 | name                   | string                                | The new session's name, as it appears in the homepage. |
 | open_file              | string                                | A file to open by default in the launched IDE session. This is supported for RStudio and Jupyter Notebook sessions. |
