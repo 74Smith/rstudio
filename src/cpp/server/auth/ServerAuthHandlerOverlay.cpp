@@ -759,8 +759,6 @@ Error deleteUser(boost::asio::io_context& ioContext,
                          ERROR_LOCATION);
    }
 
-   boost::unique_lock<boost::mutex> lock(s_mutex);
-
    Transaction transaction(connection);
    
    // prevent deleting a user if the user is not locked
