@@ -12,6 +12,14 @@ export const canSuspendSession = (session: ZodSession): boolean => {
   )
 }
 
+export const canResumeSession = (session: ZodSession): boolean => {
+  return (
+    session.activity_state !== undefined &&
+    session.workbench === RStudio &&
+    ["suspended"].includes(session.activity_state)
+  )
+}
+
 /**
  * Returns whether the session can be shut down.
  */
