@@ -11,8 +11,10 @@ createRoot(document.getElementById("root")!).render(
 )
 
 if (localStorage.getItem("use-legacy-homepage") === "true") {
+  const url = new URL(window.location.href)
   const match = /(\/)(s)(\/[a-zA-Z0-9]{21}\/workspaces\/)/.exec(window.location.pathname)
   if (match && match.length === 4) {
-    window.location.href = window.location.pathname.slice(0, match.index) + match[1] + "n" + match[3]
+    url.pathname = window.location.pathname.slice(0, match.index) + match[1] + "n" + match[3]
+    window.location.href = url.toString()
   }
 }
