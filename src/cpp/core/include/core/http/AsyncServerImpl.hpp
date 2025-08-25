@@ -859,6 +859,7 @@ private:
          {
             {
                boost::unique_lock<boost::mutex> lock(scheduledCommandMutex_);
+
                // execute all commands
                std::for_each(scheduledCommands_.begin(),
                            scheduledCommands_.end(),
