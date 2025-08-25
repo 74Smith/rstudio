@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from "react"
-import { LauncherContext } from "./launcher_provider"
+import { LauncherContext } from "./launcher_context"
 import { Positron, RStudio, Workbenches } from "@/lib/workbenches"
 
 export function WorkbenchError({ children }: { children?: React.ReactNode }) {

@@ -1,23 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, type JSX, type PropsWithChildren } from "react"
+import { useEffect, useMemo, type JSX, type PropsWithChildren } from "react"
 import { AWS } from "./aws"
+import { CredentialsContext, type Credentials } from "./credentials_context"
 import { Databricks } from "./databricks"
 import { Snowflake } from "./snowflake"
-import { ApiClient } from "@/lib/api/api_client"
-import { useApiClient } from "@/lib/api/api_client_provider"
-
-const apiClient = new ApiClient()
-
-interface Credentials {
-  aws: AWS
-  databricks: Databricks
-  snowflake: Snowflake
-}
-
-export const CredentialsContext = createContext<Credentials>({
-  aws: new AWS(apiClient),
-  databricks: new Databricks(apiClient),
-  snowflake: new Snowflake(apiClient)
-})
+import { useApiClient } from "@/lib/api/api_client"
 
 export const CredentialsProvider = ({ value, children }: PropsWithChildren<{ value?: Credentials }>): JSX.Element => {
   const apiClient = useApiClient()
@@ -38,9 +24,5 @@ export const CredentialsProvider = ({ value, children }: PropsWithChildren<{ val
     }
   }, [credentials])
 
-  return <CredentialsContext.Provider value={value ?? credentials}>{children}</CredentialsContext.Provider>
-}
-
-export function useCredentials() {
-  return useContext(CredentialsContext)
+  return <CredentialsContext.Provider value={credentials}>{children}</CredentialsContext.Provider>
 }

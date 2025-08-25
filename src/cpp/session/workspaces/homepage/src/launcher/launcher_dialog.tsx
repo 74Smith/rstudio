@@ -33,8 +33,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { CredentialSelection } from "@/credentials/credential_selection"
-import { CredentialsContext } from "@/credentials/credentials_provider"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { CredentialsContext } from "@/credentials/credentials_context"
+import { useSettingsStore } from "@/lib/settings"
 import { usePollingModel } from "@/lib/api/queries"
 import { getDefaultNames } from "@/lib/utils/model"
 
@@ -131,7 +131,7 @@ export function LauncherDialog({
       launcherClient.off("can-start", onCanStart)
       launcherClient.off("fatal", onFatal)
     }
-  }, [launcherClient])
+  }, [launcherClient, setWorkbench, setWorkbenches])
 
   useEffect(() => {
     const onCredentials = () => {
@@ -159,7 +159,7 @@ export function LauncherDialog({
       workbenches,
       session
     })
-  }, [launcherClient, project, workbenches, workbench, session])
+  }, [launcherClient, project, workbenches, workbench, session, launcherStore])
 
   useEffect(() => {
     if (model && launcherOpen) {

@@ -1,12 +1,10 @@
 import { matchQuery, useQueryClient } from "@tanstack/react-query"
-import { createContext, useContext, useEffect, useMemo, type JSX, type PropsWithChildren } from "react"
+import { useEffect, useMemo, type JSX, type PropsWithChildren } from "react"
 import LauncherClient from "./launcher_client"
-import { useCredentials } from "@/credentials/credentials_provider"
-import { ApiClient } from "@/lib/api/api_client"
-import { useApiClient } from "@/lib/api/api_client_provider"
+import { LauncherContext } from "./launcher_context"
+import { useCredentials } from "@/credentials/use_credentials"
+import { useApiClient } from "@/lib/api/api_client"
 import type { ZodModel } from "@/lib/api/schemas"
-
-export const LauncherContext = createContext(new LauncherClient(new ApiClient()))
 
 export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?: LauncherClient }>): JSX.Element => {
   const queryClient = useQueryClient()
@@ -49,8 +47,4 @@ export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?
   }, [launcherClient, queryClient])
 
   return <LauncherContext.Provider value={value ?? launcherClient}>{children}</LauncherContext.Provider>
-}
-
-export function useLauncherClient() {
-  return useContext(LauncherContext)
 }

@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { delay, http, HttpResponse } from "msw"
 import { Toaster } from "sonner"
 import { Monitor } from "./monitor"
-import { ApiClientProvider } from "@/lib/api/api_client_provider"
+import { ApiClient, ApiClientProvider } from "@/lib/api/api_client"
 import type { ZodJob, ZodModel } from "@/lib/api/schemas"
-import { SettingsProvider } from "@/lib/settings/settings_provider"
+import { SettingsProvider } from "@/lib/settings"
 import { MOCK_MODEL } from "@/test/handlers"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 import { createLauncherStore } from "@/launcher/launcher_store"
@@ -16,16 +16,19 @@ const meta = {
     layout: "centered"
   },
   decorators: [
-    (Story) => (
-      <SettingsProvider>
-        <Toaster />
-        <ApiClientProvider>
-          <LauncherStoreContext.Provider value={createLauncherStore()}>
-            <Story />
-          </LauncherStoreContext.Provider>
-        </ApiClientProvider>
-      </SettingsProvider>
-    )
+    (Story) => {
+      const apiClient = new ApiClient()
+      return (
+        <SettingsProvider>
+          <Toaster />
+          <ApiClientProvider value={apiClient}>
+            <LauncherStoreContext.Provider value={createLauncherStore()}>
+              <Story />
+            </LauncherStoreContext.Provider>
+          </ApiClientProvider>
+        </SettingsProvider>
+      )
+    }
   ],
   tags: ["autodocs"]
 } satisfies Meta<typeof Monitor>

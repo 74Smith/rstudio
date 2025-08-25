@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { http, HttpResponse } from "msw"
 import { GeneralPage } from "./general_page"
 import { CredentialsPage } from "./credentials_page"
-import { SettingsProvider } from "@/lib/settings/settings_provider"
+import { SettingsProvider } from "@/lib/settings"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { TEST_ROLE_ARNS, TEST_INSTANCES, TEST_ACCOUNTS, TEST_ROLES } from "@/test/handlers"
 

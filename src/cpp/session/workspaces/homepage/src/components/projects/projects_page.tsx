@@ -5,7 +5,7 @@ import { ProjectsTable, type ProjectRow, type ProjectTableRow } from "./projects
 import { mapModelToSessions } from "./utils"
 import { LoaderIcon } from "@/components/icons/loader_icon"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
-import { useLauncherClient } from "@/launcher/launcher_provider"
+import { useLauncherClient } from "@/launcher/use_launcher_client"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { usePollingModel } from "@/lib/api/queries"
 

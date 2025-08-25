@@ -1,7 +1,7 @@
 import { useContext } from "react"
 import { SettingsHeader } from "@/components/settings/settings_header"
 import { AwsControl } from "@/credentials/aws_control"
-import { CredentialsContext } from "@/credentials/credentials_provider"
+import { CredentialsContext } from "@/credentials/credentials_context"
 import { DatabricksControl } from "@/credentials/databricks_control"
 import { SnowflakeControl } from "@/credentials/snowflake_control"
 

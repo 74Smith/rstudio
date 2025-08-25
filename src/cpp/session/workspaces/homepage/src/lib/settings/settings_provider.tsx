@@ -1,33 +1,6 @@
-import { createContext, useContext, useEffect, useState, type JSX, type PropsWithChildren } from "react"
-import { useSettingsStore, type SettingsStore } from "@/lib/settings/settings_store"
-
-export interface SettingsContextProps extends SettingsStore {
-  disableNotifications: boolean
-}
-
-// disableNotifications is a calculated state and should not be considered part of the SettingsState
-// but we do want it to be passed into the context so that components can access it
-const SettingsContext = createContext<SettingsContextProps>({
-  autoJoin: false,
-  sessionNotify: false,
-  theme: "system",
-  notifyForSessions: new Set<string>(),
-  freshSessions: new Set<string>(),
-  abnormalExitsLastChecked: Date.now(),
-  dismissedUserLimitToast: 0,
-  disableNotifications: false,
-  statusUpdateVerbosity: "off",
-  setAutoJoin: () => null,
-  setTheme: () => null,
-  setSessionNotify: () => null,
-  setNotifyForSessions: () => null,
-  clearNotifyForSessions: () => null,
-  markSessionFresh: () => null,
-  markSessionUsed: () => null,
-  setAbnormalExitsLastChecked: () => null,
-  setDismissedUserLimitToast: () => void 0,
-  setStatusUpdateVerbosity: () => null
-})
+import { useEffect, useState, type JSX, type PropsWithChildren } from "react"
+import { SettingsContext, type SettingsContextProps } from "./settings_context"
+import { useSettingsStore } from "@/lib/settings"
 
 export const SettingsProvider = ({
   children,
@@ -99,13 +72,4 @@ export const SettingsProvider = ({
       {children}
     </SettingsContext.Provider>
   )
-}
-
-export function useSettings() {
-  const context = useContext(SettingsContext)
-
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (context === undefined) throw new Error("useSettings must be used within a SettingsProvider")
-
-  return context
 }

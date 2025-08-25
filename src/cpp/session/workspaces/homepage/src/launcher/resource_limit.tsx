@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react"
 import { resourceUnits, idName, fieldName, validateInput } from "./launcher_client"
-import { LauncherContext } from "./launcher_provider"
+import { LauncherContext } from "./launcher_context"
 import type { ResourceLimit } from "@/lib/api/launcher_types"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"

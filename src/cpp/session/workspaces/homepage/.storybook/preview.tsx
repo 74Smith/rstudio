@@ -10,6 +10,7 @@ import { createProjectsTableStore } from "../src/components/projects/projects_ta
 import { ProjectsTableStoreContext } from "../src/components/projects/projects_table_store_provider"
 import { ExpirationMonitorContext } from "../src/lib/api/expiration_provider"
 import { createExpirationStore } from "../src/lib/api/expiration_store"
+import { ApiClient, ApiClientProvider } from "../src/lib/api/api_client"
 
 /*
  * Initializes MSW
@@ -38,6 +39,7 @@ const preview: Preview = {
       defaultTheme: "system"
     }),
     (Story) => {
+      const apiClient = new ApiClient()
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       const store = createProjectsTableStore()
       const expirationStore = createExpirationStore()
@@ -45,7 +47,9 @@ const preview: Preview = {
         <ProjectsTableStoreContext.Provider value={store}>
           <ExpirationMonitorContext.Provider value={expirationStore}>
             <QueryClientProvider client={client}>
-              <Story />
+              <ApiClientProvider value={apiClient}>
+                <Story />
+              </ApiClientProvider>
             </QueryClientProvider>
           </ExpirationMonitorContext.Provider>
         </ProjectsTableStoreContext.Provider>

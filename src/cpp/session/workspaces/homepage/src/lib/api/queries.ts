@@ -7,7 +7,7 @@ import {
 import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
 import { Positron, VSCode } from "../workbenches"
 import type { ApiClient } from "./api_client"
-import { useApiClient } from "./api_client_provider"
+import { useApiClient } from "./api_client"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
 import { populateDatabases } from "./code_oss_db"

@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest"
+import userEvent from "@testing-library/user-event"
 import { ProjectsTable, type ProjectTableRow } from "./projects_table"
 import { act, render } from "@/test/utils"
 import { RStudio } from "@/lib/workbenches"
-import userEvent from "@testing-library/user-event"
 
 const USED_AT = 61_000
 const CREATED_AT = 0

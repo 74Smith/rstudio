@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react"
 import { ToastComponent } from "./toast_component"
 import { useModel } from "@/lib/api/queries"
 import { useCounter } from "@/hooks/use_counter"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { useSettingsStore } from "@/lib/settings"
 
 // Hook that returns the session with the given id
 const useSession = (sessionId?: string) => {

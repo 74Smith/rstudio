@@ -3,8 +3,8 @@ import { useRef } from "react"
 import { DropdownMenuItem } from "../ui/dropdown_menu"
 import { Button } from "@/components/ui/button"
 import { env } from "@/env"
-import { SERVER } from "@/lib/api"
 import { useClearCodeOssDbs } from "@/lib/api/mutations"
+import { SERVER } from "@/lib/api"
 
 /**
  * Sign out component in the form of a button.

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, within } from "storybook/test"
 import { GeneralPage } from "./general_page"
-import { SettingsProvider, type SettingsContextProps } from "@/lib/settings/settings_provider"
+import { SettingsProvider } from "@/lib/settings"
+import type { SettingsContextProps } from "@/lib/settings"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { delay, http, HttpResponse } from "msw"
-import { SessionExpirationTimer } from "../projects/session_expiration_timer"
+import { SessionExpirationTimer } from "../projects/session_expiration/session_expiration_timer"
 import { ExpirationMonitor } from "./expiration_monitor"
 import { MOCK_MODEL } from "@/test/handlers"
 import { createExpirationStore } from "@/lib/api/expiration_store"

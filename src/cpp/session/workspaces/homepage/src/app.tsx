@@ -13,13 +13,15 @@ import { CredentialsProvider } from "./credentials/credentials_provider"
 import { LauncherProvider } from "./launcher/launcher_provider"
 import { createLauncherStore } from "./launcher/launcher_store"
 import { LauncherStoreContext } from "./launcher/launcher_store_provider"
-import { ApiClientProvider } from "./lib/api/api_client_provider"
+import { ApiClient, ApiClientProvider, ROOT } from "./lib/api/api_client"
 import { ExpirationMonitorContext } from "./lib/api/expiration_provider"
 import { createExpirationStore } from "./lib/api/expiration_store"
-import { SettingsProvider } from "./lib/settings/settings_provider"
+import { SettingsProvider } from "./lib/settings"
 import { routeTree } from "./routeTree.gen"
 import { StreamingJobStatusMonitor } from "./components/monitors/streaming_job_status_monitor"
-import { ROOT } from "@/lib/api/api_client"
+import { CLEAR_POSITRON_DB_ON_LOGOUT, CLEAR_VSCODE_DB_ON_LOGOUT } from "./lib/constants"
+import { env } from "./env"
+import { clearDatabasesWithPrefix } from "./lib/api/code_oss_db"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -77,11 +79,33 @@ const launcherStore = createLauncherStore()
 const projectsTableStore = createProjectsTableStore()
 const expirationStore = createExpirationStore()
 
+const apiClient = new ApiClient({
+  csrfToken: window.workbench?.csrfToken ?? env.PUBLIC_CSRF_TOKEN,
+  onUnauthorized: async () => {
+    // nice to have
+    // the login screen also does this check and operation
+    // both storage items are always set to either "true" or "false" when the homepage loads
+    // so they will never be null
+    if (localStorage.getItem(CLEAR_VSCODE_DB_ON_LOGOUT) === "true") {
+      await clearDatabasesWithPrefix("vscode-web")
+    }
+    if (localStorage.getItem(CLEAR_POSITRON_DB_ON_LOGOUT) === "true") {
+      await clearDatabasesWithPrefix("positron-web")
+    }
+
+    // Build the redirect path
+    const path = env.PUBLIC_AUTH_SIGN_IN_PATH
+    const logout = new URL(path, ROOT)
+    logout.searchParams.set("appUri", window.location.pathname)
+    window.location.assign(logout)
+  }
+})
+
 function App() {
   return (
     <SettingsProvider>
       <QueryClientProvider client={queryClient}>
-        <ApiClientProvider>
+        <ApiClientProvider value={apiClient}>
           <ExpirationMonitorContext.Provider value={expirationStore}>
             <CredentialsProvider>
               <LauncherProvider>

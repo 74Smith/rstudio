@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import {
   flexRender,
   getCoreRowModel,
@@ -31,8 +31,6 @@ export function JobsTable({ data }: JobsTableProps) {
     queue: false,
     image: false
   })
-
-  const navigate = useNavigate()
 
   const columns: ColumnDef<JobsTableRow>[] = useMemo(
     () => [
@@ -156,7 +154,7 @@ export function JobsTable({ data }: JobsTableProps) {
         }
       }
     ],
-    [navigate]
+    []
   )
 
   const table = useReactTable({

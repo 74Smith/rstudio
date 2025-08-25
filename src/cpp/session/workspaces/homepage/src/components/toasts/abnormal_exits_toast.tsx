@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 import { Button } from "../ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog"
 import { JobDetailsList } from "../jobs/job_details"
 import { ToastComponent } from "./toast_component"
 import { useJobInfoListIds } from "@/lib/api/queries"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { useSettingsStore } from "@/lib/settings"
 import { pluralize } from "@/lib/utils/pluralize"
 
 export interface AbnormalExitsToastProps {
@@ -18,10 +18,18 @@ export function AbnormalExitsToast({ id, jobIds: jobIdsProp }: AbnormalExitsToas
   const [jobIds, setJobIds] = useState<Set<string>>(new Set())
   const { data: jobInfoList, refetch, isPending: jobsPending, isError: jobsError } = useJobInfoListIds(jobIdsProp)
 
+  const jobIdsRef = useRef(jobIds)
+
+  // Keep a ref of jobIds to avoid triggering the useEffect on changes
+  useEffect(() => {
+    jobIdsRef.current = jobIds
+  }, [jobIds])
+
+  // Fetch the abnormal exit jobs when the job IDs change
   useEffect(() => {
     const newIds = new Set(jobIdsProp)
     // only update if the open state is true and the job IDs have changed
-    if (open && newIds.symmetricDifference(jobIds).size > 0) {
+    if (open && newIds.symmetricDifference(jobIdsRef.current).size > 0) {
       setJobIds(newIds)
       refetch()
     }

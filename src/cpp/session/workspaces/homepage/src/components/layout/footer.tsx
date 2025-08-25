@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { toast as sonnerToast } from "sonner"
 import { useShallow } from "zustand/shallow"
 import { docUrlWorkbenchLicenses } from "@/lib/utils/urls"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { useSettingsStore } from "@/lib/settings"
 import { ONE_WEEK_MS } from "@/lib/constants"
 
 export const Footer = ({

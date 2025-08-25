@@ -7,8 +7,9 @@ import checkFile from "eslint-plugin-check-file"
 import importPlugin from "eslint-plugin-import"
 
 export default tseslint.config(
-  { ignores: ["dist"] },
-  { ignores: ["coverage"] },
+  { ignores: ["dist"] }, // generated folder
+  { ignores: ["coverage"] }, // generated folder
+  { ignores: ["public/mockServiceWorker.js"] }, // generated file
   {
     extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
     files: ["src/**/*.{ts,tsx}", "vite.config.ts"],

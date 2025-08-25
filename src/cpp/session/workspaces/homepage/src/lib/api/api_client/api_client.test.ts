@@ -1,8 +1,8 @@
 import { http, HttpResponse } from "msw"
 import { afterEach, describe, expect, test, vitest } from "vitest"
 
+import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "../errors"
 import { ApiClient } from "./api_client"
-import { BadRequestError, HttpError, NotFoundError, UnauthorizedError } from "./errors"
 import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
 import { server } from "@/test/server"
 

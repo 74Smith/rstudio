@@ -1,7 +1,8 @@
 import { MessageCircleWarningIcon } from "lucide-react"
 import { StatusIndicator } from "../status_indicator"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
-import { SessionExpirationTimer, SessionExpirationTooltip } from "./session_expiration_timer"
+import { SessionExpirationTimer } from "./session_expiration/session_expiration_timer"
+import { SessionExpirationTooltip } from "./session_expiration/session_expiration_tooltip"
 import { useExpirationStore } from "@/lib/api/expiration_store"
 import type { StatusColor } from "@/lib/status"
 

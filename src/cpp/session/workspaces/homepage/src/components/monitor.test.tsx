@@ -1,8 +1,8 @@
-import { describe, test, expect } from "vitest"
-import { cleanupFreshSessions } from "./monitor"
+import { describe, expect, test } from "vitest"
+import { zodSchemaJob, zodSchemaSession, type ZodSession } from "@/lib/api/schemas"
+import { cleanupFreshSessions } from "@/lib/utils/sessions"
 import { MOCK_MODEL } from "@/test/handlers"
 import { MOCK_JOBS } from "@/test/mocks"
-import { zodSchemaJob, zodSchemaSession, type ZodSession } from "@/lib/api/schemas"
 
 const session: ZodSession = zodSchemaSession.parse({
   ...MOCK_MODEL.sessions[0],

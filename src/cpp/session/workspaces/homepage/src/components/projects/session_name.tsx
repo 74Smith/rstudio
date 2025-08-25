@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useRenameSession } from "@/lib/api/mutations"
 import { useLauncherStore } from "@/launcher/launcher_store"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { useSettingsStore } from "@/lib/settings"
 import { navigate } from "@/lib/navigation"
 
 export interface SessionNameProps {

@@ -1,13 +1,13 @@
 import { BellIcon, LockIcon, MoonIcon, UserIcon } from "lucide-react"
+import { Button } from "../ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
-import { Button } from "../ui/button"
 import { SignOutButton } from "./sign_out_button"
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { Separator } from "@/components/ui/separator"
 import { useModel } from "@/lib/api/queries"
-import { useSettings } from "@/lib/settings/settings_provider"
-import type { SettingsState, Theme } from "@/lib/settings/settings_store"
+import type { SettingsState, Theme } from "@/lib/settings"
+import { useSettings } from "@/lib/settings"
 import { getUsername } from "@/lib/utils/model"
 
 export function GeneralPage() {

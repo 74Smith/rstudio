@@ -26,7 +26,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
 import { useLauncherStore } from "@/launcher/launcher_store"
-import { useSettingsStore } from "@/lib/settings/settings_store"
+import { useSettingsStore } from "@/lib/settings"
 import { formatDate, formatRelativeDate } from "@/lib/date_fns"
 import type { ZodLaunchParameters } from "@/lib/api/schemas"
 
