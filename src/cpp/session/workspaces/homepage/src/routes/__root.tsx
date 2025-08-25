@@ -14,7 +14,9 @@ interface RouterContext {
 
 const rootSearchSchema = z.object({
   job: z.string().optional(),
-  auditedJob: z.string().optional()
+  auditedJob: z.string().optional(),
+  resumeSession: z.coerce.string().optional(),
+  projectId: z.coerce.string().optional()
 })
 
 export const Route = createRootRouteWithContext<RouterContext>()({

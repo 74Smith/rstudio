@@ -20,7 +20,7 @@
 #include <boost/date_time/posix_time/conversion.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/PeriodicCommand.hpp>
+#include <core/OneShotCommand.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/sessions/ActiveSessions.hpp>
@@ -79,6 +79,9 @@ private:
   const std::string metricName_;
 };
 
+class SessionMetrics;
+boost::shared_ptr<SessionMetrics> s_pSessionMetrics;
+
 class SessionMetrics : public prometheus::Collectable {
 public:
    SessionMetrics() :
@@ -87,7 +90,7 @@ public:
    {
    }
 
-   void syncSessionsFromLauncher(const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+   void reportSessionMetricsFromLauncherData(const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
    {
       LOCK_MUTEX(mutex_)
       {
@@ -128,10 +131,13 @@ public:
       if (job_launcher::launcherSessionsEnabled(false))
       {
          std::vector<std::string> fields = {"cluster", "user", "status", "tags"};
+
          auto onComplete = [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
          {
-            syncSessionsFromLauncher(jobs);
+            reportSessionMetricsFromLauncherData(jobs);
+            scheduleSessionMetricsPoll();
          };
+
          auto onError = [](const core::Error& error)
          {
             LOG_ERROR(error);
@@ -186,6 +192,8 @@ public:
             }
          }
          END_LOCK_MUTEX
+
+         scheduleSessionMetricsPoll();
       }
 
       return true;
@@ -222,6 +230,18 @@ public:
       END_LOCK_MUTEX
       return { sessionFamily, seenFamily };
    }
+
+   void scheduleSessionMetricsPoll()
+   {
+      auto sessionMetricsPollCommand = boost::make_shared<core::OneShotCommand>(
+         [sessionMetrics = s_pSessionMetrics]()
+         {
+            return sessionMetrics->poll();
+         },
+         boost::posix_time::seconds(kMetricsPollIntervalSeconds));
+      server::scheduler::addCommand(sessionMetricsPollCommand);
+   }
+
 private:
    std::unordered_map<prometheus::Labels, int, prometheus::detail::LabelHasher> sessions_;
    std::time_t seen_ = 0;
@@ -230,8 +250,8 @@ private:
    mutable boost::mutex mutex_;
 };
 
-boost::shared_ptr<SessionMetrics> s_pSessionMetrics;
-
+class LauncherMetrics;
+boost::shared_ptr<LauncherMetrics> s_pLauncherMetrics;
 
 class LauncherMetrics
 {
@@ -245,6 +265,8 @@ public:
             metricsAsText_ = metricsAsText;
          }
          END_LOCK_MUTEX
+
+         scheduleLauncherMetricsPoll();
       };
 
       auto onError = [](const core::Error& error)
@@ -272,12 +294,22 @@ public:
       return std::string();
    }
 
+   void scheduleLauncherMetricsPoll()
+   {
+      auto launcherMetricsPollCommand = boost::make_shared<core::OneShotCommand>(
+         [launcherMetrics = s_pLauncherMetrics]()
+         {
+            return launcherMetrics->poll();
+         },
+         boost::posix_time::seconds(kMetricsPollIntervalSeconds));
+      server::scheduler::addCommand(launcherMetricsPollCommand);
+   }
+
 private:
    mutable boost::mutex mutex_; // Protects m_metricsAsText, because the polling may occur on a differet thread
    std::string metricsAsText_;
 };
 
-boost::shared_ptr<LauncherMetrics> s_pLauncherMetrics;
 
 } // anonymous namespace
 
@@ -297,26 +329,17 @@ core::Error initialize()
 
    registerCollector(boost::make_shared<ActiveUsersMetric>());
 
+   // Session Metrics Init
    s_pSessionMetrics.reset(new SessionMetrics());
    registerCollector(s_pSessionMetrics);
+   s_pSessionMetrics->scheduleSessionMetricsPoll();
 
+   // Launcher Metrics Init
    if(job_launcher::launcherSessionsEnabled(false))
    {
       s_pLauncherMetrics.reset(new LauncherMetrics());
+      s_pLauncherMetrics->scheduleLauncherMetricsPoll();
    }
-
-   server::scheduler::addCommand(boost::make_shared<core::PeriodicCommand>(
-      boost::posix_time::seconds(kMetricsPollIntervalSeconds),
-      []()
-      {
-         bool result = s_pSessionMetrics->poll();
-         if (job_launcher::launcherSessionsEnabled(false))
-         {
-            result = result && s_pLauncherMetrics->poll();
-         }
-         return result;
-      },
-      false));
 
    return core::Success();
 }

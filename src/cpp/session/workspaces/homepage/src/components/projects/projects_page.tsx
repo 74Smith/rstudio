@@ -1,4 +1,5 @@
 import { PlusIcon } from "lucide-react"
+import { useEffect, useRef } from "react"
 import { Button } from "../ui/button"
 import { ProjectsActions } from "./projects_actions"
 import { ProjectsTable, type ProjectRow, type ProjectTableRow } from "./projects_table"
@@ -8,6 +9,8 @@ import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { useLauncherClient } from "@/launcher/use_launcher_client"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { usePollingModel } from "@/lib/api/queries"
+import { canResumeSession } from "@/lib/api/permissions"
+import { navigate } from "@/lib/navigation"
 
 function ProjectsPageEmpty() {
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
@@ -52,22 +55,71 @@ function ProjectsPageLoading({ ...props }: React.ComponentProps<"div">) {
   )
 }
 
-export function ProjectsPage() {
+export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: string; projectId?: string }) {
   const launcherClient = useLauncherClient()
+  // Launcher state
+  const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
+  const setLauncherSession = useLauncherStore((state) => state.setLauncherSession)
+  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+  const handledParams = useRef(false)
 
   // Poll the model
   const { data: model, isPending, isError } = usePollingModel()
 
-  if (isError) {
-    return <ProjectsPageError />
-  }
-
   let rows: ProjectTableRow[] = []
   let projects: ProjectRow[] = []
-  if (model) {
+  if (model && !isError) {
     const v = mapModelToSessions(model)
     rows = v.rows
     projects = v.projects
+  }
+
+  useEffect(() => {
+    if (handledParams.current) {
+      return
+    }
+    if (!model) {
+      return
+    }
+
+    // set this regardless of what happens below
+    handledParams.current = true
+
+    if (resumeSession) {
+      const session = model.sessions.find((ses) => ses.id === resumeSession)
+      // if session is already running then attempt to nav to it
+      if (session && session.activity_state === "running") {
+        navigate(session.url)
+        return
+      }
+
+      // only try to do this for sessions that can suspend / resume
+      if (session && canResumeSession(session)) {
+        setLauncherSession(session)
+        setLauncherOpen(true)
+        return
+      }
+    }
+
+    // fall back to projectId
+    if (projectId) {
+      const project = projects.find((proj) => [...proj.ids.values()].includes(projectId))
+      if (project) {
+        setLauncherProject({
+          id: projectId,
+          path: project.path,
+          name: project.name,
+          last_editor: project.lastEditor,
+          workbenches: project.workbenches,
+          ids: project.ids
+        })
+        setLauncherOpen(true)
+      }
+    }
+  })
+
+  if (isError) {
+    return <ProjectsPageError />
   }
 
   return (
