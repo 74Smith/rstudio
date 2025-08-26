@@ -161,6 +161,7 @@ interface(`workbench_file_type',`
 interface(`workbench_shared_file_type',`
   workbench_file_type($1)
   allow workbench_domain $1:file { manage_file_perms map execute };
+  allow workbench_domain $1:lnk_file { manage_lnk_file_perms };
   ifdef(`has_watch',`allow workbench_domain $1:file watch;')
   allow workbench_domain $1:dir manage_dir_perms;
 ')
@@ -320,6 +321,7 @@ interface(`workbench_common_read',`
   allow $1 workbench_domain:file read_file_perms;
   allow $1 workbench_domain:process { getattr };
   allow $1 workbench_file:lnk_file { read };
+  allow $1 workbench_server_t:lnk_file { read };
 
   # run core userspace binaries and shells, load userspace libraries
   corecmd_read_bin_files($1)
@@ -328,6 +330,9 @@ interface(`workbench_common_read',`
   corecmd_shell_domtrans($1, workbench_worker_t)
   allow $1 shell_exec_t:file { entrypoint execute_no_trans execute };
   allow $1 lib_t:file { execute_no_trans getattr open read };
+
+  # use ldd
+  libs_exec_ld_so($1)
 
   # exec/kill other non-server Workbench programs and share fds
   allow $1 workbench_exec_t:file { execute execute_no_trans getattr open read map ioctl };
@@ -358,11 +363,15 @@ interface(`workbench_common_read',`
   allow $1 init_t:lnk_file read_lnk_file_perms;
   kernel_list_proc($1)
   kernel_getattr_proc($1)
+  kernel_search_network_sysctl($1)
+  kernel_read_net_sysctls($1)
+  kernel_read_vm_sysctls($1)
+  kernel_read_kernel_sysctls($1)
   ifdef(`has_search_sysctls',`
     kernel_search_fs_sysctls($1)
-    kernel_read_kernel_sysctls($1)
-    kernel_read_vm_sysctls($1)
     kernel_read_vm_overcommit_sysctl($1)
+  ',`
+    kernel_read_vm_overcommit_sysctls($1)
   ')
   ifdef(`has_read_proc', `
     kernel_read_proc_files($1)
@@ -378,14 +387,17 @@ interface(`workbench_common_read',`
   userdom_use_user_terminals($1)
   userdom_use_inherited_user_terminals($1)
 
-  # resolve DNS, access network config, connect/bind to sockets
+  # resolve DNS, access network config, connect/bind to sockets, use ping
   sysnet_dns_name_resolve($1)
   corenet_tcp_connect_http_port($1)
   corenet_tcp_connect_generic_port($1)
+  corenet_tcp_connect_all_unreserved_ports($1)
   corenet_tcp_bind_generic_port($1)
   corenet_tcp_bind_all_unreserved_ports($1)
+  corenet_all_recvfrom_unlabeled($1)
   nis_use_ypbind_uncond($1)
   hostname_exec($1)
+  netutils_domtrans_ping($1)
 
   # talk to hostnamed via D-BUS
   ifdef(`has_hostnamed_config', `systemd_hostnamed_read_config($1)')
@@ -422,6 +434,14 @@ interface(`workbench_common_read',`
 
   # read/write temp files
   files_manage_generic_tmp_dirs($1)
+  files_manage_generic_tmp_files($1)
+  ifdef(`has_map_generic_tmp', `files_map_generic_tmp_files($1)')
+  userdom_manage_user_tmp_dirs($1)
+  userdom_manage_user_tmp_files($1)
+  ifdef(`has_map_user_tmp',
+    `userdom_map_user_tmp_files($1)',
+    `userdom_map_tmp_files($1)'
+  )
   allow $1 tmp_t:sock_file manage_sock_file_perms;
 ')
 

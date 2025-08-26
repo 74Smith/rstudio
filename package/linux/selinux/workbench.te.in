@@ -24,27 +24,45 @@ has_interface(`has_auth_read_passwd',`auth_read_passwd');
 has_interface(`has_read_proc',`kernel_read_proc_files');
 has_interface(`has_exec_systemctl',`systemd_exec_systemctl');
 has_interface(`has_refpolicy_syslog',`logging_read_syslog_pid');
-# This interface was introduced to the RHEL policy in RHEL9.
+has_interface(`has_net_sysctl',`kernel_net_read_sysctls');
+has_interface(`has_map_generic_tmp',`files_map_generic_tmp_files');
+# These interfaces were introduced to the RHEL policy in RHEL9.
 has_interface(`has_jboss',`corenet_tcp_bind_jboss_debug_port');
+has_interface(`has_watch',`files_watch_bin_dirs');
+has_interface(`has_watch_corecmd',`corecmd_watch_bin_dirs');
 
-# These interfaces are available in the Debian policy starting in Ubuntu 20.
+# These interfaces are available in the Debian policy.
 has_interface(`has_xdg_config',`xdg_read_config_files');
 has_interface(`has_xdg_data',`xdg_manage_data');
 has_interface(`has_search_sysctls',`kernel_search_fs_sysctls');
 has_interface(`has_systemd_journal',`systemd_read_journal_files');
 has_interface(`has_use_passwd_agent',`systemd_use_passwd_agent');
-
-# These interfaces are available in the Debian policy starting in Ubuntu 22 / Debian 12.
+has_interface(`has_map_user_tmp',`userdom_map_user_tmp_files');
 has_interface(`has_runtime',`files_runtime_file');
 has_interface(`has_selinux_status',`selinux_use_status_page');
-has_interface(`has_watch',`xdg_watch_data_files');
 has_interface(`has_list_unit_dirs',`init_list_unit_dirs');
 has_interface(`has_run_passwd_agent',`systemd_run_passwd_agent');
+has_interface(`has_all_session_bus_client',`dbus_all_session_bus_client');
+has_interface(`has_watch_shared_libs',`libs_watch_shared_lib_dirs');
 
 ########################################
 #
 # Declarations
 #
+
+## <desc>
+## <p>
+## Allow Workbench sessions to connect to all TCP ports
+## </p>
+## </desc>
+gen_bool(workbench_connect_all_ports, true)
+
+## <desc>
+## <p>
+## Allow Workbench sessions to bind to any TCP port
+## </p>
+## </desc>
+gen_bool(workbench_bind_all_ports, true)
 
 # External types imported into scope from other policies
 require {
@@ -96,7 +114,7 @@ workbench_domain_type(workbench_server)
 ## workbench_t
 # This domain type is for sessions launched by the main services.
 # These processes are the middleman between workbench_server_t and
-# workbench_t.
+# workbench_worker_t.
 ## workbench_exec_t
 # Executing a file of this type can transition a process into the
 # workbench_t domain.
@@ -160,6 +178,9 @@ workbench_domtrans_from(unconfined_t)
 unconfined_domtrans_to(workbench_server_t, workbench_initrc_t)
 role_transition unconfined_r workbench_file system_r;
 
+# Allow unconstrained users to run worker processes
+unconfined_domtrans_to(workbench_worker_t, workbench_worker_exec_t)
+
 # Apply a more restrictive set to worker processes but let them JIT
 workbench_common_read(workbench_worker_t)
 workbench_user_home(workbench_worker_t)
@@ -206,12 +227,44 @@ ifdef(`has_exec_systemctl',`
   ')
 ')
 
+# server can manage link files for other domains
+allow workbench_server_t workbench_domain:lnk_file { manage_lnk_file_perms };
+
+# server can manage cgroups and resource limits
+fs_manage_cgroup_dirs(workbench_server_t)
+fs_manage_cgroup_files(workbench_server_t)
+allow workbench_server_t workbench_domain:process { setrlimit };
+
+# worker can inherit rlimits
+allow workbench_worker_t workbench_worker_t:process { rlimitinh };
+
 # sessions and worker can talk to init; init can launch server processes
 workbench_sock_file(workbench_t, init_t)
 workbench_sock_file(workbench_worker_t, init_t)
+kernel_stream_connect(workbench_worker_t)
 ifdef(`has_exec_systemctl',`
   systemd_start_systemd_services(workbench_server_t)
 ')
+
+# if enabled, worker can connect to arbitrary TCP ports
+if ( workbench_connect_all_ports ) {
+  allow workbench_worker_t self:tcp_socket create_stream_socket_perms;
+  corenet_tcp_sendrecv_generic_if(workbench_worker_t)
+  corenet_tcp_sendrecv_generic_node(workbench_worker_t)
+  corenet_tcp_sendrecv_all_ports(workbench_worker_t)
+  corenet_tcp_connect_all_ports(workbench_worker_t)
+  # corenet_all_recvfrom_unlabeled(workbench_worker_t)
+}
+
+# if enabled, worker can connect to arbitrary TCP ports
+if ( workbench_bind_all_ports ) {
+  allow workbench_worker_t self:tcp_socket create_stream_socket_perms;
+  corenet_tcp_sendrecv_generic_if(workbench_worker_t)
+  corenet_tcp_sendrecv_generic_node(workbench_worker_t)
+  corenet_tcp_sendrecv_all_ports(workbench_worker_t)
+  corenet_tcp_bind_all_ports(workbench_worker_t)
+  # corenet_all_recvfrom_unlabeled(workbench_worker_t)
+}
 
 # server can validate passwords (XXX: and workers)
 ifdef(`has_auth_read_passwd',`
@@ -267,6 +320,7 @@ allow system_dbusd_t workbench_file:dir search_dir_perms;
 allow system_dbusd_t workbench_file_t:file read_file_perms;
 allow system_dbusd_t workbench_exec_t:file read_file_perms;
 dbus_system_bus_client(workbench_t)
+dbus_system_bus_client(workbench_worker_t)
 
 # sshd needs to be able to read admin/user tokens owned by workbench
 # workbench needs to be able to connect over ssh-forwarded sockets
@@ -277,6 +331,27 @@ allow workbench_domain sshd_t:fifo_file { rw_fifo_file_perms };
 # In RHEL8 the netlink_selinux_socket permission is required.
 # It is not clear why.
 allow workbench_server_t self:netlink_selinux_socket { create bind };
+
+# worker wants to be able to map memory using tmpfs
+allow workbench_worker_t tmpfs_t:file mmap_rw_file_perms;
+
+# worker invokes publisher, which uses session dbus
+ifdef(`has_all_session_bus_client',`
+  dbus_all_session_bus_client(workbench_worker_t)
+',`
+  dbus_session_bus_client(workbench_worker_t)
+')
+
+# worker watches for filesystem changes
+ifdef(`has_watch',`
+  corecmd_watch_bin_dirs(workbench_worker_t)
+  files_watch_usr_dirs(workbench_worker_t)
+  ifdef(`has_watch_sharedlibs',`
+    libs_watch_shared_lib_dirs(workbench_worker_t)
+  `,'
+    libs_watch_lib_dirs(workbench_worker_t)
+  ')
+')
 
 # allow dpkg to update file contexts
 optional_policy(`

@@ -21,10 +21,7 @@ DIRS="${CMAKE_INSTALL_PREFIX}
 if /usr/sbin/selinuxenabled; then
   for DIR in $DIRS; do
     if [ -e $DIR ]; then
-      echo restorecon -RF $DIR
       restorecon -RF $DIR
-    else
-      echo $DIR not found, skipping
     fi
   done
 fi
