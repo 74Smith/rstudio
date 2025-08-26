@@ -1,0 +1,13 @@
+To set up the {{< meta db-name >}} connection, modify the file `{{< meta db-conf-full-path >}}`. The file provides documentation about using it, and you can simply uncomment any lines that are relevant to your configuration. Because the file can contain sensitive information, such as a password or access token, this file must be user read/write **only** (file mask `600`) and should be owned by `root`. On startup, Posit Workbench attempts to set the permissions of the `{{< meta db-conf-filename >}}` file to `root:root 600`.
+
+### SQLite
+
+By default, Workbench automatically creates a SQLite database under the `/var/lib/rstudio-server` directory. This is sufficient for single-node installations, but as stated before, it is not sufficient for load-balanced deployments.
+
+:::{.callout-warning}
+You should **never** specify a SQLite directory that is on shared storage, such as NFS. Per the [SQLite documentation](https://www.sqlite.org/lockingv3.html), this can cause data corruption.
+:::
+
+Sample configuration:
+
+<!-- filename metadata doesn't play well with meta variables. Add the filename in the internal/audit configuration.qmd files respectively and continue with the configuration-2.qmd -->

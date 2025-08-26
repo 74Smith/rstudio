@@ -1,0 +1,44 @@
+::: callout-important
+## Common Name in the certificate must match the database username
+
+The `cn` (Common Name) attribute of the certificate is compared to the requested database user name in `{{< meta db-conf-filename >}}`, and if they match, the login is allowed.
+
+If they don't match, you can specify a `map` in `pg_ident.conf` to map `cn`s and usernames. For example:
+
+``` {filename="pg_ident.conf"}
+posit-workbench your-common-name   postgres-username
+```
+
+Then, you can update `pg_hba.conf` to reference the map created above:
+
+``` {filename="pg_hba.conf"}
+hostssl all            all            0.0.0.0/0                cert  map=posit-workbench
+```
+:::
+
+For more information, see the [PostgreSQL User Name Maps](https://www.postgresql.org/docs/current/auth-username-maps.html) documentation.
+
+#### Environment variables
+
+For better integration with external secret management tools, set the PostgreSQL password in an environment variable instead:
+
+```ini
+WORKBENCH_POSTGRES_PASSWORD=test
+
+# Or, to read the password from a file on startup:
+WORKBENCH_POSTGRES_PASSWORD_FILE=/run/secrets/test
+```
+
+Environment variables take precedence over any settings in the `{{< meta db-conf-filename >}}` file, and `WORKBENCH_POSTGRES_PASSWORD` takes precedence over `WORKBENCH_POSTGRES_PASSWORD_FILE` when both are set.
+
+:::{.callout-note}
+These environment variables are used for both the Internal Database and the Audit Database if both are using PostgreSQL. Using a different username and password for each database with environment variables is not currently supported.
+:::
+
+For more information on setting environment variables, see [Core Administrative Tasks](/admin/server_management/core_administrative_tasks.qmd).
+
+#### Schemas
+
+If needed, you can tell Workbench to restrict itself to keeping its tables within a specific schema. You control this by giving PostgreSQL a search path as part of the URL by adding `options=-csearch_path=<schema-name>` to the `connection-uri`. If it is the only item you're adding, separate it from the rest of the URL with '?' (just like the sslmode item above). Otherwise, separate it from other items with '&'.
+
+For example:

@@ -1,0 +1,9 @@
+#### Requirements
+
+Do not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database and Posit Workbench services on separate servers to ensure maximum availability. The minimum supported version is PostgreSQL 11. It requires a 1Ghz processor with 2GB of RAM, and 4GB of disk space.
+
+Workbench requires PostgreSQL to be configured with either password-based authentication or SSL (TLS) certificate-based authentication. For more details on this and other PostgreSQL fundamentals, see the support article [Install and Configure PostgreSQL for Posit Workbench / RStudio Server Pro](https://support.rstudio.com/hc/en-us/articles/1500005822102-Install-and-Configure-PostgreSQL-for-RStudio-Server-Pro) and the [PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html).
+
+Because the {{< meta db-name >}} can contain sensitive information, it is strongly recommended to configure your PostgreSQL instance to use SSL (TLS) encrypted connections. More information can be found in the [Secure TCP/IP Connections with SSL](https://www.postgresql.org/docs/current/ssl-tcp.html)  section of the PostgreSQL documentation.
+
+Sample configuration:

@@ -1,0 +1,9 @@
+Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).
+
+#### SSL certificate authentication
+
+Posit recommends SSL certificate authentication for the PostgreSQL database. To use SSL certificate authentication, configure your PostgreSQL server for SSL connections and authentication. See the [official PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
+
+Once your certificates are set up with PostgreSQL, the `connection-uri` parameter in {{< meta db-conf-filename >}} needs to include `sslcert`, `sslkey`, and `sslrootcert` parameters.
+
+For example:
