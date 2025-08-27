@@ -87,7 +87,7 @@ fi
 
 # common
 cd ../common
-./install-common jammy
+./install-common noble
 cd ../linux
 
 # Python packages for i18n
