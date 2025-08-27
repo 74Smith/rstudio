@@ -8,9 +8,9 @@ import { mapModelToSessions } from "./utils"
 import { usePollingModel } from "@/lib/api/queries"
 import { canResumeSession } from "@/lib/api/permissions"
 import { useLauncherStore } from "@/launcher/launcher_store"
-import { useLauncherClient } from "@/launcher/launcher_provider"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { LoaderIcon } from "@/components/icons/loader_icon"
+import { useLauncherClient } from "@/launcher/use_launcher_client"
 
 function ProjectsPageEmpty() {
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
