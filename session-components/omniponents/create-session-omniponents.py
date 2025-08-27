@@ -14,6 +14,24 @@ def download_file(url, dest):
     for chunk in response.iter_content(chunk_size=8192):
       f.write(chunk)
 
+def is_executable_binary(filepath):
+  """Check if a file is a unix executable binary."""
+  try:
+    # Must be executable
+    if not os.access(filepath, os.X_OK):
+      return False
+    
+    # Check if it's a binary file by reading first chunk
+    with open(filepath, 'rb') as f:
+      chunk = f.read(512)
+      # ELF magic number indicates Linux executable
+      if chunk.startswith(b'\x7fELF'):
+        return True
+      # Null bytes indicate binary content
+      return b'\x00' in chunk
+  except (IOError, OSError):
+    return False
+
 def main():
   parser = argparse.ArgumentParser(description='Create session omniponents.')
   parser.add_argument('--flower', '-f', type=str, help='Flower name')
@@ -77,20 +95,31 @@ def main():
     else:
       print(f"{expected_folder} already exists, skipping extraction.")
 
-  # use filecmp.dircmp to determine platform specific binaries by comparing the files in each platform
+  # We know quarto, vscode-server, and positron-server should be the same across platforms
+  ignore_dirs = [ 'quarto', 'pwb-code-server', 'positron-server' ]
   platform_specific_binaries = []
+  # use filecmp.dircmp to determine platform specific binaries by comparing the files in each platform
   for platform1, platform2 in combinations(platforms.keys(), 2):
     # for each folder and subfolder, compare the directory
     for dirpath, dirnames, filenames in os.walk(f"{platform1}/bin"):
+      # Filter out ignored directories
+      dirnames[:] = [d for d in dirnames if d not in ignore_dirs]
+      
       platform2_dirpath = dirpath.replace(platform1, platform2)
       if not os.path.exists(platform2_dirpath):
         print(f"Warning: {platform2_dirpath} does not exist in {platform2}.")
         continue
+
       cmp = filecmp.dircmp(dirpath, platform2_dirpath, shallow=False)
       for file in cmp.diff_files:
-        file_path = os.path.join(dirpath, file).replace(f"{platform1}/", '')
-        if file_path not in platform_specific_binaries:
-          platform_specific_binaries.append(file_path)
+        file_path1 = os.path.join(dirpath, file)
+        file_path2 = os.path.join(platform2_dirpath, file)
+        
+        # Only consider executable binaries
+        if is_executable_binary(file_path1) or is_executable_binary(file_path2):
+          relative_file_path = os.path.join(dirpath, file).replace(f"{platform1}/", '')
+          if relative_file_path not in platform_specific_binaries:
+            platform_specific_binaries.append(relative_file_path)
 
   print(f"Platform specific binaries: {platform_specific_binaries}")
 
@@ -136,9 +165,23 @@ def main():
     exit(1)
   os.chdir(wd)
 
-  # Copy over all the files from the first platform except for the platform specific binaries
+  # We use jammy as the base platform for all the multi-platform files
+  # because it's the base image we use for our docker images
+  jammy_platform = None
+  for platform in platforms.keys():
+    if 'jammy' in platform:
+      jammy_platform = platform
+      break
+  
+  if not jammy_platform:
+    print("Error: No jammy platform found. Cannot create omni-package without jammy base.")
+    exit(1)
+  
+  print(f"Using {jammy_platform} as base platform for multi-platform files")
+
+  # Copy over all the files from the jammy platform except for the platform specific binaries
   print("Copying over multi-platform files")
-  shutil.copytree(f"./{platform1}", './build', dirs_exist_ok=True)
+  shutil.copytree(f"./{jammy_platform}", './build', dirs_exist_ok=True)
   for binary in platform_specific_binaries:
     binary_path = os.path.join('./build', binary)
     if os.path.exists(binary_path):

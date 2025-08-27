@@ -1,0 +1,11 @@
+#### PostgreSQL connection testing and troubleshooting
+
+Once the settings have been added to `/etc/rstudio/database.conf`, use the `sudo rstudio-server verify-installation` command to test connectivity and quickly view errors and warnings.
+
+### Connection pool
+
+Posit Workbench creates a pool of connections to the {{< meta db-name >}} at startup. The size of this pool defaults to the number of logical CPUs on the host running Posit Workbench, up to six. It is not generally recommended that you adjust the size of this pool manually unless you need to address a specific problem, such as exceeding a connection limit on the database or experiencing delays in Workbench caused by unavailable connections.
+
+When load balancing, make sure the database can support enough connections for all servers.
+
+If you do need to adjust the size of the pool, you can do so by setting `pool-size` in `{{< meta db-conf-filename >}}` as follows:

@@ -74,7 +74,7 @@ The final column shows a set of buttons:
 
 ## Package Manager integration
 
-Starting with RStudio version 2025.08.0, RStudio displays additional information about installed packages when the R session has been configured to use [Posit Package Manager](https://posit.co/products/enterprise/package-manager/). This can be either the [Posit Public Package Manager](https://packagemanager.posit.co/client/#/) instance or an internal enterprise Package Manager instance.
+Starting with RStudio version 2025.09.0, RStudio displays additional information about installed packages when the R session has been configured to use [Posit Package Manager](https://posit.co/products/enterprise/package-manager/). This can be either the [Posit Public Package Manager](https://packagemanager.posit.co/client/#/) instance or an internal enterprise Package Manager instance.
 
 ### Vulnerabilites
 

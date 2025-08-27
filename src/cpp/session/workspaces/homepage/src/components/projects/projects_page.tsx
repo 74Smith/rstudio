@@ -1,16 +1,16 @@
 import { PlusIcon } from "lucide-react"
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
+import { autoJoinToast } from "../toasts/toast"
 import { Button } from "../ui/button"
 import { ProjectsActions } from "./projects_actions"
 import { ProjectsTable, type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { mapModelToSessions } from "./utils"
-import { LoaderIcon } from "@/components/icons/loader_icon"
-import { LauncherDialog } from "@/launcher/launcher_dialog"
-import { useLauncherClient } from "@/launcher/use_launcher_client"
-import { useLauncherStore } from "@/launcher/launcher_store"
 import { usePollingModel } from "@/lib/api/queries"
 import { canResumeSession } from "@/lib/api/permissions"
-import { navigate } from "@/lib/navigation"
+import { useLauncherStore } from "@/launcher/launcher_store"
+import { useLauncherClient } from "@/launcher/launcher_provider"
+import { LauncherDialog } from "@/launcher/launcher_dialog"
+import { LoaderIcon } from "@/components/icons/loader_icon"
 
 function ProjectsPageEmpty() {
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
@@ -61,7 +61,6 @@ export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: str
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherSession = useLauncherStore((state) => state.setLauncherSession)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
-  const handledParams = useRef(false)
 
   // Poll the model
   const { data: model, isPending, isError } = usePollingModel()
@@ -74,35 +73,22 @@ export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: str
     projects = v.projects
   }
 
-  useEffect(() => {
-    if (handledParams.current) {
-      return
+  const handledResume = useRef(false)
+
+  if (!handledResume.current) {
+    handledResume.current = true
+    const session = model?.sessions.find((s) => s.id === resumeSession)
+    // If the session can be resumed, open the launcher dialog
+    if (session && canResumeSession(session)) {
+      setLauncherSession(session)
+      setLauncherOpen(true)
     }
-    if (!model) {
-      return
+    // If we have a session and it cannot be resumed, start the auto-join flow.
+    else if (session) {
+      autoJoinToast(session.id)
     }
-
-    // set this regardless of what happens below
-    handledParams.current = true
-
-    if (resumeSession) {
-      const session = model.sessions.find((ses) => ses.id === resumeSession)
-      // if session is already running then attempt to nav to it
-      if (session && session.activity_state === "running") {
-        navigate(session.url)
-        return
-      }
-
-      // only try to do this for sessions that can suspend / resume
-      if (session && canResumeSession(session)) {
-        setLauncherSession(session)
-        setLauncherOpen(true)
-        return
-      }
-    }
-
     // fall back to projectId
-    if (projectId) {
+    else if (projectId) {
       const project = projects.find((proj) => [...proj.ids.values()].includes(projectId))
       if (project) {
         setLauncherProject({
@@ -116,7 +102,7 @@ export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: str
         setLauncherOpen(true)
       }
     }
-  })
+  }
 
   if (isError) {
     return <ProjectsPageError />

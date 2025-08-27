@@ -271,12 +271,19 @@ website:
           - admin/job_launcher/using_docker_images.qmd
           - text: "Troubleshooting"
             href: admin/job_launcher/troubleshooting-kubernetes.qmd
-      - section: "Database"
+      - section: "Databases"
         contents:
-          - text: "Overview"
-            href: admin/database/database.qmd
-          - admin/database/configuration.qmd
-          - admin/database/migration.qmd
+          - section: "Internal Database"
+            contents:
+              - text: "Overview"
+                href: admin/database/database.qmd
+              - admin/database/configuration.qmd
+              - admin/database/migration.qmd
+          - section: "Audit Database"
+            contents:
+              - text: "Overview"
+                href: admin/database/audit/database.qmd
+              - admin/database/audit/configuration.qmd
       - section: "Hardening"
         contents:
           - text: "Overview"

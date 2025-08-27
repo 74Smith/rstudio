@@ -1,0 +1,106 @@
+---
+title: Configuration
+db-name: Audit Database
+db-conf-full-path: /etc/rstudio/audit-database.conf
+db-conf-filename: audit-database.conf
+---
+
+{{< include ../../_snippets/database/configuration-1.qmd >}}
+
+<!-- the filename metadata doesn't play well with the meta variables of snippets, so adding here to keep nice formatting -->
+``` {.ini filename="/etc/rstudio/audit-database.conf"}
+provider=sqlite
+
+# [optional] Directory in which the sqlite database will be written
+directory=/var/lib/rstudio-server
+```
+
+### PostgreSQL
+
+#### Create the audit database
+
+If you want to use PostgreSQL for the Audit Database, you have two options:
+
+##### 1. Manually create the audit database
+To manually create the Audit Database, you need a PostgreSQL user with the permissions to create databases. When creating the Audit Database, use the same database name that's specified in `audit-database.conf`. For example, using the default Audit Database name of `audit_db`, log into your PostgreSQL server and run:
+
+``` {.sql}
+CREATE DATABASE audit_db;
+```
+
+##### 2. Set `auto-create=1` in `audit-database.conf` 
+If `auto-create=1` in `audit-database.conf` Workbench attempts to create the database for you. Auto creation of the Audit Database works by Workbench using the PostgreSQL connection specified for the Internal Database. As such, in order for `auto-create` to succeed:
+
+1. The Internal Database must be configured to use PostgreSQL
+2. The Internal and Audit databases must be connecting to the same PostgreSQL server
+3. The Internal Database PostgreSQL user must have permission to `CREATE` a new database
+
+If any of these conditions is not satisfied, Workbench emits an error on startup and disables the Audit Database functionality. You need to either correct the errors or create the Audit Database manually.
+
+
+{{< include ../../_snippets/database/configuration-2.qmd >}}
+
+<!-- the filename metadata doesn't play well with the meta variables of snippets, so adding here to keep nice formatting -->
+``` {.ini filename="/etc/rstudio/audit-database.conf"} 
+# Note: when connecting to a PostgreSQL database, a default empty database called 'rstudio' must first be created!
+provider=postgresql
+
+# Specifies the host (hostname or IP address) of the database host
+host=localhost
+ 
+# Specifies the database to connect to
+database=audit_db
+
+# Specifies the TCP port where the database is listening for connections
+port=5432
+
+# Specifies the database connection username
+username=rstudio
+
+# Asks Workbench to attempt to create the database for you.
+auto-create=1
+
+
+# Specifies the database connection password. This may be encrypted with the secure-cookie-key.
+# The encrypted password can be generated using the helper command rstudio-server encrypt-password.
+# It is strongly recommended that you encrypt the password!
+password=test
+```
+
+Sample configuration using connection-uri:
+
+``` {.ini filename="/etc/rstudio/audit-database.conf"}
+provider=postgresql
+ 
+# Specifies the connection URL in the form of a postgresql:// connection URL. This can be used if you need
+# to set special database settings that are not available with the other parameters. If set, this parameter will
+# override any other postgresql parameters that have been set, with the exception of the password. A password in 
+# the URI is supported as a convenience but we strongly recommend using the separate password field, which will
+# always replace any password specified in the URI.
+connection-uri=postgresql://postgres-username@localhost:5432/audit-db?sslmode=verify-full&options=-csearch_path=public
+ ```
+
+ {{< include ../../_snippets/database/configuration-3.qmd >}}
+
+<!-- the filename metadata doesn't play well with the meta variables of snippets, so adding here to keep nice formatting -->
+ ``` {.ini filename="/etc/rstudio/audit-database.conf"}
+provider=postgresql
+connection-uri=postgresql://postgres-username@your.server.address:5432/audit_db?sslcert=/etc/ssl/certs/postgresql/postgresql.crt&sslkey=/etc/ssl/certs/cacert/postgresql/postgresql.key&sslrootcert=/etc/ssl/certs/cacert/postgresql/root.crt
+```
+
+<!-- the filename metadata doesn't play well with the meta variables of snippets, so adding here to keep nice formatting -->
+ {{< include ../../_snippets/database/configuration-4.qmd >}}
+
+ ``` {.ini filename='/etc/rstudio/audit-database.conf'}
+provider=postgresql
+connection-uri=postgresql://postgres-username@localhost:5432/audit_db?sslmode=verify-full&options=-csearch_path=rstudio_schema
+```
+
+{{< include ../../_snippets/database/configuration-5.qmd >}}
+
+{{< include ../../_snippets/database/configuration-6.qmd >}}
+
+<!-- the filename metadata doesn't play well with the meta variables of snippets, so adding here to keep nice formatting -->
+``` {.ini filename="/etc/rstudio/audit-database.conf"}
+pool-size=5
+```

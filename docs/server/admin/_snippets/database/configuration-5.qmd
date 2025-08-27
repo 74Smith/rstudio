@@ -1,0 +1,9 @@
+Posit Workbench refuses to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
+
+:::{.callout-note}
+Technically, configuring Workbench to use schemas like this could allow sharing a single PostgreSQL database with two different schemas, one for the internal database and the audit database. This configuration is not recommended or supported for performance reasons. The internal and audit databases should be two distinct databases.
+:::
+
+#### PostgreSQL account
+
+When configuring your PostgreSQL database for use with Workbench, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. If using password authentication, always ensure that whichever account is being used to access the database contains a strong password. Do **not** use an account that has no password.
