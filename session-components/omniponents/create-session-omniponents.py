@@ -50,6 +50,16 @@ def main():
   if version:
     version = version.replace('+', '-')
   
+  # get current os arch
+  curr_arch = os.uname().machine
+  if (curr_arch == "aarch64" and arch != "aarch64" and arch != "arm64") or (
+      curr_arch == "x86_64" and arch != "x86_64" and arch != "amd64"
+  ):
+      print(
+          f"Error: Specified architecture {arch} does not match current system architecture {curr_arch}."
+      )
+      exit(1)
+  
   build_dir = f"./session-omniponents-build-{arch}"
 
   if args.clean and os.path.exists(build_dir):
@@ -121,6 +131,38 @@ def main():
           if relative_file_path not in platform_specific_binaries:
             platform_specific_binaries.append(relative_file_path)
 
+  # We use jammy as the base platform for all the multi-platform files
+  # because it's the base image we use for our docker images
+  jammy_platform = None
+  for platform in platforms.keys():
+    if 'jammy' in platform:
+      jammy_platform = platform
+      break
+  
+  if not jammy_platform:
+    print("Error: No jammy platform found. Cannot create omni-package without jammy base.")
+    exit(1)
+  
+  print(f"Using {jammy_platform} as base platform for multi-platform files")
+  print(f"Initial platform specific binaries: {platform_specific_binaries}")
+  # For each of the platform specific binaries, check ldd. If it is either `not a dynamic executable` or `statically linked`, then we can exclude it
+  filtered_binaries = []
+  for binary in platform_specific_binaries:
+    binary_path = os.path.join(f"./{jammy_platform}", binary)
+    if os.path.exists(binary_path):
+      try:
+        ldd_output = subprocess.check_output(['ldd', binary_path], stderr=subprocess.STDOUT, text=True)
+        if 'not a dynamic executable' in ldd_output or 'statically linked' in ldd_output:
+          print(f"Excluding {binary} from platform specific binaries (statically linked or not dynamic)")
+        else:
+          print(f"Including {binary} as platform specific (dynamically linked) with ldd output: {ldd_output.strip()}")
+          filtered_binaries.append(binary)
+      except subprocess.CalledProcessError as e:
+        print(f"Warning: ldd failed for {binary_path} with error: {e.output}. Including it as platform specific.")
+    else:
+      print(f"Warning: {binary_path} does not exist. Including it as platform specific.")
+  platform_specific_binaries = filtered_binaries
+
   print(f"Platform specific binaries: {platform_specific_binaries}")
 
   # Build session-init
@@ -164,20 +206,6 @@ def main():
     print(e.stderr)
     exit(1)
   os.chdir(wd)
-
-  # We use jammy as the base platform for all the multi-platform files
-  # because it's the base image we use for our docker images
-  jammy_platform = None
-  for platform in platforms.keys():
-    if 'jammy' in platform:
-      jammy_platform = platform
-      break
-  
-  if not jammy_platform:
-    print("Error: No jammy platform found. Cannot create omni-package without jammy base.")
-    exit(1)
-  
-  print(f"Using {jammy_platform} as base platform for multi-platform files")
 
   # Copy over all the files from the jammy platform except for the platform specific binaries
   print("Copying over multi-platform files")

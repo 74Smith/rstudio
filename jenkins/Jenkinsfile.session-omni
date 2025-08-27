@@ -100,6 +100,7 @@ pipeline {
               dockerfile { 
                 filename 'docker/jenkins/Dockerfile.omniponents'
                 reuseNode true
+                label "${utils.getAgentLabel(ARCH)}"
               }
             }
 
