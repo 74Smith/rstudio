@@ -1,27 +1,15 @@
 import { sortErrors, type ValidationError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
-export interface ErrorsProps extends React.HTMLAttributes<HTMLDivElement> {
-  errors: ValidationError[]
-}
-
-export const errorColors = {
+const errorColors = {
   error: "text-error",
   warning: "text-warning",
   info: "text-info"
 } as const
 
-export const errorBorders = {
-  error: "border-error border-2",
-  warning: "border-warning border-2",
-  info: "border-info border-2"
-} as const
-
-export const errorBackgrounds = {
-  error: "bg-error/10",
-  warning: "bg-warning/10",
-  info: "bg-info/10"
-} as const
+export interface ErrorsProps extends React.HTMLAttributes<HTMLDivElement> {
+  errors: ValidationError[]
+}
 
 export function Errors({ errors, className, ...props }: ErrorsProps) {
   const sorted = sortErrors(errors).filter((err) => err.type !== "version_mismatch")

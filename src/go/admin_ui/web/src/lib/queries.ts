@@ -1,6 +1,6 @@
-import { useClient } from "@/client_provider"
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query"
 import { useDataStore } from "./store"
+import { useClient } from "@/client_context"
 
 /**
  * Hook to fetch Config schemas. Will only execute once.

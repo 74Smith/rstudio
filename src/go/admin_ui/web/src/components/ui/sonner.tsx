@@ -1,5 +1,5 @@
 import { Toaster as Sonner, ToasterProps } from "sonner"
-import { useTheme } from "@/components/theme-provider"
+import { useTheme } from "@/components/theme_context"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -8,9 +8,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      toastOptions={{classNames: {
-        "description": "!whitespace-pre-line"
-      }}}
+      toastOptions={{
+        classNames: {
+          description: "!whitespace-pre-line"
+        }
+      }}
       style={
         {
           "--normal-bg": "var(--popover)",

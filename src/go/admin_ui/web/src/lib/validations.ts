@@ -14,7 +14,7 @@ const MESSAGES = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const validators: Record<FieldSchemaType, Record<string, (value?: any) => ZodType> | undefined> = {
   string: {
-    required: () => z.string({ required_error: MESSAGES.required }).min(1, MESSAGES.required),
+    required: () => z.string({ error: MESSAGES.required }).min(1, MESSAGES.required),
     pattern: (pattern: PatternConstraint) =>
       z
         .string()
@@ -27,40 +27,28 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
         )
         .optional()
   },
-  boolean: { required: () => z.boolean({ required_error: MESSAGES.required }) },
+  boolean: { required: () => z.boolean({ error: MESSAGES.required }) },
   int: {
-    required: () =>
-      z
-        .number({ required_error: MESSAGES.required })
-        .int({ message: MESSAGES.required })
-        .safe({ message: MESSAGES.required }),
-    exclusiveMinimum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).gt(value)),
-    exclusiveMaximum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).lt(value)),
-    minimum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).min(value)),
-    maximum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).max(value))
+    required: () => z.int({ error: MESSAGES.required }),
+    exclusiveMinimum: (value: number) => z.optional(z.int({ error: MESSAGES.required }).gt(value)),
+    exclusiveMaximum: (value: number) => z.optional(z.int({ error: MESSAGES.required }).lt(value)),
+    minimum: (value: number) => z.optional(z.int({ error: MESSAGES.required }).min(value)),
+    maximum: (value: number) => z.optional(z.int({ error: MESSAGES.required }).max(value))
   },
   float: {
-    required: () => z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }),
-    exclusiveMinimum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).gt(value)),
-    exclusiveMaximum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).lt(value)),
-    minimum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).min(value)),
-    maximum: (value: number) =>
-      z.optional(z.number({ required_error: MESSAGES.required }).safe({ message: MESSAGES.required }).max(value))
+    required: () => z.number({ error: MESSAGES.required }),
+    exclusiveMinimum: (value: number) => z.optional(z.number({ error: MESSAGES.required }).gt(value)),
+    exclusiveMaximum: (value: number) => z.optional(z.number({ error: MESSAGES.required }).lt(value)),
+    minimum: (value: number) => z.optional(z.number({ error: MESSAGES.required }).min(value)),
+    maximum: (value: number) => z.optional(z.number({ error: MESSAGES.required }).max(value))
   },
   path: {},
   uri: {},
   enum: {},
   "string-list": {
     required: () =>
-      z.array(z.string({ required_error: MESSAGES.required }).min(1, MESSAGES.required), {
-        required_error: MESSAGES.required
+      z.array(z.string({ error: MESSAGES.required }).min(1, MESSAGES.required), {
+        error: MESSAGES.required
       }),
     fromSections: (key: string) => {
       const section = findDraftSection(store.getState().config, key.split("."))
@@ -112,20 +100,13 @@ export function applyAndValidate(
   const errors: ValidationError[] = []
 
   if (schema.type === "float") {
-    const floatSchema = z
-      .number({ required_error: MESSAGES.invalidNumber })
-      .safe({ message: MESSAGES.invalidNumber })
-      .nullish()
+    const floatSchema = z.number({ error: MESSAGES.invalidNumber }).nullish()
     const result = floatSchema.safeParse(value)
     if (result.error) {
       errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })
     }
   } else if (schema.type === "int") {
-    const intSchema = z
-      .number({ required_error: MESSAGES.invalidNumber })
-      .int({ message: MESSAGES.invalidNumber })
-      .safe({ message: MESSAGES.invalidNumber })
-      .nullish()
+    const intSchema = z.number({ error: MESSAGES.invalidNumber }).int({ message: MESSAGES.invalidNumber }).nullish()
     const result = intSchema.safeParse(value)
     if (result.error) {
       errors.push({ type: "constraint", level: "error", message: result.error.issues[0].message })

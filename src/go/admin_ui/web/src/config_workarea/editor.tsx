@@ -1,4 +1,3 @@
-import { useActiveSidebar } from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Errors } from "@/components/ui/errors"
@@ -80,7 +79,6 @@ function SectionEditor({
   editableName?: boolean
   showControls?: boolean
 }) {
-  const activeSection = useActiveSidebar()
   const currentPath = [...parent, schema.key]
 
   // TODO: take out the filtering step when we move to actual field-level versioning
@@ -126,7 +124,7 @@ function SectionEditor({
                 <Pencil className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-0 peer-hover:opacity-100" />
               </div>
             ) : (
-              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, activeSection)}</h2>
+              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, config)}</h2>
             )}
             {showControls && (
               <FieldControls

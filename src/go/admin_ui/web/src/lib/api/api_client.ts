@@ -1,4 +1,4 @@
-import { ZodSchema } from "zod"
+import { ZodType } from "zod"
 import { BadRequestError, ConflictError, HttpError, UnauthorizedError } from "./errors"
 import { Config, ConfigSchema, ServerStatus, zodSection, zodSectionSchema } from "./types"
 import { env } from "@/env"
@@ -23,7 +23,7 @@ export class ApiClient {
   async execute<T>(
     path: string,
     init?: RequestInit,
-    schema?: ZodSchema,
+    schema?: ZodType,
     bypass: (code: number) => boolean = () => false
   ): Promise<T> {
     const options: RequestInit = {

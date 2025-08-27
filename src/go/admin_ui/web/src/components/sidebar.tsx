@@ -1,40 +1,26 @@
 import { ConfigSchema, SectionSchema } from "@/lib/api"
-import { useDataStore, useIsSectionDirty } from "@/lib/store"
-import { cn, findDraft } from "@/lib/utils"
-import { Link, useLocation, useSearchParams } from "react-router"
+import { useIsSectionDirty } from "@/lib/store"
+import { cn } from "@/lib/utils"
+import { Link } from "@tanstack/react-router"
 
 interface SidebarProps {
   schema: ConfigSchema
+  searchKey?: string
 }
 
-/**
- * Returns whether the given key is active in the editor.
- */
-const useIsActiveEditorKey = (key: string[]) => {
-  const location = useLocation()
-  const [searchParams] = useSearchParams()
-
-  // Use this value to know this is the actively selected key.
-  return location.pathname === "/editor" && searchParams.get("key") === key.join(".")
-}
-
-export const useActiveSidebar = () => {
-  const { config } = useDataStore()
-  const [searchParams] = useSearchParams()
-  const key = searchParams.get("key")
-  if (key) {
-    const active = findDraft(config, key.split("."))
-    return active
-  }
-
-  return undefined
-}
-
-function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; section: SectionSchema }) {
+function SidebarSection({
+  parentKey = [],
+  section,
+  searchKey
+}: {
+  parentKey?: string[]
+  section: SectionSchema
+  searchKey?: string
+}) {
   // Reconstruct key for this node.
   const key = parentKey.concat(section.key)
 
-  const isActive = useIsActiveEditorKey(key)
+  const isActive = searchKey === key.join(".")
   const isDirty = useIsSectionDirty(section)
 
   const sections = section.sections?.filter((s) => !s.multiValued) ?? []
@@ -43,7 +29,8 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
     <>
       <div className="relative m-1">
         <Link
-          to={`/editor?key=${key.join(".")}`}
+          to={"/editor"}
+          search={{ key: key.join(".") }}
           className={cn("border-b-2 border-b-transparent", isActive && "border-b-primary font-bold")}
         >
           {section.name}
@@ -58,7 +45,7 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
       {sections.length > 0 && (
         <div className="relative pl-4">
           {sections.map((s) => (
-            <SidebarSection section={s} key={s.key} parentKey={key} />
+            <SidebarSection section={s} key={s.key} parentKey={key} searchKey={searchKey} />
           ))}
         </div>
       )}
@@ -69,12 +56,12 @@ function SidebarSection({ parentKey = [], section }: { parentKey?: string[]; sec
 /**
  * Sidebar navigation is generated programmatically given the ConfigSchema.
  */
-export function Sidebar({ schema }: SidebarProps) {
+export function Sidebar({ schema, searchKey }: SidebarProps) {
   const sections = schema.sections?.filter((s) => !s.multiValued) ?? []
   return (
     <div>
       {sections.map((section) => (
-        <SidebarSection key={section.key} section={section} parentKey={[schema.key]} />
+        <SidebarSection key={section.key} section={section} parentKey={[schema.key]} searchKey={searchKey} />
       ))}
     </div>
   )

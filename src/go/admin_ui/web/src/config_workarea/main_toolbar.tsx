@@ -21,7 +21,7 @@ export interface MainToolbarProps {
   pending?: boolean
   previewingChanges?: boolean
   onPreview?: () => void
-  onClosePreview?: () => void
+  onClosePreview?: () => void | Promise<void>
   onSave?: () => Promise<void>
 }
 
@@ -67,7 +67,9 @@ export function MainToolbar({
           <Button
             variant="ghost"
             className="size-7"
-            onClick={onClosePreview}
+            onClick={() => {
+              onClosePreview?.()
+            }}
             title="Back to editor"
             aria-label="Back to editor"
           >

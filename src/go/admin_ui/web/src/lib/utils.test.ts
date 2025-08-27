@@ -1,5 +1,5 @@
 import { expect, test, describe, vitest } from "vitest"
-import { Config, ConfigSchema, FieldSchema, Section, SectionSchema } from "./api"
+import { Config, FieldSchema, Section, SectionSchema } from "./api"
 import { MOCK_SCHEMA, MOCK_VALUES } from "./mocks"
 import {
   buildField,

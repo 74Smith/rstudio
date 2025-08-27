@@ -220,16 +220,16 @@ test.skip("status updates from store", async () => {
   )
 
   const statusEl = output.container.querySelector<HTMLDivElement>("#launcher-status")
-  if (!statusEl) throw new Error("status element not found")
-  expect(statusEl.textContent?.includes(" active")).toBe(true)
+  if (!statusEl?.textContent) throw new Error("status element not found")
+  expect(statusEl.textContent.includes(" active")).toBe(true)
 
   act(() => {
     client.configClient.store.getState().setServerStatus({ launcher: "inactive" })
   })
-  expect(statusEl.textContent?.includes(" inactive")).toBe(true)
+  expect(statusEl.textContent.includes(" inactive")).toBe(true)
 
   act(() => {
     client.configClient.store.getState().setServerStatus({ launcher: "error" })
   })
-  expect(statusEl.textContent?.includes(" error")).toBe(true)
+  expect(statusEl.textContent.includes(" error")).toBe(true)
 })

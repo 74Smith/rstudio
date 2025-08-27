@@ -239,20 +239,6 @@ export function findDraft(config: DraftNode, keys: string[]): DraftNode | undefi
   }
 }
 
-function schemaNodeKey(node: SectionSchema | FieldSchema): string {
-  if (schemaNodeIsSection(node)) {
-    return node.key
-  }
-  return node.name
-}
-
-function multiValued(node: SectionSchema | FieldSchema): boolean {
-  if (schemaNodeIsSection(node)) {
-    return node.multiValued ?? false
-  }
-  return false
-}
-
 /**
  * Transform the DraftConfig type to a Config type.
  *

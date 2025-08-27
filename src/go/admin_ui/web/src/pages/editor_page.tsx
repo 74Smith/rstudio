@@ -6,14 +6,16 @@ import { MainToolbar } from "@/config_workarea/main_toolbar"
 import { WorkbenchLogo } from "@/icons/workbench"
 import { useConfigQuery, useSaveConfig, useSchemaQuery, useValidateConfig } from "@/lib/queries"
 import { useAnyVersionMismatchError, useDataStore } from "@/lib/store"
-import { useSearchParams } from "react-router"
 import { toast } from "sonner"
 
-export function EditorPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const key = searchParams.get("key")
-  const previewingChanges = searchParams.get("preview") === "true"
+export interface EditorProps {
+  searchKey?: string
+  previewingChanges: boolean
+  handleOnPreview: () => void | Promise<void>
+  handleOnClosePreview: () => void | Promise<void>
+}
 
+export function EditorPage({ searchKey, previewingChanges, handleOnPreview, handleOnClosePreview }: EditorProps) {
   const { mutateAsync: saveMutate } = useSaveConfig()
   const { mutateAsync: validateMutate } = useValidateConfig()
 
@@ -23,24 +25,14 @@ export function EditorPage() {
 
   const hasVersionMismatchError = useAnyVersionMismatchError()
 
-  const handleOnPreview = async () => {
-    setSearchParams((searchParams) => {
-      searchParams.set("preview", "true")
-      return searchParams
-    })
-
+  const onPreview = async () => {
     try {
       await validateMutate()
     } catch (_) {
       toast.error("There was an unexpected error validating your changes.", { richColors: true })
     }
-  }
 
-  const handleOnClosePreview = () => {
-    setSearchParams((searchParams) => {
-      searchParams.delete("preview", "true")
-      return searchParams
-    })
+    handleOnPreview()
   }
 
   const handleOnSave = async () => {
@@ -85,13 +77,15 @@ export function EditorPage() {
             PREVIEW
           </div>
         </h1>
-        <Sidebar schema={schema} />
+        <Sidebar schema={schema} searchKey={searchKey} />
       </div>
       <div className="flex-1 pb-20">
         <TopNav active="Config" base="../../" />
         <MainToolbar
           previewingChanges={previewingChanges}
-          onPreview={() => void handleOnPreview()}
+          onPreview={() => {
+            onPreview()
+          }}
           onClosePreview={handleOnClosePreview}
           onSave={handleOnSave}
           className="sticky top-0"
@@ -109,7 +103,7 @@ export function EditorPage() {
         ) : (
           <ConfigEditor
             config={config}
-            filter={key?.split(".") ?? []}
+            filter={searchKey?.split(".") ?? []}
             onChange={(s) => {
               setDraft(s)
             }}

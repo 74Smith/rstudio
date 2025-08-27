@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils"
-import { env } from "@/env"
 
 const links = [
   { title: "Dashboard", target: "_self", href: `admin/dashboard` },
