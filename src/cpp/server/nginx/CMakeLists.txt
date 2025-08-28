@@ -51,7 +51,7 @@ set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre
 # external project module
 include(ExternalProject)
 
-set(NGINX_RELEASE nginx-1.26.0)
+set(NGINX_RELEASE nginx-1.29.1)
 if(NOT APPLE)
    set(NGINX_CC_OPT "-Wno-deprecated-declarations -Wformat -Wformat-security -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
    set(NGINX_LD_OPT "-Wl,-z,relro,-z,now")
