@@ -1,5 +1,6 @@
 import type { ZodJob, ZodSession } from "./api/schemas"
 import { formatSize } from "./utils"
+import { isSessionJobActive } from "./utils/model"
 import { pluralize } from "./utils/pluralize"
 import { RStudio } from "./workbenches"
 
@@ -155,6 +156,14 @@ export function mapSessionToStatus(
   if (!result.title) {
     result.title = result.name[0].toUpperCase() + result.name.slice(1)
   }
+
+  // we can't trust the session status is accurate, so we gate-keep
+  // session "promptRequired" with this active job check here.
+  const jobActive = isSessionJobActive({ jobs }, session.id)
+  if (!jobActive) {
+    result.promptRequired = true
+  }
+
   return result
 }
 

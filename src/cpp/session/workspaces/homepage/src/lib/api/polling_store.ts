@@ -1,10 +1,12 @@
 import { create } from "zustand"
+import type { ZodRpcError } from "./schemas"
 
 export interface PollingStoreState {
   isQuerying: boolean
   lastErrorAt?: number
   errorCount: number
   retryDelay: number
+  jobsError?: ZodRpcError
 }
 
 export interface PollingStoreActions {
@@ -12,6 +14,7 @@ export interface PollingStoreActions {
   resetError: () => void
   setRetryDelay: (delay: number) => void
   setIsQuerying: (isQuerying: boolean) => void
+  setJobsError: (error?: ZodRpcError) => void
 }
 
 export type PollingStore = PollingStoreState & PollingStoreActions
@@ -34,13 +37,16 @@ export const usePollingStore = create<PollingStore>()((set) => ({
       lastErrorAt: undefined,
       errorCount: 0
     })),
-  setIsQuerying: (isQuerying: boolean) =>
+  setIsQuerying: (isQuerying) =>
     set(() => ({
       isQuerying: isQuerying
     })),
-  setRetryDelay: (delay: number) => {
+  setRetryDelay: (delay) =>
     set(() => ({
       retryDelay: delay
+    })),
+  setJobsError: (jobsError) =>
+    set(() => ({
+      jobsError
     }))
-  }
 }))

@@ -94,6 +94,7 @@ export const getModelOptions = <T = ZodModel>(
 
       try {
         const response = await apiClient.fetchModel({ timestamp, signal })
+        pollingStore?.setJobsError(response.jobs_error ?? undefined)
         // On success, reset error counter
         pollingStore?.resetError()
         return response
