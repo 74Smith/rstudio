@@ -6,3 +6,4 @@ rversion: 4.3.1
 jlab4ExtVersion: "1.1"
 jupyterlab4Version: 4.2.5
 rsessionCompletePythonVersion: 3.9.14
+positronVersion: 2025.08.1
