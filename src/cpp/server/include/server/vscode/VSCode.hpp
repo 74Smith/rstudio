@@ -80,7 +80,6 @@ public:
    // helpers returning values that differ based on code-server version
    std::string authKeyCookieName() const;
    std::string disableUpdateSwitch() const;
-   bool disableSSL() const;
 
    std::string codeServerName() const { return isPWBCodeServer() ? "PWB code server" : "code server"; }
 
