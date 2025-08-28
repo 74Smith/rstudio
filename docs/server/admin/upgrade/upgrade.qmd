@@ -99,8 +99,8 @@ Notify users ahead of time of the upgrade. You can use the [admin notification f
 
 To upgrade your Workbench version in an air-gapped (offline) environment:
 
-- Download the appropriate .rpm or .deb file using the commands below on an internet-connected machine. 
-- Securely copy the file to the air-gapped environment following your approved process. 
+- Download the appropriate .rpm or .deb file using the commands below on an internet-connected machine.
+- Securely copy the file to the air-gapped environment following your approved process.
 - Follow the upgrade procedures below on the air-gapped server.
 
 ## Upgrade procedures {#upgrade-procedures}
@@ -140,13 +140,6 @@ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel
 sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## Ubuntu 20 / Debian 11
-
-``` bash
-curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
-sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
-```
-
 ## Ubuntu 24 / 22 | Debian 12
 
 ``` bash
@@ -154,7 +147,7 @@ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< v
 sudo apt-get install ./rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## SUSE 15 SP4 / openSUSE 15.4
+## SUSE 15 SP6 / openSUSE 15.6
 
 ``` bash
 curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
