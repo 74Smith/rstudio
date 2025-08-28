@@ -131,20 +131,6 @@ test_context("VSCode")
       CHECK(versionMiddleAgeCodeServer.authKeyCookieName() == "key");
    }
 
-   test_that("Disable SSL flag set based on version")
-   {
-      CodeServerVersionInfo info;
-      info.version = "4.4.0";
-      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
-
-      CodeServerVersion versionVSCodeServer(info);
-      CHECK(!versionVSCodeServer.disableSSL());
-
-      info.version = "3.7.3";
-      CodeServerVersion versionMiddleAgeCodeServer(info);
-      CHECK(versionMiddleAgeCodeServer.disableSSL());
-   }
-
    test_that("validInstallation works for configured exe")
    {
       // TODO: skipped because cannot dynamically set the exe

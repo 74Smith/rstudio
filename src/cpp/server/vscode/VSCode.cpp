@@ -368,13 +368,6 @@ std::string CodeServerVersion::disableUpdateSwitch() const
       return std::string();
 }
 
-bool CodeServerVersion::disableSSL() const
-{
-   // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in
-   // that version
-   return !isPWBCodeServer() && (*this <= vscode::CodeServerVersion(3, 9, 3));
-}
-
 CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
 {
    initialize(info);
