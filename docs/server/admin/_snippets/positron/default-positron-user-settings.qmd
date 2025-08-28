@@ -7,7 +7,7 @@
     "positron.environment.enabled": false,
     "python.interpreters.exclude": [
         "/usr/bin",
-        "/bin",
+        "/bin"
     ],
     "python.environmentProviders.enable": {
         "Conda": false
