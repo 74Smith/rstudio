@@ -4,7 +4,7 @@ aliases:
 - /python/package_installation.html
 ---
 
-{{< tier Workbench >}} 
+{{< tier Workbench >}}
 
 This section focuses on `pip` and `uv` for installing Python packages across all session types. Other tools may follow similar configuration patterns.
 
@@ -15,7 +15,7 @@ For session-specific Python package features and configuration, see the Python p
 
 ## Setting a Python package index for sessions
 
-Sessions can be configured to use [Posit Public Package Manager (3PM)](https://packagemanager.posit.co/client/#/), or any other private or public Python package index, as the default Python package index for both `pip` and `uv`. This can be configured by setting `session-python-index-url` in `rserver.conf`. The default `rserver.conf` file included with new Workbench installs sets this value to 3PM:
+Sessions can be configured to use [Posit Public Package Manager (P3M)](https://packagemanager.posit.co/client/#/), or any other private or public Python package index, as the default Python package index for both `pip` and `uv`. This can be configured by setting `session-python-index-url` in `rserver.conf`. The default `rserver.conf` file included with new Workbench installs sets this value to P3M:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 session-python-index-url=https://packagemanager.posit.co/pypi/latest/simple
@@ -74,5 +74,5 @@ Environment: PIP_TIMEOUT=60 # <6>
 1.  Override the default `session-python-index-url` from `/etc/rserver.conf` (if set) with your own Python package index.
 1.  Add an extra, backup package index.
 1.  Add the timeout environment variables to all session types.
-1.  Set the timeout to 60 seconds. 
+1.  Set the timeout to 60 seconds.
 1.  Note that `uv`'s timeout variable name is different from `pip`'s.
