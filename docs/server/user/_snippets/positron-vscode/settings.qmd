@@ -1,7 +1,4 @@
-{{< meta ide >}} is highly customizable due to the extent of changeable settings. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. There are two different scopes for settings:
-
-- User settings apply to all your {{< meta ide >}} sessions.
-- Workspace settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+{{< meta ide >}} is highly customizable due to the extent of changeable settings. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. 
 
 
 This page covers some of the types of settings in {{< meta ide >}} and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
@@ -12,40 +9,53 @@ Your Workbench Administrator may have preset user settings for {{< meta ide >}} 
 
 ## Types of settings
 
+There are two different scopes for settings:
+
+- User settings: Apply to all your {{< meta ide >}} sessions.
+- Workspace settings: Settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+
 ### User settings
 
-Users can modify settings from the Settings editor or directly edit settings.json files.
+Users can modify settings from the **Settings editor** or by editing `settings.json` files.
 
 #### Settings editor
 
-To modify the settings using the Settings editor, click the **Manage** gear icon and select **Settings**.
+You can open the **Settings editor** by using the **Manage** gear icon or the **File menu**.
+
+:::{.panel-tabset}
+
+##### Manage gear icon
+
+To modify the settings using the **Settings editor**, click the **Manage** gear icon and select **Settings**.
 
 ![Access Settings editor from the **Manage** icon](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-manage-icon.png){fig-alt="Access Settings editor via Manage icon"}
 
-When utilizing the Settings editor, either of the first two tabs can change User settings:
+##### File menu
 
-- **User**
-- **Remote [<`SERVER_ADDRESS:PORT`>]**
-
-    `SERVER_ADDRESS` is your actual Posit Workbench server address and the port it is using.
-
-![Setting editor tabs](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-editor-tabs.png){fig-alt="Setting editor tab UI"}
-
-
-#### File menu
-
-To modify the settings using the file menu, click **menu** > **File** > **Preference**s > **Settings**:
+To modify the settings using the File menu, click **menu** > **File** > **Preference**s > **Settings**.
 
 ![Access Settings editor from the **File** menu](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-file-menu.png){fig-alt="Settings editor file menu"}
+:::
+
+When utilizing the **Settings editor**, either of the first two tabs can change User settings:
+
+- **User**
+- **Remote [`SERVER_ADDRESS:PORT`]**
+
+    `SERVER_ADDRESS:PORT` is your actual Posit Workbench server address and the port it is using.
+
+    ![Setting editor tabs](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-editor-tabs.png){fig-alt="Setting editor tab UI"}
 
 #### Editing the JSON file
 
-All user settings are specified in a `settings.json` file. You can customize these settings by editing the settings.json file directly or using the Settings editor. 
+All user settings are specified in a `settings.json` file. You can customize these settings by editing the `settings.json` file directly. 
 
-To edit settings.json, utilize the Command Palette:
+To edit `settings.json`, utilize the Command Palette:
 
-- **Cmd** + **Shift** + **P** for macOS or **Ctrl** + **Shift** + **P** for Windows
-- Then, type: “Preferences: Open User Settings (JSON)”
+- macOS: <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
+- Windows: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>
+
+Then, type and select: “Preferences: Open User Settings (JSON)”. Press <kdb>Enter</kbd>.
 
 ![Example of `settings.json` contents](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-json-example.png){fig-alt="Example of settings.json contents in the file pane" fig-align="left"}
 
