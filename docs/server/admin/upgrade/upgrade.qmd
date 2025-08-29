@@ -174,3 +174,54 @@ For older versions of RStudio/Workbench, please review the [Previous Versions](h
 The service will never be truly down (in the sense that users see a failure to connect). The offline mode keeps users from trying to start new sessions while you're doing the upgrade.
 
 Your configuration and settings remain unchanged from the previous version, and if you are running Workbench, your license status remains untouched as well.
+
+## Downgrading {#downgrading-workbench}
+
+::: {.callout-important}
+These instructions cover downgrading (rolling back) Workbench on the same server between [supported versions](https://docs.posit.co/supported-versions/index.html). This only works with the default SQLite3 database; Postgres databases need to revert to a previous snapshot.
+:::
+
+
+1. Notify users before the downgrade. For RStudio Pro sessions, you can use the [Notifications](../rstudio_pro_sessions/notifications.qmd) feature.
+
+2. Check for active sessions:
+
+    ``` bash
+    sudo rstudio-server active-sessions
+    ```
+
+-   If there are active sessions, then [suspend all](../server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions:
+
+    ``` bash
+    sudo rstudio-server suspend-all
+    ```
+
+3.  Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
+
+    ``` bash
+    sudo rstudio-server offline
+    ```
+
+4. Uninstall Workbench:
+
+   ::: panel-tabset
+   ## RHEL/CentOS
+
+   ``` bash
+   sudo yum remove rstudio-server
+   ```
+
+   ## Ubuntu/Debian
+
+   ``` bash
+   sudo apt-get remove rstudio-server
+   ```
+   :::
+
+5. Download your preferred version of Workbench from our [Supported Versions](https://docs.posit.co/supported-versions/) page. Installation instructions for each respective version of Workbench are provided on the same page. You can follow those instructions, as if it were a new Workbench installation.
+
+6. Lastly, put the newly installed version in online mode:
+
+   ``` bash
+   sudo rstudio-server online
+   ```
