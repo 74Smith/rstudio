@@ -1,5 +1,4 @@
-{{< meta ide >}} is highly customizable due to the extent of changeable settings. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. 
-
+The extent of changeable settings makes {{< meta ide >}} highly customizable. Settings in {{< meta ide >}} allow you to modify almost all aspects, including the editor's appearance, code formatting, and other behaviors. 
 
 This page covers some of the types of settings in {{< meta ide >}} and how to edit them. For setting recommendations please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
 
@@ -11,8 +10,8 @@ Your Workbench Administrator may have preset user settings for {{< meta ide >}} 
 
 There are two different scopes for settings:
 
-- User settings: Apply to all your {{< meta ide >}} sessions.
-- Workspace settings: Settings are stored inside a workspace (folder) and are only active when the Workspace is open.
+- [User settings](#user-settings): Apply to all your {{< meta ide >}} sessions.
+- [Workspace settings](#workspace-settings): Settings are stored inside a workspace (folder) and are only active when the Workspace is open.
 
 ### User settings
 
@@ -55,13 +54,13 @@ To edit `settings.json`, utilize the Command Palette:
 - macOS: <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 
 - Windows: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>
 
-Then, type and select: “Preferences: Open User Settings (JSON)”. Press <kdb>Enter</kbd>.
+Then, type and select: “Preferences: Open User Settings (JSON)” and press <kbd>ENTER</kbd>.
 
-![Example of `settings.json` contents](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-json-example.png){fig-alt="Example of settings.json contents in the file pane" fig-align="left"}
+![Example of `settings.json` contents](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-json-example.png){fig-alt="Example of <code>settings.json</code> contents in the file pane" fig-align="left"}
 
-### Workspace Settings
+### Workspace settings
 
-Each Workspace setting is specified in `.vscode/settings.json` within the workspace folder. 
+Workspace settings are specified in `.vscode/settings.json` within the workspace folder. 
 
 Workspace settings mirror User settings but take precedence when you open a Workspace. You can change the settings by:
 
