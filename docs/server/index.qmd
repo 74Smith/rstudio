@@ -11,6 +11,17 @@ navbar: false
   margin: 17px;
   display: inline-block;
 }
+
+@media (max-width: 1080px) {
+  .grid {
+    display: block; /* stack children instead of keeping them in a row */
+  }
+
+  .grid > .g-col-4 {
+    width: 100%; /* make each block full width */
+    margin-bottom: 1rem; /* spacing between them */
+  }
+}
 </style>
 
 
