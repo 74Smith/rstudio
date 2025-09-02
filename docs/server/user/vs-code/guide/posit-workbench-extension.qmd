@@ -1,10 +1,13 @@
 ---
 title: "Posit Workbench Extension in VS Code"
+ide: VS Code
+ide-file: vscode
+ide-filename: vs-code
 ---
 
 The Posit Workbench Extension provides several useful tools when developing in VS Code sessions running on Posit Workbench.
 
 {{< include ../../_snippets/positron-vscode/wb-extensions-UI.qmd >}}
 
-![VS Code Posit Workbench Extension icon](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icons"}
+![VS Code Posit Workbench Extension icon](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icons" width="400"}
 
