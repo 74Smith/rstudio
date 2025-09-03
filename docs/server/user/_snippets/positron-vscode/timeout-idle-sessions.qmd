@@ -1,4 +1,6 @@
-If your session is left unused for about 15 minutes (or you are only performing actions listed above in [What does not count as activity](#what-does-not-count-as-activity)) the status bar adds "Idle" to the timeout icon. The tooltip for the icon displays how much longer until your session times out. This doesn't mean your session will terminate soon but it is an indicator that your current workflow is not being detected as user activity. Performing any action listed in [What counts as activity](#what-counts-as-activity) removes the Idle status.
+If your session is left unused for about 15 minutes (or you are only performing actions listed above in [What does not count as activity](#what-does-not-count-as-activity)) the status bar adds **Idle** to the timeout icon.
+
+Hovering over the icon displays how much longer until your session times out. This is an indicator that your current workflow is not being detected as user activity. Performing any action listed in [What counts as activity](#what-counts-as-activity) removes the Idle status.
 
 ![](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-idle.png){fig-align="center" height="112"}
 

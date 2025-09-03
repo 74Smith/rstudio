@@ -15,11 +15,11 @@ ide: Positron Pro
 ### What counts as activity {#what-counts-as-activity}
 
 {{< include ../../_snippets/positron-vscode/timeout-activity.qmd >}}
--   Typing in any editor window or terminal
--   Clicking anywhere in {{< meta ide >}}'s UI (menus, tabs, editors, etc.)
--   Running Jupyter notebooks (including cell computations that may run for a long time)
--   Running commands in the R or Python console
-    -   If you close the browser window, your session displays as idle to Workbench even if the session is active and your console command is still running.
+- Typing in any editor window or terminal.
+- Clicking anywhere in the {{< meta ide >}} UI (menus, tabs, editors, etc.).
+- Running Jupyter Notebook (including cell computations that may run for a long time).
+- Running commands in the R or Python console:
+  - When you close the browser window, your session displays as idle to Workbench even if the session is active and your console command is still running.
 
 ### What does not count as activity {#what-does-not-count-as-activity}
 
@@ -37,10 +37,10 @@ ide: Positron Pro
 
 {{< include ../../_snippets/positron-vscode/timeout-user-settings.qmd >}}
 
-## Tips and tricks
+## Common questions
 
 ### Why did my session timeout while running a long R or Python cosole command? {#console-timeout}
 
-Running R or Python commands in the Positron Pro console does count as activity--even a long-running command that doesn't require user input. However, closing the browser window will also terminate the Workbench extension process. The extension is what reports active sessions to Workbench, so if it's shut down the session will appear idle to Workbench. This is a known limitation. The workaround is to keep your browser window open.
+You might have closed the brower. Running R or Python commands in the Positron Pro console does count as activity (even a long-running command that doesn't require user input). However, closing the browser window terminates the Workbench extension process. The extension is what reports active sessions to Workbench, so if it's shut down the session appears idle to Workbench. This is a known limitation and the workaround is to keep your browser window open.
 
 {{< include ../../_snippets/positron-vscode/timeout-tips.qmd >}}

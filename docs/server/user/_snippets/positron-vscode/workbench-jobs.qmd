@@ -59,8 +59,9 @@ If you want more control over the arguments, you can modify them. When you first
 
 Once a job has been submitted, it displays in the **Workbench Jobs** view and updates automatically. This list mirrors the list displayed on the homepage:
 
+![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output"}
+
   1. The dropdown next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
-  2. The notepad button, adjacent to the X button, opens that job's output stream and views it in the Output viewer. The Output viewer automatically opens. If it does not, then open it with **View** > **Output**. 
+  2. The notepad button (adjacent to the X button) opens that job's output stream and views it in the Output viewer. The Output viewer automatically opens. If it does not, then open it with **View** > **Output**. 
   3. The **X** button stops a running job. Additional confirmation is required for this operation.
 
-![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output"}
