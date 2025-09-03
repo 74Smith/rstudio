@@ -6,7 +6,7 @@ title: Frequently Asked Questions in Positron Pro
 
 You can install R packages using the default configuration, but it's likely that the process is extremely slow. Since Posit Workbench runs on Linux, but CRAN doesn't build Linux binaries for R packages, consider using a CRAN-like repository that provides binaries for your Linux architecture, such as [Posit Package Manager](https://packagemanager.posit.co/client/#/repos/cran/setup) and set that via `options()` in R.
 
-The example in this section assumes that your Workbench is installed on Ubuntu 22.04 (Jammy). Replace the repository URL with the appropriate URL for the platform that your Workbench is installed on. Use the [Set up your environment to install R packages from CRAN](https://packagemanager.posit.co/client/#/repos/cran/setup) too to find the repository URL from Package Manager.
+The example in this section assumes that your Workbench is installed on Ubuntu 22.04 (Jammy). Replace the repository URL with the appropriate URL for the platform that your Workbench is installed on. Use the [Set up your environment to install R packages from CRAN](https://packagemanager.posit.co/client/#/repos/cran/setup) tool to find the repository URL from Package Manager.
 
 For example, to set `options` for the current R session, run the following R code in your Positron Pro session:
 
