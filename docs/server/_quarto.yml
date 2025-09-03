@@ -429,6 +429,8 @@ website:
             href: user/positron/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
+              - text: "FAQ"
+                href: user/positron/reference/faq.qmd
               - text: "Other Resources"
                 href: user/positron/reference/other-resources.qmd
       - section: "RStudio Pro"
