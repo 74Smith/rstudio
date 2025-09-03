@@ -80,7 +80,7 @@ verify-ssl-certs=<1|0>
 
 The `server-address` option specifies the Workbench server URL the NSS module uses to query the Workbench System for Cross-domain Identity Management (SCIM) API. 
 
-When Workbench generates the `workbench-nss.conf file`, it automatically sets this option to the Workbench user service socket path. This path resides in the Workbench run-time directory, which Workbench determines based on the`server-data-dir` configuration option. The default value is `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`.
+When Workbench generates the `workbench-nss.conf` file, it automatically sets this option to the Workbench user service socket path. This path resides in the Workbench run-time directory, which Workbench determines based on the`server-data-dir` configuration option. The default value is `unix:/var/run/rstudio-server/rstudio-rserver/user-service.socket`.
 
 :::{.callout-important}
 When configuring `workbench-nss.conf` on nodes not running Workbench (such as Slurm compute nodes), you must set the `server-address` configuration option to the Workbench server URL. For example: `https://workbench.example.com`
