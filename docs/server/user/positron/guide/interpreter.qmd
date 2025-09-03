@@ -17,7 +17,7 @@ For additional information on configuring user settings, see the [Settings](./se
 
 ## Missing interpreters
 
-If you're missing any Python or R interpreters in Positron Pro, your administrator could need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
+If you are missing any Python or R interpreters in Positron Pro, your administrator could need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
 
 Run the following commands in the Command Palette to help with debugging purposes:
 
