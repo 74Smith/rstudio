@@ -46,7 +46,5 @@ if os.environ.get("HTTP_PROXY"):
 
 supervisor = shutil.which("supervisord")
 
-if supervisor is not None:
-  subprocess.run(["sudo", supervisor, "-c", "/etc/supervisor/supervisord.conf"])
-else:
-  subprocess.run(["sleep", "infinity"])
+subprocess.run(["sudo", supervisor, "-c", "/etc/supervisor/supervisord.conf"])
+subprocess.run(["sleep", "infinity"])
