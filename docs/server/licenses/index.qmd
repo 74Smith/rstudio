@@ -36,16 +36,16 @@ included in Positron Pro and the related open source licenses are set forth at
 - [acorn](#npm-acorn-cfc9bb7b) (MIT license)
 - [acorn-globals](#npm-acorn-globals-6900ac22) (MIT license)
 - [Ajax.org Code Editor](#manual-ajax-org-code-editor-6cc104b8) (AGPLv3 license)
-- [ansi-regex](#npm-ansi-regex-269c4361) (MIT license)
-- [ansi-styles](#npm-ansi-styles-6ebde41e) (MIT license)
+- [ansi-regex](#npm-ansi-regex-3853a7fe) (MIT license)
+- [ansi-styles](#npm-ansi-styles-4d122931) (MIT license)
 - [argparse](#npm-argparse-eaf592bb) (Python license)
 - [asn1](#npm-asn1-c5b22d29) (MIT license)
 - [assert-plus](#npm-assert-plus-cd4a9c79) (MIT license)
 - [asynckit](#npm-asynckit-ebcc68e6) (MIT license)
-- [aws-sign2](#npm-aws-sign2-e800763) (Apache license)
+- [aws-sign2](#npm-aws-sign2-f426d54) (Apache license)
 - [aws4](#npm-aws4-70dcd7ee) (MIT license)
 - [babel-plugin-macros](#npm-babel-plugin-macros-98ea6697) (MIT license)
-- [Babel.js](#npm-babel-js-9818d6ab) (MIT license)
+- [Babel.js](#npm-babel-js-51c35e9c) (MIT license)
 - [base16](#npm-base16-3c56e879) (MIT license)
 - [bcrypt-pbkdf](#npm-bcrypt-pbkdf-8261f2b) (BSD license)
 - [biblatex-csl-converter](#npm-biblatex-csl-converter-350489a8) (LGPLv3 license)
@@ -57,20 +57,20 @@ included in Positron Pro and the related open source licenses are set forth at
 - [browser-request](#npm-browser-request-5e23d95f) (Apache license)
 - [buffer-from](#npm-buffer-from-330975fd) (MIT license)
 - [callsites](#npm-callsites-df19ec60) (MIT license)
-- [caseless](#npm-caseless-59cafa4b) (Apache license)
+- [caseless](#npm-caseless-5b8c4412) (Apache license)
 - [Catch2](#manual-catch2-71604150) (Boost license)
-- [chalk](#npm-chalk-abc6617) (MIT license)
+- [chalk](#npm-chalk-e3f2f53) (MIT license)
 - [clipboard](#npm-clipboard-61d656a0) (MIT license)
 - [cliui](#npm-cliui-63f105e8) (ISC license)
 - [color-convert](#npm-color-convert-e7db5ff6) (MIT license)
 - [color-name](#npm-color-name-77e41a99) (MIT license)
 - [combined-stream](#npm-combined-stream-65b56811) (MIT license)
-- [commander](#npm-commander-f5a25958) (MIT license)
+- [commander](#npm-commander-fe265a6a) (MIT license)
 - [concat-stream](#npm-concat-stream-57a324eb) (MIT license)
 - [contextify](#npm-contextify-68d8f59b) (MIT license)
 - [convert-source-map](#npm-convert-source-map-ddbf24ce) (MIT license)
-- [core-js](#npm-core-js-cb07a3c8) (MIT license)
-- [core-js-pure](#npm-core-js-pure-e9292a9) (MIT license)
+- [core-js](#npm-core-js-274f2555) (MIT license)
+- [core-js-pure](#npm-core-js-pure-acde4a07) (MIT license)
 - [core-util-is](#npm-core-util-is-1aa2ca3c) (MIT license)
 - [cosmiconfig](#npm-cosmiconfig-84534a8d) (MIT license)
 - [Crashpad](#manual-crashpad-216d8aa7) (Apache license)
@@ -78,7 +78,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [cryptiles](#npm-cryptiles-c25fe5e8) (BSD license)
 - [cssom](#npm-cssom-d727f1ad) (MIT license)
 - [cssstyle](#npm-cssstyle-d52b9cf0) (MIT license)
-- [csstype](#npm-csstype-7e60392a) (MIT license)
+- [csstype](#npm-csstype-906e5806) (MIT license)
 - [curl](#manual-curl-6876bc76) (curl license)
 - [dashdash](#npm-dashdash-ed1f159) (MIT license)
 - [deep-is](#npm-deep-is-f1f694bc) (MIT license)
@@ -86,14 +86,14 @@ included in Positron Pro and the related open source licenses are set forth at
 - [delayed-stream](#npm-delayed-stream-6b6ee023) (MIT license)
 - [delegate](#npm-delegate-5b3f3ae5) (MIT license)
 - [diff-match-patch](#npm-diff-match-patch-2525c65d) (Apache license)
-- [dom-serializer](#npm-dom-serializer-279b36d4) (MIT license)
+- [dom-serializer](#npm-dom-serializer-b0d1d0f6) (MIT license)
 - [domelementtype](#npm-domelementtype-3b11db9d) (BSD license)
-- [domhandler](#npm-domhandler-d050ac34) (BSD license)
-- [domutils](#npm-domutils-7bb80991) (BSD license)
+- [domhandler](#npm-domhandler-127ee86e) (BSD license)
+- [domutils](#npm-domutils-e9bdf936) (BSD license)
 - [ecc-jsbn](#npm-ecc-jsbn-c7c275cb) (MIT license)
-- [emoji-regex](#npm-emoji-regex-8890e330) (MIT license)
+- [emoji-regex](#npm-emoji-regex-587a7fc2) (MIT license)
 - [emotion](#npm-emotion-5430547) (MIT license)
-- [entities](#npm-entities-73307ce2) (BSD license)
+- [entities](#npm-entities-b0dc528f) (BSD license)
 - [error-ex](#npm-error-ex-a89b14ba) (MIT license)
 - [es6-promise](#npm-es6-promise-e3c9aef4) (MIT license)
 - [es6-promisify](#npm-es6-promisify-c8be1caa) (MIT license)
@@ -113,8 +113,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - [firebase](#npm-firebase-d46d81db) (Apache license)
 - [firepad](#npm-firepad-a780ef15) (MIT license)
 - [forever-agent](#npm-forever-agent-798737f5) (Apache license)
-- [form-data](#npm-form-data-19b69de3) (MIT license)
-- [function-bind](#npm-function-bind-e9d7e1c5) (MIT license)
+- [form-data](#npm-form-data-97340274) (MIT license)
+- [function-bind](#npm-function-bind-70deb07f) (MIT license)
 - [fuse.js](#npm-fuse-js-e43cdc09) (Apache license)
 - [generate-function](#npm-generate-function-5086d6d9) (MIT license)
 - [generate-object-property](#npm-generate-object-property-61e3f6a8) (MIT license)
@@ -128,19 +128,19 @@ included in Positron Pro and the related open source licenses are set forth at
 - [har-validator](#npm-har-validator-f865d0a0) (ISC license)
 - [has](#npm-has-1c3477e7) (MIT license)
 - [has-ansi](#npm-has-ansi-e3bbafe7) (MIT license)
-- [has-flag](#npm-has-flag-dedb8657) (MIT license)
+- [has-flag](#npm-has-flag-6cfb5a47) (MIT license)
 - [hawk](#npm-hawk-e290e5e4) (BSD license)
 - [hoek](#npm-hoek-60b17f8f) (BSD license)
 - [hoist-non-react-statics](#npm-hoist-non-react-statics-21edae7d) (BSD license)
 - [html](#npm-html-a022c9c8) (MIT license)
-- [htmlparser2](#npm-htmlparser2-32d9da93) (MIT license)
+- [htmlparser2](#npm-htmlparser2-b88e388d) (MIT license)
 - [http-parser-js](#npm-http-parser-js-82a94a9c) (MIT license)
-- [http-signature](#npm-http-signature-3a471adf) (MIT license)
+- [http-signature](#npm-http-signature-4b8be8a2) (MIT license)
 - [Hunspell](#manual-hunspell-347b3ffe) (GPLv2 license)
 - [IcoMoon Free](#manual-icomoon-free-6025cda4) (CC BY 4.0 license)
 - [import-fresh](#npm-import-fresh-f337fce0) (MIT license)
 - [inherits](#npm-inherits-8d26735b) (ISC license)
-- [is-arrayish](#npm-is-arrayish-d300687) (MIT license)
+- [is-arrayish](#npm-is-arrayish-95fb3d0a) (MIT license)
 - [is-core-module](#npm-is-core-module-d14ea0b6) (MIT license)
 - [is-fullwidth-code-point](#npm-is-fullwidth-code-point-dedb8657) (MIT license)
 - [is-my-ip-valid](#npm-is-my-ip-valid-ff92e2e0) (MIT license)
@@ -151,28 +151,28 @@ included in Positron Pro and the related open source licenses are set forth at
 - [isomorphic-ws](#npm-isomorphic-ws-57fd50e0) (MIT license)
 - [isstream](#npm-isstream-34c33e77) (MIT license)
 - [jayson](#npm-jayson-2387baf0) (MIT license)
-- [jQuery](#manual-jquery-3a4f381f) (MIT license)
+- [jQuery](#manual-jquery-772189e5) (MIT license)
 - [js-tokens](#npm-js-tokens-881db589) (MIT license)
 - [js-yaml](#npm-js-yaml-fe4ca8be) (MIT license)
-- [jsbn](#npm-jsbn-41b506f0) (MIT license)
+- [jsbn](#npm-jsbn-bd21fd6) (MIT license)
 - [jsdom](#npm-jsdom-e38e9181) (MIT license)
-- [json-parse-even-better-errors](#npm-json-parse-even-better-errors-9b1057d0) (MIT license)
+- [json-parse-even-better-errors](#npm-json-parse-even-better-errors-61112cbf) (MIT license)
 - [json-schema](#npm-json-schema-b5ac948f) (AFLv2.1, BSD licenses)
 - [json-stringify-safe](#npm-json-stringify-safe-e7107f20) (ISC license)
 - [jsondiffpatch](#npm-jsondiffpatch-d618fa67) (MIT license)
 - [jsonparse](#npm-jsonparse-ada1c272) (MIT license)
 - [jsonpointer](#npm-jsonpointer-62270474) (MIT license)
 - [JSONStream](#npm-jsonstream-be02cd7c) (Apache, MIT licenses)
-- [jsprim](#npm-jsprim-b4333ec3) (MIT license)
+- [jsprim](#npm-jsprim-f49aeccf) (MIT license)
 - [keypress](#npm-keypress-d1ba02c4) (MIT license)
 - [levn](#npm-levn-de821353) (MIT license)
 - [libR](#manual-libr-a5740ec3) (GPLv2 license)
 - [libuuid](#manual-libuuid-97a9408b) (GPLv2 license)
 - [lines-and-columns](#npm-lines-and-columns-7f797444) (MIT license)
 - [linkify-it](#npm-linkify-it-6735bc13) (MIT license)
-- [lodash](#npm-lodash-55a50dea) (MIT license)
+- [lodash](#npm-lodash-2f8d9aad) (MIT license)
 - [loose-envify](#npm-loose-envify-4022494e) (MIT license)
-- [lru-cache](#npm-lru-cache-d7b73566) (ISC license)
+- [lru-cache](#npm-lru-cache-378aa53) (ISC license)
 - [markdown-it](#npm-markdown-it-fb3e5ee) (MIT license)
 - [markdown-it-attrs](#npm-markdown-it-attrs-7cf53386) (MIT license)
 - [MathJax](#manual-mathjax-881cb839) (Apache license)
@@ -182,7 +182,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [mime-types](#npm-mime-types-b8b8e21d) (MIT license)
 - [msinttypes](#manual-msinttypes-5954e9c) (MIT license)
 - [nan](#npm-nan-21ef80d5) (MIT license)
-- [nanoid](#npm-nanoid-63235fb5) (MIT license)
+- [nanoid](#npm-nanoid-276449b) (MIT license)
 - [Node.js](#manual-node-js-f0bb7f39) (MIT license)
 - [nwmatcher](#npm-nwmatcher-172adb74) (MIT license)
 - [oauth-sign](#npm-oauth-sign-ea104b45) (Apache license)
@@ -207,21 +207,21 @@ included in Positron Pro and the related open source licenses are set forth at
 - [prop-types](#npm-prop-types-9960369) (MIT license)
 - [ProseMirror](#npm-prosemirror-21b33cd9) (MIT license)
 - [ProseMirror Utils](#npm-prosemirror-utils-ed60087d) (Apache license)
-- [punycode](#npm-punycode-f58e190b) (MIT license)
+- [punycode](#npm-punycode-b761755e) (MIT license)
 - [pure-color](#npm-pure-color-cd0b3805) (MIT license)
-- [qs](#npm-qs-1cf03) (BSD license)
+- [qs](#npm-qs-29060d65) (BSD license)
 - [Quarto VS Code Extension](#npm-quarto-vs-code-extension-8a731993) (AGPLv3 license)
 - [RapidJSON](#manual-rapidjson-fb6b6340) (MIT license)
 - [RapidXML](#manual-rapidxml-691391d3) (Boost, MIT licenses)
-- [React](#npm-react-7b554887) (MIT license)
-- [React DOM](#npm-react-dom-7b554887) (MIT license)
+- [React](#npm-react-e429400f) (MIT license)
+- [React DOM](#npm-react-dom-e429400f) (MIT license)
 - [react-base16-styling](#npm-react-base16-styling-6e64797e) (MIT license)
 - [react-dock](#npm-react-dock-3c50f2e7) (MIT license)
-- [react-is](#npm-react-is-187b6d1e) (MIT license)
+- [react-is](#npm-react-is-d901226) (MIT license)
 - [react-json-tree](#npm-react-json-tree-f551304) (MIT license)
 - [react-textarea-autosize](#npm-react-textarea-autosize-afb11e4a) (MIT license)
 - [react-window](#npm-react-window-bc03e7a9) (MIT license)
-- [readable-stream](#npm-readable-stream-13e8d578) (MIT license)
+- [readable-stream](#npm-readable-stream-4e040273) (MIT license)
 - [regenerator-runtime](#npm-regenerator-runtime-5b3423da) version 0.13.11 (MIT license)
 - [regenerator-runtime](#npm-regenerator-runtime-1ebe2cc2) version 0.11.1 (MIT license)
 - [request](#npm-request-3f7a5524) (Apache license)
@@ -232,23 +232,23 @@ included in Positron Pro and the related open source licenses are set forth at
 - [RSA.js](#manual-rsa-js-90d82e76) (MIT license)
 - [safe-buffer](#npm-safe-buffer-985718a9) (MIT license)
 - [safer-buffer](#npm-safer-buffer-e7be40b) (MIT license)
-- [scheduler](#npm-scheduler-44a47b10) (MIT license)
+- [scheduler](#npm-scheduler-69bfa502) (MIT license)
 - [select](#npm-select-cdb7b6f0) (MIT license)
-- [semver](#npm-semver-e64a2abd) (ISC license)
+- [semver](#npm-semver-1966b7f) (ISC license)
 - [sentence-splitter](#npm-sentence-splitter-76a91c15) (MIT license)
 - [Showdown](#manual-showdown-6478182c) (MIT license)
 - [sntp](#npm-sntp-794735ad) (BSD license)
-- [source-map](#npm-source-map-e2237712) (BSD license)
+- [source-map](#npm-source-map-9066c7e) (BSD license)
 - [sshpk](#npm-sshpk-377c8622) (MIT license)
 - [Stan Highlight Rules](#manual-stan-highlight-rules-fee6c44e) (LGPLv2.1+ license)
-- [string-width](#npm-string-width-f676df93) (MIT license)
+- [string-width](#npm-string-width-91fdbc02) (MIT license)
 - [stringstream](#npm-stringstream-1733169d) (MIT license)
 - [string_decoder](#npm-string-decoder-81ed25df) (MIT license)
-- [strip-ansi](#npm-strip-ansi-613c39b1) (MIT license)
+- [strip-ansi](#npm-strip-ansi-5338e4e) (MIT license)
 - [structured-source](#npm-structured-source-6c5e1121) (BSD license)
 - [stylis](#npm-stylis-7e3cab6c) (MIT license)
 - [Sundown](#manual-sundown-edeccbff) (ISC license)
-- [supports-color](#npm-supports-color-5750b11c) (MIT license)
+- [supports-color](#npm-supports-color-bcc8f2c4) (MIT license)
 - [supports-preserve-symlinks-flag](#npm-supports-preserve-symlinks-flag-40dab2cc) (MIT license)
 - [SyncTeX](#manual-synctex-d8005f44) (MIT license)
 - [@textlint/ast-node-types](#npm-textlint-ast-node-types-e57c7a55) (MIT license)
@@ -261,11 +261,11 @@ included in Positron Pro and the related open source licenses are set forth at
 - [tough-cookie](#npm-tough-cookie-cc9c9294) (BSD license)
 - [transliteration](#npm-transliteration-46982ce5) (MIT license)
 - [tree.hh](#manual-tree-hh-a0cf5264) (GPLv3 license)
-- [tunnel-agent](#npm-tunnel-agent-940d82b7) (Apache license)
+- [tunnel-agent](#npm-tunnel-agent-e800763) (Apache license)
 - [tweetnacl](#npm-tweetnacl-7d6698d6) (Unlicense)
 - [type-check](#npm-type-check-308c727f) (MIT license)
 - [typedarray](#npm-typedarray-78fc18c) (MIT license)
-- [typescript](#npm-typescript-74ca3d6) (Apache license)
+- [typescript](#npm-typescript-33367302) (Apache license)
 - [uc.micro](#npm-uc-micro-6ce32474) (MIT license)
 - [unstated](#npm-unstated-4f0a675e) (MIT license)
 - [use-composed-ref](#npm-use-composed-ref-70a745ec) (MIT license)
@@ -273,23 +273,23 @@ included in Positron Pro and the related open source licenses are set forth at
 - [use-isomorphic-layout-effect](#npm-use-isomorphic-layout-effect-4405f17d) (MIT license)
 - [use-latest](#npm-use-latest-6621f4d) (MIT license)
 - [util-deprecate](#npm-util-deprecate-b6fe6c7) (MIT license)
-- [uuid](#npm-uuid-9d481715) (MIT license)
+- [uuid](#npm-uuid-f5a1414) (MIT license)
 - [verror](#npm-verror-50523745) (MIT license)
-- [vscode-languageserver-types](#npm-vscode-languageserver-types-b93812e3) (MIT license)
-- [w3c-keyname](#npm-w3c-keyname-dc24ea43) (MIT license)
+- [vscode-languageserver-types](#npm-vscode-languageserver-types-505bb7d6) (MIT license)
+- [w3c-keyname](#npm-w3c-keyname-f78d8ffb) (MIT license)
 - [WebSocket++](#manual-websocket-dfb5cbf) (BSD, MIT, zlib licenses)
 - [websocket-driver](#npm-websocket-driver-3e4472ac) (Apache license)
 - [websocket-extensions](#npm-websocket-extensions-105d98c0) (Apache license)
 - [word-wrap](#npm-word-wrap-f54f7de9) (MIT license)
-- [wrap-ansi](#npm-wrap-ansi-4f1e479) (MIT license)
-- [ws](#npm-ws-5ce2e5b4) (MIT license)
+- [wrap-ansi](#npm-wrap-ansi-8763199f) (MIT license)
+- [ws](#npm-ws-f052c059) (MIT license)
 - [xml-name-validator](#npm-xml-name-validator-fc4503d4) (WTFPL license)
 - [xmlhttprequest](#npm-xmlhttprequest-26b94ea9) (MIT license)
 - [xregexp](#npm-xregexp-4dd867ad) (MIT license)
 - [xtend](#npm-xtend-c999acd1) (MIT license)
 - [@xterm/addon-fit](#npm-xterm-addon-fit-1e311cf2) (MIT license)
 - [@xterm/addon-web-links](#npm-xterm-addon-web-links-b4b64252) (MIT license)
-- [@xterm/xterm](#npm-xterm-xterm-a8a3c1c6) (MIT license)
+- [@xterm/xterm](#npm-xterm-xterm-108cdc8b) (MIT license)
 - [y18n](#npm-y18n-e2bd79fd) (ISC license)
 - [yallist](#npm-yallist-ad776606) (ISC license)
 - [yaml](#npm-yaml-d4a70e41) (ISC license)
@@ -323,7 +323,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [async-trait](#rust-async-trait-f5bffa9c) (Apache, MIT licenses)
 - [atomic-waker](#rust-atomic-waker-80cd9c72) (Apache, MIT licenses)
 - [autocfg](#rust-autocfg-dee95ca4) (Apache, MIT licenses)
-- [Babel.js](#npm-babel-js-32de6fca) (MIT license)
+- [Babel.js](#npm-babel-js-51c35e9c) (MIT license)
 - [backtrace](#rust-backtrace-4548d85) (Apache, MIT licenses)
 - [bail](#npm-bail-22ccb9d6) (MIT license)
 - [base64](#rust-base64-fb35fe26) (Apache, MIT licenses)
@@ -364,7 +364,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [data-uri-to-buffer](#npm-data-uri-to-buffer-371cd98e) (MIT license)
 - [databricks-clusters](#npm-databricks-clusters-c70de214) (MIT license)
 - [DataTables](#manual-datatables-13c8aa62) (BSD, GPLv2 licenses)
-- [debug](#npm-debug-b5d461b4) (MIT license)
+- [debug](#npm-debug-c2d35122) (MIT license)
 - [decode-named-character-reference](#npm-decode-named-character-reference-ca97038e) (MIT license)
 - [dequal](#npm-dequal-46f70c04) (MIT license)
 - [detect-libc](#npm-detect-libc-8d6bd25a) version 2.0.4 (Apache license)
@@ -408,7 +408,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [GObject](#manual-gobject-b2fe7b35) (LGPLv2.1 license)
 - [gofrs/uuid](#go-gofrs-uuid-383e0e2f) (MIT license)
 - [goober](#npm-goober-81dada62) (MIT license)
-- [google/uuid](#go-google-uuid-eb7d2a3a) (BSD license)
+- [google/uuid](#go-google-uuid-7e7b6798) (BSD license)
 - [gopkg.in/ini.v1](#go-gopkg-in-ini-v1-76315fd1) (Apache license)
 - [graceful-fs](#npm-graceful-fs-fdb611e5) (ISC license)
 - [h2](#rust-h2-d5cc2791) (MIT license)
@@ -564,7 +564,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [precomputed-hash](#rust-precomputed-hash-768c4db2) (MIT license)
 - [predicates-rs](#rust-predicates-rs-81fd4757) (Apache, MIT licenses)
 - [proc-macro2](#rust-proc-macro2-e50a7b9) (Apache, MIT licenses)
-- [prop-types](#npm-prop-types-9bc315ee) (MIT license)
+- [prop-types](#npm-prop-types-9960369) (MIT license)
 - [property-information](#npm-property-information-81abd30b) (MIT license)
 - [quote](#rust-quote-24318962) (Apache, MIT licenses)
 - [r-efi](#rust-r-efi-4797110d) (Apache, LGPLv2.1, MIT licenses)
@@ -572,7 +572,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [Raphaël](#manual-rapha-l-d74b2d85) (MIT license)
 - [React](#npm-react-e429400f) (MIT license)
 - [React DOM](#npm-react-dom-e429400f) (MIT license)
-- [react-is](#npm-react-is-187b6d1e) (MIT license)
+- [react-is](#npm-react-is-d901226) (MIT license)
 - [react-markdown](#npm-react-markdown-742a4dcc) (MIT license)
 - [react-remove-scroll](#npm-react-remove-scroll-9fd0431f) (MIT license)
 - [react-remove-scroll-bar](#npm-react-remove-scroll-bar-cf995d3f) (MIT license)
@@ -581,7 +581,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [react-transition-group](#npm-react-transition-group-c576162b) (BSD license)
 - [redox_syscall](#rust-redox-syscall-73b3f1fc) (MIT license)
 - [redox_users](#rust-redox-users-42b0b689) (MIT license)
-- [regenerator-runtime](#npm-regenerator-runtime-eb3c3f9a) (MIT license)
+- [regenerator-runtime](#npm-regenerator-runtime-5b3423da) (MIT license)
 - [regex](#rust-regex-908e0b5f) (Apache, MIT licenses)
 - [remark-parse](#npm-remark-parse-3b55fcfe) (MIT license)
 - [remark-rehype](#npm-remark-rehype-a0e74a9b) (MIT license)
@@ -804,16 +804,16 @@ included in Positron Pro and the related open source licenses are set forth at
 - [concat-map](#npm-concat-map-1b07eb46) (MIT license)
 - [content-disposition](#npm-content-disposition-c88e3246) (MIT license)
 - [content-type](#npm-content-type-3ffde685) (MIT license)
-- [cookie](#npm-cookie-9151170a) (MIT license)
+- [cookie](#npm-cookie-30777985) (MIT license)
 - [cookie-signature](#npm-cookie-signature-ce22048f) (MIT license)
 - [core-js](#npm-core-js-274f2555) (MIT license)
 - [core-js-pure](#npm-core-js-pure-acde4a07) (MIT license)
-- [core-util-is](#npm-core-util-is-6da5faaa) (MIT license)
+- [core-util-is](#npm-core-util-is-1aa2ca3c) (MIT license)
 - [cors](#npm-cors-9b33260c) (MIT license)
 - [crelt](#npm-crelt-c557a37b) (MIT license)
 - [cross-spawn](#npm-cross-spawn-23360502) (MIT license)
 - [cssesc](#npm-cssesc-ff40d221) (MIT license)
-- [csstype](#npm-csstype-e0a5213d) (MIT license)
+- [csstype](#npm-csstype-906e5806) (MIT license)
 - [@cypress/request](#npm-cypress-request-eef9aa45) (Apache license)
 - [dashdash](#npm-dashdash-ed1f159) (MIT license)
 - [dayjs](#npm-dayjs-10cf5c9a) (MIT license)
@@ -836,7 +836,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [detect-newline](#npm-detect-newline-df19ec60) (MIT license)
 - [diff](#npm-diff-b5cb8c1b) (BSD license)
 - [dir-glob](#npm-dir-glob-d7cb2d13) (MIT license)
-- [dom-helpers](#npm-dom-helpers-6acfaa50) (MIT license)
+- [dom-helpers](#npm-dom-helpers-960513d4) (MIT license)
 - [dom-serializer](#npm-dom-serializer-b0d1d0f6) (MIT license)
 - [dom4](#npm-dom4-14635ab3) (MIT license)
 - [domelementtype](#npm-domelementtype-3b11db9d) (BSD license)
@@ -853,7 +853,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [encodeurl](#npm-encodeurl-dbac7421) (MIT license)
 - [end-of-stream](#npm-end-of-stream-15047e95) (MIT license)
 - [entities](#npm-entities-b0dc528f) (BSD license)
-- [env-paths](#npm-env-paths-97384b1f) (MIT license)
+- [env-paths](#npm-env-paths-f17142b9) (MIT license)
 - [envinfo](#npm-envinfo-e6949c60) (MIT license)
 - [err-code](#npm-err-code-6aa271ef) (MIT license)
 - [es-define-property](#npm-es-define-property-70dc8829) (MIT license)
@@ -966,7 +966,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [is-gzip](#npm-is-gzip-88cb7bad) (MIT license)
 - [is-interactive](#npm-is-interactive-a41bd537) (MIT license)
 - [is-number](#npm-is-number-4a527d54) (MIT license)
-- [is-plain-obj](#npm-is-plain-obj-e279c5d0) (MIT license)
+- [is-plain-obj](#npm-is-plain-obj-4293f49e) (MIT license)
 - [is-plain-object](#npm-is-plain-object-7a2d8881) (MIT license)
 - [is-promise](#npm-is-promise-baf6db14) (MIT license)
 - [is-regex](#npm-is-regex-71865b60) (MIT license)
@@ -1086,8 +1086,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - [ncp](#npm-ncp-a0748f98) (MIT license)
 - [negotiator](#npm-negotiator-53b68824) (MIT license)
 - [neo-async](#npm-neo-async-39221ed4) (MIT license)
-- [node-abi](#npm-node-abi-cca08eaf) (MIT license)
-- [node-addon-api](#npm-node-addon-api-46fdfd8f) (MIT license)
+- [node-abi](#npm-node-abi-7e8052bf) (MIT license)
+- [node-addon-api](#npm-node-addon-api-3038a72e) (MIT license)
 - [node-fetch](#npm-node-fetch-edd5556a) (MIT license)
 - [node-gyp](#npm-node-gyp-8d4f67a5) (MIT license)
 - [node-pty](#npm-node-pty-be69a83e) (MIT license)
@@ -1115,7 +1115,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [os-tmpdir](#npm-os-tmpdir-4a15b41b) (MIT license)
 - [otiai10/copy](#go-otiai10-copy-948d9dc4) (MIT license)
 - [p-cancelable](#npm-p-cancelable-957ef546) (MIT license)
-- [p-limit](#npm-p-limit-e1fd11be) (MIT license)
+- [p-limit](#npm-p-limit-f0b3288e) (MIT license)
 - [p-map](#npm-p-map-9df8b5c3) (MIT license)
 - [p-try](#npm-p-try-e03f7b89) (MIT license)
 - [package-json](#npm-package-json-4f1e479) (MIT license)
@@ -1173,12 +1173,12 @@ included in Positron Pro and the related open source licenses are set forth at
 - [range-parser](#npm-range-parser-45dcfdcc) (MIT license)
 - [raw-body](#npm-raw-body-b2c5ea80) (MIT license)
 - [rc](#npm-rc-b9a7fb0c) (Apache, BSD, MIT licenses)
-- [React](#npm-react-148f6a14) (MIT license)
-- [React DOM](#npm-react-dom-148f6a14) (MIT license)
+- [React](#npm-react-e429400f) (MIT license)
+- [React DOM](#npm-react-dom-e429400f) (MIT license)
 - [react-is](#npm-react-is-d901226) (MIT license)
 - [react-lifecycles-compat](#npm-react-lifecycles-compat-25bf7332) (MIT license)
 - [react-popper](#npm-react-popper-e90d0ff8) (MIT license)
-- [react-transition-group](#npm-react-transition-group-ace011f4) (BSD license)
+- [react-transition-group](#npm-react-transition-group-c576162b) (BSD license)
 - [read](#npm-read-acb50c31) (ISC license)
 - [read-cmd-shim](#npm-read-cmd-shim-79b11b15) (ISC license)
 - [read-package-json-fast](#npm-read-package-json-fast-7b41894d) (ISC license)
@@ -1207,7 +1207,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [safe-stable-stringify](#npm-safe-stable-stringify-62a3bd5d) (MIT license)
 - [safer-buffer](#npm-safer-buffer-e7be40b) (MIT license)
 - [sanitize-html](#npm-sanitize-html-66b8a3a3) (MIT license)
-- [scheduler](#npm-scheduler-aaaa1a3c) (MIT license)
+- [scheduler](#npm-scheduler-69bfa502) (MIT license)
 - [semver](#npm-semver-1966b7f) (ISC license)
 - [send](#npm-send-e8bbcb40) (MIT license)
 - [serve-static](#npm-serve-static-eed9d6cc) (MIT license)
@@ -1287,7 +1287,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [tunnel-agent](#npm-tunnel-agent-e800763) (Apache license)
 - [tweetnacl](#npm-tweetnacl-7d6698d6) (Unlicense)
 - [typanion](#npm-typanion-ec8ed1dc) (MIT license)
-- [type-fest](#npm-type-fest-9eece6bc) (CC0, MIT licenses)
+- [type-fest](#npm-type-fest-7bbd96b8) (CC0, MIT licenses)
 - [type-is](#npm-type-is-88309de9) (MIT license)
 - [typed-styles](#npm-typed-styles-bc3bff55) (MIT license)
 - [typescript](#npm-typescript-33367302) (Apache license)
@@ -1304,7 +1304,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - [url-parse](#npm-url-parse-d9a3ebf3) (MIT license)
 - [util-deprecate](#npm-util-deprecate-b6fe6c7) (MIT license)
 - [utils-merge](#npm-utils-merge-1c66d2b2) (MIT license)
-- [uuid](#npm-uuid-3b67d146) (MIT license)
+- [uuid](#npm-uuid-f5a1414) (MIT license)
 - [v8-inspect-profiler](#npm-v8-inspect-profiler-994f3d56) (MIT license)
 - [validate-npm-package-license](#npm-validate-npm-package-license-2eab12fd) (Apache license)
 - [validate-npm-package-name](#npm-validate-npm-package-name-164d461f) (ISC license)
@@ -4217,7 +4217,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016-2018 The gimli Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of addr2line for more information.
 
@@ -4254,8 +4254,8 @@ included in Positron Pro and the related open source licenses are set forth at
 
 - Distributed under multiple software licenses, including:
   - 0BSD License
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of adler2 for more information.
 
 **0BSD License text:**
@@ -4306,11 +4306,11 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 Andrew Gallant
 
 - Distributed under multiple software licenses, including:
-  - [MIT License](MIT)
-  - [Unlicense](UNLICENSE)
+  - [MIT License](#MIT)
+  - [Unlicense](#UNLICENSE)
 - Consult the documentation and source code of aho-corasick for more information.
 
-### [Ajax.org Code Editor](src/gwt/acesupport) {#manual-ajax-org-code-editor-6cc104b8}
+### [Ajax.org Code Editor](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/acesupport) {#manual-ajax-org-code-editor-6cc104b8}
 - Copyright (C) 2010 Ajax.org B.V.
 - Distributed under the [GNU Affero General Public License version 3.0](#AGPL-3.0)
 
@@ -4398,7 +4398,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright Individual contributors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of anstyle for more information.
 
@@ -4836,7 +4836,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The LALRPOP Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of ascii-canvas for more information.
 
@@ -4942,40 +4942,40 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-channel for more information.
 
 ### [async-executor](https://github.com/smol-rs/async-executor) {#rust-async-executor-de31ec74}
 - Published by Stjepan Glavina <stjepang@gmail.com>, John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-executor for more information.
 
 ### [async-global-executor](https://github.com/Keruspe/async-global-executor) {#rust-async-global-executor-34ac5fe2}
 - Published by Marc-Antoine Perennou <Marc-Antoine@Perennou.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-global-executor for more information.
 
 ### [async-io](https://github.com/smol-rs/async-io) {#rust-async-io-428b86aa}
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-io for more information.
 
 ### [async-lock](https://github.com/smol-rs/async-lock) {#rust-async-lock-7e29c52d}
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-lock for more information.
 
 ### [async-object-pool](https://github.com/alexliesenfeld/async-object-pool) {#rust-async-object-pool-21627e45}
@@ -5010,40 +5010,40 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-process for more information.
 
 ### [async-signal](https://github.com/smol-rs/async-signal) {#rust-async-signal-bb7b27e5}
 - Published by John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-signal for more information.
 
 ### [async-std](https://github.com/async-rs/async-std) {#rust-async-std-8e706bf4}
 - Published by Stjepan Glavina <stjepang@gmail.com>, Yoshua Wuyts <yoshuawuyts@gmail.com>, Friedel Ziegelmayer <me@dignifiedquire.com>, Contributors to async-std
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-std for more information.
 
 ### [async-task](https://github.com/smol-rs/async-task) {#rust-async-task-b94897f2}
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-task for more information.
 
 ### [async-trait](https://github.com/dtolnay/async-trait) {#rust-async-trait-f5bffa9c}
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of async-trait for more information.
 
 ### [asynckit](https://github.com/alexindigo/asynckit) {#npm-asynckit-ebcc68e6}
@@ -5107,15 +5107,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 The Tokio Authors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of atomic-waker for more information.
 
 ### [autocfg](https://github.com/cuviper/autocfg) {#rust-autocfg-dee95ca4}
 - Copyright 2018 Josh Stone
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of autocfg for more information.
 
@@ -5243,7 +5243,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of backtrace for more information.
 
@@ -5364,7 +5364,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 Alice Maz
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of base64 for more information.
 
@@ -5670,7 +5670,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of bit-set for more information.
 
@@ -5706,7 +5706,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of bit-vec for more information.
 
@@ -5742,7 +5742,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of bitflags for more information.
 
@@ -5796,8 +5796,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of blocking for more information.
 
 ### [@blueprintjs/colors](https://github.com/palantir/blueprint) {#npm-blueprintjs-colors-84d778ac}
@@ -6119,7 +6119,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2019 Nick Fitzgerald
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of bumpalo for more information.
 
@@ -6442,7 +6442,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-### [Catch2](/home/coda/rstudio-pro/src/cpp/tests/cpp/tests/vendor/catch.hpp) {#manual-catch2-71604150}
+### [Catch2](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/tests/cpp/tests/vendor/catch.hpp) {#manual-catch2-71604150}
 - Copyright (c) 2022 Two Blue Cubes Ltd.
 - Distributed under the [Boost Software License](#BSL-1.0)
 
@@ -6450,7 +6450,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of cc for more information.
 
@@ -6515,7 +6515,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of cfg-if for more information.
 
@@ -7741,8 +7741,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>, Taiki Endo <te316e89@gmail.com>, John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of concurrent-queue for more information.
 
 ### [content-disposition](https://github.com/jshttp/content-disposition) {#npm-content-disposition-c88e3246}
@@ -7931,7 +7931,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2012-2013 Mozilla Foundation
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of core-foundation-rs for more information.
 
@@ -8221,7 +8221,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2019 The Crossbeam Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of crossbeam-utils for more information.
 
@@ -8558,7 +8558,7 @@ included in Positron Pro and the related open source licenses are set forth at
 
 - Distributed under multiple software licenses, including:
   - BSD 3-Clause license
-  - [GNU General Public License version 2.0](GPL-2.0)
+  - [GNU General Public License version 2.0](#GPL-2.0)
 - Consult the documentation and source code of DataTables for more information.
 
 **BSD 3-Clause license text:**
@@ -9241,7 +9241,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2018-2019 dirs-rs contributors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of dirs for more information.
 
@@ -9271,8 +9271,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Jane Lusby <jlusby@yaah.dev>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of displaydoc for more information.
 
 ### [dom-helpers](https://github.com/react-bootstrap/dom-helpers) {#npm-dom-helpers-960513d4}
@@ -9781,7 +9781,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 bluss
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of either for more information.
 
@@ -9872,7 +9872,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2010 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of ena for more information.
 
@@ -9939,7 +9939,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - encoding_rs is copyright Mozilla Foundation.
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - BSD 3-Clause license
   - MIT License
 - Consult the documentation and source code of encoding_rs for more information.
@@ -10124,7 +10124,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016--2023
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of equivalent for more information.
 
@@ -10164,7 +10164,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Chris Wong
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of errno for more information.
 
@@ -10561,16 +10561,16 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>, John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of event-listener for more information.
 
 ### [event-listener-strategy](https://github.com/smol-rs/event-listener-strategy) {#rust-event-listener-strategy-a2f74ab}
 - Published by John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of event-listener-strategy for more information.
 
 ### [event-target-shim](https://github.com/mysticatea/event-target-shim) {#npm-event-target-shim-d755c352}
@@ -11382,8 +11382,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of fastrand for more information.
 
 ### [faye-websocket](https://github.com/faye/faye-websocket-node) {#npm-faye-websocket-b9fc9503}
@@ -11632,7 +11632,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015-2017
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of fixedbitset for more information.
 
@@ -11724,7 +11724,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 Contributors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of fnv for more information.
 
@@ -11863,7 +11863,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 The foreign-types Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of foreign-types for more information.
 
@@ -11951,7 +11951,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2013-2016 The rust-url developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of form_urlencoded for more information.
 
@@ -12515,8 +12515,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 The Tokio Authors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of futures-lite for more information.
 
 ### [futures-rs](https://github.com/rust-lang/futures-rs) {#rust-futures-rs-45191854}
@@ -12995,7 +12995,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2018-2025 The rust-random Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of getrandom for more information.
 
@@ -13033,7 +13033,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of gimli for more information.
 
@@ -13673,8 +13673,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Rust and WebAssembly Working Group
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of gloo-timers for more information.
 
 ### [Go standard libraries](https://go.dev) {#go-go-standard-libraries-9da97091}
@@ -14578,7 +14578,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2006 Kirill Simonov
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of gopkg.in/yaml.v2 for more information.
 
@@ -14754,7 +14754,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
 
-### [gwt-websockets](src/gwt/src/com/sksamuel/gwt/) {#manual-gwt-websockets-5381540a}
+### [gwt-websockets](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/src/com/sksamuel/gwt/) {#manual-gwt-websockets-5381540a}
 - Copyright 2013 Stephen Samuel
 - Distributed under the [Apache License version 2.0](#APACHE-2.0)
 
@@ -15028,7 +15028,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 Amanieu d'Antras
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of hashbrown for more information.
 
@@ -15186,8 +15186,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stefan Lankes
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of hermit-abi for more information.
 
 ### [hex](https://github.com/KokaKiwi/rust-hex) {#rust-hex-bcbc2608}
@@ -15195,7 +15195,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015-2020 The rust-hex Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of hex for more information.
 
@@ -16010,7 +16010,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015-2025 Sean McArthur
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of httparse for more information.
 
@@ -16040,7 +16040,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 Pyfisch
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of httpdate for more information.
 
@@ -16185,7 +16185,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - ISC License
   - MIT License
 - Consult the documentation and source code of hyper-rustls for more information.
@@ -16242,7 +16242,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 Sean McArthur
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of hyper-tls for more information.
 
@@ -16825,7 +16825,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright The rust-url developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of idna_adapter for more information.
 
@@ -17016,7 +17016,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016--2017
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of indexmap for more information.
 
@@ -17777,7 +17777,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2019-2024 YOSHIOKA Takuma
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of iri-string for more information.
 
@@ -18641,7 +18641,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 bluss
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of itertools for more information.
 
@@ -18677,8 +18677,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of itoa for more information.
 
 ### [jackc/pgpassfile](https://github.com/jackc/pgpassfile) {#go-jackc-pgpassfile-c2088a6f}
@@ -21155,7 +21155,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The LALRPOP Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of lalrpop for more information.
 
@@ -21191,7 +21191,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2010 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of lazy_static for more information.
 
@@ -21829,7 +21829,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014-2020 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of libc for more information.
 
@@ -22695,7 +22695,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of libnghttp2-sys for more information.
 
@@ -23516,7 +23516,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2020 Josh Triplett
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of libz-sys for more information.
 
@@ -24037,8 +24037,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Dan Gohman <dev@sunfishcode.online>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0 with LLVM Exceptions](APACHE-2.0-WITH-LLVM-EXCEPTIONS)
-  - [MIT License](MIT)
+  - [Apache License version 2.0 with LLVM Exceptions](#APACHE-2.0-WITH-LLVM-EXCEPTIONS)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of linux-raw-sys for more information.
 
 ### [lobstr](https://github.com/r-lib/lobstr) {#manual-lobstr-a7972e8b}
@@ -24151,7 +24151,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of log for more information.
 
@@ -24986,8 +24986,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 Andrew Gallant
 
 - Distributed under multiple software licenses, including:
-  - [MIT License](MIT)
-  - [Unlicense](UNLICENSE)
+  - [MIT License](#MIT)
+  - [Unlicense](#UNLICENSE)
 - Consult the documentation and source code of memchr for more information.
 
 ### [memoize-one](https://github.com/alexreardon/memoize-one) {#npm-memoize-one-ab3ea414}
@@ -25935,7 +25935,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Sean McArthur
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of mime for more information.
 
@@ -26295,7 +26295,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2020 Frommi
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
   - zlib License
 - Consult the documentation and source code of miniz_oxide for more information.
@@ -26521,7 +26521,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2019 Alan Somers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of mockall for more information.
 
@@ -26762,7 +26762,7 @@ included in Positron Pro and the related open source licenses are set forth at
 
 > The MIT License (MIT)
 >
-> Copyright (c) 2018 [NAN contributors](&lt;[https://github.com/nodejs/nan#wg-members--collaborators](https://github.com/nodejs/nan#wg-members--collaborators)&gt;)
+> Copyright (c) 2018 [NAN contributors](https://github.com/nodejs/nan#wg-members--collaborators)
 >
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >
@@ -26881,7 +26881,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 The rust-native-tls Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of native-tls for more information.
 
@@ -31496,7 +31496,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The Gimli Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of object for more information.
 
@@ -31782,8 +31782,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Aleksey Kladov <aleksey.kladov@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of once_cell for more information.
 
 ### [onetime](https://github.com/sindresorhus/onetime) {#npm-onetime-91fdbc02}
@@ -31847,11 +31847,11 @@ included in Positron Pro and the related open source licenses are set forth at
 > See the License for the specific language governing permissions and
 > limitations under the License.
 
-### [openssl-macros]((Could not find homepage for package)) {#rust-openssl-macros-c741bec8}
+### [openssl-macros](https://crates.io/crates/openssl-macros) {#rust-openssl-macros-c741bec8}
 - Copyright 2022 Steven Fackler
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of openssl-macros for more information.
 
@@ -31881,7 +31881,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of openssl-probe for more information.
 
@@ -32410,15 +32410,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014-2020 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of parking for more information.
 
 ### [parking_lot](https://github.com/Amanieu/parking_lot) {#rust-parking-lot-22a0b52f}
 - Copyright 2016 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of parking_lot for more information.
 
@@ -32612,8 +32612,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of paste for more information.
 
 ### [path-browserify](https://github.com/browserify/path-browserify) {#npm-path-browserify-dd7edb75}
@@ -32957,7 +32957,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 bluss, mitchmindtree
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of petgraph for more information.
 
@@ -33112,16 +33112,16 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Taiki Endo
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of pin-project for more information.
 
 ### [pin-project-lite](https://github.com/taiki-e/pin-project-lite) {#rust-pin-project-lite-816bd7f9}
 - Published by Taiki Endo
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of pin-project-lite for more information.
 
 ### [pin-utils](https://github.com/rust-lang-nursery/pin-utils) {#rust-pin-utils-493bb991}
@@ -33532,15 +33532,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>, John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of piper for more information.
 
 ### [pkg-config](https://github.com/rust-lang/pkg-config-rs) {#rust-pkg-config-fe5cdd22}
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of pkg-config for more information.
 
@@ -33602,8 +33602,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>, John Nunley <dev@notgull.net>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of polling for more information.
 
 ### [popper.js](https://github.com/FezVrasta/popper.js) {#npm-popper-js-c9816fe5}
@@ -33757,7 +33757,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright Individual contributors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of predicates-rs for more information.
 
@@ -40818,8 +40818,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>, Alex Crichton <alex@alexcrichton.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of proc-macro2 for more information.
 
 ### [process](https://github.com/shtylman/node-process) {#npm-process-64a47a5}
@@ -40927,7 +40927,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 > IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-### [Prometheus Client Library for Modern C++](/home/coda/rstudio-pro/src/cpp/ext/prometheus-cpp) {#manual-prometheus-client-library-for-modern-c-58ac5053}
+### [Prometheus Client Library for Modern C++](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/ext/prometheus-cpp) {#manual-prometheus-client-library-for-modern-c-58ac5053}
 - Copyright 2016-2021 Jupp Mueller
 - Copyright 2017-2022 Gregor Jasny
 - Distributed under the MIT License
@@ -41733,8 +41733,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of quote for more information.
 
 ### [r-efi](https://github.com/r-efi/r-efi) {#rust-r-efi-4797110d}
@@ -41743,9 +41743,9 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright (C) 2022-2023 David Rheinsberg
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - GNU Lesser General Public License version 2.1
-  - [MIT License](MIT)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of r-efi for more information.
 
 **GNU Lesser General Public License version 2.1 text:**
@@ -42386,7 +42386,7 @@ included in Positron Pro and the related open source licenses are set forth at
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### [RapidXML](/home/coda/rstudio-pro/src/cpp/core/include/core/rapidxml) {#manual-rapidxml-691391d3}
+### [RapidXML](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/include/core/rapidxml) {#manual-rapidxml-691391d3}
 - Copyright (C) 2006, 2009 Marcin Kalicinski
 
 - Distributed under multiple software licenses, including:
@@ -43273,7 +43273,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of regex for more information.
 
@@ -44596,15 +44596,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright (c) The Rust Project Contributors
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of Rust standard libraries for more information.
 
 ### [rust-security-framework](https://github.com/kornelski/rust-security-framework) {#rust-rust-security-framework-204d376c}
 - Copyright 2015 Steven Fackler
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of rust-security-framework for more information.
 
@@ -44635,7 +44635,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2013-2022 The rust-url developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of rust-url for more information.
 
@@ -44671,7 +44671,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of rustc-demangle for more information.
 
@@ -44707,15 +44707,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Dan Gohman <dev@sunfishcode.online>, Jakub Konka <kubkon@jakubkonka.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0 with LLVM Exceptions](APACHE-2.0-WITH-LLVM-EXCEPTIONS)
-  - [MIT License](MIT)
+  - [Apache License version 2.0 with LLVM Exceptions](#APACHE-2.0-WITH-LLVM-EXCEPTIONS)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of rustix for more information.
 
 ### [rustls](https://github.com/rustls/rustls) {#rust-rustls-eb5e2481}
 - Copyright 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - ISC License
   - MIT License
 - Consult the documentation and source code of rustls for more information.
@@ -45041,8 +45041,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of rustversion for more information.
 
 ### [rxjs](https://github.com/reactivex/rxjs) {#npm-rxjs-9d8156da}
@@ -45259,8 +45259,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [Boost Software License](BSL-1.0)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [Boost Software License](#BSL-1.0)
 - Consult the documentation and source code of ryu for more information.
 
 ### [safe-buffer](https://github.com/feross/safe-buffer) {#npm-safe-buffer-985718a9}
@@ -45351,8 +45351,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 Andrew Gallant
 
 - Distributed under multiple software licenses, including:
-  - [MIT License](MIT)
-  - [Unlicense](UNLICENSE)
+  - [MIT License](#MIT)
+  - [Unlicense](#UNLICENSE)
 - Consult the documentation and source code of same-file for more information.
 
 ### [sanitize-html](https://github.com/apostrophecms/sanitize-html) {#npm-sanitize-html-66b8a3a3}
@@ -45415,7 +45415,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of scopeguard for more information.
 
@@ -45535,24 +45535,24 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of serde for more information.
 
 ### [serde_json](https://github.com/serde-rs/json) {#rust-serde-json-7790b808}
 - Published by Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of serde_json for more information.
 
-### [serde_regex]((Could not find homepage for package)) {#rust-serde-regex-8314e7ad}
+### [serde_regex](https://github.com/tailhook/serde-regex) {#rust-serde-regex-8314e7ad}
 - Copyright 2016 Alex Crichton
 - Copyright 2017 The serde_regex Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of serde_regex for more information.
 
@@ -45610,7 +45610,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2016 Anthony Ramine
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of serde_urlencoded for more information.
 
@@ -46046,7 +46046,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 tokio-jsonrpc developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of signal-hook-registry for more information.
 
@@ -47516,7 +47516,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2018 The Servo Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of smallvec for more information.
 
@@ -47619,7 +47619,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of socket2 for more information.
 
@@ -48457,7 +48457,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 Robert Grosse
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of stable_deref_trait for more information.
 
@@ -48489,7 +48489,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
 
-### [Stan Highlight Rules](src/gwt/acesupport/acemode/stan_highlight_rules.js) {#manual-stan-highlight-rules-fee6c44e}
+### [Stan Highlight Rules](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/gwt/acesupport/acemode/stan_highlight_rules.js) {#manual-stan-highlight-rules-fee6c44e}
 - Copyright (C) 2014 Jeffrey Arnold
 - Distributed under the GNU Lesser General Public License version 2.1 or later
 
@@ -49194,7 +49194,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2012-2013 Mozilla Foundation
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of string_cache for more information.
 
@@ -49502,7 +49502,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 > SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### [Sundown](/home/coda/rstudio-pro/src/cpp/core/markdown/sundown) {#manual-sundown-edeccbff}
+### [Sundown](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/markdown/sundown) {#manual-sundown-edeccbff}
 - Copyright 2011, Vicent Marti
 - Distributed under the ISC License
 
@@ -49570,8 +49570,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of syn for more information.
 
 ### [SyncTeX](https://github.com/jlaurens/synctex/) {#manual-synctex-d8005f44}
@@ -49624,7 +49624,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2024 Mullvad VPN AB
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of system-configuration-rs for more information.
 
@@ -50302,7 +50302,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 Steven Allen
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of tempfile for more information.
 
@@ -50338,7 +50338,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2019 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of term for more information.
 
@@ -50438,8 +50438,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by David Tolnay <dtolnay@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of thiserror for more information.
 
 ### [thread-stream](https://github.com/mcollina/thread-stream) {#npm-thread-stream-e9e503f0}
@@ -50625,7 +50625,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
-### [tiny-keccak]((Could not find homepage for package)) {#rust-tiny-keccak-ded98781}
+### [tiny-keccak](https://github.com/debris/tiny-keccak) {#rust-tiny-keccak-ded98781}
 - Published by debris <marek.kotewicz@gmail.com>
 - Released using [CC0](#CC0-1.0)
 
@@ -51409,7 +51409,7 @@ included in Positron Pro and the related open source licenses are set forth at
 > OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 > WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### [tree.hh](/home/coda/rstudio-pro/src/cpp/core/include/core/collection/Tree.hpp) {#manual-tree-hh-a0cf5264}
+### [tree.hh](https://github.com/rstudio/rstudio/tree/rel-cucumberleaf-sunflower/src/cpp/core/include/core/collection/Tree.hpp) {#manual-tree-hh-a0cf5264}
 - Derived from tree.hh, copyright (C) 2001-2024 Kasper Peeters
 - Distributed under the [GNU General Public License version 3.0](#GPL-3.0)
 
@@ -51655,7 +51655,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright Sindre Sorhus <sindresorhus@gmail.com> ([https://sindresorhus.com](https://sindresorhus.com))
 
 - Distributed under multiple software licenses, including:
-  - [CC0 1.0 Universal](CC0-1.0)
+  - [CC0 1.0 Universal](#CC0-1.0)
   - MIT License
 - Consult the documentation and source code of type-fest for more information.
 
@@ -51889,8 +51889,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright © 1991-2023 Unicode, Inc.
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
   - Unicode License v3
 - Consult the documentation and source code of unicode-ident for more information.
 
@@ -51940,7 +51940,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 The Rust Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of unicode-xid for more information.
 
@@ -52352,7 +52352,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2013-2022 The rust-url developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of url for more information.
 
@@ -52564,7 +52564,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright Mozilla Foundation
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of utf8_iter for more information.
 
@@ -52887,7 +52887,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2020 sval-rs
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of value-bag for more information.
 
@@ -52948,7 +52948,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2017 Jim McGrath
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of vcpkg for more information.
 
@@ -53760,8 +53760,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Stjepan Glavina <stjepang@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of waker-fn for more information.
 
 ### [walk-up-path](https://github.com/isaacs/walk-up-path) {#npm-walk-up-path-c02cae64}
@@ -53790,8 +53790,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015 Andrew Gallant
 
 - Distributed under multiple software licenses, including:
-  - [MIT License](MIT)
-  - [Unlicense](UNLICENSE)
+  - [MIT License](#MIT)
+  - [Unlicense](#UNLICENSE)
 - Consult the documentation and source code of walkdir for more information.
 
 ### [want](https://github.com/seanmonstar/want) {#rust-want-6d46683}
@@ -53852,15 +53852,15 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by The Cranelift Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0 with LLVM Exceptions](APACHE-2.0-WITH-LLVM-EXCEPTIONS)
-  - [MIT License](MIT)
+  - [Apache License version 2.0 with LLVM Exceptions](#APACHE-2.0-WITH-LLVM-EXCEPTIONS)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of wasi for more information.
 
 ### [wasm-bindgen](https://github.com/rustwasm/wasm-bindgen) {#rust-wasm-bindgen-2d975d44}
 - Copyright 2014 Alex Crichton
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of wasm-bindgen for more information.
 
@@ -54237,7 +54237,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2015-2018 The winapi-rs Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of winapi for more information.
 
@@ -54267,16 +54267,16 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Peter Atashian <retep998@gmail.com>
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
-  - [MIT License](MIT)
+  - [Apache License version 2.0](#APACHE-2.0)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of winapi-rs for more information.
 
 ### [winapi-util](https://github.com/BurntSushi/winapi-util) {#rust-winapi-util-2399ff38}
 - Copyright 2017 Andrew Gallant
 
 - Distributed under multiple software licenses, including:
-  - [MIT License](MIT)
-  - [Unlicense](UNLICENSE)
+  - [MIT License](#MIT)
+  - [Unlicense](#UNLICENSE)
 - Consult the documentation and source code of winapi-util for more information.
 
 ### [windows-rs](https://github.com/microsoft/windows-rs) {#rust-windows-rs-aa122bb0}
@@ -54522,8 +54522,8 @@ included in Positron Pro and the related open source licenses are set forth at
 - Published by Bytecode Alliance
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0 with LLVM Exceptions](APACHE-2.0-WITH-LLVM-EXCEPTIONS)
-  - [MIT License](MIT)
+  - [Apache License version 2.0 with LLVM Exceptions](#APACHE-2.0-WITH-LLVM-EXCEPTIONS)
+  - [MIT License](#MIT)
 - Consult the documentation and source code of wit-bindgen-rt for more information.
 
 ### [word-wrap](https://github.com/jonschlinkert/word-wrap) {#npm-word-wrap-f54f7de9}
@@ -55453,7 +55453,7 @@ included in Positron Pro and the related open source licenses are set forth at
 - Copyright 2018-2021 The RustCrypto Project Developers
 
 - Distributed under multiple software licenses, including:
-  - [Apache License version 2.0](APACHE-2.0)
+  - [Apache License version 2.0](#APACHE-2.0)
   - MIT License
 - Consult the documentation and source code of zeroize for more information.
 

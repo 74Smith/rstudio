@@ -28840,7 +28840,7 @@ limitations under the License.
 
 openssl-macros
 --------------
-Website: (Could not find homepage for package)
+Website: https://crates.io/crates/openssl-macros
 
 Copyright 2022 Steven Fackler
 
@@ -42501,7 +42501,7 @@ Consult the documentation and source code of serde_json for more information.
 
 serde_regex
 -----------
-Website: (Could not find homepage for package)
+Website: https://github.com/tailhook/serde-regex
 
 Copyright 2016 Alex Crichton
 Copyright 2017 The serde_regex Developers
@@ -47224,7 +47224,7 @@ SOFTWARE.
 
 tiny-keccak
 -----------
-Website: (Could not find homepage for package)
+Website: https://github.com/debris/tiny-keccak
 
 Published by debris <marek.kotewicz@gmail.com>
 Released using CC0
