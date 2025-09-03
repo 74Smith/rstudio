@@ -19,7 +19,7 @@ Users can modify settings from the **Settings editor** or by editing `settings.j
 
 #### Settings editor
 
-You can open the **Settings editor** by using the **Manage** gear icon or the **File menu**.
+You can open the **Settings editor** by using the **Manage** gear icon or the **File** menu.
 
 :::{.panel-tabset}
 

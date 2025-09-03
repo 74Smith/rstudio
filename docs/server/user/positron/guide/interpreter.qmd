@@ -2,7 +2,7 @@
 title: Interpreter Selection
 ---
 
-When Positron Pro starts for the first time in a new workspace, starts Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
+When Positron Pro starts for the first time in a new workspace, it starts Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
 
 For more information about detection, selection, starting, stopping, and/or switching the interpreter, review Positron's [Interpreter Selection
 ](https://positron.posit.co/interpreters.html) guide.
@@ -17,7 +17,7 @@ For additional information on configuring user settings, see the [Settings](./se
 
 ## Missing interpreters
 
-If you're missing any Python or R interpreters in Positron Pro, your administrator could need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
+If you are missing any Python or R interpreters in Positron Pro, your administrator could need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
 
 Run the following commands in the Command Palette to help with debugging purposes:
 

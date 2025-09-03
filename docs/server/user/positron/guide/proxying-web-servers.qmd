@@ -19,7 +19,7 @@ Dash applications orginating from the **Positron Develop Data Apps** feature wit
 
 To utilize the **Proxied Servers** view, run the Dash application from the Terminal. See the [Running apps in the Terminal](#running-apps-in-the-terminal) section below for more information.
 
-If you've previously opened your project directory in a VS Code session in Workbench, do the following to avoid conflicts with Positron's **Develop Data Apps** feature:
+If you have previously opened your project directory in a VS Code session in Workbench, do the following to avoid conflicts with Positron's **Develop Data Apps** feature:
 
 - Delete the generated `.env` file, *or* 
 - Remove the `PORT` and `DASH_REQUESTS_PATHNAME_PREFIX` variables from your `.env` file
