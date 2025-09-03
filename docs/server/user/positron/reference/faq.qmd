@@ -22,7 +22,7 @@ Follow the [Provide a way to set the default CRAN repositories](https://github.c
 
 Refer to the [Interpreter Selection](../guide/interpreter.qmd) topic to learn more about how Positron Pro discovers and selects Python and R interpreters.
 
-### How do I allocate sufficient memory for your Positron Pro session? {#allocate-sufficient-memory-for-your-positron-pro-session}
+### How do I allocate sufficient memory for my Positron Pro session? {#allocate-sufficient-memory-for-your-positron-pro-session}
 
 If your administrator configured [resource profiles](../../../admin/getting_started/installation/kubernetes_installation.qmd#setup-resource-profiles) on Posit Workbench, you should allocate at least  2.5 GB of RAM when starting Positron Pro sessions. However, the optimal memory allocation depends on your workload:
 
