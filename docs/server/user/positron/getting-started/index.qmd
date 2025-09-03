@@ -10,7 +10,7 @@ Posit Workbench supports launching Positron Pro sessions from the Posit Workbenc
 - A next-generation data science IDE built by [Posit PBC](https://posit.co/)
 - An extensible, polyglot tool for writing code and exploring data
 - A familiar environment for reproducible authoring and publishing
-- Highly customizable due to the extent of changeable [settings](../guide/settings.qmd) has a rich ecosystem of [extensions](../guide/extensions.qmd) that can extend Positron Pro’s functionality.
+- Highly customizable due to the extent of changeable [settings](../guide/settings.qmd) and has a rich ecosystem of [extensions](../guide/extensions.qmd) that can extend Positron Pro’s functionality.
 
 For complete details on using the Positron IDE, use the [Positron - Get Started](https://positron.posit.co/start.html) documentation.
 
