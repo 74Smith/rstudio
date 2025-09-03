@@ -131,10 +131,6 @@ When load balancing is configured, during startup each node will query the inter
 When load balancing is enabled, Posit Workbench will automatically manage the `secure-cookie-key` and launcher key pair on each node. With a load balanced configuration, it's best if these files do not exist on startup. The first node to define the cluster will create new keys, and the other nodes will update their config files to have the same ones. If a node attempts to join the cluster with a key on the file system that doesn't match the cluster's key it will fail to start.
 
 ::: callout-note
-Previous versions of Posit Workbench required the host name of each node be included on every active node under a \[nodes\] title in lieu of the `www-host-name` field, and a \[config\] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
-:::
-
-::: callout-note
 Previous versions of Posit Workbench relied on the presence of the `load-balancer` configuration file to determine if load balancing is enabled. This configuration will continue to work, but it is highly recommended that you update the `rserver.conf` file to enabled load balancing. If your `load-balancer` file is empty, you can delete it once setting this option.
 :::
 
