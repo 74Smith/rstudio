@@ -20,7 +20,7 @@ To start a new session:
 
 - From the Posit Workbench home page, click **+ New Session**.
 - Select **Positron Pro**.
-  - If resource limits are configured, select at least 2.5 GB of memory. See [Allocate sufficient memory for your Positron Pro session](../reference/other-resources.qmd#allocate-sufficient-memory-for-your-positron-pro-session) for more information.
+  - If resource limits are configured, select at least 2.5 GB of memory. See [Allocate sufficient memory for your Positron Pro session](../reference/faq.qmd#allocate-sufficient-memory-for-your-positron-pro-session) for more information.
 - Click **Launch**.
 
   ![](../../images/positron/positron-start-new-positron-session.png){fig-alt="Screenshot of starting a new Positron Pro session from the Posit Workbench home page."}
