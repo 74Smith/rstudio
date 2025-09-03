@@ -17,7 +17,7 @@ You can import your existing custom settings from VS Code sessions into Positron
 
 When you first launch Positron Pro, a notification appears asking if you want to import these VS Code settings. 
 
-You can choose to import these VS Code settings by clicking **Compare settings** and Positron Pro opens your user settings file.
+You can choose to import these VS Code settings by clicking **Compare settings.** Then, Positron Pro opens your user settings file.
 
 ![A VS Code settings compare prompt](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-import-prompt.png){fig-alt="Screenshot of the VS Code Settings import prompt with the Compare settubgs option outlined" fig-align="left"}
 

@@ -41,7 +41,7 @@ Reference {{< meta ide >}}'s [Install an extension]({{< meta ide-install-ext-lin
 
 If their administrator has not set up a global extensions directory, a user can manually install local extensions.
 
-Extensions can be found and downloaded in VSIX format from online marketplaces and once you've downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
+You can find and download extensions in VSIX format from online marketplaces. Once you have downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
 
 :::{.panel-tabset}
 

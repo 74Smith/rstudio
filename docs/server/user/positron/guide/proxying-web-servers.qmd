@@ -26,7 +26,7 @@ If you've previously opened your project directory in a VS Code session in Workb
 
 ### FastAPI
 
-When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench automatically sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in {{< meta ide >}} sessions so it's unnecessary for you to do so.
+When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench automatically sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in {{< meta ide >}} sessions, so it's unnecessary for you to do so.
 
 Positron Pro displays the interactive API documentation in the **Viewer**.
 
