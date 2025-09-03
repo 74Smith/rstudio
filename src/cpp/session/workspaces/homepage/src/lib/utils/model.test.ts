@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
 
 import { JupyterLab, Positron, RStudio, VSCode, Workbenches } from "../workbenches"
-import type { ZodSession } from "../api/schemas"
-import { getDefaultNames, getUsername } from "./model"
+import type { ZodJob, ZodSession } from "../api/schemas"
+import { getDefaultNames, getUsername, isSessionJobActive } from "./model"
 
 describe("getUsername", () => {
   test("returns userDisplayName if it exists", () => {
@@ -172,7 +172,7 @@ describe("get default session names", () => {
     expect(result.get(RStudio)).toBe("RStudio Pro Session 2")
   })
 
-  test("prepended characters are exluded from matcher even with valid index", () => {
+  test("prepended characters are exluded[sic] from matcher even with valid index", () => {
     const model: { sessions: Pick<ZodSession, "display_name" | "workbench">[] } = {
       sessions: [
         {
@@ -184,5 +184,99 @@ describe("get default session names", () => {
 
     const result = getDefaultNames(model)
     expect(result.get(RStudio)).toBe("RStudio Pro Session 2")
+  })
+})
+
+describe("is session job active", () => {
+  const createJob = (options: Partial<ZodJob>): ZodJob => ({
+    status: "Canceled",
+    id: "",
+    cluster: "",
+    name: "",
+    queues: [],
+    args: [],
+    command: "",
+    exe: "",
+    host: "",
+    lastUpdateTime: 0,
+    stdin: "",
+    submissionTime: 0,
+    tags: [],
+    user: "",
+    workingDirectory: "",
+    resourceLimits: [],
+    placementConstraints: [],
+    ...options
+  })
+
+  test("session has no jobs in model", () => {
+    const model: { jobs: ZodJob[] } = {
+      jobs: []
+    }
+
+    expect(isSessionJobActive(model, "12345")).toBe(false)
+  })
+
+  test("session has no matching jobs in model, model has jobs", () => {
+    const model: { jobs: ZodJob[] } = {
+      jobs: [
+        createJob({
+          tags: ["54321"]
+        })
+      ]
+    }
+
+    expect(isSessionJobActive(model, "12345")).toBe(false)
+  })
+
+  test("session has matching jobs in model, jobs are not active", () => {
+    const model: { jobs: ZodJob[] } = {
+      jobs: [
+        createJob({
+          status: "Failed",
+          tags: ["12345"]
+        }),
+        createJob({
+          status: "Canceled",
+          tags: ["12345"]
+        })
+      ]
+    }
+
+    expect(isSessionJobActive(model, "12345")).toBe(false)
+  })
+
+  test("session has matching jobs in model, job is Pending", () => {
+    const model: { jobs: ZodJob[] } = {
+      jobs: [
+        createJob({
+          status: "Pending",
+          tags: ["12345"]
+        }),
+        createJob({
+          status: "Canceled",
+          tags: ["12345"]
+        })
+      ]
+    }
+
+    expect(isSessionJobActive(model, "12345")).toBe(true)
+  })
+
+  test("session has matching jobs in model, job is Running", () => {
+    const model: { jobs: ZodJob[] } = {
+      jobs: [
+        createJob({
+          status: "Running",
+          tags: ["12345"]
+        }),
+        createJob({
+          status: "Canceled",
+          tags: ["12345"]
+        })
+      ]
+    }
+
+    expect(isSessionJobActive(model, "12345")).toBe(true)
   })
 })

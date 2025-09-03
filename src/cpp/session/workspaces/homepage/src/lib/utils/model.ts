@@ -1,5 +1,6 @@
 import { Workbenches, workbenchName, type Workbench } from "../workbenches"
-import type { ZodModel, ZodSession } from "@/lib/api/schemas"
+import { getJobsForSession } from "./session_jobs"
+import type { ZodJob, ZodModel, ZodSession } from "@/lib/api/schemas"
 
 export function getUsername(model?: Pick<ZodModel, "userDisplayName" | "username">): string {
   const username = model?.userDisplayName ?? model?.username
@@ -46,4 +47,8 @@ export function getDefaultNames(model: {
   return new Map(
     Array.from(maxVals.entries()).map(([wb, val]) => [wb, `${defaultPrefix(wb)}${val ? ` ${val.toString(10)}` : ""}`])
   )
+}
+
+export function isSessionJobActive(model: { jobs: ZodJob[] }, sessionId: string) {
+  return getJobsForSession(sessionId, model.jobs).some((job) => ["Pending", "Running"].includes(job.status))
 }

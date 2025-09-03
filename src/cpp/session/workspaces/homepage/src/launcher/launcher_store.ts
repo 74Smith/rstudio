@@ -69,7 +69,7 @@ export const createLauncherStore = () =>
           set(() => {
             // resuming has special behavior for RStudio sessions:
             // restrict workbenches and auto-set to RStudio workbench
-            const workbench = session?.workbench === RStudio ? RStudio : undefined
+            const workbench = session?.workbench
             const workbenches: Workbench[] = session?.workbench === RStudio ? [RStudio] : []
             return { session, project: undefined, workbench, workbenches }
           }),

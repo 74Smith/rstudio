@@ -7,6 +7,8 @@ import z from "zod"
 import { getModelOptions } from "@/lib/api/queries"
 import { ApiClient } from "@/lib/api"
 import { Footer, Header } from "@/components/layout"
+import { StateNoLauncher } from "@/components/state_no_launcher"
+import { usePollingStore } from "@/lib/api/polling_store"
 
 interface RouterContext {
   queryClient: QueryClient
@@ -40,6 +42,8 @@ function RootComponent() {
 
   const data = Route.useLoaderData()
 
+  const jobsError = usePollingStore((store) => store.jobsError)
+
   const footerOptions = {
     debugBuild: data.debug_build,
     copyrightYear: data.copyright_year,
@@ -61,6 +65,7 @@ function RootComponent() {
       <div className="flex min-h-screen flex-col">
         <Toaster />
         <Header />
+        {jobsError && <StateNoLauncher error={jobsError} />}
         <div className="flex-1 px-8">
           <Outlet />
         </div>

@@ -3,11 +3,9 @@ title: Workbench API
 aliases:
 - /workbench_api/workbench_api.html
 ---
-{{< tier Workbench >}} | {{< status Preview >}}
+{{< tier Workbench >}}
 
-## Overview 
-
-{{< include /admin/_snippets/_preview_text.qmd >}}
+## Overview
 
 The Workbench API allows admins to use Posit Workbench features programmatically. The current feature set includes the ability to launch jobs and sessions, poll for status, suspend and stop sessions, stop jobs, get job output, and check system versions and features. To use the API, create an API token and pass it in supported JSON-based HTTP requests.
 
@@ -27,10 +25,10 @@ The following links provide reference documentation for each supported API:
 * [Get sessions/jobs](interface.html#method-get_session)
 * [Get compute environments](interface.html#method-get_compute_envs)
 * [Get job output](interface.html#method-get_job_output)
-* [Stop/suspend session](interface.html#method-stop_session) 
-* [Stop job](interface.html#method-stop_job) 
-* [Get version](interface.html#method-version) 
-* [Get users](interface.html#method-get_users) 
+* [Stop/suspend session](interface.html#method-stop_session)
+* [Stop job](interface.html#method-stop_job)
+* [Get version](interface.html#method-version)
+* [Get users](interface.html#method-get_users)
 
 ## API Tokens
 
@@ -44,9 +42,9 @@ Each token can be created with the `--read-only` option to limit it to non-destr
 
 Tokens can be created with an optional duration using the `--duration <num days>` option. The default is unlimited.
 
-To generate an API token as an admin on the workbench node, use the command: 
+To generate an API token as an admin on the workbench node, use the command:
 ```bash
-rstudio-server generate-api-token <token-type> <token-name> <token-owner-username> [--read-only] [--duration <num days>] [token-args] 
+rstudio-server generate-api-token <token-type> <token-name> <token-owner-username> [--read-only] [--duration <num days>] [token-args]
 ```
 Some examples:
 ```bash
@@ -132,7 +130,7 @@ Each of the JSON RPC requests return an HTTP `200` status code on success and a 
 
 ## Error response format
 
-There are two levels of errors reported. HTTP errors include: `401` for permission denied, and `502` or `503` for server problems. 
+There are two levels of errors reported. HTTP errors include: `401` for permission denied, and `502` or `503` for server problems.
 Additionally, the request may be blocked by an intermediate proxy layer that returns its own `40x` or `50x` errors.
 
 For errors that occur during request processing, a `200` HTTP status is returned with a JSON RPC error:
@@ -167,7 +165,7 @@ workbenchServerUrl="http://localhost:8787"
 curl -H "Content-Type: application/json" \
      -H "Authorization: Bearer $apiToken" \
      -d "{\"method\":\"$method\" $paramsJson}" \
-     "$workbenchServerUrl/api/$method" 
+     "$workbenchServerUrl/api/$method"
 ```
 
 ### Example for get_session
@@ -187,7 +185,7 @@ workbenchServerUrl="http://localhost:8787"
 curl -H "Content-Type: application/json" \
      -H "Authorization: Bearer $apiToken" \
      -d "{\"method\":\"$method\"}" \
-     "$workbenchServerUrl/api/$method" 
+     "$workbenchServerUrl/api/$method"
 ```
 
 ### Example for stop_session
@@ -207,7 +205,7 @@ workbenchServerUrl="http://localhost:8787"
 curl  -H "Content-Type: application/json" \
       -H "Authorization: Bearer $apiToken" \
       -d "{\"method\":\"$method\" $paramsJson}" \
-      "$workbenchServerUrl/api/$method" 
+      "$workbenchServerUrl/api/$method"
 ```
 
 ### Example for get_compute_envs
@@ -225,7 +223,7 @@ workbenchServerUrl="http://localhost:8787"
 curl  -H "Content-Type: application/json" \
       -H "Authorization: Bearer $apiToken" \
       -d "{\"method\":\"$method\"}" \
-      "$workbenchServerUrl/api/$method" 
+      "$workbenchServerUrl/api/$method"
 ```
 
 ## Troubleshooting

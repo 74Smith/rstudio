@@ -19,10 +19,9 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 ### Supported x86-64 Linux distributions
 
 - RHEL 8 and 9
-- Ubuntu Linux 20, 22, and 24
-- Debian Linux 11 and 12
+- Ubuntu Linux 22 and 24
+- Debian Linux 12
 - SUSE Linux 15 SP6 / openSUSE 15.6
-
 
 #### Linux systems and root privileges
 
@@ -78,17 +77,18 @@ If you are using VS Code, extensions cannot be installed without outbound access
 
 - Workbench requires an installation of R version 3.6.0, or higher.
 - We recommend installing multiple versions of R:
-  - Review the [Installing R](../r/installing_r.qmd) for information about installing R and why we recommend installing multiple versions of R.
+  - Review [Installing R](../r/installing_r.qmd) for information about installing R and why we recommend installing multiple versions of R.
 
 ### Python
 
 - We recommend installing Python under all configurations.
 - We recommend installing multiple versions of Python:
-  - Review the [Installing Python](../python/installing_python.qmd) for information about installing R and why we recommend installing multiple versions of Python.
+  - Review [Installing Python](../python/installing_python.qmd) for information about installing Python and why we recommend installing multiple versions of Python.
 - If you choose to enable JupyterLab and Jupyter Notebook, Python is required.
+- This version of Workbench includes Positron version {{< var positronVersion >}}, which supports Python versions 3.9 through 3.13.
 
 :::{.callout-note}
-RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
+RStudio Pro, VS Code, and Positron Pro do not require Python. However, we recommend installing Python to provide users with the most choice.
 :::
 
 ## Database Connectivity

@@ -7,9 +7,7 @@ aliases:
 
 {{< tier Workbench >}} \| {{< tier Enhanced >}} {{< tier Advanced >}}
 
-## Prometheus Metrics  {.preview-header}
-
-{{< include /admin/_snippets/_preview_text.qmd >}}
+## Prometheus Metrics
 
 [Prometheus](https://prometheus.io/docs/introduction/overview/) is a third-party, open source system monitoring and alerting system that stores metrics data as time series. Prometheus can be configured to:
 
@@ -30,8 +28,8 @@ You can install Prometheus in several ways, depending on your infrastructure. Co
 #### Configuring Workbench to publish metrics
 To configure Posit Workbench to publish metrics:
 
-1. Set `metrics-enabled=1` in `rserver.conf`. 
-2. Restart Workbench with `rstudio-server restart`. 
+1. Set `metrics-enabled=1` in `rserver.conf`.
+2. Restart Workbench with `rstudio-server restart`.
 
 By default, the `/metrics` endpoint is available at the configured `www-address` and port `8989`. In the configuration example below, metrics are retrieved from `https://my.example.workbench.org:8989/metrics`:
 
@@ -95,7 +93,7 @@ scrape_configs:
 If Workbench is running in a load-balanced configuration, each Workbench node publishes metrics on its own `/metrics` endpoint. To configure Prometheus to aggregate all Workbench instance metrics, add each Workbench node address to the `targets` list in `prometheus.yml`:
 
 ``` {.yml filename="/etc/prometheus/prometheus.yml"}
-      - targets: 
+      - targets:
         - 'my.node1.workbench.org:8989'
         - 'my.node2.workbench.org:8989'
         - 'my.node3.workbench.org:8989'
@@ -165,7 +163,7 @@ The Posit Job Launcher makes requests to various plugins to launch the different
 | Metric | Type | Description | Labels |
 |--------|------|-------------|--------|
 | `pjl_build_info` | Gauge | Job Launcher build version information | `Version` | |
-| `pjl_http_requests_total` | Counter | Number of HTTP Job Launcher requests | `code`, `method`, `uri` | 
+| `pjl_http_requests_total` | Counter | Number of HTTP Job Launcher requests | `code`, `method`, `uri` |
 | `pjl_http_response_duration_seconds` | Histogram | Duration of HTTP requests served, in seconds | `code`, `method`, `uri` |
 | `pjl_http_response_size_bytes_total` | Counter | Size of all HTTP responses from the Job Launcher | `code`, `method`, `uri` |
 | `pjl_http_requests_inflight` | Gauge | Number of HTTP requests to the Job Launcher currently being served | |
@@ -182,7 +180,7 @@ Normally the `/metrics` URL is requested by a Prometheus server, but you can als
 
 For each metric, there is a `# HELP` comment and a `# TYPE` comment in the metrics output. Below is an example of what some metrics may look like:
 
-```         
+```
 # HELP pwb_http_requests_total Total HTTP requests served.
 # TYPE pwb_http_requests_total counter
 pwb_http_requests_total{code="200",method="GET",uri="/metrics"} 4
@@ -230,4 +228,4 @@ You can customize these dashboards to focus on the metrics most relevant to your
 
 #### Visualizing load-balanced metrics
 
-If you've configured Prometheus to aggregate metrics across multiple load-balanced Workbench nodes, we recommend that you customize the example Grafana dashboard to fit your organization's needs. The example dashboard is a starting point and only considers single-node metrics. While it will function with aggregated metrics, it might display metrics in unexpected formats. 
+If you've configured Prometheus to aggregate metrics across multiple load-balanced Workbench nodes, we recommend that you customize the example Grafana dashboard to fit your organization's needs. The example dashboard is a starting point and only considers single-node metrics. While it will function with aggregated metrics, it might display metrics in unexpected formats.

@@ -69,40 +69,30 @@ To use resource limits with the Local plugin, you must do the following:
 - Enable cgroups in Workbench by appending `enable-cgroups=1` to the `[server]` section of your `launcher.conf` file
 - Enable cgroups v2 on your Linux distribution
 
-The following distros do not have cgroups v2 enabled by default, which is required to use resource limits with the Local plugin:
-
-- Red Hat Enterprise Linux 8
-- Ubuntu Focal
-
-#### Enable Cgroups V2 on Ubuntu Focal
-
-- Edit `/etc/default/grub`.
-- Append `systemd.unified_cgroup_hierarchy=1` on the `GRUB_CMDLINE_LINUX=` line.
-- Run `update-grub` to apply the changes to the system.
-- Reboot the system.
+Red Hat Enterprise Linux 8 does not have cgroups v2 enabled by default, which is required to use resource limits with the Local plugin.
 
 #### Enable Cgroups V2 on Red Hat Enterprise Linux 8 (RHEL8)
 
 - Use the grubby tool to update the kernel to use cgroups v2
 
-```bash    
+```bash
 sudo grubby --update-kernel=ALL --args="systemd.unified_cgroup_hierarchy=1"
 ```
 
 - Edit `/etc/systemd/system.conf` and set `DefaultCpuAccounting=yes`
 - Reboot the system
 
-#### Verify Cgroups V2 is enabled on linux
+#### Verify Cgroups V2 is enabled on Linux
 
 Verify that cgroups v2 is enabled on your distribution by running the following command:
 
-```bash       
+```bash
 stat -fc %T /sys/fs/cgroup
 ```
 
-`cgroup2fs` should display as the output:  
+`cgroup2fs` should display as the output:
 
-```bash         
+```bash
 cgroup2fs
 ```
 

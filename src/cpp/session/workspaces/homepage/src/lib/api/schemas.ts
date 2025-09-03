@@ -188,6 +188,8 @@ export const zodSchemaApiError = z.object({
   error: z.any().optional() // TODO: Recursive
 })
 
+export type ZodApiError = z.infer<typeof zodSchemaApiError>
+
 export const zodSchemaRpcError = z.object({
   error: zodSchemaApiError
 })
@@ -198,8 +200,8 @@ export const zodSchemaModel = z.object({
   username: z.string(),
   systemUsername: z.string(),
   userDisplayName: z.string().nullable().optional(),
-  sessions: safeArray(zodSchemaSession),
-  remaining_sessions: z.number(),
+  sessions: safeArray(zodSchemaSession).default([]),
+  remaining_sessions: z.number().default(0),
   shared_projects: safeArray(zodSchemaSharedProject),
   projects: safeArray(zodSchemaProject),
   notebooks: safeArray(zodSchemaRecentNotebooks),
@@ -207,7 +209,7 @@ export const zodSchemaModel = z.object({
   published_apps: safeArray(z.any()).default([]), // published_apps: z.array(PublishRecordSchema),
   published_reports: safeArray(z.any()).default([]), // published_reports: z.array(PublishRecordSchema),
   jobs: safeArray(zodSchemaJob).default([]),
-  jobs_error: zodSchemaRpcError.optional().nullable(),
+  jobs_error: zodSchemaRpcError.nullable(),
   launcher_sessions: z.boolean(),
   commit: z.string(),
   version: z.string(),
@@ -218,9 +220,9 @@ export const zodSchemaModel = z.object({
   timestamp: z.number(),
   empty_project_id: z.string(),
   workspaces_project_id: z.string(),
-  new_project_url: z.string(),
-  new_session_url: z.string(),
-  open_project_url: z.string(),
+  new_project_url: z.string().optional(),
+  new_session_url: z.string().optional(),
+  open_project_url: z.string().optional(),
   has_sessions: z.boolean().default(false),
   has_projects: z.boolean().default(false),
   has_apps: z.boolean().default(false),

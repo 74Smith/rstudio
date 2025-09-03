@@ -95,74 +95,74 @@ pipeline {
         }
 
         stages {
-          stage('Build multi-platform package') {
+          stage("Build and Publish") {
             agent {
               dockerfile { 
                 filename 'docker/jenkins/Dockerfile.omniponents'
-                reuseNode true
+                label "${utils.getAgentLabel(ARCH)}"
               }
             }
-
-            steps {
-              dir('session-components/omniponents') {
-                    sh "./create-session-omniponents.sh --flower ${RSTUDIO_VERSION_FLOWER} ${params.USE_DEFAULT_VERSION ? '' : "--version ${RSTUDIO_VERSION}"} --arch ${ARCH} --clean"
-              }
-            }
-          }
-
-
-          stage('Upload and Publish') {
-            environment {
-              PACKAGE_DIR = "session-components/omniponents/session-omniponents-build-${ARCH}/out"
-              PACKAGE_FILE = """${sh(
-                        script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
-                        returnStdout: true).trim()
-                      }"""
-              AWS_PATH = "session/multi/${ARCH}"
-            }
-
             stages {
-
-              // Archive the build when not publishing
-              stage('Archive') {
-                when { expression { !params.PUBLISH } }
+              stage('Build multi-platform package') {
                 steps {
-                  dir("${PACKAGE_DIR}") {
-                    archiveArtifacts artifacts: "${PACKAGE_FILE}", fingerprint: true
+                  dir('session-components/omniponents') {
+                        sh "./create-session-omniponents.sh --flower ${RSTUDIO_VERSION_FLOWER} ${params.USE_DEFAULT_VERSION ? '' : "--version ${RSTUDIO_VERSION}"} --arch ${ARCH} --clean"
                   }
                 }
               }
+              stage('Upload and Publish') {
+                environment {
+                  PACKAGE_DIR = "session-components/omniponents/session-omniponents-build-${ARCH}/out"
+                  PACKAGE_FILE = """${sh(
+                            script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
+                            returnStdout: true).trim()
+                          }"""
+                  AWS_PATH = "session/multi/${ARCH}"
+                }
 
-              stage('Upload') {
-                when { expression { params.PUBLISH } }
-                steps {
-                  withAWS(role: 'ide-build', region: 'us-east-1') {
-                    retry(5) {
-                      script {
-                        utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                stages {
+                  // Archive the build when not publishing
+                  stage('Archive') {
+                    when { expression { !params.PUBLISH } }
+                    steps {
+                      dir("${PACKAGE_DIR}") {
+                        archiveArtifacts artifacts: "${PACKAGE_FILE}", fingerprint: true
+                      }
+                    }
+                  }
+
+                  stage('Upload') {
+                    when { expression { params.PUBLISH } }
+                    steps {
+                      withAWS(role: 'ide-build', region: 'us-east-1') {
+                        retry(5) {
+                          script {
+                            utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  stage('Publish') {
+                    when { expression { params.PUBLISH } }
+                    environment {
+                      GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
+                      DAILIES_PATH = "session/multi-${ARCH}"
+                    }
+
+                    steps {
+                      dir("${PACKAGE_DIR}") {
+                        script {
+                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH, ARCH
+                        }
                       }
                     }
                   }
                 }
               }
-
-              stage('Publish') {
-                when { expression { params.PUBLISH } }
-                environment {
-                  GITHUB_LOGIN = credentials('posit-jenkins-rstudio')
-                  DAILIES_PATH = "session/multi-${ARCH}"
-                }
-
-                steps {
-                  dir("${PACKAGE_DIR}") {
-                    script {
-                      utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH, ARCH
-                    }
-                  }
-                }
-              }
             }
-          }
+          }  
         }
       }
     }

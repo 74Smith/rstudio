@@ -395,7 +395,7 @@ Historical sessions may be filtered by their recorded end time to only return se
 
 An admin or super-admin API token is required to retrieve a session for a user other the API token's owner. 
 
- Note that the `username` field in the session depends on the user existing in the `licensed_users` table in the internal database. If a user has historical sessions, but has beed deleted from Workbench, the `username` field in the resulting output will be a `null` value.
+ Note that the `username` field in the session depends on the user existing in the `licensed_users` table in the internal database. If a user has historical sessions, but has been deleted from Workbench, the `username` field in the resulting output will be a `null` value.
 
 ```bash
 POST /api/get_historical_session {

@@ -50,7 +50,7 @@ session-timeout-minutes=360
 
 This configuration specifies that by default users will run on cores 1 to 4 with a limit of 800 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default.
 
-Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). Additionally, some settings do not apply to certain editor types (like Jupyter or VS Code). The settings available within `/etc/rstudio/profiles` are described in more depth below.
+The `/etc/rstudio/profiles` file is processed from top to bottom (i.e., settings matching the current user that occur later in the file always override ones that appeared prior). Additionally, some settings do not apply to certain editor types (like Jupyter, VS Code, or Positron Pro). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
 ### Session Limit
 
@@ -108,7 +108,7 @@ session-timeout-kill-hours=48
 
 The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed.
 
-This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter, VS Code, or Positron Pro. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter, VS Code, or Positron Pro. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions. See [Positron Configuration](../positron_sessions/configuration.qmd) for details on how to configure session timeouts for Positron Pro sessions.
 
 #### Interaction with session-timeout-minutes
 

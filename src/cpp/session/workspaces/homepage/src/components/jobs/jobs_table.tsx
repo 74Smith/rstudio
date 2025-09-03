@@ -142,9 +142,14 @@ export function JobsTable({ data }: JobsTableProps) {
         enableSorting: false,
         header: undefined,
         cell: ({ row }) => {
+          // The legacy homepage requires `job` and `auditedJob` search params
+          // when deep linking to jobs. When the legacy homepage is removed, we
+          // can simplify to a single search parameter so clients do not
+          // require a priori knowledge about the job.
           const jobId = getAuditedJobId(row.original) ?? row.original.id
+          const search = isJobAudited(row.original) ? { auditedJob: jobId } : { job: jobId }
           return (
-            <Link to="/jobs/$jobId" params={{ jobId }} mask={{ to: "/", search: { job: jobId } }}>
+            <Link to="/jobs/$jobId" params={{ jobId }} mask={{ to: "/", search }}>
               <Button variant="link" size="sm">
                 <ListIcon className="size-4" />
                 Details

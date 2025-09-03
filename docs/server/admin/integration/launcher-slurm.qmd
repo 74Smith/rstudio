@@ -95,7 +95,7 @@ We recommend that you do the following:
 - In the `launcher-sessions-callback-address` setting, you should replace `<SERVER-ADDRESS>` with the hostname or IP address of Workbench.
 - You should also change the protocol and port if you are using HTTPS or a
     different port.
-    
+
   :::{.callout-note}
   If HTTPS is being used, ensure you have `launcher-use-ssl=1` configured in the `rserver.conf` file.
   :::
@@ -172,8 +172,8 @@ Launcher to work with your Slurm cluster:
 - All Slurm nodes should have user's home directories mounted via shared file
     storage with matching user and group IDs across all nodes.
 - The `root` user should have read access to all users' home directories.
-- In your Slurm configuration file (`slurm.conf`), the `MinJobAge` setting should be equal to or greater than the `job-expiry-time` setting in `/etc/rstudio/launcher.conf`, which is 24 h by default. For both of them to be 24 h, you would need to set `MinJobAge=86400` in your `slurm.conf`. 
-    
+- In your Slurm configuration file (`slurm.conf`), the `MinJobAge` setting should be equal to or greater than the `job-expiry-time` setting in `/etc/rstudio/launcher.conf`, which is 24 h by default. For both of them to be 24 h, you would need to set `MinJobAge=86400` in your `slurm.conf`.
+
   :::{.callout-note}
   The `MinJobAge` setting in `slurm.conf` is configured in seconds, rather than hours.
   :::
@@ -242,8 +242,7 @@ sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
 rm -f ./rsp-session-rhel8-${PWB_VERSION}-x86_64.tar.gz
 ```
-## Ubuntu
-###### Ubuntu 24 / Ubuntu 22
+## Ubuntu / Debian
 
 ``` {.bash}
 sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libpq5 rrdtool
@@ -254,19 +253,6 @@ sudo tar -zxvf ./rsp-session-jammy-${PWB_VERSION}-amd64.tar.gz -C /usr/lib/rstud
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
 rm -f ./rsp-session-jammy-${PWB_VERSION}-amd64.tar.gz
-```
-
-###### Ubuntu 20 / Debian 11
-
-``` {.bash}
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libpq5 rrdtool
-
-curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-${PWB_VERSION}-amd64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-focal-${PWB_VERSION}-amd64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-focal-${PWB_VERSION}-amd64.tar.gz
 ```
 
 ## SUSE

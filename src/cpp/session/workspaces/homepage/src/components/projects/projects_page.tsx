@@ -6,11 +6,11 @@ import { ProjectsActions } from "./projects_actions"
 import { ProjectsTable, type ProjectRow, type ProjectTableRow } from "./projects_table"
 import { mapModelToSessions } from "./utils"
 import { usePollingModel } from "@/lib/api/queries"
-import { canResumeSession } from "@/lib/api/permissions"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { LauncherDialog } from "@/launcher/launcher_dialog"
 import { LoaderIcon } from "@/components/icons/loader_icon"
 import { useLauncherClient } from "@/launcher/use_launcher_client"
+import { mapSessionToStatus } from "@/lib/status"
 
 function ProjectsPageEmpty() {
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
@@ -78,14 +78,17 @@ export function ProjectsPage({ resumeSession, projectId }: { resumeSession?: str
   if (!handledResume.current) {
     handledResume.current = true
     const session = model?.sessions.find((s) => s.id === resumeSession)
-    // If the session can be resumed, open the launcher dialog
-    if (session && canResumeSession(session)) {
-      setLauncherSession(session)
-      setLauncherOpen(true)
-    }
-    // If we have a session and it cannot be resumed, start the auto-join flow.
-    else if (session) {
-      autoJoinToast(session.id)
+    if (session) {
+      const status = mapSessionToStatus(session, model?.jobs ?? [])
+      // If the session can be resumed, open the launcher dialog
+      if (status.promptRequired) {
+        setLauncherSession(session)
+        setLauncherOpen(true)
+      }
+      // If we have a session and it cannot be resumed, start the auto-join flow.
+      else {
+        autoJoinToast(session.id)
+      }
     }
     // fall back to projectId
     else if (projectId) {
