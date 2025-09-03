@@ -1,7 +1,7 @@
 {
    "metadata": {
       "generatorType": "ProgramOptionsOverlay",
-      "namespace": "rstudio::server", 
+      "namespace": "rstudio::server",
       "configFile": "rserver.conf",
       "outputSourceFile": "server/ServerOptionsOverlay.gen.cpp",
       "outputHeaderFile": "server/include/server/ServerOptionsOverlay.gen.hpp",
@@ -482,7 +482,7 @@
             "type": "string",
             "defaultValue": {"code": "getDefaultInitContainerImageTag()", "description": "jammy-<workbench version>"},
             "description": "Specifies the image tag to use for the session init container. Requires `launcher-sessions-auto-update = 1`. Only applicable for Kubernetes."
-         },       
+         },
          {
             "name": {"constant": "kSessionHooksEnabled", "value": "session-hooks-enabled"},
             "type": "bool",
@@ -511,7 +511,7 @@
             "name": {"constant": "kSessionPythonIndexUrl", "value": "session-python-index-url"},
             "type": "string",
             "defaultValue": "",
-            "description": "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs. "
+            "description": "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (P3M) on new installs. "
          },
          {
             "name": {"constant": "kWorkbenchAdminPath", "value": "workbench-admin-path"},
@@ -748,26 +748,6 @@
             "type": "string",
             "defaultValue": "",
             "description": "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc."
-         },
-         {
-            "name": {"constant": "kAuthGoogleAccounts", "value": "auth-google-accounts"},
-            "type": "bool",
-            "defaultValue": false,
-            "description": "Enables/disables authentication via Google accounts."
-         },
-         {
-            "name": {"constant": "kAuthGoogleAccountsForceLogin", "value": "auth-google-accounts-force-login"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "isDeprecated": true,
-            "description": "Indicates whether or not to force login when authenticating with Google accounts."
-         },
-         {
-            "name": {"constant": "kAuthGoogleAccountsRedirectBaseUri", "value": "auth-google-accounts-redirect-base-uri"},
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header."
          },
          {
             "name": {"constant": "kAuthOpenId", "value": "auth-openid"},

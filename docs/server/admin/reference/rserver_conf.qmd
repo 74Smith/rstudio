@@ -1027,22 +1027,6 @@ Specifies the default rewrite rule for the authentication provider when using Go
 Type: string
 Default: `<empty string>  `
 
-#### **auth-google-accounts**
-{{< tier Workbench >}}
-
-Enables/disables authentication via Google accounts.
-
-Type: bool
-Default: `0  `
-
-#### **auth-google-accounts-redirect-base-uri**
-{{< tier Workbench >}}
-
-Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header.
-
-Type: string
-Default: `<empty string>  `
-
 #### **auth-openid**
 {{< tier Workbench >}}
 

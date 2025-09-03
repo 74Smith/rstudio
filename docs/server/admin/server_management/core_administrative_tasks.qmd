@@ -7,7 +7,7 @@ aliases:
 
 ### Configuration files
 
-Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. 
+Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory.
 
 |      |              |                                                        |
 | ---- | ------------ | ------------------------------------------------------ |
@@ -36,7 +36,6 @@ Posit Workbench uses several configuration files all located within the `/etc/rs
 | {{< tier Workbench >}} | ip-rules             | IP access rules (allow or deny groups of IP addresses) |
 | {{< tier Workbench >}} | load-balancer        | Load balancing configuration |
 | {{< tier Workbench >}} | health-check         | Template for content to return for Workbench server process health checks |
-| {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
 | {{< tier Workbench >}} | launcher.conf        | Configuration of the Launcher |
 | {{< tier Workbench >}} | launcher.local.conf  | Configuration of the Local Launcher Plugin |
 | {{< tier Workbench >}} | launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin |
@@ -44,7 +43,7 @@ Posit Workbench uses several configuration files all located within the `/etc/rs
 | {{< tier Workbench >}} | launcher.slurm.conf | Configuration of the Slurm Launcher Plugin |
 | {{< tier Workbench >}} | launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin |
 | {{< tier Workbench >}} | jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions |
-| {{< tier Workbench >}}  | vscode.conf          | Configuration of VS Code sessions |
+| {{< tier Workbench >}} | vscode.conf          | Configuration of VS Code sessions |
 
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each Workbench user, so it should be given appropriate permissions (e.g. 644).
@@ -61,11 +60,11 @@ sudo rstudio-server restart
 
 Posit Workbench can be instructed to use a directory other than `/etc/rstudio` for hosting configuration files using the XDG standard environment variable `XDG_CONFIG_DIRS`. This can be useful when running Posit Workbench in a container and mounting configuration at runtime. It can also be helpful for setting up alternate configurations for testing or troubleshooting purposes without running the risk of corrupting a known-good production configuration.
 
-For the example below, presume that you'd like Posit Workbench's configuration to live in `/mnt/config/rstudio`. 
+For the example below, presume that you'd like Posit Workbench's configuration to live in `/mnt/config/rstudio`.
 
 #### Create the directory
 
-First, create the directory that needs to host configuration (this can of course be skipped when mounting). Make sure that the rstudio-server service account can read content in this directory. 
+First, create the directory that needs to host configuration (this can of course be skipped when mounting). Make sure that the rstudio-server service account can read content in this directory.
 
 ```bash
 mkdir -p /mnt/config/rstudio
@@ -96,7 +95,7 @@ If you wish to set Posit Workbench's configuration folder directly, use the `RST
 Environment="RSTUDIO_CONFIG_DIR=/mnt/config/rstudio"
 ```
 
-`RSTUDIO_CONFIG_DIR` is also useful if you do not wish other XDG-compliant applications to be affected by the environment variable. If set, it takes precedence over `XDG_CONFIG_DIRS`. 
+`RSTUDIO_CONFIG_DIR` is also useful if you do not wish other XDG-compliant applications to be affected by the environment variable. If set, it takes precedence over `XDG_CONFIG_DIRS`.
 
 If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for Workbench's `rstudio-server` service.
 
@@ -241,7 +240,7 @@ To force kill all running sessions:
 sudo rstudio-server kill-all
 ```
 
-Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
+Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content).
 
 ### Listing Users
 
