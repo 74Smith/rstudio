@@ -1022,7 +1022,7 @@ Default: `0  `
 #### **auth-user-rewrite-rule**
 {{< tier Workbench >}}
 
-Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.
+Specifies the default rewrite rule for the authentication provider when using OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.
 
 Type: string
 Default: `<empty string>  `
