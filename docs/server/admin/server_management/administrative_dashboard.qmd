@@ -43,7 +43,7 @@ You can specify a single group as the above example does or a comma-delimited li
 admin-group=server-admins,rstudio-admins,domain-admins
 ```
 
-Note that changes to the configuration will not take effect until the Workbench server process is restarted. 
+Note that changes to the configuration will not take effect until the Workbench server process is restarted.
 
 ## Administrator superusers
 
@@ -72,7 +72,7 @@ Changes to the configuration will not take effect until the Workbench server pro
 
 #### User impersonation restrictions
 
-The ability to login as other users and assume control of existing sessions is not available if you are authenticating with [SAML SSO](../authenticating_users/saml_sso.qmd), [Google Accounts](../authenticating_users/google_accounts.qmd), [OpenID](../authenticating_users/openid_connect_authentication.qmd), or [Proxied Authentication](../authenticating_users/proxied_authentication.qmd). This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
+The ability to login as other users and assume control of existing sessions is not available if you are authenticating with [SAML SSO](../authenticating_users/saml_sso.qmd), [OpenID](../authenticating_users/openid_connect_authentication.qmd), or [Proxied Authentication](../authenticating_users/proxied_authentication.qmd). This is because these authentication mechanisms use a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
 ## Workbench log time zone
 
@@ -86,7 +86,7 @@ Setting this option to `1` will display the Workbench server logs in the system'
 
 ## Licensing considerations
 
-If you have been granted a license which has a limit on the total number of users that may use Workbench (i.e. named user licensing), you will need to control user access to Workbench. Each unique user that signs in to Workbench will count against your available user limit. If too many users sign in and attempt to use Workbench, new users will be denied, as the license limit will be reached. 
+If you have been granted a license which has a limit on the total number of users that may use Workbench (i.e. named user licensing), you will need to control user access to Workbench. Each unique user that signs in to Workbench will count against your available user limit. If too many users sign in and attempt to use Workbench, new users will be denied, as the license limit will be reached.
 
 If this occurs, please contact <sales@posit.co> to purchase additional users.
 
@@ -98,7 +98,7 @@ For more information on licensing, see [License management](../license_managemen
 
 {{< include /admin/_snippets/_preview_text.qmd >}}
 
-The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration. 
+The Configuration Manager, located in the **Config** tab of the administrative dashboard, simplifies managing and making changes to your Workbench configuration.
 
 ### Unsupported environments
 
@@ -122,7 +122,7 @@ The Configuration Manager can modify the following settings:
 
 #### Distributed workloads
 
-Posit Workbench users can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs. For more details, refer to the [Job Launcher](../job_launcher/job_launcher.qmd) section of this guide. 
+Posit Workbench users can run computationally expensive or long-running R or Python scripts as standalone Workbench jobs. For more details, refer to the [Job Launcher](../job_launcher/job_launcher.qmd) section of this guide.
 
 Distributed workloads allow you to set limits to Workbench jobs using:
 
@@ -133,17 +133,17 @@ With the Configuration Manager, you can easily configure resource limits and res
 
 ### Using the Configuration Manager
 
-There are three general steps to using the Configuration Manager: 
+There are three general steps to using the Configuration Manager:
 
 1. Make changes
 2. Review changes
-3. Deploy changes 
+3. Deploy changes
 
 :::{.callout-note}
 When the Configuration Manager deploys changes, Launcher reloads its configuration files without restarting. If Launcher detects a problem with the new configuration, no changes apply to the running system.
 :::
 
-#### UI elements 
+#### UI elements
 
 The Configuration Manager is designed to be intuitive with easy-to-use UI elements. In this example, an administrator uses the Configuration Manager to make changes to a Slurm resource profile:
 
@@ -162,9 +162,9 @@ The Configuration Manager is designed to be intuitive with easy-to-use UI elemen
 
 By design, the Configuration Manager only allows users to enter correct values. At no time should a service crash as a result of using the Configuration Manager. If you make a mistake, you should be able to correct it, save, and deploy your changes.
 
-#### Known limitations 
- 
-Limitations to consider when using the Configuration Manager include: 
+#### Known limitations
+
+Limitations to consider when using the Configuration Manager include:
 
 - The Configuration Manager can only modify fields it recognizes. Unrecognized fields generate warnings that do not prevent saving and deploying. Unrecognized fields can only be modified by editing the configuration file directly. This is common for Slurm configurations that specify GPU limits with dynamic field names. See the `max-gpus-<type>` field in Slurm [User and group profiles](../job_launcher/slurm_plugin.qmd#slurm-profiles) for more information.
 - The Configuration Manager is unable to determine whether the displayed changes shown in the UI are currently deployed.
@@ -179,13 +179,13 @@ If you are unable to revert changes using the Configuration Manager, you can man
 When the Configuration Manager deploys changes, or when the server starts/restarts, the system creates a backup of each active configuration file. This file:
 
 - Is in the `/etc/rstudio/` directory (or wherever your configuration files are stored)
-- Has a `.` prefix and an `.active` suffix 
+- Has a `.` prefix and an `.active` suffix
 
 For example, `launcher.local.profiles.conf` will be backed up to `.launcher.local.profiles.conf.active`.
 
 ##### Step 2. Copy backup configuration file {#copy-backup-file}
 
-To revert to the last known good configuration, copy the backup file to the original file name. 
+To revert to the last known good configuration, copy the backup file to the original file name.
 
 - For example, to revert the `launcher.local.profiles.conf` file, run the following command:
 

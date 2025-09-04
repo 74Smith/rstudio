@@ -126,13 +126,15 @@ Each metric may have labels attached to it, allowing the metric data to be queri
 
 #### IDE session metrics
 
+Session metrics provide information about sessions that are currently active as well as amalgamated session data that relates to the current run of Workbench.
+To see historical data for sessions that are no longer active, see the [Workbench API documentation](/admin/workbench_api/interface.html#method-get_historical_session)
+
 | Metric | Type | Description | Labels |
 |--------|------|-------------|--------|
 | `pwb_sessions_launched_total` | Counter | Cumulative IDE sessions launched from this server. | `type` |
 | `pwb_sessions_failed_total` | Counter | Binary requests, by distro. | `type` |
 | `pwb_session_startup_duration_seconds` | Histogram | Duration in seconds for session starts. | `type` |
 | `pwb_session_startup_and_connect_duration_seconds` | Histogram | Duration of the start including time to join. | `type` |
-| `pwb_session_duration_seconds` | Histogram | Total duration of session. | `type` |
 | `pwb_sessions` | Gauge | Count of active workbench sessions by status. | `cluster`, `type`, `status` |
 | `pwb_last_active_session_time` | Gauge | Timestamp of the last active Workbench session. | |
 

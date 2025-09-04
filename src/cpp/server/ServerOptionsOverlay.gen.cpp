@@ -273,7 +273,7 @@ void Options::addOverlayOptions(
       "Scripts that should be run when a session stops.")
       (kSessionPythonIndexUrl,
       value<std::string>(&overlayOptions_[kSessionPythonIndexUrl])->default_value(""),
-      "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (3PM) on new installs. ")
+      "The Python package index to use when installing packages with `pip` or `uv`. Defaults to Posit Public Package Manager (P3M) on new installs. ")
       (kWorkbenchAdminPath,
       value<std::string>(&overlayOptions_[kWorkbenchAdminPath])->default_value("bin/workbench-admin"),
       "The relative path from the RStudio installation directory, or absolute path where the Workbench admin binary is located.")
@@ -392,15 +392,6 @@ void Options::addOverlayOptions(
       (kAuthUserRewriteRule,
       value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
       "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
-      (kAuthGoogleAccounts,
-      value<std::string>(&overlayOptions_[kAuthGoogleAccounts])->default_value("0"),
-      "Enables/disables authentication via Google accounts.")
-      (kAuthGoogleAccountsForceLogin,
-      value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])->default_value("0"),
-      "Indicates whether or not to force login when authenticating with Google accounts.")
-      (kAuthGoogleAccountsRedirectBaseUri,
-      value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])->default_value(""),
-      "Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header.")
       (kAuthOpenId,
       value<std::string>(&overlayOptions_[kAuthOpenId])->default_value("0"),
       "Enables/disables authentication via OpenID SSO.")
