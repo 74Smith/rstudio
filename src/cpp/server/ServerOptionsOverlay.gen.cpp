@@ -391,7 +391,7 @@ void Options::addOverlayOptions(
       "Specifies a maximum number of minutes for the duration of a user session. After this time expires, the user is logged out regardless of whether they have been active or inactive. A value of 0 indicates that no active timeout is enforced.")
       (kAuthUserRewriteRule,
       value<std::string>(&overlayOptions_[kAuthUserRewriteRule])->default_value(""),
-      "Specifies the default rewrite rule for the authentication provider when using Google OAuth, OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
+      "Specifies the default rewrite rule for the authentication provider when using OpenID, SAML, or proxied authentication. The format of a rewrite rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.")
       (kAuthOpenId,
       value<std::string>(&overlayOptions_[kAuthOpenId])->default_value("0"),
       "Enables/disables authentication via OpenID SSO.")
