@@ -83,7 +83,6 @@
 #include <server/ServerUriHandlers.hpp>
 
 #include "proxied_auth/ServerProxyAuth.hpp"
-#include "google_auth/ServerGoogleOAuth.hpp"
 #include "openid_auth/ServerOpenIDAuth.hpp"
 #include "saml_auth/ServerSAMLAuth.hpp"
 #include "ppm/PPMClient.hpp"
@@ -374,7 +373,6 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (server::user_service::initialize)
       (server::session_launcher::initialize)
       (server::proxy_auth::initialize)
-      (server::google_auth::oauth::initialize)
       (server::openid_auth::initialize)
       (server::saml_auth::initialize)
       (server::session_exec::initialize)
