@@ -448,7 +448,7 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
       return core::Error(boost::system::errc::invalid_argument, "Cannot record job " + jobRecord.id_ + " to audit database. Terminated timestamp "
          "is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
    }
-   std::string terminatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.createdTimestampUTC_);
+   std::string terminatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.terminatedTimestampUTC_);
 
    if (jobRecord.lastStateUpdatedTimestampUTC_.is_not_a_date_time())
    {
