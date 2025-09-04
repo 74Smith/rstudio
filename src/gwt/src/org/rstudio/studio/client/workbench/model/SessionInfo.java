@@ -741,5 +741,9 @@ public class SessionInfo extends JavaScriptObject
       return this.audited_jobs_enabled;
    }-*/;
 
+   public final native boolean hasAirToml() /*-{
+      return this.has_air_toml || false;
+   }-*/;
+
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);
 }
