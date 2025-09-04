@@ -541,6 +541,8 @@ format:
     lightbox: true
     include-in-header:
       - assets/_version-toast.html
+      - "assets/_kapa-ai.html"    
+
 
 version-badge:
   version: 1.4
