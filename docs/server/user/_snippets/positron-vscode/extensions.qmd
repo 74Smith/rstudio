@@ -12,9 +12,9 @@ The **Extensions view** has three sections:
 
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-sections.png){fig-alt="Extensions menu bar button"}
 
-1. `SERVER_ADDRESS - INSTALLED` [^1]
-2. BROWSER - INSTALLED
-3. RECOMMENDED
+1. **`SERVER_ADDRESS` - INSTALLED** [^1]
+2. **BROWSER - INSTALLED**
+3. **RECOMMENDED**
 
 :::{.callout-note appearance="minimal"}
 The `SERVER_ADDRESS - INSTALLED` section lists every extension currently installed, whether globally on the server or by you. The other two sections are not used in the session running on Posit Workbench.
