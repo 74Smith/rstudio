@@ -18,7 +18,7 @@ To apply this change to all of your R sessions, add the code from above to the `
 
 Follow the [Provide a way to set the default CRAN repositories](https://github.com/posit-dev/positron/issues/5318) issue on Github to learn about our plans for a better solution in the long term.
 
-### How do I ensure that my Python installation is discovered? {##ensure-your-python-installation-is-discovered}
+### How do I ensure that my Python installation is discovered? {#ensure-your-python-installation-is-discovered}
 
 Refer to the [Interpreter Selection](../guide/interpreter.qmd) topic to learn more about how Positron Pro discovers and selects Python and R interpreters.
 
@@ -34,7 +34,7 @@ If your administrator configured [resource profiles](../../../admin/getting_star
 
 <br>
 
-##### Understanding your workload
+#### Understanding your workload
 
 - **Light usage:** Single console, minimal extensions, simple scripts, basic app development
 - **Standard usage:** Runtime switching or multiple consoles, multiple extensions, app development
