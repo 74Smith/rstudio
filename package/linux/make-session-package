@@ -141,7 +141,7 @@ cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
 cp ./install/bin/git-credential-pwb ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/pwb-supervisor ${OUTPUT_FOLDER}/bin/
-cp -Rp ./install/bin/copilot-language-server ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/bin/copilot-language-server-js ${OUTPUT_FOLDER}/bin/
 
 # quarto is not available on these platforms yet
 if [[ ${ARCH} != "arm64" ]]; then

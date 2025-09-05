@@ -55,7 +55,7 @@ var (
 		}, commonSessionDeps...),
 		"rstudio": append([]string{
 			"bin/rsession-run",
-			"bin/copilot-language-server",
+			"bin/copilot-language-server-js",
 		}, commonSessionDeps...),
 		"vscode": append([]string{
 			"bin/pwb-code-server",
