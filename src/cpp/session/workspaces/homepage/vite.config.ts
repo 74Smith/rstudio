@@ -1,11 +1,12 @@
 /// <reference types="vitest" />
 
 import path from "path"
-import { defineConfig, loadEnv } from "vite"
-import tailwindcss from "@tailwindcss/vite"
-import react from "@vitejs/plugin-react-swc"
 import { createEnv } from "@t3-oss/env-core"
+import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
+import react from "@vitejs/plugin-react-swc"
+import { defineConfig, loadEnv } from "vite"
+import { coverageConfigDefaults } from "vitest/config"
 import { envOptions } from "./env.config"
 
 // https://vite.dev/config/
@@ -21,7 +22,16 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: "jsdom",
       coverage: {
-        provider: "v8"
+        provider: "v8",
+        exclude: [
+          "env.config.ts",
+          "playwright.config.ts",
+          "**/*.test.ts?(x)", // Unit tests
+          "**/*.stories.ts?(x)", // Storybook
+          "**/*.pwtest.ts?(x)", // Playwright
+          "**/*.page.ts?(x)", // Playwright
+          ...coverageConfigDefaults.exclude
+        ]
       },
       setupFiles: ["src/test/setup.ts"]
     },

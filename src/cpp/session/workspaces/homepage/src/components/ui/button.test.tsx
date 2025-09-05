@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { Button } from "./button"
 
 describe("<Button>", () => {
-  test("smoketest", () => {
+  test("smoke test", () => {
     render(<Button />)
   })
 

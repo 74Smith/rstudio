@@ -4,7 +4,7 @@ import { useExpirationData } from "@/lib/api/expiration_store"
 export function useSessionExpirationCounter(sessionId?: string) {
   const expirationData = useExpirationData(sessionId)
 
-  const t15 = 1000 * 60 * 15
+  const t15 = 1000 * 60 * 15 // 15 minutes
   const [remaining, setRemaining] = useState(
     expirationData?.expirationTime
       ? expirationData.expirationTime - Date.now()

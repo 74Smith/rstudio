@@ -10,6 +10,7 @@ export function LoadingSpinner({ className, ...props }: React.HTMLAttributes<SVG
       style={{ strokeDasharray: "40 60" }}
       strokeLinecap="round"
       viewBox="0 0 24 24"
+      role="progressbar"
       {...props}
     >
       <circle cx="12" cy="12" r="10" fill="none" strokeWidth="3" pathLength="100" />

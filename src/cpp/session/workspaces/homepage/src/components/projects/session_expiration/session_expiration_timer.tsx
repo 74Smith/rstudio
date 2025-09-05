@@ -10,7 +10,7 @@ export interface SessionExpirationTimerProps {
 export function SessionExpirationTimer({ sessionId, className }: SessionExpirationTimerProps) {
   const expirationData = useExpirationData(sessionId)
 
-  const t15 = 1000 * 60 * 15
+  const t15 = 1000 * 60 * 15 // 15 minutes
 
   const remaining = useSessionExpirationCounter(sessionId)
   const expiring = remaining <= 0

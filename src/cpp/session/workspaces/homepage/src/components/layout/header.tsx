@@ -10,9 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown_menu"
-import { getUsername } from "@/lib/utils/model"
-import { cn } from "@/lib/utils"
 import { useModel } from "@/lib/api/queries"
+import { cn } from "@/lib/utils"
+import { getUsername } from "@/lib/utils/model"
 
 const PositTitle = (props: SVGProps<SVGSVGElement>) => {
   return (
@@ -156,12 +156,7 @@ const Controls = ({ username }: { username: string }) => {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button
-          className="max-w-full justify-self-end"
-          variant={"outline"}
-          id="current-user"
-          onClick={() => setOpen(!open)}
-        >
+        <Button className="max-w-full justify-self-end" variant={"outline"} id="current-user">
           <UserIcon />
           <p className="truncate">{username}</p>
           <ChevronDownIcon className={cn("size-3 transition-transform", open && "rotate-180")} />
@@ -170,11 +165,7 @@ const Controls = ({ username }: { username: string }) => {
       <DropdownMenuContent className="w-56" align="start">
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link
-              to="/settings"
-              className="flex w-full cursor-pointer items-center gap-2 [&.active]:font-semibold"
-              onClick={() => setOpen(false)}
-            >
+            <Link to="/settings" className="flex w-full cursor-pointer items-center gap-2 [&.active]:font-semibold">
               <SettingsIcon className="size-4" /> Settings
             </Link>
           </DropdownMenuItem>

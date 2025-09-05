@@ -140,7 +140,7 @@ export const useAuditedJobs = (limit = 100) => {
     },
     // If the last page has less than LIMIT items, there are no more pages.
     getNextPageParam: (lastPage, _pages, lastPageParam) => {
-      return lastPage.length === limit ? lastPageParam + 1 : undefined
+      return lastPage.length >= limit ? lastPageParam + 1 : undefined
     },
     initialPageParam: 0
   })

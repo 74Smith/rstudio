@@ -50,7 +50,7 @@ export function DropdownMenuItemSignOut() {
   }
 
   return (
-    <DropdownMenuItem className="w-full" onClick={onSubmit}>
+    <DropdownMenuItem className="w-full" onClick={onSubmit} asChild>
       <form
         ref={ref}
         action={SERVER("auth-sign-out")}

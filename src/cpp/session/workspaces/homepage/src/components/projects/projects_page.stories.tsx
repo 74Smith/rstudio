@@ -6,7 +6,6 @@ import { createLauncherStore } from "@/launcher/launcher_store"
 import { LauncherStoreContext } from "@/launcher/launcher_store_provider"
 import { LauncherProvider } from "@/launcher/launcher_provider"
 import { RStudio } from "@/lib/workbenches"
-// import { mock } from "node:test"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
