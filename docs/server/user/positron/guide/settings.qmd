@@ -5,20 +5,24 @@ ide: Positron Pro
 ide-file: positron
 ide-filename: positron
 admin-guide-url: /admin/positron_sessions/user_settings.qmd
+css: /styles/styles.css
+toc-depth: 4
 ---
 
 {{< include ../../_snippets/positron-vscode/settings.qmd >}}
 
-### Settings Import
+### Settings import
+
 You can import your existing custom settings from VS Code sessions into Positron Pro sessions.
 
+When you first launch Positron Pro, a notification appears asking if you want to import these VS Code settings. 
 
-![A VS Code settings import prompt](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-import-prompt.png){fig-alt="Screenshot of the VS Code Settings import prompt with the Import option outlined" fig-align="left"}
+You can choose to import these VS Code settings by clicking **Compare settings.** Then, Positron Pro opens your user settings file.
 
-When you first launch Positron Pro, a notification appears asking if you want to import these VS Code settings. You can choose to import them by selecting **Import**,  or ignore them by either selecting **Later** or **Don't show again**. 
+![A VS Code settings compare prompt](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-import-prompt.png){fig-alt="Screenshot of the VS Code Settings import prompt with the Compare settubgs option outlined" fig-align="left"}
 
+Or, you can ignore them by either clicking **Later** or **Don't show again**. 
 
+If your Workbench Administrator has preset your Positron Pro user settings, these existing settings merge with the incoming VS Code settings. If conflicts exist between these two, Positron Pro highlights any conflicts for you to compare and resolve.
 
-Once you have selected **Import**, Positron Pro opens your user settings file. If your Workbench Administrator has preset your Positron Pro user settings, these existing settings merge with the incoming VS Code settings. If conflicts exist between these two, Positron Pro highlights any conflicts for you to resolve.
-
-![An example of a Settings import merge editor with conflicts](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-import-merge.png){fig-alt="Screenshot showing an example of a Settings import merge editor with conflicts" fig-align="left"}
+![An example of a Settings compare merge editor with conflicts](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-settings-import-merge.png){fig-alt="Screenshot showing an example of a Settings compare merge editor with conflicts" fig-align="left"}

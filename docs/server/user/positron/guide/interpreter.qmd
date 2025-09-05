@@ -2,24 +2,24 @@
 title: Interpreter Selection
 ---
 
-When Positron Pro starts for the first time in a new workspace, it will start Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
+When Positron Pro starts for the first time in a new workspace, it starts Python and/or R depending on your workspace characteristics and whether there is evidence of RStudio being used recently.
 
 For more information about detection, selection, starting, stopping, and/or switching the interpreter, review Positron's [Interpreter Selection
 ](https://positron.posit.co/interpreters.html) guide.
 
 ## Configuring interpreter settings
 
-Your administrator may have configured the interpreter settings, such as interpreter startup behavior, default interpreters and available interpreters for Positron Pro sessions.
+Your administrator could have configured the interpreter settings, such as interpreter startup behavior, default interpreters and available interpreters for Positron Pro sessions.
 
 To review or modify Positron Pro interpreter settings, search for the settings in the Settings UI by entering `@tag:interpreterSettings` in the settings search bar.
 
-For more information on configuring user settings, see the documentation on [Settings](./settings.qmd).
+For additional information on configuring user settings, see the [Settings](./settings.qmd) section.
 
 ## Missing interpreters
 
-If you're missing any Python or R interpreters in Positron Pro, your administrator may need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
+If you are missing any Python or R interpreters in Positron Pro, your administrator could need to configure additional [Positron Pro Interpreter Settings](../../../admin/positron_sessions/interpreter_settings.html).
 
-For debugging purposes, running the following commands in the Command Palette may be helpful:
+Run the following commands in the Command Palette to help with debugging purposes:
 
-- `R: Print interpreter settings information to Output`: opens the output panel and prints the R interpreter settings information.
-- `Python: Print interpreter debug information to Output`: opens the output panel and prints the Python interpreter debug information, including discovered interpreters and interpreter settings.
+- `R: Print interpreter settings information to Output`: Opens the output panel and prints the R interpreter settings information.
+- `Python: Print interpreter debug information to Output`: Opens the output panel and prints the Python interpreter debug information, including discovered interpreters and interpreter settings.

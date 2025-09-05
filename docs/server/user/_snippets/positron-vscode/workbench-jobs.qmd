@@ -1,20 +1,20 @@
 ## The Workbench Jobs view
 
-- Select the Posit Workbench Extension tab in the Activity Bar to display the Workbench Jobs view.
+- To display the **Workbench Jobs** view, in the **Activity Bar**, click the **Posit Workbench Extension** tab.
 
   ![This view displays controls for starting new jobs as well as a list for viewing the status of existing jobs.](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-jobs-pane.png){fig-alt="Workbench extension highlighting the Workbench Jobs pane"}
 
 
 ## Start a Workbench job
 
-- In the top right corner of the Workbench Jobs view, click **+**.
+- In the top right corner of the **Workbench Jobs** view, click **+**.
 
   ![](../../images/positron/positron-workbench-jobs-start.png){fig-alt="Workbench Jobs - Start new button" width="35%" fig-align="center"}
 
   The Launcher options for a new job display. This dialog is similar to the [one in RStudio Pro](../../rstudio-pro/guide/workbench-jobs.qmd).
 
 
-- To enable the launch button, specify the job name and script extension.
+- To enable the launch button, in the **Script Options** section, use the Script **Browse** button navigate to and select your script.
 
   ![](../../images/vscode/vs-code-wb-launch-job-base.png){fig-alt="Workbench Jobs - Starting a new job" fig-align="center"}
 
@@ -30,7 +30,7 @@ The version and argument settings are preconfigured based on the selected script
 
 System Default:
 
-- The System Default version option is the safest for running jobs in clusters like Kubernetes, which may not include the R Versions presented in the drop-down. The version information is pulled from the local server and not from the Kubernetes image, so it is possible there could be a version mismatch. A reminder displays if you select a non-local cluster and specify a version other than System Default.
+- The System Default version option is the safest for running jobs in clusters like Kubernetes, which may not include the R versions presented in the dropdown. The version information is pulled from the local server and not from the Kubernetes image, so it is possible there could be a version mismatch. A reminder displays if you select a non-local cluster and specify a version other than System Default.
 
   ![](../../images/vscode/vs-code-wb-job-sys-default.png){fig-alt="System Default" fig-align="center" width="60%"}
 
@@ -59,8 +59,9 @@ If you want more control over the arguments, you can modify them. When you first
 
 Once a job has been submitted, it displays in the **Workbench Jobs** view and updates automatically. This list mirrors the list displayed on the homepage:
 
-  1. The drop-down arrow next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
-  2. The notepad button, adjacent to the X button, opens that job's output stream and views it in the Output viewer. The Output viewer automatically opens. If it does not, then open it with **View** > **Output**. 
-  3. The X button stops a running job. Additional confirmation is required for this operation.
-
 ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-wb-job-output.png){fig-alt="View and manage the job statuses and stream their output"}
+
+  1. The dropdown next to each job shows additional details about the job, and in the event of a failure, what the non-zero exit code was.
+  2. The **notepad** button (adjacent to the **X** button) opens that job's output stream and views it in the **Output viewer**. The **Output viewer** automatically opens. If it does not, then open it with **View** > **Output**. 
+  3. The **X** button stops a running job. Additional confirmation is required for this operation.
+

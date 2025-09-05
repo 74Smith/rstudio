@@ -1,11 +1,12 @@
 ---
 title: "Posit Workbench Extension in Positron Pro"
+ide: Positron Pro
+ide-file: positron
+ide-filename: positron
 ---
 
 The Posit Workbench Extension provides several useful tools when developing in Positron Pro sessions running on Posit Workbench.
 
 {{< include ../../_snippets/positron-vscode/wb-extensions-UI.qmd >}}
 
-
-![Posit Workbench extension](../../images/positron/positron-workbench-extension-icon.png)
-
+    ![Use the Posit Workbench home button to return to the Workbench home page](../../images/positron/positron-posit-workbench-extension-icon.png){fig-alt="Posit Workbench home button" width="300"}

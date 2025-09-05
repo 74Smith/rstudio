@@ -1,3 +1,8 @@
-When your session passes the idle timeout threshold, Workbench automatically closes your session and removes it from the home page. If your session was left open, a notification displays that the session was quit. Do not attempt to continue to use the session as none of your work will be saved.
+When your session passes the idle timeout threshold, Workbench automatically closes your session and removes it from the home page.
 
-![](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-quit.png){fig-align="center"}
+If your session was left open:
+
+- A notification displays that the session was quit. 
+- Do not attempt to continue to use the session as none of your work will be saved.
+
+  ![](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-quit.png){fig-align="center"}

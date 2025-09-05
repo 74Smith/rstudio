@@ -3,25 +3,32 @@ title: "Proxying Web Servers"
 ide: Positron Pro
 ---
 
-## Positron Develop Data Apps {#positron-run-app}
+## Positron Develop Data Apps feature {#positron-run-app}
 
-Positron provides a simplified method for developing and running interactive apps within the IDE. We recommend using Positron's Develop Data Apps feature inside of your Positron Pro session instead of running an app from the Terminal yourself. See Positron's [Develop Data Apps](https://positron.posit.co/develop-data-apps.html) documentation for more information on how to use the feature.
+Positron provides a simplified method for developing and running interactive apps within the IDE. We recommend using Positron's **Develop Data Apps** feature inside of your Positron Pro session instead of running an app from the Terminal yourself. 
 
-Before running your app in a {{< meta ide >}} session, please make the applicable framework-specific modifications to your application to ensure that the app can be proxied appropriately. The Workbench Extension supports most of the proxied servers created by the Develop Data Apps feature.
+For more information on how to use the feature, see Positron's [Develop Data Apps](https://positron.posit.co/develop-data-apps.html) documentation.
+
+To ensure that the app can be proxied appropriately, before running your app in a {{< meta ide >}} session, make the applicable framework-specific modifications to your application. The Workbench Extension supports most of the proxied servers created by the **Develop Data Apps** feature.
 
 ### Dash
 
-The Positron Develop Data Apps feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PATHNAME_PREFIX`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path.
+The Positron **Develop Data Apps** feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PATHNAME_PREFIX`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path.
 
-Dash applications started from the Positron Develop Data Apps feature within Positron Pro sessions are not supported in the Proxied Servers view in the Workbench Extension. To utilize the Proxied Servers view, run the Dash application from the Terminal. See the [Running apps in the Terminal](#running-apps-in-the-terminal) section below for more information.
+Dash applications orginating from the **Positron Develop Data Apps** feature within Positron Pro sessions are not supported in the **Proxied Servers** view in the Workbench Extension.
 
-If you've previously opened your project directory in a VS Code session in Workbench, delete the generated `.env` file or remove the `PORT` and `DASH_REQUESTS_PATHNAME_PREFIX` variables from your `.env` file to avoid conflicts with Positron's Develop Data Apps feature.
+To utilize the **Proxied Servers** view, run the Dash application from the Terminal. See the [Running apps in the Terminal](#running-apps-in-the-terminal) section below for more information.
+
+If you have previously opened your project directory in a VS Code session in Workbench, do the following to avoid conflicts with Positron's **Develop Data Apps** feature:
+
+- Delete the generated `.env` file, *or* 
+- Remove the `PORT` and `DASH_REQUESTS_PATHNAME_PREFIX` variables from your `.env` file
 
 ### FastAPI
 
-When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in {{< meta ide >}} sessions. Therefore, avoid setting the `UVICORN_ROOT_PATH` environment variable.
+When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn), Workbench automatically sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for the default FastAPI port 8000 in {{< meta ide >}} sessions, so it's unnecessary for you to do so.
 
-Positron Pro displays the interactive API documentation in the Viewer.
+Positron Pro displays the interactive API documentation in the **Viewer**.
 
 ### Flask
 
