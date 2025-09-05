@@ -9,4 +9,4 @@ The Posit Workbench Extension provides several useful tools when developing in P
 
 {{< include ../../_snippets/positron-vscode/wb-extensions-UI.qmd >}}
 
-    ![Positron Code Posit Workbench Extension icon](../../images/positron/positron-posit-workbench-extension-icon.png){fig-alt="Positron Code Posit Workbench Extension icons" width="300"}
+    ![Use the Posit Workbench home button to return to the Workbench home page](../../images/positron/positron-posit-workbench-extension-icon.png){fig-alt="Posit Workbench home button" width="300"}
