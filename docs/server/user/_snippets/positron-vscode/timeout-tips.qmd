@@ -3,7 +3,7 @@
 Use the [Workbench Jobs](workbench-jobs.qmd) feature.
 If you start a long-running command or script in the terminal and then leave your session, your session could timeout before the command or script finishes. Even if your long-running command does finish before the timeout out, your session could time out before you're able to view any console output. 
 
-Using the Workbench Jobs feature to run the command or script asynchronously and external to your session allows script to take as long as it needs to run, and the output is saved in the Jobs tab for you to view later.
+Using the Workbench Jobs feature to run the command or script asynchronously and external to your session allows the script to take as long as it needs to run, and the output is saved in the Jobs tab for you to view later.
 
 ### Does Workbench track what I'm doing? {#does-workbench-track-me}
 
