@@ -1,12 +1,11 @@
-
 .badge-preview:hover {
   cursor: help;
 }
 
-  /* Docs "buttons"  - quarto styles */
+/* Docs "buttons"  - quarto styles */
 
 .doc-buttons {
-  border-bottom: none!important;
+  border-bottom: none !important;
   list-style-type: none;
   display: flex;
   margin-left: -50px;
@@ -38,9 +37,9 @@
   box-shadow: 0 .2rem .5rem #6c757d;
   height: inherit;
   border-radius: 10px;
-} 
+}
 
-.doc-icons .nav-link.active, 
+.doc-icons .nav-link.active,
 .doc-icons .nav-item.show .nav-link {
   border-color: rgb(80, 146, 221);
   border-width: 2px;
@@ -49,7 +48,7 @@
 
 @media (max-width: 850px) {
   .doc-buttons {
-      display: list-item !important;
+    display: list-item !important;
   }
 }
 
@@ -66,4 +65,10 @@
 
 .quarto-listing .listing-actions-group h3 {
   margin-top: 0;
+}
+
+
+/* Keyboard shortcuts */
+kbd {
+  padding: .1rem .4rem !important;
 }

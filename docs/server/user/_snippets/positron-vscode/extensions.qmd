@@ -1,33 +1,37 @@
-{{< meta ide >}} is highly customizable and has a rich ecosystem of extensions that can extend {{< meta ide >}}'s functionality. This page explains the different methods of installing extensions while using {{< meta ide >}} in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+{{< meta ide >}} has a rich ecosystem of extensions that can extend {{< meta ide >}}'s functionality. 
 
-Extensions can be installed either locally for the user or globally for the server. Therefore, if an administrator sets up a global extensions directory, users can no longer install extensions manually.
+This page explains the different methods of installing extensions while using {{< meta ide >}} in Posit Workbench. For recommended extensions please refer to [Recommended Settings and Extensions](recommended-settings-and-extensions.qmd).
+
+## Extensions view  
+
+Open the **Extensions view** by clicking on the icon in the sidebar.
+
+![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-button.png){fig-alt="Extensions menu bar button"}
+
+The **Extensions view** has three sections:
+
+![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-sections.png){fig-alt="Extensions menu bar button"}
+
+1. **`SERVER_ADDRESS` - INSTALLED** [^1]
+2. **BROWSER - INSTALLED**
+3. **RECOMMENDED**
+
+:::{.callout-note appearance="minimal"}
+The `SERVER_ADDRESS - INSTALLED` section lists every extension currently installed, whether globally on the server or by you. The other two sections are not used in the session running on Posit Workbench.
+:::
+
+[^1]: `SERVER_ADDRESS` is your Posit Workbench server address.
+
+## Installing extensions
+
+Install extensions either locally for the user, or globally for the server. If an administrator configures a global extensions directory, users cannot install extensions manually.
 
 - Local extensions are installed by each user via the [marketplace](#installing-from-the-marketplace), or [manual installation](#installing-manually), and are not shared with any other users.
 - Global extensions are installed by an administrator on each server and are automatically shared across all users.
 
-## Extensions view  
-
-Open the Extensions view by clicking on the icon in the sidebar.
-
-![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-button.png){fig-alt="Extensions menu bar button"}
-
-The Extensions view has three sections:
-
-1. <`SERVER_ADDRESS`> - Installed
-2. BROWSER - INSTALLED
-3. RECOMMENDED
-
-<`SERVER_ADDRESS`> is your Posit Workbench server address.
-
-The **<`SERVER_ADDRESS`> - Installed** section lists every extension currently installed, whether globally on the server or by you. The other two sections are not used in the session running on Posit Workbench.
-
-## Installing extensions
-
-There are two methods you can utilize to install extensions in {{< meta ide >}}: from the marketplace or manually.
-
 ### Installing from the marketplace
 
-::: callout-note
+::: {.callout-important}
 In {{< meta ide >}} running on Posit Workbench, extensions listed and installed from the marketplace are from the [Open VSX Registry](https://open-vsx.org/) (unless otherwise configured by your administrator). It is against VS Code's Terms of Service to use the official Marketplace extensions with third-party tools.
 :::
 
@@ -35,30 +39,31 @@ Reference {{< meta ide >}}'s [Install an extension]({{< meta ide-install-ext-lin
 
 ### Installing manually
 
-A user can manually install local extensions only if their administrator has not set up a global extensions directory.
+If their administrator has not set up a global extensions directory, a user can manually install local extensions.
 
-Extensions can be found and downloaded in VSIX format from online marketplaces.
+You can find and download extensions in VSIX format from online marketplaces. Once you have downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
 
-Once you've downloaded the extension in VSIX format, you can install extensions manually by using the UI or via the command line:
+:::{.panel-tabset}
 
-UI:
+#### UI
 
 - Upload the VSIX file from the menu bar with the **Install from VSIX...** button.
 
-![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-manual-install-example.png){fig-alt="Extension manual VSIX file upload button"}
+  ![](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extensions-manual-install-example.png){fig-alt="Extension manual VSIX file upload button"}
 
-Command line:
+#### Command line
 
 - If you are installing the extension from the command line, use the `--install-extension` argument, passing the VSIX file path as the extension name, similar to:
 
   ```bash
   --install-extension <extension publisher>.<extension>
   ```
+:::
 
 Reference VS Code's [List installed extensions](https://code.visualstudio.com/docs/editor/extension-marketplace#_list-installed-extensions) documentation for the steps to view to a list of installed extensions.
 
 ## Installed extension details
 
-In the Extension View, click an extension icon for more information, including a description, usage details, and version number.
+In the **Extension view**, click an extension's icon for more information, including a description, usage details, and version number.
 
 ![Extension details](../../images/{{< meta ide-file >}}/{{< meta ide-filename >}}-extension-details.png){fig-alt="Python Extension Details example"}

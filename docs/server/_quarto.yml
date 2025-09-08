@@ -116,8 +116,6 @@ website:
             href: admin/authenticating_users/openid_connect_authentication.qmd
           - text: "Proxied Authentication"
             href: admin/authenticating_users/proxied_authentication.qmd
-          - text: "Google Accounts (deprecated)"
-            href: admin/authenticating_users/google_accounts.qmd
           - admin/authenticating_users/active_directory.qmd
           - admin/authenticating_users/authentication_migration.qmd
           - text: "AWS Credentials"
@@ -391,7 +389,7 @@ website:
               - text: "FAQ"
                 href: user/posit-workbench/reference/faq.qmd
               - text: "Other Resources"
-                href: user/posit-workbench/reference/other-resources.qmd      
+                href: user/posit-workbench/reference/other-resources.qmd
       - text: "Session Management"
         href: user/posit-workbench/guide/session-management.qmd
       - section: "Managed Credentials"
@@ -428,6 +426,8 @@ website:
             href: user/positron/guide/using-managed-credentials.qmd
           - section: "Reference"
             contents:
+              - text: "FAQ"
+                href: user/positron/reference/faq.qmd
               - text: "Other Resources"
                 href: user/positron/reference/other-resources.qmd
       - section: "RStudio Pro"
@@ -540,7 +540,7 @@ format:
     grid:
       sidebar-width: 350px
     lightbox: true
-    include-in-header: 
+    include-in-header:
       - assets/_version-toast.html
 
 version-badge:

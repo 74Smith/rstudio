@@ -1,15 +1,18 @@
-To determine how long your session can be idle before it is terminated, you can either reach out to your administrator or you can use the UI in your {{< meta ide >}} session to check the timeout value.
+To determine how long your session can be idle before it is terminated, use the UI in your {{< meta ide >}} session to check the timeout value.
 
 If session timeout is enabled, an icon appears next to the Posit Workbench home page button in the bottom left corner of the status bar.
 
 ::: {layout-ncol="2"}
-![Session timeout enabled](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-enabled.png){fig-align="center" height="112"}
+![Session timeout enabled](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-enabled.png){fig-align="center" height="75"}
 
-![Session timeout disabled](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-not-enabled.png){fig-align="center" height="112"}
+![Session timeout disabled](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-not-enabled.png){fig-align="center" height="75"}
 :::
 
-If you do not see the timeout icon, your administrator has not enabled session timeouts and the features on this page don't apply to your session. Your sessions remain active until you manually close them.
 
-You can hover your mouse over either the Posit Workbench home button or the timeout icon to display a tooltip showing how long until your session times out. While actively using your session, this value remains at whatever setting your administrator configured Workbench to use.
+:::{.callout-note}
+If the timeout icon does not display, your administrator has not enabled session timeouts and the functionality on this page does not apply to your session. Your sessions remain active until you manually close them.
+:::
+
+Hover your mouse over the Posit Workbench home button or the timeout icon to display the duration before the session times out. While actively using your session, this value remains at the setting your administrator configured Workbench to use.
 
 ![](/user/images/{{< meta ide-pathname >}}/{{< meta ide-filename >}}-timeout-value.png){fig-align="center" height="112"}

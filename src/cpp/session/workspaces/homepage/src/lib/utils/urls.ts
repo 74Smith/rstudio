@@ -5,6 +5,6 @@
  * @returns a versioned URL
  */
 export const docUrlWorkbenchLicenses = (version: string) => {
-  const path = version.split("-")[0]
-  return `https://docs.posit.co/ide/licenses/${path}`
+  const path = version.split(/[-+]/)[0]
+  return `https://docs.posit.co/ide/server-pro/${path}/licenses`
 }

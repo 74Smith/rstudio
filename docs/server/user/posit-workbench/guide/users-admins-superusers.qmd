@@ -13,7 +13,7 @@ It is important to understand the types of Posit Workbench users and the roles a
 
 ## Workbench Users
 
-The most common user type is a Workbench User, who utilizies Workbench for data science development.
+The most common user type is a Workbench User, who utilizes Workbench for data science development.
 
 You are responsible for:
 

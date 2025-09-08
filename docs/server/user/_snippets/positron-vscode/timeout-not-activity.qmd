@@ -1,12 +1,12 @@
 Because of the limitations of the VS Code API used by {{< meta ide >}} sessions, the following actions are not able to be detected as activity. This list is not exhaustive:
 
--   Scrolling (but not clicking) the editor
--   Using the mouse to navigate over (but not click) the editor
--   Running a long-running terminal command
-    -   Typing and pressing enter in the terminal counts as activity, but the command running without any further input does not
--   Running a long-running Python script
-    -   Typing the python command in the terminal or clicking the **Run** button in the editor counts as activity, but the script running does not
--   Clicking inside a rendered picture or plot in Jupyter notebook output
-    -   The plot is rendered in an `iframe`, so the VS Code API cannot detect clicks inside it
--   Clicking on and using a Shiny app whether it's displaying in {{< meta ide >}}'s browser or an external browser
-    -   {{< meta ide >}}'s internal browser view is rendered in an `iframe`, so the VS Code API cannot detect clicks inside it
+- Scrolling (but not clicking) the editor.
+- Using the mouse to navigate over (but not click) the editor.
+- Running a long-running terminal command:
+  - Typing and pressing  <kbd>ENTER</kbd> in the terminal counts as activity, but the command running without any further input does not.
+- Running a long-running Python script:
+  - Typing the python command in the terminal or clicking the **Run** button in the editor counts as activity, but the script running does not.
+- Clicking inside a rendered picture or plot in Jupyter notebook output:
+  - The plot is rendered in an `iframe`, so the VS Code API cannot detect clicks inside it.
+- Clicking on and using a Shiny app whether it's displaying in {{< meta ide >}}'s browser or an external browser.
+  - {{< meta ide >}}'s internal browser view is rendered in an `iframe`, so the VS Code API cannot detect clicks inside it.

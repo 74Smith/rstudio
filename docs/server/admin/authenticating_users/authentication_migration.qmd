@@ -64,7 +64,7 @@ directories, but you may still need to `chown` home directories to account for
 UID changes.
 
 ::: {.callout-warning}
-If you have a cluster of multiple Workbench nodes, 
+If you have a cluster of multiple Workbench nodes,
 UIDs must match across the nodes and should be determined by LDAP/AD as opposed to determined automatically at user creation time.
 :::
 
@@ -177,16 +177,3 @@ If migrating from PAM, you can follow the same recommendations listed above for 
 ::: {.callout-note}
 When using proxied authentication, usernames can be rewritten to match existing accounts on the system. See [Rewriting usernames](./proxied_authentication.qmd#rewriting-usernames) for more information.
 :::
-
-### Migrating from Google accounts
-
-Migrating from Google accounts is similar to migrating from PAM to [SSO](#migration-to-sso-with-ldapad), or [Migrating to PAM].
-
-::: {.callout-important}
-**Google accounts have been deprecated** and we strongly recommend against migrating to this authentication.
-:::
-
-::: {.callout-note}
-If you are currently using Google accounts for authentication, the migration from Google accounts to OpenID using Google itself as the OpenID provider is not yet supported. We recommend to keep using Google accounts or migrating to some other **non-Google** SSO authentication.
-:::
-

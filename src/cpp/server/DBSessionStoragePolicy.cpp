@@ -448,7 +448,7 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
       return core::Error(boost::system::errc::invalid_argument, "Cannot record job " + jobRecord.id_ + " to audit database. Terminated timestamp "
          "is not a valid datetime and the field is NOT NULL.", ERROR_LOCATION);
    }
-   std::string terminatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.createdTimestampUTC_);
+   std::string terminatedTimeAsString = boost::posix_time::to_iso_string(jobRecord.terminatedTimestampUTC_);
 
    if (jobRecord.lastStateUpdatedTimestampUTC_.is_not_a_date_time())
    {
@@ -509,6 +509,8 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
    if (jobRecord.metaData_.has_value())
       metaDataAsOptionalString = jobRecord.metaData_.value().write();
 
+   // We use WHERE NOT EXISTS in the load balanced case where another workbench node might have already added this job to the database. 
+   // Job IDs aren't guaranteed to be unique in the fullness of time, but combined with the creation timestamp makes for a good uniqueness guarantee
    std::string statement =
       "INSERT INTO jobs(id, cluster, name, licensed_user_key, groupname, queues, working_directory, container_image, host, placement_constraints, mounts, config, resource_limits, "
       "   status, status_message, status_code, exit_code, created_timestamp, running_timestamp, terminated_timestamp, last_state_updated_timestamp, "
@@ -517,7 +519,7 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
       "   :status, :status_message, :status_code, :exit_code, :created_timestamp, :running_timestamp, :terminated_timestamp, :last_state_updated_timestamp, "
       "   :command, :exe, :args, :stdin, :tags, :environment, :submission_timestamp, :metadata, :resource_profile, :instance_id "
       "WHERE NOT EXISTS ( "
-      "   SELECT 1 FROM jobs WHERE id = :id"
+      "   SELECT 1 FROM jobs WHERE id = :id AND created_timestamp = :created_timestamp "
       ") ";
 
    core::database::Query query = dbConnection_->query(statement)
@@ -619,13 +621,15 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
    if (sessionRecord.suspendTimestampUTC_.has_value() && sessionRecord.suspendTimestampUTC_.value() != boost::posix_time::not_a_date_time)
       suspendTimeAsOptionalString = boost::posix_time::to_iso_string(sessionRecord.suspendTimestampUTC_.value());
 
+   // We use WHERE NOT EXISTS in the load balanced case where another workbench node might have already added this session to the database. 
+   // Job FKs are unique for a given session must be unique (even for suspended sessions, which get a new Job when they resume). We don't use the Session ID because those are reused for resumed sessions
    const std::string statement =
       "INSERT INTO sessions(id, job_fk, workbench, last_used_timestamp, r_version, r_version_label, r_version_home, project, label, "
       "   is_save_prompt_required, is_executing, is_running, is_initial, last_resumed_timestamp, blocking_suspend, suspend_timestamp) "
       "SELECT :id, :job_fk, :workbench, :last_used_timestamp, :r_version, :r_version_label, :r_version_home, :project, :label, "
       "   :is_save_prompt_required, :is_executing, :is_running, :is_initial, :last_resumed_timestamp, :blocking_suspend, :suspend_timestamp "
       "WHERE NOT EXISTS ( "
-      "   SELECT 1 FROM sessions WHERE id = :id"
+      "   SELECT 1 FROM sessions WHERE job_fk = :job_fk "
       ")";
    
    core::database::Query query = dbConnection_->query(statement)

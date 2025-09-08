@@ -1,1 +1,3 @@
-{{< meta ide >}} is highly customizable and has a rich ecosystem of extensions that can extend {{< meta ide >}}'s functionality. In this section, we recommend several configurations and extensions that we have found provide the best user experience for data scientists using {{< meta ide >}} on Posit Workbench.
+{{< meta ide >}} has a rich ecosystem of settings and extensions that can extend {{< meta ide >}}'s functionality, making {{< meta ide >}} highly customizable.
+
+In this section, we recommend several configurations and extensions that we have found provide the best user experience for data scientists using {{< meta ide >}} on Posit Workbench.

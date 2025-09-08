@@ -320,25 +320,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                        std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
-   // verify that only one type of custom auth is in effect
-   if (getServerBoolOption(kAuthProxy) &&
-       getServerBoolOption(kAuthGoogleAccounts))
-   {
-      *pErrMsg =
-         "You have specified two types of custom authentication scheme (" +
-         std::string(kAuthProxy) + " and " + std::string(kAuthGoogleAccounts) +
-         "). Only one custom authentication scheme can be enabled.";
-      return false;
-   }
-   if (getServerBoolOption(kAuthSaml) &&
-       getServerBoolOption(kAuthGoogleAccounts))
-   {
-      *pErrMsg =
-         "You have specified two types of custom authentication scheme (" +
-         std::string(kAuthSaml) + " and " + std::string(kAuthGoogleAccounts) +
-         "). Only one custom authentication scheme can be enabled.";
-      return false;
-   }
    if (getServerBoolOption(kAuthProxy) &&
        getServerBoolOption(kAuthSaml))
    {
@@ -354,15 +335,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg =
          "You have specified two types of custom authentication scheme (" +
          std::string(kAuthProxy) + " and " + std::string(kAuthOpenId) +
-         "). Only one custom authentication scheme can be enabled.";
-      return false;
-   }
-   if (getServerBoolOption(kAuthOpenId) &&
-       getServerBoolOption(kAuthGoogleAccounts))
-   {
-      *pErrMsg =
-         "You have specified two types of custom authentication scheme (" +
-         std::string(kAuthOpenId) + " and " + std::string(kAuthGoogleAccounts) +
          "). Only one custom authentication scheme can be enabled.";
       return false;
    }
@@ -427,7 +399,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    // in this case, we have no passwords to forward, which makes this combination meaningless
    bool pamAuth = !getServerBoolOption(kAuthProxy) &&
                   !getServerBoolOption(kAuthOpenId) &&
-                  !getServerBoolOption(kAuthGoogleAccounts) &&
                   !getServerBoolOption(kAuthSaml);
    if (!pamAuth && getServerBoolOption(kAuthPamSessionsUsePassword))
    {
