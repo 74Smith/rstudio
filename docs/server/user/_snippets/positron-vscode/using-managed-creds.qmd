@@ -5,7 +5,7 @@ Official {{< meta ide >}} extensions are available for some providers. Their com
 | AWS        | ✅             | ❌             | [amazonwebservices.aws-toolkit-vscode](https://open-vsx.org/extension/amazonwebservices/aws-toolkit-vscode) |
 | Azure      | ❌             | ❌             | [ms-azuretools.vscode-azureresourcegroups](https://open-vsx.org/extension/ms-azuretools/vscode-azureresourcegroups) |
 | Databricks | ✅             | ✅             | [databricks.databricks](https://open-vsx.org/extension/databricks/databricks) |
-| Snowflake  | ✅             | ❌             | [snowflake.snowflake-vsc](https://open-vsx.org/extension/snowflake/snowflake-vsc) |
+| Snowflake  | ✅             | ✅             | [snowflake.snowflake-vsc](https://open-vsx.org/extension/snowflake/snowflake-vsc) |
 
 : Overview of supported official extensions for {{< meta ide >}}
 
