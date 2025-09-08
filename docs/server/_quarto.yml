@@ -8,6 +8,7 @@ website:
   search:
     copy-button: true
     show-item-context: true
+    keyboard-shortcut: ["/"]
   back-to-top-navigation: true
   navbar:
     collapse: false
@@ -25,6 +26,8 @@ website:
         href: "https://docs.posit.co/supported-versions/"
       - text: "Release Notes"
         href: "https://docs.posit.co/ide/news/#rstudio-{{< var version >}}"
+      - text: '<span id="custom-ask-ai-button">Ask AI ✨</span>'
+        href: "javascript:void(0);"
       - text: "Help"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
@@ -543,6 +546,8 @@ format:
     lightbox: true
     include-in-header:
       - assets/_version-toast.html
+      - "assets/_kapa-ai.html"    
+
 
 version-badge:
   version: 1.4
