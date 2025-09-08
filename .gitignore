@@ -67,3 +67,4 @@ CLAUDE.md
 docs/**/tmp
 boost-tempdir
 
+spec/
