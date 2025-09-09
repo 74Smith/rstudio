@@ -365,6 +365,7 @@ website:
           - admin/reference/r_package_dependencies.qmd
           - admin/reference/rstudio_server_cli.qmd
           - admin/reference/data_dictionary.qmd
+          - admin/reference/audit_data_dictionary.qmd
           - admin/reference/header_cookie_dictionary.qmd
           - admin/reference/launcher_conf.qmd
           - admin/reference/rserver_conf.qmd

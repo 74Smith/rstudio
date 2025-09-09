@@ -1,5 +1,5 @@
 ---
-title: Data Dictionary
+title: Internal Data Dictionary
 aliases:
 - /data-dictionary.html
 - /data_dictionary/data_dictionary
