@@ -14,7 +14,6 @@ Posit Workbench uses several configuration files all located within the `/etc/rs
 |      | rserver.conf         | Core Workbench server settings |
 |      | rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
 |      | logging.conf         | Configuration of the logging system including logger type, location, and level |
-|      | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
 |      | database.conf        | Configuration of the internal database that Posit Workbench will store data in (see [Internal Database](../database/database.qmd)) |
 |      | repos.conf           | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
 |      | file-locks           | Configuration for file locking |
