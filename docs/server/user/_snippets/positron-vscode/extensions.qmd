@@ -17,7 +17,7 @@ The **Extensions view** has three sections:
 3. **RECOMMENDED**
 
 :::{.callout-note appearance="minimal"}
-The `SERVER_ADDRESS - INSTALLED` section lists every extension currently installed, whether globally on the server or by you. The other two sections are not used in the session running on Posit Workbench.
+The **`SERVER_ADDRESS` - INSTALLED** section lists every extension currently installed, whether globally on the server or by you. The other two sections are not used in the session running on Posit Workbench.
 :::
 
 [^1]: `SERVER_ADDRESS` is your Posit Workbench server address.
