@@ -15,7 +15,7 @@ To ensure that the app can be proxied appropriately, before running your app in 
 
 The Positron **Develop Data Apps** feature manages path-related Dash environment variables on your behalf. Therefore, avoid setting `DASH_URL_BASE_PATHNAME`, `DASH_REQUESTS_PATHNAME_PREFIX`, `DASH_ROUTES_PATHNAME_PREFIX`, and other Dash environment variables which modify the application path.
 
-Dash applications orginating from the **Positron Develop Data Apps** feature within Positron Pro sessions are not supported in the **Proxied Servers** view in the Workbench Extension.
+Dash applications orginating from the Positron **Develop Data Apps** feature within Positron Pro sessions are not supported in the **Proxied Servers** view in the Workbench Extension.
 
 To utilize the **Proxied Servers** view, run the Dash application from the Terminal. See the [Running apps in the Terminal](#running-apps-in-the-terminal) section below for more information.
 
