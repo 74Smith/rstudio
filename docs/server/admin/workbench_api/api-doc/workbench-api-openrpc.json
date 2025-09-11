@@ -377,7 +377,7 @@
     },
     {
       "name": "get_historical_session",
-      "summary": "Returns session and job information for historical sessions that are no longer active. To retrieve active session data, see the `get_session` endpoint. \n\nHistorical sessions may be filtered by their recorded end time to only return sessions that ended before a given date-time, after a given date-time, or between two given date-times. If no date-time filters are given, all historical sessions are returned.\n\nAn admin or super-admin API token is required to retrieve a session for a user other the API token's owner. \n\n Note that the `username` field in the session depends on the user existing in the `licensed_users` table in the internal database. If a user has historical sessions, but has beed deleted from Workbench, the `username` field in the resulting output will be a `null` value.",
+      "summary": "Returns session and job information for historical sessions that are no longer active. To retrieve active session data, see the `get_session` endpoint. \n\nHistorical sessions may be filtered by their recorded end time to only return sessions that ended before a given date-time, after a given date-time, or between two given date-times. If no date-time filters are given, all historical sessions are returned.\n\nAn admin or super-admin API token is required to retrieve a session for a user other the API token's owner. \n\n Note that the `username` field in the session depends on the user existing in the `licensed_users` table in the internal database. If a user has historical sessions, but has been deleted from Workbench, the `username` field in the resulting output will be a `null` value.",
       "description": "```bash\nPOST /api/get_historical_session {\n   \"method\": \"get_historical_session\",\n   \"kwparams\": {\n      \"filter_time_begin\": \"2025-07-23T00:00:00.000000Z\",\n      \"filter_time_end\": \"2025-07-30T23:59:59.999999Z\",\n      \"include_jobs\" : true\n   }\n}\n```",
       "paramStructure": "by-name",
 
@@ -1210,7 +1210,7 @@
           },
           "status": {
             "type": "string",
-            "summary": "Contains the user's status: `Active` or `Inactive`."
+            "summary": "Contains the user's license status: `Locked`, `Active`, or `Inactive`."
           },
           "isAdmin": {
             "type": "boolean",

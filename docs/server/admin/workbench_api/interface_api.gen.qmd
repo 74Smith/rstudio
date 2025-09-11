@@ -1344,7 +1344,7 @@ Stores default info for a supported IDE
 | Property name    | Type                 | Summary                            |
 |------------------|----------------------|------------------------------------|
 | username         | string               | Contains the username of the user. |
-| status           | string               | Contains the user's status: `Active` or `Inactive`. |
+| status           | string               | Contains the user's license status: `Locked`, `Active`, or `Inactive`. |
 | isAdmin          | boolean              | This value is `true` if the user has the ability to access the /admin UI. |
 | isSuperAdmin     | boolean              | This value is `true` if the user has the super-admin role that can also start sessions/jobs on behalf of other users. |
 | uid              | int                  | Contains the posix user's `uid` used as an attribute on files for permissions. |
