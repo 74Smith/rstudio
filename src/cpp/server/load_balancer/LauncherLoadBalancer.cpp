@@ -305,7 +305,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    core::Error error = job_launcher::getSessionIdFromJob(job, &sessionId);
    if( error )
    {
-      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+      LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
          "- could not get session id from job: " + error.getMessage());
       return;
    }
@@ -313,7 +313,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    // Use the last 8 chars of the session id, which is the actual session id and not all the concat ids
    if( sessionId.size() < 8)
    {
-      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+      LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
          "- session id is not at least 8 characters: " + sessionId);
       return;
    }
@@ -338,7 +338,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       auto result = CreateDBSessionPolicy();
       if( !result )
       {
-         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
          return;
       }
 
@@ -350,7 +350,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       auto result = CreateDBSessionPolicy();
       if( !result )
       {
-         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
          return;
       }
 
@@ -363,7 +363,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       if( !job->exitCode.has_value() )
       {
          // Terminal job is expected to have an exit code
-         LOG_ERROR_MESSAGE("Terminal job " + job->id + " reported without an exit code. This will appear in the audit db as -1.");
+         LOG_DEBUG_MESSAGE("Terminal job " + job->id + " reported without an exit code. This will appear in the audit db as -1.");
          exitCode = -1;
       }
       exitCode = job->exitCode.value();
@@ -371,7 +371,7 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       auto result = CreateDBSessionPolicy();
       if( !result )
       {
-         LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
+         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
          return;
       }
 
@@ -386,13 +386,13 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       }
       else
       {
-         LOG_WARNING_MESSAGE("Unable to get editor from job tags for job: " + job->id + ". Skipping prometheus metrics for session exit.");
+         LOG_DEBUG_MESSAGE("Unable to get editor from job tags for job: " + job->id + ". Skipping prometheus metrics for session exit.");
       }
    }
 
    if( error )
    {
-      LOG_ERROR_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
+      LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
          "- " + error.getMessage());
    }
    else if (!numAffectedRows)
@@ -406,7 +406,7 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
 {
    if (jobStatusMessage.isEmpty())
    {
-      LOG_ERROR_MESSAGE("Job status message is empty");
+      LOG_DEBUG_MESSAGE("Job status message is empty");
       return;
    }
 
@@ -435,7 +435,7 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
 
    auto errorHandler = [](const core::Error& error) -> void
    {
-      LOG_ERROR_MESSAGE("Global Status Monitor could not get job state from Launcher: " + error.getMessage());
+      LOG_DEBUG_MESSAGE("Global Status Monitor could not get job state from Launcher: " + error.getMessage());
    };
 
    job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), whichCompletionHandler, errorHandler);
