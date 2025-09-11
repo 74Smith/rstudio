@@ -7,4 +7,4 @@ Using the Workbench Jobs feature to run the command or script asynchronously and
 
 ### Does Workbench track what I'm doing? {#does-workbench-track-me}
 
-No. Your {{< meta ide >}} session can detect some user activity but does not track your activity for session timeouts. Specifically, Workbench monitors a timestamp of your activity (defined in the [What counts as activity](#what-counts-as-activity))section. Still, it does not know anything else about what that action was.
+No. Your {{< meta ide >}} session can detect some user activity but does not track your activity for session timeouts. Specifically, Workbench monitors a timestamp of your activity (defined in the [What counts as activity](#what-counts-as-activity)) section. Still, it does not know anything else about what that action was.
