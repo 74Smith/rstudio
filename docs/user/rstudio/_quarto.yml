@@ -30,10 +30,8 @@ website:
         menu:
           - text: "Posit Workbench Documentation"
             url: 'https://docs.posit.co/ide/server-pro/{{< var version >}}'
-          - text: "Posit Workbench User Guide"
-            url: 'https://docs.posit.co/ide/server-pro/user/{{< var version >}}'
-          - text: Workbench Licenses
-            url: 'https://docs.posit.co/ide/server-pro/licenses/{{< var version >}}'
+          - text: Licenses
+            url: 'https://docs.posit.co/ide/server-pro/{{< var version >}}/licenses/'
       - icon: "list"
         aria-label: 'Drop-down menu for additional Posit resources'
         menu:
@@ -139,5 +137,5 @@ format:
   html:
     fig-responsive: true
     code-overflow: scroll
-    include-in-header: 
+    include-in-header:
       - assets/_version-toast.html
