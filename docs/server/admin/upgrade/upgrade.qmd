@@ -126,7 +126,7 @@ To upgrade your Workbench version in an air-gapped (offline) environment:
 3.  Download and upgrade Workbench:
 
 ::: panel-tabset
-## RHEL 9
+## RHEL 9 / 10
 
 ``` bash
 curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm

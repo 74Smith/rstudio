@@ -43,6 +43,7 @@ RSTUDIO_SUFFIX=(
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu24
   "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm" #rhel10
   # OSS
   "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #debian12
@@ -50,12 +51,14 @@ RSTUDIO_SUFFIX=(
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu24
   "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
+  "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm" #rhel10
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm" #opensuse15.6
   # Desktop Pro
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian12
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu22
   "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu24
   "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm" #rhel10
   # Workbench
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian12
@@ -63,6 +66,7 @@ RSTUDIO_SUFFIX=(
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu24
   "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
   "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
+  "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm" #rhel10
   "server/opensuse15/x86_64/rstudio-workbench-$pro_ver-x86_64.rpm" #opensuse15.6
 )
 
@@ -72,6 +76,7 @@ RSTUDIO_REPO=(
   "posit/open/ubuntu/jammy"
   "posit/open/ubuntu/noble"
   "posit/open/el/9"
+  "posit/open/el/10"
   # OSS
   "posit/open/ubuntu/focal"
   "posit/open/debian/bookworm"
@@ -79,12 +84,14 @@ RSTUDIO_REPO=(
   "posit/open/ubuntu/noble"
   "posit/open/el/8"
   "posit/open/el/9"
+  "posit/open/el/10"
   "posit/open/opensuse/15.6"
   # Desktop Pro
   "posit/pro/debian/bookworm"
   "posit/pro/ubuntu/jammy"
   "posit/pro/ubuntu/noble"
   "posit/pro/el/9"
+  "posit/pro/el/10"
   # Workbench
   "posit/pro/ubuntu/focal"
   "posit/pro/debian/bookworm"
@@ -92,6 +99,7 @@ RSTUDIO_REPO=(
   "posit/pro/ubuntu/noble"
   "posit/pro/el/8"
   "posit/pro/el/9"
+  "posit/pro/el/10"
   "posit/pro/opensuse/15.6"
 )
 

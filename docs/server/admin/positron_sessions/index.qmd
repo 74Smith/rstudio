@@ -19,7 +19,7 @@ The following must be configured correctly before Positron Pro sessions can be l
 
 Supported Linux distributions:
 
-- RHEL 9
+- RHEL 9 / 10
 - Ubuntu Linux 22 and 24
 
   :::{.callout-note appearance="minimal"}

@@ -100,7 +100,7 @@ If you are using a self-signed certificate, you might need to set this option to
 
 ## `nsswitch.conf`
 
-On most Linux distributions, the NSS module is installed and configured by default. However, you must configure the NSS module manually on some Linux distributions, such as RHEL 8 and RHEL 9. 
+On most Linux distributions, the NSS module is installed and configured by default. However, you must configure the NSS module manually on some Linux distributions, such as RHEL 8, RHEL 9, and RHEL 10. 
 
 To configure the NSS module in these cases, create a custom `authselect` profile and enable the `pwb` NSS module, as described in the steps below.
 
