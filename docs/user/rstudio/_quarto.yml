@@ -137,9 +137,5 @@ format:
   html:
     fig-responsive: true
     code-overflow: scroll
-<<<<<<< HEAD
     include-in-header:
-=======
-    include-in-header: 
->>>>>>> origin/rel-cucumberleaf-sunflower
       - assets/_version-toast.html
