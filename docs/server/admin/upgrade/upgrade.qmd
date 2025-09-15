@@ -89,6 +89,19 @@ If running Workbench behind a proxy server, you may need to update your `NO_PROX
 
 :::
 
+::: {.callout-note collapse="true" appearance="simple"}
+## 2025.09.0
+
+With this release, Positron Pro sessions are moving from preview to General Availability (GA). The upgrade process will automatically back up any existing Positron Pro configuration files to ensure production-ready defaults are properly installed.
+
+During package upgrade, the following files will be backed up if they exist:
+
+- `/etc/rstudio/positron.conf` as `/etc/rstudio/positron.conf.bak`
+- `/etc/rstudio/positron-user-settings.conf` as `/etc/rstudio/positron-user-settings.conf.bak`
+
+After completing the package upgrade, carefully review the backed up files and the new default configuration files and merge any customizations as needed.
+:::
+
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
 
 ## Upgrade planning {#upgrade-planning}
@@ -126,7 +139,7 @@ To upgrade your Workbench version in an air-gapped (offline) environment:
 3.  Download and upgrade Workbench:
 
 ::: panel-tabset
-## RHEL 9
+## RHEL 9 / 10
 
 ``` bash
 curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm

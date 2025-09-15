@@ -52,7 +52,8 @@ Installing Python is optional unless you need to integrate Workbench with VS Cod
 
   ::: {.panel-tabset}
   ## RHEL
-  ###### RHEL 9
+
+  ###### RHEL 9 / 10
   ```bash
   curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
   sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm

@@ -18,7 +18,7 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 ### Supported x86-64 Linux distributions
 
-- RHEL 8 and 9
+- RHEL 8, 9, and 10
 - Ubuntu Linux 22 and 24
 - Debian Linux 12
 - SUSE Linux 15 SP6 / openSUSE 15.6

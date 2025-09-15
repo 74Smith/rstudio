@@ -212,14 +212,14 @@ on each Slurm compute node:
 First, select which version of Workbench to use:
 
 ``` {.bash}
-export PWB_VERSION=2025.05.1-513.pro3
+export PWB_VERSION=2025.09.0-387.pro2
 ```
 
 Then run the install commands for your OS:
 
 ::: {.panel-tabset}
 ## RHEL
-###### RHEL 9
+###### RHEL 9 / 10
 
 ``` {.bash}
 sudo yum install libcurl-devel libpq openssl-devel rrdtool
