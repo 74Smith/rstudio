@@ -185,6 +185,7 @@ The server's license can be managed through the **license-manager** command, whi
 
 **install-positron-ext**
 : Installs Positron extensions from positron.extensions.conf to a global extensions directory.
+
 ## DATABASE
 
 **encrypt-password** {{< requirement root >}}
