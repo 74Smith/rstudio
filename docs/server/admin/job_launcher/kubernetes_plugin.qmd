@@ -17,7 +17,7 @@ Kubernetes provides a stable, backward-compatible API, and Posit Launcher relies
 The most recent compatible version of Kubernetes tested by Posit is 1.30.
 :::
 
-### Configuration {#kube-config}
+## Configuration {#kube-config}
 
 It is recommended not to change any of the default values and only configure required fields as outlined below.
 
@@ -57,7 +57,7 @@ sudo chown rstudio-server /etc/rstudio/kubernetes.launcher.token
 kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d
 ```
 
-### Kubernetes container auto configuration
+## Kubernetes container auto configuration
 
 If you are running the Launcher within a Kubernetes container, a few configuration variables can be inferred automatically by using Kubernetes-injected environment variables and files. These values are automatically added by Kubernetes when a container is launched. Therefore, it is not required to configure these options when running the Launcher within Kubernetes.
 
@@ -67,7 +67,7 @@ If you are running the Launcher within a Kubernetes container, a few configurati
 | auth-token            | `/var/run/secrets/kubernetes.io/serviceaccount/token`                          |
 | certificate-authority | Base64-encoded value of `/var/run/secrets/kubernetes.io/serviceaccount/ca.crt` |
 
-### User and group profiles {#kube-profiles}
+## User and group profiles {#kube-profiles}
 
 The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
@@ -143,7 +143,7 @@ Note that resource limits correspond to the Kubernetes container resource limits
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
 
-### Resource profiles {#kube-resource-profiles}
+## Resource profiles {#kube-resource-profiles}
 
 {{< include _snippets/resource-profiles-intro.qmd >}}
 
@@ -200,7 +200,7 @@ The settings available in each section of the `{{< meta resources-filename >}}` 
 | amd-gpus              | Number of AMD GPUs, if supported by the cluster.                                            | **N**          | 0                 |
 | placement-constraints | Any placement constraints, as a comma-separated list of the form `key1:value1,key2:value2`. | **N**          |                   |
 
-### Kubernetes object templating {#kube-templating}
+## Kubernetes object templating {#kube-templating}
 
 The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
@@ -218,7 +218,7 @@ Launcher supports templating of these Kubernetes Resource types
 | [Job](https://kubernetes.io/docs/concepts/workloads/controllers/job/) | [Job API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/job-v1/) |
 | [Service](https://kubernetes.io/docs/concepts/services-networking/service/) | [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) |
 
-#### Generating templates
+### Generating templates
 
 After restarting the Launcher, job and service templates will automatically be written to the Kubernetes Launcher `scratch-path` (`/var/lib/rstudio-launcher/Kubernetes` by default), and these templates will be used to to create the jobs and services that are submitted to Kubernetes when starting Launcher jobs. These templates will only be created if they do not already exist to ensure that any changes made are not overwritten.
 
@@ -230,7 +230,7 @@ sudo /path/to/rstudio-kubernetes-launcher --generate-templates
 
 Note that the templates will be created in the `scratch-path` as mentioned above. Only the templates found in the `scratch-path` will be used for templating. The `scratch-path` is determined by parsing the `launcher.conf` and `launcher.kubernetes.conf` files. If these files do not yet exist, you can specify the scratch-path by adding `--scratch-path <path>` to the `--generate-templates` command.
 
-#### Modifying templates
+### Modifying templates
 
 Once the templates have been generated, you can modify them as necessary for your Kubernetes cluster. For example, you can add additional annotations to jobs, add Linux capabilities to the container, or even run a side-car container.
 
@@ -314,9 +314,9 @@ To see what has been modified in the template files, you can use the `--diff-tem
 sudo /path/to/rstudio-kubernetes-launcher --diff-templates
 ```
 
-#### Examples
+### Examples
 
-##### Adding host aliases to the job
+#### Adding host aliases to the job
 
 Host Aliases are defined on `spec.template.spec`.
 
@@ -337,7 +337,7 @@ spec:
           hostnames: ["db02"]
 ```
 
-##### Adding Linux capabilities to the job container
+#### Adding Linux capabilities to the job container
 
 Capabilities are defined on `spec.template.spec.securityContext`. The `securityContext` is conditionally constructed and is not present for all jobs, so you need to modify the template so that it is always constructed with your desired capabilities.
 
@@ -361,7 +361,7 @@ spec:
           add: ["NET_ADMIN", "SYS_PTRACE"]
 ```
 
-##### Adding an ImagePullSecret
+#### Adding an ImagePullSecret
 
 `imagePullSecrets` are defined on `spec.template.spec`.
 
@@ -379,7 +379,7 @@ spec:
         - name: mysecret
 ```
 
-##### Custom annotation with dynamic execution
+#### Custom annotation with dynamic execution
 
 It can be useful to annotate jobs with special annotations depending on certain business logic. This business logic can be encapsulated in a command or executable that you run that decides the value of the annotation. The following example shows what it might look like to fetch the organizational cost center for a user given their user name and a custom application maintained by the business.
 
@@ -429,7 +429,7 @@ The following fields are available on an `ExecResult`:
 | Stdout   | string | The stdout of the process.                                                                                                   |
 | Stderr   | string | The stderr of the process.                                                                                                   |
 
-##### Add annotation for group members
+#### Add annotation for group members
 
 In this example, we use the `groups` template function to determine if the job user belongs to the `admin-grp` group, adding an annotation if so.
 
@@ -450,7 +450,7 @@ spec:
         {{- end }}
 ```
 
-##### IAM permissions with AWS roles for EKS service accounts {#iam-aws-eks}
+#### IAM permissions with AWS roles for EKS service accounts {#iam-aws-eks}
 
 When running the Launcher in an EKS cluster within AWS, you can setup IAM roles to be assumed by running Launcher jobs. The setup within AWS requires the following:
 
@@ -501,7 +501,7 @@ The *fsGroup* parameter is required to ensure that the secret IAM temporary cred
 
 Though a hypothetical mapping script was used for this example, you could use a more robust approach, such as calling out to a service that maintains a mapping, or by managing the mappings in LDAP or some other user database.
 
-##### Microsoft Entra ID tokens for AKS service accounts (Azure Workload Identity)
+#### Microsoft Entra ID tokens for AKS service accounts (Azure Workload Identity)
 
 Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS Pods. The setup within Azure requires the following:
 
@@ -515,7 +515,7 @@ Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides
 
 For details on how to create these within Azure, see the [Azure Workload Identity documentation](https://azure.github.io/azure-workload-identity/docs/quick-start.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs (similar to the previous example), thus allowing your users access to your Azure resources within Launcher jobs. Use the example in the [AWS IAM section](#iam-aws-eks) to start your Launcher jobs with the desired AKS service account.
 
-##### IAM permissions with GKE (GKE Workload Identity)
+#### IAM permissions with GKE (GKE Workload Identity)
 
 GKE also allows access to IAM-protected resources within Google Cloud. The setup within Google Cloud requires the following:
 
@@ -550,7 +550,7 @@ spec:
 ```
 
 
-##### IAM permissions with kiam (deprecated)
+#### IAM permissions with kiam (deprecated)
 
 You can extend the above example to include IAM roles per group using [kiam](https://github.com/uswitch/kiam). The following example will set the users in the group `admin-grp` to an existing IAM role (`rs-admin-role`). All other users are given a different IAM role (`rs-user-role`).
 
@@ -574,7 +574,7 @@ spec:
         {{- end }}
 ```
 
-##### Change the Kubernetes Service type {#kube-service-type}
+#### Change the Kubernetes Service type {#kube-service-type}
 
 Launcher supports configuring a [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) with a type of `ClusterIP`, `LoadBalancer`, or `NodePort`.
 Launcher will create a Kubernetes Service only when a job definition includes one or more `exposedPorts`.
@@ -614,7 +614,7 @@ spec:
   type: LoadBalancer
 ```
 
-##### AWS Fargate {#aws-fargate}
+#### AWS Fargate {#aws-fargate}
 
 Launcher supports running jobs on [AWS Fargate](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html).
 Please review the [AWS Fargate Considerations](https://docs.aws.amazon.com/eks/latest/userguide/fargate.html) and the [Fargate Pod configuration](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) to understand the limits of scheduling Pods.
@@ -674,7 +674,7 @@ To clean up Launcher jobs immediately after completion use the following configu
 `job-expiry-hours=0`
 :::
 
-#### Validating templates
+### Validating templates
 
 Once changes have been made to templates, it is recommended run the `--validate-templates` command to ensure that the changes are valid YAML and that no important Job Launcher pieces have been tampered with inadvertently. This command generates a test Job payload and renders the templates in the `scratch-path`.
 
@@ -696,7 +696,7 @@ Errors produced during validation are strongly indicative of issues that should 
 
 It is also sometimes desirable to inspect the actual YAML that is generated after templating. This can be done by adding `--verbose` to the `--validate-templates` command detailed above.
 
-### JSON overrides {#kube-json}
+## JSON overrides {#kube-json}
 
 Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desirable to add or modify fields within this automatically generated JSON blob.
 
