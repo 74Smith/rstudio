@@ -98,7 +98,7 @@ public class PaneManager
 
    public enum Tab {
       History, Files, Plots, Packages, Help, VCS, Tutorial, Build, Connections, Databricks,
-      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn
+      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn, Chat
    }
 
    public static final String LEFT_COLUMN = "left";
@@ -248,6 +248,7 @@ public class PaneManager
                       @Named(DATA_OUTPUT_PANE) final WorkbenchTab dataTab,
                       @Named(TUTORIAL_PANE) final WorkbenchTab tutorialTab,
                       @Named(DATABRICKS_PANE) final WorkbenchTab databricksTab,
+                      @Named(CHAT_PANE) final WorkbenchTab chatTab,
                       final MarkersOutputTab markersTab,
                       final FindOutputTab findOutputTab,
                       OptionsLoader.Shim optionsLoader,
@@ -287,6 +288,7 @@ public class PaneManager
       dataTab_ = dataTab;
       tutorialTab_ = tutorialTab;
       databricksTab_ = databricksTab;
+      chatTab_ = chatTab;
       pGlobalDisplay_ = pGlobalDisplay;
 
       binder.bind(commands, this);
@@ -1350,6 +1352,8 @@ public class PaneManager
             return vcsTab_;
          case Tutorial:
             return tutorialTab_;
+         case Chat:
+            return chatTab_;
          case Build:
             return buildTab_;
          case Presentation:
@@ -1379,7 +1383,7 @@ public class PaneManager
                                   vcsTab_, tutorialTab_, buildTab_,
                                   databricksTab_,
                                   presentationTab_, presentation2Tab_,
-                                  environmentTab_, viewerTab_,
+                                  environmentTab_, viewerTab_, /* CHAT-WIP chatTab_, */
                                   connectionsTab_, jobsTab_, launcherJobsTab_ };
    }
 
@@ -1911,6 +1915,8 @@ public class PaneManager
          return Tab.VCS;
       if (name.equalsIgnoreCase(TUTORIAL_PANE))
          return Tab.Tutorial;
+      if (name.equalsIgnoreCase(CHAT_PANE))
+         return Tab.Chat;
       if (name.equalsIgnoreCase(BUILD_PANE))
          return Tab.Build;
       if (name.equalsIgnoreCase(PRESENTATION_PANE))
@@ -1954,6 +1960,7 @@ public class PaneManager
       case SourceColumn: return commands_.layoutZoomSource();
       case VCS:          return commands_.layoutZoomVcs();
       case Tutorial:     return commands_.layoutZoomTutorial();
+      case Chat:         return commands_.layoutZoomChat();
       case Viewer:       return commands_.layoutZoomViewer();
       case Connections:  return commands_.layoutZoomConnections();
       case Presentations: return commands_.layoutZoomPresentation2();
@@ -2025,6 +2032,7 @@ public class PaneManager
       commands.add(commands_.layoutZoomConnections());
       commands.add(commands_.layoutZoomPresentation2());
       commands.add(commands_.layoutZoomDatabricks());
+      commands.add(commands_.layoutZoomChat());
 
       return commands;
    }
@@ -2087,6 +2095,7 @@ public class PaneManager
    private final WorkbenchTab dataTab_;
    private final WorkbenchTab tutorialTab_;
    private final WorkbenchTab databricksTab_;
+   private final WorkbenchTab chatTab_;
    private final OptionsLoader.Shim optionsLoader_;
    private final Provider<GlobalDisplay> pGlobalDisplay_;
    private final MainSplitPanel panel_;
@@ -2149,6 +2158,7 @@ public class PaneManager
    public static final String LAUNCHER_PANE = "Launcher"; //$NON-NLS-1$
    public static final String DATA_OUTPUT_PANE = "Data Output"; //$NON-NLS-1$
    public static final String TUTORIAL_PANE = "Tutorial"; //$NON-NLS-1$
+   public static final String CHAT_PANE = "Chat"; //$NON-NLS-1$
    public static final String SOURCE_COLUMN = "SourceColumn"; //$NON-NLS-1$
    public static final String FIND_PANE = "Find"; //$NON-NLS-1$
    public static final String MARKERS_PANE = "Markers"; //$NON-NLS-1$
