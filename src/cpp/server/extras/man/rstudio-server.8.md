@@ -169,22 +169,24 @@ The server's license can be managed through the **license-manager** command, whi
 **version**
 : Reports the current version of the server and exits.
 
-**vs-code-version**
-: Reports the current version of PWB Code Server and exits.
+## POSITRON
 
 **positron-version**
 : Reports the current version of Positron and exits.
 
+**install-positron-ext**
+: Installs Positron extensions from positron.extensions.conf to a global extensions directory.
+
 ## VS CODE
+
+**vs-code-version**
+: Reports the current version of PWB Code Server and exits.
 
 **configure-vs-code** {{< requirement root >}}
 : Creates the default configuration in /etc/rstudio/vscode.conf for using VS Code sessions. Pass `-h` to see additional options.
 
 **install-vs-code-ext**
 : Installs VS Code extensions from vscode.extensions.conf to a global extensions directory.
-
-**install-positron-ext**
-: Installs Positron extensions from positron.extensions.conf to a global extensions directory.
 
 ## DATABASE
 
