@@ -99,6 +99,10 @@
 
 #define kInvalidPropertyError "invalidProperty"
 
+static constexpr const char* kRstudioProductEnvVar = "RSTUDIO_PRODUCT";
+static constexpr const char* kPositProductEnvVar = "POSIT_PRODUCT";
+static constexpr const char* kProductName = "WORKBENCH";
+
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace boost::placeholders;
@@ -1684,6 +1688,11 @@ Error setProfile(const std::string& sessionUrl,
    bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile->context.scope.isVSCode();
    bool isPositron = pProfile->context.scope.isPositron();
+
+   // Set product environment variables
+   pProfile->config.environment.push_back(
+       {kRstudioProductEnvVar, kProductName});
+   pProfile->config.environment.push_back({kPositProductEnvVar, kProductName});
 
    // create an auth cookie for use by the job launcher session to pass back
    // to us for authorization of RPCs - we create this cookie with an absurdly
