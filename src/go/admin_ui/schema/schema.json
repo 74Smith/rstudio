@@ -665,6 +665,7 @@
                 {
                   "name": "password",
                   "type": "string",
+                  "secure": true,
                   "default": "",
                   "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
                 },
@@ -724,6 +725,7 @@
                 {
                   "name": "password",
                   "type": "string",
+                  "secure": true,
                   "default": "",
                   "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
                 },
@@ -732,6 +734,184 @@
                   "type": "string",
                   "default": "",
                   "description": "[PostgreSQL-only setting] A connection URI to use when connecting to the PostgreSQL server. The URI should be in the format `postgresql://username@host:port/database_name?<other settings here>`. This can be used if you need to set special database settings that are not available with the other parameters. If set, this parameter will override any other postgresql parameters that have been set, with the exception of the password. A password in  the URI is supported as a convenience but we strongly recommend using the separate password field, which will always replace any password specified in the URI."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "OAuth Integrations",
+          "key": "oauthIntegrations",
+          "description": "Posit Workbench supports OAuth authentication for third-party identity providers. This allows users to log in using their existing accounts from services like Snowflake, Databricks, and more.",
+          "sections": [
+            {
+              "name": "Databricks",
+              "key": "databricksIntegration",
+              "source": "databricks.conf",
+              "description": "Workbench has a native integration with Databricks that includes support for managed Databricks OAuth credentials.",
+              "sections": [
+                {
+                  "name": "Databricks OAuth Integration",
+                  "key": "",
+                  "multiValued": true,
+                  "fields": [
+                    {
+                      "name": "name",
+                      "type": "string",
+                      "description": "An optional user-friendly name for this Databricks workspace. If not specified, Workbench will use the section header.",
+                      "default": ""
+                    },
+                    {
+                      "name": "client-id",
+                      "type": "string",
+                      "description": "The client ID provided by Databricks.",
+                      "default": "",
+                      "constraints": {
+                        "required": true
+                      }
+                    },
+                    {
+                      "name": "client-secret",
+                      "type": "string",
+                      "secure": true,
+                      "description": "The client secret provided by Databricks.",
+                      "default": ""
+                    },
+                    {
+                      "name": "url",
+                      "type": "string",
+                      "description": "The URL of the Databricks workspace (e.g., https://<databricks-instance>.cloud.databricks.com).",
+                      "default": "",
+                      "constraints": {
+                        "required": true,
+                        "pattern": {
+                          "regexp": "^(https?://)[^\\s]+$",
+                          "error": "URL must start with https:// or http:// and have no spaces"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Snowflake",
+              "key": "snowflakeOAuthIntegrations",
+              "source": "snowflake.conf",
+              "description": "Snowflake OAuth integrations allow you to configure Posit Workbench to authenticate users via Snowflake. Each integration allows end users to sign into a Snowflake account from the home page and immediately receive access to data resources using their existing identity.",
+              "sections": [
+                {
+                  "name": "Snowflake OAuth Integration",
+                  "key": "",
+                  "multiValued": true,
+                  "fields": [
+                    {
+                      "name": "name",
+                      "type": "string",
+                      "description": "An optional user-friendly name for this Snowflake account. If not specified, Workbench will use the section header.",
+                      "default": ""
+                    },
+                    {
+                      "name": "account",
+                      "type": "string",
+                      "description": "The account ID of a Snowflake account within your organization.",
+                      "default": "",
+                      "constraints": {
+                        "required": true
+                      }
+                    },
+                    {
+                      "name": "client-id",
+                      "type": "string",
+                      "description": "The client ID provided by Snowflake.",
+                      "default": "",
+                      "constraints": {
+                        "required": true
+                      }
+                    },
+                    {
+                      "name": "client-secret",
+                      "type": "string",
+                      "secure": true,
+                      "description": "The client secret provided by Snowflake.",
+                      "default": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Custom",
+              "key": "customOauth",
+              "source": "oauth-clients.conf",
+              "description": "Workbench supports integrating with third-party OAuth providers to make OAuth credentials available to use in sessions.",
+              "sections": [
+                {
+                  "name": "Custom OAuth Integration",
+                  "key": "",
+                  "multiValued": true,
+                  "fields": [
+                    {
+                      "name": "name",
+                      "type": "string",
+                      "description": "An optional user-friendly name for this integration. If not specified, Workbench will use the section header.",
+                      "default": ""
+                    },
+                    {
+                      "name": "client-id",
+                      "type": "string",
+                      "description": "The client ID of the OAuth app created for Workbench.",
+                      "default": "",
+                      "constraints": {
+                        "required": true
+                      }
+                    },
+                    {
+                      "name": "client-secret",
+                      "type": "string",
+                      "secure": true,
+                      "description": "The client secret of the OAuth app created for Workbench.",
+                      "default": ""
+                    },
+                    {
+                      "name": "authorize-url",
+                      "type": "string",
+                      "description": "The URI for the authorization endpoint.",
+                      "default": "",
+                      "constraints": {
+                        "required": true,
+                        "pattern": {
+                          "regexp": "^(https?://)[^\\s]+$",
+                          "error": "URL must start with https:// or http:// and have no spaces"
+                        }
+                      }
+                    },
+                    {
+                      "name": "token-url",
+                      "type": "string",
+                      "description": "The URI for the token endpoint.",
+                      "default": "",
+                      "constraints": {
+                        "required": true,
+                        "pattern": {
+                          "regexp": "^(https?://)[^\\s]+$",
+                          "error": "URL must start with https:// or http:// and have no spaces"
+                        }
+                      }
+                    },
+                    {
+                      "name": "scopes",
+                      "type": "string-list",
+                      "description": "A list of permissions to request from the OAuth provider.",
+                      "default": [],
+                      "constraints":{
+                        "pattern": {
+                          "regexp": "^[A-Za-z0-9_\\-:/ ]+$",
+                          "error": "Value may contain upper or lower case letters, digits, spaces, or any of the following characters: _ - : /"
+                        }
+                      }
+                    }
+                  ]
                 }
               ]
             }

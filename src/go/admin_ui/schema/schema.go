@@ -394,6 +394,7 @@ type FieldSchema struct {
 	Name         string            `json:"name,required"`
 	Description  string            `json:"description,required"`
 	Source       string            `json:"source"`
+	Secure       bool              `json:"secure"`
 	Constraints  ConstraintsSchema `json:"-" field:"constraints"`
 	ValueType    ValueType         `json:"type,required"`
 	DefaultValue Value             `json:"-" field:"default,required"`

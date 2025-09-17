@@ -54,6 +54,12 @@ func (f *DefaultStoreFactory) NewStore(source string) (Store, error) {
 		return &IniStore{source: source, pathResolver: &DefaultPathResolver{}}, nil
 	case "audit-database.conf":
 		return &IniStore{source: source, pathResolver: &DefaultPathResolver{}}, nil
+	case "databricks.conf":
+		return &IniStore{source: source, pathResolver: &DefaultPathResolver{}}, nil
+	case "snowflake.conf":
+		return &IniStore{source: source, pathResolver: &DefaultPathResolver{}}, nil
+	case "oauth-clients.conf":
+		return &IniStore{source: source, pathResolver: &DefaultPathResolver{}}, nil
 	default:
 		return nil, fmt.Errorf("unknown source: %s", source)
 	}

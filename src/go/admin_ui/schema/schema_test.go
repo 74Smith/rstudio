@@ -265,6 +265,14 @@ func (s *SchemaSuite) TestNewConfigSchemaFields(c *check.C) {
 						"description": "Test String List Field Description",
 						"type": "string-list",
 						"default": ["string1", "string2"]
+					},
+					{
+						"name": "test-secure-string-field",
+						"description": "Test Secure String Field Description",
+						"source": "test.conf",
+						"type": "string",
+						"secure": true,
+						"default": "default secure string value"
 					}
 				]
 			},
@@ -313,11 +321,12 @@ func (s *SchemaSuite) TestNewConfigSchemaFields(c *check.C) {
 	c.Check(section.Description, check.Equals, "Section Description")
 	c.Check(section.Source, check.Equals, "test.conf")
 	c.Check(section.MultiValued, check.Equals, true)
-	c.Check(len(section.Fields), check.Equals, 4)
+	c.Check(len(section.Fields), check.Equals, 5)
 	c.Check(section.Fields[0].Name, check.Equals, "test-string-field")
 	c.Check(section.Fields[0].Description, check.Equals, "Test String Field Description")
 	c.Check(section.Fields[0].Source, check.Equals, "test.conf")
 	c.Check(section.Fields[0].ValueType, check.Equals, ValueType(StringType))
+	c.Check(section.Fields[0].Secure, check.Equals, false)
 	c.Check(section.Fields[0].DefaultValue.(*StringValue).Value, check.Equals, "default string value")
 	c.Check(section.Fields[1].Name, check.Equals, "test-bool-field")
 	c.Check(section.Fields[1].Description, check.Equals, "Test Bool Field Description")
@@ -332,6 +341,12 @@ func (s *SchemaSuite) TestNewConfigSchemaFields(c *check.C) {
 	c.Check(section.Fields[3].Description, check.Equals, "Test String List Field Description")
 	c.Check(section.Fields[3].ValueType, check.Equals, ValueType(StringListType))
 	c.Check(section.Fields[3].DefaultValue.(*StringListValue).Value, check.DeepEquals, []string{"string1", "string2"})
+	c.Check(section.Fields[4].Name, check.Equals, "test-secure-string-field")
+	c.Check(section.Fields[4].Description, check.Equals, "Test Secure String Field Description")
+	c.Check(section.Fields[4].Source, check.Equals, "test.conf")
+	c.Check(section.Fields[4].ValueType, check.Equals, ValueType(StringType))
+	c.Check(section.Fields[4].Secure, check.Equals, true)
+	c.Check(section.Fields[4].DefaultValue.(*StringValue).Value, check.Equals, "default secure string value")
 	c.Check(len(schema.Sections[1].Sections), check.Equals, 1)
 	sectionTwo := schema.Sections[1]
 	c.Check(sectionTwo.Name, check.Equals, "Section 2 Name")
