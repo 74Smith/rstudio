@@ -198,3 +198,60 @@ test.each([{ input: "\r" }, { input: "\n" }])(
     expect(onChange).not.toHaveBeenCalled()
   }
 )
+
+test("Secure StringInput includes a toggle for plain text if secure", async () => {
+  const field = buildField({
+    schema: { ...schema, secure: true },
+    key: schema.name,
+    value: "hidden"
+  })
+
+  const { findByLabelText } = render(<StringInput field={field} />)
+
+  const button = await findByLabelText("Show plain text")
+  expect(button).not.toBeNull()
+})
+
+test("Secure StringInput omits a toggle for plain text if secure is false or undefined", async () => {
+  let field = buildField({
+    schema: { ...schema, secure: false },
+    key: schema.name,
+    value: "hidden"
+  })
+
+  let { findByLabelText } = render(<StringInput field={field} />)
+
+  await expect(findByLabelText("Show plain text", {}, { timeout: 10 })).rejects.toThrow()
+
+  field = buildField({
+    schema: { ...schema },
+    key: schema.name,
+    value: "hidden"
+  })
+
+  findByLabelText = render(<StringInput field={field} />).findByLabelText
+
+  await expect(findByLabelText("Show plain text", {}, { timeout: 10 })).rejects.toThrow()
+})
+
+test("Secure StringInput can toggle between secure and plain text", async () => {
+  const field = buildField({
+    schema: { ...schema, secure: true },
+    key: schema.name,
+    value: "hidden"
+  })
+
+  const { findByLabelText, findByRole } = render(<StringInput field={field} />)
+
+  const input = await findByRole("textbox")
+
+  expect(input.getAttribute("type")).toBe("password")
+
+  const button = await findByLabelText("Show plain text")
+  await userEvent.click(button)
+
+  expect(input.getAttribute("type")).toBe("text")
+
+  await userEvent.click(button)
+  expect(input.getAttribute("type")).toBe("password")
+})

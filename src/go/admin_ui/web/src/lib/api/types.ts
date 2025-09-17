@@ -69,6 +69,7 @@ export interface FieldSchema {
   name: string
   description: string
   locked?: boolean
+  secure?: boolean
   source?: SourceSchema[]
   constraints?: ConstraintSchema
   type: FieldSchemaType
@@ -116,10 +117,12 @@ const zodConstraintSchema = z.object({
   inList: z.array(z.string()).optional(),
   minimum: z.number().optional(),
   maximum: z.number().optional(),
-  pattern: z.object({
-    regexp: z.string(),
-    error: z.string()
-  }).optional(),
+  pattern: z
+    .object({
+      regexp: z.string(),
+      error: z.string()
+    })
+    .optional(),
   exclusiveMinimum: z.number().optional(),
   exclusiveMaximum: z.number().optional(),
   required: z.boolean().optional(),

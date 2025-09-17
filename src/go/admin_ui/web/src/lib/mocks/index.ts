@@ -17,6 +17,7 @@ export const MOCK_SCHEMA: SectionSchema = {
         },
         {
           name: "foo",
+          secure: true,
           type: "string",
           default: "Hello, world!",
           description: "No idea",
