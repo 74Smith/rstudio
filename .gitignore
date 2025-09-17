@@ -62,6 +62,7 @@ venv/
 .python-version
 
 CLAUDE.md
+AGENTS.md
 .claude/
 
 docs/**/tmp
