@@ -28,6 +28,10 @@ import (
 
 func main() {
 	checkPtr := flag.Bool("check", false, "exit after validating schema")
+	// When the admin service is started in read-only mode, none of the Configuration UI is served either.
+	// "read-only" mode is currently intended for use when the admin service is only used to provide configuration
+	// values internally to other Workbench processes, e.g. rserver.
+	readOnlyPtr := flag.Bool("read-only", false, "run in read-only mode")
 	flag.Parse()
 
 	lgr := slogger.New(path.Base(os.Args[0]), os.Stdout, slog.LevelDebug)
@@ -44,8 +48,10 @@ func main() {
 		slog.Info("Configuration check OK")
 		os.Exit(0)
 	}
-
-	err := server.Serve()
+	if *readOnlyPtr {
+		slog.Info("Starting admin service in read-only mode")
+	}
+	err := server.Serve(*readOnlyPtr)
 	if err != nil {
 		slog.Error("Admin service failed", "error", err)
 		os.Exit(1)

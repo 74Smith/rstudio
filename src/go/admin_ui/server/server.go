@@ -86,28 +86,32 @@ func addStatic(router *httprouter.Router) error {
 	return nil
 }
 
-func newRouter(base string) (*httprouter.Router, error) {
+func newRouter(base string, readOnlyMode bool) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
 	router.GET(base+"/schema", api.GetSchema())
 	router.GET(base+"/values", api.GetValues())
-	router.POST(base+"/values", api.SetValues())
-	router.POST(base+"/validate", api.ValidateValues())
-	router.POST(base+"/reload", api.ReloadConfig())
+	if !readOnlyMode {
+		router.POST(base+"/values", api.SetValues())
+		router.POST(base+"/validate", api.ValidateValues())
+		router.POST(base+"/reload", api.ReloadConfig())
+	}
 
 	return router, nil
 }
 
-func Serve() error {
-	router, err := newRouter(fmt.Sprintf("%s/%s", ConfigApiPathPrefix, ConfigApiVersion))
+func Serve(readOnlyMode bool) error {
+	router, err := newRouter(fmt.Sprintf("%s/%s", ConfigApiPathPrefix, ConfigApiVersion), readOnlyMode)
 	if err != nil {
 		return err
 	}
 
-	err = addStatic(router)
-	if err != nil {
-		return err
+	if !readOnlyMode {
+		err = addStatic(router)
+		if err != nil {
+			return err
+		}
 	}
 
 	if flags.DEV {

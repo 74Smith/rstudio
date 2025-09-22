@@ -57,8 +57,13 @@ static constexpr std::array kSupportedConfigFiles{
 
 static boost::optional<bool> enabled_ = boost::none;
 
-void registerWorkbenchAdminProcess()
+void registerWorkbenchAdminProcess(const bool readOnlyMode = false)
 {
+   std::vector<std::string> args;
+   if (readOnlyMode)
+   {
+      args.push_back("--read-only");
+   }
    core::system::Options env;
    log::forwardLogOptionsEnvVars(&env);
 
@@ -83,7 +88,7 @@ void registerWorkbenchAdminProcess()
    env.emplace_back(kWorkbenchServiceUserEnvVar, serverUser);
 
    FilePath workbenchAdminPath = getServerPathOption(kWorkbenchAdminPath);
-   processMonitor().registerProcess(workbenchAdminPath, {}, env, true);
+   processMonitor().registerProcess(workbenchAdminPath, args, env, true);
 }
 
 void proxyAdminApiRequest(
@@ -209,6 +214,7 @@ Error initialize()
 {
    const auto shouldEnable = shouldEnableAdminUi();
    const auto forceEnabled = getServerBoolOption(kForceAdminUiEnabled);
+   auto readOnly = false;
    if (enabled())
    {
       uri_handlers::add(kAdminApiConfigUri,
@@ -217,11 +223,11 @@ Error initialize()
       uri_handlers::add(
           kAdminUiConfigUri,
           auth::secureAsyncHttpHandler(proxyAdminUiRequest, true, true, false));
-      registerWorkbenchAdminProcess();
    }
    else
    {
       LOG_INFO_MESSAGE("Disabling Admin UI.");
+      readOnly = true;
       const auto disabledMessage =
           shouldEnable || forceEnabled
               ? "Admin UI is disabled. Enable it by setting "
@@ -271,6 +277,7 @@ Error initialize()
                  false));
       }
    }
+   registerWorkbenchAdminProcess(readOnly);
    return Success();
 }
 
