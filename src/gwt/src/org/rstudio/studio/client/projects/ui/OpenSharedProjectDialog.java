@@ -124,7 +124,8 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    public void onSelection(SelectionEvent<FileSystemItem> event)
    {
-      browser_.setFilename(event.getSelectedItem().getName());
+      FileSystemItem item = event.getSelectedItem();
+      browser_.setFilename(item == null ? "" : item.getName());
    }
 
    @Override
