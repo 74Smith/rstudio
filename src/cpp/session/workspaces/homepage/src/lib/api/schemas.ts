@@ -473,3 +473,57 @@ export const zodSchemaGetLastSeenResponse = z.object({
 })
 
 export type ZodGetLastSeenResponse = z.infer<typeof zodSchemaGetLastSeenResponse>
+
+export type OAuthIntegrationType = "databricks" | "snowflake" | "custom"
+
+const zodSchemaBaseOAuthIntegration = z.object({
+  type: z.enum(["databricks", "snowflake", "custom"]),
+  display_name: z.string().optional(),
+  client_id: z.string(),
+  client_secret: z.string().optional(),
+  issuer: z.string().optional(),
+  auth_url: z.string(),
+  token_url: z.string()
+})
+
+export const zodSchemaCustomOAuthIntegration = zodSchemaBaseOAuthIntegration.extend({
+  type: z.literal("custom"),
+  name: z.string().optional(),
+  authenticated: z.boolean(),
+  scopes: z.array(z.string())
+})
+
+export type ZodCustomOAuthIntegration = z.infer<typeof zodSchemaCustomOAuthIntegration>
+
+export const zodSchemaDatabricksIntegration = zodSchemaBaseOAuthIntegration.extend({
+  type: z.literal("databricks"),
+  url: z.string(),
+  name: z.string(),
+  authenticated: z.boolean()
+})
+
+export type ZodDatabricksIntegration = z.infer<typeof zodSchemaDatabricksIntegration>
+
+export const zodSchemaSnowflakeIntegration = zodSchemaBaseOAuthIntegration.extend({
+  type: z.literal("snowflake"),
+  issuer: z.string(),
+  account_id: z.string()
+})
+
+export type ZodSnowflakeIntegration = z.infer<typeof zodSchemaSnowflakeIntegration>
+
+export const zodSchemaOAuthIntegration = z.discriminatedUnion("type", [
+  zodSchemaCustomOAuthIntegration,
+  zodSchemaDatabricksIntegration,
+  zodSchemaSnowflakeIntegration
+])
+
+export type ZodOAuthIntegration = z.infer<typeof zodSchemaOAuthIntegration>
+
+export const zodSchemaOAuthIntegrationsResult = z.object({
+  error: zodSchemaApiError.optional(),
+  result: z.boolean(),
+  integrations: z.array(zodSchemaOAuthIntegration).default([])
+})
+
+export type ZodOAuthIntegrationsResult = z.infer<typeof zodSchemaOAuthIntegrationsResult>

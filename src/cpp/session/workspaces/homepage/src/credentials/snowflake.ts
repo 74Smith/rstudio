@@ -1,5 +1,5 @@
 import { Credential } from "./credential"
-import type { SnowflakeAccountsResult, SnowflakeRolesResult, SnowflakeRefreshRolesResult } from "@/lib/api/types"
+import type { SnowflakeRolesResult, SnowflakeRefreshRolesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
 import type {
   OAuthClient,
@@ -10,6 +10,7 @@ import type {
 } from "@/lib/api/launcher_types"
 import { type ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
+import type { ZodOAuthIntegration, ZodSnowflakeIntegration } from "@/lib/api/schemas"
 
 const DEFAULT_SNOWFLAKE_ROLE = "default-snowflake-role"
 
@@ -50,11 +51,23 @@ export class Snowflake extends Credential<SnowflakeRole> {
   refreshAllowed = false
   apiClient: ApiClient
 
-  constructor(apiClient: ApiClient, accounts = new Map<string, SnowflakeAccount>()) {
+  existingCredentials: ZodSnowflakeIntegration[] = []
+
+  constructor(
+    apiClient: ApiClient,
+    accounts = new Map<string, SnowflakeAccount>(),
+    existingCredentials: ZodOAuthIntegration[] = []
+  ) {
     super(DEFAULT_SNOWFLAKE_ROLE, "uid")
     this.apiClient = apiClient
     this.accounts = accounts
     this.providerName = "Snowflake"
+
+    this.existingCredentials = existingCredentials.filter(
+      (int: ZodOAuthIntegration): int is ZodSnowflakeIntegration => {
+        return int.type === "snowflake"
+      }
+    )
   }
   private idIdx = 0
 
@@ -140,6 +153,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
    */
   public async fetchCredentials() {
     // Query the Workbench server for available Snowflake accounts.
+    /*
     let accountsResult: SnowflakeAccountsResult
     try {
       accountsResult = await this.apiClient.getSnowflakeAccounts()
@@ -154,8 +168,9 @@ export class Snowflake extends Credential<SnowflakeRole> {
       // No Snowflake accounts configured.
       return []
     }
+    */
 
-    for (const entry of accountsResult.accounts) {
+    for (const entry of this.existingCredentials) {
       this.accounts.set(entry.account_id, entry)
     }
 

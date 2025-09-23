@@ -1,6 +1,6 @@
 import { delay, http, HttpHandler, HttpResponse } from "msw"
-import type { DatabricksInstance, SnowflakeAccount, SnowflakeRole } from "@/lib/api/launcher_types"
-import { zodSchemaModel } from "@/lib/api/schemas"
+import type { SnowflakeRole } from "@/lib/api/launcher_types"
+import { zodSchemaModel, type ZodDatabricksIntegration, type ZodSnowflakeIntegration } from "@/lib/api/schemas"
 
 export const MOCK_API_MODEL = {
   username: "brice",
@@ -646,35 +646,45 @@ export const TEST_ROLE_ARNS = (): string[] => [
   "arn:aws:iam::109876543210:role/supervisor"
 ]
 
-export const TEST_INSTANCES = (): DatabricksInstance[] => [
+export const TEST_INSTANCES = (): ZodDatabricksIntegration[] => [
   {
+    type: "databricks",
     name: "main",
     url: "https://rstudio-partner-posit-default.cloud.databricks.com",
+    auth_url: "https://rstudio-partner-posit-default.cloud.databricks.com/oidc/v1/authorize",
+    token_url: "https://rstudio-partner-posit-default.cloud.databricks.com/oidc/v1/token",
     authenticated: false,
-    oauth_client: null
+    client_id: "b043a0b6-7ec0-4862-a3e8-3db21b38287a"
   },
   {
+    type: "databricks",
     name: "aws",
     display_name: "Example",
     url: "https://my-databricks-instance.com",
+    auth_url: "https://my-databricks-instance.com/oidc/v1/authorize",
+    token_url: "https://my-databricks-instance.com/oidc/v1/token",
     authenticated: false,
-    oauth_client: null
+    client_id: "45e11c54-4ba1-44a9-8868-967ff7038d53"
   }
 ]
 
-export const TEST_ACCOUNTS = (): SnowflakeAccount[] => [
+export const TEST_ACCOUNTS = (): ZodSnowflakeIntegration[] => [
   {
+    type: "snowflake",
     account_id: "posit-software-pbc-dev",
     client_id: "NKMV",
     issuer: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth",
     auth_url: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth/authorize",
+    token_url: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth/token-request",
     display_name: "POSIT_SOFTWARE_PBC_DEV"
   },
   {
+    type: "snowflake",
     account_id: "posit-software-pbc",
     client_id: "3bot",
     issuer: "https://posit-software-pbc.snowflakecomputing.com/oauth",
     auth_url: "https://posit-software-pbc.snowflakecomputing.com/oauth/authorize",
+    token_url: "https://posit-software-pbc-dev.snowflakecomputing.com/oauth/token-request",
     display_name: "POSIT_SOFTWARE_PBC"
   }
 ]
@@ -725,6 +735,26 @@ export const TEST_ROLES = (): SnowflakeRole[] => [
 ]
 
 export const handlers: HttpHandler[] = [
+  http.post("/oauth_integrations", () =>
+    HttpResponse.json({
+      result: true,
+      integrations: [
+        ...TEST_INSTANCES(),
+        ...TEST_ACCOUNTS(),
+        {
+          type: "custom",
+          name: "github",
+          display_name: "GitHub",
+          client_id: "Ov1233456789abcdefgh",
+          client_secret: "abcdef0123456789",
+          auth_url: "https://github.com/login/oauth/authorize",
+          token_url: "https://github.com/login/oauth/access_token",
+          authenticated: false,
+          scopes: ["user"]
+        }
+      ]
+    })
+  ),
   http.post("/aws_roles", () =>
     HttpResponse.json({
       result: true,

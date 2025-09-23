@@ -24,6 +24,7 @@ import {
   zodSchemaJobResources,
   zodSchemaJobStatus,
   zodSchemaModel,
+  zodSchemaOAuthIntegrationsResult,
   zodSchemaRpcError,
   type GetCompletedAuditedJobsResponse,
   type ZodCodeOssDbResult,
@@ -36,6 +37,7 @@ import {
   type ZodJobResources,
   type ZodJobStatus,
   type ZodModel,
+  type ZodOAuthIntegrationsResult,
   type ZodRpcError
 } from "@/lib/api/schemas"
 import { MAX_JOB_OUTPUT_SIZE } from "@/lib/constants"
@@ -99,6 +101,7 @@ export function LAUNCHER(path: LauncherPath) {
 }
 
 export type ServerPaths = [
+  "oauth_integrations",
   "aws_roles",
   "databricks_instances",
   "snowflake_accounts",
@@ -623,6 +626,18 @@ export class ApiClient {
   }
 
   /* ------ managed credentials ------ */
+  async getOAuthIntegrations(): Promise<ZodOAuthIntegrationsResult> {
+    return this.execute<ZodOAuthIntegrationsResult>(
+      SERVER("oauth_integrations"),
+      {
+        method: "POST",
+        body: JSON.stringify({
+          method: "oauth_integrations"
+        })
+      },
+      zodSchemaOAuthIntegrationsResult
+    )
+  }
 
   async getAwsRoles(): Promise<AwsRolesResult> {
     return this.execute(SERVER("aws_roles"), {

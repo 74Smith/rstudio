@@ -45,6 +45,14 @@ export default defineConfig(({ mode }) => {
       host: "0.0.0.0",
       port: 3040,
       proxy: {
+        // TODO: remove this when endpoint exists
+        "/api/server/oauth_integrations": {
+          // If you want to use workbench for development, use this target:
+          // target: "http://0.0.0.0:8787/",
+          target: "http://0.0.0.0:3041/oauth_integrations",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/server\/oauth_integrations/, "")
+        },
         "/api/server": {
           // If you want to use workbench for development, use this target:
           target: "http://0.0.0.0:8787/",
