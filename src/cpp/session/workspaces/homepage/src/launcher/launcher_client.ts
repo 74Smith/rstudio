@@ -19,6 +19,7 @@ import type { ZodRecentProject, ZodRecentProjectMultiId, ZodSession } from "@/li
 import { Evt } from "@/lib/evt"
 import { prettifyName } from "@/lib/formatter"
 import { JupyterLab, JupyterNotebook, Positron, RStudio, workbenchName, type Workbench } from "@/lib/workbenches"
+import { log } from "@/lib/logging"
 
 export function fieldName(type: string) {
   let name = ""
@@ -250,7 +251,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   async init({ store, project, workbenches, workbench, session, info, defaultNames }: LauncherClientInitProps) {
-    console.log("initializing launcher client with session: ", session)
+    log.debug("initializing launcher client with session: ", session)
 
     if (store) {
       this.store = store
@@ -998,7 +999,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     try {
       return await this.apiClient.getLauncherInfo()
     } catch (err) {
-      console.error(err)
+      log.error(err)
       this.fire("error", err as Error)
     }
   }

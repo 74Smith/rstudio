@@ -37,6 +37,7 @@ import { CredentialsContext } from "@/credentials/credentials_context"
 import { useSettingsStore } from "@/lib/settings"
 import { usePollingModel } from "@/lib/api/queries"
 import { getDefaultNames } from "@/lib/utils/model"
+import { log } from "@/lib/logging"
 
 export interface LauncherDialogProps extends DialogProps {
   launcherClient: LauncherClient
@@ -307,7 +308,7 @@ export function LauncherDialog({
 
                 await client.invalidateQueries({ queryKey: ["model"] })
               } catch (error) {
-                console.log("Failed to launch session: ", error)
+                log.error("Failed to launch session: ", error)
                 toast({
                   title: "Error launching session",
                   button: {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { useShallow } from "zustand/shallow"
+import { log } from "../logging"
 import { useSettingsStore } from "./settings_store"
 import { act, customRenderHook as renderHook } from "@/test/utils"
 
@@ -159,7 +160,7 @@ describe("settings_store", () => {
     // Default 0
     expect(result.current.dismissedUserLimitToast).toBe(0)
 
-    console.log(localStorage.key(0))
+    log.debug(localStorage.key(0))
 
     // Mutate it
     const timestamp = Date.now()

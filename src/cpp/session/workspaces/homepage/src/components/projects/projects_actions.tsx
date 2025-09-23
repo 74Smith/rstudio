@@ -12,6 +12,7 @@ import { usePollingModel } from "@/lib/api/queries"
 import { canSuspendSession } from "@/lib/api/permissions"
 import { useQuitSessions, useSuspendSessions } from "@/lib/api/mutations"
 import { useLauncherStore } from "@/launcher/launcher_store"
+import { log } from "@/lib/logging"
 
 const LauncherButton = ({
   data,
@@ -114,7 +115,7 @@ const SuspendButton = () => {
           await mutateAsync(sessions)
           setRowSelection({})
         } catch (error) {
-          console.error("Failed to suspend sessions: ", error)
+          log.error("Failed to suspend sessions: ", error)
           toast({
             title: `Error suspending ${pluralize(sessions.length, "session")}`,
             button: {

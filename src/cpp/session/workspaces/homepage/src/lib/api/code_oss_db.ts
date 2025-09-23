@@ -1,3 +1,4 @@
+import { log } from "../logging"
 import { isDefined } from "../utils"
 import type { ZodCodeOssDbEntry, ZodCodeOssDbState, ZodCodeOssDbStoreEntry } from "./schemas"
 
@@ -49,7 +50,7 @@ export function insertDataIntoStore(
         resolve()
       }
     } catch (error) {
-      console.error("Error inserting data into store:", error)
+      log.error("Error inserting data into store:", error)
       reject(error as Error)
     }
   })
@@ -62,7 +63,7 @@ async function storeDatabaseContents(db: IDBDatabase, stores: ZodCodeOssDbEntry)
     )
     await Promise.all(storePromises)
   } catch (error) {
-    console.error(`Error processing database ${db.name}:`, error)
+    log.error(`Error processing database ${db.name}:`, error)
   } finally {
     db.close()
   }

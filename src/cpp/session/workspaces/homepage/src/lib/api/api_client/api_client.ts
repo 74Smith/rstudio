@@ -41,6 +41,7 @@ import {
 import { MAX_JOB_OUTPUT_SIZE } from "@/lib/constants"
 import { decodeStreamLines } from "@/lib/utils"
 import { VSCode, type Positron } from "@/lib/workbenches"
+import { log } from "@/lib/logging"
 
 declare global {
   interface Window {
@@ -377,7 +378,7 @@ export class ApiClient {
             ])
             .parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -426,7 +427,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobOutput, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -483,7 +484,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobResources, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -593,7 +594,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobOutput, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {

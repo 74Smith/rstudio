@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query"
 import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
 import { Positron, VSCode } from "../workbenches"
+import { log } from "../logging"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client"
 import { HttpError } from "./errors"
@@ -278,7 +279,7 @@ export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
     queryKey: ["loadCodeOssDb", type],
     queryFn: async () => {
       const { result } = await apiClient.loadCodeOssDb(type)
-      console.log(`Loaded ${type} database`, result)
+      log.debug(`Loaded ${type} database`, result)
       await populateDatabases(result)
       return result
     },

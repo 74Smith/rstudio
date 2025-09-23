@@ -3,6 +3,7 @@ import { toast } from "./toasts/toast"
 import { useLoadCodeOssDb, useModel } from "@/lib/api/queries"
 import { Positron, VSCode } from "@/lib/workbenches"
 import { CLEAR_POSITRON_DB_ON_LOGOUT, CLEAR_VSCODE_DB_ON_LOGOUT } from "@/lib/constants"
+import { log } from "@/lib/logging"
 
 export function CodeOssDbManager() {
   const { data: model } = useModel()
@@ -25,7 +26,7 @@ export function CodeOssDbManager() {
 
   useEffect(() => {
     if (vsCodeDbError) {
-      console.error("Error loading VS Code user database")
+      log.error("Error loading VS Code user database")
       // Handle the error, e.g., show a notification or log it
       toast({
         title: "VS Code",
@@ -36,7 +37,7 @@ export function CodeOssDbManager() {
 
   useEffect(() => {
     if (positronDbError) {
-      console.error("Error loading Positron user database")
+      log.error("Error loading Positron user database")
       // Handle the error, e.g., show a notification or log it
       toast({
         title: "Positron",
