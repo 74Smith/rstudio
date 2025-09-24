@@ -68,7 +68,7 @@ install-extension() {
 
 # Only install PWB Code Server
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2025.08-b16548
+VSCODE_VERSION=2025.08-b16550
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
 CODE_SERVER_DIR=pwb-code-server
