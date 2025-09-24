@@ -73,6 +73,8 @@ bool needsServerProxy(const std::string& hostname);
 
 void handleStatusJsonRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
+void initAuditedJobsKey();
+
 } // namespace load_balancer
 } // namespace server
 } // namespace rstudio
