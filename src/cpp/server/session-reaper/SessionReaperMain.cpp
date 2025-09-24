@@ -38,6 +38,7 @@
 
 #include <server/ServerConstants.hpp>
 
+#include <server_core/SecureKeyFile.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "SessionReaperOptions.hpp"
@@ -126,7 +127,9 @@ bool killLauncherSession(const boost::shared_ptr<GlobalActiveSession>& pSession)
 
    // send rpc request
    json::Value result;
-   FilePath localSocket(core::system::getenv(kServerLocalSocketPathEnvVar));
+   // Using the internal session-rpc server and the session-rpc-key secret
+   FilePath localSocket(core::system::getenv(kServerRpcSocketPathEnvVar));
+
    Error error = socket_rpc::invokeRpc(localSocket,
                                        "/job_launcher_rpc/kill_session",
                                        rpcJson,
@@ -238,7 +241,15 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      error = socket_rpc::initialize();
+      std::string secret;
+      error = key_file::readSecureKeyFile("session-rpc-key", &secret);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
+      error = socket_rpc::initializeSecret(secret);
       if (error)
       {
          LOG_ERROR(error);
@@ -292,7 +303,10 @@ int main(int argc, char * const argv[])
             // and we don't want create the directories here because they'll have the wrong
             // ownership and permissions.
             if (!ActiveSessions::storagePath(scratchPath).exists())
+            {
+               LOG_DEBUG_MESSAGE("Not stopping sessions - unable to access session storage path: " + scratchPath.getAbsolutePath());
                continue;
+            }
 
             // If we can't get the user information, we won't be able to create the active sessions object, 
             // so quit early.
@@ -319,7 +333,10 @@ int main(int argc, char * const argv[])
             // do not attempt to kill any sessions as we cannot accurately determine
             // when the session was last used
             if (activeSession->empty())
+            {
+               LOG_DEBUG_MESSAGE("No active session: " + sessionId);
                continue;
+            }
 
             // check the session's last update time
             double lastUsedMillis = activeSession->lastUsed();
@@ -331,7 +348,10 @@ int main(int argc, char * const argv[])
 
             // do nothing to the session if it's not yet time
             if (killTime > now)
+            {
+               LOG_DEBUG_MESSAGE("Monitoring: " + sessionId + " " + std::to_string((killTime - now).total_seconds()) + " with secs remaining");
                continue;
+            }
 
             // only clean up the session directory if the session is killed
             bool performCleanup = killSession(session);
