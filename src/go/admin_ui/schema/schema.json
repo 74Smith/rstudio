@@ -796,7 +796,7 @@
             },
             {
               "name": "Snowflake",
-              "key": "snowflakeOAuthIntegrations",
+              "key": "snowflakeIntegrations",
               "source": "snowflake.conf",
               "description": "Snowflake OAuth integrations allow you to configure Posit Workbench to authenticate users via Snowflake. Each integration allows end users to sign into a Snowflake account from the home page and immediately receive access to data resources using their existing identity.",
               "sections": [
