@@ -43,7 +43,8 @@ For detailed requirements please refer to [PostgreSQL](../../database/configurat
 
 In a load-balanced configuration, Workbench requires POSIX-compliant shared storage. Shared storage is used to persist the following data:
 
-- Users' home directories.
+- Users' home directories:
+    - Automatic home directory creation requires the NFS home directory storage be configured with `no_root_squash`
 - Project sharing:
     - For detailed requirements, please refer to [Shared storage](../../rstudio_pro_sessions/project_sharing.qmd#shared-storage).
 - Workbench session data:

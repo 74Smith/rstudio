@@ -161,7 +161,7 @@ Disabling NSCD caching is also the recommended approach for systems that use `ss
 
 ## Home directories {#home-directories}
 
-Workbench user provisioning requires a mechanism for creating user home directories configured on the system. We suggest using the PAM module `pam_mkhomedir`, which can create user home directories automatically when a user logs in for the first time.
+Workbench user provisioning requires a mechanism for creating user home directories configured on the system. We suggest using the PAM module `pam_mkhomedir`, which can create user home directories automatically when a user logs in for the first time. This PAM module uses `root` permissions to create the user's home directory. If this directory is mounted on NFS storage, then that storage must support `no_root_squash` to allow home directories to be created and appropriately modified to be owned by the newly provisioned user.
 
 :::{.callout-note}
 In most cases, PAM sessions must be enabled in Workbench to use `pam_mkhomedir` module.

@@ -37,7 +37,7 @@ In all of these cases, consider the PAM profile local to these machines or conta
 
 PAM sessions work slightly differently depending on how Posit Workbench is configured:
 
-- When the Job Launcher is enabled and [PAM-based password forwarding](#using-a-custom-profile-with-passwords) is turned off, the user's home page starts a single PAM session on the server node (or one of the nodes, when load balancing is enabled). This is the most common setup, where PAM sessions are used primarily for provisioning user home directories.
+- When the Job Launcher is enabled and [PAM-based password forwarding](#using-a-custom-profile-with-passwords) is turned off, the user's home page starts a single PAM session on the server node (or one of the nodes, when load balancing is enabled). This is the most common setup, where PAM sessions are used primarily for provisioning user home directories. If NFS is used for user home directories in this configuration, then `no_root_squash` must be included in the export options on the NFS server.
 
 - When the Job Launcher is enabled and PAM-based password forwarding is turned on, the user's home page starts a PAM session on a server node and individual IDE sessions start their own PAM sessions -- possibly in a container on Kubernetes or on a Slurm compute node. This setup allows for using filesystem-bound PAM mechanisms like remote mounts or Kerberos, but comes with other limitations.
 
