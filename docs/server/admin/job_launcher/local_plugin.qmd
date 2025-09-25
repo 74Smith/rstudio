@@ -107,7 +107,7 @@ Delegate=cpu cpuset memory pids
 EOF
 systemctl daemon-reload
 ```
-This can be confirmed by starting a Workbench session while selecting CPUs = 1, and then checking the following file:
+Confirm this by starting a Workbench session while selecting CPUs = 1, and then checking the following file:
 
 `/sys/fs/cgroup/user.slice/user-<uid of your user>.slice/session-c<variable integer, please replace>.scope/cpu.max`
 
