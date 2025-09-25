@@ -97,7 +97,7 @@ cgroup2fs
 ```
 #### Enable CPU Limits in Cgroups V2 on Red Hat Enterprise Linux 9/10 (RHEL9/10)
 
-By default, RHEL operating systems only only non-privileged users to set `memory pids` controller constraints. This results in the proper enforcement of session memory restrictions but doesn't enable the functionality to limit CPU utilization to a certain number of cores of CPU time. This functionality can be enabled by following the steps below to delegate this capability to non-privileged users.
+By default, RHEL operating systems only allow non-privileged users to set `memory pids` controller constraints. This results in the proper enforcement of session memory restrictions, but doesn't enable the functionality to limit CPU utilization to a certain number of cores of CPU time. To enable this functionality, follow the steps below to delegate this capability to non-privileged users.
 
 ```bash
 mkdir -p /etc/systemd/system/user@.service.d/
