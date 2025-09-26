@@ -968,4 +968,14 @@ bool isNotFoundError(const Error& in_error);
 } // namespace core
 } // namespace rstudio
 
+// Allow for FilePath to be used as a key in data structures such as std::unordered_map
+template<>
+struct std::hash<rstudio::core::FilePath>
+{
+    std::size_t operator()(const rstudio::core::FilePath& path) const noexcept
+    {
+        return std::hash<std::string>{}(path.getAbsolutePath());
+    }
+};
+
 #endif

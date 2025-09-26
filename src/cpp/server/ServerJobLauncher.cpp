@@ -36,14 +36,15 @@
 #include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/system/encryption/Encryption.hpp>
+#include "core/system/Environment.hpp"
 #include <core/text/DcfParser.hpp>
 
-#include <core/SocketRpc.hpp>
 #include <server_core/AuditDatabase.hpp>
 #include <server_core/SecureDictionary.hpp>
 #include <server_core/SecureKeyFile.hpp>
@@ -86,11 +87,12 @@
 #include "ServerMetrics.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerPyVersions.hpp"
-#include "core/system/Environment.hpp"
+#include "ServerUserProfiles.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "load_balancer/LoadBalancerDb.hpp"
 #include "openid_auth/TokenStore.hpp"
 #include "server-config.h"
+
 
 #define kPrivateKey "pk"
 #define kLauncherMountsFile "launcher-mounts"
@@ -102,6 +104,8 @@
 static constexpr const char* kRstudioProductEnvVar = "RSTUDIO_PRODUCT";
 static constexpr const char* kPositProductEnvVar = "POSIT_PRODUCT";
 static constexpr const char* kProductName = "WORKBENCH";
+
+static constexpr const char* kPositronEnforcedSettingsEnvVar = "POSITRON_ENFORCED_SETTINGS";
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -2814,6 +2818,19 @@ Error launchSession(
          {
             editor = metrics::kEditorPositron;
             product = code_server::Product::Positron;
+
+            // Pass any enforced settings to positron via an environment variable
+            user_profiles::UserProfile userProfile = user_profiles::profileForUser(profile.context.username);
+            if (userProfile.positronEnforcedSettings != nullptr)
+            {
+               job.environment.push_back(std::make_pair(kPositronEnforcedSettingsEnvVar, 
+                  userProfile.positronEnforcedSettings->write()));
+
+               ILOGF("Positron enforced settings from file: {} for user {} when launching session {}, passed to Positron.",
+                     userProfile.positronEnforcedSettingPath.has_value() ?  userProfile.positronEnforcedSettingPath.value().getAbsolutePath() : std::string("unknown"),
+                     profile.context.username,
+                     profile.context.scope.id());
+            }
          }
 
          // Update the active_sessions_metadata table with the launching session
