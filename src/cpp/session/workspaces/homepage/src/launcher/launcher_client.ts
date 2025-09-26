@@ -528,7 +528,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const availableImages = this.getAvailableImages(cluster)
     const isAvailable = (image: string): boolean => {
       // allowUnknownImages means any image is always allowed, so skip the availability check
-      return cluster.allowUnknownImages ?? !!availableImages.find((img) => img.image === image)
+      return cluster.allowUnknownImages === true || availableImages.some((img) => img.image === image)
     }
 
     // attempt to get the spec image
