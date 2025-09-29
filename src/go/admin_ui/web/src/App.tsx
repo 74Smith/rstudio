@@ -4,10 +4,13 @@ import { routeTree } from "./routeTree.gen"
 import { ClientProvider } from "./client_provider"
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { env } from "./env"
 
 const queryClient = new QueryClient()
+
 const router = createRouter({
   routeTree,
+  basepath: env.PUBLIC_ADMIN_UI_PATH_PREFIX,
   defaultNotFoundComponent: () => {
     return <Navigate to="/" />
   },

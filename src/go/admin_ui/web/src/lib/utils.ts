@@ -380,7 +380,7 @@ export const findTitle = (node: DraftNode, stop?: DraftNode): string => {
   const grandparent = parent && store.getState().getParent(parent)
 
   if (parent && grandparent) {
-    if (parent.cid === stop?.cid || node.cid === stop?.cid) {
+    if (node.cid === stop?.cid) {
       return targetTitle
     }
 

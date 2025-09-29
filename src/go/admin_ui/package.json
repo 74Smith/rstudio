@@ -7,7 +7,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx dev.ts",
-    "build": "go build -ldflags \"-s -w\" -v -trimpath -buildmode=pie -tags=prod && cd web && npm run build"
+    "build": "go build -ldflags \"-s -w\" -v -trimpath -buildmode=pie -tags=prod && cd web && npm run build",
+    "dist": "go build -ldflags \"-s -w -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.AdminUiPathPrefix=\"/config\"' -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.ConfigApiPathPrefix=\"/api/config\"' -X 'github.com/rstudio/rstudio-pro/src/go/admin_ui/server.ConfigApiVersion=\"v1\"'\" -v -trimpath -buildmode=pie && cd web && npm run dist"
   },
   "devDependencies": {
     "@types/node": "^22.10.10",

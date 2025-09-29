@@ -18,11 +18,11 @@ export function Editor() {
   const { key, preview } = Route.useSearch()
 
   const handleOnPreview = async () => {
-    navigate({ to: "/editor", search: { preview: true } })
+    navigate({ to: "/editor", search: { key, preview: true } })
   }
 
   const handleOnClosePreview = () => {
-    navigate({ to: "/editor", search: { preview: undefined } })
+    navigate({ to: "/editor", search: { key, preview: undefined } })
   }
 
   return (

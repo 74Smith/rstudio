@@ -7,6 +7,7 @@
     "dev": "vite",
     "mockbackend": "npx vite-node src/lib/mocks/server.ts",
     "build": "tsc -b tsconfig.build.json && vite build",
+    "dist": "PUBLIC_CONFIG_API_PATH_PREFIX=\"/api/config/v1/\" PUBLIC_ADMIN_UI_PATH_PREFIX=\"/config\" npm run build -- --base \"${PUBLIC_ADMIN_UI_PATH_PREFIX}\" --sourcemap",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

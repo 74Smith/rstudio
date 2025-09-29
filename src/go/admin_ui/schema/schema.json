@@ -624,7 +624,7 @@
               "docUrl": "https://docs.posit.co/ide/server-pro/admin/database/database.html",
               "docUrlLabel": "Internal Database",
               "source": "database.conf",
-              "fields":[
+              "fields": [
                 {
                   "name": "provider",
                   "type": "string",
@@ -684,7 +684,7 @@
               "docUrl": "",
               "docUrlLabel": "",
               "source": "audit-database.conf",
-              "fields":[
+              "fields": [
                 {
                   "name": "provider",
                   "type": "string",
@@ -749,6 +749,8 @@
               "key": "databricksIntegration",
               "source": "databricks.conf",
               "description": "Workbench has a native integration with Databricks that includes support for managed Databricks OAuth credentials.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/admin/integration/databricks.html",
+              "docUrlLabel": "Integrate Workbench with Databricks",
               "sections": [
                 {
                   "name": "Databricks OAuth Integration",
@@ -799,6 +801,8 @@
               "key": "snowflakeIntegrations",
               "source": "snowflake.conf",
               "description": "Snowflake OAuth integrations allow you to configure Posit Workbench to authenticate users via Snowflake. Each integration allows end users to sign into a Snowflake account from the home page and immediately receive access to data resources using their existing identity.",
+              "docUrl": "https://docs.posit.co/ide/server-pro/admin/integration/snowflake.html",
+              "docUrlLabel": "Integrate Workbench with Snowflake",
               "sections": [
                 {
                   "name": "Snowflake OAuth Integration",
@@ -904,7 +908,7 @@
                       "type": "string-list",
                       "description": "A list of permissions to request from the OAuth provider.",
                       "default": [],
-                      "constraints":{
+                      "constraints": {
                         "pattern": {
                           "regexp": "^[A-Za-z0-9_\\-:/ ]+$",
                           "error": "Value may contain upper or lower case letters, digits, spaces, or any of the following characters: _ - : /"
@@ -917,7 +921,8 @@
             }
           ]
         }
-      ]    
+      ]
     }
   ]
 }
+

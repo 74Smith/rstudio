@@ -13,6 +13,7 @@ export const envOptions = {
    */
   clientPrefix: "PUBLIC_",
   client: {
+    PUBLIC_ADMIN_UI_PATH_PREFIX: z.string().min(1),
     PUBLIC_CONFIG_API_PATH_PREFIX: z.string().min(1),
     PUBLIC_AUTH_SIGN_IN_PATH: z.string().min(1)
   }
