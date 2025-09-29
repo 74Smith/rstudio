@@ -237,3 +237,13 @@ export const useClearCodeOssDbs = () => {
     }
   }
 }
+
+export const useRemoveProject = (projectId: string) => {
+  const apiClient = useApiClient()
+  return useMutation({
+    mutationKey: ["closeProject", projectId],
+    mutationFn: createDelayedFunction(() => {
+      return apiClient.removeProject(projectId)
+    })
+  })
+}

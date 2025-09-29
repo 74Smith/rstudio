@@ -207,7 +207,7 @@ describe("<ProjectsTable />", () => {
       "6. RStudio Pro Session~/example2 minutes ago4 minutes agoR 4.4.3SuspendedMeDetails",
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
       "7. RStudio Pro Session~/example1 minute ago3 minutes agoR 4.4.3SuspendedMeDetails",
-      "water-quality Create new session~/water-qualityjust nowMe"
+      "water-quality Create new session~/water-qualityjust nowMeRemove"
     ]
 
     expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected1)
@@ -223,7 +223,7 @@ describe("<ProjectsTable />", () => {
     // First sort order: ascending, newest to oldest
     // Note that 4/5 and 3/6 are now in chronological order.
     const expected2 = [
-      "water-quality Create new session~/water-qualityjust nowMe",
+      "water-quality Create new session~/water-qualityjust nowMeRemove",
       "example7. RStudio Pro Session~/example1 minute ago3 minutes agoR 4.4.3SuspendedMeDetails",
       "6. RStudio Pro Session~/example2 minutes ago4 minutes agoR 4.4.3SuspendedMeDetails",
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
@@ -249,8 +249,29 @@ describe("<ProjectsTable />", () => {
       "3. RStudio Pro Session~/example5 minutes ago7 minutes agoR 4.4.3SuspendedMeDetails",
       "6. RStudio Pro Session~/example2 minutes ago4 minutes agoR 4.4.3SuspendedMeDetails",
       "7. RStudio Pro Session~/example1 minute ago3 minutes agoR 4.4.3SuspendedMeDetails",
-      "water-quality Create new session~/water-qualityjust nowMe"
+      "water-quality Create new session~/water-qualityjust nowMeRemove"
     ]
     expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected3)
+  })
+  test("remove project control visibility - can be hidden by parameter", () => {
+    const data: ProjectTableRow[] = [
+      {
+        type: "project",
+        id: "1234567891011",
+        projectId: "1234567891011",
+        ids: new Map([[RStudio, "1234567891011"]]),
+        name: "water-quality",
+        owner: "Me",
+        path: "~/water-quality",
+        workbenches: [RStudio],
+        lastEditor: RStudio,
+        usedAt: 1750807493000
+      }
+    ]
+    const { container } = render(<ProjectsTable data={data} showRemoveProjects={false} />)
+
+    const rows = container.querySelectorAll("tbody tr")
+    const expected = ["water-quality Create new session~/water-qualityjust nowMe"]
+    expect(Array.from(rows).map((row) => row.textContent)).toEqual(expected)
   })
 })

@@ -238,7 +238,8 @@ export const zodSchemaModel = z.object({
   clear_positron_db_on_logout: z.boolean().optional(),
   workbench_session_timeout_kill_hours: z.record(z.string(), z.number()).optional(),
   error: z.string().optional(),
-  user_limit_status: z.number().default(-1)
+  user_limit_status: z.number().default(-1),
+  session_use_file_storage: z.boolean().optional()
 })
 
 export type ZodModel = z.infer<typeof zodSchemaModel>

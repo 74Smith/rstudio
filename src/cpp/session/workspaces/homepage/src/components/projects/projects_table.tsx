@@ -22,6 +22,7 @@ import { useProjectsTableStore } from "./projects_table_store"
 import { SessionDetailsDialog } from "./session_details"
 import { SessionName } from "./session_name"
 import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
+import { RemoveProjectButton } from "./remove_project"
 import { Checkbox } from "@/components/ui/checkbox"
 import { type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
@@ -105,11 +106,13 @@ declare module "@tanstack/react-table" {
 interface ProjectsTableProps {
   data: ProjectTableRow[]
   className?: string
+  showRemoveProjects?: boolean
 }
 
 export function ProjectsTable({
   data,
   className,
+  showRemoveProjects = true,
   ...props
 }: ProjectsTableProps & React.HTMLAttributes<HTMLDivElement>) {
   // Table state
@@ -425,11 +428,13 @@ export function ProjectsTable({
                 Details
               </Button>
             )
+          } else if (showRemoveProjects) {
+            return <RemoveProjectButton projectId={row.original.id} projectName={row.original.name} />
           }
         }
       }
     ],
-    [freshSessions, setLauncherOpen, setLauncherProject]
+    [freshSessions, setLauncherOpen, setLauncherProject, showRemoveProjects]
   )
 
   const table = useReactTable({
@@ -516,7 +521,7 @@ export function ProjectsTable({
                     key={row.id}
                     aria-label={`${row.original.name ?? "No project"}${sessionName ? `: ${sessionName}` : ""}`}
                     className={cn(
-                      "group transition-colors hover:bg-input/50",
+                      "group transition-colors hover:bg-input/30",
                       "-outline-offset-1 high-c:hover:bg-input/25 high-c:hover:outline high-c:hover:outline-input",
                       isLastRow && "border-b",
                       index === 0 && "border-t",

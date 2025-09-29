@@ -110,7 +110,8 @@ export type ServerPaths = [
   "api/add_app_role",
   "get_last_seen",
   "get_completed_audited_jobs",
-  "auth-sign-out"
+  "auth-sign-out",
+  "remove_project"
 ]
 export type ServerPath = ServerPaths[number]
 export function SERVER(path: ServerPath) {
@@ -724,5 +725,17 @@ export class ApiClient {
       },
       zodSchemaCodeOssDbResult
     )
+  }
+
+  async removeProject(projectId: string) {
+    return this.execute(SERVER("remove_project"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "remove_project",
+        kwparams: {
+          project_id: projectId
+        }
+      })
+    })
   }
 }

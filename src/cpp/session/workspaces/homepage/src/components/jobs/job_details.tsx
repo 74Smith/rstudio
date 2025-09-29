@@ -206,7 +206,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
             <div className="flex flex-wrap gap-1">
               {job.tags.map((tag, index) => (
                 <div
-                  className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
+                  className="flex items-center rounded-sm bg-input/60 px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
                   key={index}
                 >
                   <TagIcon className="mr-1 inline-block size-4 opacity-50 high-c:opacity-100" />
@@ -225,7 +225,7 @@ export function JobDetails({ job, showDetailsButton = true }: JobDetailsProps) {
                 const units = resourceUnits(lim.type)
                 return (
                   <div
-                    className="flex items-center rounded-sm bg-input px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
+                    className="flex items-center rounded-sm bg-input/60 px-[0.3rem] py-[0.15rem] text-xs high-c:bg-accent high-c:text-accent-foreground"
                     key={index}
                   >
                     {fieldName(lim.type)}: {formatNumber(lim.value, resourceUnits(lim.type))}
