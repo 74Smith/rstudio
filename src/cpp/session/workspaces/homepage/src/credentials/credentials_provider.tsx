@@ -3,6 +3,7 @@ import { AWS } from "./aws"
 import { CredentialsContext, type Credentials } from "./credentials_context"
 import { Databricks } from "./databricks"
 import { Snowflake } from "./snowflake"
+import { CustomOAuth } from "./custom_oauth"
 import { useApiClient } from "@/lib/api/api_client"
 import { useOAuthIntegrations } from "@/lib/api/queries"
 
@@ -16,6 +17,7 @@ export const CredentialsProvider = ({ value, children }: PropsWithChildren<{ val
       aws: new AWS(apiClient),
       databricks: new Databricks(apiClient, oAuthIntegrations),
       snowflake: new Snowflake(apiClient, new Map(), oAuthIntegrations),
+      customOAuth: new CustomOAuth(apiClient, oAuthIntegrations),
       ...value
     }
     return creds
