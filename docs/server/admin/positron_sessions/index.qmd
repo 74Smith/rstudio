@@ -19,11 +19,11 @@ The following must be configured correctly before Positron Pro sessions can be l
 
 Supported Linux distributions:
 
-- RHEL 9 / 10
+- RHEL 8 / 9 / 10
 - Ubuntu Linux 22 and 24
 
   :::{.callout-note appearance="minimal"}
-  The team plans to add support for RHEL 8, OpenSUSE, and SLES in a subsequent release in 2025.
+  The team plans to add support for OpenSUSE and SLES in a subsequent release in 2025.
   :::
 
 
