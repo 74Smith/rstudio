@@ -1,10 +1,13 @@
 ---
 title: Integration with Azure
+provider-name: Entra ID
 aliases:
 - /user_provisioning/azure.html
 ---
 
 {{< tier Workbench >}}
+
+{{< include ../_snippets/user-provisioning-network-requirement.qmd >}}
 
 To configure Microsoft Entra ID to work with Workbench, SSO must be configured in Workbench via SAML or OIDC. See the [SAML Single Sign-On Authentication](../authenticating_users/saml_sso.qmd) section or the [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd) section of this guide for more information. See the [Authenticating Users](../authenticating_users/authenticating_users.qmd) section of this guide for more general information on configuring authentication in Workbench.
 
