@@ -35,17 +35,19 @@ build-selinux () {
     exit 1
   fi
 
-  OUTPUT_PATH="${PACKAGE_DIR}/${BUILD_DIR}"
+  OUTPUT_PATH="${BUILD_DIR}"
   if [ -e $SOURCE_DIR ]; then
     rm -rf $OUTPUT_PATH
   fi
   mkdir -p $OUTPUT_PATH
   ls -d rstudio-workbench-selinux-*
+  echo "-> $OUTPUT_PATH/"
   if [ "$PACKAGE_TARGET" == "RPM" ]; then
     mv rstudio-workbench-selinux-*.rpm $OUTPUT_PATH/
   else
     mv rstudio-workbench-selinux-*.deb $OUTPUT_PATH/
   fi
+  ls -d $OUTPUT_PATH
 
   mkdir -p rstudio-workbench-selinux-src
   cp workbench.fc workbench.if workbench.te rstudio-workbench-selinux-src/
