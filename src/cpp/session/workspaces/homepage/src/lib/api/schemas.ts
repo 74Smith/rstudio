@@ -500,7 +500,8 @@ export const zodSchemaDatabricksIntegration = zodSchemaBaseOAuthIntegration.exte
   type: z.literal("databricks"),
   url: z.string(),
   name: z.string(),
-  authenticated: z.boolean()
+  authenticated: z.boolean(),
+  scopes: z.array(z.string()).optional()
 })
 
 export type ZodDatabricksIntegration = z.infer<typeof zodSchemaDatabricksIntegration>

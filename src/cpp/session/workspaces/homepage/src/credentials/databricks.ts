@@ -63,7 +63,8 @@ export class Databricks extends Credential<DatabricksInstance> {
         entry.client_id,
         entry.auth_url,
         entry.url + "/oidc",
-        ["all-apis", "offline_access"],
+        // azure has "special"™ Microsoft® scopes
+        entry.scopes ?? ["all-apis", "offline_access"],
         serverUrl,
         this.apiClient.csrfToken
       )
