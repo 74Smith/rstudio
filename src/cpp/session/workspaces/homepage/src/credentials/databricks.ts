@@ -1,13 +1,14 @@
 import { Credential } from "./credential"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import type { ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
 import type { ZodDatabricksIntegration, ZodOAuthIntegration } from "@/lib/api/schemas"
 
 const DEFAULT_DATABRICKS_INSTANCE = "default-databricks-instance"
 
-export class Databricks extends Credential<DatabricksInstance> {
+type DatabricksIntegration = ZodDatabricksIntegration & { oauth_client: WorkbenchOAuthClient | null }
+
+export class Databricks extends Credential<DatabricksIntegration> {
   apiClient: ApiClient
 
   existingCredentials: ZodDatabricksIntegration[] = []
@@ -56,9 +57,9 @@ export class Databricks extends Credential<DatabricksInstance> {
     const result = this.existingCredentials
 
     const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.href).toString()
-    const instances: DatabricksInstance[] = []
+    const instances: DatabricksIntegration[] = []
     for (const entry of result) {
-      const instance: DatabricksInstance = { ...entry, oauth_client: null }
+      const instance: DatabricksIntegration = { ...entry, oauth_client: null }
       instance.oauth_client = new WorkbenchOAuthClient(
         entry.client_id,
         entry.auth_url,

@@ -30,7 +30,9 @@ export function ClusterList() {
 
   return clusters.length <= 1 ? null : (
     <div>
-      <Label htmlFor="rstudio_label_cluster">Cluster</Label>
+      <Label htmlFor="rstudio_label_cluster" className="mb-2">
+        Cluster
+      </Label>
       <Select
         value={cluster}
         onValueChange={(value) => {

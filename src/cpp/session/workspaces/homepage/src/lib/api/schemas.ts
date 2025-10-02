@@ -480,12 +480,15 @@ export type OAuthIntegrationType = "databricks" | "snowflake" | "custom"
 const zodSchemaBaseOAuthIntegration = z.object({
   type: z.enum(["databricks", "snowflake", "custom"]),
   display_name: z.string().optional(),
+  uid: z.string().optional(),
   client_id: z.string(),
   client_secret: z.string().optional(),
   issuer: z.string().optional(),
   auth_url: z.string(),
   token_url: z.string()
 })
+
+export type ZodBaseOAuthIntegration = z.infer<typeof zodSchemaBaseOAuthIntegration>
 
 export const zodSchemaCustomOAuthIntegration = zodSchemaBaseOAuthIntegration.extend({
   type: z.literal("custom"),

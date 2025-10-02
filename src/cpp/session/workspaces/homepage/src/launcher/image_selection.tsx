@@ -186,7 +186,9 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
 
   return !showImage ? null : (
     <>
-      <Label htmlFor={id}>Image</Label>
+      <Label htmlFor={id} className="mb-2">
+        Image
+      </Label>
       {!(images.length && !disabled) ? (
         <Input disabled value={image ?? "Default"} />
       ) : (

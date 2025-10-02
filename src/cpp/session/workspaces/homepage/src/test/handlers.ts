@@ -744,6 +744,7 @@ export const handlers: HttpHandler[] = [
         {
           type: "custom",
           name: "github",
+          uid: "unique id",
           display_name: "GitHub",
           client_id: "Ov1233456789abcdefgh",
           client_secret: "abcdef0123456789",

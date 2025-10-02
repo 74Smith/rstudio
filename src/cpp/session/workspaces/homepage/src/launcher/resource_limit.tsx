@@ -75,7 +75,9 @@ export function ResourceLimitField({
 
   return (
     <>
-      <Label htmlFor={id}>{name}</Label>
+      <Label htmlFor={id} className="mb-2">
+        {name}
+      </Label>
       {disabled ? (
         <Input disabled id={id} value={value} />
       ) : (

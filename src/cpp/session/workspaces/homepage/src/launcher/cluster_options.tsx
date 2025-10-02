@@ -178,7 +178,9 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(30ch,1fr))] gap-3">
           {profileSelectionVisible && (
             <div className="resource-limit full-width col-span-full">
-              <Label htmlFor="rstudio_label_resource_profile">Resource Profile</Label>
+              <Label htmlFor="rstudio_label_resource_profile" className="mb-2">
+                Resource Profile
+              </Label>
               <Select
                 onValueChange={(value) => {
                   launcherClient.setProfile(value)

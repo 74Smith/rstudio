@@ -1,13 +1,7 @@
 import { Credential } from "./credential"
 import type { SnowflakeRolesResult, SnowflakeRefreshRolesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import type {
-  OAuthClient,
-  SnowflakeRole,
-  SnowflakeAccount,
-  SnowflakeAccountOptions,
-  ServerError
-} from "@/lib/api/launcher_types"
+import type { OAuthClient, SnowflakeRole, SnowflakeAccountOptions, ServerError } from "@/lib/api/launcher_types"
 import { type ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
 import type { ZodOAuthIntegration, ZodSnowflakeIntegration } from "@/lib/api/schemas"
@@ -47,7 +41,7 @@ interface DefaultCredential {
 }
 
 export class Snowflake extends Credential<SnowflakeRole> {
-  accounts: Map<string, SnowflakeAccount>
+  accounts: Map<string, ZodSnowflakeIntegration>
   refreshAllowed = false
   apiClient: ApiClient
 
@@ -55,7 +49,7 @@ export class Snowflake extends Credential<SnowflakeRole> {
 
   constructor(
     apiClient: ApiClient,
-    accounts = new Map<string, SnowflakeAccount>(),
+    accounts = new Map<string, ZodSnowflakeIntegration>(),
     existingCredentials: ZodOAuthIntegration[] = []
   ) {
     super(DEFAULT_SNOWFLAKE_ROLE, "uid")

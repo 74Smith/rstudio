@@ -55,6 +55,7 @@ export function CustomOAuthProviders({ customOAuth, className, ...props }: Custo
               title={prettifyName(provider.display_name ?? provider.name ?? provider.client_id)}
               credentialId={provider.client_id}
               provider={customOAuth}
+              details={provider}
             />
           ))
         ) : (

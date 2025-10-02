@@ -201,7 +201,9 @@ export function LauncherDialog({
               {workbench && (
                 <>
                   <div>
-                    <Label htmlFor="rstudio_label_session_name">Session Name</Label>
+                    <Label htmlFor="rstudio_label_session_name" className="mb-2">
+                      Session Name
+                    </Label>
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>

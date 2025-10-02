@@ -5,6 +5,7 @@ import { Snowflake, getAccountOptions } from "./snowflake"
 import { SnowflakeAddRole } from "./snowflake_add_role"
 import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
+import { OAuthDetailsDialog } from "./oauth_details_dialog"
 import { prettifyName } from "@/lib/formatter"
 import type { SnowflakeRole } from "@/lib/api/launcher_types"
 
@@ -13,6 +14,7 @@ import { SelectContent, SelectGroup, SelectItem, SelectLabel } from "@/component
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useCollapsibleStore } from "@/lib/collapsible"
+import type { ZodSnowflakeIntegration } from "@/lib/api/schemas"
 
 export interface SnowflakeControlProps {
   snowflake: Snowflake
@@ -118,6 +120,7 @@ export function SnowflakeControl({ snowflake, select, className, ...props }: Sno
             title={account.display_name ?? prettifyName(account.id)}
             snowflake={snowflake}
             roles={account.roles}
+            details={snowflake.accounts.get(account.id)}
           >
             <SnowflakeAddRole
               accountId={account.id}
@@ -137,11 +140,13 @@ function SnowflakeAccountControl({
   snowflake,
   title,
   roles,
+  details,
   children
 }: {
   snowflake: Snowflake
   title: string
   roles: SnowflakeRole[]
+  details?: ZodSnowflakeIntegration
   children?: React.ReactNode
 }) {
   const id = useMemo(() => `${snowflake.providerName ?? "snowflake"}-${title}`, [snowflake, title])
@@ -167,17 +172,20 @@ function SnowflakeAccountControl({
             <Button variant="ghost">{expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}</Button>
           </CollapsibleTrigger>
           <h4 className="font-bold">{title}</h4>
+          {details && <OAuthDetailsDialog {...details} />}
         </div>
         <div>
           <CollapsibleContent id={id} variant="animated">
-            {roles.map((role) => (
-              <OAuthControl
-                key={role.uid}
-                title={role.name || "Default Role"}
-                credentialId={role.uid}
-                provider={snowflake}
-              />
-            ))}
+            {roles.map((role) => {
+              return (
+                <OAuthControl
+                  key={role.uid}
+                  title={role.name || "Default Role"}
+                  credentialId={role.uid}
+                  provider={snowflake}
+                />
+              )
+            })}
             {children}
           </CollapsibleContent>
         </div>
