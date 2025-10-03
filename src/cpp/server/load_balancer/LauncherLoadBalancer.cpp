@@ -20,6 +20,7 @@
 #include <core/ExponentialBackoff.hpp>
 #include <core/Log.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/r_util/RActiveSessions.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/SecureKeyFile.hpp>
@@ -32,6 +33,7 @@
 #include <server/load_balancer/Config.hpp>
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include <../audited_jobs/AuditDetailsStore.hpp>
 #include <../audited_jobs/ServerAuditedJobs.hpp>
@@ -290,6 +292,123 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
    }
 }
 
+void checkForRunningSession(const std::string& jobId, const std::string& sessionId, const std::string& username, int retryCount);
+void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job, const std::string& sessionId);
+
+void checkSessionJobState(const std::string& jobId, const std::string& sessionId, const std::string& username, int retryCount)
+{
+   auto whichCompletionHandler = [=](const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job) -> void
+   {
+       if (job->status == rstudio::job_launcher::impls::Job::Status::Running)
+       {
+           // We'll retry at once in case the session just timed out - then resort to a polling handler to clean these sessions up
+           if (retryCount < 1)
+              checkForRunningSession(jobId, sessionId, username, retryCount+1);
+       }
+       else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
+       {
+           LOG_DEBUG_MESSAGE("Found terminal job - recording a terminated job");
+           recordTerminatedJob(job, sessionId);
+       }
+   };
+
+   auto errorHandler = [](const core::Error& error) -> void
+   {
+      core::Error newError = error;
+      newError.addProperty("description", "Error trying to lookup job state");
+      LOG_ERROR(newError);
+   };
+
+   job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), whichCompletionHandler, errorHandler);
+}
+
+std::string getJobDebugInfo(const session_proxy::overlay::SessionJobInfo& jobInfo)
+{
+   std::string result; 
+
+   bool first = true;
+   for (auto endpoint : jobInfo.endpoints) 
+   {
+      if (!first)
+         result += ", ";
+      result += endpoint.host + ":" + endpoint.port;
+      first = false;
+   }
+   return result;
+}
+
+void checkForRunningSession(const std::string& jobId, const std::string& sessionId, const std::string& username, int retryCount)
+{
+   // Go get the session's ip address and port... if successful, this will cache it and set it to running in the database
+   session_proxy::overlay::getLauncherSessionJobInfo(sessionId, username,
+         [=](const session_proxy::overlay::SessionJobInfo& jobInfo, const bool cachedJobInfo)
+         {
+            size_t numRunningRows = 0;
+            Error error = storage::recordSessionStateChange(sessionId, username, 
+                                                           core::r_util::kActivityStateRunning,   // new state
+                                                           core::r_util::kActivityStateLaunching, // prev1
+                                                           core::r_util::kActivityStatePending,   // prev2
+                                                           core::r_util::kActivityStateStarting,  // prev3
+                                                           core::r_util::kActivityStateStarting,  // prev4
+                                                           &numRunningRows);
+            if (!numRunningRows)
+               LOG_DEBUG_MESSAGE("No rows updated for session activity_state running: " + sessionId + ":" + username + " with state: " +
+                                 storage::getSessionActivityState(sessionId, username));
+            else
+               LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state is now running with addrs: " + getJobDebugInfo(jobInfo));
+         },
+         [=](const core::Error& error)
+         {
+            core::Error newError = error;
+            newError.addProperty("description", "Error retrieving job network info for running job");
+            newError.addProperty("sessionId", sessionId);
+            newError.addProperty("username", username);
+            LOG_ERROR(newError);
+            if (retryCount < 1)
+               checkSessionJobState(jobId, sessionId, username, retryCount);
+         }, "job status change to running");
+}
+
+void recordTerminatedJob(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job, const std::string& sessionId)
+{
+   int exitCode = 0;
+   bool noExitCode = false;
+   if( !job->exitCode.has_value() )
+   {
+      exitCode = -1;
+      noExitCode = true;
+   }
+   exitCode = job->exitCode.value();
+
+   size_t numRowsUpdated = 0;
+   bool rowDeleted = false;
+   core::Error error = storage::recordSessionTerminated(sessionId, job->user, job->id, job->status, exitCode, &rowDeleted);
+   if (error)
+   {
+      error.addProperty("description", "Error trying to record activity_state for terminated job");
+      error.addProperty("user", job->user);
+      error.addProperty("sessionId", sessionId);
+      LOG_ERROR(error);
+   }
+   else if (rowDeleted)
+   {
+      boost::optional<std::string> editor = job->getEditor();
+      if (editor.has_value())
+      {
+         // Terminal job is expected to have an exit code
+         if (noExitCode)
+         {
+            LOG_DEBUG_MESSAGE("Terminal job " + job->id + " reported without an exit code. This will appear in the audit db as -1.");
+         }
+         metrics::sessionExit(editor.value(), job->status);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Unable to get editor from job tags for job: " + job->id + ". Skipping prometheus metrics for session exit.");
+      }
+   }
+}
+
 void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_launcher::impls::Job>& job)
 {
    std::string sessionId;
@@ -320,76 +439,56 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    using namespace storage;
    size_t numAffectedRows = 0;
 
+   std::string username = job->user;
+
    // Be aware that these status change messages are coming in on different threads from one another whenever they are received
    // Code may be executing part way through the update for one state when it starts executing the code to update a state that
    // came in afterward. It is completely possible for statements to arrive to the database out of order, so the statements themselves
    // must handle that. "Transition to state" -> "Transition complete" -> "Transition to next state" is not synchronized between processes.
    if (job->status == rstudio::job_launcher::impls::Job::Status::Pending)
    {
-      auto result = CreateDBSessionPolicy();
-      if( !result )
-      {
-         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
-         return;
-      }
-
-      auto dbSessionStoragePolicy = std::move(result.value());
-      error = dbSessionStoragePolicy->recordSessionPending(sessionId, &numAffectedRows);
+      error = storage::recordSessionStateChange(sessionId, username,
+                                                core::r_util::kActivityStatePending,
+                                                core::r_util::kActivityStateLaunching, // prev1
+                                                core::r_util::kActivityStateLaunching, // prev2
+                                                core::r_util::kActivityStateLaunching, // prev3
+                                                core::r_util::kActivityStateLaunching, // prev4
+                                                &numAffectedRows);
+      if (error)
+         LOG_DEBUG_MESSAGE("Could not record session pending state for: " + sessionId + ":" + username + " jobId: " + job->id + ": " + error.asString()); 
+      else if (numAffectedRows == 0)
+         LOG_DEBUG_MESSAGE("Did not update session pending status row for " + sessionId + ":" + username + " jobId: " + job->id);
+      else
+         LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state now pending");
    }
    else if (job->status == rstudio::job_launcher::impls::Job::Status::Running)
    {
-      auto result = CreateDBSessionPolicy();
-      if( !result )
-      {
-         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
-         return;
-      }
+      size_t numStartingRows = 0;
 
-      auto dbSessionStoragePolicy = std::move(result.value());
-      error = dbSessionStoragePolicy->recordSessionRunning(sessionId, &numAffectedRows);
+      // Advance activity state from launching/pending -> starting
+      error = storage::recordSessionStateChange(sessionId, username,
+                                                core::r_util::kActivityStateStarting,
+                                                core::r_util::kActivityStateLaunching, // prev1
+                                                core::r_util::kActivityStatePending,   // prev2
+                                                core::r_util::kActivityStatePending,   // prev3 - only two previous states
+                                                core::r_util::kActivityStatePending,   // prev4 
+                                                &numStartingRows);
+      if (error)
+      {
+         LOG_DEBUG_MESSAGE("Error updating activity_state to starting for running job: " + sessionId + ":" + username + " " + error.getMessage());
+      }
+      else if (!numStartingRows)
+         LOG_DEBUG_MESSAGE("No rows updated for session activity_state starting: " + sessionId + ":" + username);
+      else
+      {
+         // Only do this on the node that updated the state so we avoid redundant calls to the job launcher for the output stream
+         LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + job->user + " activity_state is now starting");
+         checkForRunningSession(job->id, sessionId, username, 0);
+       }
    }
    else if ( rstudio::job_launcher::impls::Job::Status::isTerminal(job->status) )
    {
-      int exitCode = 0;
-      if( !job->exitCode.has_value() )
-      {
-         // Terminal job is expected to have an exit code
-         LOG_DEBUG_MESSAGE("Terminal job " + job->id + " reported without an exit code. This will appear in the audit db as -1.");
-         exitCode = -1;
-      }
-      exitCode = job->exitCode.value();
-
-      auto result = CreateDBSessionPolicy();
-      if( !result )
-      {
-         LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + " - " + result.error().getMessage());
-         return;
-      }
-
-      auto dbSessionStoragePolicy = std::move(result.value());
-
-      error = dbSessionStoragePolicy->recordSessionTerminated(sessionId, job->id, job->status, exitCode);
-
-      boost::optional<std::string> editor = job->getEditor();
-      if (editor.has_value())
-      {
-         metrics::sessionExit(editor.value(), job->status);
-      }
-      else
-      {
-         LOG_DEBUG_MESSAGE("Unable to get editor from job tags for job: " + job->id + ". Skipping prometheus metrics for session exit.");
-      }
-   }
-
-   if( error )
-   {
-      LOG_DEBUG_MESSAGE("Could not record session state to db for session with job Id " + job->id + 
-         "- " + error.getMessage());
-   }
-   else if (!numAffectedRows)
-   {
-      // Could occur if another node updated the row first, which is expected behavior in load balanced environments
-      LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session state " + job->status + " for session with Job Id " + job->id);
+      recordTerminatedJob(job, sessionId);
    }
 }
 

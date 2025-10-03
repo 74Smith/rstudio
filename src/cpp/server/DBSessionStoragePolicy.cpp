@@ -15,6 +15,7 @@
 #include <core/DateTime.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
+#include <core/collection/LruCache.hpp>
 
 #include <server_core/AuditDatabase.hpp>
 #include <server_core/ServerDatabase.hpp>
@@ -34,399 +35,22 @@
 namespace rstudio {
 namespace server {
 
-bool isTerminalJobStatus(std::string_view status)
+namespace {
+
+core::collection::LruCache<std::string, int> s_usernameToKeyCache(2000);
+
+bool isTerminalJobStatus(const std::string& status)
 {
    return rstudio::job_launcher::impls::Job::Status::isTerminal(std::string(status));
 }
 
-namespace storage {
+const std::string trueAsString_ = "1";
+const std::string falseAsString_ = "0";
 
-
-DefaultInternalDBSessionPolicy::DefaultInternalDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
-   : dbConnection_(dbConnection)
-{};
-
-std::optional<bool> DefaultInternalDBSessionPolicy::stringToBool(std::string value)
+core::Error saveAuditJobRecord(const storage::AuditJobRecord & jobRecord, size_t * numAffectedRows, int * jobKey)
 {
-   if (value.empty())
-   {
-      return std::nullopt;
-   }
+   using namespace storage;
 
-   std::transform(value.begin(), value.end(), value.begin(), ::tolower);
-   if (value == "true" || value == "t" || value == "1")
-   {
-      return true;
-   }
-   
-    // Any other non empty value is false
-    return false;
-}
-
-core::Error DefaultInternalDBSessionPolicy::getKeyLicensedUsersTable(core::system::UidType userId, std::string_view userName, int * licensedUserKey)
-{
-   // The SOCI library we are currently using will not accept std::string_view, const char *, char *. It only accept std::string for text 
-   // fields. Not only that, but the string has to have a lifetime that outlast, both the query and the execution, so making temporary 
-   // strings in our wrapper of the library won't work either. Therefore, we will convert here and hope SOCI updates in the future.
-   const std::string usernameAsString(userName);
-
-   // Do the query
-   core::database::Rowset rows;
-   core::database::Query userQuery = dbConnection_->query("SELECT id FROM licensed_users WHERE user_id = :user_id AND (user_name = :user_name OR posix_name = :user_name)")
-      .withInput(userId, "user_id")
-      .withInput(usernameAsString, "user_name");
-
-   core::Error error = dbConnection_->execute(userQuery, rows);
-   if (error)
-      return error;
-
-   // SOCI doesn't offer us a RowSet::empty, `count`, or `size` method, so we have to compare iterators
-   auto firstRow = rows.begin();
-   if (firstRow == rows.end())
-   {
-      return core::Error(boost::system::errc::invalid_argument, "User not found in database. Username: " + usernameAsString + 
-         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
-   }
-
-   auto secondRow = firstRow;
-   ++secondRow;
-   if (secondRow != rows.end())
-   {
-      return core::Error(boost::system::errc::invalid_argument, "Multiple users found in database. Username: " + usernameAsString + 
-         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
-   }
-
-   *licensedUserKey = firstRow->get<int>("id", -1);
-   if (*licensedUserKey == -1)
-   {
-      // This should never happen unless the DB wrapper, SOCI library, or schema changes
-      return core::Error(boost::system::errc::invalid_argument, "ID for row in licensed_users was not a valid integer. Username: " + usernameAsString + 
-         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
-   }
-
-   return core::Success();
-}
-
-core::Error DefaultInternalDBSessionPolicy::recordSessionLaunch(std::string_view sessionId, core::system::UidType userId, std::string_view userName,
-   std::string_view workbench, std::string_view project, const core::FilePath & workingDir, std::string_view displayLabel, 
-   const core::json::Object & launchParamsJson, size_t * numAffectedRows)
-{
-   if (numAffectedRows)
-      *numAffectedRows = 0;
-
-   std::string sessionIdAsString(sessionId);
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionIdAsString = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   // The SOCI library we are currently using will not accept std::string_view, const char *, or char *. It only accepts std::string for text 
-   // fields. Not only that, but the string has to have a lifetime that outlasts, both the query and the execution, so making temporary 
-   // strings in our wrapper of the library won't work either. Therefore, we will convert here and hope SOCI updates in the future, such that
-   // this will be the only location needing edits when they do.
-   const std::string usernameAsString(userName);
-   const std::string workbenchAsString(workbench);
-   const std::string projectAsString(project);
-   const std::string displayLabelAsString(displayLabel);
-
-   // These are params that need to be transformed
-   std::string workingDirAsString = workingDir.getAbsolutePath();
-   std::replace(workingDirAsString.begin(), workingDirAsString.end(), '\\', '/');
-
-   // TODO - The JSON here is not consistant, in that, it sometimes uses an empty string and sometimes just omits the field.
-   //        For example container_image appears as \"\". For now, we are taking what we are given.
-   const std::string launchParamsAsString = launchParamsJson.write();
-
-   // These are values that were not passed in as params which we will set according to a launching context
-   const std::string createdTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
-   const std::string lastUsedTime = createdTime;
-   const std::string lastStateUpdatedTime = createdTime;
-
-   // The following fields are populated by the session later:
-   // r_version
-   // r_version_label
-   // r_version_home
-   // save_prompt_required
-
-   // We must get the Foreign Key for the user from licensed_users
-   int licensedUserFK = -1;
-   core::Error error = getKeyLicensedUsersTable(userId, usernameAsString, &licensedUserFK);
-   if (error)
-      return error;
-
-   // We don't want to have a failed insert with constraint_violation when another node insert before we do, so we write the statement this way
-   // If another node got to it first, then the data it inserted with is used
-   const std::string statement =
-      "INSERT INTO active_session_metadata(session_id, user_id, workbench, created, last_used, project, working_directory, "
-      "   activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial) "
-      "SELECT :session_id, :user_id, :workbench, :created, :last_used, :project, :working_directory, "
-      "   :activity_state, :label, :launch_parameters, :save_prompt_required, :executing, :running, :last_state_updated, :initial "
-      "WHERE NOT EXISTS ( "
-      "   SELECT 1 FROM active_session_metadata WHERE session_id = :session_id"
-      ")";
-   
-   core::database::Query query = dbConnection_->query(statement)
-      .withInput(sessionIdAsString, "session_id")
-      .withInput(licensedUserFK, "user_id")
-      .withInput(workbenchAsString, "workbench")
-      .withInput(createdTime, "created")
-      .withInput(lastUsedTime, "last_used")
-      .withInput(projectAsString, "project")
-      .withInput(workingDirAsString, "working_directory")
-      .withInput(core::r_util::kActivityStateLaunching, "activity_state")
-      .withInput(displayLabelAsString, "label")
-      .withInput(launchParamsAsString, "launch_parameters")
-      .withInput(falseAsString_, "save_prompt_required")
-      .withInput(falseAsString_, "executing")
-      .withInput(falseAsString_, "running")
-      .withInput(lastStateUpdatedTime, "last_state_updated")
-      .withInput(trueAsString_, "initial");
-
-   error = dbConnection_->execute(query);
-   if (error)
-      return error;
-
-   if (numAffectedRows)
-      *numAffectedRows = query.getAffectedRows();
-
-   return core::Success();
-}
-
-[[nodiscard]] core::Error DefaultInternalDBSessionPolicy::recordSessionPending(std::string_view sessionId, size_t * numAffectedRows)
-{
-   if (numAffectedRows)
-      *numAffectedRows = 0;
-
-   std::string sessionIdAsString(sessionId);
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionIdAsString = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
-   const std::string lastStateUpdatedTime = lastUsedTime;
-
-   core::database::Query query = dbConnection_->query("UPDATE active_session_metadata SET "
-      "activity_state = :pending_state, "
-      "last_used = :last_used, "
-      "last_state_updated = :last_state_updated "
-      "WHERE session_id = :session_id AND activity_state = :launching_state")
-      .withInput(core::r_util::kActivityStatePending, "pending_state")
-      .withInput(lastUsedTime, "last_used")
-      .withInput(lastStateUpdatedTime, "last_state_updated")
-      .withInput(sessionIdAsString, "session_id")
-      .withInput(core::r_util::kActivityStateLaunching, "launching_state");
-
-   core::Error error = dbConnection_->execute(query);
-   if (error)
-      return error;
-
-   if (numAffectedRows)
-      *numAffectedRows = query.getAffectedRows();
-
-   return core::Success();
-}
-
-[[nodiscard]] core::Error DefaultInternalDBSessionPolicy::recordSessionRunning(std::string_view sessionId, size_t * numAffectedRows)
-{
-   if (numAffectedRows)
-      *numAffectedRows = 0;
-
-   std::string sessionIdAsString(sessionId);
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionIdAsString = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   const std::string runningStateTimestamp = boost::posix_time::to_iso_string(boost::posix_time::microsec_clock::universal_time());
-   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
-   const std::string lastStateUpdatedTime = lastUsedTime;
-
-   core::database::Query query = dbConnection_->query("UPDATE active_session_metadata SET "
-      "activity_state = :activity_state, "
-      "running_timestamp = :running_timestamp, "
-      "last_used = :last_used, "
-      "last_state_updated = :last_state_updated, "
-      "running = :running "
-      "WHERE session_id = :session_id AND activity_state IN (:launching_state, :pending_state)")
-      .withInput(core::r_util::kActivityStateRunning, "activity_state")
-      .withInput(runningStateTimestamp, "running_timestamp")
-      .withInput(lastUsedTime, "last_used")
-      .withInput(lastStateUpdatedTime, "last_state_updated")
-      .withInput(trueAsString_, "running")
-      .withInput(sessionIdAsString, "session_id")
-      .withInput(core::r_util::kActivityStateLaunching, "launching_state")
-      .withInput(core::r_util::kActivityStatePending, "pending_state");
-
-   core::Error error = dbConnection_->execute(query);
-   if (error)
-      return error;
-
-   if (numAffectedRows)
-      *numAffectedRows = query.getAffectedRows();
-
-   return core::Success();
-}
-
-core::Error DefaultInternalDBSessionPolicy::getSessionRecord(std::string_view sessionId, SessionRecord * sessionRecord)
-{
-   sessionRecord->sessionId_ = sessionId;
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionRecord->sessionId_ = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   core::database::Query query = dbConnection_->query("SELECT user_id, workbench, created, running_timestamp, last_used, r_version, r_version_label, r_version_home, "
-      "project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, "
-      "blocking_suspend, suspend_timestamp FROM active_session_metadata WHERE session_id = :session_id")
-      .withInput(sessionRecord->sessionId_, "session_id");
-
-   core::database::Rowset rows;
-   core::Error error = dbConnection_->execute(query, rows);
-   if (error)
-      return error;
-
-   auto firstRow = rows.begin();
-   if (firstRow == rows.end())
-   {
-      return core::Error(boost::system::errc::invalid_argument, "Session record not found for id: " + std::string(sessionId), ERROR_LOCATION);
-   }
-
-   auto secondRow = firstRow;  // Order of these two operations is important
-   ++secondRow;                // because you can only iterate through a rowset once
-   if (secondRow != rows.end())
-   {
-      LOG_WARNING_MESSAGE("Multiple session records found in database for: " + std::string(sessionId) + " . Using the first row in the result.");
-   }
-
-   if (error = rows.getValue<int>(firstRow, "user_id", &(sessionRecord->userFK_))) { return error;}
-   if (error = rows.getValue<std::string>(firstRow, "workbench", &(sessionRecord->workbench_))) { return error; }
-   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "created", &(sessionRecord->createdTimestampUTC_))) { return error; }
-   if (error = rows.getISO8601StrValue(firstRow, "running_timestamp", &(sessionRecord->runningTimestampUTC_))) { return error; }
-   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_used", &(sessionRecord->lastUsedTimestampUTC_))) { return error; }
-   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version", &(sessionRecord->rVersion_))) { return error; }
-   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version_label", &(sessionRecord->rVersionLabel_))) { return error; }
-   if (error = rows.getOptionalValue<std::string>(firstRow, "r_version_home", &(sessionRecord->rVersionHome_))) { return error; }
-   if (error = rows.getOptionalValue<std::string>(firstRow, "project", &(sessionRecord->project_))) { return error; }
-   if (error = rows.getFilepathStrValue(firstRow, "working_directory", &(sessionRecord->workingDirectory_))) { return error; }
-   if (error = rows.getValue<std::string>(firstRow, "activity_state", &(sessionRecord->activityState_))) { return error; }
-   if (error = rows.getValue<std::string>(firstRow, "label", &(sessionRecord->displayLabel_))) { return error; }
-   if (error = rows.getJSONStrValue(firstRow, "launch_parameters", &(sessionRecord->launchParamsJson_))) { return error; }
-   if (error = rows.getBoolStrValue(firstRow, "save_prompt_required", &(sessionRecord->isSavePromptRequired_))) { return error; }
-   if (error = rows.getBoolStrValue(firstRow, "executing", &(sessionRecord->isExecuting_))) { return error; }
-   if (error = rows.getBoolStrValue(firstRow, "running", &(sessionRecord->isRunning_))) { return error; }
-   if (error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_state_updated", &(sessionRecord->lastStateUpdatedTimestampUTC_))) { return error; }
-   if (error = rows.getBoolStrValue(firstRow, "initial", &(sessionRecord->isInitial_))) { return error; }
-   if (error = rows.getISO8601StrValue(firstRow, "last_resumed", &(sessionRecord->lastResumedTimestampUTC_))) { return error; }
-   if (error = rows.getOptionalValue<std::string>(firstRow, "blocking_suspend", &(sessionRecord->blockingSuspend_))) { return error; }
-   if (error = rows.getISO8601StrValue(firstRow, "suspend_timestamp", &(sessionRecord->suspendTimestampUTC_))) { return error; }
-
-   return core::Success();
-}
-
-core::Error DefaultInternalDBSessionPolicy::deleteSessionRecord(std::string_view sessionId, size_t * numAffectedRows)
-{
-   std::string sessionIdAsString(sessionId);
-   if (sessionId.size() != 8) // Length of short session id
-   {
-      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
-      if (sessionId.size() == 24)
-         sessionIdAsString = sessionId.substr(16, 8);
-      else
-         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
-   }
-
-   core::database::Query query = dbConnection_->query("DELETE FROM active_session_metadata WHERE session_id = :session_id")
-      .withInput(sessionIdAsString, "session_id");
-
-   core::Error error = dbConnection_->execute(query);
-   if (error)
-      return error;
-
-   if (numAffectedRows)
-      *numAffectedRows = query.getAffectedRows();
-
-   return core::Success();
-}
-
-core::Error DefaultInternalDBSessionPolicy::getLicensedUserKeyForUsername(const std::string& userName, int& licensedUserKey)
-{
-   core::database::Rowset rows;
-   core::database::Query userQuery = dbConnection_->query("SELECT id FROM licensed_users WHERE user_name = :user_name")
-      .withInput(userName, "user_name");
-
-   core::Error error = dbConnection_->execute(userQuery, rows);
-   if (error)
-      return error;
-
-   auto firstRow = rows.begin();
-   if (firstRow == rows.end())
-   {
-      return core::Error(boost::system::errc::invalid_argument, "User not found in database for username: " + userName, ERROR_LOCATION);
-   }
-
-   auto secondRow = firstRow;
-   ++secondRow;
-   if (secondRow != rows.end())
-   {
-      return core::Error(boost::system::errc::invalid_argument, "Multiple users found in database for username: " + userName, ERROR_LOCATION);
-   }
-
-   licensedUserKey = firstRow->get<int>("id", -1);
-   if (licensedUserKey == -1)
-   {
-      // This should never happen unless the DB wrapper, SOCI library, or schema changes
-      return core::Error(boost::system::errc::invalid_argument, "ID for row in licensed_users was not a valid integer. Username: " + userName, ERROR_LOCATION);
-   }
-
-   return core::Success();
-}
-
-core::Error DefaultInternalDBSessionPolicy::getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKeyToUsernameMap)
-{
-   core::database::Rowset rows;
-   core::database::Query userQuery = dbConnection_->query("SELECT id, user_name FROM licensed_users");
-   core::Error error = dbConnection_->execute(userQuery, rows);
-   if (error)
-      return error;
-
-   for (const auto& row : rows)
-   {
-      int userId = row.get<int>("id");
-      std::string userName = row.get<std::string>("user_name");
-      if (userName.empty())
-      {
-         LOG_WARNING_MESSAGE("User name is empty for user id: " + std::to_string(userId) + ". This may indicate a data integrity issue.");
-         continue; // Skip this user if the name is empty
-      }
-      userKeyToUsernameMap[userId] = userName;
-   }
-
-   return core::Success();
-}
-
-DefaultAuditDBSessionPolicy::DefaultAuditDBSessionPolicy(boost::shared_ptr<rstudio::core::database::IConnection> dbConnection)
-   : dbConnection_(dbConnection)
-{}
-
-core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRecord, size_t * numAffectedRows, int * jobKey)
-{
    if (numAffectedRows)
       *numAffectedRows = 0;
 
@@ -522,7 +146,13 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
       "   SELECT 1 FROM jobs WHERE id = :id AND created_timestamp = :created_timestamp "
       ") ";
 
-   core::database::Query query = dbConnection_->query(statement)
+
+   boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;  
+   core::Error error = server_core::database::audit::getConnection(&auditDBConnection);
+   if (error)
+      return error;
+
+   core::database::Query query = auditDBConnection->query(statement)
       .withInput(jobRecord.id_, "id")
       .withOptionalInput(jobRecord.cluster_, "cluster")
       .withOptionalInput(jobRecord.jobName_, "name")
@@ -555,7 +185,7 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
       .withOptionalInput(jobRecord.resourceProfile_, "resource_profile")
       .withOptionalInput(jobRecord.instanceId_, "instance_id");
 
-   core::Error error = dbConnection_->execute(query);
+   error = auditDBConnection->execute(query);
    if (error)
       return error;
 
@@ -570,11 +200,11 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
    {
       std::string statement = "SELECT job_key FROM jobs WHERE id = :id ORDER BY terminated_timestamp DESC LIMIT 1";
 
-      core::database::Query query = dbConnection_->query(statement)
+      core::database::Query query = auditDBConnection->query(statement)
          .withInput(jobRecord.id_, "id")
          .withOutput(*jobKey);
 
-      core::Error error = dbConnection_->execute(query);
+      core::Error error = auditDBConnection->execute(query);
       if (error)
          return error;
    }
@@ -582,7 +212,7 @@ core::Error DefaultAuditDBSessionPolicy::createJobRecord(const JobRecord & jobRe
    return core::Success();
 }
 
-core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord & sessionRecord, size_t * numAffectedRows, int * sessionKey)
+core::Error saveAuditSessionRecord(const storage::AuditSessionRecord & sessionRecord, size_t * numAffectedRows, int * sessionKey)
 {
    if (numAffectedRows)
       *numAffectedRows = 0;
@@ -631,8 +261,14 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
       "WHERE NOT EXISTS ( "
       "   SELECT 1 FROM sessions WHERE job_fk = :job_fk "
       ")";
+
+
+   boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;  
+   core::Error error = server_core::database::audit::getConnection(&auditDBConnection);
+   if (error)
+      return error;
    
-   core::database::Query query = dbConnection_->query(statement)
+   core::database::Query query = auditDBConnection->query(statement)
       .withInput(sessionRecord.id_, "id")
       .withInput(sessionRecord.jobFK_, "job_fk")
       .withInput(sessionRecord.workbench_, "workbench")
@@ -650,7 +286,7 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
       .withOptionalInput(sessionRecord.blockingSuspend_, "blocking_suspend")
       .withOptionalInput(suspendTimeAsOptionalString, "suspend_timestamp");
 
-   core::Error error = dbConnection_->execute(query);
+   error = auditDBConnection->execute(query);
    if (error)
       return error;
 
@@ -666,11 +302,12 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
       std::string statement = "SELECT session_key FROM sessions s JOIN jobs j ON s.job_fk = j.job_key "
          "WHERE s.id = :id ORDER BY j.terminated_timestamp DESC LIMIT 1";
 
-      core::database::Query query = dbConnection_->query(statement)
+
+      core::database::Query query = auditDBConnection->query(statement)
          .withInput(sessionRecord.id_, "id")
          .withOutput(*sessionKey);
 
-      core::Error error = dbConnection_->execute(query);
+      core::Error error = auditDBConnection->execute(query);
       if (error)
          return error;
    }
@@ -678,14 +315,613 @@ core::Error DefaultAuditDBSessionPolicy::createSessionRecord(const SessionRecord
    return core::Success();
 }
 
-core::Error DefaultAuditDBSessionPolicy::getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin, 
-                                        const boost::posix_time::ptime & filterTimeEnd,
-                                        std::vector<std::pair<SessionRecord, JobRecord>> & records)
+core::Error getKeyForLicensedUsersTable(boost::shared_ptr<core::database::IConnection> dbConnection,
+                                        core::system::UidType userId, const std::string& username, int * licensedUserKey)
+{
+   int userKey;
+   if (s_usernameToKeyCache.get(username, &userKey))
+   {
+       *licensedUserKey = userKey;
+       return core::Success();
+   }
+
+   // Do the query
+   core::database::Rowset rows;
+   core::database::Query userQuery = dbConnection->query("SELECT id FROM licensed_users WHERE user_id = :user_id AND (user_name = :user_name OR posix_name = :user_name)")
+      .withInput(userId, "user_id")
+      .withInput(username, "user_name");
+
+   core::Error error = dbConnection->execute(userQuery, rows);
+   if (error)
+      return error;
+
+   // SOCI doesn't offer us a RowSet::empty, `count`, or `size` method, so we have to compare iterators
+   auto firstRow = rows.begin();
+   if (firstRow == rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "User not found in database. Username: " + username + 
+         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
+   }
+
+   auto secondRow = firstRow;
+   ++secondRow;
+   if (secondRow != rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Multiple users found in database. Username: " + username + 
+         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
+   }
+
+   *licensedUserKey = firstRow->get<int>("id", -1);
+   if (*licensedUserKey == -1)
+   {
+      // This should never happen unless the DB wrapper, SOCI library, or schema changes
+      return core::Error(boost::system::errc::invalid_argument, "ID for row in licensed_users was not a valid integer. Username: " + username + 
+         ", User ID: " + std::to_string(userId), ERROR_LOCATION);
+   }
+
+   s_usernameToKeyCache.insert(username, *licensedUserKey);
+
+   return core::Success();
+}
+
+
+}
+
+namespace storage {
+
+core::Error recordSessionLaunch(const std::string& inputSessionId, core::system::UidType userId, const std::string& username,
+                                const std::string& workbench, const std::string& project, const core::FilePath& workingDir,
+                                const std::string& displayLabel, const core::json::Object & launchParamsJson, size_t * numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   std::string sessionId(inputSessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionId = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   // The SOCI library we are currently using will not accept std::string_view, const char *, or char *. It only accepts std::string for text 
+   // fields. Not only that, but the string has to have a lifetime that outlasts, both the query and the execution, so making temporary 
+   // strings in our wrapper of the library won't work either. Therefore, we will convert here and hope SOCI updates in the future, such that
+   // this will be the only location needing edits when they do.
+
+   // These are params that need to be transformed
+   std::string workingDirAsString = workingDir.getAbsolutePath();
+   std::replace(workingDirAsString.begin(), workingDirAsString.end(), '\\', '/');
+
+   // TODO - The JSON here is not consistant, in that, it sometimes uses an empty string and sometimes just omits the field.
+   //        For example container_image appears as \"\". For now, we are taking what we are given.
+   const std::string launchParams = launchParamsJson.write();
+
+   // These are values that were not passed in as params which we will set according to a launching context
+   const std::string createdTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
+   const std::string lastUsedTime = createdTime;
+   const std::string lastStateUpdatedTime = createdTime;
+
+   // The following fields are populated by the session later:
+   // r_version
+   // r_version_label
+   // r_version_home
+   // save_prompt_required
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   // We must get the Foreign Key for the user from licensed_users
+   int licensedUserFK = -1;
+   core::Error error = getKeyForLicensedUsersTable(dbConnection, userId, username, &licensedUserFK);
+   if (error)
+      return error;
+
+   // We don't want to have a failed insert with constraint_violation when another node insert before we do, so we write the statement this way
+   // If another node got to it first, then the data it inserted with is used
+   const std::string statement =
+      "INSERT INTO active_session_metadata(session_id, user_id, workbench, created, last_used, project, working_directory, "
+      "   activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial) "
+      "SELECT :session_id, :user_id, :workbench, :created, :last_used, :project, :working_directory, "
+      "   :activity_state, :label, :launch_parameters, :save_prompt_required, :executing, :running, :last_state_updated, :initial "
+      "WHERE NOT EXISTS ( "
+      "   SELECT 1 FROM active_session_metadata WHERE session_id = :session_id AND user_id = :user_id2"
+      ")";
+
+   core::database::Query query = dbConnection->query(statement)
+      .withInput(sessionId, "session_id")
+      .withInput(licensedUserFK, "user_id")
+      .withInput(licensedUserFK, "user_id2")
+      .withInput(workbench, "workbench")
+      .withInput(createdTime, "created")
+      .withInput(lastUsedTime, "last_used")
+      .withInput(project, "project")
+      .withInput(workingDirAsString, "working_directory")
+      .withInput(core::r_util::kActivityStateLaunching, "activity_state")
+      .withInput(displayLabel, "label")
+      .withInput(launchParams, "launch_parameters")
+      .withInput(falseAsString_, "save_prompt_required")
+      .withInput(falseAsString_, "executing")
+      .withInput(falseAsString_, "running")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(trueAsString_, "initial");
+
+   error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   size_t numRows = query.getAffectedRows();
+   if (numRows == 1)
+       LOG_DEBUG_MESSAGE("Inserted session metadata for: " + sessionId + ":" + username + " activity_state: launching");
+   // We might be resuming an existing session - Need to store the jobId for the last job, and should probably make sure the old
+   // job is no longer running before we allow someone to even launch a new session.
+   else
+   {
+      const std::string statement =
+         "UPDATE active_session_metadata SET created = :created, last_used = :last_used, project = :project, " 
+         "working_directory = :working_directory, activity_state = :activity_state, label = :label, launch_parameters = :launch_parameters, " 
+         "save_prompt_required = :save_prompt_required, executing = :executing, running = :running, "
+         "last_state_updated = :last_state_updated, initial = :initial WHERE session_id = :session_id AND user_id = :user_id";
+      
+      core::database::Query query = dbConnection->query(statement)
+         .withInput(sessionId, "session_id")
+         .withInput(licensedUserFK, "user_id")
+         .withInput(createdTime, "created")
+         .withInput(lastUsedTime, "last_used")
+         .withInput(project, "project")
+         .withInput(workingDirAsString, "working_directory")
+         .withInput(core::r_util::kActivityStateLaunching, "activity_state")
+         .withInput(displayLabel, "label")
+         .withInput(launchParams, "launch_parameters")
+         .withInput(falseAsString_, "save_prompt_required")
+         .withInput(falseAsString_, "executing")
+         .withInput(falseAsString_, "running")
+         .withInput(lastStateUpdatedTime, "last_state_updated")
+         .withInput(trueAsString_, "initial");
+
+      error = dbConnection->execute(query);
+      if (error)
+         return error;
+      numRows = query.getAffectedRows();
+      if (numRows == 0)
+         LOG_ERROR_MESSAGE("Failed to update active_session_metadata when relaunching an existing session: " + sessionId + ":" + username);
+      else
+         LOG_DEBUG_MESSAGE("Updated session metadata for new job: " + sessionId + ":" + username + " activity_state: launching");
+   }
+
+   if (numAffectedRows)
+      *numAffectedRows = numRows;
+
+   return core::Success();
+}
+
+
+core::Error recordSessionTerminated(const std::string& sessionId, const std::string& username, const std::string& jobId,
+                                    const std::string& status, int exitCode, bool* pSessionTerminated)
+{
+   if ( !isTerminalJobStatus(status) )
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Cannot record termination of session " + sessionId + ". Non-terminal status of " +
+                         std::string(status) + " was given.", ERROR_LOCATION);
+   }
+
+   std::string terminatedState = exitCode == 0 ? core::r_util::kActivityStateFinished : core::r_util::kActivityStateFailed;
+   size_t numAffectedRows = 0;
+   bool removeActiveSession = false;
+   bool terminatedSession = false;
+   *pSessionTerminated = false;
+
+   // First check for a session that has been explicitly shutdown - i.e. removing the row
+   core::Error error = recordSessionStateChange(sessionId, username, terminatedState,
+                                                core::r_util::kActivityStateShuttingDown,
+                                                core::r_util::kActivityStateShuttingDown,
+                                                core::r_util::kActivityStateShuttingDown,
+                                                core::r_util::kActivityStateShuttingDown, &numAffectedRows);
+   if (error)
+       return error;
+
+   if (numAffectedRows == 0)
+   {
+      core::Error error = recordSessionStateChange(sessionId, username, terminatedState,
+                                                   core::r_util::kActivityStateLaunching,
+                                                   core::r_util::kActivityStatePending,
+                                                   core::r_util::kActivityStateStarting,
+                                                   core::r_util::kActivityStateRunning, &numAffectedRows);
+         
+      if (error)
+         return error;
+
+      if (numAffectedRows == 1)
+      {
+         terminatedSession = true;
+         *pSessionTerminated = true;
+         removeActiveSession = exitCode == 0; // Always remove a successful exit
+
+         if (removeActiveSession)
+         {
+            LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " session exited with success - removing session record");
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " session exited with error code: " + std::to_string(exitCode) + " - keeping session record");
+         }
+      }
+      else
+         LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " job is terminated but did not update activity_state from: " + getSessionActivityState(sessionId, username));
+   }
+   else
+   {
+      removeActiveSession = true;
+      terminatedSession = true;
+      *pSessionTerminated = true;
+   }
+
+   // If this call above moved the session to a terminated state, it's time to record the session to the history table
+   if (terminatedSession)
+   {
+      // Now that we know we are the node that updated the job's status to a terminal state
+      // record the session to the audit db and delete the record - in that order
+      error = recordSessionToAuditDB(sessionId, username, jobId, terminatedState, exitCode); 
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   if (removeActiveSession)
+   {
+      size_t numDeletedRows = 0;
+      core::Error error = deleteActiveSessionRecord(sessionId, &numDeletedRows);
+      if (error)
+      {
+         error.addProperty("description", "Deleting row for session that was shutdown");
+         error.addProperty("state", terminatedState);
+         return error;
+      }
+      if (numDeletedRows == 1)
+         LOG_DEBUG_MESSAGE("Removed row for sessionId: " + sessionId + ":" + username + " in activity_state: " + terminatedState);
+      else
+         LOG_DEBUG_MESSAGE("Unable to remove row for sessionId: " + sessionId + ":" + username + " in activity_state: " + terminatedState);
+   }
+
+   return core::Success();
+}
+
+// This has to be called right after one workbench node has transitioned a session to its final state. It reads the active session in that
+// state so needs to be called before the active_session_metadata row is removed
+core::Error recordSessionToAuditDB(const std::string& sessionId, const std::string& username, const std::string& jobId, const std::string& status, int exitCode) 
+{
+   if (server_core::database::audit::isEnabled())
+   {
+      // Get the session record from the internal database
+      ActiveSessionRecord activeSessionRecord;
+      core::Error error = getActiveSessionRecord(sessionId, &activeSessionRecord);
+      if (error)
+         return error;
+
+      // Transform the record to params the audit database policy will accept
+      storage::AuditJobRecord auditDBJobRecord;
+      AuditSessionRecord auditDBSessionRecord;
+      boost::posix_time::ptime terminatedTimestampUTC = boost::posix_time::second_clock::universal_time();
+
+      transformActiveSessionToAuditDB(activeSessionRecord, jobId, status, exitCode, terminatedTimestampUTC, &auditDBJobRecord, &auditDBSessionRecord);
+
+      // Record the job in the audit database
+      size_t numRowsAffected = 0;
+      int jobKey = -1;
+      error = saveAuditJobRecord(auditDBJobRecord, &numRowsAffected, &jobKey);
+      if (error)
+         return error;
+
+      auditDBJobRecord.jobKey_ = jobKey;
+      auditDBSessionRecord.jobFK_ = jobKey;
+
+      // Record the session record in the audit database
+      int sessionKey = -1;
+      error = saveAuditSessionRecord(auditDBSessionRecord, &numRowsAffected, &sessionKey);
+      if (error)
+         return error;
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Audit database is not enabled - not recording job and session history for: " + std::string(sessionId) + " and: " + std::string(jobId));
+   }
+   return core::Success();
+}
+
+core::Error recordSessionStateChange(const std::string& inputSessionId, const std::string& username,
+                                     const std::string& newState,
+                                     const std::string& prevState1, const std::string& prevState2,
+                                     const std::string& prevState3, const std::string& prevState4,
+                                     size_t * numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   std::string sessionId(inputSessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionId = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   // We must get the Foreign Key for the user from licensed_users
+   int licensedUserFK = -1;
+   core::Error error = getLicensedUserKeyForUsername(username, licensedUserFK);
+   if (error)
+      return error;
+
+   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
+   const std::string lastStateUpdatedTime = lastUsedTime;
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Query query = dbConnection->query("UPDATE active_session_metadata SET "
+      "activity_state = :new_state, "
+      "last_used = :last_used, "
+      "last_state_updated = :last_state_updated "
+      "WHERE session_id = :session_id AND user_id = :user_id AND activity_state IN ( :prev_state1, :prev_state2, :prev_state3, :prev_state4 )")
+      .withInput(newState, "new_state")
+      .withInput(lastUsedTime, "last_used")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(sessionId, "session_id")
+      .withInput(licensedUserFK, "user_id")
+      .withInput(prevState1, "prev_state1")
+      .withInput(prevState2, "prev_state2")
+      .withInput(prevState3, "prev_state3")
+      .withInput(prevState4, "prev_state4");
+
+   error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   return core::Success();
+}
+
+core::Error recordSessionRunning(const std::string& inputSessionId, const std::string& username, size_t * numAffectedRows)
+{
+   if (numAffectedRows)
+      *numAffectedRows = 0;
+
+   std::string sessionId(inputSessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionId = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   const std::string runningStateTimestamp = boost::posix_time::to_iso_string(boost::posix_time::microsec_clock::universal_time());
+   const std::string lastUsedTime = core::safe_convert::numberToString(core::date_time::millisecondsSinceEpoch());
+   const std::string lastStateUpdatedTime = lastUsedTime;
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Query query = dbConnection->query("UPDATE active_session_metadata SET "
+      "activity_state = :activity_state, "
+      "running_timestamp = :running_timestamp, "
+      "last_used = :last_used, "
+      "last_state_updated = :last_state_updated, "
+      "running = :running "
+      "WHERE session_id = :session_id AND activity_state IN (:launching_state, :pending_state)")
+      .withInput(core::r_util::kActivityStateRunning, "activity_state")
+      .withInput(runningStateTimestamp, "running_timestamp")
+      .withInput(lastUsedTime, "last_used")
+      .withInput(lastStateUpdatedTime, "last_state_updated")
+      .withInput(trueAsString_, "running")
+      .withInput(sessionId, "session_id")
+      .withInput(core::r_util::kActivityStateLaunching, "launching_state")
+      .withInput(core::r_util::kActivityStatePending, "pending_state");
+
+   core::Error error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   size_t numRows = query.getAffectedRows();
+   if (numRows == 1)
+   {
+      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state now: running");
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state did not change to running - remains: " + getSessionActivityState(sessionId, username));
+   }
+   if (numAffectedRows)
+      *numAffectedRows = numRows;
+
+   return core::Success();
+}
+
+core::Error getActiveSessionRecord(const std::string& inputSessionId, ActiveSessionRecord * sessionRecord)
+{
+   std::string sessionId(inputSessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionRecord->sessionId_ = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+   sessionRecord->sessionId_ = sessionId;
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Query query = dbConnection->query("SELECT user_id, workbench, created, running_timestamp, last_used, r_version, r_version_label, r_version_home, "
+      "project, working_directory, activity_state, label, launch_parameters, save_prompt_required, executing, running, last_state_updated, initial, last_resumed, "
+      "blocking_suspend, suspend_timestamp FROM active_session_metadata WHERE session_id = :session_id")
+      .withInput(sessionRecord->sessionId_, "session_id");
+
+   core::database::Rowset rows;
+   core::Error error = dbConnection->execute(query, rows);
+   if (error)
+      return error;
+
+   auto firstRow = rows.begin();
+   if (firstRow == rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Session record not found for id: " + std::string(sessionId), ERROR_LOCATION);
+   }
+
+   auto secondRow = firstRow;  // Order of these two operations is important
+   ++secondRow;                // because you can only iterate through a rowset once
+   if (secondRow != rows.end())
+   {
+      LOG_WARNING_MESSAGE("Multiple session records found in database for: " + std::string(sessionId) + " . Using the first row in the result.");
+   }
+
+   if ((error = rows.getValue<int>(firstRow, "user_id", &(sessionRecord->userFK_)))) { return error;}
+   if ((error = rows.getValue<std::string>(firstRow, "workbench", &(sessionRecord->workbench_)))) { return error; }
+   if ((error = rows.getMillisecondSinceEpochStrValue(firstRow, "created", &(sessionRecord->createdTimestampUTC_)))) { return error; }
+   if ((error = rows.getISO8601StrValue(firstRow, "running_timestamp", &(sessionRecord->runningTimestampUTC_)))) { return error; }
+   if ((error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_used", &(sessionRecord->lastUsedTimestampUTC_)))) { return error; }
+   if ((error = rows.getOptionalValue<std::string>(firstRow, "r_version", &(sessionRecord->rVersion_)))) { return error; }
+   if ((error = rows.getOptionalValue<std::string>(firstRow, "r_version_label", &(sessionRecord->rVersionLabel_)))) { return error; }
+   if ((error = rows.getOptionalValue<std::string>(firstRow, "r_version_home", &(sessionRecord->rVersionHome_)))) { return error; }
+   if ((error = rows.getOptionalValue<std::string>(firstRow, "project", &(sessionRecord->project_)))) { return error; }
+   if ((error = rows.getFilepathStrValue(firstRow, "working_directory", &(sessionRecord->workingDirectory_)))) { return error; }
+   if ((error = rows.getValue<std::string>(firstRow, "activity_state", &(sessionRecord->activityState_)))) { return error; }
+   if ((error = rows.getValue<std::string>(firstRow, "label", &(sessionRecord->displayLabel_)))) { return error; }
+   if ((error = rows.getJSONStrValue(firstRow, "launch_parameters", &(sessionRecord->launchParamsJson_)))) { return error; }
+   if ((error = rows.getBoolStrValue(firstRow, "save_prompt_required", &(sessionRecord->isSavePromptRequired_)))) { return error; }
+   if ((error = rows.getBoolStrValue(firstRow, "executing", &(sessionRecord->isExecuting_)))) { return error; }
+   if ((error = rows.getBoolStrValue(firstRow, "running", &(sessionRecord->isRunning_)))) { return error; }
+   if ((error = rows.getMillisecondSinceEpochStrValue(firstRow, "last_state_updated", &(sessionRecord->lastStateUpdatedTimestampUTC_)))) { return error; }
+   if ((error = rows.getBoolStrValue(firstRow, "initial", &(sessionRecord->isInitial_)))) { return error; }
+   if ((error = rows.getISO8601StrValue(firstRow, "last_resumed", &(sessionRecord->lastResumedTimestampUTC_)))) { return error; }
+   if ((error = rows.getOptionalValue<std::string>(firstRow, "blocking_suspend", &(sessionRecord->blockingSuspend_)))) { return error; }
+   if ((error = rows.getISO8601StrValue(firstRow, "suspend_timestamp", &(sessionRecord->suspendTimestampUTC_)))) { return error; }
+
+   return core::Success();
+}
+
+core::Error deleteActiveSessionRecord(const std::string& inputSessionId, size_t * numAffectedRows)
+{
+   std::string sessionId(inputSessionId);
+   if (sessionId.size() != 8) // Length of short session id
+   {
+      // Perhaps the caller passed in the long SessionScope id rather than the shorter session id
+      if (sessionId.size() == 24)
+         sessionId = sessionId.substr(16, 8);
+      else
+         return core::Error(boost::system::errc::invalid_argument, "Session ID is expected to be 8 characters long.", ERROR_LOCATION);
+   }
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Query query = dbConnection->query("DELETE FROM active_session_metadata WHERE session_id = :session_id")
+      .withInput(sessionId, "session_id");
+
+   core::Error error = dbConnection->execute(query);
+   if (error)
+      return error;
+
+   if (numAffectedRows)
+      *numAffectedRows = query.getAffectedRows();
+
+   return core::Success();
+}
+
+core::Error getLicensedUserKeyForUsername(const std::string& username, int& licensedUserKey)
+{
+   int userKey;
+   if (s_usernameToKeyCache.get(username, &userKey))
+   {
+       licensedUserKey = userKey;
+       return core::Success();
+   }
+
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Rowset rows;
+   core::database::Query userQuery = dbConnection->query("SELECT id FROM licensed_users WHERE user_name = :user_name OR posix_name = :user_name")
+      .withInput(username, "user_name");
+
+   core::Error error = dbConnection->execute(userQuery, rows);
+   if (error)
+      return error;
+
+   auto firstRow = rows.begin();
+   if (firstRow == rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "User not found in database for username: " + username, ERROR_LOCATION);
+   }
+
+   auto secondRow = firstRow;
+   ++secondRow;
+   if (secondRow != rows.end())
+   {
+      return core::Error(boost::system::errc::invalid_argument, "Multiple users found in database for username: " + username, ERROR_LOCATION);
+   }
+
+   licensedUserKey = firstRow->get<int>("id", -1);
+   if (licensedUserKey == -1)
+   {
+      // This should never happen unless the DB wrapper, SOCI library, or schema changes
+      return core::Error(boost::system::errc::invalid_argument, "ID for row in licensed_users was not a valid integer. Username: " + username, ERROR_LOCATION);
+   }
+
+   s_usernameToKeyCache.insert(username, licensedUserKey);
+
+   return core::Success();
+}
+
+core::Error getAllLicensedUserKeys(std::unordered_map<int, std::string>& userKeyToUsernameMap)
+{
+   boost::shared_ptr<core::database::IConnection> dbConnection;
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
+      return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
+
+   core::database::Rowset rows;
+   core::database::Query userQuery = dbConnection->query("SELECT id, user_name FROM licensed_users");
+   core::Error error = dbConnection->execute(userQuery, rows);
+   if (error)
+      return error;
+
+   for (const auto& row : rows)
+   {
+      int userId = row.get<int>("id");
+      std::string username = row.get<std::string>("user_name");
+      if (username.empty())
+      {
+         LOG_WARNING_MESSAGE("User name is empty for user id: " + std::to_string(userId) + ". This may indicate a data integrity issue.");
+         continue; // Skip this user if the name is empty
+      }
+      userKeyToUsernameMap[userId] = username;
+   }
+
+   return core::Success();
+}
+
+core::Error getAllHistoricalSessions(const boost::posix_time::ptime & filterTimeBegin, 
+                                     const boost::posix_time::ptime & filterTimeEnd,
+                                     std::vector<std::pair<storage::AuditSessionRecord, storage::AuditJobRecord>> & records)
 {
    return getHistoricalSessionsForUser(ALL_USERS, filterTimeBegin, filterTimeEnd, records);
 }
 
-core::Error DefaultAuditDBSessionPolicy::getHistoricalSessionsForUser(const int licensedUserFk, const boost::posix_time::ptime & filterTimeBegin, const boost::posix_time::ptime & filterTimeEnd,std::vector<std::pair<SessionRecord, JobRecord>> & records)
+core::Error getHistoricalSessionsForUser(const int licensedUserFk, const boost::posix_time::ptime& filterTimeBegin,
+                                         const boost::posix_time::ptime& filterTimeEnd, 
+                                         std::vector<std::pair<storage::AuditSessionRecord, storage::AuditJobRecord>> & records)
 {
    // Build the base query
    std::string query = R"(
@@ -781,8 +1017,13 @@ core::Error DefaultAuditDBSessionPolicy::getHistoricalSessionsForUser(const int 
 
    query += " ORDER BY j.terminated_timestamp DESC";
 
+   boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;  
+   core::Error error = server_core::database::audit::getConnection(&auditDBConnection);
+   if (error)
+      return error;
+
    // Create the database query with parameters
-   core::database::Query dbQuery = dbConnection_->query(query);
+   core::database::Query dbQuery = auditDBConnection->query(query);
    
    // Declare time strings outside if blocks to ensure proper lifetime for SOCI binding
    std::string startTimeStr;
@@ -814,71 +1055,71 @@ core::Error DefaultAuditDBSessionPolicy::getHistoricalSessionsForUser(const int 
 
    // Execute the query
    core::database::Rowset rowset;
-   core::Error error = dbConnection_->execute(dbQuery, rowset);
+   error = auditDBConnection->execute(dbQuery, rowset);
    if (error)
       return error;
 
    for (auto it = rowset.begin(); it != rowset.end(); ++it)
    {
       // Create session record
-      SessionRecord sessionRecord;
+      AuditSessionRecord sessionRecord;
       sessionRecord.sessionKey_ = -1; // Auto-incrementing key, not retrieved from audit DB
       
       // Extract session fields
-      if (error = rowset.getValue<std::string>(it, "id", &sessionRecord.id_)) { return error; }
-      if (error = rowset.getValue<int>(it, "job_fk", &sessionRecord.jobFK_)) { return error; }
-      if (error = rowset.getValue<std::string>(it, "workbench", &sessionRecord.workbench_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "last_used_timestamp", &sessionRecord.lastUsedTimestampUTC_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "r_version", &sessionRecord.rVersion_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "r_version_label", &sessionRecord.rVersionLabel_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "r_version_home", &sessionRecord.rVersionHome_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "project", &sessionRecord.project_)) { return error; }
-      if (error = rowset.getValue<std::string>(it, "label", &sessionRecord.displayLabel_)) { return error; }
-      if (error = rowset.getBoolStrValue(it, "is_save_prompt_required", &sessionRecord.isSavePromptRequired_)) { return error; }
-      if (error = rowset.getBoolStrValue(it, "is_executing", &sessionRecord.isExecuting_)) { return error; }
-      if (error = rowset.getBoolStrValue(it, "is_running", &sessionRecord.isRunning_)) { return error; }
-      if (error = rowset.getBoolStrValue(it, "is_initial", &sessionRecord.isInitial_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "last_resumed_timestamp", &sessionRecord.lastResumedTimestampUTC_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "blocking_suspend", &sessionRecord.blockingSuspend_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "suspend_timestamp", &sessionRecord.suspendTimestampUTC_)) { return error; }
+      if ((error = rowset.getValue<std::string>(it, "id", &sessionRecord.id_))) { return error; }
+      if ((error = rowset.getValue<int>(it, "job_fk", &sessionRecord.jobFK_))) { return error; }
+      if ((error = rowset.getValue<std::string>(it, "workbench", &sessionRecord.workbench_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "last_used_timestamp", &sessionRecord.lastUsedTimestampUTC_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "r_version", &sessionRecord.rVersion_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "r_version_label", &sessionRecord.rVersionLabel_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "r_version_home", &sessionRecord.rVersionHome_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "project", &sessionRecord.project_))) { return error; }
+      if ((error = rowset.getValue<std::string>(it, "label", &sessionRecord.displayLabel_))) { return error; }
+      if ((error = rowset.getBoolStrValue(it, "is_save_prompt_required", &sessionRecord.isSavePromptRequired_))) { return error; }
+      if ((error = rowset.getBoolStrValue(it, "is_executing", &sessionRecord.isExecuting_))) { return error; }
+      if ((error = rowset.getBoolStrValue(it, "is_running", &sessionRecord.isRunning_))) { return error; }
+      if ((error = rowset.getBoolStrValue(it, "is_initial", &sessionRecord.isInitial_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "last_resumed_timestamp", &sessionRecord.lastResumedTimestampUTC_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "blocking_suspend", &sessionRecord.blockingSuspend_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "suspend_timestamp", &sessionRecord.suspendTimestampUTC_))) { return error; }
       
       // Create job record
-      JobRecord jobRecord;
+      AuditJobRecord jobRecord;
       jobRecord.jobKey_ = sessionRecord.jobFK_; // Auto-incrementing key, not retrieved from audit DB
       
       // Extract job fields
-      if (error = rowset.getValue<std::string>(it, "job_id", &jobRecord.id_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "cluster", &jobRecord.cluster_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "job_name", &jobRecord.jobName_)) { return error; }
-      if (error = rowset.getValue<int>(it, "licensed_user_key", &jobRecord.licensed_user_key_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "groupname", &jobRecord.groupName_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "queues", &jobRecord.queues_)) { return error; }
-      if (error = rowset.getFilepathStrValue(it, "job_working_directory", &jobRecord.workingDirectory_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "container_image", &jobRecord.containerImage_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "init_container_image", &jobRecord.initContainerImage_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "host", &jobRecord.host_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "placement_constraints", &jobRecord.placementConstraints_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "mounts", &jobRecord.mounts_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "config", &jobRecord.config_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "resource_limits", &jobRecord.resourceLimits_)) { return error; }
-      if (error = rowset.getValue<std::string>(it, "status", &jobRecord.status_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "status_message", &jobRecord.statusMessage_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "status_code", &jobRecord.statusCode_)) { return error; }
-      if (error = rowset.getValue<int>(it, "exit_code", &jobRecord.exitCode_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "created_timestamp", &jobRecord.createdTimestampUTC_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "running_timestamp", &jobRecord.runningTimestampUTC_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "terminated_timestamp", &jobRecord.terminatedTimestampUTC_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "last_state_updated_timestamp", &jobRecord.lastStateUpdatedTimestampUTC_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "command", &jobRecord.command_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "exe", &jobRecord.executable_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "args", &jobRecord.args_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "stdin", &jobRecord.stdin_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "tags", &jobRecord.tags_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "environment", &jobRecord.environment_)) { return error; }
-      if (error = rowset.getISO8601StrValue(it, "submission_timestamp", &jobRecord.submissionTimestampUTC_)) { return error; }
-      if (error = rowset.getJSONStrValue(it, "metadata", &jobRecord.metaData_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "resource_profile", &jobRecord.resourceProfile_)) { return error; }
-      if (error = rowset.getOptionalValue<std::string>(it, "instance_id", &jobRecord.instanceId_)) { return error; }
+      if ((error = rowset.getValue<std::string>(it, "job_id", &jobRecord.id_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "cluster", &jobRecord.cluster_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "job_name", &jobRecord.jobName_))) { return error; }
+      if ((error = rowset.getValue<int>(it, "licensed_user_key", &jobRecord.licensed_user_key_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "groupname", &jobRecord.groupName_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "queues", &jobRecord.queues_))) { return error; }
+      if ((error = rowset.getFilepathStrValue(it, "job_working_directory", &jobRecord.workingDirectory_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "container_image", &jobRecord.containerImage_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "init_container_image", &jobRecord.initContainerImage_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "host", &jobRecord.host_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "placement_constraints", &jobRecord.placementConstraints_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "mounts", &jobRecord.mounts_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "config", &jobRecord.config_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "resource_limits", &jobRecord.resourceLimits_))) { return error; }
+      if ((error = rowset.getValue<std::string>(it, "status", &jobRecord.status_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "status_message", &jobRecord.statusMessage_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "status_code", &jobRecord.statusCode_))) { return error; }
+      if ((error = rowset.getValue<int>(it, "exit_code", &jobRecord.exitCode_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "created_timestamp", &jobRecord.createdTimestampUTC_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "running_timestamp", &jobRecord.runningTimestampUTC_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "terminated_timestamp", &jobRecord.terminatedTimestampUTC_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "last_state_updated_timestamp", &jobRecord.lastStateUpdatedTimestampUTC_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "command", &jobRecord.command_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "exe", &jobRecord.executable_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "args", &jobRecord.args_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "stdin", &jobRecord.stdin_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "tags", &jobRecord.tags_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "environment", &jobRecord.environment_))) { return error; }
+      if ((error = rowset.getISO8601StrValue(it, "submission_timestamp", &jobRecord.submissionTimestampUTC_))) { return error; }
+      if ((error = rowset.getJSONStrValue(it, "metadata", &jobRecord.metaData_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "resource_profile", &jobRecord.resourceProfile_))) { return error; }
+      if ((error = rowset.getOptionalValue<std::string>(it, "instance_id", &jobRecord.instanceId_))) { return error; }
       
       // Add records to output vector as pairs, using move semantics for efficiency
       records.emplace_back(std::move(sessionRecord), std::move(jobRecord));
@@ -886,18 +1127,18 @@ core::Error DefaultAuditDBSessionPolicy::getHistoricalSessionsForUser(const int 
    return core::Success();
 }
 
-void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
-   const DefaultInternalDBSessionPolicy::SessionRecord& internalDBSessionRecord,
-   std::string_view jobId, std::string_view status, int exitCode, boost::posix_time::ptime terminatedTimestampUTC,
-   DefaultAuditDBSessionPolicy::JobRecord * auditDBJobRecord,
-   DefaultAuditDBSessionPolicy::SessionRecord * auditDBSessionRecord) const
+void transformActiveSessionToAuditDB(
+                const ActiveSessionRecord& internalDBSessionRecord,
+                const std::string& jobId, const std::string& status,
+                int exitCode, boost::posix_time::ptime terminatedTimestampUTC,
+                storage::AuditJobRecord *auditDBJobRecord, storage::AuditSessionRecord *auditDBSessionRecord) 
 {
    if (!auditDBJobRecord)
    {
       LOG_ERROR_MESSAGE("Invalid parameter - auditDBJobRecord pointer is null");
       return;
    }
-   *auditDBJobRecord = DefaultAuditDBSessionPolicy::JobRecord{};
+   *auditDBJobRecord = AuditJobRecord{};
    auditDBJobRecord->jobKey_ = -1;
 
    if (!auditDBSessionRecord)
@@ -905,7 +1146,7 @@ void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
       LOG_ERROR_MESSAGE("Invalid parameter - auditDBSessionRecord pointer is null");
       return;
    }
-   *auditDBSessionRecord = DefaultAuditDBSessionPolicy::SessionRecord{};
+   *auditDBSessionRecord = AuditSessionRecord{};
    auditDBSessionRecord->sessionKey_ = -1;
 
    // Fill out the job with all the NOT NULL fields
@@ -1018,39 +1259,68 @@ void DefaultInternalDBToAuditDBSessionRecordTransform::operator() (
    auditDBSessionRecord->suspendTimestampUTC_ = internalDBSessionRecord.suspendTimestampUTC_;
 }
 
-
-core::Result<std::unique_ptr<DBSessionsStoragePolicy<DefaultInternalDBSessionPolicy, 
-                                                     DefaultAuditDBSessionPolicy,
-                                                     DefaultInternalDBToAuditDBSessionRecordTransform>>> 
-CreateDBSessionPolicy()
+core::Error setSessionActivityState(const std::string& sessionId, const std::string& username, 
+                                    const std::string& newState, const std::string& prevState1, 
+                                    const std::string& prevState2, const std::string& prevState3, 
+                                    const std::string& prevState4, size_t *pNumAffectedRows)
 {
-   boost::shared_ptr<rstudio::core::database::IConnection> internalDbConnection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &internalDbConnection))
+   core::Error error = recordSessionStateChange(sessionId, username, newState, prevState1,
+                                                prevState2, prevState3, prevState4, pNumAffectedRows);
+   if (error)
+      return error;
+
+   if (*pNumAffectedRows == 1)
    {
-      core::Error error(boost::system::errc::not_connected, "Timed out while attempting to get database connection", ERROR_LOCATION);
-      return core::Unexpected(error);
+      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state now: " + newState);
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Session: " + sessionId + ":" + username + " activity_state did not change to: " + newState +
+                        " remains: " + getSessionActivityState(sessionId, username));
    }
 
-   boost::shared_ptr<DefaultAuditDBSessionPolicy> auditDBSessionPolicy = nullptr;
-   if (server_core::database::audit::isEnabled())
-   {
-      boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;  
-      core::Error error = server_core::database::audit::getConnection(&auditDBConnection);
-      if (error)
-      {
-         return core::Unexpected(error);
-      }
-
-      auditDBSessionPolicy = boost::make_shared<DefaultAuditDBSessionPolicy>(auditDBConnection);
-   }
-
-   return std::make_unique<DBSessionsStoragePolicy<DefaultInternalDBSessionPolicy,
-                                                   DefaultAuditDBSessionPolicy,
-                                                   DefaultInternalDBToAuditDBSessionRecordTransform>>(
-      boost::make_shared<DefaultInternalDBSessionPolicy>(internalDbConnection),
-      auditDBSessionPolicy,
-      DefaultInternalDBToAuditDBSessionRecordTransform{});   // Move semantics
+   return core::Success();
 }
+
+std::string getSessionActivityState(const std::string& sessionId, const std::string& username) 
+{
+   boost::shared_ptr<rstudio::core::database::IConnection> connection;
+
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      LOG_DEBUG_MESSAGE("No db connection for session looking up current activity state: " + sessionId + ": " + username);
+      return "<no db connection>";
+   }
+   
+   const std::string statement =
+      "SELECT activity_state FROM active_session_metadata asm, licensed_users lu WHERE asm.user_id = lu.id AND asm.session_id = :session_id "
+      "AND (lu.user_name = :user_name1 OR lu.posix_name = :user_name2)";
+   
+   core::database::Query query = connection->query(statement)
+      .withInput(sessionId, "session_id")
+      .withInput(username, "user_name1")
+      .withInput(username, "user_name2");
+
+   core::database::Rowset rows;
+   core::Error error = connection->execute(query, rows);
+   if (error)
+   {
+      LOG_DEBUG_MESSAGE("Failed to execute query for looking up activity state: " + error.asString());
+      return std::string();
+   }
+
+   core::database::RowsetIterator iter = rows.begin();
+   if (iter != rows.end())
+   {
+      std::string activity_state = core::database::getRowStringValue(*iter, "activity_state");
+      return activity_state;
+   }
+
+   LOG_DEBUG_MESSAGE("No row for session looking up current activity state: " + sessionId + ": " + username);
+
+   return "<no active session>";
+}
+
 
 } // namespace storage
 } // namespace server

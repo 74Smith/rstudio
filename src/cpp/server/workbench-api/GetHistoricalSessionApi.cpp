@@ -37,7 +37,7 @@ namespace api {
 
 Error recordToJsonObject(std::unordered_map<int, std::string> userKeyToUsernameMap, 
                          bool includeJobs, 
-                         const std::vector<std::pair<storage::DefaultAuditDBSessionPolicy::SessionRecord, storage::DefaultAuditDBSessionPolicy::JobRecord>>& records,
+                         const std::vector<std::pair<storage::AuditSessionRecord, storage::AuditJobRecord>>& records,
                          core::json::Object& resultObj)
 {
    core::json::Array sessions;
@@ -311,36 +311,12 @@ void handleGetHistoricalSessionRequest(boost::shared_ptr<core::http::AsyncConnec
 
    // Create an audit and internal dbsessionpolicy instance
    using namespace storage;
-   boost::shared_ptr<rstudio::core::database::IConnection> auditDBConnection;
-   error = server_core::database::audit::getConnection(&auditDBConnection);
-   if (error)
-   {
-      error = core::Error(boost::system::errc::not_connected,
-                  "Could not get audit database connection for finished sessions request",
-                  ERROR_LOCATION); 
-      LOG_ERROR(error);
-      writeErrorResponse(ptrConnection, error);
-      return;
-   }
-   auto auditDBSessionPolicy = boost::make_shared<DefaultAuditDBSessionPolicy>(auditDBConnection);
-
-   boost::shared_ptr<rstudio::core::database::IConnection> internalDBConnection = server_core::database::getConnection();
-   if (!internalDBConnection)
-   {
-      error = core::Error(boost::system::errc::not_connected,
-                  "Could not get internal database connection for finished sessions request",
-                  ERROR_LOCATION); 
-      LOG_ERROR(error);
-      writeErrorResponse(ptrConnection, error);
-      return;
-   }
-   auto dbSessionPolicy = boost::make_shared<DefaultInternalDBSessionPolicy>(internalDBConnection);
 
    std::unordered_map<int, std::string> userKeyToUsernameMap;
-   std::vector<std::pair<DefaultAuditDBSessionPolicy::SessionRecord, DefaultAuditDBSessionPolicy::JobRecord>> records;
+   std::vector<std::pair<AuditSessionRecord, AuditJobRecord>> records;
    if (includeAllUsersRequest && isAdmin)
    {
-      error = dbSessionPolicy->getAllLicensedUserKeys(userKeyToUsernameMap);
+      error = getAllLicensedUserKeys(userKeyToUsernameMap);
       if (error)
       {
          error.addProperty("description", "Could not get all licensed user keys for finished sessions request");
@@ -349,12 +325,12 @@ void handleGetHistoricalSessionRequest(boost::shared_ptr<core::http::AsyncConnec
          return;
       }
 
-      error = auditDBSessionPolicy->getAllHistoricalSessions(filterTimeBegin, filterTimeEnd, records);
+      error = getAllHistoricalSessions(filterTimeBegin, filterTimeEnd, records);
    }
    else
    {
       int userKey;
-      error = dbSessionPolicy->getLicensedUserKeyForUsername(username, userKey);
+      error = getLicensedUserKeyForUsername(username, userKey);
       if (error || userKey < 0)
       {
          error.addProperty("description", "Could not get licensed user key for username '" + username + "' for finished sessions request");
@@ -364,7 +340,7 @@ void handleGetHistoricalSessionRequest(boost::shared_ptr<core::http::AsyncConnec
       }
       userKeyToUsernameMap[userKey] = username;
 
-      error = auditDBSessionPolicy->getHistoricalSessionsForUser(userKey, filterTimeBegin, filterTimeEnd, records);
+      error = getHistoricalSessionsForUser(userKey, filterTimeBegin, filterTimeEnd, records);
    }
    
    if (error)

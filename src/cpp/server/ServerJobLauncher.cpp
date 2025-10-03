@@ -2844,35 +2844,24 @@ Error launchSession(
          {
             const std::string sessionId = profile.context.scope.id(); // Don't use session id, which is the long version of concat ids
             
-            using namespace storage;
-            auto result = CreateDBSessionPolicy();
-            if( result )
+            const std::string userName = profile.context.username;
+            const std::string project = profile.context.scope.project();
+            const core::system::UidType userId = user.getUserId();
+            const core::FilePath workingDirectory(job.workingDirectory);
+            const std::string label = launchParams.name();
+            const core::json::Object launchParamsJson = launchParams.toJson();
+            const std::string workbench = profile.context.scope.workbench();
+
+            size_t numAffectedRows = 0;
+            Error error = storage::recordSessionLaunch(sessionId, userId, userName, workbench, project, workingDirectory, label, launchParamsJson, &numAffectedRows);
+            if (error)
             {
-               auto dbSessionStoragePolicy = std::move(result.value());
-
-               const std::string userName = profile.context.username;
-               const std::string project = profile.context.scope.project();
-               const core::system::UidType userId = user.getUserId();
-               const core::FilePath workingDirectory(job.workingDirectory);
-               const std::string label = launchParams.name();
-               const core::json::Object launchParamsJson = launchParams.toJson();
-               const std::string workbench = profile.context.scope.workbench();
-
-               size_t numAffectedRows = 0;
-               Error error = dbSessionStoragePolicy->recordSessionLaunch(sessionId, userId, userName, workbench, project, workingDirectory, label, launchParamsJson, &numAffectedRows);
-               if (error)
-               {
-                  LOG_ERROR(error);
-               }
-               else if (!numAffectedRows)
-               {
-                  // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces or another node getting there first
-                  LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
-               }
+               LOG_ERROR(error);
             }
-            else
+            else if (!numAffectedRows)
             {
-               LOG_ERROR_MESSAGE("Could not create db record for session " + sessionId + ". Error: " + result.error().getMessage());
+               // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces or another node getting there first
+               LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
             }
          }
 
