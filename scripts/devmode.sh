@@ -15,6 +15,27 @@ if command -v ninja &> /dev/null; then
 	export CMAKE_GENERATOR="Ninja"
 fi
 
+
+# Set up error / exit handler
+on-exit () {
+
+	if [ -n "${ANT_PID}" ]; then
+		section "Stopping GWT Code Server"
+		kill "${ANT_PID}" 2> /dev/null
+		wait "${ANT_PID}" 2> /dev/null
+	fi
+
+	if [ -n "${LAUNCHER_PID}" ]; then
+		section "Stopping RStudio Launcher"
+		kill "${LAUNCHER_PID}" 2> /dev/null
+		wait "${LAUNCHER_PID}" 2> /dev/null
+	fi
+
+}
+
+trap on-exit EXIT INT TERM
+
+
 # Move to package directory
 cd "${RSTUDIO_PROJECT_ROOT}/package/linux"
 
@@ -43,6 +64,23 @@ cmake --install . --prefix "${BUILD_DIR}/install" || {
 
 sudo cp -R "${BUILD_DIR}/install" "/usr/lib/rstudio-server"
 
+section "Starting GWT Code Server"
+pushd "${RSTUDIO_PROJECT_ROOT}/src/gwt"
+
+ANT_FIFO=/tmp/ant-devmode.$$
+mkfifo "${ANT_FIFO}"
+ant devmode > "${ANT_FIFO}" 2>&1 &
+ANT_PID="$!"
+
+while read -r line < "${ANT_FIFO}"; do
+	echo "${line}"
+	if [[ "${line}" =~ "The code server is ready" ]]; then
+		break
+	fi
+done
+
+popd
+
 section "Starting RStudio Launcher"
 sudo /usr/lib/rstudio-server/bin/rstudio-launcher &
 LAUNCHER_PID="$!"
@@ -52,16 +90,11 @@ if ! kill -0 "${LAUNCHER_PID}"; then
 fi
 echo "-- RStudio Launcher is running [pid=${LAUNCHER_PID}]"
 
-on-exit () {
-	section "Stopping RStudio Launcher"
-	kill "${LAUNCHER_PID}" 2> /dev/null
-	wait "${LAUNCHER_PID}" 2> /dev/null
-}
-trap on-exit EXIT INT TERM
-
 section "Starting RStudio Workbench"
-sudo /usr/lib/rstudio-server/bin/rserver                   \
-    --server-daemonize=0                                   \
-	--www-local-path="${RSTUDIO_PROJECT_ROOT}/src/gwt/www" \
+rm -rf /tmp/rstudio-devmode/gwt/www/rstudio
+cp -R "${RSTUDIO_PROJECT_ROOT}/src/gwt/www/rstudio" "/tmp/rstudio-devmode/gwt/www/rstudio"
+sudo /usr/lib/rstudio-server/bin/rserver            \
+    --server-daemonize=0                            \
+	--www-local-path="/tmp/rstudio-devmode/gwt/www" \
 	--www-use-emulated-stack=1
 
