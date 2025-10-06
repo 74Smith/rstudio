@@ -17,10 +17,10 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -43,9 +43,17 @@ type AuthScheme int
 const (
 	OAuthBearerAuthScheme AuthScheme = iota
 	HTTPBasicAuthScheme
-	MaxCreateRetries = 10
 	BaseUri          = "/scim/v2"
+	MaxCreateRetries = 10
 )
+
+// CreateUserRetryResult represents the outcome of a user creation retry operation
+type CreateUserRetryResult struct {
+	Success  bool
+	Response *service.CreateResponse
+	Error    error
+	Attempts int
+}
 
 type TokenScope struct {
 	IsReadOnly    bool
@@ -364,6 +372,42 @@ func readAndLogBody(req *http.Request, method, path, id string) ([]byte, error) 
 	return bodyBytes, nil
 }
 
+// executeCreateUserWithRetry performs user creation with retry logic for database conflicts
+func executeCreateUserWithRetry(ctx context.Context, svc service.Create, req *service.CreateRequest, method, path string) *CreateUserRetryResult {
+	var lastErr error
+
+	for i := 0; i < MaxCreateRetries; i++ {
+		res, err := svc.Do(ctx, req)
+		if err != nil {
+			lastErr = err
+			if retryErr, ok := err.(*store.RetryError); ok {
+				slog.Info("Retrying user creation", "attempt", i+1, "error", retryErr.Err)
+				continue
+			}
+			slog.Error("Error creating user", "method", method, "path", path, "error", err)
+			return &CreateUserRetryResult{
+				Success:  false,
+				Error:    err,
+				Attempts: i + 1,
+			}
+		}
+		return &CreateUserRetryResult{
+			Success:  true,
+			Response: res,
+			Attempts: i + 1,
+		}
+	}
+
+	slog.Error("Failed to create user after exhausting all retries", "method", method,
+		"path", path, "maxRetries", MaxCreateRetries, "lastError", lastErr)
+
+	return &CreateUserRetryResult{
+		Success:  false,
+		Error:    fmt.Errorf("%w: failed to create user after %d retries", spec.ErrInternal, MaxCreateRetries),
+		Attempts: MaxCreateRetries,
+	}
+}
+
 // createHandler creates a POST handler for any resource type with the provided resource filter.
 // This handler can be reused for different resource types by passing the appropriate filter.
 // Example usage:
@@ -416,26 +460,15 @@ func createHandler(config *Config, rt *spec.ResourceType, database db.DB, resour
 		}
 
 		// retry up to 10 times if the err returned is a RetryError
-		for i := 0; i < MaxCreateRetries; i++ {
-			req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
-			scimReq := &service.CreateRequest{PayloadSource: req.Body}
-			scimRes, err := svc.Do(req.Context(), scimReq)
-			if err != nil {
-				if _, ok := err.(*store.RetryError); ok {
-					slog.Info("Retrying create for user")
-					continue
-				} else if errors.Is(err, spec.ErrInternal) {
-					slog.Error("Error creating user", "method",
-						req.Method, "path", path, "error", err)
-				}
-				_ = handlerutil.WriteError(res, err)
-				return
-			} else {
-				handleCreateSuccess(scimRes)
-				return
-			}
+		req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+		scimReq := &service.CreateRequest{PayloadSource: req.Body}
+
+		result := executeCreateUserWithRetry(req.Context(), svc, scimReq, req.Method, path)
+		if result.Success {
+			handleCreateSuccess(result.Response)
+		} else {
+			_ = handlerutil.WriteError(res, result.Error)
 		}
-		_ = handlerutil.WriteError(res, fmt.Errorf("%w: failed to create user", spec.ErrInternal))
 	}, config))
 }
 
