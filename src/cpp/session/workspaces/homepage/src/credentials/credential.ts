@@ -1,4 +1,5 @@
 import type { OAuthClient } from "@/lib/api/launcher_types"
+import type { ZodApiError } from "@/lib/api/schemas"
 import { Deferred } from "@/lib/deferred"
 import { Evt } from "@/lib/evt"
 
@@ -53,6 +54,8 @@ export class Credential<T = unknown> extends Evt<CredentialEvents<T>> {
   pendingSignIns = new Map<string, Deferred<string>>()
 
   urlPrefix = "../../../"
+
+  apiError?: ZodApiError
 
   constructor(storageKey: string, credentialKey?: string & keyof T) {
     super()

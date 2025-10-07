@@ -4,7 +4,7 @@ import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
 import type { OAuthClient, SnowflakeRole, SnowflakeAccountOptions, ServerError } from "@/lib/api/launcher_types"
 import { type ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
-import type { ZodOAuthIntegration, ZodSnowflakeIntegration } from "@/lib/api/schemas"
+import type { ZodOAuthIntegration, ZodOAuthProvider, ZodSnowflakeIntegration } from "@/lib/api/schemas"
 
 const DEFAULT_SNOWFLAKE_ROLE = "default-snowflake-role"
 
@@ -50,18 +50,23 @@ export class Snowflake extends Credential<SnowflakeRole> {
   constructor(
     apiClient: ApiClient,
     accounts = new Map<string, ZodSnowflakeIntegration>(),
-    existingCredentials: ZodOAuthIntegration[] = []
+    existingProvider?: ZodOAuthProvider
   ) {
     super(DEFAULT_SNOWFLAKE_ROLE, "uid")
     this.apiClient = apiClient
     this.accounts = accounts
     this.providerName = "Snowflake"
 
-    this.existingCredentials = existingCredentials.filter(
-      (int: ZodOAuthIntegration): int is ZodSnowflakeIntegration => {
-        return int.type === "snowflake"
+    if (existingProvider) {
+      if (existingProvider.error) {
+        this.apiError = existingProvider.error
       }
-    )
+      this.existingCredentials = existingProvider.integrations.filter(
+        (int: ZodOAuthIntegration): int is ZodSnowflakeIntegration => {
+          return int.type === "snowflake"
+        }
+      )
+    }
   }
   private idIdx = 0
 

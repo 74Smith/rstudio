@@ -13,7 +13,13 @@ import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
 import { populateDatabases } from "./code_oss_db"
 import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
-import { type ZodJob, type ZodModel, type ZodOAuthIntegration } from "@/lib/api/schemas"
+import {
+  type OAuthIntegrationType,
+  type ZodJob,
+  type ZodModel,
+  type ZodOAuthIntegration,
+  type ZodOAuthProvider
+} from "@/lib/api/schemas"
 
 export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
@@ -315,55 +321,70 @@ export const useSessionLastSeen = () => {
   })
 }
 
-export const useOAuthIntegrations = () => {
+export const useOAuthProviders = () => {
   const apiClient = useApiClient()
   return useQuery({
     queryKey: ["oAuthIntegrations"],
     queryFn: async () => {
-      let integrationMap = new Map<string, ZodOAuthIntegration>()
+      const providersMap = new Map<
+        OAuthIntegrationType,
+        Omit<ZodOAuthProvider, "integrations"> & { integrations: Map<string, ZodOAuthIntegration> }
+      >()
 
       // TODO: remove try-catch here
       try {
-        const { error, integrations } = await apiClient.getOAuthIntegrations()
+        const { error, providers } = await apiClient.getOAuthIntegrations()
         if (error) {
           // TODO: throw the error
           // throw new HttpError(error)
           // ignore for now because endpoint doesn't exist in prod
         }
-        integrationMap = new Map(integrations.map((int) => [int.client_id, int]))
+        for (const provider of providers) {
+          const integrationMap = new Map(provider.integrations.map((int) => [int.client_id, int]))
+          providersMap.set(provider.type, { ...provider, integrations: integrationMap })
+        }
       } catch (_err) {
         // bury error - expecting a 404 in non-dev envs
       }
 
       const databricksResult = await apiClient.getDatabricksInstances()
+      let provider = providersMap.get("databricks") ?? { type: "databricks", integrations: new Map(), error: undefined }
       if (databricksResult.error) {
-        throw new HttpError(databricksResult.error)
+        provider.error = databricksResult.error
       }
 
       for (const databricksInstance of databricksResult.instances ?? []) {
         if (!databricksInstance.client_id) {
           continue
         }
-        integrationMap.set(databricksInstance.client_id, {
+        provider.integrations.set(databricksInstance.client_id, {
           type: "databricks",
           client_id: databricksInstance.client_id,
           ...databricksInstance
         })
       }
+      providersMap.set("databricks", provider)
 
       const snowflakeResult = await apiClient.getSnowflakeAccounts()
+      provider = providersMap.get("snowflake") ?? { type: "snowflake", integrations: new Map(), error: undefined }
       if (snowflakeResult.error) {
-        throw new HttpError(snowflakeResult.error)
+        provider.error = snowflakeResult.error
       }
 
       for (const snowflakeAccount of snowflakeResult.accounts ?? []) {
-        integrationMap.set(snowflakeAccount.client_id, {
+        provider.integrations.set(snowflakeAccount.client_id, {
           type: "snowflake",
           ...snowflakeAccount
         })
       }
+      providersMap.set("snowflake", provider)
 
-      return Array.from(integrationMap.values())
+      return new Map(
+        Array.from(providersMap.entries()).map(([type, provider]) => [
+          type,
+          { type, error: provider.error, integrations: Array.from(provider.integrations.values()) }
+        ])
+      )
     }
   })
 }

@@ -738,20 +738,31 @@ export const handlers: HttpHandler[] = [
   http.post("/oauth_integrations", () =>
     HttpResponse.json({
       result: true,
-      integrations: [
-        ...TEST_INSTANCES(),
-        ...TEST_ACCOUNTS(),
+      providers: [
+        {
+          type: "databricks",
+          integrations: TEST_INSTANCES()
+        },
+        {
+          type: "snowflake",
+          integrations: TEST_ACCOUNTS()
+        },
         {
           type: "custom",
-          name: "github",
-          uid: "unique id",
-          display_name: "GitHub",
-          client_id: "Ov1233456789abcdefgh",
-          client_secret: "abcdef0123456789",
-          auth_url: "https://github.com/login/oauth/authorize",
-          token_url: "https://github.com/login/oauth/access_token",
-          authenticated: false,
-          scopes: ["user"]
+          integrations: [
+            {
+              type: "custom",
+              name: "github",
+              uid: "unique id",
+              display_name: "GitHub",
+              client_id: "Ov1233456789abcdefgh",
+              client_secret: "abcdef0123456789",
+              auth_url: "https://github.com/login/oauth/authorize",
+              token_url: "https://github.com/login/oauth/access_token",
+              authenticated: false,
+              scopes: ["user"]
+            }
+          ]
         }
       ]
     })

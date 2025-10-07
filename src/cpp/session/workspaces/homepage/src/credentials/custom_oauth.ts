@@ -2,7 +2,7 @@ import { Credential } from "./credential"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
 import type { ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
-import type { ZodCustomOAuthIntegration, ZodOAuthIntegration } from "@/lib/api/schemas"
+import type { ZodCustomOAuthIntegration, ZodOAuthIntegration, ZodOAuthProvider } from "@/lib/api/schemas"
 import type { OAuthClient } from "@/lib/api/launcher_types"
 
 const STORAGE_KEY = "custom-oauth-provider"
@@ -16,16 +16,21 @@ export class CustomOAuth extends Credential<CustomOAuthIntegration> {
 
   existingCredentials: ZodCustomOAuthIntegration[] = []
 
-  constructor(apiClient: ApiClient, existingCredentials: ZodOAuthIntegration[] = []) {
+  constructor(apiClient: ApiClient, existingProvider?: ZodOAuthProvider) {
     super(STORAGE_KEY, "client_id")
     this.apiClient = apiClient
     this.providerName = "Custom OAuth"
 
-    this.existingCredentials = existingCredentials.filter(
-      (int: ZodOAuthIntegration): int is ZodCustomOAuthIntegration => {
-        return int.type === "custom"
+    if (existingProvider) {
+      if (existingProvider.error) {
+        this.apiError = existingProvider.error
       }
-    )
+      this.existingCredentials = existingProvider.integrations.filter(
+        (int: ZodOAuthIntegration): int is ZodCustomOAuthIntegration => {
+          return int.type === "custom"
+        }
+      )
+    }
   }
 
   getCredentialName(instanceUrl?: string) {

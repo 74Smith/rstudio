@@ -15,7 +15,7 @@ export function CustomOAuthProviders({ customOAuth, className, ...props }: Custo
   const [providers, setProviders] = useState(
     customOAuth.credentials.filter((provider) => (props.canUse ? customOAuth.canUse(provider.client_id) : true))
   )
-  const [error, setError] = useState("")
+  const [error, setError] = useState(customOAuth.apiError?.message)
 
   useEffect(() => {
     const onError = (error: string, credential?: string) => {
@@ -28,6 +28,8 @@ export function CustomOAuthProviders({ customOAuth, className, ...props }: Custo
     const onCredentials = (providers: CustomOAuthIntegration[]) => {
       setProviders(providers.filter((provider) => (props.canUse ? customOAuth.canUse(provider.client_id) : true)))
     }
+
+    setError(customOAuth.apiError?.message)
 
     customOAuth.on("credentials", onCredentials)
     customOAuth.on("error", onError)

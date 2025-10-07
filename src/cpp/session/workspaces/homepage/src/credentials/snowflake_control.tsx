@@ -32,7 +32,7 @@ export function SnowflakeControl({ snowflake, select, className, ...props }: Sno
   )
   const [refreshing, setRefreshing] = useState(false)
 
-  const [error, setError] = useState("")
+  const [error, setError] = useState(snowflake.apiError?.message)
 
   const options = useMemo(() => {
     return getAccountOptions(roles)
@@ -61,6 +61,8 @@ export function SnowflakeControl({ snowflake, select, className, ...props }: Sno
     const onCredentials = (roles: SnowflakeRole[]) => {
       setRoles(roles.filter((role) => (props.canUse ? snowflake.canUse(role.uid) : true)))
     }
+
+    setError(snowflake.apiError?.message)
 
     snowflake.on("credentials", onCredentials)
     snowflake.on("error", onError)

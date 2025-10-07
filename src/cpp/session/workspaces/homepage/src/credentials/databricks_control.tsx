@@ -21,7 +21,7 @@ export function DatabricksControl({ databricks, select, className, ...props }: D
   const [instances, setInstances] = useState<ZodDatabricksIntegration[]>(
     databricks.credentials.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true))
   )
-  const [error, setError] = useState("")
+  const [error, setError] = useState(databricks.apiError?.message)
 
   useEffect(() => {
     const onError = (error: string, credential?: string) => {
@@ -34,6 +34,8 @@ export function DatabricksControl({ databricks, select, className, ...props }: D
     const onCredentials = (instances: ZodDatabricksIntegration[]) => {
       setInstances(instances.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true)))
     }
+
+    setError(databricks.apiError?.message)
 
     databricks.on("credentials", onCredentials)
     databricks.on("error", onError)

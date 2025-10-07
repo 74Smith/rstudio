@@ -73,3 +73,101 @@ export const NoCreds: Story = {
     }
   }
 }
+
+export const ProviderErrors: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/server/databricks_instances", () =>
+          HttpResponse.json({
+            result: true,
+            error: { message: "this is a databricks provider-level error" },
+            instances: TEST_INSTANCES()
+          })
+        ),
+        http.post("/api/server/snowflake_accounts", () =>
+          HttpResponse.json({
+            result: true,
+            error: { message: "this is a snowflake provider-level error" },
+            accounts: TEST_ACCOUNTS()
+          })
+        ),
+        http.post("/api/server/oauth_integrations", () =>
+          HttpResponse.json({
+            result: true,
+            providers: [
+              {
+                type: "custom",
+                error: { message: "custom oauth integrations provider-level error" },
+                integrations: []
+              }
+            ]
+          })
+        )
+      ]
+    }
+  }
+}
+
+export const CredentialErrors: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/server/databricks_instances", () =>
+          HttpResponse.json({
+            result: true,
+            instances: TEST_INSTANCES().filter((int) => int.name !== "aws")
+          })
+        ),
+        http.post("/api/server/snowflake_accounts", () =>
+          HttpResponse.json({
+            result: true,
+            accounts: TEST_ACCOUNTS()
+          })
+        ),
+        http.post("/api/server/oauth_integrations", () =>
+          HttpResponse.json({
+            result: true,
+            providers: [
+              {
+                type: "databricks",
+                error: { message: "looks like there's been a change of plans" },
+                integrations: [
+                  {
+                    type: "databricks",
+                    name: "aws",
+                    display_name: "Example",
+                    url: "https://my-databricks-instance.com",
+                    auth_url: "https://my-databricks-instance.com/oidc/v1/authorize",
+                    token_url: "https://my-databricks-instance.com/oidc/v1/token",
+                    authenticated: false,
+                    client_id: "45e11c54-4ba1-44a9-8868-967ff7038d53",
+                    error: { message: "this is an uh oh" }
+                  }
+                ]
+              },
+              {
+                type: "custom",
+                integrations: [
+                  {
+                    type: "custom",
+                    name: "github",
+                    uid: "unique id",
+                    display_name: "GitHub",
+                    client_id: "Ov1233456789abcdefgh",
+                    client_secret: "abcdef0123456789",
+                    auth_url: "https://github.com/login/oauth/authorize",
+                    token_url: "https://github.com/login/oauth/access_token",
+                    authenticated: false,
+                    scopes: ["user"],
+                    error: { message: "uh oh" }
+                  }
+                ]
+              }
+            ]
+          })
+        )
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, test, beforeEach } from "vitest"
 import { http, HttpResponse } from "msw"
-import { useAuditedJobs, useModel, useOAuthIntegrations, usePollingModel } from "./queries"
+import { useAuditedJobs, useModel, useOAuthProviders, usePollingModel } from "./queries"
 import { BadRequestError } from "./errors"
 import { renderHook, waitFor } from "@/test/utils"
 
@@ -121,17 +121,22 @@ describe("useOAuthIntegrations", () => {
       http.post("/api/server/oauth_integrations", () =>
         HttpResponse.json({
           result: true,
-          integrations: [
+          providers: [
             {
               type: "custom",
-              name: "github",
-              display_name: "GitHub",
-              client_id: "Ov1233456789abcdefgh",
-              client_secret: "abcdef0123456789",
-              auth_url: "https://github.com/login/oauth/authorize",
-              token_url: "https://github.com/login/oauth/access_token",
-              authenticated: false,
-              scopes: ["user"]
+              integrations: [
+                {
+                  type: "custom",
+                  name: "github",
+                  display_name: "GitHub",
+                  client_id: "Ov1233456789abcdefgh",
+                  client_secret: "abcdef0123456789",
+                  auth_url: "https://github.com/login/oauth/authorize",
+                  token_url: "https://github.com/login/oauth/access_token",
+                  authenticated: false,
+                  scopes: ["user"]
+                }
+              ]
             }
           ]
         })
@@ -150,46 +155,79 @@ describe("useOAuthIntegrations", () => {
       )
     )
     // Render Hook
-    const { result } = renderHook(() => useOAuthIntegrations())
+    const { result } = renderHook(() => useOAuthProviders())
 
     // Wait for response
     await waitFor(() => expect(result.current.data).toBeDefined())
 
     // Assertions
-    expect(result.current.data).toEqual([
-      {
-        type: "custom",
-        name: "github",
-        display_name: "GitHub",
-        client_id: "Ov1233456789abcdefgh",
-        client_secret: "abcdef0123456789",
-        auth_url: "https://github.com/login/oauth/authorize",
-        token_url: "https://github.com/login/oauth/access_token",
-        authenticated: false,
-        scopes: ["user"]
-      },
-      ...TEST_INSTANCES(),
-      ...TEST_ACCOUNTS()
-    ])
+    expect(result.current.data).toEqual(
+      new Map([
+        [
+          "custom",
+          {
+            type: "custom",
+            integrations: [
+              {
+                type: "custom",
+                name: "github",
+                display_name: "GitHub",
+                client_id: "Ov1233456789abcdefgh",
+                client_secret: "abcdef0123456789",
+                auth_url: "https://github.com/login/oauth/authorize",
+                token_url: "https://github.com/login/oauth/access_token",
+                authenticated: false,
+                scopes: ["user"]
+              }
+            ]
+          }
+        ],
+        [
+          "databricks",
+          {
+            type: "databricks",
+            integrations: TEST_INSTANCES()
+          }
+        ],
+        [
+          "snowflake",
+          {
+            type: "snowflake",
+            integrations: TEST_ACCOUNTS()
+          }
+        ]
+      ])
+    )
   })
   test("combines databricks, snowflake, and custom oauth into one list. De-dupes entries by client_id", async () => {
     server.use(
       http.post("/api/server/oauth_integrations", () =>
         HttpResponse.json({
           result: true,
-          integrations: [
-            ...TEST_INSTANCES(),
-            ...TEST_ACCOUNTS(),
+          providers: [
+            {
+              type: "databricks",
+              integrations: TEST_INSTANCES()
+            },
+            {
+              type: "snowflake",
+              integrations: TEST_ACCOUNTS()
+            },
             {
               type: "custom",
-              name: "github",
-              display_name: "GitHub",
-              client_id: "Ov1233456789abcdefgh",
-              client_secret: "abcdef0123456789",
-              auth_url: "https://github.com/login/oauth/authorize",
-              token_url: "https://github.com/login/oauth/access_token",
-              authenticated: false,
-              scopes: ["user"]
+              integrations: [
+                {
+                  type: "custom",
+                  name: "github",
+                  display_name: "GitHub",
+                  client_id: "Ov1233456789abcdefgh",
+                  client_secret: "abcdef0123456789",
+                  auth_url: "https://github.com/login/oauth/authorize",
+                  token_url: "https://github.com/login/oauth/access_token",
+                  authenticated: false,
+                  scopes: ["user"]
+                }
+              ]
             }
           ]
         })
@@ -208,26 +246,51 @@ describe("useOAuthIntegrations", () => {
       )
     )
     // Render Hook
-    const { result } = renderHook(() => useOAuthIntegrations())
+    const { result } = renderHook(() => useOAuthProviders())
 
     // Wait for response
     await waitFor(() => expect(result.current.data).toBeDefined())
 
     // Assertions
-    expect(result.current.data).toEqual([
-      ...TEST_INSTANCES(),
-      ...TEST_ACCOUNTS(),
-      {
-        type: "custom",
-        name: "github",
-        display_name: "GitHub",
-        client_id: "Ov1233456789abcdefgh",
-        client_secret: "abcdef0123456789",
-        auth_url: "https://github.com/login/oauth/authorize",
-        token_url: "https://github.com/login/oauth/access_token",
-        authenticated: false,
-        scopes: ["user"]
-      }
-    ])
+    expect(result.current.data).toEqual(
+      new Map([
+        [
+          "databricks",
+          {
+            error: undefined,
+            type: "databricks",
+            integrations: TEST_INSTANCES()
+          }
+        ],
+        [
+          "snowflake",
+          {
+            error: undefined,
+            type: "snowflake",
+            integrations: TEST_ACCOUNTS()
+          }
+        ],
+        [
+          "custom",
+          {
+            error: undefined,
+            type: "custom",
+            integrations: [
+              {
+                type: "custom",
+                name: "github",
+                display_name: "GitHub",
+                client_id: "Ov1233456789abcdefgh",
+                client_secret: "abcdef0123456789",
+                auth_url: "https://github.com/login/oauth/authorize",
+                token_url: "https://github.com/login/oauth/access_token",
+                authenticated: false,
+                scopes: ["user"]
+              }
+            ]
+          }
+        ]
+      ])
+    )
   })
 })

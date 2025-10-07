@@ -2,7 +2,7 @@ import { Credential } from "./credential"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
 import type { ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
-import type { ZodDatabricksIntegration, ZodOAuthIntegration } from "@/lib/api/schemas"
+import type { ZodDatabricksIntegration, ZodOAuthIntegration, ZodOAuthProvider } from "@/lib/api/schemas"
 
 const DEFAULT_DATABRICKS_INSTANCE = "default-databricks-instance"
 
@@ -13,16 +13,21 @@ export class Databricks extends Credential<DatabricksIntegration> {
 
   existingCredentials: ZodDatabricksIntegration[] = []
 
-  constructor(apiClient: ApiClient, existingCredentials: ZodOAuthIntegration[] = []) {
+  constructor(apiClient: ApiClient, existingProvider?: ZodOAuthProvider) {
     super(DEFAULT_DATABRICKS_INSTANCE, "url")
     this.apiClient = apiClient
     this.providerName = "Databricks"
 
-    this.existingCredentials = existingCredentials.filter(
-      (int: ZodOAuthIntegration): int is ZodDatabricksIntegration => {
-        return int.type === "databricks"
+    if (existingProvider) {
+      if (existingProvider.error) {
+        this.apiError = existingProvider.error
       }
-    )
+      this.existingCredentials = existingProvider.integrations.filter(
+        (int: ZodOAuthIntegration): int is ZodDatabricksIntegration => {
+          return int.type === "databricks"
+        }
+      )
+    }
   }
 
   getCredentialName(instanceUrl?: string) {

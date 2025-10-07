@@ -485,7 +485,8 @@ const zodSchemaBaseOAuthIntegration = z.object({
   client_secret: z.string().optional(),
   issuer: z.string().optional(),
   auth_url: z.string(),
-  token_url: z.string()
+  token_url: z.string(),
+  error: zodSchemaApiError.optional()
 })
 
 export type ZodBaseOAuthIntegration = z.infer<typeof zodSchemaBaseOAuthIntegration>
@@ -525,10 +526,18 @@ export const zodSchemaOAuthIntegration = z.discriminatedUnion("type", [
 
 export type ZodOAuthIntegration = z.infer<typeof zodSchemaOAuthIntegration>
 
+export const zodSchemaOAuthProviders = z.object({
+  error: zodSchemaApiError.optional(),
+  type: z.enum(["databricks", "snowflake", "custom"]),
+  integrations: z.array(zodSchemaOAuthIntegration).default([])
+})
+
+export type ZodOAuthProvider = z.infer<typeof zodSchemaOAuthProviders>
+
 export const zodSchemaOAuthIntegrationsResult = z.object({
   error: zodSchemaApiError.optional(),
   result: z.boolean(),
-  integrations: z.array(zodSchemaOAuthIntegration).default([])
+  providers: z.array(zodSchemaOAuthProviders).default([])
 })
 
 export type ZodOAuthIntegrationsResult = z.infer<typeof zodSchemaOAuthIntegrationsResult>

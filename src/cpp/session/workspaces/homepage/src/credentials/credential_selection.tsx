@@ -9,6 +9,7 @@ import { SnowflakeControl, SnowflakeLogo } from "./snowflake_control"
 import type { Databricks } from "./databricks"
 import type { AWS } from "./aws"
 import type { Snowflake } from "./snowflake"
+import type { CustomOAuth } from "./custom_oauth"
 import { cn } from "@/lib/utils"
 import { LockCircleFill } from "@/components/icons/lock_circle_fill"
 import { Select } from "@/components/ui/select"
@@ -19,9 +20,16 @@ export interface CredentialSelectionProps extends React.HTMLProps<HTMLDivElement
   aws?: AWS
   databricks?: Databricks
   snowflake?: Snowflake
+  customOAuth?: CustomOAuth
 }
 
-export function CredentialSelection({ aws, databricks, snowflake, ...props }: CredentialSelectionProps) {
+export function CredentialSelection({
+  aws,
+  databricks,
+  snowflake,
+  customOAuth: _customOAuth,
+  ...props
+}: CredentialSelectionProps) {
   const mainRef = useRef<HTMLDivElement>(null)
 
   return (

@@ -17,7 +17,7 @@ export interface OAuthControlProps<T> {
 
 export function OAuthControl<T>({ title, provider, credentialId, details }: OAuthControlProps<T>) {
   const [pending, setPending] = useState(provider.pending(credentialId))
-  const [error, setError] = useState("")
+  const [error, setError] = useState(details?.error?.message)
   const [canAuth, setCanAuth] = useState(provider.canAuthenticate(credentialId))
   const [authenticated, setAuthenticated] = useState(false)
 
@@ -47,6 +47,7 @@ export function OAuthControl<T>({ title, provider, credentialId, details }: OAut
       setError(error)
     }
 
+    setError(details?.error?.message)
     setPending(provider.pending(credentialId))
     updateAuthenticated()
 
@@ -61,9 +62,12 @@ export function OAuthControl<T>({ title, provider, credentialId, details }: OAut
       provider.off("error", onError)
       provider.off("credentials", onSignInEvent)
     }
-  }, [provider, credentialId])
+  }, [provider, credentialId, details])
 
   const onClick = () => {
+    if (details?.error) {
+      return
+    }
     if (pending) {
       return
     }
@@ -102,7 +106,7 @@ export function OAuthControl<T>({ title, provider, credentialId, details }: OAut
         <div className={cn("flex-1 pl-2 leading-9", authenticated && "border-l-2 border-l-primary")} onClick={onClick}>
           {title}
         </div>
-        {(canAuth || authenticated) && (
+        {(canAuth || authenticated) && !details?.error && (
           <>
             <Button
               data-action={authenticated ? "sign-out" : "sign-in"}

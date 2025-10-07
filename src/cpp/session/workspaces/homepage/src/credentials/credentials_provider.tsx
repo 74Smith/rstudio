@@ -5,19 +5,19 @@ import { Databricks } from "./databricks"
 import { Snowflake } from "./snowflake"
 import { CustomOAuth } from "./custom_oauth"
 import { useApiClient } from "@/lib/api/api_client"
-import { useOAuthIntegrations } from "@/lib/api/queries"
+import { useOAuthProviders } from "@/lib/api/queries"
 
 export const CredentialsProvider = ({ value, children }: PropsWithChildren<{ value?: Credentials }>): JSX.Element => {
   const apiClient = useApiClient()
 
-  const { data: oAuthIntegrations } = useOAuthIntegrations()
+  const { data: oAuthIntegrations } = useOAuthProviders()
 
   const credentials = useMemo(() => {
     const creds = {
       aws: new AWS(apiClient),
-      databricks: new Databricks(apiClient, oAuthIntegrations),
-      snowflake: new Snowflake(apiClient, new Map(), oAuthIntegrations),
-      customOAuth: new CustomOAuth(apiClient, oAuthIntegrations),
+      databricks: new Databricks(apiClient, oAuthIntegrations?.get("databricks")),
+      snowflake: new Snowflake(apiClient, new Map(), oAuthIntegrations?.get("snowflake")),
+      customOAuth: new CustomOAuth(apiClient, oAuthIntegrations?.get("custom")),
       ...value
     }
     return creds
