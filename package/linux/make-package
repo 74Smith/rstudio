@@ -124,13 +124,6 @@ if [ -f "${PKG_DIR}/scripts/overlay.sh" ]; then
   source "${PKG_DIR}/scripts/overlay.sh"
 fi
 
-if [ "$RSTUDIO_TARGET" == "Selinux" ] && [ -n "$HAS_SELINUX" ]
-then
-  # Build only the SELinux policy package
-  build-selinux
-  exit 0
-fi
-
 if [ "$RSTUDIO_TARGET" != "Desktop" ] && [ "$RSTUDIO_TARGET" != "Electron" ] && [ "$RSTUDIO_TARGET" != "Server" ]
 then
    help

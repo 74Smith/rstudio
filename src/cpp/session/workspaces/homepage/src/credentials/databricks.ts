@@ -1,19 +1,28 @@
 import { Credential } from "./credential"
-import type { DatabricksInstancesResult } from "@/lib/api/types"
 import { WorkbenchOAuthClient } from "@/lib/api/workbench_oauth_client"
-import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import type { ApiClient } from "@/lib/api/api_client"
 import { env } from "@/env"
+import type { ZodDatabricksIntegration, ZodOAuthIntegration } from "@/lib/api/schemas"
 
 const DEFAULT_DATABRICKS_INSTANCE = "default-databricks-instance"
 
-export class Databricks extends Credential<DatabricksInstance> {
+type DatabricksIntegration = ZodDatabricksIntegration & { oauth_client: WorkbenchOAuthClient | null }
+
+export class Databricks extends Credential<DatabricksIntegration> {
   apiClient: ApiClient
 
-  constructor(apiClient: ApiClient) {
+  existingCredentials: ZodDatabricksIntegration[] = []
+
+  constructor(apiClient: ApiClient, existingCredentials: ZodOAuthIntegration[] = []) {
     super(DEFAULT_DATABRICKS_INSTANCE, "url")
     this.apiClient = apiClient
     this.providerName = "Databricks"
+
+    this.existingCredentials = existingCredentials.filter(
+      (int: ZodOAuthIntegration): int is ZodDatabricksIntegration => {
+        return int.type === "databricks"
+      }
+    )
   }
 
   getCredentialName(instanceUrl?: string) {
@@ -26,7 +35,9 @@ export class Databricks extends Credential<DatabricksInstance> {
    */
   async fetchCredentials() {
     // Query the Workbench server for available Databricks instances.
+    /*
     let result: DatabricksInstancesResult
+
     try {
       result = await this.apiClient.getDatabricksInstances()
     } catch (_err) {
@@ -41,15 +52,19 @@ export class Databricks extends Credential<DatabricksInstance> {
       // No Databricks instances configured.
       return []
     }
+    */
+
+    const result = this.existingCredentials
 
     const serverUrl = new URL(env.PUBLIC_SERVER_API_PATH_PREFIX, window.location.href).toString()
-    const instances: DatabricksInstance[] = []
-    for (const entry of result.instances) {
-      const instance: DatabricksInstance = { ...entry, oauth_client: null }
+    const instances: DatabricksIntegration[] = []
+    for (const entry of result) {
+      const instance: DatabricksIntegration = { ...entry, oauth_client: null }
       instance.oauth_client = new WorkbenchOAuthClient(
-        entry.client_id ?? "",
+        entry.client_id,
         entry.auth_url,
         entry.url + "/oidc",
+        // azure has "special"™ Microsoft® scopes
         entry.scopes ?? ["all-apis", "offline_access"],
         serverUrl,
         this.apiClient.csrfToken

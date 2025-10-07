@@ -287,13 +287,20 @@ bool makeProductCheck()
       request,
       &response);
    
+   const std::string instructions = ". This may indicate that this Workbench installation is unable to "
+      "reach cdn.posit.co. To remove this message, either modify your network settings to allow the "
+      "Workbench installation to reach cdn.posit.co, or disable the product check. To disable the "
+      "product check, set " kServerProductCheck " to 0 in the '" +
+      FilePath(system::xdg::systemConfigDir()).completePath("rserver.conf").getAbsolutePath() +
+      "' configuration file and restart Workbench.";
    if (error)
-      LOG_ERROR_MESSAGE("Product check failed: " + error.asString());
+      LOG_ERROR_MESSAGE("Product check failed:" + error.asString() + instructions);
    else if (response.statusCode() == 200)
       LOG_INFO_MESSAGE("Product check successful.");
    else
       LOG_WARNING_MESSAGE("Product check returned status: " + 
-                         safe_convert::numberToString(response.statusCode()));
+                         safe_convert::numberToString(response.statusCode()) +
+                         instructions);
 
    // Keep this command running periodically
    return true;

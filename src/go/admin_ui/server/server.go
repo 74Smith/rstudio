@@ -52,7 +52,7 @@ func addStatic(router *httprouter.Router) error {
 	webroot = filepath.Dir(webroot)
 	wwwAdminUi := filepath.Join(filepath.Dir(webroot), "www-admin-ui")
 	if _, err := os.Stat(wwwAdminUi); err == nil {
-		webroot = wwwAdminUi
+		webroot = filepath.Join(wwwAdminUi, AdminUiPathPrefix)
 	} else {
 		webroot = filepath.Join(webroot, "web", "dist")
 	}
@@ -60,9 +60,10 @@ func addStatic(router *httprouter.Router) error {
 
 	// If there's nothing registered for the URL, check to see if there's a static file.
 	// Create a custom file server handler that falls back to index.html for SPA routing
-	router.NotFound = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	router.NotFound = http.StripPrefix(AdminUiPathPrefix, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// First try to serve the file directly
 		path := filepath.Join(webroot, r.URL.Path)
+		slog.Debug("Handling request path: " + r.URL.Path)
 		_, err := os.Stat(path)
 		if err == nil {
 			http.FileServer(http.Dir(webroot)).ServeHTTP(w, r)
@@ -70,8 +71,8 @@ func addStatic(router *httprouter.Router) error {
 		}
 
 		// If file doesn't exist, serve index.html for client-side routing
-		http.ServeFile(w, r, filepath.Join(webroot, AdminUiPathPrefix, "index.html"))
-	})
+		http.ServeFile(w, r, filepath.Join(webroot, "index.html"))
+	}))
 
 	slog.Debug("Admin UI path prefix: " + AdminUiPathPrefix)
 
@@ -86,28 +87,32 @@ func addStatic(router *httprouter.Router) error {
 	return nil
 }
 
-func newRouter(base string) (*httprouter.Router, error) {
+func newRouter(base string, readOnlyMode bool) (*httprouter.Router, error) {
 	router := httprouter.New()
 	router.SaveMatchedRoutePath = true
 
 	router.GET(base+"/schema", api.GetSchema())
 	router.GET(base+"/values", api.GetValues())
-	router.POST(base+"/values", api.SetValues())
-	router.POST(base+"/validate", api.ValidateValues())
-	router.POST(base+"/reload", api.ReloadConfig())
+	if !readOnlyMode {
+		router.POST(base+"/values", api.SetValues())
+		router.POST(base+"/validate", api.ValidateValues())
+		router.POST(base+"/reload", api.ReloadConfig())
+	}
 
 	return router, nil
 }
 
-func Serve() error {
-	router, err := newRouter(fmt.Sprintf("%s/%s", ConfigApiPathPrefix, ConfigApiVersion))
+func Serve(readOnlyMode bool) error {
+	router, err := newRouter(fmt.Sprintf("%s/%s", ConfigApiPathPrefix, ConfigApiVersion), readOnlyMode)
 	if err != nil {
 		return err
 	}
 
-	err = addStatic(router)
-	if err != nil {
-		return err
+	if !readOnlyMode {
+		err = addStatic(router)
+		if err != nil {
+			return err
+		}
 	}
 
 	if flags.DEV {

@@ -4,11 +4,11 @@ import { KeyRoundIcon } from "lucide-react"
 import { Databricks } from "./databricks"
 import { OAuthControl } from "./oauth_control"
 import { ProviderSection } from "./provider_section"
-import type { DatabricksInstance } from "@/lib/api/launcher_types"
 import { prettifyName } from "@/lib/formatter"
 import { SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 
 import logoUrl from "@/components/icons/databricks_logo.svg"
+import type { ZodDatabricksIntegration } from "@/lib/api/schemas"
 
 export interface DatabricksControlProps {
   databricks: Databricks
@@ -18,7 +18,7 @@ export interface DatabricksControlProps {
 }
 
 export function DatabricksControl({ databricks, select, className, ...props }: DatabricksControlProps) {
-  const [instances, setInstances] = useState(
+  const [instances, setInstances] = useState<ZodDatabricksIntegration[]>(
     databricks.credentials.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true))
   )
   const [error, setError] = useState("")
@@ -31,7 +31,7 @@ export function DatabricksControl({ databricks, select, className, ...props }: D
       setError(error)
     }
 
-    const onCredentials = (instances: DatabricksInstance[]) => {
+    const onCredentials = (instances: ZodDatabricksIntegration[]) => {
       setInstances(instances.filter((instance) => (props.canUse ? databricks.canUse(instance.url) : true)))
     }
 
@@ -76,6 +76,7 @@ export function DatabricksControl({ databricks, select, className, ...props }: D
               title={`${prettifyName(instance.display_name ?? instance.name)} (${instance.url})`}
               credentialId={instance.url}
               provider={databricks}
+              details={{ ...instance, display_name: prettifyName(instance.display_name ?? instance.name) }}
             />
           ))
         ) : (

@@ -6,13 +6,14 @@ import {
 } from "@tanstack/react-query"
 import { getAuditedJobId, isJobTerminal } from "../utils/jobs"
 import { Positron, VSCode } from "../workbenches"
+import { log } from "../logging"
 import type { ApiClient } from "./api_client"
 import { useApiClient } from "./api_client"
 import { HttpError } from "./errors"
 import { usePollingStore, type PollingStore } from "./polling_store"
 import { populateDatabases } from "./code_oss_db"
 import { sessionExpirationsNeedUpdate, useExpirationStore } from "./expiration_store"
-import { type ZodJob, type ZodModel } from "@/lib/api/schemas"
+import { type ZodJob, type ZodModel, type ZodOAuthIntegration } from "@/lib/api/schemas"
 
 export const useModel = <T = ZodModel>(options?: { enabled?: boolean; select?: (data: ZodModel) => T }) => {
   const apiClient = useApiClient()
@@ -278,7 +279,7 @@ export const useLoadCodeOssDb = (type: typeof VSCode | typeof Positron) => {
     queryKey: ["loadCodeOssDb", type],
     queryFn: async () => {
       const { result } = await apiClient.loadCodeOssDb(type)
-      console.log(`Loaded ${type} database`, result)
+      log.debug(`Loaded ${type} database`, result)
       await populateDatabases(result)
       return result
     },
@@ -311,5 +312,58 @@ export const useSessionLastSeen = () => {
     },
     refetchInterval: 60_000,
     enabled: !!model
+  })
+}
+
+export const useOAuthIntegrations = () => {
+  const apiClient = useApiClient()
+  return useQuery({
+    queryKey: ["oAuthIntegrations"],
+    queryFn: async () => {
+      let integrationMap = new Map<string, ZodOAuthIntegration>()
+
+      // TODO: remove try-catch here
+      try {
+        const { error, integrations } = await apiClient.getOAuthIntegrations()
+        if (error) {
+          // TODO: throw the error
+          // throw new HttpError(error)
+          // ignore for now because endpoint doesn't exist in prod
+        }
+        integrationMap = new Map(integrations.map((int) => [int.client_id, int]))
+      } catch (_err) {
+        // bury error - expecting a 404 in non-dev envs
+      }
+
+      const databricksResult = await apiClient.getDatabricksInstances()
+      if (databricksResult.error) {
+        throw new HttpError(databricksResult.error)
+      }
+
+      for (const databricksInstance of databricksResult.instances ?? []) {
+        if (!databricksInstance.client_id) {
+          continue
+        }
+        integrationMap.set(databricksInstance.client_id, {
+          type: "databricks",
+          client_id: databricksInstance.client_id,
+          ...databricksInstance
+        })
+      }
+
+      const snowflakeResult = await apiClient.getSnowflakeAccounts()
+      if (snowflakeResult.error) {
+        throw new HttpError(snowflakeResult.error)
+      }
+
+      for (const snowflakeAccount of snowflakeResult.accounts ?? []) {
+        integrationMap.set(snowflakeAccount.client_id, {
+          type: "snowflake",
+          ...snowflakeAccount
+        })
+      }
+
+      return Array.from(integrationMap.values())
+    }
   })
 }

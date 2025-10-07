@@ -164,7 +164,7 @@ In a load-balanced configuration, however, Posit Workbench does not provide a de
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
-The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage.
+The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only links to shared projects, not the projects themselves, so requires a very small amount of physical storage. Generally, this storage requires that `no_root_squash` be configured from the NFS appliance/server.
 
 ##### Launcher considerations
 

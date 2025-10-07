@@ -22,6 +22,7 @@ import { StreamingJobStatusMonitor } from "./components/monitors/streaming_job_s
 import { CLEAR_POSITRON_DB_ON_LOGOUT, CLEAR_VSCODE_DB_ON_LOGOUT } from "./lib/constants"
 import { env } from "./env"
 import { clearDatabasesWithPrefix } from "./lib/api/code_oss_db"
+import { log, Log } from "./lib/logging"
 
 // Create a new router instance
 const queryClient = new QueryClient()
@@ -73,6 +74,19 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
   }
+}
+
+// put this in the react side so it doesn't mess with unit tests and non-DOM ts contexts
+declare global {
+  interface Window {
+    workbenchLog: Log
+  }
+}
+
+window.workbenchLog = log
+log.level = sessionStorage.getItem("workbench-log-level") ?? "log"
+log.store = (level) => {
+  sessionStorage.setItem("workbench-log-level", level)
 }
 
 const launcherStore = createLauncherStore()

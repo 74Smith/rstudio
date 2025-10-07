@@ -19,11 +19,13 @@
 #include <string>
 
 #include <boost/optional.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/system/PosixSystem.hpp>
-
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/REnvironment.hpp>
+
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace core {
@@ -40,18 +42,14 @@ std::vector<core::FilePath> rHomeDirs();
 
 struct UserProfile
 {
-   UserProfile()
-      : rVersionsMultiple(boost::none),
-        sessionTimeoutMinutes(boost::none)
-   {
-   }
-
    std::string rVersion;
    boost::optional<bool> rVersionsMultiple;
    boost::optional<int> sessionLimit;
    boost::optional<int> sessionTimeoutMinutes;
    boost::optional<std::string> sessionTimeoutKillHours;
    core::system::ProcessLimits limits;
+   boost::optional<core::FilePath> positronEnforcedSettingPath;
+   boost::shared_ptr<core::json::Object> positronEnforcedSettings; // nullptr if not set
 };
 
 core::r_util::RVersion defaultRVersion();

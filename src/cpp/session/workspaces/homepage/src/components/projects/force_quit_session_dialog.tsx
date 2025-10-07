@@ -14,6 +14,7 @@ import {
 import { toast } from "../toasts/toast"
 import type { ZodSession } from "@/lib/api/schemas"
 import { useKillSession } from "@/lib/api/mutations"
+import { log } from "@/lib/logging"
 
 export function ForceQuitSessionDialog({
   session,
@@ -56,7 +57,7 @@ export function ForceQuitSessionDialog({
                   title: "Failed to force quit session",
                   description: "There was an unexpected error attempting to force quit the session."
                 })
-                console.log(error)
+                log.error(error)
               }
             }}
             disabled={isPending}

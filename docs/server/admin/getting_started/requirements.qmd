@@ -97,7 +97,7 @@ RStudio Pro, VS Code, and Positron Pro do not require Python. However, we recomm
 
 ## User home directories
 
-Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
+Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. In most configurations, `no_root_squash` is also required to be set on the system providing this NFS share. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
 
 If you mount home directories with EFS, we recommend the following settings for the best performance:
 

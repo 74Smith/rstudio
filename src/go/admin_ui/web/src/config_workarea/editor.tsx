@@ -62,6 +62,7 @@ function FieldEditor({
 }
 
 function SectionEditor({
+  selectedConfig,
   config,
   schema,
   parent,
@@ -73,6 +74,7 @@ function SectionEditor({
 }: {
   onChange: (node: DraftSection) => void
   onRemove?: (node: DraftSection) => void
+  selectedConfig: DraftSection
   config: DraftSection
   schema: SectionSchema
   parent: string[]
@@ -124,7 +126,7 @@ function SectionEditor({
                 <Pencil className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-0 peer-hover:opacity-100" />
               </div>
             ) : (
-              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, config)}</h2>
+              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, selectedConfig)}</h2>
             )}
             {showControls && (
               <FieldControls
@@ -222,6 +224,7 @@ function SectionEditor({
             return (
               <MultiValueSectionEditor
                 key={config.cid}
+                selectedConfig={selectedConfig}
                 config={config}
                 schema={sectionSchema}
                 parent={currentPath}
@@ -244,6 +247,7 @@ function SectionEditor({
           return (
             <SectionEditor
               key={value.cid}
+              selectedConfig={selectedConfig}
               config={value}
               schema={sectionSchema}
               parent={currentPath}
@@ -279,19 +283,20 @@ function SectionEditor({
  * context of a common schema.
  */
 function MultiValueSectionEditor({
+  selectedConfig,
   config,
   schema,
   parent,
   onChange
 }: {
   onChange: (node: DraftSection, deleteKey?: string[]) => void
+  selectedConfig: DraftSection
   config: DraftSection
   schema: SectionSchema
   parent: string[]
 }) {
   // Callback when adding a new section
   const onAdd = () => {
-    console.log("onAdd")
     const newSections = [...(config.sections ?? [])]
     const newConfig = { ...config, sections: newSections }
     newSections.push(
@@ -345,6 +350,7 @@ function MultiValueSectionEditor({
             editableName
             showControls
             key={item.cid}
+            selectedConfig={selectedConfig}
             config={item} // multi-valued schemas are always sections
             schema={{ ...schema, name: key, key }}
             parent={parent}
@@ -399,6 +405,7 @@ export function ConfigEditor({
 
   return (
     <SectionEditor
+      selectedConfig={config}
       config={config}
       schema={schema}
       parent={filter.slice(0, filter.length - 1)} // Slice off the last key

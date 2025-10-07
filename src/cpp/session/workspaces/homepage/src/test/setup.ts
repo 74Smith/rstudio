@@ -1,9 +1,11 @@
 import "@testing-library/jest-dom/vitest"
 import { afterAll, afterEach, beforeAll, expect } from "vitest"
 import { server } from "./server"
+import { log } from "@/lib/logging"
 
 beforeAll(() => {
   server.listen()
+  log.level = "off"
 })
 afterEach(() => {
   server.resetHandlers()

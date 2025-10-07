@@ -1,0 +1,3 @@
+:::{.callout-important}
+Posit Workbench must have network connectivity to the {{< meta provider-name >}} provisioning service. Provisioning fails if outbound access to {{< meta provider-name >}} endpoints is blocked.
+:::

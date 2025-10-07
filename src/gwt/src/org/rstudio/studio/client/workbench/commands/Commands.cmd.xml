@@ -212,6 +212,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <cmd refid="wordCount"/>
          <separator/>
          <cmd refid="consoleClear"/>
+         <cmd refid="consoleFind"/>
          <separator/>
          <cmd refid="macPreferences"/>
       </menu>
@@ -280,6 +281,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
       </menu>
 
       <menu label="_View">
+         <cmd refid="showSidebar"/>
+         <cmd refid="hideSidebar"/>
          <cmd refid="showToolbar"/>
          <cmd refid="hideToolbar"/>
 
@@ -288,6 +291,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <menu label="P_anes">
             <cmd refid="layoutEndZoom"/>
             <cmd refid="newSourceColumn"/>
+            <cmd refid="moveSidebarLeft"/>
+            <cmd refid="moveSidebarRight"/>
             <separator/>
             <cmd refid="layoutConsoleOnLeft"/>
             <cmd refid="layoutConsoleOnRight"/>
@@ -316,6 +321,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
             <cmd refid="focusRightSeparator"/>
             <cmd refid="focusCenterSeparator"/>
             <cmd refid="focusSourceColumnSeparator"/>
+            <cmd refid="focusSidebarSeparator"/>
             <separator/>
             <cmd refid="paneLayout"/>
          </menu>
@@ -697,7 +703,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <shortcut refid="findFromSelection" value="Meta+E" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="findFromSelection" value="Ctrl+F3" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="findReplace" value="Meta+F"/>
-         <shortcut refid="findReplace" value="Ctrl+F" if="!org.rstudio.core.client.BrowseCap.isMacintosh()" disableModes="vim,emacs"/>
+         <shortcut refid="findReplace" value="Ctrl+F" if="!org.rstudio.core.client.BrowseCap.isMacintosh()" disableModes="emacs"/>
          <shortcut refid="findNext" value="Meta+G" if="!org.rstudio.core.client.BrowseCap.isWindows()"/>
          <shortcut refid="findNext" value="Ctrl+G" if="!org.rstudio.core.client.BrowseCap.isWindows()" disableModes="emacs,sublime"/>
          <shortcut refid="findNext" value="F3" if="org.rstudio.core.client.BrowseCap.isWindows()"/>
@@ -773,6 +779,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          
          <shortcut refid="activateFindInFiles" value="Meta+F6" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="activateFindInFiles" value="Ctrl+F6" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
+         <shortcut refid="activateChat" value="Ctrl+Meta+i" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
+         <shortcut refid="activateChat" value="Ctrl+Alt+i" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="newSourceColumn" value="Meta+F7" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
          <shortcut refid="newSourceColumn" value="Ctrl+F7" if="!org.rstudio.core.client.BrowseCap.isMacintosh()"/>
 
@@ -909,6 +917,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
       </shortcutgroup>
       <shortcutgroup name="Console">
          <shortcut refid="consoleClear" value="Ctrl+L" disableModes="emacs"/>
+         <shortcut refid="consoleFind" value="Meta+Alt+F"/>
          <shortcut value="Cmd+Up" title="Popup Command History"/>
       </shortcutgroup>
       <shortcutgroup name="Terminal">
@@ -1375,6 +1384,25 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         buttonLabel=""
         desc=""/>
 
+   <cmd id="showSidebar"
+        menuLabel="Show Si_debar"
+        rebindable="false"/>
+
+   <cmd id="hideSidebar"
+        menuLabel="Hide Sideb_ar"
+        rebindable="false"/>
+
+   <cmd id="toggleSidebar"
+        label="Toggle Visibility of Sidebar"/>
+
+   <cmd id="moveSidebarLeft"
+        label="Show Sidebar on Left"
+        menuLabel="Show Sidebar on Le_ft"/>
+
+   <cmd id="moveSidebarRight"
+        label="Show Sidebar on Right"
+        menuLabel="Show Sidebar on Ri_ght"/>
+
    <cmd id="showToolbar"
         menuLabel="Show _Toolbar"
         rebindable="false"/>
@@ -1587,7 +1615,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
    <cmd id="layoutZoomPackages"
         checkable="true"
         label="Zoom Packages"
-        menuLabel="Zoom P_ackages"
+        menuLabel="Zoom Pac_kages"
         windowMode="main"/>
 
    <cmd id="layoutZoomHelp"
@@ -2747,11 +2775,25 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         windowMode="main"
         desc="Clear console"/>
 
+   <cmd id="consoleFind"
+        buttonLabel=""
+        label="Find in Console"
+        menuLabel="_Find in Console"
+        desc="Find in Console"
+        windowMode="main"/>
+
    <cmd id="clearBuild"
         buttonLabel=""
         label="Clear Build Pane Output"
         windowMode="main"
         desc="Clear build"
+        context="packageDevelopment"/>
+
+   <cmd id="findBuild"
+        buttonLabel=""
+        label="Search in Build Pane"
+        windowMode="main"
+        desc="Search in Build Pane"
         context="packageDevelopment"/>
 
    <cmd id="interruptR"
@@ -4282,6 +4324,10 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
 
    <cmd id="focusSourceColumnSeparator"
         menuLabel="Adjust Source Column Spli_tter"
+        windowMode="main"/>
+
+   <cmd id="focusSidebarSeparator"
+        menuLabel="Adjust _Sidebar Splitter"
         windowMode="main"/>
 
    <cmd id="showShortcutCommand"

@@ -77,7 +77,7 @@ In this configuration, Workbench is installed on two or more Linux servers and e
 
 ### Requirements
 
-* Users' home directories must be stored on an external shared file server (typically an NFS server)
+* Users' home directories must be stored on an external shared file server (typically an NFS server with `no_root_squash` enabled)
 * Workbench metadata must be stored on an external PostgreSQL database server
 
 ### Generic architecture
@@ -218,7 +218,7 @@ This enables:
 
 ### Requirements
 
-* Users' home directories must be stored on an external shared file server (typically an NFS server)
+* Users' home directories must be stored on an external shared file server (typically an NFS server with `no_root_squash` enabled)
 * It is strongly recommended that Workbench metadata be stored on an external PostgreSQL database server
 
 
@@ -296,7 +296,7 @@ In this configuration, Workbench is installed entirely inside a Kubernetes clust
 
 #### Requirements
 
-* Users' home directories must be stored on an external shared file server (typically an NFS server)
+* Users' home directories must be stored on an external shared file server (typically an NFS server with `no_root_squash` enabled)
 * Workbench metadata must be stored on an external PostgreSQL database server
 
 #### Generic architecture
@@ -371,7 +371,7 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 
 #### Requirements
 
-* Users' home directories must be stored on a shared file system (typically an NFS server). Shared storage typically includes `/home`, `/scratch`, data folders, and session containers.
+* Users' home directories must be stored on a shared file system (typically an NFS server with `no_root_squash` enabled). Shared storage typically includes `/home`, `/scratch`, data folders, and session containers.
 * Session components need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](https://solutions.posit.co/architecting/launcher/singularity/) can be used as session containers.
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.

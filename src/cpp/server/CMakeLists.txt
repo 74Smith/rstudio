@@ -64,6 +64,26 @@ set(SERVER_SOURCE_FILES
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/AdminUiVars.hpp.in
                ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/AdminUiVars.hpp)
 
+# Generate ConfigTypes files from schema
+add_custom_command(
+   OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/ConfigTypes.gen.hpp
+          ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/ConfigTypes.gen.cpp
+   COMMAND ${CMAKE_COMMAND} -E echo "Generating C++ config types..."
+   COMMAND ${CMAKE_BINARY_DIR}/src/go/admin_ui_cpp_gen/admin-ui-cpp-gen ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui
+   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../go/admin_ui/schema/schema.json
+           ${CMAKE_CURRENT_SOURCE_DIR}/../../go/admin_ui_cpp_gen/main.go
+           admin-ui-cpp-gen
+   WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+   COMMENT "Generating C++ config types from schema"
+   VERBATIM
+)
+
+# Ensure the generator is built before we try to use it
+add_custom_target(admin-ui-cpp-gen-target
+   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/ConfigTypes.gen.hpp
+           ${CMAKE_CURRENT_SOURCE_DIR}/admin_ui/ConfigTypes.gen.cpp
+)
+
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    JobLauncherVerification.cpp
@@ -92,6 +112,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
    admin_ui/AdminUi.cpp
+   admin_ui/ConfigTypes.gen.cpp
+   admin_ui/ConfigTypesErrors.cpp
+   admin_ui/ValidationErrors.cpp
    audited_jobs/AuditedJobStore.cpp
    audited_jobs/AuditDetailsStore.cpp
    audited_jobs/AuditedJobsRpc.cpp
@@ -276,6 +299,9 @@ include_directories(
 
 # define executable
 add_stripped_executable(rserver ServerMain.cpp ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
+
+# ensure config types are generated before building rserver
+add_dependencies(rserver admin-ui-cpp-gen-target)
 
 # set link dependencies
 target_link_libraries(rserver
@@ -513,6 +539,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationOverlayTests.cpp
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
+     admin_ui/ConfigTypesTests.cpp
+     admin_ui/ConfigValuesTests.cpp
      auth/ServerLoginStateStoreTests.cpp
      databricks/DatabricksConfigTests.cpp
      external_apps/AppRolesTests.cpp

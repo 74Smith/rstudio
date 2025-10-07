@@ -95,6 +95,27 @@ stat -fc %T /sys/fs/cgroup
 ```bash
 cgroup2fs
 ```
+#### Enable CPU Limits in Cgroups V2 on Red Hat Enterprise Linux 9/10 (RHEL 9/10) {#enable-cpu-limits-in-cgroups-v2-on-rhel9-10}
+
+By default, RHEL operating systems only allow non-privileged users to set `memory pids` controller constraints. This results in the proper enforcement of session memory restrictions, but doesn't enable the functionality to limit CPU utilization to a certain number of cores of CPU time. To enable this functionality, follow the steps below to delegate this capability to non-privileged users.
+
+```bash
+mkdir -p /etc/systemd/system/user@.service.d/
+cat <<EOF | sudo tee /etc/systemd/system/user@.service.d/delegate.conf
+[Service]
+Delegate=cpu cpuset memory pids
+EOF
+systemctl daemon-reload
+```
+Confirm this by starting a Workbench session while selecting CPUs = 1, and then checking the following file:
+
+`/sys/fs/cgroup/user.slice/user-<uid of your user>.slice/session-c<variable integer, please replace>.scope/cpu.max`
+
+whose contents should look like this:
+
+`100000 100000`
+
+You can also confirm the proper functioning of this controller by starting a multi-threaded operation in R or Python that consumes a large amount of CPU, and then using `top` to verify that the sum of all of those processes CPU usage totals to approximately 100%.
 
 ### User and Group Profiles {#local-profiles}
 

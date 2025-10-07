@@ -694,6 +694,15 @@
    clear = function() { .rs.clearUserPref("save_before_sourcing") }
 )
 
+# Enable soft-wrapping of console output
+#
+# When enabled, console output will be wrapped at the console width.
+.rs.uiPrefs$consoleSoftWrap <- list(
+   get = function() { .rs.getUserPref("console_soft_wrap") },
+   set = function(value) { .rs.setUserPref("console_soft_wrap", value) },
+   clear = function() { .rs.clearUserPref("console_soft_wrap") }
+)
+
 # Syntax highlighting in R console
 #
 # Whether to use syntax highlighting in the R console.
@@ -1076,6 +1085,15 @@
    get = function() { .rs.getUserPref("packages_pane_enabled") },
    set = function(value) { .rs.setUserPref("packages_pane_enabled", value) },
    clear = function() { .rs.clearUserPref("packages_pane_enabled") }
+)
+
+# Display the Source column in the Packages pane
+#
+# Whether to display the Source column in the Package's pane.
+.rs.uiPrefs$packagesSourceColumnEnabled <- list(
+   get = function() { .rs.getUserPref("packages_source_column_enabled") },
+   set = function(value) { .rs.setUserPref("packages_source_column_enabled", value) },
+   clear = function() { .rs.clearUserPref("packages_source_column_enabled") }
 )
 
 # C++ template

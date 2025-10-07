@@ -14,6 +14,10 @@
  */
 package validation_errors
 
+/* The types defined here are mirrored in the C++ Admin UI code. If changed here,
+ * they must be changed there as well. See src/cpp/server/admin_ui/ValidationErrors.hpp
+ */
+
 type ErrorLevel string
 
 var (

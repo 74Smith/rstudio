@@ -1489,6 +1489,124 @@ func (suite *ApiSuite) TestGroupMembershipQueries(c *check.C) {
 
 }
 
+func (suite *ApiSuite) TestExecuteCreateUserWithRetry_Success(c *check.C) {
+	logBuf := setupTestLogger()
+	defer logBuf.Reset()
+
+	mockSvc := &mockCreateService{
+		responses: []mockResponse{
+			{response: &service.CreateResponse{}, err: nil},
+		},
+	}
+
+	result := executeCreateUserWithRetry(context.Background(), mockSvc, &service.CreateRequest{}, "POST", "/scim/v2/Users")
+
+	c.Assert(result.Success, check.Equals, true)
+	c.Assert(result.Attempts, check.Equals, 1)
+	c.Assert(mockSvc.callCount, check.Equals, 1)
+
+	// Check that no error or retry messages are logged for successful operations
+	logOutput := logBuf.String()
+	c.Check(strings.Contains(logOutput, "Error creating user"), check.Equals, false)
+	c.Check(strings.Contains(logOutput, "Retrying user creation"), check.Equals, false)
+	c.Check(strings.Contains(logOutput, "Failed to create user"), check.Equals, false)
+}
+
+func (suite *ApiSuite) TestExecuteCreateUserWithRetry_RetryOnRetryError(c *check.C) {
+	logBuf := setupTestLogger()
+	defer logBuf.Reset()
+
+	retryErr := &store.RetryError{Err: fmt.Errorf("database conflict")}
+	mockSvc := &mockCreateService{
+		responses: []mockResponse{
+			{response: nil, err: retryErr},
+			{response: nil, err: retryErr},
+			{response: &service.CreateResponse{}, err: nil},
+		},
+	}
+
+	result := executeCreateUserWithRetry(context.Background(), mockSvc, &service.CreateRequest{}, "POST", "/scim/v2/Users")
+
+	c.Assert(result.Success, check.Equals, true)
+	c.Assert(result.Attempts, check.Equals, 3)
+	c.Assert(mockSvc.callCount, check.Equals, 3)
+
+	// Check that retry attempts were logged at INFO level with underlying error
+	logOutput := logBuf.String()
+	c.Check(strings.Contains(logOutput, "Retrying user creation"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "database conflict"), check.Equals, true)
+	// Should see two retry log entries (attempts 1 and 2)
+	retryCount := strings.Count(logOutput, "Retrying user creation")
+	c.Check(retryCount, check.Equals, 2)
+}
+
+func (suite *ApiSuite) TestExecuteCreateUserWithRetry_NonRetryError(c *check.C) {
+	logBuf := setupTestLogger()
+	defer logBuf.Reset()
+
+	nonRetryErr := fmt.Errorf("validation error")
+	mockSvc := &mockCreateService{
+		responses: []mockResponse{
+			{response: nil, err: nonRetryErr},
+		},
+	}
+
+	result := executeCreateUserWithRetry(context.Background(), mockSvc, &service.CreateRequest{}, "POST", "/scim/v2/Users")
+
+	c.Assert(result.Success, check.Equals, false)
+	c.Assert(result.Error, check.Equals, nonRetryErr)
+	c.Assert(result.Attempts, check.Equals, 1)
+	c.Assert(mockSvc.callCount, check.Equals, 1)
+
+	// Check that error was logged at ERROR level with specific error details
+	logOutput := logBuf.String()
+	c.Check(strings.Contains(logOutput, "Error creating user"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "validation error"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "POST"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "/scim/v2/Users"), check.Equals, true)
+}
+
+func (suite *ApiSuite) TestExecuteCreateUserWithRetry_ExhaustedRetries(c *check.C) {
+	logBuf := setupTestLogger()
+	defer logBuf.Reset()
+
+	retryErr := &store.RetryError{Err: fmt.Errorf("persistent conflict")}
+	// Create enough retry errors to exhaust all attempts
+	responses := make([]mockResponse, MaxCreateRetries)
+	for i := 0; i < MaxCreateRetries; i++ {
+		responses[i] = mockResponse{response: nil, err: retryErr}
+	}
+
+	mockSvc := &mockCreateService{responses: responses}
+
+	result := executeCreateUserWithRetry(context.Background(), mockSvc, &service.CreateRequest{}, "POST", "/scim/v2/Users")
+
+	c.Assert(result.Success, check.Equals, false)
+	c.Assert(result.Attempts, check.Equals, MaxCreateRetries)
+	c.Assert(mockSvc.callCount, check.Equals, MaxCreateRetries)
+
+	// Check for retry exhaustion error message
+	c.Check(strings.Contains(result.Error.Error(), "failed to create user after"), check.Equals, true)
+
+	// Check that final failure was logged at ERROR level with all context
+	logOutput := logBuf.String()
+	c.Check(strings.Contains(logOutput, "Failed to create user after exhausting all retries"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "persistent conflict"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "POST"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, "/scim/v2/Users"), check.Equals, true)
+	c.Check(strings.Contains(logOutput, fmt.Sprintf("maxRetries=%d", MaxCreateRetries)), check.Equals, true)
+
+	// Check that all retry attempts were logged
+	retryCount := strings.Count(logOutput, "Retrying user creation")
+	c.Check(retryCount, check.Equals, MaxCreateRetries)
+
+	// Verify each retry attempt logs the underlying error
+	persistentConflictCount := strings.Count(logOutput, "persistent conflict")
+	// Should appear in each retry log + final failure log = MaxCreateRetries + 1
+	expectedCount := MaxCreateRetries + 1
+	c.Check(persistentConflictCount, check.Equals, expectedCount)
+}
+
 func newRequestWithAuth(method string, url string, body io.Reader, token string) *http.Request {
 	req := httptest.NewRequest(method, url, body)
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -1505,6 +1623,35 @@ func resourceValueAt(p *prop.Resource, keys ...string) interface{} {
 		cursor = cursor.Dot(key)
 	}
 	return cursor.Current().Raw()
+}
+
+// Mock service for testing retry logic
+type mockCreateService struct {
+	responses []mockResponse
+	callCount int
+}
+
+type mockResponse struct {
+	response *service.CreateResponse
+	err      error
+}
+
+func (m *mockCreateService) Do(ctx context.Context, req *service.CreateRequest) (*service.CreateResponse, error) {
+	if m.callCount >= len(m.responses) {
+		return nil, fmt.Errorf("unexpected call %d", m.callCount)
+	}
+
+	resp := m.responses[m.callCount]
+	m.callCount++
+	return resp.response, resp.err
+}
+
+// Test helper to capture log output
+func setupTestLogger() *bytes.Buffer {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	slog.SetDefault(logger)
+	return &buf
 }
 
 func Test(t *testing.T) {

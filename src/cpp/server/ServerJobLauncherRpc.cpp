@@ -4386,6 +4386,7 @@ void doGetAuditedJobDetails(
       std::string verificationError =
           "No public key found that matches the signature.";
       std::string publicKeyId = "";
+      int keyCount = 0;
       for (const std::string& publicKeyPath : publicKeyPathList)
       {
          FilePath publicKeyFilePath = FilePath(publicKeyPath);
@@ -4402,12 +4403,12 @@ void doGetAuditedJobDetails(
          std::string publicKey = file_utils::readFile(publicKeyFilePath);
          Error error = core::system::crypto::rsaVerify(
              auditDetails.jobOutput, signature, publicKey);
+         keyCount++;
          if (error)
          {
             // if we fail to verify try the next key.
             LOG_DEBUG_MESSAGE("Public key " + publicKeyPath +
-                              " does not match the signature of audited_job " +
-                              auditedJobId);
+                              " does not match the signature of audited_job " + auditedJobId + " " + std::to_string(keyCount) + " of " + std::to_string(publicKeyPathList.size()) + " keys");
             continue;
          }
 

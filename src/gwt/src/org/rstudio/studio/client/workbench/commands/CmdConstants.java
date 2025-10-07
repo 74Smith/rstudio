@@ -536,6 +536,30 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("") // $NON-NLS-1$
     String projectSweaveOptionsDesc();
     
+    // showSidebar
+    @DefaultStringValue("Show Si_debar") // $NON-NLS-1$
+    String showSidebarMenuLabel();
+    
+    // hideSidebar
+    @DefaultStringValue("Hide Sideb_ar") // $NON-NLS-1$
+    String hideSidebarMenuLabel();
+    
+    // toggleSidebar
+    @DefaultStringValue("Toggle Visibility of Sidebar") // $NON-NLS-1$
+    String toggleSidebarLabel();
+    
+    // moveSidebarLeft
+    @DefaultStringValue("Show Sidebar on Left") // $NON-NLS-1$
+    String moveSidebarLeftLabel();
+    @DefaultStringValue("Show Sidebar on Le_ft") // $NON-NLS-1$
+    String moveSidebarLeftMenuLabel();
+    
+    // moveSidebarRight
+    @DefaultStringValue("Show Sidebar on Right") // $NON-NLS-1$
+    String moveSidebarRightLabel();
+    @DefaultStringValue("Show Sidebar on Ri_ght") // $NON-NLS-1$
+    String moveSidebarRightMenuLabel();
+    
     // showToolbar
     @DefaultStringValue("Show _Toolbar") // $NON-NLS-1$
     String showToolbarMenuLabel();
@@ -785,7 +809,7 @@ public interface CmdConstants extends Constants {
     // layoutZoomPackages
     @DefaultStringValue("Zoom Packages") // $NON-NLS-1$
     String layoutZoomPackagesLabel();
-    @DefaultStringValue("Zoom P_ackages") // $NON-NLS-1$
+    @DefaultStringValue("Zoom Pac_kages") // $NON-NLS-1$
     String layoutZoomPackagesMenuLabel();
     
     // layoutZoomHelp
@@ -2240,6 +2264,16 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("Clear console") // $NON-NLS-1$
     String consoleClearDesc();
     
+    // consoleFind
+    @DefaultStringValue("Find in Console") // $NON-NLS-1$
+    String consoleFindLabel();
+    @DefaultStringValue("") // $NON-NLS-1$
+    String consoleFindButtonLabel();
+    @DefaultStringValue("_Find in Console") // $NON-NLS-1$
+    String consoleFindMenuLabel();
+    @DefaultStringValue("Find in Console") // $NON-NLS-1$
+    String consoleFindDesc();
+    
     // clearBuild
     @DefaultStringValue("Clear Build Pane Output") // $NON-NLS-1$
     String clearBuildLabel();
@@ -2247,6 +2281,14 @@ public interface CmdConstants extends Constants {
     String clearBuildButtonLabel();
     @DefaultStringValue("Clear build") // $NON-NLS-1$
     String clearBuildDesc();
+    
+    // findBuild
+    @DefaultStringValue("Search in Build Pane") // $NON-NLS-1$
+    String findBuildLabel();
+    @DefaultStringValue("") // $NON-NLS-1$
+    String findBuildButtonLabel();
+    @DefaultStringValue("Search in Build Pane") // $NON-NLS-1$
+    String findBuildDesc();
     
     // interruptR
     @DefaultStringValue("Interrupt R Session") // $NON-NLS-1$
@@ -4027,6 +4069,10 @@ public interface CmdConstants extends Constants {
     // focusSourceColumnSeparator
     @DefaultStringValue("Adjust Source Column Spli_tter") // $NON-NLS-1$
     String focusSourceColumnSeparatorMenuLabel();
+    
+    // focusSidebarSeparator
+    @DefaultStringValue("Adjust _Sidebar Splitter") // $NON-NLS-1$
+    String focusSidebarSeparatorMenuLabel();
     
     // showShortcutCommand
     @DefaultStringValue("Show _Keyboard Shortcut Commands") // $NON-NLS-1$

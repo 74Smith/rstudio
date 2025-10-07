@@ -1,10 +1,13 @@
 ---
 title: Integration with Okta
+provider-name: Okta
 aliases:
 - /user_provisioning/okta.html
 ---
 
 {{< tier Workbench >}}
+
+{{< include ../_snippets/user-provisioning-network-requirement.qmd >}}
 
 ### User provisioning 
 

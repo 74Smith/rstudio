@@ -244,6 +244,7 @@ public abstract class
 
    // Console
    public abstract AppCommand consoleClear();
+   public abstract AppCommand consoleFind();
    public abstract AppCommand interruptR();
    public abstract AppCommand restartR();
    public abstract AppCommand restartRClearOutput();
@@ -356,6 +357,11 @@ public abstract class
    public abstract AppCommand showToolbar();
    public abstract AppCommand hideToolbar();
    public abstract AppCommand toggleToolbar();
+   public abstract AppCommand showSidebar();
+   public abstract AppCommand hideSidebar();
+   public abstract AppCommand toggleSidebar();
+   public abstract AppCommand moveSidebarLeft();
+   public abstract AppCommand moveSidebarRight();
    public abstract AppCommand zoomActualSize();
    public abstract AppCommand zoomIn();
    public abstract AppCommand zoomOut();
@@ -596,6 +602,7 @@ public abstract class
 
    // Build
    public abstract AppCommand clearBuild();
+   public abstract AppCommand findBuild();
    public abstract AppCommand buildAll();
    public abstract AppCommand buildIncremental();
    public abstract AppCommand buildFull();
@@ -719,7 +726,7 @@ public abstract class
    public abstract AppCommand focusRightSeparator();
    public abstract AppCommand focusCenterSeparator();
    public abstract AppCommand focusSourceColumnSeparator();
-
+   public abstract AppCommand focusSidebarSeparator();
 
    // Main menu (server)
    public abstract AppCommand showFileMenu();

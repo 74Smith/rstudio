@@ -214,7 +214,7 @@ By default, users from the AD domain do not have a home directory on the Linux s
 
   By default, home directories are created in `/home`.
 
-  To customize the directory location or template, edit the `/etc/sssd/sssd.conf` file by adding the `override_homedir` option in the target domain. This is useful when configuring user data in Workbench in a different location (e.g., when working with an NFS server).
+  To customize the directory location or template, edit the `/etc/sssd/sssd.conf` file by adding the `override_homedir` option in the target domain. This is useful when configuring user data in Workbench in a different location (e.g., when working with an NFS server). If user home directories are going to be created on shared NFS storage, ensure that the storage provider has configured `no_root_squash` for full functionality.
 
   For example, the following configuration can be used in `/etc/sssd/sssd.conf` to specify a home directory location of `/usr/home/{ domain_name }/{ user_name }`:
 

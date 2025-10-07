@@ -16,6 +16,8 @@
 #include "ServerUserProfiles.hpp"
 #include "ServerRVersions.hpp"
 
+#include <unordered_map>
+
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <boost/make_shared.hpp>
@@ -56,8 +58,9 @@ using namespace boost::property_tree;
 namespace rstudio {
 namespace server {
 namespace user_profiles {
-
 namespace {
+
+constexpr const char* const kPositronEnforcedSettingsPathKey = "positron-enforced-settings";
 
 typedef std::vector<std::pair<std::string,std::string> > EnvironmentVars;
 
@@ -95,6 +98,12 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    applyLimit(from.limits.userProcessesLimit, &(pTo->limits.userProcessesLimit));
    applyLimit(from.limits.cpuLimit, &(pTo->limits.cpuLimit));
    applyLimit(from.limits.filesLimit, &(pTo->limits.filesLimit));
+
+   if (from.positronEnforcedSettingPath.has_value())
+      pTo->positronEnforcedSettingPath = from.positronEnforcedSettingPath.value();
+
+   if (from.positronEnforcedSettings != nullptr)
+      pTo->positronEnforcedSettings = from.positronEnforcedSettings;
 }
 
 void logAffinityStringWarning(const std::string& affinityStr)
@@ -157,7 +166,7 @@ core::system::CpuAffinity parseCpuAffinity(const std::string& affinityStr)
    return cpuAffinity;
 }
 
-class UserProfiles
+class UserProfiles final
 {
 public:
    UserProfiles() {}
@@ -177,21 +186,78 @@ public:
             {
                ini_parser::read_ini(profileFile_, profileTree_);
             }
-            catch(const ini_parser_error& e)
+            catch(boost::property_tree::ptree_error & e)
             {
-               LOG_ERROR_MESSAGE("Error reading profile file: " +
-                                 std::string(e.what()));
+               core::Error error(boost::system::errc::invalid_argument,"Error reading profile file: " + std::string(e.what()), ERROR_LOCATION);
+               LOG_ERROR_MESSAGE(error.getMessage());
+               return error;
             }
          }
 
-         // discover any r versions (we do this now so we can perform during
-         // process initialialization when we have privillege)
-         BOOST_FOREACH(const ptree::value_type& child, profileTree_)
+         for(const ptree::value_type & child : profileTree_)
          {
-            BOOST_FOREACH(const ptree::value_type val, child.second)
+            for(const ptree::value_type & val : child.second)
             {
+               // Discover any R versions (we do this now so we can perform during
+               // process initialialization when we have privillege)
                if (val.first == "r-version")
+               {
                   addRVersion(boost::algorithm::trim_copy(val.second.data()));
+               }
+
+               // Check that any Positron enforced settings paths point to valid json files
+               if (val.first == kPositronEnforcedSettingsPathKey)
+               {
+                  core::FilePath path(boost::algorithm::trim_copy(val.second.data()));
+                  if (!path.isAbsolute())
+                  {
+                     core::FilePath(profileFile_).getParent();
+                     path = core::FilePath(profileFile_).getParent().completePath(val.second.data());
+                  }
+
+                  auto it = positronEnforcedSettings_.find(path);
+                  if(it != positronEnforcedSettings_.end())
+                  {
+                     // Already loaded this one
+                     continue;
+                  }
+
+                  if (!path.exists())
+                  {
+                     core::Error error(boost::system::errc::no_such_file_or_directory, 
+                        "Profiles configuration value " + std::string(kPositronEnforcedSettingsPathKey) + " points to a file that does not exist: " +
+                         path.getAbsolutePath(), ERROR_LOCATION);
+                     LOG_ERROR_MESSAGE(error.getMessage());
+                     return error;
+                  }
+
+                  // Validate the JSON
+                  //
+                  // We are only checking if the JSON is valid here and not retaining the contents, because we don't want to use
+                  // a lot of memory for settings associated with users who might not even log in. The settings will be read again
+                  // when a Positron session is launched.
+                  std::string fileContents;
+                  core::Error error = readStringFromFile(path, &fileContents);
+                  if (error)
+                  {
+                     ELOGF("Failed to read positron enforced settings file: {}. Inner Error {}",
+                        path.getAbsolutePath(),
+                        error.getMessage());
+                     return error;
+                  }
+
+                  auto jsonObject = boost::make_shared<core::json::Object>();
+                  error = jsonObject->parse(fileContents);
+                  if (error)
+                  {
+                     ELOGF("Failed to parse json in positron enforced settings file: {}. Inner Error: {}",
+                        path.getAbsolutePath(),
+                        error.getMessage());
+                     return error;
+                  }
+
+                  positronEnforcedSettings_[path] = jsonObject;
+               }
             }
          }
       }
@@ -386,7 +452,7 @@ private:
       {
          core::system::ProcessLimits& l = userProfile.limits;
 
-         BOOST_FOREACH(const ptree::value_type& child, node)
+         for(const ptree::value_type & child : node)
          {
             if (child.first == "r-version")
             {
@@ -432,6 +498,17 @@ private:
             {
                l.filesLimit = child.second.get_value<RLimitType>();
             }
+            else if (child.first == kPositronEnforcedSettingsPathKey)
+            {
+               core::FilePath path(child.second.get_value<std::string>());
+               userProfile.positronEnforcedSettingPath = path;
+
+               auto it = positronEnforcedSettings_.find(path);
+               if( it != positronEnforcedSettings_.end() )
+               {
+                  userProfile.positronEnforcedSettings = it->second;
+               }
+            }
             else
             {
                LOG_WARNING_MESSAGE(
@@ -442,8 +519,7 @@ private:
       }
       catch(const ptree_error& e)
       {
-         LOG_WARNING_MESSAGE("Invalid profile file data found: "+
-                             std::string(e.what()));
+         LOG_WARNING_MESSAGE("Invalid profile file data found: "+ std::string(e.what()));
       }
 
       return userProfile;
@@ -456,6 +532,7 @@ private:
    RVersions rVersions_;
    ptree profileTree_;
    std::string profileFile_;
+   std::unordered_map<core::FilePath, boost::shared_ptr<core::json::Object>> positronEnforcedSettings_;
 };
 
 // static user profiles singleton
@@ -611,14 +688,14 @@ Error initialize()
    // read the profiles
    Error error = userProfiles().readProfiles();
    if (error)
-      LOG_ERROR(error);
+      return error;
 
    // add a launch profile filter
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
 
    return Success();
 }
-   
+
 } // namespace user_profiles
 } // namespace server
 } // namespace rstudio

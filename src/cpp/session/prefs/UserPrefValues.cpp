@@ -973,6 +973,19 @@ core::Error UserPrefValues::setSaveBeforeSourcing(bool val)
 }
 
 /**
+ * When enabled, console output will be wrapped at the console width.
+ */
+bool UserPrefValues::consoleSoftWrap()
+{
+   return readPref<bool>("console_soft_wrap");
+}
+
+core::Error UserPrefValues::setConsoleSoftWrap(bool val)
+{
+   return writePref("console_soft_wrap", val);
+}
+
+/**
  * Whether to use syntax highlighting in the R console.
  */
 bool UserPrefValues::syntaxColorConsole()
@@ -1516,6 +1529,19 @@ bool UserPrefValues::packagesPaneEnabled()
 core::Error UserPrefValues::setPackagesPaneEnabled(bool val)
 {
    return writePref("packages_pane_enabled", val);
+}
+
+/**
+ * Whether to display the Source column in the Package's pane.
+ */
+bool UserPrefValues::packagesSourceColumnEnabled()
+{
+   return readPref<bool>("packages_source_column_enabled");
+}
+
+core::Error UserPrefValues::setPackagesSourceColumnEnabled(bool val)
+{
+   return writePref("packages_source_column_enabled", val);
 }
 
 /**
@@ -3570,6 +3596,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kFocusConsoleAfterExec,
       kFoldStyle,
       kSaveBeforeSourcing,
+      kConsoleSoftWrap,
       kSyntaxColorConsole,
       kHighlightConsoleErrors,
       kScrollPastEndOfDocument,
@@ -3612,6 +3639,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kRealTimeSpellchecking,
       kNavigateToBuildError,
       kPackagesPaneEnabled,
+      kPackagesSourceColumnEnabled,
       kCppTemplate,
       kRestoreSourceDocuments,
       kHandleErrorsInUserCodeOnly,

@@ -648,6 +648,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String saveBeforeSourcingDescription();
 
    /**
+    * When enabled, console output will be wrapped at the console width.
+    */
+   @DefaultStringValue("Enable soft-wrapping of console output")
+   String consoleSoftWrapTitle();
+   @DefaultStringValue("When enabled, console output will be wrapped at the console width.")
+   String consoleSoftWrapDescription();
+
+   /**
     * Whether to use syntax highlighting in the R console.
     */
    @DefaultStringValue("Syntax highlighting in R console")
@@ -988,6 +996,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String packagesPaneEnabledTitle();
    @DefaultStringValue("Whether to enable RStudio's Packages pane.")
    String packagesPaneEnabledDescription();
+
+   /**
+    * Whether to display the Source column in the Package's pane.
+    */
+   @DefaultStringValue("Display the Source column in the Packages pane")
+   String packagesSourceColumnEnabledTitle();
+   @DefaultStringValue("Whether to display the Source column in the Package's pane.")
+   String packagesSourceColumnEnabledDescription();
 
    /**
     * C++ template.

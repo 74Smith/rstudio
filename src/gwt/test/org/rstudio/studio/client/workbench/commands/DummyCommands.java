@@ -1095,6 +1095,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand consoleFind() {
+        return null;
+    }
+
+    @Override
     public AppCommand interruptR() {
         return null;
     }
@@ -1561,6 +1566,31 @@ public class DummyCommands extends Commands {
 
     @Override
     public AppCommand toggleToolbar() {
+        return null;
+    }
+
+    @Override
+    public AppCommand showSidebar() {
+        return null;
+    }
+
+    @Override
+    public AppCommand hideSidebar() {
+        return null;
+    }
+
+    @Override
+    public AppCommand toggleSidebar() {
+        return null;
+    }
+
+    @Override
+    public AppCommand moveSidebarLeft() {
+        return null;
+    }
+
+    @Override
+    public AppCommand moveSidebarRight() {
         return null;
     }
 
@@ -2555,6 +2585,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand findBuild() {
+        return null;
+    }
+
+    @Override
     public AppCommand buildAll() {
         return null;
     }
@@ -3056,6 +3091,11 @@ public class DummyCommands extends Commands {
 
     @Override
     public AppCommand focusSourceColumnSeparator() {
+        return null;
+    }
+
+    @Override
+    public AppCommand focusSidebarSeparator() {
         return null;
     }
 

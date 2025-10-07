@@ -389,9 +389,10 @@ public class UserPrefsAccessor extends Prefs
       public final static String QUADRANTS_TABSET1 = "TabSet1";
       public final static String QUADRANTS_TABSET2 = "TabSet2";
       public final static String QUADRANTS_HIDDENTABSET = "HiddenTabSet";
+      public final static String QUADRANTS_SIDEBAR = "Sidebar";
 
       public final native JsArrayString getQuadrants() /*-{
-         return this && this.quadrants || ["Source","Console","TabSet1","TabSet2","HiddenTabSet"];
+         return this && this.quadrants || ["Source","Console","TabSet1","TabSet2","HiddenTabSet","Sidebar"];
       }-*/;
 
       public final native JsArrayString getTabSet1() /*-{
@@ -406,6 +407,10 @@ public class UserPrefsAccessor extends Prefs
          return this && this.hiddenTabSet || [];
       }-*/;
 
+      public final native JsArrayString getSidebar() /*-{
+         return this && this.sidebar || ["Chat"];
+      }-*/;
+
       public final native boolean getConsoleLeftOnTop() /*-{
          return this && this.console_left_on_top || false;
       }-*/;
@@ -416,6 +421,14 @@ public class UserPrefsAccessor extends Prefs
 
       public final native int getAdditionalSourceColumns() /*-{
          return this && this.additional_source_columns || 0;
+      }-*/;
+
+      public final native boolean getSidebarVisible() /*-{
+         return this && this.sidebar_visible || false;
+      }-*/;
+
+      public final native String getSidebarLocation() /*-{
+         return this && this.sidebar_location || "right";
       }-*/;
 
    }
@@ -1135,6 +1148,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * When enabled, console output will be wrapped at the console width.
+    */
+   public PrefValue<Boolean> consoleSoftWrap()
+   {
+      return bool(
+         "console_soft_wrap",
+         _constants.consoleSoftWrapTitle(), 
+         _constants.consoleSoftWrapDescription(), 
+         true);
+   }
+
+   /**
     * Whether to use syntax highlighting in the R console.
     */
    public PrefValue<Boolean> syntaxColorConsole()
@@ -1662,6 +1687,18 @@ public class UserPrefsAccessor extends Prefs
          "packages_pane_enabled",
          _constants.packagesPaneEnabledTitle(), 
          _constants.packagesPaneEnabledDescription(), 
+         true);
+   }
+
+   /**
+    * Whether to display the Source column in the Package's pane.
+    */
+   public PrefValue<Boolean> packagesSourceColumnEnabled()
+   {
+      return bool(
+         "packages_source_column_enabled",
+         _constants.packagesSourceColumnEnabledTitle(), 
+         _constants.packagesSourceColumnEnabledDescription(), 
          true);
    }
 
@@ -3986,6 +4023,8 @@ public class UserPrefsAccessor extends Prefs
          foldStyle().setValue(layer, source.getString("fold_style"));
       if (source.hasKey("save_before_sourcing"))
          saveBeforeSourcing().setValue(layer, source.getBool("save_before_sourcing"));
+      if (source.hasKey("console_soft_wrap"))
+         consoleSoftWrap().setValue(layer, source.getBool("console_soft_wrap"));
       if (source.hasKey("syntax_color_console"))
          syntaxColorConsole().setValue(layer, source.getBool("syntax_color_console"));
       if (source.hasKey("highlight_console_errors"))
@@ -4070,6 +4109,8 @@ public class UserPrefsAccessor extends Prefs
          navigateToBuildError().setValue(layer, source.getBool("navigate_to_build_error"));
       if (source.hasKey("packages_pane_enabled"))
          packagesPaneEnabled().setValue(layer, source.getBool("packages_pane_enabled"));
+      if (source.hasKey("packages_source_column_enabled"))
+         packagesSourceColumnEnabled().setValue(layer, source.getBool("packages_source_column_enabled"));
       if (source.hasKey("cpp_template"))
          cppTemplate().setValue(layer, source.getString("cpp_template"));
       if (source.hasKey("restore_source_documents"))
@@ -4451,6 +4492,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(focusConsoleAfterExec());
       prefs.add(foldStyle());
       prefs.add(saveBeforeSourcing());
+      prefs.add(consoleSoftWrap());
       prefs.add(syntaxColorConsole());
       prefs.add(highlightConsoleErrors());
       prefs.add(scrollPastEndOfDocument());
@@ -4493,6 +4535,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(realTimeSpellchecking());
       prefs.add(navigateToBuildError());
       prefs.add(packagesPaneEnabled());
+      prefs.add(packagesSourceColumnEnabled());
       prefs.add(cppTemplate());
       prefs.add(restoreSourceDocuments());
       prefs.add(handleErrorsInUserCodeOnly());

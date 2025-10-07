@@ -78,9 +78,12 @@ namespace prefs {
 #define kPanesTabSet1 "tabSet1"
 #define kPanesTabSet2 "tabSet2"
 #define kPanesHiddenTabSet "hiddenTabSet"
+#define kPanesSidebar "sidebar"
 #define kPanesConsoleLeftOnTop "console_left_on_top"
 #define kPanesConsoleRightOnTop "console_right_on_top"
 #define kPanesAdditionalSourceColumns "additional_source_columns"
+#define kPanesSidebarVisible "sidebar_visible"
+#define kPanesSidebarLocation "sidebar_location"
 #define kAllowSourceColumns "allow_source_columns"
 #define kUseSpacesForTab "use_spaces_for_tab"
 #define kNumSpacesForTab "num_spaces_for_tab"
@@ -153,6 +156,7 @@ namespace prefs {
 #define kFoldStyleBeginOnly "begin-only"
 #define kFoldStyleBeginAndEnd "begin-and-end"
 #define kSaveBeforeSourcing "save_before_sourcing"
+#define kConsoleSoftWrap "console_soft_wrap"
 #define kSyntaxColorConsole "syntax_color_console"
 #define kHighlightConsoleErrors "highlight_console_errors"
 #define kScrollPastEndOfDocument "scroll_past_end_of_document"
@@ -203,6 +207,7 @@ namespace prefs {
 #define kRealTimeSpellchecking "real_time_spellchecking"
 #define kNavigateToBuildError "navigate_to_build_error"
 #define kPackagesPaneEnabled "packages_pane_enabled"
+#define kPackagesSourceColumnEnabled "packages_source_column_enabled"
 #define kCppTemplate "cpp_template"
 #define kRestoreSourceDocuments "restore_source_documents"
 #define kHandleErrorsInUserCodeOnly "handle_errors_in_user_code_only"
@@ -900,6 +905,12 @@ public:
    core::Error setSaveBeforeSourcing(bool val);
 
    /**
+    * When enabled, console output will be wrapped at the console width.
+    */
+   bool consoleSoftWrap();
+   core::Error setConsoleSoftWrap(bool val);
+
+   /**
     * Whether to use syntax highlighting in the R console.
     */
    bool syntaxColorConsole();
@@ -1150,6 +1161,12 @@ public:
     */
    bool packagesPaneEnabled();
    core::Error setPackagesPaneEnabled(bool val);
+
+   /**
+    * Whether to display the Source column in the Package's pane.
+    */
+   bool packagesSourceColumnEnabled();
+   core::Error setPackagesSourceColumnEnabled(bool val);
 
    /**
     * C++ template.

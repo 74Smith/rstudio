@@ -24,6 +24,7 @@ import {
   zodSchemaJobResources,
   zodSchemaJobStatus,
   zodSchemaModel,
+  zodSchemaOAuthIntegrationsResult,
   zodSchemaRpcError,
   type GetCompletedAuditedJobsResponse,
   type ZodCodeOssDbResult,
@@ -36,11 +37,13 @@ import {
   type ZodJobResources,
   type ZodJobStatus,
   type ZodModel,
+  type ZodOAuthIntegrationsResult,
   type ZodRpcError
 } from "@/lib/api/schemas"
 import { MAX_JOB_OUTPUT_SIZE } from "@/lib/constants"
 import { decodeStreamLines } from "@/lib/utils"
 import { VSCode, type Positron } from "@/lib/workbenches"
+import { log } from "@/lib/logging"
 
 declare global {
   interface Window {
@@ -98,6 +101,7 @@ export function LAUNCHER(path: LauncherPath) {
 }
 
 export type ServerPaths = [
+  "oauth_integrations",
   "aws_roles",
   "databricks_instances",
   "snowflake_accounts",
@@ -106,7 +110,8 @@ export type ServerPaths = [
   "api/add_app_role",
   "get_last_seen",
   "get_completed_audited_jobs",
-  "auth-sign-out"
+  "auth-sign-out",
+  "remove_project"
 ]
 export type ServerPath = ServerPaths[number]
 export function SERVER(path: ServerPath) {
@@ -377,7 +382,7 @@ export class ApiClient {
             ])
             .parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -426,7 +431,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobOutput, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -483,7 +488,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobResources, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -593,7 +598,7 @@ export class ApiClient {
           const json = JSON.parse(line) as unknown
           parsed = z.union([zodSchemaJobOutput, zodSchemaRpcError]).parse(json)
         } catch (e) {
-          console.error(e)
+          log.error(e)
         }
 
         if (parsed) {
@@ -622,6 +627,18 @@ export class ApiClient {
   }
 
   /* ------ managed credentials ------ */
+  async getOAuthIntegrations(): Promise<ZodOAuthIntegrationsResult> {
+    return this.execute<ZodOAuthIntegrationsResult>(
+      SERVER("oauth_integrations"),
+      {
+        method: "POST",
+        body: JSON.stringify({
+          method: "oauth_integrations"
+        })
+      },
+      zodSchemaOAuthIntegrationsResult
+    )
+  }
 
   async getAwsRoles(): Promise<AwsRolesResult> {
     return this.execute(SERVER("aws_roles"), {
@@ -708,5 +725,17 @@ export class ApiClient {
       },
       zodSchemaCodeOssDbResult
     )
+  }
+
+  async removeProject(projectId: string) {
+    return this.execute(SERVER("remove_project"), {
+      method: "POST",
+      body: JSON.stringify({
+        method: "remove_project",
+        kwparams: {
+          project_id: projectId
+        }
+      })
+    })
   }
 }

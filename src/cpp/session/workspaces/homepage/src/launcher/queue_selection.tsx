@@ -46,7 +46,9 @@ export function QueueSelection({ queue: propQueue, queues: propQueues, defaultQu
 
   return (
     <>
-      <Label htmlFor={id}>Queue</Label>
+      <Label htmlFor={id} className="mb-2">
+        Queue
+      </Label>
       {!(queues.length && !disabled) ? (
         <div>{queue /* TODO: add tw classes, make it look like the select input */}</div>
       ) : (

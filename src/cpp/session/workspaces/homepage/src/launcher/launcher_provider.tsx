@@ -5,6 +5,7 @@ import { LauncherContext } from "./launcher_context"
 import { useCredentials } from "@/credentials/use_credentials"
 import { useApiClient } from "@/lib/api/api_client"
 import type { ZodModel } from "@/lib/api/schemas"
+import { log } from "@/lib/logging"
 
 export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?: LauncherClient }>): JSX.Element => {
   const queryClient = useQueryClient()
@@ -17,7 +18,7 @@ export const LauncherProvider = ({ value, children }: PropsWithChildren<{ value?
     // Initialize the launcher client with the model data if available
     const data = queryClient.getQueryData<ZodModel>(["model"])
     if (data) {
-      console.log("LauncherProvider: Initializing launcher client with model data", data)
+      log.debug("LauncherProvider: Initializing launcher client with model data", data)
       client.username = data.username
       client.emptyProjectId = data.empty_project_id
     }

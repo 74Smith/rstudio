@@ -170,8 +170,9 @@ std::string selectOrGenerateGuid(boost::shared_ptr<core::database::IConnection> 
       }
 
       guid = core::system::generateUuid();
-      query = connection->query("UPDATE licensed_users SET guid = :guid WHERE user_name = :un AND guid IS NULL")
+      query = connection->query("UPDATE licensed_users SET guid = :guid WHERE (user_name = :un OR posix_name = :pn) AND guid IS NULL")
             .withInput(guid)
+            .withInput(username)
             .withInput(username);
 
       error = connection->execute(query);

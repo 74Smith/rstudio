@@ -51,8 +51,9 @@ namespace load_balancer {
 
 using ExecutorWorkGuard = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
 
-
 namespace {
+
+std::string s_auditedJobsKey;
 
 const int kTimeoutSeconds = 30;
 
@@ -259,27 +260,17 @@ void handleAuditJobStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_la
    }
    else
    {
-      std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
-      if (!auditedJobKeyPath.empty())
+      if (!s_auditedJobsKey.empty())
       {
-         std::string key;
-
-         Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &key);
+         Error error = rstudio::core::system::crypto::rsaSign(jobOutput, s_auditedJobsKey, &jobOutputSignature);
          if (error)
          {
-            error.addProperty("description", "Could not read key file for job " + job->id + " at " + auditedJobKeyPath);
+            error.addProperty("description", "Could not sign job output for job " + job->id);
             LOG_ERROR(error);
-         } 
-         else
-         {
-            error = rstudio::core::system::crypto::rsaSign(jobOutput, key, &jobOutputSignature);
-            if (error) 
-            {
-               error.addProperty("description", "Could not sign job output for job " + job->id);
-               LOG_ERROR(error);
-            }
          }
       }
+      else
+         LOG_ERROR_MESSAGE("Not signing audited jobs - no key has been initialized");
    }
    
    AuditDetails auditDetails {jobOutput, jobOutputSignature, "", ""};
@@ -441,6 +432,24 @@ void handleJobStatusMessage(const json::Object& jobStatusMessage)
    job_launcher::launcherClient()->getJobState(jobId, {}, options().serverUser(), whichCompletionHandler, errorHandler);
 }
 } // anonymous namespace
+
+void initAuditedJobsKey()
+{
+   std::string auditedJobKeyPath = getServerStringOption(kAuditedJobsPrivateKeyPath);
+
+   std::string newValue;
+   Error error = key_file::readSecureKeyFile(auditedJobKeyPath, &newValue);
+   if (error)
+   {
+      if (s_auditedJobsKey.empty())
+         error.addProperty("description", "Could not read audited-jobs-private-key-path file: " + auditedJobKeyPath);
+      else
+         error.addProperty("description", "Could not reload audited-jobs-private-key-path file: " + auditedJobKeyPath);
+      LOG_ERROR(error);
+   }
+   else
+      s_auditedJobsKey = newValue;
+}
 
 // Added for testability - Extract the job output truncation logic into a separate function
 std::string truncateJobOutput(const std::string& output, 

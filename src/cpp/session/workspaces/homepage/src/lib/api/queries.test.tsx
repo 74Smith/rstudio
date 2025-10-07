@@ -1,10 +1,10 @@
 import { describe, expect, test, beforeEach } from "vitest"
 import { http, HttpResponse } from "msw"
-import { useAuditedJobs, useModel, usePollingModel } from "./queries"
+import { useAuditedJobs, useModel, useOAuthIntegrations, usePollingModel } from "./queries"
 import { BadRequestError } from "./errors"
 import { renderHook, waitFor } from "@/test/utils"
 
-import { MOCK_API_MODEL, MOCK_MODEL } from "@/test/handlers"
+import { MOCK_API_MODEL, MOCK_MODEL, TEST_ACCOUNTS, TEST_INSTANCES } from "@/test/handlers"
 import { server } from "@/test/server"
 
 describe("useModel", () => {
@@ -112,5 +112,122 @@ describe("useAuditedJobs", () => {
       expect(result.current.isPending).toBe(false)
       expect(result.current.isError).toBe(false)
     })
+  })
+})
+
+describe("useOAuthIntegrations", () => {
+  test("combines databricks, snowflake, and custom oauth into one list without duplicates", async () => {
+    server.use(
+      http.post("/api/server/oauth_integrations", () =>
+        HttpResponse.json({
+          result: true,
+          integrations: [
+            {
+              type: "custom",
+              name: "github",
+              display_name: "GitHub",
+              client_id: "Ov1233456789abcdefgh",
+              client_secret: "abcdef0123456789",
+              auth_url: "https://github.com/login/oauth/authorize",
+              token_url: "https://github.com/login/oauth/access_token",
+              authenticated: false,
+              scopes: ["user"]
+            }
+          ]
+        })
+      ),
+      http.post("/api/server/databricks_instances", () =>
+        HttpResponse.json({
+          result: true,
+          instances: TEST_INSTANCES()
+        })
+      ),
+      http.post("/api/server/snowflake_accounts", () =>
+        HttpResponse.json({
+          result: true,
+          accounts: TEST_ACCOUNTS()
+        })
+      )
+    )
+    // Render Hook
+    const { result } = renderHook(() => useOAuthIntegrations())
+
+    // Wait for response
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    // Assertions
+    expect(result.current.data).toEqual([
+      {
+        type: "custom",
+        name: "github",
+        display_name: "GitHub",
+        client_id: "Ov1233456789abcdefgh",
+        client_secret: "abcdef0123456789",
+        auth_url: "https://github.com/login/oauth/authorize",
+        token_url: "https://github.com/login/oauth/access_token",
+        authenticated: false,
+        scopes: ["user"]
+      },
+      ...TEST_INSTANCES(),
+      ...TEST_ACCOUNTS()
+    ])
+  })
+  test("combines databricks, snowflake, and custom oauth into one list. De-dupes entries by client_id", async () => {
+    server.use(
+      http.post("/api/server/oauth_integrations", () =>
+        HttpResponse.json({
+          result: true,
+          integrations: [
+            ...TEST_INSTANCES(),
+            ...TEST_ACCOUNTS(),
+            {
+              type: "custom",
+              name: "github",
+              display_name: "GitHub",
+              client_id: "Ov1233456789abcdefgh",
+              client_secret: "abcdef0123456789",
+              auth_url: "https://github.com/login/oauth/authorize",
+              token_url: "https://github.com/login/oauth/access_token",
+              authenticated: false,
+              scopes: ["user"]
+            }
+          ]
+        })
+      ),
+      http.post("/api/server/databricks_instances", () =>
+        HttpResponse.json({
+          result: true,
+          instances: TEST_INSTANCES()
+        })
+      ),
+      http.post("/api/server/snowflake_accounts", () =>
+        HttpResponse.json({
+          result: true,
+          accounts: TEST_ACCOUNTS()
+        })
+      )
+    )
+    // Render Hook
+    const { result } = renderHook(() => useOAuthIntegrations())
+
+    // Wait for response
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    // Assertions
+    expect(result.current.data).toEqual([
+      ...TEST_INSTANCES(),
+      ...TEST_ACCOUNTS(),
+      {
+        type: "custom",
+        name: "github",
+        display_name: "GitHub",
+        client_id: "Ov1233456789abcdefgh",
+        client_secret: "abcdef0123456789",
+        auth_url: "https://github.com/login/oauth/authorize",
+        token_url: "https://github.com/login/oauth/access_token",
+        authenticated: false,
+        scopes: ["user"]
+      }
+    ])
   })
 })

@@ -52,7 +52,11 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
       }),
     fromSections: (key: string) => {
       const section = findDraftSection(store.getState().config, key.split("."))
-      const allowedValues = section?.sections?.map((s) => s.key)
+
+      // have to account for newly-added multi-valued sections, for which the key is an empty string
+      // or in other words: use the `rename` property
+      // also only allow values that aren't all whitespace
+      const allowedValues = section?.sections?.map((s) => s.rename ?? s.key).filter((s) => !!s.trim())
 
       // Referenced section does not exist
       if (!allowedValues) {

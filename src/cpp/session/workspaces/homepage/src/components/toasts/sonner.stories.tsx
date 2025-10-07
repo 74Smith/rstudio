@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { Toaster, toast as sonnerToast } from "sonner"
 import { toast } from "./toast"
 import { Button } from "@/components/ui/button"
+import { log } from "@/lib/logging"
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -63,9 +64,9 @@ export const Default: Story = {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!dismissed) {
         sonnerToast.dismiss(id)
-        console.log("Joining session...")
+        log.debug("Joining session...")
       } else {
-        console.log("Auto-join cancelled by user.")
+        log.debug("Auto-join cancelled by user.")
         // do nothing
       }
     }

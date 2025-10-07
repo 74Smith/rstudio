@@ -82,7 +82,7 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 			migrate = true
 			id = strconv.Itoa(existingId)
 		} else {
-			return &RetryError{Err: fmt.Errorf("duplicate user_id")}
+			return &RetryError{Err: fmt.Errorf("duplicate user_id %d with different posix_name: existing=%s, new=%s", u.UserID, posixName, u.POSIXName)}
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return translateInsertError(err)
