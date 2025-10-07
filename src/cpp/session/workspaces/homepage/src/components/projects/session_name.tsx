@@ -58,7 +58,9 @@ export function SessionNameTitle({
   const SessionComp =
     canOpen && !promptRequired ? (
       <a
+        className="whitespace-nowrap text-posit-blue hover:underline"
         href={url}
+        title={`join ${sessionName ?? "session"}`}
         onMouseDown={(evt) => {
           if (evt.button === 0 || evt.button === 1) {
             markSessionUsed(session.id)
@@ -71,21 +73,21 @@ export function SessionNameTitle({
           }
         }}
         target="_blank"
-        className="whitespace-nowrap text-posit-blue hover:underline"
       >
         {sessionName}
       </a>
     ) : canOpen ? (
       <>
-        <span
+        <button
           className="cursor-pointer whitespace-nowrap text-posit-blue hover:underline"
+          title={`resume ${sessionName ?? "session"}`}
           onClick={() => {
             setLauncherSession(session)
             setLauncherOpen(true)
           }}
         >
           {sessionName}
-        </span>
+        </button>
       </>
     ) : (
       <span>{sessionName}</span>
