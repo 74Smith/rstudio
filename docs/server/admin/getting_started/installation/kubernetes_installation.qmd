@@ -189,7 +189,7 @@ config:
       session-quit-child-processes-on-exit: 1
     repos.conf:
       # This will set the Posit Public Package Manager (P3M) as the default R repository
-      # for Workbench users. This is recommended as P3M provides linux binaries for many
+      # for Workbench users. This is recommended as P3M provides Linux binaries for many
       # R packages which will decrease package installation time. If you have your own
       # Posit Package Manager server then replace these URLs with the URLs of your server.
       CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
