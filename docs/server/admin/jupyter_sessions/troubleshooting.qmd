@@ -11,7 +11,7 @@ If you experience issues related to running Jupyter sessions, you can use the La
 
 A common cause of Jupyter failing to launch is missing permissions due to an overly restrictive umask during installation. For example, if umask is set to `0077`, packages added to `site-packages` during the Python installation are inaccessible within user sessions. Update the permissions of affected files and directories using `chmod -R og+rX`. This allows all users and groups to read the files, search inside the directories, and run any programs that already have the execute permission set.
 
-When the Jupyter session is starting, but not operating properly or efficiently, session diagnostics for an individual user's session can be helpful for isolating the problem and communicating with Posit Support. The diagnostics include debug logging for the session, environment variables and command line arguments used for starting the session, and optionally may include system call tracing using the linux utility `strace`.
+When the Jupyter session is starting, but not operating properly or efficiently, session diagnostics for an individual user's session can be helpful for isolating the problem and communicating with Posit Support. The diagnostics include debug logging for the session, environment variables and command line arguments used for starting the session, and optionally may include system call tracing using the Linux utility `strace`.
 
 To enable diagnostics for a given session user, in the user's home directory, create a text file with the path: `~/.config/pwb/jupyter-diagnostics` and put either the word 'debug' or 'strace' in the file. For example, run these commands to enable strace diagnostics for the current user:
 ```bash

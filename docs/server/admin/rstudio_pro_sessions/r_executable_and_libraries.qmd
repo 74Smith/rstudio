@@ -117,7 +117,7 @@ echo "strace" > ~/.config/rstudio/rsession-diagnostics
 
 When the next RStudio Pro session is started, logs are created in the user's `rstudio` log directory, by default: `~/.local/share/rstudio/log`. The file: `rsession-diagnostics.log` contains startup info including environment variables. The file `rsession-username.log` has debug log messages.
 
-When using `strace` mode, an additional file is created called `rsession-diagnostics.log.strace` that contains the output of the linux `strace` command for the session.
+When using `strace` mode, an additional file is created called `rsession-diagnostics.log.strace` that contains the output of the Linux `strace` command for the session.
 
 To disable diagnostic collection, either remove the file `~/.config/rstudio/rsession-diagnostics` or change its contents to the word `off`.
 
