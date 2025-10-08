@@ -22,6 +22,7 @@ var (
 	// List of dependencies common to all environments
 	commonDeps = []string{
 		"bin/pwb-supervisor",
+		"bin/pwb-inspector",
 	}
 
 	// List of dependencies common to all session types
@@ -62,7 +63,9 @@ var (
 			"bin/vscode-session-run",
 			"extras",
 		}, commonSessionDeps...),
-		"adhoc": commonDeps,
+		"adhoc": append([]string{
+			"bin/positron-server/extensions/positron-python/python-env-tools/pet",
+		}, commonDeps...),
 	}
 )
 
