@@ -20,6 +20,7 @@ ARG PACKAGE_MANAGER_URL
 ARG KUBERNETES_NAMESPACE
 ARG KUBERNETES_TOKEN
 ARG PWB_SESSION_IMAGE
+ARG RSTUDIO_NODE_PATH
 ARG DEFAULT_PYTHON_VERSION="3.13"
 ARG PYTHON_VERSIONS="3.13 3.12 3.11 3.10"
 ARG R_VERSIONS="4.4 4.3 4.2 4.1 4.0"
@@ -60,7 +61,7 @@ ENV PATH="/opt/python/${DEFAULT_PYTHON_VERSION}/bin:/root/.local/bin:$PATH"
 RUN python /pwb/install-pwb.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/pwb.log
 
 # Install dev tools
-RUN python3 /pwb/install-dev-tools.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/dev-tools.log
+RUN python3 /pwb/install-dev-tools.py ${OS_ARCH} ${BRANCH_NAME} >> /tmp/dev-tools.log 2>&1
 
 RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio | :
 RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server | :

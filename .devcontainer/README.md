@@ -247,6 +247,42 @@ rspm subscribe --repo=cran --source=cran
 rspm sync --type=cran
 ```
 
+## Claude Code
+
+The dev containers include [Claude Code](https://docs.claude.com/claude-code), Anthropic's official AI-powered coding assistant, which provides both a command-line interface and VSCode extension integration.
+
+### Setup
+
+Claude Code CLI is automatically installed in the dev container via npm. The `RSTUDIO_NODE_PATH` environment variable is automatically configured from your host environment to locate Node.js.
+
+Your Claude configuration directory (`~/.claude`) is automatically mounted into the dev container, so your settings and profiles will persist across container rebuilds.
+
+The Claude Code CLI automatically connects to the Claude VSCode extension when available, providing seamless integration between terminal and editor-based AI assistance.
+
+### Authentication with AWS Bedrock
+
+To configure Claude Code to use AWS Bedrock, follow the setup instructions on the [Claude Code Bedrock Confluence page](https://positpbc.atlassian.net/wiki/spaces/CLOUDOPS/pages/1677197344/Claude+Code+Bedrock).
+
+### Usage
+
+Once configured, you can use Claude Code directly in the dev container terminal:
+
+```bash
+# Start an interactive chat session
+claude
+
+# Resume a previous session
+claude --resume
+
+# Ask Claude a one-off question
+claude "How do I fix this TypeScript error?"
+
+# Get help with available commands
+claude --help
+```
+
+See the [Claude Code documentation](https://docs.claude.com/claude-code) for more information on available commands and features.
+
 ## Kubernetes
 
 The dev containers can also be configured to run a Kubernetes cluster alongside the Workbench dev container for running sessions in the cluster. This is done by running using k3d to create a k3s cluster in the same docker network as the Workbench container.

@@ -19,6 +19,16 @@ apt = which("apt")
 yum = which("yum")
 zypper = which("zypper")
 
+node_path = os.getenv("RSTUDIO_NODE_PATH")
+if node_path:
+    print(f"Using RSTUDIO_NODE_PATH: {node_path} to install npm dev tools")
+    os.environ["PATH"] = f"{os.environ['PATH']}:{node_path}"
+
+npm = which("npm")
+node = which("node")
+if node is None:
+    print("node not found in PATH, npm package installation may fail")
+
 apt_deps = [
     "vim",
     "sqlite3",
@@ -26,6 +36,7 @@ apt_deps = [
 ]
 yum_deps = ["vim", "sqlite", "postgresql"]
 zypper_deps = ["vim", "sqlite3", "postgresql"]
+npm_deps = ["@anthropic-ai/claude-code", "vsce"]
 
 if apt is not None:
     if any(os in os_arch for os in apt_os):
@@ -37,3 +48,8 @@ elif yum is not None:
 elif zypper is not None:
     if any(os in os_arch for os in zypper_os):
         os.system(f"sudo zypper install -y {' '.join(zypper_deps)}")
+
+if npm is not None:
+    os.system(f"{npm} install -g {' '.join(npm_deps)}")
+else:
+    print("npm not found, skipping npm package installation")

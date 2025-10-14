@@ -34,6 +34,7 @@ services:
                 - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}
                 - PACKAGE_MANAGER_URL=${PACKAGE_MANAGER_URL}
+                - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
         environment:
             - WORKBENCH_DEV_CONTAINER=1
             - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
@@ -59,6 +60,7 @@ services:
             - home_dirs:/home
             - ~/.aws:/home/${USER}/.aws
             - ~/.ssh:/home/${USER}/.ssh
+            - ~/.claude:/home/${USER}/.claude
             - /var/run/docker.sock:/var/run/docker.sock
             - ../tmp/share:/mnt/share
 volumes:
