@@ -97,6 +97,11 @@ You can also use `Remote-Containers: Rebuild and Reopen in Container` to rebuild
 
 The dev containers are also configured to run Workbench when in the pro repository.
 
+### Authentication
+
+By default, the dev containers use PAM authentication for Workbench. The dev container creates a user with the same UID, GID, and username as your local user. The password for this user is set to match the username. For example, if your local username is `alice`, the
+login credentials for Workbench will be `alice:alice`.
+
 ### License file
 
 To run Workbench, a valid license file ending in `.lic` should be present in the `.devcontainer/containers/workbench-dev` folder. This file will be copied into the dev container when it is built.
