@@ -61,9 +61,8 @@ venv/
 
 .python-version
 
-CLAUDE.md
+./CLAUDE.md
 AGENTS.md
-.claude/
 
 docs/**/tmp
 boost-tempdir

@@ -1,0 +1,171 @@
+# RStudio Pro Repository Information
+
+This document provides key information about the RStudio Pro repository structure, build commands, testing procedures, and other important details that will help Claude assist you more effectively.
+
+## Project Structure
+
+The RStudio Pro repository is organized into multiple services written in different programming languages. The main source code is under the `src` directory with the following structure:
+
+## Code Style
+- Relevant comments are helpful - but don't write placeholder comments whenever you remove/change code from a files. I can find out what you did by looking at the diff.
+- Use consistent naming conventions and formatting.
+
+### Languages and Services
+
+1. **C++ (`src/cpp/`)** - Core server components:
+   - Server: Main RStudio server implementation (`server/`)
+   - Session: R session management (`session/`)
+   - Core: Shared core functionality (`core/`)
+   - Monitor: System monitoring services (`monitor/`)
+   - User Services: Authentication and user management (`server/user_service/`)
+   - Database: Database connections and management (`server/db/`)
+
+2. **Go (`src/go/`)** - Backend services:
+   - Admin UI: Administrative interface (`admin_ui/`)
+   - Database Migration: DB schema management (`db_migrate/`)
+   - User Service: User authentication and management (`user_service/`)
+   - Supervisor: Process management (`supervisor/`)
+   - Git Credential: Git authentication helper (`git-credential/`)
+   - RPC: Remote procedure call implementation (`rpc/`)
+
+3. **Java/GWT (`src/gwt/`)** - Web interface:
+   - Main web-based IDE interface using Google Web Toolkit
+   - Client-side components and UI elements
+
+4. **Node.js (`src/node/`)** - JavaScript services:
+   - Desktop: Desktop application components (`desktop/`)
+   - Security scanning: Snyk security scanning integration (`snyk-scan/`)
+
+5. **Rust (`src/rust/`)** - System services:
+   - User Service NSS: Name service switch integration (`user_service_nss/`)
+
+6. **Tools (`src/tools/`)** - Build and development utilities
+
+## Testing
+
+- ALWAYS write tests before implementing a fix.
+- ALWAYS run tests from inside the dev container.
+
+## Github
+
+- MOST repos are private - so you need to use `gh` to access them.
+
+## Build & Test Commands
+
+### C++ Services
+
+The C++ services are more complex and should always be built using the CMake build system from within the dev container. Never attempt to build them independently.
+
+**IMPORTANT:** The build, install, and restart steps MUST be performed sequentially. Each step must complete successfully before proceeding to the next step. If any step fails, it blocks the entire process.
+
+```bash
+# 1. Build all targets (wait for completion)
+/usr/local/bin/cmake --build /build --config Debug --target all -j 7 -- 
+
+# 2. Install all targets (only after successful build)
+/usr/local/bin/cmake --build /build --config Debug --target install -j 7 -- 
+
+# 3. Restart services (only after successful install)
+supervisorctl restart all
+```
+
+#### Handling Large Output and Long Build Times
+
+Building all C++ targets can take a significant amount of time and produce extensive output. To manage this:
+
+1. Redirect output to `/dev/null` to discard logs (recommended) unless you need to debug issues:
+   ```bash
+   # Build while discarding output (preferred approach)
+   /usr/local/bin/cmake --build /build --config Debug --target all -j 7 -- > /dev/null 2>&1
+   
+   # Install while discarding output (preferred approach)
+   /usr/local/bin/cmake --build /build --config Debug --target install -j 7 -- > /dev/null 2>&1
+   ```
+
+2. Only save logs when debugging build issues:
+   ```bash
+   # Build with output redirection only when debugging problems
+   /usr/local/bin/cmake --build /build --config Debug --target all -j 7 -- > build_output.log> 2>&1
+   
+   # Check for errors in the build output
+   grep -i "error:" build_output.log
+   ```
+
+3. Use `nohup` for long-running builds that should continue even if your connection drops:
+   ```bash
+   # Start build in background with nohup, discarding output
+   nohup /usr/local/bin/cmake --build /build --config Debug --target all -j 7 -- > /dev/null 2>&1 &
+   
+   # Check if build process is still running
+   ps aux | grep cmake
+   ```
+
+3. Build specific targets instead of all targets when possible:
+   ```bash
+   # Example building just the session component
+   /usr/local/bin/cmake --build /build --config Debug --target rsession -j 7 --
+   ```
+
+4. Increase the thread count on systems with more cores by adjusting the `-j` parameter.
+
+#### Service Deployment & Restart
+
+After installing services using the CMake install command, you need to restart the services for your changes to take effect. This is handled through the supervisor process manager:
+
+```bash
+# Restart all services
+supervisorctl restart all
+
+# Check status of services
+supervisorctl status
+```
+
+These supervisor commands work when run inside the dev container, but you can also run them via Docker exec as shown in the "Dev container commands" section.
+
+### Go Services
+
+Go services can be built and tested directly from the service directories using standard Go commands:
+
+```bash
+# Navigate to a Go service directory
+cd /workspace/src/go/[service_name]  # e.g., cd /workspace/src/go/admin_ui
+
+# Build the service
+go build
+
+# Run tests for the service
+go test ./...
+
+# Update dependencies
+go mod tidy
+```
+
+You can also build Go services through the CMake build system when inside the dev container.
+
+### Rust Services
+
+Rust services use Cargo for building and testing:
+
+```bash
+# Navigate to a Rust service directory
+cd /workspace/src/rust/[service_name]  # e.g., cd /workspace/src/rust/user_service_nss
+
+# Build the service
+cargo build
+
+# Run tests
+cargo test
+
+# Build for release
+cargo build --release
+```
+
+## Devcontainer Development
+
+This project uses VS Code devcontainers for development. Claude code may be running in the dev container or on the local filesystem. The code is mounted between the two locations.
+
+- Source code is accessible in both environments through bind mounts
+- Local path: `/<some path to main code directory>/rstudio-pro/`
+- Container path: `/workspace` or similar
+- If running locally artifacts in container volumes may not be visible to Claude
+- Container-specific tools and environment settings are not available to Claude
