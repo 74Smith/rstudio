@@ -525,4 +525,51 @@ BEGIN
       version = lower(hex(randomblob(8)))
    WHERE ROWID = new.ROWID; END;
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20250708201547712568000', 'Cucumberleaf Sunflower');
+-- Create table for cluster_runtimes management
+CREATE TABLE cluster_runtimes (
+   -- UUID primary key
+   runtime_id TEXT PRIMARY KEY,
+
+   -- Cluster information
+   cluster_name TEXT NOT NULL,
+   resource_id TEXT,
+
+   -- Runtime language - r or python
+   language TEXT NOT NULL,
+
+   -- Runtime properties
+   display_name TEXT NOT NULL,
+   source TEXT NOT NULL,
+   path TEXT NOT NULL,
+   executable TEXT NOT NULL,
+
+   -- Timestamps
+   created_time TEXT,
+   updated_time TEXT,
+
+   -- Unique constraint on cluster information with path
+   UNIQUE(cluster_name, resource_id, path)
+);
+
+-- Automatically set the created_time and updated_time columns when a cluster_runtime record is created
+CREATE TRIGGER insert_cluster_runtime_timestamps
+   AFTER INSERT ON cluster_runtimes
+BEGIN
+   UPDATE cluster_runtimes
+   SET
+      created_time = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
+   WHERE ROWID = new.ROWID; END;
+
+-- Automatically update the updated_time column when cluster_runtime fields change
+CREATE TRIGGER update_cluster_runtime_timestamp
+   AFTER UPDATE OF
+      cluster_name, resource_id, language, display_name, source, path, executable
+   ON cluster_runtimes
+BEGIN
+   UPDATE cluster_runtimes
+   SET
+      updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
+   WHERE ROWID = new.ROWID; END;
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251003181746460610000', 'Apple Blossom');

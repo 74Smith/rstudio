@@ -198,6 +198,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/StopSessionApi.cpp
    workbench-api/StopAuditedJobApi.cpp
    workbench-api/StopJobApi.cpp
+   runtimes/RuntimeJson.cpp
+   runtimes/RuntimeStore.cpp
+   runtimes/RuntimesRpc.cpp
    workbench-api/GetAuditedJobOutputApi.cpp
    workbench-api/GetJobOutputApi.cpp
    workbench-api/GetAuditedJobDetailsApi.cpp
@@ -566,6 +569,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      audited_jobs/OutputFileStorageTests.cpp
      audited_jobs/JobJsonBuilderTests.cpp
      load_balancer/LauncherLoadBalancerTests.cpp
+     runtimes/RuntimeJsonTests.cpp
+     runtimes/RuntimeStoreTests.cpp
      vscode/VSCodeTests.cpp
      auth/ServerAuthHandlerOverlayTests.cpp
   )

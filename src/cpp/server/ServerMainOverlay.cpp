@@ -49,6 +49,7 @@
 #include "databricks/ServerDatabricksAuth.hpp"
 #include "external_apps/ServerAppRoles.hpp"
 #include "snowflake/ServerSnowflakeAuth.hpp"
+#include "runtimes/RuntimesRpc.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
@@ -393,6 +394,7 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (snowflake::initialize)
       (external_apps::initialize)
       (audited_jobs::initialize)
+      (runtimes::initialize)
       (ppm::initialize)
       (boost::bind(server_core::database::audit::initialize, configFile, serverUser))
       (verifySessionsEnabled);

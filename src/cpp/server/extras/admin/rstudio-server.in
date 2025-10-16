@@ -153,6 +153,7 @@ deleteNode() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db delete-node $1
 }
 
+
 encryptPass() {
   configDir=$(getConfigDir)
   secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p $configDir/rserver.conf)
@@ -680,6 +681,13 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         installPositronExt "$${EMPTY}{@:2}"
         ;;
 
+    runtimes)
+        shift
+
+        # Pass all arguments directly to the workbench-inspection-cli CLI
+        ${CMAKE_INSTALL_PREFIX}/bin/workbench-inspection-cli "$@"
+        ;;
+
     *)
         echo -e "Usage: rstudio-server <command> <args>"
         echo -e "       rstudio-server <command> --help\n"
@@ -701,6 +709,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         echo "      list-nodes, node-status, delete-node, reset-cluster"
         echo "   API Tokens:"
         echo "      generate-api-token, list-api-tokens, revoke-api-token"
+        echo "   Runtime management (see runtimes --help for more information):"
+        echo "      runtimes add, runtimes list, runtimes remove"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

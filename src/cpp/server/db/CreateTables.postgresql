@@ -617,4 +617,48 @@ CREATE TRIGGER groups_licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20250708201547712568000', 'Cucumberleaf Sunflower');
+-- Create table for cluster_runtimes management
+CREATE TABLE cluster_runtimes (
+   -- UUID primary key
+   runtime_id UUID PRIMARY KEY,
+
+   -- Cluster information
+   cluster_name TEXT NOT NULL,
+   resource_id TEXT,
+
+   -- Runtime language - r or python
+   language TEXT NOT NULL,
+
+   -- Runtime properties
+   display_name TEXT NOT NULL,
+   source TEXT NOT NULL,
+   path TEXT NOT NULL,
+   executable TEXT NOT NULL,
+
+   -- Timestamps
+   created_time TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+   updated_time TEXT,
+
+   -- Unique constraint on cluster information with path
+   UNIQUE(cluster_name, resource_id, path)
+);
+
+-- Function to handle cluster_runtime table timestamp management
+CREATE FUNCTION update_cluster_runtime_timestamps() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.updated_time := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+   RETURN NEW;
+END; $$;
+
+-- Automatically update the updated_time column when cluster_runtime fields change
+CREATE TRIGGER update_cluster_runtime_timestamp
+   BEFORE UPDATE OF
+      cluster_name, resource_id, language,
+      display_name, source, path, executable
+   ON cluster_runtimes
+FOR EACH ROW
+EXECUTE PROCEDURE update_cluster_runtime_timestamps();
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251003181746460610000', 'Apple Blossom');
