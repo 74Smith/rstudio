@@ -27,7 +27,8 @@ set(INSPECTOR_SOURCES
     pkg/discovery/python_inspection.go
     pkg/models/environment.go
     pkg/pet/client.go
-    pkg/pet/command_runner.go)
+    pkg/utils/command_runner.go
+    pkg/utils/symlink.go)
 
 # Display-friendly directory.
 file(RELATIVE_PATH INSPECTOR_RELDIR ${CMAKE_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR})

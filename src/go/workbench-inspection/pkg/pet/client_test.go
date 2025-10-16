@@ -41,7 +41,7 @@ func TestNewClientWithContext(t *testing.T) {
 
 	client := NewClientWithContext(ctx)
 	assert.NotNil(t, client)
-	assert.Empty(t, client.workspacePaths)
+	assert.Equal(t, []string{"/path1", "/path2"}, client.workspacePaths)
 	assert.Equal(t, "/custom/pet/path", client.petExecutablePath)
 	assert.Equal(t, 30, client.commandTimeout)
 	assert.Equal(t, ctx, client.ctx)
@@ -150,7 +150,7 @@ func TestDiscoverEnvironments_Error(t *testing.T) {
 }
 
 // mockSymlinkResolver is a mock implementation of utils.SymlinkResolverFunc
-func mockSymlinkResolver(path string) (string, []string, error) {
+func mockSymlinkResolver(path string, maxSymlinkDepth int) (string, []string, error) {
 	switch path {
 	case "/path/to/venv/bin/python":
 		return "/path/to/venv/bin/python3.9",

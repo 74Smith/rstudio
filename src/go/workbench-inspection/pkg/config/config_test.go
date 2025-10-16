@@ -12,7 +12,7 @@ func TestDefault(t *testing.T) {
 
 	assert.Equal(t, 0, cfg.Verbose)
 	assert.Empty(t, cfg.PythonPaths)
-	assert.Equal(t, "/opt/rstudio-tools/dependencies/common/overlay/positron-server/extensions/positron-python/python-env-tools/pet", cfg.PetExecutablePath)
+	assert.Equal(t, "/usr/lib/rstudio-server/bin/positron-server/extensions/positron-python/python-env-tools/pet", cfg.PetExecutablePath)
 	assert.Equal(t, 10, cfg.CommandTimeout)
 }
 
