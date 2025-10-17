@@ -324,6 +324,7 @@ export const useSessionLastSeen = () => {
 export const useOAuthProviders = () => {
   const apiClient = useApiClient()
   return useQuery({
+    staleTime: "static",
     queryKey: ["oAuthIntegrations"],
     queryFn: async () => {
       const providersMap = new Map<
