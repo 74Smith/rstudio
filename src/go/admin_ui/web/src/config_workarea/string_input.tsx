@@ -104,6 +104,7 @@ export function StringInput({
             onClick={handlePlainTextToggle}
             className="pointer-events-auto"
             title={plainText ? "Hide plain text" : "Show plain text"}
+            aria-pressed={plainText}
             aria-label={plainText ? "Hide plain text" : "Show plain text"}
             aria-controls={id}
           >
