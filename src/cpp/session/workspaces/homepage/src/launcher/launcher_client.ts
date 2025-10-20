@@ -314,6 +314,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
 
       this.info = this.postProcessInfo(info)
+      this.fire("info-updated", this.info)
     }
 
     // Set the supported workbenches
@@ -329,7 +330,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // Set the default workbench
-    if (workbench) {
+    if (workbench && this.workbenches.includes(workbench)) {
       // Allow `init()` overrides
       this.spec.name = this.getDefaultName(workbench)
       this.setWorkbench(workbench)
@@ -381,7 +382,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     } else {
       this.fire("spec-updated", this.spec)
     }
-    this.fire("info-updated", this.info)
   }
 
   setCluster(clusterName: string) {
@@ -463,8 +463,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       return
     }
 
-    this.workbench = workbench
-
     const updates: Partial<LaunchSpec> = {}
 
     if ([JupyterLab, JupyterNotebook].includes(workbench)) {
@@ -480,27 +478,31 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     const workbenchInfo = this.info?.workbenches[workbench]
-    if (workbenchInfo) {
-      const workbenchAvailable = workbenchInfo.lang?.available ?? true
-      const allowInsecure = (workbenchInfo.allow_insecure_context ?? true) ? true : window.isSecureContext
-      this.updateSessionPrereqs({
-        lang: workbenchAvailable,
-        allowInsecure
-      })
+    if (!workbenchInfo) {
+      return
+    }
 
-      if (workbenchInfo.default_cluster) {
-        this.setCluster(workbenchInfo.default_cluster)
-      } else {
-        const availableClusters = this.getAvailableClusters(workbench)
-        this.setCluster(availableClusters[0].name)
-      }
+    this.workbench = workbench
 
-      const cluster = this.getCluster()
-      if (cluster?.supportsContainers) {
-        const workbenchDefaultImage = workbenchInfo.default_image
-        if (workbenchDefaultImage) {
-          updates.container_image = workbenchDefaultImage
-        }
+    const workbenchAvailable = workbenchInfo.lang?.available ?? true
+    const allowInsecure = (workbenchInfo.allow_insecure_context ?? true) ? true : window.isSecureContext
+    this.updateSessionPrereqs({
+      lang: workbenchAvailable,
+      allowInsecure
+    })
+
+    if (workbenchInfo.default_cluster) {
+      this.setCluster(workbenchInfo.default_cluster)
+    } else {
+      const availableClusters = this.getAvailableClusters(workbench)
+      this.setCluster(availableClusters[0].name)
+    }
+
+    const cluster = this.getCluster()
+    if (cluster?.supportsContainers) {
+      const workbenchDefaultImage = workbenchInfo.default_image
+      if (workbenchDefaultImage) {
+        updates.container_image = workbenchDefaultImage
       }
     }
 
@@ -761,7 +763,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     // Filter out the clusters to only show the available clusters for this selected workbench
     const filter = (cluster: Cluster, property: keyof WorkbenchInfo) => {
       const workbenchInfo = cluster.workbenches[workbench]
-      return !!workbenchInfo[property]
+      return workbenchInfo?.[property]
     }
 
     let result: Cluster[] = []
@@ -808,8 +810,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     const filter = (image: Image, property: keyof WorkbenchInfo) => {
       const workbenchInfo = image.workbenches[workbench]
-      return !!workbenchInfo[property]
+      return workbenchInfo?.[property]
     }
+
     let result: Image[] = []
     switch (showType) {
       case ShowClusterTypes.Interactive:

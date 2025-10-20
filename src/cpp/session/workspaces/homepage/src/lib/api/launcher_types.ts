@@ -53,7 +53,7 @@ export interface WorkbenchInfo {
 
 export interface Image {
   image: string
-  workbenches: Record<string, WorkbenchInfo>
+  workbenches: Record<string, WorkbenchInfo | undefined>
 }
 
 export interface ClusterConfig {
@@ -75,7 +75,7 @@ export interface Cluster {
   defaultImage?: string
   allowUnknownImages?: boolean
   resourceProfiles?: ResourceProfile[]
-  workbenches: Record<string, WorkbenchInfo>
+  workbenches: Record<string, WorkbenchInfo | undefined>
   containersUseHostNetwork?: boolean
 }
 

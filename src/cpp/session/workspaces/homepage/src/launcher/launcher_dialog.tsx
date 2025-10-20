@@ -13,8 +13,8 @@ import WorkbenchSelection from "./workbench_selection"
 import { useLauncherStore } from "./launcher_store"
 import { LauncherStoreContext } from "./launcher_store_provider"
 import type { Credential } from "@/credentials/credential"
-import type { LaunchSpec } from "@/lib/api/launcher_types"
-import { Positron, RStudio, VSCode, Workbenches, type Workbench } from "@/lib/workbenches"
+import type { InfoResult, LaunchSpec } from "@/lib/api/launcher_types"
+import { Positron, RStudio, VSCode, type Workbench } from "@/lib/workbenches"
 
 import { AutoJoin, SessionNotify } from "@/components/settings/session_settings"
 import { autoJoinToast, toast } from "@/components/toasts/toast"
@@ -58,16 +58,18 @@ export function LauncherDialog({
 
   const { data: model } = usePollingModel()
 
-  const { workbenches, workbench, project, session, setWorkbench, setWorkbenches } = useLauncherStore(
-    useShallow((state) => ({
-      workbenches: state.workbenches,
-      workbench: state.workbench,
-      project: state.project,
-      session: state.session,
-      setWorkbenches: state.setWorkbenches,
-      setWorkbench: state.setWorkbench
-    }))
-  )
+  const { workbenches, availableWorkbenches, workbench, project, session, setWorkbench, setAvailableWorkbenches } =
+    useLauncherStore(
+      useShallow((state) => ({
+        workbenches: state.workbenches,
+        availableWorkbenches: state.availableWorkbenches,
+        workbench: state.workbench,
+        project: state.project,
+        session: state.session,
+        setAvailableWorkbenches: state.setAvailableWorkbenches,
+        setWorkbench: state.setWorkbench
+      }))
+    )
 
   const [canStart, setCanStart] = useState(true)
 
@@ -88,15 +90,16 @@ export function LauncherDialog({
       setFatal("")
     }
 
-    const onInfoUpdated = () => {
-      if (!launcherClient.workbenches?.length) {
+    const onInfoUpdated = (info: InfoResult) => {
+      const availableWorkbenches = new Set(Object.keys(info.workbenches) as Workbench[])
+      if (!availableWorkbenches.size) {
         return
       }
-      setWorkbenches(launcherClient.workbenches)
+      setAvailableWorkbenches(availableWorkbenches)
       setFatal("")
     }
 
-    const onSetWorkbench = (workbench: (typeof Workbenches)[number]) => {
+    const onSetWorkbench = (workbench: Workbench) => {
       setWorkbench(workbench)
       setFatal("")
     }
@@ -156,10 +159,10 @@ export function LauncherDialog({
       store: launcherStore,
       project,
       workbench,
-      workbenches,
+      workbenches: workbenches.length ? workbenches : Array.from(availableWorkbenches),
       session
     })
-  }, [launcherClient, project, workbenches, workbench, session])
+  }, [launcherClient, project, workbenches, availableWorkbenches, workbench, session])
 
   useEffect(() => {
     if (model && launcherOpen) {
@@ -169,7 +172,7 @@ export function LauncherDialog({
   }, [launcherClient, model, launcherOpen])
 
   const onSelectActiveWorkbench = (workbench: Workbench) => {
-    launcherClient.setWorkbench(workbench)
+    setWorkbench(workbench)
   }
 
   const validationErrors = launcherClient.validateLaunchSpec()
@@ -193,7 +196,7 @@ export function LauncherDialog({
           <div className="relative flex flex-col items-stretch gap-3" id="launcher-ui">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
-              workbenches={workbenches}
+              workbenches={workbenches.length ? workbenches : Array.from(availableWorkbenches)}
               activeWorkbench={workbench}
             />
             <WorkbenchError>

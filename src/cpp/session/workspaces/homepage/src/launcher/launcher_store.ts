@@ -9,6 +9,7 @@ import type { ZodRecentProjectMultiId, ZodSession } from "@/lib/api/schemas"
 export interface LauncherOptions {
   project?: Pick<ZodRecentProjectMultiId, "id" | "ids" | "name" | "path" | "workbenches" | "last_editor">
   session?: Pick<ZodSession, "id" | "launch_parameters" | "url" | "workbench">
+  availableWorkbenches: Set<Workbench>
   workbenches: Workbench[]
   workbench?: Workbench
   lastUsedImages: Record<string, string> // { cluster: image }
@@ -22,6 +23,7 @@ export type LauncherState = {
 interface LauncherActions {
   setWorkbenches: (workbenches: Workbench[]) => void
   setWorkbench: (workbench: Workbench | undefined) => void
+  setAvailableWorkbenches: (workbenches: Set<Workbench>) => void
   setLauncherSession: (session: Pick<ZodSession, "id" | "launch_parameters" | "url" | "workbench"> | undefined) => void
   setLauncherProject: (
     project: Pick<ZodRecentProjectMultiId, "id" | "ids" | "name" | "path" | "workbenches" | "last_editor"> | undefined
@@ -41,19 +43,20 @@ export const createLauncherStore = () =>
       (set) => ({
         project: undefined,
         session: undefined,
+        availableWorkbenches: new Set<Workbench>(),
         workbenches: [],
         workbench: undefined,
         open: false,
         lastUsedImages: {},
         lastUsedWorkbenches: new Map(),
         setLauncherProject: (project) =>
-          set(() => {
+          set((state) => {
             // For RStudio projects specifically, all four workbenches are allowed
             // because JupyterLab, Positron, and VS Code can all open arbitrary folders
             //
             // For any other project, RStudio is restricted because RStudio requires a .Rproj file in
             // order to open correctly
-            const workbenches = new Set<Workbench>([Positron, VSCode, RStudio])
+            const workbenches = state.availableWorkbenches.intersection(new Set<Workbench>([Positron, VSCode, RStudio]))
             if (!project?.workbenches.includes(RStudio)) {
               workbenches.delete(RStudio)
             }
@@ -66,16 +69,24 @@ export const createLauncherStore = () =>
             return { project, session: undefined, workbench, workbenches: Array.from(workbenches) }
           }),
         setLauncherSession: (session) =>
-          set(() => {
+          set((state) => {
             // resuming has special behavior for RStudio sessions:
             // restrict workbenches and auto-set to RStudio workbench
             const workbench = session?.workbench
-            const workbenches: Workbench[] = session?.workbench === RStudio ? [RStudio] : []
-            return { session, project: undefined, workbench, workbenches }
+            const workbenches = state.availableWorkbenches.intersection(
+              new Set<Workbench>(session?.workbench === RStudio ? [RStudio] : [])
+            )
+            return {
+              session,
+              project: undefined,
+              workbench,
+              workbenches: Array.from(workbenches)
+            }
           }),
         setLauncherOptions: (options) => set(() => ({ ...options })),
         clearLauncherOptions: () =>
           set(() => ({ project: undefined, session: undefined, workbench: undefined, workbenches: [] })),
+        setAvailableWorkbenches: (availableWorkbenches) => set(() => ({ availableWorkbenches })),
         setWorkbenches: (workbenches) => set(() => ({ workbenches })),
         setWorkbench: (workbench) => set(() => ({ workbench })),
         setLauncherOpen: (open) => set(() => ({ open })),
