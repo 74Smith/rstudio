@@ -390,6 +390,7 @@ The contents of this folder will be copied into `/usr/lib/rstudio-server` in the
 Update `rserver.conf`:
 
 ```ini
+launcher-sessions-auto-update=1
 launcher-sessions-container-image=workbench-cluster-jammy-arm64-registry:5000/workbench-session:noble
 launcher-sessions-init-container-image-name=workbench-cluster-jammy-arm64-registry:5000/workbench-session-init
 launcher-sessions-init-container-image-tag=latest
