@@ -5,3 +5,4 @@ patch: {}
 exclude:
   global:
     - ./public/mockServiceWorker.js
+    - ./src/credentials/oauth_details_dialog.test.tsx

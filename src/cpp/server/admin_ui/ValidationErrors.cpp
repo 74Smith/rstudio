@@ -14,6 +14,7 @@
  */
 
 #include "ValidationErrors.hpp"
+#include <core/Log.hpp>
 #include <shared_core/json/Json.hpp>
 
 using namespace rstudio::core;
@@ -135,6 +136,28 @@ Result<ValidationError> parseValidationError(const ErrorLocation& loc, json::Val
    if (!message.empty())
       error.addProperty("message", message);
    return ValidationError{level, error};
+}
+
+void logValidationError(const ValidationError& validationError, const std::string& context)
+{
+   std::string message = context.empty() ? validationError.error.getSummary()
+                                         : context + ": " + validationError.error.getSummary();
+
+   switch (validationError.level)
+   {
+   case ValidationErrorLevel::Error:
+      if (context.empty())
+         LOG_ERROR(validationError.error);
+      else
+         LOG_ERROR_MESSAGE(message);
+      break;
+   case ValidationErrorLevel::Warning:
+      LOG_WARNING_MESSAGE(message);
+      break;
+   case ValidationErrorLevel::Info:
+      LOG_INFO_MESSAGE(message);
+      break;
+   }
 }
 
 } // namespace rstudio::server::admin_ui::validation

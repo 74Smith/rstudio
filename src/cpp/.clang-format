@@ -2,6 +2,8 @@
 BasedOnStyle: LLVM
 IndentWidth: 3
 UseTab: Never
+ColumnLimit: 100
+AlwaysBreakAfterReturnType: None
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterNamespace: false

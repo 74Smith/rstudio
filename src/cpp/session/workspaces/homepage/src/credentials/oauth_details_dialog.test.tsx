@@ -10,6 +10,7 @@ const github = (): ZodCustomOAuthIntegration => ({
   display_name: "GitHub",
   client_id: "Ov1233456789abcdefgh",
   client_secret: "abcdef0123456789",
+  issuer: "https://github.com/login/oauth",
   auth_url: "https://github.com/login/oauth/authorize",
   token_url: "https://github.com/login/oauth/access_token",
   authenticated: false,

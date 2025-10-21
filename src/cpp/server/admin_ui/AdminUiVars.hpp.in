@@ -19,6 +19,7 @@
 namespace rstudio::server::admin_ui {
 static constexpr const char* kAdminUiConfigUri = "${WORKBENCH_ADMIN_UI_PATH_PREFIX}";
 static constexpr const char* kAdminApiConfigUri = "${WORKBENCH_CONFIG_API_PATH_PREFIX}";
+static constexpr const char* kAdminApiVersionUri = "${WORKBENCH_CONFIG_API_VERSION}";
 } // namespace rstudio::server::admin_ui
 
 #endif // ADMIN_UI_VARS_HPP

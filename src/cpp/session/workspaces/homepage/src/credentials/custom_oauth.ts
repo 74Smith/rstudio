@@ -48,7 +48,7 @@ export class CustomOAuth extends Credential<CustomOAuthIntegration> {
       instance.oauth_client = new WorkbenchOAuthClient(
         entry.client_id,
         entry.auth_url,
-        entry.auth_url + "/oidc",
+        entry.issuer,
         entry.scopes,
         serverUrl,
         this.apiClient.csrfToken

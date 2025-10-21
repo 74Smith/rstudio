@@ -493,6 +493,7 @@ export type ZodBaseOAuthIntegration = z.infer<typeof zodSchemaBaseOAuthIntegrati
 
 export const zodSchemaCustomOAuthIntegration = zodSchemaBaseOAuthIntegration.extend({
   type: z.literal("custom"),
+  issuer: z.string(),
   name: z.string().optional(),
   authenticated: z.boolean(),
   scopes: z.array(z.string())

@@ -141,7 +141,7 @@ TEST_CASE("ConfigTypes")
          REQUIRE(error);
          CHECK(error.getCode() == errc::FieldMissingKey);
       }
-      
+
       SECTION("Field missing value")
       {
          Config config;
@@ -187,7 +187,7 @@ TEST_CASE("ConfigTypes")
       SECTION("Field type mismatch errors")
       {
          Config config;
-         
+
          // String field with non-string value
          std::string wrongStringJson = R"({
             "key": "root",
@@ -336,7 +336,9 @@ TEST_CASE("ConfigTypes")
          Error error = config.parseFromJson(boolFieldJson);
          REQUIRE(!error);
          REQUIRE(config.distributedWorkloads.local.userGroupProfiles.sections.size() == 1);
-         CHECK(config.distributedWorkloads.local.userGroupProfiles.sections[0].allowCustomResources == true);
+         CHECK(
+             config.distributedWorkloads.local.userGroupProfiles.sections[0].allowCustomResources ==
+             true);
       }
 
       SECTION("Float fields")
@@ -366,9 +368,12 @@ TEST_CASE("ConfigTypes")
          REQUIRE(!error);
          REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections.size() == 1);
          CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].key == "*");
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].defaultCpus == 2.5f);
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].defaultMemMb == 4096.0f);
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].maxCpus == 8.0f);
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].defaultCpus ==
+               2.5f);
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].defaultMemMb ==
+               4096.0f);
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].maxCpus ==
+               8.0f);
       }
 
       SECTION("String array fields")
@@ -396,12 +401,18 @@ TEST_CASE("ConfigTypes")
          Error error = config.parseFromJson(arrayFieldJson);
          REQUIRE(!error);
          REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections.size() == 1);
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].containerImages.size() == 2);
-         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].containerImages[0] == "image1:latest");
-         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].containerImages[1] == "image2:v1.0");
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].placementConstraints.size() == 2);
-         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].placementConstraints[0] == "key1:value1");
-         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].placementConstraints[1] == "key2");
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                   .containerImages.size() == 2);
+         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                     .containerImages[0] == "image1:latest");
+         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                     .containerImages[1] == "image2:v1.0");
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                   .placementConstraints.size() == 2);
+         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                     .placementConstraints[0] == "key1:value1");
+         REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0]
+                     .placementConstraints[1] == "key2");
       }
    }
 
@@ -429,8 +440,8 @@ TEST_CASE("ConfigTypes")
 
          // Test that constructors initialize fields with correct defaults
          auto internalDb = config.workbench.database.internalDatabase;
-         CHECK(internalDb.provider == "sqlite"); 
-         CHECK(internalDb.directory == "/var/lib/rstudio-server"); 
+         CHECK(internalDb.provider == "sqlite");
+         CHECK(internalDb.directory == "/var/lib/rstudio-server");
          CHECK(internalDb.host == "localhost");
          CHECK(internalDb.port == 5432);
          CHECK(internalDb.username == "");
@@ -460,8 +471,8 @@ TEST_CASE("ConfigTypes")
 
          // Test that constructors initialize fields with correct defaults
          auto auditDb = config.workbench.database.auditDatabase;
-         CHECK(auditDb.provider == ""); 
-         CHECK(auditDb.directory == "/var/lib/rstudio-server"); 
+         CHECK(auditDb.provider == "");
+         CHECK(auditDb.directory == "/var/lib/rstudio-server");
          CHECK(auditDb.host == "localhost");
          CHECK(auditDb.port == 5432);
          CHECK(auditDb.username == "");
@@ -628,7 +639,8 @@ TEST_CASE("ConfigTypes")
 
          // Test that constructors initialize fields with correct defaults
          REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections.size() == 1);
-         auto userGroupProfile = config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0];
+         auto userGroupProfile =
+             config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0];
          CHECK(userGroupProfile.allowCustomResources == true);
          CHECK(userGroupProfile.defaultCpus == 0);
          CHECK(userGroupProfile.maxCpus == 0);
@@ -828,10 +840,10 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(keyTestJson);
          REQUIRE(!error);
-         
+
          // Verify keys are set correctly
          CHECK(config.key == "root");
          CHECK(config.distributedWorkloads.key == "distributedWorkloads");
@@ -840,16 +852,21 @@ TEST_CASE("ConfigTypes")
          CHECK(config.distributedWorkloads.kubernetes.resourceProfiles.key == "resourceProfiles");
          CHECK(config.workbench.key == "workbench");
          CHECK(config.workbench.oauthIntegrations.key == "oauthIntegrations");
-         CHECK(config.workbench.oauthIntegrations.snowflakeIntegrations.key == "snowflakeIntegrations");
+         CHECK(config.workbench.oauthIntegrations.snowflakeIntegrations.key ==
+               "snowflakeIntegrations");
 
          // Verify multi-valued section keys
          REQUIRE(config.distributedWorkloads.kubernetes.userGroupProfiles.sections.size() == 1);
-         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].key == "global-profile");
+         CHECK(config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0].key ==
+               "global-profile");
          REQUIRE(config.distributedWorkloads.kubernetes.resourceProfiles.sections.size() == 2);
-         CHECK(config.distributedWorkloads.kubernetes.resourceProfiles.sections[0].key == "small-profile");
-         CHECK(config.distributedWorkloads.kubernetes.resourceProfiles.sections[1].key == "large-profile");
+         CHECK(config.distributedWorkloads.kubernetes.resourceProfiles.sections[0].key ==
+               "small-profile");
+         CHECK(config.distributedWorkloads.kubernetes.resourceProfiles.sections[1].key ==
+               "large-profile");
          REQUIRE(config.workbench.oauthIntegrations.snowflakeIntegrations.sections.size() == 1);
-         CHECK(config.workbench.oauthIntegrations.snowflakeIntegrations.sections[0].key == "snowflake-account-1");
+         CHECK(config.workbench.oauthIntegrations.snowflakeIntegrations.sections[0].key ==
+               "snowflake-account-1");
       }
    }
 
@@ -913,37 +930,37 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(multiSectionJson);
          REQUIRE(!error);
-         
+
          // Verify multiple user/group profiles
          auto& userProfiles = config.distributedWorkloads.slurm.userGroupProfiles.sections;
          CHECK(userProfiles.size() == 3);
-         
+
          CHECK(userProfiles[0].key == "*");
          CHECK(userProfiles[0].defaultCpus == 2.0f);
          CHECK(userProfiles[0].maxMemMb == 8192.0f);
          CHECK(userProfiles[0].allowedPartitions.size() == 2);
          REQUIRE(userProfiles[0].allowedPartitions[0] == "general");
          REQUIRE(userProfiles[0].allowedPartitions[1] == "gpu");
-         
+
          CHECK(userProfiles[1].key == "@developers");
          CHECK(userProfiles[1].defaultCpus == 4.0f);
          CHECK(userProfiles[1].maxCpus == 16.0f);
-         
+
          CHECK(userProfiles[2].key == "john.doe");
          CHECK(userProfiles[2].maxCpus == 32.0f);
          CHECK(userProfiles[2].defaultSingularityImage == "custom.sif");
-         
+
          // Verify multiple resource profiles
          auto& resourceProfiles = config.distributedWorkloads.slurm.resourceProfiles.sections;
          CHECK(resourceProfiles.size() == 2);
-         
+
          CHECK(resourceProfiles[0].key == "small");
          CHECK(resourceProfiles[0].cpus == 1.0f);
          CHECK(resourceProfiles[0].memMb == 1024.0f);
-         
+
          CHECK(resourceProfiles[1].key == "medium");
          CHECK(resourceProfiles[1].cpus == 4.0f);
          CHECK(resourceProfiles[1].memMb == 8192.0f);
@@ -980,24 +997,26 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(sectionErrorsJson);
          REQUIRE(!error);
-         
+
          auto& internalDb = config.workbench.database.internalDatabase;
 
          REQUIRE(internalDb.hasValidationErrors());
          CHECK(internalDb.validationErrors.size() == 2);
-         
+
          // Check first validation error (constraint error)
          CHECK(internalDb.validationErrors[0].level == validation::ValidationErrorLevel::Error);
          CHECK(internalDb.validationErrors[0].error.getCode() == validation::errc::Constraint);
-         CHECK(internalDb.validationErrors[0].error.getProperty("message") == "This is a constraint error");
-         
+         CHECK(internalDb.validationErrors[0].error.getProperty("message") ==
+               "This is a constraint error");
+
          // Check second validation error (unrecognized key warning)
          CHECK(internalDb.validationErrors[1].level == validation::ValidationErrorLevel::Warning);
          CHECK(internalDb.validationErrors[1].error.getCode() == validation::errc::UnrecognizedKey);
-         CHECK(internalDb.validationErrors[1].error.getProperty("message") == "This is a unrecognized key error");
+         CHECK(internalDb.validationErrors[1].error.getProperty("message") ==
+               "This is a unrecognized key error");
       }
 
       SECTION("Section-level errors only apply to their section")
@@ -1030,29 +1049,31 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(sectionErrorsJson);
          REQUIRE(!error);
-         
+
          auto& internalDb = config.workbench.database.internalDatabase;
 
          REQUIRE(internalDb.hasValidationErrors());
          CHECK(internalDb.validationErrors.size() == 1);
-         
+
          // Check internalDb validation error (constraint error)
          CHECK(internalDb.validationErrors[0].level == validation::ValidationErrorLevel::Error);
          CHECK(internalDb.validationErrors[0].error.getCode() == validation::errc::Constraint);
-         CHECK(internalDb.validationErrors[0].error.getProperty("message") == "This is a constraint error");
+         CHECK(internalDb.validationErrors[0].error.getProperty("message") ==
+               "This is a constraint error");
 
          auto& auditDb = config.workbench.database.auditDatabase;
 
          REQUIRE(auditDb.hasValidationErrors());
          CHECK(auditDb.validationErrors.size() == 1);
-         
+
          // Check auditDb validation error (unrecognized key warning)
          CHECK(auditDb.validationErrors[0].level == validation::ValidationErrorLevel::Warning);
          CHECK(auditDb.validationErrors[0].error.getCode() == validation::errc::UnrecognizedKey);
-         CHECK(auditDb.validationErrors[0].error.getProperty("message") == "This is a unrecognized key error");
+         CHECK(auditDb.validationErrors[0].error.getProperty("message") ==
+               "This is a unrecognized key error");
       }
 
       SECTION("Field-level validation errors")
@@ -1097,10 +1118,10 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(fieldErrorsJson);
          REQUIRE(!error);
-         
+
          auto& kubeProfile = config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0];
          REQUIRE(kubeProfile.hasValidationErrors());
          CHECK(kubeProfile.validationErrors.size() == 2);
@@ -1124,13 +1145,332 @@ TEST_CASE("ConfigTypes")
             ],
             "sections": []
          })";
-         
+
          Error error = config.parseFromJson(rootErrorsJson);
          REQUIRE(!error);
-         
+
          REQUIRE(config.hasValidationErrors());
          CHECK(config.validationErrors.size() == 1);
          CHECK(config.validationErrors[0].error.getCode() == validation::errc::VersionMismatch);
+      }
+   }
+
+   SECTION("hasCriticalValidationErrors Function")
+   {
+      SECTION("No validation errors returns false")
+      {
+         Config config;
+         std::string noErrorsJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "database",
+                  "sections": [{
+                     "key": "internalDatabase",
+                     "fields": [{"key": "provider", "value": "sqlite"}]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(noErrorsJson);
+         REQUIRE(!error);
+
+         CHECK(!config.hasCriticalValidationErrors());
+         CHECK(!config.workbench.hasCriticalValidationErrors());
+         CHECK(!config.workbench.database.hasCriticalValidationErrors());
+         CHECK(!config.workbench.database.internalDatabase.hasCriticalValidationErrors());
+      }
+
+      SECTION("Only warnings and info return false")
+      {
+         Config config;
+         std::string warningOnlyJson = R"({
+            "key": "root",
+            "errors": [
+               {
+                  "level": "warning",
+                  "type": "constraint",
+                  "message": "This is a warning message"
+               },
+               {
+                  "level": "info",
+                  "type": "version_mismatch",
+                  "message": "This is an info message"
+               }
+            ],
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "database",
+                  "sections": [{
+                     "key": "internalDatabase",
+                     "errors": [
+                        {
+                           "level": "warning",
+                           "type": "unrecognized_key",
+                           "message": "This is another warning"
+                        }
+                     ],
+                     "fields": [{"key": "provider", "value": "sqlite"}]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(warningOnlyJson);
+         REQUIRE(!error);
+
+         CHECK(!config.hasCriticalValidationErrors());
+         CHECK(!config.workbench.database.internalDatabase.hasCriticalValidationErrors());
+
+         // Verify warnings/info are still present
+         CHECK(config.hasValidationErrors());
+         CHECK(config.workbench.database.internalDatabase.hasValidationErrors());
+      }
+
+      SECTION("Only error level returns true")
+      {
+         Config config;
+         std::string errorOnlyJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "database",
+                  "sections": [{
+                     "key": "internalDatabase",
+                     "errors": [
+                        {
+                           "level": "error",
+                           "type": "constraint",
+                           "message": "This is a critical error"
+                        }
+                     ],
+                     "fields": [{"key": "provider", "value": "sqlite"}]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(errorOnlyJson);
+         REQUIRE(!error);
+
+         CHECK(config.workbench.database.internalDatabase.hasCriticalValidationErrors());
+         CHECK(config.workbench.database.internalDatabase.hasValidationErrors());
+      }
+
+      SECTION("Mixed error levels - errors present returns true")
+      {
+         Config config;
+         std::string mixedErrorsJson = R"({
+            "key": "root",
+            "errors": [
+               {
+                  "level": "info",
+                  "type": "version_mismatch",
+                  "message": "Configuration version is outdated"
+               }
+            ],
+            "sections": [{
+               "key": "distributedWorkloads",
+               "sections": [{
+                  "key": "kubernetes",
+                  "sections": [{
+                     "key": "userGroupProfiles",
+                     "sections": [{
+                        "key": "*",
+                        "fields": [
+                           {
+                              "key": "default-cpus",
+                              "value": 2.0,
+                              "errors": [
+                                 {
+                                    "level": "warning",
+                                    "type": "constraint",
+                                    "message": "CPU value exceeds recommended limits"
+                                 },
+                                 {
+                                    "level": "error",
+                                    "type": "constraint",
+                                    "message": "CPU value is invalid"
+                                 }
+                              ]
+                           },
+                           {
+                              "key": "max-mem-mb",
+                              "value": 16384.0,
+                              "errors": [
+                                 {
+                                    "level": "info",
+                                    "type": "constraint",
+                                    "message": "Memory setting is noted"
+                                 }
+                              ]
+                           }
+                        ]
+                     }]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(mixedErrorsJson);
+         REQUIRE(!error);
+
+         // Root level only has info, so should be false
+         CHECK(!config.hasCriticalValidationErrors());
+
+         // Kubernetes profile has errors mixed with warnings, so should be true
+         auto& kubeProfile = config.distributedWorkloads.kubernetes.userGroupProfiles.sections[0];
+         CHECK(kubeProfile.hasCriticalValidationErrors());
+         CHECK(kubeProfile.hasValidationErrors());
+
+         // Verify the specific errors are there
+         REQUIRE(kubeProfile.validationErrors.size() == 3);
+         CHECK(kubeProfile.validationErrors[0].level == validation::ValidationErrorLevel::Warning);
+         CHECK(kubeProfile.validationErrors[1].level == validation::ValidationErrorLevel::Error);
+         CHECK(kubeProfile.validationErrors[2].level == validation::ValidationErrorLevel::Info);
+      }
+
+      SECTION("Different section types with critical errors")
+      {
+         Config config;
+         std::string multipleSectionsJson = R"({
+            "key": "root",
+            "sections": [
+               {
+                  "key": "workbench",
+                  "sections": [{
+                     "key": "oauthIntegrations",
+                     "sections": [{
+                        "key": "snowflakeIntegrations",
+                        "sections": [{
+                           "key": "prod-snowflake",
+                           "errors": [
+                              {
+                                 "level": "error",
+                                 "type": "constraint",
+                                 "message": "Invalid Snowflake configuration"
+                              }
+                           ],
+                           "fields": [{"key": "account", "value": "test.account"}]
+                        }]
+                     }]
+                  }]
+               },
+               {
+                  "key": "distributedWorkloads",
+                  "sections": [{
+                     "key": "slurm",
+                     "sections": [{
+                        "key": "resourceProfiles",
+                        "sections": [{
+                           "key": "test-profile",
+                           "errors": [
+                              {
+                                 "level": "warning",
+                                 "type": "unrecognized_key",
+                                 "message": "Unknown resource setting"
+                              }
+                           ],
+                           "fields": [{"key": "cpus", "value": 4.0}]
+                        }]
+                     }]
+                  }]
+               }
+            ]
+         })";
+
+         Error error = config.parseFromJson(multipleSectionsJson);
+         REQUIRE(!error);
+
+         // Snowflake integration has error level
+         auto& snowflakeSection =
+             config.workbench.oauthIntegrations.snowflakeIntegrations.sections[0];
+         CHECK(snowflakeSection.hasCriticalValidationErrors());
+         CHECK(snowflakeSection.hasValidationErrors());
+
+         // Slurm resource profile has only warning level
+         auto& slurmProfile = config.distributedWorkloads.slurm.resourceProfiles.sections[0];
+         CHECK(!slurmProfile.hasCriticalValidationErrors());
+         CHECK(slurmProfile.hasValidationErrors());
+      }
+
+      SECTION("Hierarchical error propagation behavior")
+      {
+         Config config;
+         std::string hierarchicalJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "distributedWorkloads",
+               "errors": [
+                  {
+                     "level": "warning",
+                     "type": "constraint",
+                     "message": "Distributed workloads configuration warning"
+                  }
+               ],
+               "sections": [{
+                  "key": "local",
+                  "sections": [{
+                     "key": "userGroupProfiles",
+                     "sections": [{
+                        "key": "test-user",
+                        "errors": [
+                           {
+                              "level": "error",
+                              "type": "constraint",
+                              "message": "User profile has critical error"
+                           }
+                        ],
+                        "fields": [{"key": "max-cpus", "value": 8.0}]
+                     }]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(hierarchicalJson);
+         REQUIRE(!error);
+
+         // Parent section (distributedWorkloads) only has warning
+         CHECK(!config.distributedWorkloads.hasCriticalValidationErrors());
+         CHECK(config.distributedWorkloads.hasValidationErrors());
+
+         // Child section (local user profile) has error
+         auto& localProfile = config.distributedWorkloads.local.userGroupProfiles.sections[0];
+         CHECK(localProfile.hasCriticalValidationErrors());
+         CHECK(localProfile.hasValidationErrors());
+      }
+
+      SECTION("Empty errors array returns false")
+      {
+         Config config;
+         std::string emptyErrorsJson = R"({
+            "key": "root",
+            "errors": [],
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "database",
+                  "sections": [{
+                     "key": "internalDatabase",
+                     "errors": [],
+                     "fields": [{"key": "provider", "value": "sqlite"}]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(emptyErrorsJson);
+         REQUIRE(!error);
+
+         CHECK(!config.hasCriticalValidationErrors());
+         CHECK(!config.hasValidationErrors());
+         CHECK(!config.workbench.database.internalDatabase.hasCriticalValidationErrors());
+         CHECK(!config.workbench.database.internalDatabase.hasValidationErrors());
       }
    }
 
@@ -1202,31 +1542,33 @@ TEST_CASE("ConfigTypes")
                }]
             }]
          })";
-         
+
          Error error = config.parseFromJson(oauthJson);
          REQUIRE(!error);
-         
+
          // Verify Snowflake integrations
-         auto& snowflakeIntegrations = config.workbench.oauthIntegrations.snowflakeIntegrations.sections;
+         auto& snowflakeIntegrations =
+             config.workbench.oauthIntegrations.snowflakeIntegrations.sections;
          CHECK(snowflakeIntegrations.size() == 2);
-         
+
          CHECK(snowflakeIntegrations[0].key == "prod-account");
          CHECK(snowflakeIntegrations[0].name == "Production Snowflake");
          CHECK(snowflakeIntegrations[0].account == "abc123.us-east-1");
          CHECK(snowflakeIntegrations[0].clientId == "prod-client-id");
-         CHECK(snowflakeIntegrations[0].clientSecret == "prod-secret"); //pragma: allowlist secret 
-         
+         CHECK(snowflakeIntegrations[0].clientSecret == "prod-secret"); // pragma: allowlist secret
+
          CHECK(snowflakeIntegrations[1].key == "dev-account");
          CHECK(snowflakeIntegrations[1].account == "def456.us-west-2");
          CHECK(snowflakeIntegrations[1].clientId == "dev-client-id");
-         
+
          // Verify Databricks integration
-         auto& databricksIntegrations = config.workbench.oauthIntegrations.databricksIntegration.sections;
+         auto& databricksIntegrations =
+             config.workbench.oauthIntegrations.databricksIntegration.sections;
          CHECK(databricksIntegrations.size() == 1);
          CHECK(databricksIntegrations[0].key == "main-workspace");
          CHECK(databricksIntegrations[0].name == "Main Databricks Workspace");
          CHECK(databricksIntegrations[0].url == "https://dbc-12345678-9abc.cloud.databricks.com");
-         
+
          // Verify Custom OAuth
          auto& customOauth = config.workbench.oauthIntegrations.customOauth.sections;
          CHECK(customOauth.size() == 1);
@@ -1313,7 +1655,7 @@ TEST_CASE("ConfigTypes")
                }
             ]
          })";
-         
+
          Error error = config.parseFromJson(fullConfigJson);
          REQUIRE(!error);
 
@@ -1324,7 +1666,7 @@ TEST_CASE("ConfigTypes")
          CHECK(config.workbench.database.internalDatabase.provider == "postgresql");
          CHECK(config.workbench.database.internalDatabase.host == "db.company.com");
          CHECK(config.workbench.database.internalDatabase.port == 5432.0f);
-         
+
          // Verify resource profiles
          auto& resourceProfiles = config.distributedWorkloads.kubernetes.resourceProfiles.sections;
          CHECK(resourceProfiles[0].key == "small");

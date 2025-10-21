@@ -81,6 +81,8 @@ namespace rstudio::server::admin_ui::validation {
 core::Result<ValidationError>
 parseValidationError(const core::ErrorLocation& loc, core::json::Value& val);
 
+void logValidationError(const ValidationError& validationError, const std::string& context = "");
+
 namespace errc {
 
 inline boost::system::error_code make_error_code(errc_t e)

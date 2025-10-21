@@ -48,6 +48,7 @@
 #include "audited_jobs/ServerAuditedJobs.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
 #include "external_apps/ServerAppRoles.hpp"
+#include "oauth_integrations/ServerOauthIntegrations.hpp"
 #include "snowflake/ServerSnowflakeAuth.hpp"
 #include "runtimes/RuntimesRpc.hpp"
 #include "ServerDistributedEvents.hpp"
@@ -392,6 +393,7 @@ Error initialize(const boost::optional<system::User>& serverUser)
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)
+      (oauth_integrations::initialize)
       (external_apps::initialize)
       (audited_jobs::initialize)
       (runtimes::initialize)
