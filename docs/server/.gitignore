@@ -24,3 +24,5 @@ _site/
 .cache/*
 
 /.luarc.json
+
+**/*.quarto_ipynb
