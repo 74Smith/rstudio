@@ -18,7 +18,7 @@ CREATE TABLE revoked_cookie(
       used for sorting purposes
    */
    expiration text NOT NULL,
-   
+
    /* The actual cookie data */
    cookie_data text NOT NULL,
 
@@ -219,11 +219,11 @@ CREATE TABLE active_session_metadata(
    suspend_timestamp TEXT,
 
    PRIMARY KEY (session_id),
-   
+
    /* User entries should not be deleted, but if they are, remove all of that user's sessions */
    CONSTRAINT fk_user
-      FOREIGN KEY (user_id) 
-         REFERENCES licensed_users(id) 
+      FOREIGN KEY (user_id)
+         REFERENCES licensed_users(id)
          ON DELETE CASCADE
 );
 
@@ -344,7 +344,7 @@ CREATE TABLE oauth2_clients(
 CREATE TABLE external_app_roles (
   /* Auto-incrementing id */
   id SERIAL NOT NULL,
-  
+
   /* Foreign key relating to id column of licensed_users */
   user_id INTEGER NOT NULL,
 
@@ -407,7 +407,7 @@ CREATE TABLE node(
 
   /* The date time the node was last seen */
   last_seen text,
-  
+
   /* Status of node: "starting", "online", "offline", etc. */
   status text,
 
@@ -419,7 +419,7 @@ CREATE TABLE node(
 CREATE TABLE vscode_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id SERIAL NOT NULL,
-   
+
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
    user_id integer NOT NULL,
 
@@ -450,7 +450,7 @@ CREATE TABLE vscode_session_state(
 
    /* The username of session owner */
    username TEXT,
-   
+
    PRIMARY KEY(session_id)
 );
 
@@ -467,7 +467,7 @@ CREATE TABLE positron_session_state(
 
    /* The username of session owner */
    username TEXT,
-   
+
    PRIMARY KEY(session_id)
 );
 
@@ -475,7 +475,7 @@ CREATE TABLE positron_session_state(
 CREATE TABLE positron_state(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id SERIAL NOT NULL,
-   
+
    /* The ID of the row in licensed_users which corresponds to the user that owns this session */
    user_id integer NOT NULL,
 
@@ -648,9 +648,9 @@ CREATE FUNCTION update_cluster_runtime_timestamps() RETURNS TRIGGER
    LANGUAGE plpgsql
    AS $$
 BEGIN
-   NEW.updated_time := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
-   RETURN NEW;
-END; $$;
+   NEW.updated_time := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   ; RETURN NEW
+   ; END; $$;
 
 -- Automatically update the updated_time column when cluster_runtime fields change
 CREATE TRIGGER update_cluster_runtime_timestamp
