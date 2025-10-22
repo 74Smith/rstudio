@@ -93,7 +93,13 @@ core::Error recordSessionLaunch(const std::string& sessionId, core::system::UidT
 /*
 * @brief Records a session state transition to pending in the internal database
 * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
-* @param OUT numAffectedRows - Number of rows updated
+* @param newState - The desired new activity state.
+* @param prev1, prev2, prev3, prev4 - Up to four activity state values to transition from. These are used in an IN (prev1, prev2, prev3, prev4) clause
+* so you can use the same value if there are less than four previous states. When the current state does not match one of these previous states, the
+* record is not updated and numAffectedRows = 0 is returned. This usually means another workbench node processed the job's state change, or it was not
+* in the expected state for some other reason. Either way, this allows each node to atomically update the row and then - if that node performed the update,
+* allows only one node to do further action, like recording the session in the audit database.
+* @param OUT numAffectedRows - Number of rows updated. 0 if the current state does not match one of the previous states.
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
 core::Error recordSessionStateChange(const std::string& sessionId, 
