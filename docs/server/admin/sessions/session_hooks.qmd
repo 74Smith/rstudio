@@ -1,5 +1,6 @@
 ---
 title: Session Hooks
+description: This documentation is applicable to all session types (Jupyter, Positron Pro, RStudio Pro, and VS Code sessions).
 aliases:
 - /sessions/session_hooks.html
 ---
@@ -7,7 +8,9 @@ aliases:
 
 Session hooks provide you with the ability to inject custom behavior at different points in a sessions lifecycle. 
 Define the custom behavior in a shell script and source this file at the appropriate time in a sessions
-lifecycle. The following server settings control session hook behavior:
+lifecycle.
+
+The following server settings control session hook behavior:
 
 * `session-hooks-enabled`: Enables session hooks.
 * `session-hooks-path`: Defines the location of the shell scripts which are available as session hooks.

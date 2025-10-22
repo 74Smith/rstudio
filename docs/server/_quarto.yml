@@ -158,7 +158,6 @@ website:
             href: admin/jupyter_sessions/jupyter_sessions.qmd
           - admin/jupyter_sessions/configuration.qmd
           - admin/jupyter_sessions/package_installation.qmd
-          - admin/sessions/session_hooks.qmd
           - admin/jupyter_sessions/troubleshooting.qmd
       - section: "Positron Pro Sessions"
         contents:
@@ -175,7 +174,6 @@ website:
           - admin/positron_sessions/extension_configuration.qmd
           - admin/positron_sessions/package_installation.qmd
           - admin/positron_sessions/multiple_sessions.qmd
-          - admin/sessions/session_hooks.qmd
           - admin/positron_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
@@ -200,7 +198,6 @@ website:
           - admin/rstudio_pro_sessions/rstudio_connect_server.qmd
           - admin/rstudio_pro_sessions/terminal_websockets.qmd
           - admin/rstudio_pro_sessions/customizing_session_settings.qmd
-          - admin/sessions/session_hooks.qmd
       - section: "VS Code Sessions"
         contents:
           - text: "Overview"
@@ -213,8 +210,8 @@ website:
           - admin/vscode_sessions/extension_configuration.qmd
           - admin/vscode_sessions/package_installation.qmd
           - admin/vscode_sessions/multiple_sessions.qmd
-          - admin/sessions/session_hooks.qmd
-          - admin/vscode_sessions/troubleshooting.qmd
+      - text: "Session Hooks"
+        href: admin/sessions/session_hooks.qmd
       - text: "---"
       - section: "Python"
         contents:
