@@ -7,7 +7,7 @@ import { QueueSelection } from "./queue_selection"
 import { LauncherContext } from "./launcher_context"
 import { idName } from "./launcher_client"
 import type { Cluster, InfoResult, LaunchSpec } from "@/lib/api/launcher_types"
-import { Positron, VSCode } from "@/lib/workbenches"
+import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
@@ -23,7 +23,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   const [cluster, setCluster] = useState<Cluster | undefined>(
     (launcherClient.info?.clusters ?? []).find((cluster) => cluster.name === clusterName)
   )
-  const [workbench, setWorkbench] = useState<string | undefined>(launcherClient.workbench)
+  const [workbench, setWorkbench] = useState<Workbench | undefined>(launcherClient.workbench)
   const [isCustom, setIsCustom] = useState(false)
   const [profileName, setProfileName] = useState("")
   const [memoryValue, setMemoryValue] = useState<string>(() => {
@@ -120,7 +120,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       setMemoryValue(memoryLimit?.value ?? "")
     }
 
-    const onSetWorkbench = (workbench: string) => {
+    const onSetWorkbench = (workbench: Workbench) => {
       setWorkbench(workbench)
     }
 
@@ -149,7 +149,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       )}
       {showImage && (
         <div className="col-span-full" id="rstudio_group_image">
-          <ImageSelection cluster={cluster} />
+          <ImageSelection cluster={cluster} workbench={workbench} />
         </div>
       )}
       <fieldset className="mt-4" id="rstudio_label_cluster_options">

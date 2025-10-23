@@ -10,18 +10,19 @@ import {
   SelectItem,
   SelectLabel
 } from "@/components/ui/select"
-import type { Workbench } from "@/lib/workbenches"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn, isDefined } from "@/lib/utils"
+import type { Workbench } from "@/lib/workbenches"
 
 export interface ImageSelectionProps {
   cluster: Cluster
+  workbench?: Workbench
   disabled?: boolean
 }
 
-export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
+export function ImageSelection({ cluster, disabled, workbench }: ImageSelectionProps) {
   const id = "rstudio_label_image"
 
   const launcherClient = useContext(LauncherContext)
@@ -37,7 +38,9 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
   /* api-constrained image */
   const [defaultImage, setDefaultImage] = useState(launcherClient.getDefaultImage())
 
-  const [availableImages, setAvailableImages] = useState(launcherClient.getAvailableImages(cluster))
+  const availableImages = useMemo(() => {
+    return launcherClient.getAvailableImages(cluster, workbench ?? launcherClient.workbench)
+  }, [cluster, launcherClient, workbench])
 
   const [showCustom, setShowCustom] = useState(!availableImages.length)
   const [showImage, setShowImage] = useState(!!launcherClient.getImage())
@@ -148,12 +151,12 @@ export function ImageSelection({ cluster, disabled }: ImageSelectionProps) {
   }, [launcherClient])
 
   useEffect(() => {
-    const onWorkbenchUpdated = (workbench: Workbench) => {
-      setAvailableImages(launcherClient.getAvailableImages(cluster, workbench))
+    const onWorkbenchUpdated = () => {
       setDefaultImage(launcherClient.getDefaultImage())
       setShowImage(!!launcherClient.getImage())
     }
 
+    setDefaultImage(launcherClient.getDefaultImage())
     setShowImage(!!launcherClient.getImage())
 
     launcherClient.on("set-workbench", onWorkbenchUpdated)
