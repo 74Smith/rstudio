@@ -85,7 +85,12 @@ export const createLauncherStore = () =>
           }),
         setLauncherOptions: (options) => set(() => ({ ...options })),
         clearLauncherOptions: () =>
-          set(() => ({ project: undefined, session: undefined, workbench: undefined, workbenches: [] })),
+          set((state) => ({
+            project: undefined,
+            session: undefined,
+            workbench: undefined,
+            workbenches: Array.from(state.availableWorkbenches)
+          })),
         setAvailableWorkbenches: (availableWorkbenches) => set(() => ({ availableWorkbenches })),
         setWorkbenches: (workbenches) => set(() => ({ workbenches })),
         setWorkbench: (workbench) => set(() => ({ workbench })),

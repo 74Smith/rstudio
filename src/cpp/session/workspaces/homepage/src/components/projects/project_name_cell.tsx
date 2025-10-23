@@ -2,7 +2,7 @@ import { FolderXIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip"
 import { ProjectLogo } from "../icons/project_logo"
 import { cn } from "@/lib/utils"
-import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
+import { type Workbench } from "@/lib/workbenches"
 
 export function ProjectNameCell({
   name,
@@ -13,9 +13,6 @@ export function ProjectNameCell({
   workbenches: Workbench[]
   notFound?: boolean
 }) {
-  // TODO: Add JupyterLab back once we have proper project support for it
-  const showWorkbenches = Array.from(new Set<Workbench>([...workbenches, /*JupyterLab,*/ Positron, VSCode]))
-
   return workbenches.length < 1 && !notFound ? (
     <span className={cn("whitespace-nowrap", !name && "opacity-70", "high-c:opacity-100")}>
       {name ?? "(no project)"}
@@ -34,7 +31,7 @@ export function ProjectNameCell({
             {notFound ? (
               <div>Project could not be located in storage</div>
             ) : (
-              showWorkbenches.map((workbench) => (
+              workbenches.map((workbench) => (
                 <div
                   key={workbench}
                   className={cn("size-max rounded-full outline outline-primary-foreground drop-shadow-md/20")}

@@ -59,18 +59,16 @@ export function LauncherDialog({
 
   const { data: model } = usePollingModel()
 
-  const { workbenches, availableWorkbenches, workbench, project, session, setWorkbench, setAvailableWorkbenches } =
-    useLauncherStore(
-      useShallow((state) => ({
-        workbenches: state.workbenches,
-        availableWorkbenches: state.availableWorkbenches,
-        workbench: state.workbench,
-        project: state.project,
-        session: state.session,
-        setAvailableWorkbenches: state.setAvailableWorkbenches,
-        setWorkbench: state.setWorkbench
-      }))
-    )
+  const { workbenches, workbench, project, session, setWorkbench, setAvailableWorkbenches } = useLauncherStore(
+    useShallow((state) => ({
+      workbenches: state.workbenches,
+      workbench: state.workbench,
+      project: state.project,
+      session: state.session,
+      setAvailableWorkbenches: state.setAvailableWorkbenches,
+      setWorkbench: state.setWorkbench
+    }))
+  )
 
   const [canStart, setCanStart] = useState(true)
 
@@ -160,10 +158,10 @@ export function LauncherDialog({
       store: launcherStore,
       project,
       workbench,
-      workbenches: workbenches.length ? workbenches : Array.from(availableWorkbenches),
+      workbenches,
       session
     })
-  }, [launcherClient, project, workbenches, availableWorkbenches, workbench, session, launcherStore])
+  }, [launcherClient, project, workbenches, workbench, session, launcherStore])
 
   useEffect(() => {
     if (model && launcherOpen) {
@@ -197,7 +195,7 @@ export function LauncherDialog({
           <div className="relative flex flex-col items-stretch gap-3" id="launcher-ui">
             <WorkbenchSelection
               onSelectActiveWorkbench={onSelectActiveWorkbench}
-              workbenches={workbenches.length ? workbenches : Array.from(availableWorkbenches)}
+              workbenches={workbenches}
               activeWorkbench={workbench}
             />
             <WorkbenchError>

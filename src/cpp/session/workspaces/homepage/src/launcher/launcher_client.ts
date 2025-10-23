@@ -319,16 +319,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // Set the supported workbenches
-    if (workbenches?.length) {
-      // Allow `init()` overrides
-      this.workbenches = workbenches
-    } else if (project) {
-      // Use project workbenches
-      this.workbenches = project.workbenches
-    } else {
-      // Fallback
-      this.workbenches = Object.keys(this.info.workbenches) as Workbench[] // TODO: get a ZOD validation on this
-    }
+    this.workbenches = workbenches ?? []
 
     // Set the default workbench
     if (workbench && this.workbenches.includes(workbench)) {

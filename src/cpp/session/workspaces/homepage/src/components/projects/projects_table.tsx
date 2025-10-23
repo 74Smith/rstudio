@@ -24,7 +24,7 @@ import { SessionName } from "./session_name"
 import { SessionStatusCell, type SessionStatusCellProps } from "./status_cell"
 import { RemoveProjectButton } from "./remove_project"
 import { Checkbox } from "@/components/ui/checkbox"
-import { type Workbench } from "@/lib/workbenches"
+import { Positron, VSCode, type Workbench } from "@/lib/workbenches"
 import { cn, groupedSort } from "@/lib/utils"
 import { useLauncherStore } from "@/launcher/launcher_store"
 import { useSettingsStore } from "@/lib/settings"
@@ -134,6 +134,7 @@ export function ProjectsTable({
   // Launcher state
   const setLauncherProject = useLauncherStore((state) => state.setLauncherProject)
   const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+  const availableWorkbenches = useLauncherStore((state) => state.availableWorkbenches)
 
   const freshSessions = useSettingsStore((state) => state.freshSessions)
 
@@ -183,12 +184,18 @@ export function ProjectsTable({
           const parentId = row.getParentRow()?.id
           const parentRow = table.getSortedRowModel().rows.find((r) => r.id === parentId)
           const isFirstRow = parentRow?.subRows.findIndex((r) => r.id === row.id) === 0
+          const workbenches = availableWorkbenches.intersection(
+            new Set([
+              ...((row.original.type === "project" ? row.original.workbenches : row.original.projectWorkbenches) ?? []),
+              // JupyterLab, TODO: put back in when JupyterLab has project support
+              Positron,
+              VSCode
+            ])
+          )
           if (isFirstRow) {
             return (
               <ProjectNameCell
-                workbenches={
-                  (row.original.type === "project" ? row.original.workbenches : row.original.projectWorkbenches) ?? []
-                }
+                workbenches={Array.from(workbenches)}
                 name={row.original.name}
                 notFound={row.original.type === "project" ? row.original.notFound : row.original.projectNotFound}
               />
@@ -434,7 +441,7 @@ export function ProjectsTable({
         }
       }
     ],
-    [freshSessions, setLauncherOpen, setLauncherProject, showRemoveProjects]
+    [freshSessions, setLauncherOpen, setLauncherProject, availableWorkbenches, showRemoveProjects]
   )
 
   const table = useReactTable({
