@@ -344,12 +344,11 @@ void checkForRunningSession(const std::string& jobId, const std::string& session
          [=](const session_proxy::overlay::SessionJobInfo& jobInfo, const bool cachedJobInfo)
          {
             size_t numRunningRows = 0;
+            std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending, core::r_util::kActivityStateStarting};
+
             Error error = storage::recordSessionStateChange(sessionId, username, 
                                                            core::r_util::kActivityStateRunning,   // new state
-                                                           core::r_util::kActivityStateLaunching, // prev1
-                                                           core::r_util::kActivityStatePending,   // prev2
-                                                           core::r_util::kActivityStateStarting,  // prev3
-                                                           core::r_util::kActivityStateStarting,  // prev4
+                                                           prevStates,
                                                            &numRunningRows);
             if (!numRunningRows)
                LOG_DEBUG_MESSAGE("No rows updated for session activity_state running: " + sessionId + ":" + username + " with state: " +
@@ -447,12 +446,10 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
    // must handle that. "Transition to state" -> "Transition complete" -> "Transition to next state" is not synchronized between processes.
    if (job->status == rstudio::job_launcher::impls::Job::Status::Pending)
    {
+      std::vector<std::string> prevState = { core::r_util::kActivityStateLaunching };
       error = storage::recordSessionStateChange(sessionId, username,
                                                 core::r_util::kActivityStatePending,
-                                                core::r_util::kActivityStateLaunching, // prev1
-                                                core::r_util::kActivityStateLaunching, // prev2
-                                                core::r_util::kActivityStateLaunching, // prev3
-                                                core::r_util::kActivityStateLaunching, // prev4
+                                                prevState, // update only from this previous state
                                                 &numAffectedRows);
       if (error)
          LOG_DEBUG_MESSAGE("Could not record session pending state for: " + sessionId + ":" + username + " jobId: " + job->id + ": " + error.asString()); 
@@ -466,12 +463,11 @@ void handleSessionStatusMessage(const rstudio_boost::shared_ptr<rstudio::job_lau
       size_t numStartingRows = 0;
 
       // Advance activity state from launching/pending -> starting
+      std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending };
+
       error = storage::recordSessionStateChange(sessionId, username,
                                                 core::r_util::kActivityStateStarting,
-                                                core::r_util::kActivityStateLaunching, // prev1
-                                                core::r_util::kActivityStatePending,   // prev2
-                                                core::r_util::kActivityStatePending,   // prev3 - only two previous states
-                                                core::r_util::kActivityStatePending,   // prev4 
+                                                prevStates, // previous states
                                                 &numStartingRows);
       if (error)
       {

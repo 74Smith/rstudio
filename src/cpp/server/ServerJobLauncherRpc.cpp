@@ -1129,14 +1129,20 @@ void stopSession(bool killSession,
                      " id: " + sessionId);
 
    size_t numRowsUpdated = 0;
+   // Move the session from one of the states: launching, pending, starting, running to "shutting down"
+   std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending,
+                                           core::r_util::kActivityStateStarting, core::r_util::kActivityStateRunning };
+
    error = storage::setSessionActivityState(sessionId, username, core::r_util::kActivityStateShuttingDown,
-                                            core::r_util::kActivityStateLaunching,
-                                            core::r_util::kActivityStatePending,
-                                            core::r_util::kActivityStateStarting,
-                                            core::r_util::kActivityStateRunning,
-                                            &numRowsUpdated);
+                                            prevStates, &numRowsUpdated);
    if (error)
       LOG_ERROR(error);
+
+   if (numRowsUpdated == 0)
+   {
+      LOG_DEBUG_MESSAGE("Not updating session state to shutting down for session: " + sessionId + ":" + username +
+                        " it is in state:" + storage::getSessionActivityState(sessionId, username));
+   }
 
    auto onComplete = [=]()
    {

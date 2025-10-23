@@ -101,8 +101,7 @@ core::Error recordSessionLaunch(const std::string& sessionId,
 * @brief Records a session state transition to pending in the internal database
 * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
 * @param newState - The desired new activity state.
-* @param prev1, prev2, prev3, prev4 - Up to four activity state values to transition from. These are used in an IN (prev1, prev2, prev3, prev4) clause
-* so you can use the same value if there are less than four previous states. When the current state does not match one of these previous states, the
+* @param prevStates - List of previous states to transition from. When the current state does not match one of these previous states, the
 * record is not updated and numAffectedRows = 0 is returned. This usually means another workbench node processed the job's state change, or it was not
 * in the expected state for some other reason. Either way, this allows each node to atomically update the row and then - if that node performed the update,
 * allows only one node to do further action, like recording the session in the audit database.
@@ -112,10 +111,7 @@ core::Error recordSessionLaunch(const std::string& sessionId,
 core::Error recordSessionStateChange(const std::string& sessionId, 
                                      const std::string& username, 
                                      const std::string& newState, 
-                                     const std::string& prev1, 
-                                     const std::string& prev2, 
-                                     const std::string& prev3, 
-                                     const std::string& prev4, 
+                                     const std::vector<std::string>& prevStates,
                                      size_t * numAffectedRows = nullptr);
 
 /*
@@ -320,17 +316,15 @@ void transformActiveSessionToAuditDB(const ActiveSessionRecord& internalDBSessio
 * @param sessionId - The session id
 * @param username - The session's owner.
 * @param newState - The desired new session activity state.
-* @param prevState1 - The current state to change the session from.
-* @param prevState2 - Additional previous states allowed (used in an IN (prevState1, ... prevState4) clause so duplicates are fine.
-* @param prevState3 
-* @param prevState4 
+* @param prevStates - The list of previous states to transition from.
 * @param OUT pNumAffectedRows - Returns 0 if the update did not find a session or the prevState values did not match. This usually means another node
 * updated the ession state.
 */
-core::Error setSessionActivityState(const std::string& sessionId, const std::string& username, 
-                                    const std::string& newState, const std::string& prevState1, 
-                                    const std::string& prevState2, const std::string& prevState3, 
-                                    const std::string& prevState4, size_t *pNumAffectedRows);
+core::Error setSessionActivityState(const std::string& sessionId,
+                                    const std::string& username,
+                                    const std::string& newState,
+                                    const std::vector<std::string>& prevStates,
+                                    size_t *pNumAffectedRows);
 
 /* @brief Sets the session's activity state by updating the database.
 * @param sessionId - The session id

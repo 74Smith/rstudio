@@ -514,22 +514,18 @@ core::Error recordSessionTerminated(const std::string& sessionId, const std::str
    bool terminatedSession = false;
    *pSessionTerminated = false;
 
+   std::vector<std::string> prevStateShutDown = {core::r_util::kActivityStateShuttingDown};
+
    // First check for a session that has been explicitly shutdown - i.e. removing the row
-   core::Error error = recordSessionStateChange(sessionId, username, terminatedState,
-                                                core::r_util::kActivityStateShuttingDown,
-                                                core::r_util::kActivityStateShuttingDown,
-                                                core::r_util::kActivityStateShuttingDown,
-                                                core::r_util::kActivityStateShuttingDown, &numAffectedRows);
+   core::Error error = recordSessionStateChange(sessionId, username, terminatedState, prevStateShutDown, &numAffectedRows);
    if (error)
        return error;
 
    if (numAffectedRows == 0)
    {
-      core::Error error = recordSessionStateChange(sessionId, username, terminatedState,
-                                                   core::r_util::kActivityStateLaunching,
-                                                   core::r_util::kActivityStatePending,
-                                                   core::r_util::kActivityStateStarting,
-                                                   core::r_util::kActivityStateRunning, &numAffectedRows);
+      std::vector<std::string> prevStates = {core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending, core::r_util::kActivityStateStarting, core::r_util::kActivityStateRunning};
+
+      core::Error error = recordSessionStateChange(sessionId, username, terminatedState, prevStates, &numAffectedRows);
          
       if (error)
          return error;
@@ -632,8 +628,7 @@ core::Error recordSessionToAuditDB(const std::string& sessionId, const std::stri
 
 core::Error recordSessionStateChange(const std::string& inputSessionId, const std::string& username,
                                      const std::string& newState,
-                                     const std::string& prevState1, const std::string& prevState2,
-                                     const std::string& prevState3, const std::string& prevState4,
+                                     const std::vector<std::string>& prevStates,
                                      size_t * numAffectedRows)
 {
    if (numAffectedRows)
@@ -662,20 +657,28 @@ core::Error recordSessionStateChange(const std::string& inputSessionId, const st
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &dbConnection))
       return systemError(boost::system::errc::timed_out, "database connection timed out", ERROR_LOCATION);
 
+   std::string inStr;
+   bool first = true;
+   for (size_t ct = 0; ct < prevStates.size(); ct++)
+   {
+      if (!first)
+         inStr += ", ";
+      first = false;
+      inStr += ":prev_state" + std::to_string(ct);
+   }
+
    core::database::Query query = dbConnection->query("UPDATE active_session_metadata SET "
       "activity_state = :new_state, "
       "last_used = :last_used, "
       "last_state_updated = :last_state_updated "
-      "WHERE session_id = :session_id AND user_id = :user_id AND activity_state IN ( :prev_state1, :prev_state2, :prev_state3, :prev_state4 )")
+      "WHERE session_id = :session_id AND user_id = :user_id AND activity_state IN ( " + inStr + " )")
       .withInput(newState, "new_state")
       .withInput(lastUsedTime, "last_used")
       .withInput(lastStateUpdatedTime, "last_state_updated")
       .withInput(sessionId, "session_id")
-      .withInput(licensedUserFK, "user_id")
-      .withInput(prevState1, "prev_state1")
-      .withInput(prevState2, "prev_state2")
-      .withInput(prevState3, "prev_state3")
-      .withInput(prevState4, "prev_state4");
+      .withInput(licensedUserFK, "user_id");
+   for (size_t ct = 0; ct < prevStates.size(); ct++)
+      query.withInput(prevStates[ct], "prev_state" + std::to_string(ct));
 
    error = dbConnection->execute(query);
    if (error)
@@ -1260,12 +1263,11 @@ void transformActiveSessionToAuditDB(
 }
 
 core::Error setSessionActivityState(const std::string& sessionId, const std::string& username, 
-                                    const std::string& newState, const std::string& prevState1, 
-                                    const std::string& prevState2, const std::string& prevState3, 
-                                    const std::string& prevState4, size_t *pNumAffectedRows)
+                                    const std::string& newState,
+                                    const std::vector<std::string>& prevStates,
+                                    size_t *pNumAffectedRows)
 {
-   core::Error error = recordSessionStateChange(sessionId, username, newState, prevState1,
-                                                prevState2, prevState3, prevState4, pNumAffectedRows);
+   core::Error error = recordSessionStateChange(sessionId, username, newState, prevStates, pNumAffectedRows);
    if (error)
       return error;
 
