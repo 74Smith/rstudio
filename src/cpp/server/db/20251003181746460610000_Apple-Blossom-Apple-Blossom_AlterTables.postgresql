@@ -31,7 +31,7 @@ CREATE FUNCTION update_cluster_runtime_timestamps() RETURNS TRIGGER
 BEGIN
    NEW.updated_time := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
    ; RETURN NEW
-   ; END; $$
+   ; END; $$;
 
 -- Automatically update the updated_time column when cluster_runtime fields change
 CREATE TRIGGER update_cluster_runtime_timestamp
