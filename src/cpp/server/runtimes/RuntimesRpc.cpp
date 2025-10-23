@@ -253,13 +253,13 @@ void handleListRuntimes(const std::string& username,
       error = json::readParam(rpcRequest.params, 0, &paramsObj);
       if (!error)
       {
-         json::readObject(paramsObj, "cluster_name", clusterName);
+         json::readObject(paramsObj, "clusterName", clusterName);
 
          // Only set resourceId if the field exists in the parameters
-         if (paramsObj.hasMember("resource_id"))
+         if (paramsObj.hasMember("resourceId"))
          {
             std::string resourceIdStr;
-            json::readObject(paramsObj, "resource_id", resourceIdStr);
+            json::readObject(paramsObj, "resourceId", resourceIdStr);
             resourceId = resourceIdStr;  // Set the optional to the value even if empty
          }
       }
@@ -320,10 +320,10 @@ void handleDeleteRuntimes(const std::string& username,
 
 
    json::Object resultJson;
-   if (paramsObj.hasMember("runtime_id"))
+   if (paramsObj.hasMember("runtimeId"))
    {
       std::string runtimeIdStr;
-      error = json::readObject(paramsObj, "runtime_id", runtimeIdStr);
+      error = json::readObject(paramsObj, "runtimeId", runtimeIdStr);
       if (error)
       {
          LOG_ERROR(error);
@@ -338,7 +338,7 @@ void handleDeleteRuntimes(const std::string& username,
    {
       std::string clusterName;
       boost::optional<std::string> resourceId = boost::none;
-      error = json::readObject(paramsObj, "cluster_name", clusterName);
+      error = json::readObject(paramsObj, "clusterName", clusterName);
       if (error)
       {
          LOG_ERROR(error);
@@ -348,10 +348,10 @@ void handleDeleteRuntimes(const std::string& username,
       }
 
       // Only set resourceId if the field exists in the parameters
-      if (paramsObj.hasMember("resource_id"))
+      if (paramsObj.hasMember("resourceId"))
       {
          std::string resourceIdStr;
-         json::readObject(paramsObj, "resource_id", resourceIdStr);
+         json::readObject(paramsObj, "resourceId", resourceIdStr);
          resourceId = resourceIdStr;
       }
 

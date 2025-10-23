@@ -64,11 +64,11 @@ Runtime createTestRuntime(bool isPython = false, bool nullResourceId = false)
 json::Object createRuntimeCreateJson(bool isPython = false, bool nullResourceId = false)
 {
    json::Object jsonObj;
-   jsonObj.insert("cluster_name", "test-cluster");
+   jsonObj.insert("clusterName", "test-cluster");
    if (!nullResourceId)
-      jsonObj.insert("resource_id", "test-resource");
+      jsonObj.insert("resourceId", "test-resource");
    jsonObj.insert("language", isPython ? "python" : "r");
-   jsonObj.insert("display_name", isPython ? "Test Python Runtime" : "Test Runtime");
+   jsonObj.insert("displayName", isPython ? "Test Python Runtime" : "Test Runtime");
    jsonObj.insert("source", "user");
    jsonObj.insert("path", "/path/to/runtime");
    jsonObj.insert("executable", isPython ? "/path/to/python" : "/path/to/r");
@@ -79,17 +79,17 @@ json::Object createRuntimeCreateJson(bool isPython = false, bool nullResourceId 
 json::Object createRuntimeJson(bool isPython = false, bool nullResourceId = false)
 {
    json::Object jsonObj;
-   jsonObj.insert("runtime_id", "runtime-" + std::string(isPython ? "456" : "123"));
-   jsonObj.insert("cluster_name", "test-cluster");
+   jsonObj.insert("runtimeId", "runtime-" + std::string(isPython ? "456" : "123"));
+   jsonObj.insert("clusterName", "test-cluster");
    if (!nullResourceId)
-      jsonObj.insert("resource_id", "test-resource");
+      jsonObj.insert("resourceId", "test-resource");
    jsonObj.insert("language", isPython ? "python" : "r");
-   jsonObj.insert("display_name", isPython ? "Test Python Runtime" : "Test Runtime");
+   jsonObj.insert("displayName", isPython ? "Test Python Runtime" : "Test Runtime");
    jsonObj.insert("source", "user");
    jsonObj.insert("path", "/path/to/runtime");
    jsonObj.insert("executable", isPython ? "/path/to/python" : "/path/to/r");
-   jsonObj.insert("created_time", "2022-01-01T12:00:00");
-   jsonObj.insert("updated_time", "2022-01-02T12:00:00");
+   jsonObj.insert("createdTime", "2022-01-01T12:00:00");
+   jsonObj.insert("updatedTime", "2022-01-02T12:00:00");
    return jsonObj;
 }
 
@@ -110,9 +110,9 @@ TEST_CASE("RuntimeJson tests - RuntimeCreate serialization")
 
    Error error = json::readObject(
       obj,
-      "cluster_name", clusterName,
-      "resource_id", resourceId,
-      "display_name", displayName,
+      "clusterName", clusterName,
+      "resourceId", resourceId,
+      "displayName", displayName,
       "source", source,
       "path", path,
       "executable", executable,
@@ -144,8 +144,8 @@ TEST_CASE("RuntimeJson tests - RuntimeCreate serialization with null resourceId"
 
    Error error = json::readObject(
       obj,
-      "cluster_name", clusterName,
-      "display_name", displayName,
+      "clusterName", clusterName,
+      "displayName", displayName,
       "source", source,
       "path", path,
       "executable", executable,
@@ -227,10 +227,10 @@ TEST_CASE("RuntimeJson tests - RuntimeCreate deserialization with invalid langua
 {
    // Create a JSON object with invalid language
    json::Object jsonObj;
-   jsonObj.insert("cluster_name", "test-cluster");
-   jsonObj.insert("resource_id", "test-resource");
+   jsonObj.insert("clusterName", "test-cluster");
+   jsonObj.insert("resourceId", "test-resource");
    jsonObj.insert("language", "InvalidLanguage");
-   jsonObj.insert("display_name", "Test Runtime");
+   jsonObj.insert("displayName", "Test Runtime");
    jsonObj.insert("source", "user");
    jsonObj.insert("path", "/path/to/runtime");
    jsonObj.insert("executable", "/path/to/runtime");
@@ -275,16 +275,16 @@ TEST_CASE("RuntimeJson tests - Runtime serialization")
 
    Error error = json::readObject(
       jsonObj,
-      "runtime_id", runtimeId,
-      "cluster_name", clusterName,
-      "resource_id", resourceId,
+      "runtimeId", runtimeId,
+      "clusterName", clusterName,
+      "resourceId", resourceId,
       "language", language,
-      "display_name", displayName,
+      "displayName", displayName,
       "source", source,
       "path", path,
       "executable", executable,
-      "created_time", createdTime,
-      "updated_time", updatedTime);
+      "createdTime", createdTime,
+      "updatedTime", updatedTime);
 
    REQUIRE_FALSE(error);
 
@@ -314,19 +314,19 @@ TEST_CASE("RuntimeJson tests - Runtime serialization with null resourceId")
    std::string runtimeId, clusterName, language,
                displayName, source, path, executable, createdTime, updatedTime;
 
-   REQUIRE(jsonObj["resource_id"].isNull());
+   REQUIRE(jsonObj["resourceId"].isNull());
 
    Error error = json::readObject(
       jsonObj,
-      "runtime_id", runtimeId,
-      "cluster_name", clusterName,
+      "runtimeId", runtimeId,
+      "clusterName", clusterName,
       "language", language,
-      "display_name", displayName,
+      "displayName", displayName,
       "source", source,
       "path", path,
       "executable", executable,
-      "created_time", createdTime,
-      "updated_time", updatedTime);
+      "createdTime", createdTime,
+      "updatedTime", updatedTime);
 
    REQUIRE_FALSE(error);
 
@@ -357,7 +357,7 @@ TEST_CASE("RuntimeJson tests - Runtime serialization with Python language")
    Error error = json::readObject(
       jsonObj,
       "language", language,
-      "display_name", displayName,
+      "displayName", displayName,
       "executable", executable);
 
    REQUIRE_FALSE(error);
@@ -439,16 +439,16 @@ TEST_CASE("RuntimeJson tests - Runtime deserialization with invalid language")
 {
    // Create a JSON object with invalid language
    json::Object jsonObj;
-   jsonObj.insert("runtime_id", "runtime-123");
-   jsonObj.insert("cluster_name", "test-cluster");
-   jsonObj.insert("resource_id", "test-resource");
+   jsonObj.insert("runtimeId", "runtime-123");
+   jsonObj.insert("clusterName", "test-cluster");
+   jsonObj.insert("resourceId", "test-resource");
    jsonObj.insert("language", "InvalidLanguage");
-   jsonObj.insert("display_name", "Test Runtime");
+   jsonObj.insert("displayName", "Test Runtime");
    jsonObj.insert("source", "user");
    jsonObj.insert("path", "/path/to/runtime");
    jsonObj.insert("executable", "/path/to/runtime");
-   jsonObj.insert("created_time", "2022-01-01T12:00:00");
-   jsonObj.insert("updated_time", "2022-01-02T12:00:00");
+   jsonObj.insert("createdTime", "2022-01-01T12:00:00");
+   jsonObj.insert("updatedTime", "2022-01-02T12:00:00");
 
    // Deserialize from JSON
    Runtime runtime;
@@ -463,7 +463,7 @@ TEST_CASE("RuntimeJson tests - Runtime deserialization with missing fields")
 {
    // Create a JSON object with missing fields
    json::Object jsonObj;
-   jsonObj.insert("runtime_id", "runtime-123");
+   jsonObj.insert("runtimeId", "runtime-123");
    // Missing clusterName
    jsonObj.insert("language", "R");
 
@@ -479,16 +479,16 @@ TEST_CASE("RuntimeJson tests - Runtime deserialization with invalid date format"
 {
    // Create a JSON object with invalid date format
    json::Object jsonObj;
-   jsonObj.insert("runtime_id", "runtime-123");
-   jsonObj.insert("cluster_name", "test-cluster");
-   jsonObj.insert("resource_id", "test-resource");
+   jsonObj.insert("runtimeId", "runtime-123");
+   jsonObj.insert("clusterName", "test-cluster");
+   jsonObj.insert("resourceId", "test-resource");
    jsonObj.insert("language", "R");
-   jsonObj.insert("display_name", "Test Runtime");
+   jsonObj.insert("displayName", "Test Runtime");
    jsonObj.insert("source", "user");
    jsonObj.insert("path", "/path/to/runtime");
    jsonObj.insert("executable", "/path/to/r");
-   jsonObj.insert("created_time", "invalid-date");
-   jsonObj.insert("updated_time", "2022-01-02T12:00:00");
+   jsonObj.insert("createdTime", "invalid-date");
+   jsonObj.insert("updatedTime", "2022-01-02T12:00:00");
 
    // Deserialize from JSON
    Runtime runtime;
@@ -519,8 +519,8 @@ TEST_CASE("RuntimeJson tests - Runtime list serialization")
    CHECK(runtimesArray[1].isObject());
 
    // Check runtime properties
-   CHECK(runtimesArray[0].getObject()["runtime_id"].getString() == "runtime-123");
-   CHECK(runtimesArray[1].getObject()["runtime_id"].getString() == "runtime-456");
+   CHECK(runtimesArray[0].getObject()["runtimeId"].getString() == "runtime-123");
+   CHECK(runtimesArray[1].getObject()["runtimeId"].getString() == "runtime-456");
 }
 
 TEST_CASE("RuntimeJson tests - Runtime list deserialization")

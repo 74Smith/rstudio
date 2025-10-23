@@ -30,10 +30,10 @@ core::Result<json::Object> runtimeCreateToJson(const RuntimeCreate& runtimeCreat
    if (!languageResult)
       return Unexpected(languageResult.error());
 
-   jsonObj.insert("cluster_name", runtimeCreate.clusterName);
-   jsonObj.insert("resource_id", runtimeCreate.resourceId ? json::Value(runtimeCreate.resourceId.value()) : json::Value());
+   jsonObj.insert("clusterName", runtimeCreate.clusterName);
+   jsonObj.insert("resourceId", runtimeCreate.resourceId ? json::Value(runtimeCreate.resourceId.value()) : json::Value());
    jsonObj.insert("language", languageResult.value());
-   jsonObj.insert("display_name", runtimeCreate.displayName);
+   jsonObj.insert("displayName", runtimeCreate.displayName);
    jsonObj.insert("source", runtimeCreate.source);
    jsonObj.insert("path", runtimeCreate.path);
    jsonObj.insert("executable", runtimeCreate.executable);
@@ -45,9 +45,9 @@ Error jsonToRuntimeCreate(const json::Object& jsonObj, RuntimeCreate& runtimeCre
 {
    Error error = json::readObject(
       jsonObj,
-      "cluster_name", runtimeCreate.clusterName,
-      "resource_id", runtimeCreate.resourceId,
-      "display_name", runtimeCreate.displayName,
+      "clusterName", runtimeCreate.clusterName,
+      "resourceId", runtimeCreate.resourceId,
+      "displayName", runtimeCreate.displayName,
       "source", runtimeCreate.source,
       "path", runtimeCreate.path,
       "executable", runtimeCreate.executable);
@@ -78,16 +78,16 @@ core::Result<json::Object> runtimeToJson(const Runtime& runtime)
       return Unexpected(languageResult.error());
 
    
-   jsonObj.insert("runtime_id", runtime.runtimeId);
-   jsonObj.insert("cluster_name", runtime.clusterName);
-   jsonObj.insert("resource_id", runtime.resourceId ? json::Value(runtime.resourceId.value()) : json::Value());
+   jsonObj.insert("runtimeId", runtime.runtimeId);
+   jsonObj.insert("clusterName", runtime.clusterName);
+   jsonObj.insert("resourceId", runtime.resourceId ? json::Value(runtime.resourceId.value()) : json::Value());
    jsonObj.insert("language", languageResult.value());
-   jsonObj.insert("display_name", runtime.displayName);
+   jsonObj.insert("displayName", runtime.displayName);
    jsonObj.insert("source", runtime.source);
    jsonObj.insert("path", runtime.path);
    jsonObj.insert("executable", runtime.executable);
-   jsonObj.insert("created_time", boost::posix_time::to_iso_extended_string(runtime.createdTime));
-   jsonObj.insert("updated_time", boost::posix_time::to_iso_extended_string(runtime.updatedTime));
+   jsonObj.insert("createdTime", boost::posix_time::to_iso_extended_string(runtime.createdTime));
+   jsonObj.insert("updatedTime", boost::posix_time::to_iso_extended_string(runtime.updatedTime));
 
    return jsonObj;
 }
@@ -96,10 +96,10 @@ Error jsonToRuntime(const json::Object& jsonObj, Runtime& runtime)
 {
    Error error = json::readObject(
       jsonObj,
-      "runtime_id", runtime.runtimeId,
-      "cluster_name", runtime.clusterName,
-      "resource_id", runtime.resourceId,
-      "display_name", runtime.displayName,
+      "runtimeId", runtime.runtimeId,
+      "clusterName", runtime.clusterName,
+      "resourceId", runtime.resourceId,
+      "displayName", runtime.displayName,
       "source", runtime.source,
       "path", runtime.path,
       "executable", runtime.executable);
@@ -120,8 +120,8 @@ Error jsonToRuntime(const json::Object& jsonObj, Runtime& runtime)
 
    std::string createdTimeStr, updatedTimeStr;
    error = json::readObject(jsonObj,
-                           "created_time", createdTimeStr,
-                           "updated_time", updatedTimeStr);
+                           "createdTime", createdTimeStr,
+                           "updatedTime", updatedTimeStr);
    if (error)
       return error;
 

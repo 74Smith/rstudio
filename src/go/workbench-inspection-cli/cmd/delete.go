@@ -85,17 +85,17 @@ Examples:
 
 			if clusterName != "" {
 				client.Logger.Info("Deleting runtimes by cluster information",
-					"cluster_name", clusterName, "resource_id", clusterResourceID)
+					"clusterName", clusterName, "resourceId", clusterResourceID)
 
 				result, err := client.DeleteRuntimesByResource(clusterName, clusterResourceID)
 				if err != nil {
 					client.Logger.Error("Failed to delete runtimes by resource",
-						"cluster_name", clusterName, "resource_id", clusterResourceID, "error", err)
+						"clusterName", clusterName, "resourceId", clusterResourceID, "error", err)
 					return err
 				}
 
 				client.Logger.Info("Successfully deleted runtimes by resource",
-					"cluster_name", clusterName, "resource_id", clusterResourceID)
+					"clusterName", clusterName, "resourceId", clusterResourceID)
 				fmt.Println(string(result))
 
 				return nil

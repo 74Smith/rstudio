@@ -52,10 +52,10 @@ And may optionally include:
 
 Examples:
   # With resource ID
-  sudo rstudio-server runtimes add '[{"cluster_name": "test-cluster", "resource_id": "test-resource", "language": "r", "display_name": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
+  sudo rstudio-server runtimes add '[{"clusterName": "test-cluster", "resourceId": "test-resource", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
 
   # Without resource ID (omitted entirely)
-  sudo rstudio-server runtimes add '[{"cluster_name": "test-cluster", "language": "r", "display_name": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
+  sudo rstudio-server runtimes add '[{"clusterName": "test-cluster", "language": "r", "displayName": "Test R Runtime", "source": "user", "path": "/path/to/r/runtime", "executable": "/path/to/r"}]'
 
   # With file input
   sudo rstudio-server runtimes add --file runtime.json

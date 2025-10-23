@@ -73,16 +73,16 @@ func (c *RuntimeClient) AddRuntimes(runtimesJSON string) (string, error) {
 
 // ListRuntimes lists runtimes from the server
 func (c *RuntimeClient) ListRuntimes(clusterName, resourceId string) (string, error) {
-	c.Logger.Debug("Listing runtimes with filters", "cluster_name", clusterName, "resource_id", resourceId)
+	c.Logger.Debug("Listing runtimes with filters", "clusterName", clusterName, "resourceId", resourceId)
 
 	params := []any{}
 	if clusterName != "" || resourceId != "" {
 		paramsObj := map[string]any{}
 		if clusterName != "" {
-			paramsObj["cluster_name"] = clusterName
+			paramsObj["clusterName"] = clusterName
 		}
 		if resourceId != "" {
-			paramsObj["resource_id"] = resourceId
+			paramsObj["resourceId"] = resourceId
 		}
 		params = []any{paramsObj}
 	}
@@ -102,7 +102,7 @@ func (c *RuntimeClient) DeleteRuntimeByID(runtimeID string) (string, error) {
 	c.Logger.Debug("Deleting runtime with ID", "id", runtimeID)
 
 	paramsObj := map[string]any{
-		"runtime_id": runtimeID,
+		"runtimeId": runtimeID,
 	}
 	params := []any{paramsObj}
 
@@ -116,16 +116,16 @@ func (c *RuntimeClient) DeleteRuntimeByID(runtimeID string) (string, error) {
 
 // DeleteRuntimesByResource deletes runtimes by resource information
 func (c *RuntimeClient) DeleteRuntimesByResource(clusterName string, resourceId string) (string, error) {
-	c.Logger.Debug("Deleting runtimes with resource information", "cluster_name", clusterName, "resource_id", resourceId)
+	c.Logger.Debug("Deleting runtimes with resource information", "clusterName", clusterName, "resourceId", resourceId)
 
 	params := []any{}
 	if clusterName != "" || resourceId != "" {
 		paramsObj := map[string]any{}
 		if clusterName != "" {
-			paramsObj["cluster_name"] = clusterName
+			paramsObj["clusterName"] = clusterName
 		}
 		if resourceId != "" {
-			paramsObj["resource_id"] = resourceId
+			paramsObj["resourceId"] = resourceId
 		}
 		params = []any{paramsObj}
 	}

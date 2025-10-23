@@ -44,6 +44,7 @@
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/ServerDatabase.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -51,6 +52,9 @@
 #include "./audited_jobs/JobJsonBuilder.hpp"
 #include "./audited_jobs/ServerAuditedJobs.hpp"
 #include "./job_launcher/ConfigConstants.hpp"
+#include "./runtimes/Runtime.hpp"
+#include "./runtimes/RuntimeJson.hpp"
+#include "./runtimes/RuntimeStore.hpp"
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerPaths.hpp>
@@ -82,6 +86,7 @@ using namespace rstudio::core::distributed_events;
 using namespace boost::placeholders;
 using namespace rstudio::server::audited_jobs;
 using namespace rstudio::server::ppm;
+using namespace rstudio::server::runtimes;
 
 enum StreamType
 {
@@ -1834,6 +1839,51 @@ void markAllowedContainerImages(
    }
 }
 
+void markRuntimes(
+   json::Array& clusters)
+{
+   // loop through each cluster
+   for (const json::Value& val : clusters) {
+      if (!val.isObject())
+      {
+         LOG_ERROR_MESSAGE("Invalid cluster json received: " + val.write());
+         continue;
+      }
+
+      // get cluster name
+      json::Object clusterObj = val.getObject();
+      std::string clusterName;
+      Error error = json::readObject(clusterObj, "name", clusterName);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Failed to read cluster name: " + error.asString());
+         continue;
+      }
+
+      // query the runtimes specific to this cluster
+      auto runtimesResult = runtimeStore().listRuntimes(clusterName, boost::none);
+      if (!runtimesResult) {
+         LOG_ERROR_MESSAGE("Failed to fetch runtimes for cluster " + clusterName + ": " +
+                          runtimesResult.error().asString());
+         continue;
+      }
+
+      // convert each runtime to JSON and add to cluster
+      json::Array runtimes;
+      for (const Runtime& runtime : runtimesResult.value()) {
+         core::Result<json::Object> jsonResult = runtimeToJson(runtime);
+         if (!jsonResult) {
+            LOG_ERROR_MESSAGE("Failed to convert runtime to JSON: " + jsonResult.error().asString());
+            continue;
+         }
+         runtimes.push_back(jsonResult.value());
+      }
+
+      // Add the runtimes array to the cluster object
+      clusterObj["runtimes"] = runtimes;
+   }
+}
+
 // pre-declared after refactor for diffing
 void handleLauncherInfo(
     const std::string& username,
@@ -1887,6 +1937,8 @@ void handleLauncherInfo(
           vscode::sessionContainerImages(),
           positron::sessionContainerImages(),
           clusters);
+
+      markRuntimes(clusters);
 
       json::JsonRpcResponse response;
       json::Object responseObj;
