@@ -135,7 +135,7 @@ export function LauncherDialog({
       launcherClient.off("can-start", onCanStart)
       launcherClient.off("fatal", onFatal)
     }
-  }, [launcherClient, setWorkbench, setWorkbenches])
+  }, [launcherClient, setWorkbench, setAvailableWorkbenches])
 
   useEffect(() => {
     const onCredentials = () => {
