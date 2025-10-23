@@ -79,6 +79,7 @@ struct ActiveSessionRecord
 * @param sessionId - Uniquely identifies the session. Eight hexadecimal chars, not the long session id that is a concatenation of multiple ids
 * @param userId - POSIX user Id
 * @param username - Username associated with the user
+* @param workbench - The workbench (aka editor, IDE) for the session
 * @param project - Open project for the session, if there is one. Otherwise, empty string, e.g. "my-project"
 * @param workingDir - Working directory for the session, e.g. "/home/user/my-project"
 * @param displayLabel - Display label for the session, e.g. "My R Session"
@@ -86,9 +87,15 @@ struct ActiveSessionRecord
 * @param OUT numAffectedRows - Number of rows inserted
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
-core::Error recordSessionLaunch(const std::string& sessionId, core::system::UidType userId, const std::string& username,
-                                const std::string& workbench, const std::string& project, const core::FilePath & workingDir,
-                                const std::string& displayLabel, const core::json::Object & launchParamsJson, size_t * numAffectedRows = nullptr);
+core::Error recordSessionLaunch(const std::string& sessionId,
+                                core::system::UidType userId,
+                                const std::string& username,
+                                const std::string& workbench,
+                                const std::string& project,
+                                const core::FilePath & workingDir,
+                                const std::string& displayLabel,
+                                const core::json::Object & launchParamsJson,
+                                size_t * numAffectedRows = nullptr);
 
 /*
 * @brief Records a session state transition to pending in the internal database
@@ -103,13 +110,13 @@ core::Error recordSessionLaunch(const std::string& sessionId, core::system::UidT
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
 core::Error recordSessionStateChange(const std::string& sessionId, 
-                                                   const std::string& username, 
-                                                   const std::string& newState, 
-                                                   const std::string& prev1, 
-                                                   const std::string& prev2, 
-                                                   const std::string& prev3, 
-                                                   const std::string& prev4, 
-                                                   size_t * numAffectedRows = nullptr);
+                                     const std::string& username, 
+                                     const std::string& newState, 
+                                     const std::string& prev1, 
+                                     const std::string& prev2, 
+                                     const std::string& prev3, 
+                                     const std::string& prev4, 
+                                     size_t * numAffectedRows = nullptr);
 
 /*
 * @brief Records a session state transition to running in the internal database
@@ -130,8 +137,12 @@ core::Error recordSessionRunning(const std::string& sessionId, const std::string
 * @param OUT pSessionTerminated - True if the session's state was updated - so we are the node that finished the session
 * @return core::Error - If the operation was successful, returns core::Success(). Otherwise, returns an error.
 */
-core::Error recordSessionTerminated(const std::string& sessionId, const std::string& username, const std::string& jobId,
-                                    const std::string& status, int exitCode, bool* pSessionTerminated);
+core::Error recordSessionTerminated(const std::string& sessionId,
+                                    const std::string& username,
+                                    const std::string& jobId,
+                                    const std::string& status,
+                                    int exitCode,
+                                    bool* pSessionTerminated);
 
 /*
  * @brief Copies the active_session_metadata record to the audit db and creates a record for the job
@@ -304,11 +315,28 @@ void transformActiveSessionToAuditDB(const ActiveSessionRecord& internalDBSessio
                  const std::string& jobId, const std::string& status, int exitCode, boost::posix_time::ptime terminatedTimestampUTC,
                  AuditJobRecord* auditDBJobRecord, AuditSessionRecord* auditDBSessionRecord);
 
+/*
+* @brief Sets the session's activity state by updating the database.
+* @param sessionId - The session id
+* @param username - The session's owner.
+* @param newState - The desired new session activity state.
+* @param prevState1 - The current state to change the session from.
+* @param prevState2 - Additional previous states allowed (used in an IN (prevState1, ... prevState4) clause so duplicates are fine.
+* @param prevState3 
+* @param prevState4 
+* @param OUT pNumAffectedRows - Returns 0 if the update did not find a session or the prevState values did not match. This usually means another node
+* updated the ession state.
+*/
 core::Error setSessionActivityState(const std::string& sessionId, const std::string& username, 
                                     const std::string& newState, const std::string& prevState1, 
                                     const std::string& prevState2, const std::string& prevState3, 
                                     const std::string& prevState4, size_t *pNumAffectedRows);
 
+/* @brief Sets the session's activity state by updating the database.
+* @param sessionId - The session id
+* @param username - The session's owner.
+* Returns the current activity state for the given sessionId and owner.
+*/
 std::string getSessionActivityState(const std::string& sessionId, const std::string& username);
 
 } // namespace storage
