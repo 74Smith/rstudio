@@ -21,6 +21,8 @@ const LauncherButton = ({
   const {
     setLauncherProject,
     clearLauncherOptions,
+    availableWorkbenches,
+    setWorkbenches,
     setLauncherOpen,
     open: launcherOpen,
     ...launcherOptions
@@ -69,6 +71,9 @@ const LauncherButton = ({
         // closed and reopened.
         if (launcherOptions.session || launcherOptions.project) {
           clearLauncherOptions()
+        } else {
+          // only set the workbenches otherwise - don't clear other options
+          setWorkbenches(Array.from(availableWorkbenches))
         }
         setLauncherOpen(true)
       }}

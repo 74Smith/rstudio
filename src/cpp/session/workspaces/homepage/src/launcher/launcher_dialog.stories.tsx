@@ -11,6 +11,7 @@ import type { InfoResult } from "@/lib/api/launcher_types"
 import { ApiClient } from "@/lib/api/api_client"
 import { CredentialsProvider } from "@/credentials/credentials_provider"
 import { Button } from "@/components/ui/button"
+import { Workbenches } from "@/lib/workbenches"
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -27,8 +28,10 @@ const meta = {
       </CredentialsProvider>
     ),
     (Story) => {
+      const store = createLauncherStore()
+      store.getState().setWorkbenches([...Workbenches])
       return (
-        <LauncherStoreContext.Provider value={createLauncherStore()}>
+        <LauncherStoreContext.Provider value={store}>
           <Story />
         </LauncherStoreContext.Provider>
       )
@@ -186,6 +189,7 @@ export const ExistingSessionWithProfile: Story = {
           resource_profile: "small"
         }
       })
+      store.getState().setWorkbenches([...Workbenches])
 
       return (
         <LauncherStoreContext.Provider value={store}>
@@ -250,6 +254,7 @@ export const ExistingSessionCustom: Story = {
           resource_profile: "custom"
         }
       })
+      store.getState().setWorkbenches([...Workbenches])
 
       return (
         <LauncherStoreContext.Provider value={store}>
