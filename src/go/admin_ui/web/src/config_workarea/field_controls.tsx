@@ -31,6 +31,7 @@ export function FieldControls({
         <div className="size-9" />
       ) : (
         <Button
+          data-testid="clear-field-button"
           disabled={!enableClear}
           variant="fieldControl"
           size="icon"
@@ -48,6 +49,7 @@ export function FieldControls({
         <div className="size-9" />
       ) : (
         <Button
+          data-testid="reset-field-button"
           disabled={!enableUndo}
           title="Reset changes"
           aria-label="Reset changes"

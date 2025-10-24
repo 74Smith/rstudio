@@ -102,13 +102,16 @@ function SectionEditor({
   return (
     <>
       <div
+        data-path={currentPath.join(".")}
+        data-type="section"
+        data-testid="section-header"
         className={cn(!showHeader && "hidden", "relative col-span-full mb-2 mt-6 pl-1.5", schema.multiValued && "mt-0")}
       >
         <div className={cn("bg-changed absolute top-0 h-full w-0.5 -translate-x-1", !dirty && "invisible")} />
         <div className={cn("min-h-9", "group rounded-md", schema.multiValued && "bg-input-light")}>
           <div className="flex items-center justify-between gap-1">
             {editableName ? (
-              <div className="relative flex-1">
+              <div data-testid="section-name-editable" className="relative flex-1">
                 <Input
                   autoFocus={config.autoFocus}
                   onFocus={() => {
@@ -126,7 +129,9 @@ function SectionEditor({
                 <Pencil className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-0 peer-hover:opacity-100" />
               </div>
             ) : (
-              <h2 className="flex-1 px-2 text-2xl font-medium">{findTitle(config, selectedConfig)}</h2>
+              <h2 data-testid="section-name" className="flex-1 px-2 text-2xl font-medium">
+                {findTitle(config, selectedConfig)}
+              </h2>
             )}
             {showControls && (
               <FieldControls
@@ -172,6 +177,9 @@ function SectionEditor({
       </div>
 
       <div
+        data-path={currentPath.join(".")}
+        data-type="section"
+        data-testid="section-content"
         className={cn(
           "col-span-full grid grid-cols-[repeat(3,_max-content)_1fr_repeat(2,_max-content)]",
           schema.multiValued && "mb-6"
@@ -379,6 +387,7 @@ function MultiValueSectionEditor({
       })}
       <div className="col-span-full">
         <Button
+          data-testid="add-multivalue"
           onClick={onAdd}
           variant={"ghost"}
           className="text-foreground bg-input-light my-2 min-h-9 w-full rounded-md text-center text-sm font-medium"
