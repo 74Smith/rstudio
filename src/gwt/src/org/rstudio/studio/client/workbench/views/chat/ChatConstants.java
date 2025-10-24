@@ -18,4 +18,8 @@ public interface ChatConstants extends com.google.gwt.i18n.client.Messages {
     String chatTitle();
     String chatPaneTitle();
     String chatTabLabel();
+    String errorDetectingInstallationCaption();
+    String errorDetectingInstallationMessage();
+    String checkingInstallationMessage();
+    String aiChatNotInstalledMessage();
 }
