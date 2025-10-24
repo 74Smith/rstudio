@@ -2861,7 +2861,7 @@ Error launchSession(
             else if (!numAffectedRows)
             {
                // This could occur when session-use-file-storage=0 and a row already exists from rworkspaces or another node getting there first
-               LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session " + sessionId);
+               LOG_DEBUG_MESSAGE("No rows were inserted from rserver when recording session launch for User: " + userName + " Session: " + sessionId);
             }
          }
 
