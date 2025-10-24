@@ -1,5 +1,6 @@
 import { PlusIcon } from "lucide-react"
 import { useRef } from "react"
+import { useShallow } from "zustand/shallow"
 import { autoJoinToast } from "../toasts/toast"
 import { Button } from "../ui/button"
 import { ProjectsActions } from "./projects_actions"
@@ -13,7 +14,8 @@ import { useLauncherClient } from "@/launcher/use_launcher_client"
 import { mapSessionToStatus } from "@/lib/status"
 
 function ProjectsPageEmpty() {
-  const setLauncherOpen = useLauncherStore((state) => state.setLauncherOpen)
+  const { setLauncherOpen, setWorkbenches, clearLauncherOptions, availableWorkbenches, session, project } =
+    useLauncherStore(useShallow((state) => state))
   return (
     <div className="text-center">
       <svg
@@ -34,7 +36,20 @@ function ProjectsPageEmpty() {
       <h3 className="mt-2 text-sm font-semibold text-gray-900">No projects</h3>
       <p className="mt-1 text-sm text-gray-500">Get started by creating a new session.</p>
       <div className="mt-6">
-        <Button onClick={() => setLauncherOpen(true)}>
+        <Button
+          onClick={() => {
+            // If the launcher is configured to resume a session or project, reset the state.
+            // Otherwise, leave the options as they are so the dialog state remains the same when
+            // closed and reopened.
+            if (session || project) {
+              clearLauncherOptions()
+            } else {
+              // only set the workbenches otherwise - don't clear other options
+              setWorkbenches(Array.from(availableWorkbenches))
+            }
+            setLauncherOpen(true)
+          }}
+        >
           <PlusIcon aria-hidden="true" className="mr-1.5 -ml-0.5 size-5" />
           New Session
         </Button>
