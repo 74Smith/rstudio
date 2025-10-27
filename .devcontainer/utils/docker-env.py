@@ -64,6 +64,17 @@ if auth:
         env["GH_AUTH_PROXY"] = "1"
         # Set something abritrarily high because we aren't going to use it.
         env["EXTERNAL_WORKBENCH_PORT"] = "60000"
+    
+    auth_mode = auth.get('mode', 'local')
+    env['AUTH_MODE'] = auth_mode
+    if auth_mode != 'local':
+        env['AUTH_SERVICE'] = '../auth/docker-compose.yml'
+
+    # user creation is enabled by default for SAML and OIDC, disabled by default for local
+    user_creation_default = True if auth_mode in ['saml', 'oidc'] else False
+    user_creation = auth.get("user-creation", user_creation_default)
+    if user_creation:
+        env["USER_CREATION_ENABLED"] = "1"
 
 workspaces = config.get("workspaces")
 workspace_folders = []
@@ -153,6 +164,8 @@ if k8s and k8s.get("enabled"):
 lmod = config.get("lmod")
 if lmod:
     env["LMOD_MODULES"] = ",".join(lmod.get("modules")) or "testmodule"
+
+
 
 
 # exit 1 if not 2 arguments

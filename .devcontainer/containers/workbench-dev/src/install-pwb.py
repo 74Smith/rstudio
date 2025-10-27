@@ -1,3 +1,4 @@
+from curses import echo
 import os
 import sys
 import requests
@@ -91,7 +92,9 @@ if os.path.exists("/etc/rstudio/rserver.conf"):
         f.seek(0)
         f.write(rserver_config.__str__().split("\n", 1)[1])
 
-user_provisioning_token = os.getenv("USER_PROVISIONING_TOKEN")
+# if AUTH_MODE is oidc or saml, create user-provisioning-token file using a token know by the auth service
+auth_service_token = "workbench-scim-api-token" if os.getenv("AUTH_MODE") in ["oidc", "saml"] else None
+user_provisioning_token = os.getenv("USER_PROVISIONING_TOKEN", auth_service_token)
 if user_provisioning_token:
     with open("/etc/rstudio/user-provisioning-token", "w") as f:
         f.write(user_provisioning_token)
@@ -99,6 +102,42 @@ if user_provisioning_token:
         f.write(
             "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH=/etc/rstudio/user-provisioning-token\n"
         )
+
+if os.getenv("AUTH_MODE") == "oidc":
+    with open("/etc/rstudio/rserver.conf", "a+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["auth-openid"] = "1"
+        rserver_config["*"]["auth-openid-issuer"] = "http://auth-server:9000/application/o/workbench-oidc/"
+        rserver_config["*"]["auth-openid-scopes"] = "openid profile email groups"
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])
+
+
+    with open("/etc/rstudio/openid-client-secret", "w") as f:
+        f.writelines([
+            "client-id=workbench-oidc-client\n",
+            "client-secret=workbench-oidc-secret\n",
+        ])
+
+elif os.getenv("AUTH_MODE") == 'saml':
+    with open("/etc/rstudio/rserver.conf", "a+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["auth-saml"] = "1"
+        rserver_config["*"]["auth-saml-metadata-url"] = "http://auth-server:9000/api/v3/providers/saml/5/metadata/?download"
+        rserver_config["*"]["auth-saml-sp-attribute-groups"] = "Groups"
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])
+
+if os.getenv("USER_CREATION_ENABLED") == "1":
+    with open("/etc/rstudio/rserver.conf", "a+") as f:
+        rserver_config = ConfigUpdater()
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["user-provisioning-enabled"] = "1"
+        rserver_config["*"]["user-provisioning-register-on-first-login"] = "1"
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])
 
 # update database.conf
 if os.getenv("POSTGRES_USER"):

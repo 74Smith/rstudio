@@ -5,6 +5,7 @@ include:
     - ${PROMETHEUS_SERVICE}
     - ${EXTERNAL_PROXY_SERVICE}
     - ${PACKAGE_MANAGER_SERVICE}
+    - ${AUTH_SERVICE}
     - ${NAMED_VOLUMES}
 name: ${CONTAINER_PREFIX}workbench-${OS_ARCH}
 services:
@@ -30,6 +31,8 @@ services:
                 - POSTGRES_DB=${POSTGRES_DB}
                 - KUBERNETES_NAMESPACE=${KUBERNETES_NAMESPACE}
                 - KUBERNETES_API_URL=${KUBERNETES_API_URL}
+                - USER_CREATION_ENABLED=${USER_CREATION_ENABLED}
+                - AUTH_MODE=${AUTH_MODE}
                 - LMOD_MODULES=${LMOD_MODULES}
                 - KUBERNETES_TOKEN=${KUBERNETES_TOKEN}
                 - PWB_SESSION_IMAGE=${PWB_SESSION_IMAGE}

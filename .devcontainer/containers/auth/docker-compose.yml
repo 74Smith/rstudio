@@ -1,0 +1,98 @@
+# Authentik Docker Compose Configuration for Local Development
+#
+# This configuration includes hardcoded credentials and settings for local development.
+# In a production environment, sensitive information would be provided through environment variables.
+#
+services:
+  auth-postgresql:
+    image: postgres:14-alpine
+    restart: unless-stopped
+    environment:
+      # Hardcoded database credentials for local development
+      - POSTGRES_PASSWORD=authentik
+      - POSTGRES_USER=authentik
+      - POSTGRES_DB=authentik
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 5s
+    tmpfs:
+      # Store database in memory for ephemeral/testing purposes
+      - /var/lib/postgresql/data
+
+  auth-redis:
+    image: redis:alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 3s
+    tmpfs:
+      # Store Redis data in memory for ephemeral/testing purposes
+      - /data
+
+  auth-server:
+    image: ghcr.io/goauthentik/server:2025.8.4
+    restart: unless-stopped
+    command: server
+    environment:
+      # Hardcoded secret key for local development only
+      AUTHENTIK_SECRET_KEY: rl)u=pdcbfb82kz9n0n5vl@z7v(-e4=(bdr+4*ih7sc1lzh # pragma: allowlist secret
+      AUTHENTIK_REDIS__HOST: auth-redis
+      # Hardcoded database credentials for local development
+      AUTHENTIK_POSTGRESQL__HOST: auth-postgresql
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: authentik # pragma: allowlist secret
+      # Hardcoded admin credentials for local development
+      AUTHENTIK_EMAIL__HOST: "localhost"
+      AUTHENTIK_EMAIL__PORT: "25"
+      AUTHENTIK_EMAIL__USERNAME: ""
+      AUTHENTIK_EMAIL__PASSWORD: ""
+      AUTHENTIK_EMAIL__USE_TLS: "false"
+      AUTHENTIK_EMAIL__USE_SSL: "false"
+      AUTHENTIK_EMAIL__FROM: "authentik@example.com"
+      AUTHENTIK_EMAIL__MODE: "console"  # Logs emails to console instead of sending them
+      # Enable automatic blueprint discovery
+      AUTHENTIK_BLUEPRINTS__DIRECTORY: /blueprints
+    volumes:
+      - ./workbench.yaml:/blueprints/workbench.yaml
+      - ./bootstrap-admin.yaml:/blueprints/bootstrap-admin.yaml
+    ports:
+      - "9000:9000"
+      - "9443:9443"
+    depends_on:
+      - auth-postgresql
+      - auth-redis
+
+  auth-worker:
+    image: ghcr.io/goauthentik/server:2025.8.4
+    restart: unless-stopped
+    command: worker
+    environment:
+      # Hardcoded secret key for local development only
+      AUTHENTIK_SECRET_KEY: rl)u=pdcbfb82kz9n0n5vl@z7v(-e4=(bdr+4*ih7sc1lzh # pragma: allowlist secret
+      AUTHENTIK_REDIS__HOST: auth-redis
+      # Hardcoded database credentials for local development
+      AUTHENTIK_POSTGRESQL__HOST: auth-postgresql
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: authentik # pragma: allowlist secret
+      # Enable automatic blueprint discovery
+      AUTHENTIK_BLUEPRINTS__DIRECTORY: /blueprints
+    volumes:
+      - ./workbench.yaml:/blueprints/workbench.yaml
+      - ./bootstrap-admin.yaml:/blueprints/bootstrap-admin.yaml
+    depends_on:
+      - auth-postgresql
+      - auth-redis
+
+  # For development only - simulates an SMTP server
+  auth-mail:
+    image: mailhog/mailhog
+    ports:
+      - "8026:8025" # Web UI

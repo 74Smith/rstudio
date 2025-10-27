@@ -1,0 +1,396 @@
+version: 1
+metadata:
+  name: workbench
+  labels:
+    environment: development
+    type: unified
+    description: "Complete Workbench configuration including users, groups, and OIDC, SAML, SCIM providers."
+    providers: "oidc,saml,scim"
+context: {}
+entries:
+  # ============================================================================
+  # GROUPS
+  # ============================================================================
+  - model: authentik_core.group
+    state: present
+    identifiers:
+      name: developers
+    attrs: {}
+    id: developers-group
+
+  - model: authentik_core.group
+    state: present
+    identifiers:
+      name: admins
+    attrs: {}
+    id: admins-group
+
+  # ============================================================================
+  # USERS
+  # ============================================================================
+
+  # Workbench test users
+  - model: authentik_core.user
+    state: present
+    identifiers:
+      username: alice
+    attrs:
+      name: Alice Smith
+      email: alice@example.com
+      password: "alice" # pragma: allowlist secret
+      is_active: true
+      groups:
+        - !KeyOf developers-group
+    id: user-alice
+
+  - model: authentik_core.user
+    state: present
+    identifiers:
+      username: bob
+    attrs:
+      name: Bob Johnson
+      email: bob@example.com
+      password: "bob" # pragma: allowlist secret
+      is_active: true
+      groups:
+        - !KeyOf developers-group
+    id: user-bob
+
+  - model: authentik_core.user
+    state: present
+    identifiers:
+      username: david
+    attrs:
+      name: David Williams
+      email: david@example.com
+      password: "david" # pragma: allowlist secret
+      is_active: true
+      groups:
+        - !KeyOf developers-group
+    id: user-david
+
+  - model: authentik_core.user
+    state: present
+    identifiers:
+      username: sally
+    attrs:
+      name: Sally Admin
+      email: sally@example.com
+      password: "sally" # pragma: allowlist secret
+      is_active: true
+      groups:
+        - !KeyOf developers-group
+        - !KeyOf admins-group
+    id: user-sally
+
+  # ============================================================================
+  # EMAIL SCOPE MAPPING
+  # ============================================================================
+  - model: authentik_providers_oauth2.scopemapping
+    state: present
+    identifiers:
+      name: wb-email-mapping
+      scope_name: email
+    attrs:
+      expression: |
+        return {
+            "email": request.user.email,
+            "email_verified": true,
+        }
+    id: email-mapping
+
+  # ============================================================================
+  # PROFILE SCOPE MAPPING
+  # ============================================================================
+  - model: authentik_providers_oauth2.scopemapping
+    state: present
+    identifiers:
+      name: wb-profile-mapping
+      scope_name: profile
+    attrs:
+      expression: |
+        return {
+            "name": request.user.name,
+            "preferred_username": request.user.username,
+            "given_name": request.user.name,
+        }
+    id: profile-mapping
+
+  # ============================================================================
+  # GROUPS SCOPE MAPPING
+  # ============================================================================
+  - model: authentik_providers_oauth2.scopemapping
+    state: present
+    identifiers:
+      name: wb-groups-mapping
+      scope_name: groups
+    attrs:
+      expression: |
+        groups = []
+        for group in request.user.ak_groups.all():
+            groups.append(group.name)
+        return {
+            "groups": groups,
+        }
+    id: groups-mapping
+
+  # ============================================================================
+  # SAML USERNAME PROPERTY MAPPING
+  # ============================================================================
+  - model: authentik_providers_saml.samlpropertymapping
+    state: present
+    identifiers:
+      name: wb-saml-username-mapping
+    attrs:
+      saml_name: "Username"
+      expression: |
+        return request.user.username
+    id: saml-username-mapping
+
+  # ============================================================================
+  # SAML GROUP PROPERTY MAPPING
+  # ============================================================================
+  - model: authentik_providers_saml.samlpropertymapping
+    state: present
+    identifiers:
+      name: wb-saml-groups-mapping
+    attrs:
+      saml_name: "Groups"
+      expression: |
+        groups = []
+        for group in request.user.ak_groups.all():
+            groups.append(group.name)
+        return groups
+    id: saml-groups-mapping
+
+  # ============================================================================
+  # SCIM USER PROPERTY MAPPING
+  # ============================================================================
+  - model: authentik_providers_scim.scimmapping
+    state: present
+    identifiers:
+      name: wb-scim-user-mapping
+    attrs:
+      expression: |
+        # POSIX user attributes required by Workbench
+        posixAttributes = {
+            "posixUserName": user.username,
+            "posixUserId": 1000 + user.pk,  # Ensure UID is above 1000
+            "homeDirectory": f"/home/{user.username}"
+        }
+
+        return {
+            "userName": user.username,
+            "name": {
+                "formatted": user.name,
+                "givenName": user.name.split(" ")[0] if user.name and " " in user.name else user.name,
+                "familyName": user.name.split(" ")[-1] if user.name and " " in user.name else ""
+            },
+            "emails": [
+                {
+                    "value": user.email,
+                    "primary": True
+                }
+            ],
+            "active": user.is_active,
+            "groups": [],  # Groups handled separately
+            "urn:ietf:params:scim:schemas:extension:posit:2.0:User": posixAttributes
+        }
+    id: scim-user-mapping
+
+  # ============================================================================
+  # SCIM GROUP PROPERTY MAPPING
+  # ============================================================================
+  - model: authentik_providers_scim.scimmapping
+    state: present
+    identifiers:
+      name: wb-scim-group-mapping
+    attrs:
+      expression: |
+        return {
+            "displayName": group.name
+        }
+    id: scim-group-mapping
+
+  # ============================================================================
+  # ACCESS CONTROL POLICY
+  # ============================================================================
+  - model: authentik_policies_expression.expressionpolicy
+    state: present
+    identifiers:
+      name: workbench-access-policy
+    attrs:
+      expression: |
+        # Check if user belongs to either developers or admins group
+        for group in request.user.ak_groups.all():
+            if group.name == "developers" or group.name == "admins":
+                return True
+        return False
+    id: policy-workbench-access
+
+  # ============================================================================
+  # OAUTH2/OIDC PROVIDER
+  # ============================================================================
+  - model: authentik_providers_oauth2.oauth2provider
+    state: present
+    identifiers:
+      name: Workbench OIDC
+    attrs:
+      authentication_flow: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      client_id: workbench-oidc-client
+      client_secret: workbench-oidc-secret # pragma: allowlist secret
+      redirect_uris: []
+      client_type: confidential
+      access_token_validity: hours=1;minutes=0
+      refresh_token_validity: hours=24;minutes=0
+      include_claims_in_id_token: true
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+    id: oidc-provider
+
+  # ============================================================================
+  # SAML PROVIDER
+  # ============================================================================
+  - model: authentik_providers_saml.samlprovider
+    state: present
+    identifiers:
+      name: Workbench SAML
+    attrs:
+      authentication_flow: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+      acs_url: http://localhost:8787/saml/acs
+      audience: http://localhost:8787/saml/metadata
+      issuer: authentik
+      sp_binding: post
+      name_id_mapping: !KeyOf saml-username-mapping
+    id: saml-provider
+
+  # ============================================================================
+  # SCIM PROVIDER
+  # ============================================================================
+  - model: authentik_providers_scim.scimprovider
+    state: present
+    identifiers:
+      name: Workbench SCIM
+    attrs:
+      url: http://localhost:8787/api/v1/scim
+      token: workbench-scim-api-token # pragma: allowlist secret
+      exclude_users_service_account: true
+      filter_group: !KeyOf developers-group
+    id: scim-provider
+
+  # ============================================================================
+  # PROVIDER MAPPING CONNECTIONS
+  # ============================================================================
+  - model: authentik_providers_oauth2.oauth2provider
+    state: present
+    identifiers:
+      name: Workbench OIDC
+    attrs:
+      property_mappings:
+        - !KeyOf email-mapping
+        - !KeyOf profile-mapping
+        - !KeyOf groups-mapping
+    id: update-oidc-mappings
+
+  - model: authentik_providers_saml.samlprovider
+    state: present
+    identifiers:
+      name: Workbench SAML
+    attrs:
+      property_mappings:
+        - !KeyOf saml-username-mapping
+        - !KeyOf saml-groups-mapping
+    id: update-saml-mappings
+
+  - model: authentik_providers_scim.scimprovider
+    state: present
+    identifiers:
+      name: Workbench SCIM
+    attrs:
+      property_mappings:
+        - !KeyOf scim-user-mapping
+      property_mappings_group:
+        - !KeyOf scim-group-mapping
+    id: update-scim-mappings
+
+  # ============================================================================
+  # WORKBENCH OIDC APPLICATION
+  # ============================================================================
+  - model: authentik_core.application
+    state: present
+    identifiers:
+      slug: workbench-oidc
+    attrs:
+      name: Workbench OIDC
+      meta_description: Posit Workbench OIDC Application
+      meta_icon: /static/dist/assets/icons/fa-brands/docker.svg
+      meta_launch_url: http://localhost:8787
+      meta_publisher: Posit
+      policy_engine_mode: any
+      provider: !KeyOf oidc-provider
+    id: workbench-oidc-app
+
+  # ============================================================================
+  # WORKBENCH SAML APPLICATION
+  # ============================================================================
+  - model: authentik_core.application
+    state: present
+    identifiers:
+      slug: workbench-saml
+    attrs:
+      name: Workbench SAML
+      meta_description: Posit Workbench SAML Application
+      meta_icon: /static/dist/assets/icons/fa-brands/docker.svg
+      meta_launch_url: http://localhost:8787
+      meta_publisher: Posit
+      policy_engine_mode: any
+      provider: !KeyOf saml-provider
+    id: workbench-saml-app
+
+  # ============================================================================
+  # APPLICATION BACKCHANNEL PROVIDERS
+  # ============================================================================
+  - model: authentik_core.application
+    state: present
+    identifiers:
+      slug: workbench-oidc
+    attrs:
+      backchannel_providers:
+        - !KeyOf scim-provider
+    id: update-oidc-app
+
+  - model: authentik_core.application
+    state: present
+    identifiers:
+      slug: workbench-saml
+    attrs:
+      backchannel_providers:
+        - !KeyOf scim-provider
+    id: update-saml-app
+
+  # ============================================================================
+  # POLICY BINDING FOR OIDC ACCESS
+  # ============================================================================
+  - model: authentik_policies.policybinding
+    state: present
+    identifiers:
+      target: !KeyOf workbench-oidc-app
+      policy: !KeyOf policy-workbench-access
+      order: 0
+    attrs: {}
+    id: binding-workbench-oidc-access
+
+  # ============================================================================
+  # POLICY BINDING FOR SAML ACCESS
+  # ============================================================================
+  - model: authentik_policies.policybinding
+    state: present
+    identifiers:
+      target: !KeyOf workbench-saml-app
+      policy: !KeyOf policy-workbench-access
+      order: 0
+    attrs: {}
+    id: binding-workbench-saml-access
