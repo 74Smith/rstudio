@@ -89,7 +89,7 @@ Some SSSD configurations also require PAM account verification as `root` to pres
 
 #### Using a custom profile
 
-If you need additional PAM session behavior specific to Posit Workbench sessions, you can create a custom PAM profile. For example, if you wanted to use a profile named `rstudio-session` you would add this to Workbench's configuration file:
+If you need additional PAM session behavior specific to it Workbench sessions, you can create a custom PAM profile. For example, if you wanted to use a profile named `rstudio-session` you would add this to the Workbench configuration file:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-pam-sessions-profile=rstudio-session
@@ -116,6 +116,9 @@ The example below:
 
   # Enforces user limits defined in /etc/security/limits.conf
   session    required   pam_limits.so
+
+  # Creates home directory on login if it does not exist 
+  session    required   pam_mkhomedir.so skel=/etc/skel umask=0077
 
   # The standard Unix authentication modules
   @include common-auth

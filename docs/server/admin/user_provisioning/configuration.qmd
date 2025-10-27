@@ -52,7 +52,7 @@ The minimum supported value for this configuration option is `1000`.
 
 ## `workbench-nss.conf`
 
-Workbench automatically generates the `workbench-nss.conf` configuration file at `/etc/rstudio/workbench-nss.conf`. This file is required by the NSS module and must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception is sessions running in containerized environments, as these sessions should use the `launcher-sessions-create-container-user` option.
+Workbench automatically generates the `workbench-nss.conf` configuration file at `/etc/rstudio/workbench-nss.conf`. This file is required by the NSS module and must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. 
 
 The only exception is for sessions running in containerized environments. In these cases, use the `launcher-sessions-create-container-user` option.
 
