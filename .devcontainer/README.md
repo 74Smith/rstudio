@@ -141,6 +141,7 @@ The following table describes the available options for the `config.toml` file:
 | [`auth.proxy`](#proxied-authentication) | `github-client-id`          | string   | -                | GitHub OAuth app client ID                  |
 | [`auth.proxy`](#proxied-authentication) | `github-client-secret`      | string   | -                | GitHub OAuth app client secret              |
 | [`auth.proxy`](#proxied-authentication) | `rstudio-passthrough-groups`| string   | -                | Groups that will be added to each user.     |
+| [`auth`](#auth-service-integration)     | `mode`                      | string   | `"local"`        | Authentication mode (`local`, `saml`, `oidc`) |
 | `user-provisioning`                     | `token`                     | string   | -                | User provisioning token                     |
 | `db`                                    | `driver`                    | string   | -                | Database driver (`postgres`)                |
 | `db`                                    | `user`                      | string   | `"rstudio"`      | Database username                           |
@@ -159,7 +160,11 @@ The following table describes the available options for the `config.toml` file:
 | [`named-volumes`](#named-volumes)       | `include_os_arch_in_name`   | bool     | `false`          | Whether to include OS-ARCH in volume name   |
 
 
-## Proxied Authentication
+## Auth Service Integration
+
+The dev container can be configured to use different authentication modes for Workbench. There are two main approaches to authentication in the dev container:
+
+### Proxied Authentication
 
 The dev container can be configured to use proxied authentication. This is done by running a Caddy container that acts as a reverse proxy to the Workbench container. This allows the Workbench container to be accessed on port 8787, but the Caddy container will handle the authentication. This is useful for testing Workbench's proxied authentication feature.
 
@@ -181,6 +186,42 @@ rstudio-passthrough-groups = "important,very-important"
 ```
 
 When the dev container is built, the Caddy and GitHub auth service containers will be started alongside the Workbench container. Workbench's `rserver.conf` will be configured to use proxied authentication.
+
+### Authentik Authentication Service
+
+The dev container can also be configured to use the Authentik authentication service for more advanced authentication scenarios. This includes support for ODIC, SAML, and SCIM user provisioning. The auth service is a complete identity provider that runs alongside the Workbench container.
+
+#### Important Limitations
+
+1. **x86 Architecture Only**: The auth service is currently only available for x86_64 architecture and is not supported on ARM-based systems (like Apple M1/M2/M3). This is because the saml and openid binaries are not built for ARM.
+
+2. **Host File Configuration Required**: For proper functionality, you need to add the following entry to your host machine's `/etc/hosts` file:
+   ```
+   127.0.0.1 auth-server
+   ```
+
+To enable the auth service, set the `auth.mode` parameter in your `config.toml` file:
+
+```toml
+[auth]
+mode = "oidc"  # Options: "local" (default), "saml", "oidc"
+```
+
+When the dev container is built, an Authentik server will be started alongside the Workbench container with pre-configured users, applications, and providers.
+
+#### Default Credentials
+
+The Authentik admin interface is accessible at http://localhost:9000 with these credentials:
+- Username: akadmin
+- Password: localdev
+
+Pre-configured test users for Workbench:
+- Standard Users:
+  - Username: wb-1, wb-2, wb-3
+  - Password: localdev
+- Admin User:
+  - Username: wb-admin
+  - Password: localdev
 
 ## lmod modules
 

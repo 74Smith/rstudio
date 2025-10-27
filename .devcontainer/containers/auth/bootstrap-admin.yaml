@@ -1,0 +1,36 @@
+version: 1
+metadata:
+  name: bootstrap-admin
+  labels:
+    environment: development
+    type: user-bootstrap
+    description: "Bootstrap configuration for authentik admin user"
+context: {}
+entries:
+  # ============================================================================
+  # ADMIN GROUP
+  # ============================================================================
+  - model: authentik_core.group
+    state: created
+    identifiers:
+      name: authentik Admins
+    attrs:
+      is_superuser: true
+    id: authentik-admins-group
+
+  # ============================================================================
+  # ADMIN USER
+  # ============================================================================
+  - model: authentik_core.user
+    state: created
+    identifiers:
+      username: akadmin
+    attrs:
+      name: Authentik Admin
+      email: admin@workbench.com
+      password: "akadmin" # pragma: allowlist secret
+      is_active: true
+      is_superuser: true
+      groups:
+        - !KeyOf authentik-admins-group
+    id: user-akadmin

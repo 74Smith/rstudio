@@ -36,6 +36,9 @@ export function FieldWrapper({
   return (
     <>
       <div
+        data-testid="field-row"
+        data-type="field"
+        data-field-name={schema.name}
         className={cn(
           schema.locked && "opacity-50",
           "group col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid gap-1"
@@ -105,15 +108,50 @@ export function Field({
       case "float":
       case "int":
         return (
-          <NumberInput field={field} id={id} type={type} onChange={onChange} disabled={disableInput ?? schema.locked} />
+          <NumberInput
+            field={field}
+            id={id}
+            type={type}
+            onChange={onChange}
+            disabled={disableInput ?? schema.locked}
+            data-testid="input"
+            data-type={type}
+          />
         )
       case "boolean":
-        return <BooleanInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
+        return (
+          <BooleanInput
+            field={field}
+            id={id}
+            onChange={onChange}
+            disabled={disableInput ?? schema.locked}
+            data-testid="input"
+            data-type={type}
+          />
+        )
       case "string-list":
-        return <StringListInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
+        return (
+          <StringListInput
+            field={field}
+            id={id}
+            onChange={onChange}
+            disabled={disableInput ?? schema.locked}
+            data-testid="input"
+            data-type={type}
+          />
+        )
       case "string":
       default:
-        return <StringInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
+        return (
+          <StringInput
+            field={field}
+            id={id}
+            onChange={onChange}
+            disabled={disableInput ?? schema.locked}
+            data-testid="input"
+            data-type={type}
+          />
+        )
     }
   }
 

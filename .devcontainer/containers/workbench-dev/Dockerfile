@@ -15,6 +15,8 @@ ARG POSTGRES_USER
 ARG POSTGRES_PASSWORD
 ARG POSTGRES_DB
 ARG KUBERNETES_API_URL
+ARG USER_CREATION_ENABLED
+ARG AUTH_MODE
 ARG LMOD_MODULES
 ARG PACKAGE_MANAGER_URL
 ARG KUBERNETES_NAMESPACE
@@ -36,6 +38,29 @@ RUN groupadd --gid $USER_GID $USERNAME \
 RUN if [ "$AWS_ARCH" = "x86_64" ] && [ -n "$(grep 'Ubuntu' /etc/lsb-release)" ]; then \
     apt-get update && \
     apt-get install -y gcc-multilib; \
+    rm -rf /var/lib/apt/lists/*; \
+    fi
+
+
+# Ensure pam_mkhomedir is available so provisioned users receive home directories at first login when user creation is enabled
+RUN if [ "$USER_CREATION_ENABLED" = "1" ]; then \
+    apt-get update && \
+    apt-get install -y --no-install-recommends libpam-modules && \
+    rm -rf /var/lib/apt/lists/* && \
+    if ! grep -q "pam_mkhomedir.so" /etc/pam.d/common-session; then \
+        printf '\nsession required pam_mkhomedir.so skel=/etc/skel/ umask=0022\n' >> /etc/pam.d/common-session; \
+    fi; \
+    fi
+
+# Configure NSS module defaults so provisioned users resolve correctly across services when user creation is enabled
+COPY src/workbench-nss.conf /tmp/workbench-nss.conf
+RUN if [ "$USER_CREATION_ENABLED" = "1" ]; then \
+        install -d -m 755 /etc/rstudio && \
+        mv /tmp/workbench-nss.conf /etc/rstudio/workbench-nss.conf && \
+        chown root:root /etc/rstudio/workbench-nss.conf; \
+        chmod 644 /etc/rstudio/workbench-nss.conf; \
+    else \
+        rm -f /tmp/workbench-nss.conf; \
     fi
 
 # Install AWS CLI v2

@@ -15,6 +15,8 @@ export function BooleanInput({ name, field, id, onChange, disabled, className }:
       onCheckedChange={onChange}
       disabled={disabled}
       className={cn("ml-3", className)}
+      data-testid="input"
+      data-type="boolean"
     />
   )
 }

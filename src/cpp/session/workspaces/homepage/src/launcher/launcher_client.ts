@@ -274,11 +274,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     this.spec = { ...this.spec }
-    this.customName = false
-
-    if (project) {
-      this.spec.name = `${project.name} Session`
-    }
 
     /*
     await this.aws.init()
@@ -324,29 +319,29 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     // Set the default workbench
     if (workbench && this.workbenches.includes(workbench)) {
       // Allow `init()` overrides
-      this.spec.name = this.getDefaultName(workbench)
       this.setWorkbench(workbench)
     } else if (workbenches?.length === 1) {
       // Pick first workbench from supported workbenches
       const workbench = workbenches.at(0)
       if (workbench) {
-        this.spec.name = this.getDefaultName(workbench)
         this.setWorkbench(workbench)
       }
     } else {
       const favoriteWorkbench = this.getFavoriteWorkbench(workbenches)
       if (favoriteWorkbench) {
         // Favorite
-        this.spec.name = this.getDefaultName(favoriteWorkbench)
         this.setWorkbench(favoriteWorkbench)
       } else if (this.workbenches.length >= 1) {
         // Fallback, with preference for Positron
         const workbench = this.workbenches.find((wb) => wb === Positron) ?? this.workbenches.at(0)
         if (workbench !== undefined) {
-          this.spec.name = this.getDefaultName(workbench)
           this.setWorkbench(workbench)
         }
       }
+    }
+
+    if (!this.customName && this.workbench) {
+      this.spec.name = this.getDefaultName(this.workbench)
     }
 
     if (!this.spec.cluster && this.info.clusters.at(0)) {
@@ -621,7 +616,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   setName(name: string) {
-    this.customName = true
+    this.customName = this.workbench ? name !== this.getDefaultName(this.workbench) : true
     this.updateLaunchSpec({ name })
   }
 
@@ -736,6 +731,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   getDefaultName(workbench: Workbench) {
     if (this.session?.launch_parameters?.name) {
       return this.session.launch_parameters.name
+    }
+
+    if (this.project) {
+      return `${this.project.name} Session`
     }
 
     if (this.workbenches?.length && this.defaultNames?.size) {
