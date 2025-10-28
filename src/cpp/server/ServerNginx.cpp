@@ -499,7 +499,7 @@ Error writeNginxConfigFile()
    // Generate nginx conf for directly serving static assets
    if (!staticDirectivesSet)
    {
-      const char* wwwPaths[] = {"images", "fonts", "css", "rstudio"};
+      const char* wwwPaths[] = {"images", "css", "rstudio"};
       std::ostringstream staticOstr;
       staticOstr << indent << halfindent << "# Begin section for serving static files by nginx. Override with nginx.static.conf" << std::endl
                  << indent << halfindent << "location ~ ^/rstudio/rstudio.nocache.js$ {" << std::endl
