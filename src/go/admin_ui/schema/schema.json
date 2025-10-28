@@ -925,13 +925,7 @@
                       "name": "scopes",
                       "type": "string-list",
                       "description": "A list of permissions to request from the OAuth provider.",
-                      "default": [],
-                      "constraints": {
-                        "pattern": {
-                          "regexp": "^[A-Za-z0-9_\\-:/ ]+$",
-                          "error": "Value may contain upper or lower case letters, digits, spaces, or any of the following characters: _ - : /"
-                        }
-                      }
+                      "default": []
                     }
                   ]
                 }
