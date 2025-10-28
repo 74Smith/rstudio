@@ -36,6 +36,7 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
+#include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/User.hpp>
 
@@ -63,6 +64,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/DBSessionStoragePolicy.hpp>
 
 #include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
@@ -1130,6 +1132,22 @@ void stopSession(bool killSession,
 
    LOG_DEBUG_MESSAGE("Stopping session from rpc request for: " + username +
                      " id: " + sessionId);
+
+   size_t numRowsUpdated = 0;
+   // Move the session from one of the states: launching, pending, starting, running to "shutting down"
+   std::vector<std::string> prevStates = { core::r_util::kActivityStateLaunching, core::r_util::kActivityStatePending,
+                                           core::r_util::kActivityStateStarting, core::r_util::kActivityStateRunning };
+
+   error = storage::setSessionActivityState(sessionId, username, core::r_util::kActivityStateShuttingDown,
+                                            prevStates, &numRowsUpdated);
+   if (error)
+      LOG_ERROR(error);
+
+   if (numRowsUpdated == 0)
+   {
+      LOG_DEBUG_MESSAGE("Not updating session state to shutting down for session: " + sessionId + ":" + username +
+                        " it is in state:" + storage::getSessionActivityState(sessionId, username));
+   }
 
    auto onComplete = [=]()
    {
