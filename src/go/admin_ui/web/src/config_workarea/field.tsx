@@ -13,6 +13,7 @@ import { StringListInput } from "./string_list_input"
 
 import { Lock } from "@/icons/lock"
 import { applyAndValidate } from "@/lib/validations"
+import { EnumInput } from "./enum_input"
 
 export interface FieldWrapperProps extends FieldControlsProps, SchemaInfoProps {
   schema: FieldSchema
@@ -141,6 +142,11 @@ export function Field({
           />
         )
       case "string":
+        return (schema.constraints?.inList?.length ?? 0) > 0 ? (
+          <EnumInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
+        ) : (
+          <StringInput field={field} id={id} onChange={onChange} disabled={disableInput ?? schema.locked} />
+        )
       default:
         return (
           <StringInput

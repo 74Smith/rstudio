@@ -94,7 +94,7 @@
                       "name": "name",
                       "type": "string",
                       "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "cpus",
@@ -211,7 +211,7 @@
                     {
                       "name": "default-partition",
                       "type": "string",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "pattern": {
                           "regexp": "^[^,]+$",
@@ -232,7 +232,7 @@
                     {
                       "name": "singularity-image-directory",
                       "type": "string",
-                      "default": "",
+                      "default": null,
                       "description": "Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/)."
                     },
                     {
@@ -262,7 +262,7 @@
                       "name": "name",
                       "type": "string",
                       "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "cpus",
@@ -303,7 +303,7 @@
                           "error": "Value must not contain commas (,)"
                         }
                       },
-                      "default": ""
+                      "default": null
                     }
                   ]
                 }
@@ -466,7 +466,7 @@
                     {
                       "name": "default-container-image",
                       "type": "string",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "pattern": {
                           "regexp": "^[0-9a-z._:@/+=-]+$",
@@ -529,7 +529,7 @@
                       "name": "name",
                       "type": "string",
                       "description": "A user-friendly name for the profile, e.g. Default (1 CPU, 4G mem) or m4.xlarge. Defaults to the profile title.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "cpus",
@@ -662,20 +662,20 @@
                 {
                   "name": "username",
                   "type": "string",
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] The username to use when connecting to the PostgreSQL server."
                 },
                 {
                   "name": "password",
                   "type": "string",
                   "secure": true,
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
                 },
                 {
                   "name": "connection-uri",
                   "type": "string",
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] A connection URI to use when connecting to the PostgreSQL server. The URI should be in the format `postgresql://username@host:port/database_name?<other settings here>`. This can be used if you need to set special database settings that are not available with the other parameters. If set, this parameter will override any other postgresql parameters that have been set, with the exception of the password. A password in  the URI is supported as a convenience but we strongly recommend using the separate password field, which will always replace any password specified in the URI."
                 }
               ]
@@ -691,7 +691,7 @@
                 {
                   "name": "provider",
                   "type": "string",
-                  "default": "",
+                  "default": null,
                   "constraints": {
                     "inList": [
                       "sqlite",
@@ -725,20 +725,20 @@
                 {
                   "name": "username",
                   "type": "string",
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] The username to use when connecting to the PostgreSQL server."
                 },
                 {
                   "name": "password",
                   "type": "string",
                   "secure": true,
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] The password to use when connecting to the PostgreSQL server."
                 },
                 {
                   "name": "connection-uri",
                   "type": "string",
-                  "default": "",
+                  "default": null,
                   "description": "[PostgreSQL-only setting] A connection URI to use when connecting to the PostgreSQL server. The URI should be in the format `postgresql://username@host:port/database_name?<other settings here>`. This can be used if you need to set special database settings that are not available with the other parameters. If set, this parameter will override any other postgresql parameters that have been set, with the exception of the password. A password in  the URI is supported as a convenience but we strongly recommend using the separate password field, which will always replace any password specified in the URI."
                 }
               ]
@@ -767,13 +767,13 @@
                       "name": "name",
                       "type": "string",
                       "description": "An optional user-friendly name for this Databricks workspace. If not specified, Workbench will use the section header.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "client-id",
                       "type": "string",
                       "description": "The client ID provided by Databricks.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true
                       }
@@ -783,13 +783,13 @@
                       "type": "string",
                       "secure": true,
                       "description": "The client secret provided by Databricks.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "url",
                       "type": "string",
                       "description": "The URL of the Databricks workspace (e.g., https://<databricks-instance>.cloud.databricks.com).",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true,
                         "pattern": {
@@ -819,13 +819,13 @@
                       "name": "name",
                       "type": "string",
                       "description": "An optional user-friendly name for this Snowflake account. If not specified, Workbench will use the section header.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "account",
                       "type": "string",
                       "description": "The account ID of a Snowflake account within your organization.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true
                       }
@@ -834,7 +834,7 @@
                       "name": "client-id",
                       "type": "string",
                       "description": "The client ID provided by Snowflake.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true
                       }
@@ -844,7 +844,7 @@
                       "type": "string",
                       "secure": true,
                       "description": "The client secret provided by Snowflake.",
-                      "default": ""
+                      "default": null
                     }
                   ]
                 }
@@ -865,13 +865,13 @@
                       "name": "name",
                       "type": "string",
                       "description": "An optional user-friendly name for this integration. If not specified, Workbench will use the section header.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "client-id",
                       "type": "string",
                       "description": "The client ID of the OAuth app created for Workbench.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true
                       }
@@ -881,7 +881,7 @@
                       "type": "string",
                       "secure": true,
                       "description": "The client secret of the OAuth app created for Workbench.",
-                      "default": ""
+                      "default": null
                     },
                     {
                       "name": "token-endpoint-auth-method",
@@ -899,7 +899,7 @@
                       "name": "authorize-url",
                       "type": "string",
                       "description": "The URI for the authorization endpoint.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true,
                         "pattern": {
@@ -912,7 +912,7 @@
                       "name": "token-url",
                       "type": "string",
                       "description": "The URI for the token endpoint.",
-                      "default": "",
+                      "default": null,
                       "constraints": {
                         "required": true,
                         "pattern": {
