@@ -246,6 +246,7 @@ void handleListDatabricksInstances(const std::string& username,
                                &expiry,
                                &exists,
                                true /* allowRefresh */,
+                               false /* forceRefresh */,
                                connection);
       if (error)
       {

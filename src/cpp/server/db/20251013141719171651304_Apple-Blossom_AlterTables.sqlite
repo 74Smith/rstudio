@@ -1,0 +1,80 @@
+-- Create table for cluster_runtimes management
+CREATE TABLE IF NOT EXISTS cluster_runtimes (
+   -- UUID primary key
+   runtime_id TEXT PRIMARY KEY,
+
+   -- Cluster information
+   cluster_name TEXT NOT NULL,
+   resource_id TEXT,
+
+   -- Runtime language - r or python
+   language TEXT NOT NULL,
+
+   -- Runtime properties
+   display_name TEXT NOT NULL,
+   source TEXT NOT NULL,
+   path TEXT NOT NULL,
+   executable TEXT NOT NULL,
+
+   -- Timestamps
+   created_time TEXT,
+   updated_time TEXT,
+
+   -- Unique constraint on cluster information with path
+   UNIQUE(cluster_name, resource_id, path)
+);
+
+-- Automatically set the created_time and updated_time columns when a cluster_runtime record is created
+CREATE TRIGGER IF NOT EXISTS insert_cluster_runtime_timestamps
+   AFTER INSERT ON cluster_runtimes
+BEGIN
+   UPDATE cluster_runtimes
+   SET
+      created_time = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
+   WHERE ROWID = new.ROWID; END;
+
+-- Automatically update the updated_time column when cluster_runtime fields change
+CREATE TRIGGER IF NOT EXISTS update_cluster_runtime_timestamp
+   AFTER UPDATE OF
+      cluster_name, resource_id, language, display_name, source, path, executable
+   ON cluster_runtimes
+BEGIN
+   UPDATE cluster_runtimes
+   SET
+      updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
+   WHERE ROWID = new.ROWID; END;
+
+/* Alter oauth2_clients table to add token_endpoint_auth_method column */
+CREATE TABLE oauth2_clients_copy AS SELECT * FROM oauth2_clients;
+DROP TABLE IF EXISTS oauth2_clients;
+
+/* Stores arbitrary OAuth2 clients */
+CREATE TABLE oauth2_clients(
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The token endpoint for the issuer, which is also a URL */
+   token_url TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   client_id TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   client_secret TEXT NOT NULL,
+
+   /* The auth method for sending the client secret to the token endpoint, either "client-secret-post" or "client-secret-basic".
+      Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
+   token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
+
+   UNIQUE (issuer)
+);
+
+/* Migrate data back from the copy table */
+INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret)
+   SELECT issuer, token_url, client_id, client_secret FROM oauth2_clients_copy;
+
+DROP TABLE IF EXISTS oauth2_clients_copy;
+
+-- Update schema version
+UPDATE schema_version SET current_version = '20251013141719171651304', release_name = 'Apple Blossom';

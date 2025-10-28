@@ -181,7 +181,7 @@ TEST_CASE("ConfigValues")
 
       // Verify Internal Database
       CHECK(config.workbench.database.internalDatabase.key == "internalDatabase");
-      CHECK(config.workbench.database.internalDatabase.provider == "sqlite-provider-1");
+      CHECK(config.workbench.database.internalDatabase.provider == "sqlite");
       CHECK(config.workbench.database.internalDatabase.directory == "/var/lib/rstudio-server/db1");
       CHECK(config.workbench.database.internalDatabase.host == "db1-host");
       CHECK(config.workbench.database.internalDatabase.port == 38);
@@ -191,7 +191,7 @@ TEST_CASE("ConfigValues")
 
       // Verify Audit Database
       CHECK(config.workbench.database.auditDatabase.key == "auditDatabase");
-      CHECK(config.workbench.database.auditDatabase.provider == "audit-provider-2");
+      CHECK(config.workbench.database.auditDatabase.provider == "postgresql");
       CHECK(config.workbench.database.auditDatabase.directory == "/var/lib/rstudio-server/db2");
       CHECK(config.workbench.database.auditDatabase.host == "db2-host");
       CHECK(config.workbench.database.auditDatabase.port == 39);

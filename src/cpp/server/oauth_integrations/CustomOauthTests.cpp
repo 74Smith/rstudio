@@ -393,9 +393,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
       std::string tokenUrl, clientId, clientSecret;
+      TokenEndpointAuthMethod tokenEndpointAuthMethod;
       bool exists = false;
 
-      Error error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      Error error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       CHECK_FALSE(error);
       CHECK_FALSE(exists);
 
@@ -429,9 +431,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
       std::string tokenUrl, clientId, clientSecret;
+      TokenEndpointAuthMethod tokenEndpointAuthMethod;
       bool exists = false;
 
-      Error error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      Error error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       CHECK_FALSE(error);
       CHECK(exists);
 
@@ -442,7 +446,8 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       issuer =
           calculateIssuerFromEndpoints(sectionInfoError.authorizeUrl, sectionInfoError.tokenUrl);
       exists = false;
-      error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       CHECK_FALSE(error);
       CHECK(exists);
 
@@ -481,9 +486,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       std::string issuer =
           calculateIssuerFromEndpoints(validSection.authorizeUrl, validSection.tokenUrl);
       std::string tokenUrl, clientId, clientSecret;
+      TokenEndpointAuthMethod tokenEndpointAuthMethod;
       bool exists = false;
 
-      Error error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      Error error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       CHECK_FALSE(error);
       CHECK(exists);
 
@@ -493,7 +500,8 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
 
       issuer = calculateIssuerFromEndpoints(invalidSection.authorizeUrl, invalidSection.tokenUrl);
       exists = false;
-      error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       CHECK_FALSE(error);
       CHECK_FALSE(exists);
 
@@ -509,9 +517,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
       std::string tokenUrl, clientId, clientSecret;
+      TokenEndpointAuthMethod tokenEndpointAuthMethod;
       bool exists = false;
 
-      Error error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+      Error error = oauthClient(
+          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
       REQUIRE_FALSE(error);
       REQUIRE(exists);
 
@@ -547,9 +557,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       {
          std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
          std::string tokenUrl, clientId, clientSecret;
+         TokenEndpointAuthMethod tokenEndpointAuthMethod;
          bool exists = false;
 
-         Error error = oauthClient(issuer, &tokenUrl, &clientId, &clientSecret, &exists, conn);
+         Error error = oauthClient(
+             issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
          REQUIRE_FALSE(error);
          REQUIRE(exists);
 

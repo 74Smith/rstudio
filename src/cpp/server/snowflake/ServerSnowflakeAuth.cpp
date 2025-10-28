@@ -144,6 +144,7 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
                                   &expiry,
                                   &exists,
                                   true /* allowRefresh */,
+                                  false /* forceRefresh */,
                                   connection);
          if (error)
          {
@@ -241,6 +242,7 @@ bool isRoleAuthenticated(const std::string& roleName,
                            &expiry,
                            &exists,
                            true /* allowRefresh */,
+                           false /* forceRefresh */,
                            connection);
    if (error)
    {

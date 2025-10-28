@@ -25,6 +25,8 @@
 
 #include <server_core/ServerDatabase.hpp>
 
+#include "OAuthUtils.hpp"
+
 namespace rstudio {
 namespace server {
 namespace openid_auth {
@@ -79,6 +81,7 @@ core::Error oauthToken(const std::string& username,
                        boost::posix_time::ptime* expiry,
                        bool* pExists,
                        bool allowRefresh = false,
+                       bool forceRefresh = false,
                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error clearOAuthTokens(const std::string& username,
@@ -93,12 +96,14 @@ core::Error registerOAuthClient(const std::string& issuer,
                                 const std::string& tokenUrl,
                                 const std::string& clientId,
                                 const std::string& clientSecret,
+                                const TokenEndpointAuthMethod tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic,
                                 boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error oauthClient(const std::string& issuer,
                         std::string* tokenUrl,
                         std::string* clientId,
                         std::string* clientSecret,
+                        TokenEndpointAuthMethod* tokenEndpointAuthMethod,
                         bool* pExists,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 

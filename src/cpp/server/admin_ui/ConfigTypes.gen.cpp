@@ -47,11 +47,12 @@ namespace config::workbench::oauth_integrations::custom_oauth {
 */
 Section::Section () :
    key()
-   , name("")
-   , clientId("")
-   , clientSecret("")
-   , authorizeUrl("")
-   , tokenUrl("")
+   , name()
+   , clientId()
+   , clientSecret()
+   , tokenEndpointAuthMethod(rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretPost)
+   , authorizeUrl()
+   , tokenUrl()
    , scopes()
 {
 }
@@ -157,6 +158,20 @@ Error Section::parseFromJson(json::Object& jsonObject)
                return fieldTypeMismatchError(fieldName, "Section", "string", value.write());
             clientSecret = value.getString();
          }
+         if (fieldName == "token-endpoint-auth-method")
+         {
+            if (!value.isString())
+               return fieldTypeMismatchError(fieldName, "Section", "string", value.write());
+            {
+               auto strValue = value.getString();
+               if (strValue == "client-secret-post") {
+                  tokenEndpointAuthMethod = rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretPost;
+               }
+               if (strValue == "client-secret-basic") {
+                  tokenEndpointAuthMethod = rstudio::server::openid_auth::TokenEndpointAuthMethod::ClientSecretBasic;
+               }
+            }
+         }
          if (fieldName == "authorize-url")
          {
             if (!value.isString())
@@ -218,10 +233,10 @@ namespace config::workbench::oauth_integrations::snowflake_integrations {
 */
 Section::Section () :
    key()
-   , name("")
-   , account("")
-   , clientId("")
-   , clientSecret("")
+   , name()
+   , account()
+   , clientId()
+   , clientSecret()
 {
 }
 
@@ -369,10 +384,10 @@ namespace config::workbench::oauth_integrations::databricks_integration {
 */
 Section::Section () :
    key()
-   , name("")
-   , clientId("")
-   , clientSecret("")
-   , url("")
+   , name()
+   , clientId()
+   , clientSecret()
+   , url()
 {
 }
 
@@ -752,9 +767,9 @@ InternalDatabase::InternalDatabase () :
    , directory("/var/lib/rstudio-server")
    , host("localhost")
    , port(5432)
-   , username("")
-   , password("")
-   , connectionUri("")
+   , username()
+   , password()
+   , connectionUri()
 {
 }
 
@@ -917,13 +932,13 @@ Error InternalDatabase::parseFromJson(json::Object& jsonObject)
 */
 AuditDatabase::AuditDatabase () :
    key()
-   , provider("")
+   , provider()
    , directory("/var/lib/rstudio-server")
    , host("localhost")
    , port(5432)
-   , username("")
-   , password("")
-   , connectionUri("")
+   , username()
+   , password()
+   , connectionUri()
 {
 }
 
@@ -1267,14 +1282,14 @@ namespace config::distributed_workloads::kubernetes::resource_profiles {
 */
 Section::Section () :
    key()
-   , name("")
+   , name()
    , cpus(0)
    , cpusRequest(0)
    , memMb(0)
    , memMbRequest(0)
    , nvidiaGpus(0)
    , amdGpus(0)
-   , placementConstraints({})
+   , placementConstraints()
 {
 }
 
@@ -1467,10 +1482,10 @@ Section::Section () :
    , defaultAmdGpus(0)
    , maxAmdGpus(0)
    , containerImages()
-   , defaultContainerImage("")
+   , defaultContainerImage()
    , allowUnknownImages(true)
-   , placementConstraints({})
-   , jobJsonOverrides({})
+   , placementConstraints()
+   , jobJsonOverrides()
    , resourceProfiles()
 {
 }
@@ -1892,11 +1907,11 @@ namespace config::distributed_workloads::slurm::resource_profiles {
 */
 Section::Section () :
    key()
-   , name("")
+   , name()
    , cpus(0)
    , memMb(0)
    , gpus(0)
-   , partition("")
+   , partition()
 {
 }
 
@@ -2058,9 +2073,9 @@ Section::Section () :
    , defaultGpus(0)
    , maxGpus(0)
    , allowedPartitions()
-   , defaultPartition("")
+   , defaultPartition()
    , resourceProfiles()
-   , singularityImageDirectory("")
+   , singularityImageDirectory()
    , defaultSingularityImage("default.simg")
 {
 }
@@ -2422,7 +2437,7 @@ namespace config::distributed_workloads::local::resource_profiles {
 */
 Section::Section () :
    key()
-   , name("")
+   , name()
    , cpus(0)
    , memMb(0)
 {

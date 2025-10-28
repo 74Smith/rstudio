@@ -318,6 +318,10 @@ CREATE TABLE oauth2_clients(
    /* The OAuth2 scope for this access token */
    client_secret TEXT NOT NULL,
 
+   /* The auth method for sending the client secret to the token endpoint, either "client-secret-post" or "client-secret-basic".
+      Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
+   token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
+
    UNIQUE (issuer)
 );
 
@@ -572,4 +576,4 @@ BEGIN
       updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
    WHERE ROWID = new.ROWID; END;
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251003181746460610000', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251013141719171651304', 'Apple Blossom');

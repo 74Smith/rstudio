@@ -168,6 +168,7 @@ Error parseDiscoverTokenEndpointResponse(const http::Response& response,
 Error requestUpdatedToken(const std::string& endpoint,
                           const std::string& clientId,
                           const std::string& clientSecret,
+                          const TokenEndpointAuthMethod tokenEndpointAuthMethod,
                           const std::string& refreshToken,
                           json::Object* pResult,
                           const std::string& scope)
@@ -180,7 +181,7 @@ Error requestUpdatedToken(const std::string& endpoint,
    request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
 
-   if (!clientSecret.empty())
+   if (!clientSecret.empty() && tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretBasic)
    {
       const std::string creds = clientId + ":" + clientSecret;
       std::string encoded;
@@ -195,13 +196,14 @@ Error requestUpdatedToken(const std::string& endpoint,
    }
 
    std::string form = "grant_type=refresh_token&refresh_token=" +
-      // Note: Snowflake refresh tokens (and possibly others) are not URL-safe
-      // and need to be URL-encoded.
-      http::util::urlEncode(refreshToken);
-   if (clientSecret.empty())
+                      // Note: Snowflake refresh tokens (and possibly others)
+                      // are not URL-safe and need to be URL-encoded.
+                      http::util::urlEncode(refreshToken);
+   if (tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretPost || clientSecret.empty())
    {
-      // For public clients with no secret, send the client ID in the body.
       form += "&client_id=" + http::util::urlEncode(clientId);
+      if (!clientSecret.empty())
+         form += "&client_secret=" + http::util::urlEncode(clientSecret);
    }
    if (!scope.empty())
    {
@@ -225,6 +227,7 @@ Error requestUpdatedToken(const std::string& endpoint,
 Error exchangeCodeForToken(const std::string& endpoint,
                            const std::string& clientId,
                            const std::string& clientSecret,
+                           const TokenEndpointAuthMethod tokenEndpointAuthMethod,
                            const std::string& redirectUri,
                            const std::string& code,
                            const std::string& codeVerifier,
@@ -238,7 +241,7 @@ Error exchangeCodeForToken(const std::string& endpoint,
    request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
 
-   if (!clientSecret.empty())
+   if (!clientSecret.empty() && tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretBasic)
    {
       const std::string creds = clientId + ":" + clientSecret;
       std::string encoded;
@@ -254,10 +257,11 @@ Error exchangeCodeForToken(const std::string& endpoint,
 
    std::string form = "grant_type=authorization_code&code=" + code +
       "&code_verifier=" + codeVerifier;
-   if (clientSecret.empty())
+   if (tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretPost || clientSecret.empty())
    {
-      // For public clients with no secret, send the client ID in the body.
-      form += "&client_id=" + clientId;
+      form += "&client_id=" + http::util::urlEncode(clientId);
+      if (!clientSecret.empty())
+         form += "&client_secret=" + http::util::urlEncode(clientSecret);
    }
    if (!redirectUri.empty())
    {

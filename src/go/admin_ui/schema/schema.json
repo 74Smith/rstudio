@@ -630,7 +630,10 @@
                   "type": "string",
                   "default": "sqlite",
                   "constraints": {
-                    "inList": ["sqlite", "postgresql"]
+                    "inList": [
+                      "sqlite",
+                      "postgresql"
+                    ]
                   },
                   "description": "The database provider to use for the internal database. The default is SQLite which is suitable for small deployments. For larger deployments, or Load Balanced environments, use PostgreSQL."
                 },
@@ -690,7 +693,10 @@
                   "type": "string",
                   "default": "",
                   "constraints": {
-                    "inList": ["sqlite", "postgresql"]
+                    "inList": [
+                      "sqlite",
+                      "postgresql"
+                    ]
                   },
                   "description": "The database provider to use for the audit database. The Audit Database will only be used if the provider is set to a value. If there is no provider set, or the audit-database.conf file does not exist, then the audit database will not be used."
                 },
@@ -878,6 +884,18 @@
                       "default": ""
                     },
                     {
+                      "name": "token-endpoint-auth-method",
+                      "type": "string",
+                      "description": "How the client secret is sent to the OAuth provider. `client-secret-post` mode sends the client secret in the body of the token request. `client-secret-basic` mode sends the client secret in the `Authorization` header using HTTP Basic authentication.",
+                      "default": "client-secret-post",
+                      "constraints": {
+                        "inList": [
+                          "client-secret-post",
+                          "client-secret-basic"
+                        ]
+                      }
+                    },
+                    {
                       "name": "authorize-url",
                       "type": "string",
                       "description": "The URI for the authorization endpoint.",
@@ -925,4 +943,3 @@
     }
   ]
 }
-

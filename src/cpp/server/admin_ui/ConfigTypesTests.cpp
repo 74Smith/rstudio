@@ -509,6 +509,8 @@ TEST_CASE("ConfigTypes")
          CHECK(customOauth.name == "");
          CHECK(customOauth.clientId == "");
          CHECK(customOauth.clientSecret == "");
+         CHECK(customOauth.tokenEndpointAuthMethod ==
+               openid_auth::TokenEndpointAuthMethod::ClientSecretPost);
          CHECK(customOauth.authorizeUrl == "");
          CHECK(customOauth.tokenUrl == "");
          CHECK(customOauth.scopes.empty());
@@ -1474,6 +1476,110 @@ TEST_CASE("ConfigTypes")
       }
    }
 
+   SECTION("OAuth Token Endpoint Auth Method Field")
+   {
+      SECTION("client-secret-post mode")
+      {
+         Config config;
+         std::string postModeJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "oauthIntegrations",
+                  "sections": [{
+                     "key": "customOauth",
+                     "sections": [{
+                        "key": "test-oauth-post",
+                        "fields": [
+                           {"key": "client-id", "value": "test-client-id"},
+                           {"key": "token-endpoint-auth-method", "value": "client-secret-post"},
+                           {"key": "authorize-url", "value": "https://provider.com/authorize"},
+                           {"key": "token-url", "value": "https://provider.com/token"}
+                        ]
+                     }]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(postModeJson);
+         REQUIRE(!error);
+
+         REQUIRE(config.workbench.oauthIntegrations.customOauth.sections.size() == 1);
+         auto customOauth = config.workbench.oauthIntegrations.customOauth.sections[0];
+         CHECK(customOauth.tokenEndpointAuthMethod ==
+               openid_auth::TokenEndpointAuthMethod::ClientSecretPost);
+      }
+
+      SECTION("client-secret-basic mode")
+      {
+         Config config;
+         std::string basicModeJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "oauthIntegrations",
+                  "sections": [{
+                     "key": "customOauth",
+                     "sections": [{
+                        "key": "test-oauth-basic",
+                        "fields": [
+                           {"key": "client-id", "value": "test-client-id"},
+                           {"key": "token-endpoint-auth-method", "value": "client-secret-basic"},
+                           {"key": "authorize-url", "value": "https://provider.com/authorize"},
+                           {"key": "token-url", "value": "https://provider.com/token"}
+                        ]
+                     }]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(basicModeJson);
+         REQUIRE(!error);
+
+         REQUIRE(config.workbench.oauthIntegrations.customOauth.sections.size() == 1);
+         auto customOauth = config.workbench.oauthIntegrations.customOauth.sections[0];
+         CHECK(customOauth.tokenEndpointAuthMethod ==
+               openid_auth::TokenEndpointAuthMethod::ClientSecretBasic);
+      }
+
+      SECTION("defaults to client-secret-post when not specified")
+      {
+         Config config;
+         std::string defaultModeJson = R"({
+            "key": "root",
+            "sections": [{
+               "key": "workbench",
+               "sections": [{
+                  "key": "oauthIntegrations",
+                  "sections": [{
+                     "key": "customOauth",
+                     "sections": [{
+                        "key": "test-oauth-default",
+                        "fields": [
+                           {"key": "client-id", "value": "test-client-id"},
+                           {"key": "authorize-url", "value": "https://provider.com/authorize"},
+                           {"key": "token-url", "value": "https://provider.com/token"}
+                        ]
+                     }]
+                  }]
+               }]
+            }]
+         })";
+
+         Error error = config.parseFromJson(defaultModeJson);
+         REQUIRE(!error);
+
+         REQUIRE(config.workbench.oauthIntegrations.customOauth.sections.size() == 1);
+         auto customOauth = config.workbench.oauthIntegrations.customOauth.sections[0];
+         CHECK(customOauth.tokenEndpointAuthMethod ==
+               openid_auth::TokenEndpointAuthMethod::ClientSecretPost);
+      }
+   }
+
    SECTION("OAuth Integrations Multi-valued Sections")
    {
       SECTION("Multiple OAuth integration sections")
@@ -1574,6 +1680,8 @@ TEST_CASE("ConfigTypes")
          CHECK(customOauth.size() == 1);
          CHECK(customOauth[0].key == "github-oauth");
          CHECK(customOauth[0].name == "GitHub Integration");
+         CHECK(customOauth[0].tokenEndpointAuthMethod ==
+               openid_auth::TokenEndpointAuthMethod::ClientSecretPost);
          CHECK(customOauth[0].authorizeUrl == "https://github.com/login/oauth/authorize");
          CHECK(customOauth[0].tokenUrl == "https://github.com/login/oauth/access_token");
          CHECK(customOauth[0].scopes.size() == 2);

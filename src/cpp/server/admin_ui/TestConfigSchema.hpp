@@ -185,7 +185,7 @@ const std::string FULL_CONFIG_SCHEMA_JSON = R"({
             {
               "key": "internalDatabase",
               "fields": [
-                {"key": "provider", "value": "sqlite-provider-1"},
+                {"key": "provider", "value": "sqlite"},
                 {"key": "directory", "value": "/var/lib/rstudio-server/db1"},
                 {"key": "host", "value": "db1-host"},
                 {"key": "port", "value": 38},
@@ -197,7 +197,7 @@ const std::string FULL_CONFIG_SCHEMA_JSON = R"({
             {
               "key": "auditDatabase",
               "fields": [
-                {"key": "provider", "value": "audit-provider-2"},
+                {"key": "provider", "value": "postgresql"},
                 {"key": "directory", "value": "/var/lib/rstudio-server/db2"},
                 {"key": "host", "value": "db2-host"},
                 {"key": "port", "value": 39},

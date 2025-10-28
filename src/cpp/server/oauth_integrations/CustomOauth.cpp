@@ -164,11 +164,11 @@ json::Object customOauthToJson(const std::string& username,
       boost::posix_time::ptime expiry;
       bool exists = false;
       Error token_error = oauthToken(
-          username, issuer, &scopes, &token, &refreshToken, &expiry, &exists, true, connection);
+          username, issuer, &scopes, &token, &refreshToken, &expiry, &exists, true, false, connection);
       if (token_error)
          LOG_ERROR(token_error);
       else
-         integrationOut["authenticated"] = exists;
+         integrationOut["authenticated"] = exists && expiry > boost::posix_time::second_clock::universal_time();
 
       if (integration.hasCriticalValidationErrors() || issuer.empty() || token_error)
       {
@@ -223,8 +223,12 @@ void setCustomOAuthIntegrations(const std::vector<custom_oauth::Section>& sectio
       LOG_INFO_MESSAGE("Registering Custom OAuth Integration '" + integration.key +
                        "' with issuer: " + issuer);
 
-      Error error = registerOAuthClient(
-          issuer, integration.tokenUrl, integration.clientId, integration.clientSecret, connection);
+      Error error = registerOAuthClient(issuer,
+                                        integration.tokenUrl,
+                                        integration.clientId,
+                                        integration.clientSecret,
+                                        integration.tokenEndpointAuthMethod,
+                                        connection);
 
       if (error)
       {

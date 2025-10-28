@@ -1,0 +1,12 @@
+{
+  "enums": {
+    "root.workbench.oauthIntegrations.customOauth.token-endpoint-auth-method": {
+      "type": "rstudio::server::openid_auth::TokenEndpointAuthMethod",
+      "header": "../openid_auth/OAuthUtils.hpp",
+      "valueMapping": {
+        "client-secret-post": "ClientSecretPost",
+        "client-secret-basic": "ClientSecretBasic"
+      }
+    }
+  }
+}

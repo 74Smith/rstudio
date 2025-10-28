@@ -148,7 +148,20 @@ Error {{ .ClassName }}::parseFromJson(json::Object& jsonObject)
          {{- range .FieldMembers }}
          if (fieldName == "{{.FieldName}}")
          {
-            {{- if eq .Type "std::string" }}
+            {{- if .IsEnum }}
+            if (!value.isString())
+               return fieldTypeMismatchError(fieldName, "{{ $classname }}", "string", value.write());
+            {
+               auto strValue = value.getString();
+               {{- $enumType := .Type}}
+               {{- $memberName := .Name}}
+               {{- range .EnumValues}}
+               if (strValue == "{{.Value}}") {
+                  {{$memberName}} = {{$enumType}}::{{.Name}};
+               }
+               {{- end}}
+            }
+            {{- else if eq .Type "std::string" }}
             if (!value.isString())
                return fieldTypeMismatchError(fieldName, "{{ $classname }}", "string", value.write());
             {{.Name}} = value.getString();

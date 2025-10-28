@@ -36,6 +36,7 @@ void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
    std::string token, refreshToken, tokenUrl, clientId, clientSecret, scope;
+   TokenEndpointAuthMethod tokenEndpointAuthMethod;
    boost::posix_time::ptime expiryOut;
    bool exists;
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
@@ -110,7 +111,7 @@ void run(boost::shared_ptr<IConnection> connection)
          scope = "scope";
          CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                 &refreshToken, &expiryOut, &exists,
-                                false, connection));
+                                false, false, connection));
          CHECK_FALSE(exists);
       }
 
@@ -127,7 +128,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   false, connection));
+                                   false, false, connection));
             REQUIRE(exists);
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
             CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
@@ -139,7 +140,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   false, connection));
+                                   false, false, connection));
             REQUIRE(exists);
             CHECK(scope == "scope");
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
@@ -152,7 +153,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope2";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   false, connection));
+                                   false, false, connection));
             REQUIRE_FALSE(exists);
          }
 
@@ -166,7 +167,7 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "scope";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   false, connection));
+                                   false, false, connection));
             REQUIRE(exists);
             CHECK(token == "872efb02407248b048718f952d9e9f55");
          }
@@ -177,47 +178,53 @@ void run(boost::shared_ptr<IConnection> connection)
             scope = "";
             CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
-                                   false, connection));
+                                   false, false, connection));
             CHECK_FALSE(exists);
          }
       }
 
       THEN("Database queries for OAuth2 clients should not error")
       {
-         CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId, &clientSecret,
+         CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod,
                                  &exists, connection));
          CHECK_FALSE(exists);
       }
 
       WHEN("An OAuth client is registered for a user")
       {
-         REQUIRE_FALSE(registerOAuthClient("issuer", "token_url",
+         REQUIRE_FALSE(registerOAuthClient("issuer",
+                                           "token_url",
                                            "cf9075bca107d70217d97caa344c8db1",
                                            "d78f7c0635c66b4564d13278e5a38480",
+                                           TokenEndpointAuthMethod::ClientSecretPost,
                                            connection));
 
          THEN("It will be available for that user")
          {
             CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
-                                    &clientSecret, &exists, connection));
+                                    &clientSecret, &tokenEndpointAuthMethod, &exists, connection));
             REQUIRE(exists);
             CHECK(tokenUrl == "token_url");
             CHECK(clientId == "cf9075bca107d70217d97caa344c8db1");
             CHECK(clientSecret == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretPost);
          }
 
          THEN("It can be replaced for that user")
          {
-            REQUIRE_FALSE(registerOAuthClient("issuer", "token_url2",
+            REQUIRE_FALSE(registerOAuthClient("issuer",
+                                              "token_url2",
                                               "872efb02407248b048718f952d9e9f55",
                                               "cf9075bca107d70217d97caa344c8db1",
+                                              TokenEndpointAuthMethod::ClientSecretBasic,
                                               connection));
             CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
-                                    &clientSecret, &exists, connection));
+                                    &clientSecret, &tokenEndpointAuthMethod, &exists, connection));
             REQUIRE(exists);
             CHECK(tokenUrl == "token_url2");
             CHECK(clientId == "872efb02407248b048718f952d9e9f55");
             CHECK(clientSecret == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretBasic);
          }
       }
    
@@ -468,6 +475,98 @@ TEST_CASE("Token Store (Valid OAuth Token for Issuer)", "[auth]")
    REQUIRE(exists);
    CHECK(scope == "scope2");
    CHECK(token == "872efb02407248b048718f952d9e9f55");
+}
+
+TEST_CASE("Token Store (Force Refresh)", "[auth]")
+{
+   FilePath dbPath;
+   REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+   // Register a token that is valid and NOT close to expiring (60 minutes from now)
+   boost::posix_time::ptime futureExpiry = boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::minutes(60);
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+                                    "original_token_12345",
+                                    futureExpiry,
+                                    "refresh_token_67890",
+                                    connection));
+
+   std::string scope, token, refreshToken;
+   boost::posix_time::ptime expiryOut;
+   bool exists;
+
+   // Test 1: With forceRefresh=false and a token that's NOT close to expiring,
+   // the token should be returned as-is without attempting refresh
+   scope = "scope";
+   CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
+                          &refreshToken, &expiryOut, &exists,
+                          true /* allowRefresh */,
+                          false /* forceRefresh */,
+                          connection));
+   REQUIRE(exists);
+   CHECK(token == "original_token_12345");
+   CHECK(refreshToken == "refresh_token_67890");
+   CHECK(expiryOut == futureExpiry);
+
+   // Test 2: With forceRefresh=true and a token that's NOT close to expiring,
+   // it should attempt to refresh. Since we don't have an OAuth client registered,
+   // the refresh attempt will fail gracefully and return the original token
+   scope = "scope";
+   CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
+                          &refreshToken, &expiryOut, &exists,
+                          true /* allowRefresh */,
+                          true /* forceRefresh */,
+                          connection));
+   REQUIRE(exists);
+   // Without a registered OAuth client, the refresh attempt fails and returns original token
+   CHECK(token == "original_token_12345");
+   CHECK(refreshToken == "refresh_token_67890");
+   CHECK(expiryOut == futureExpiry);
+
+   // Test 3: Register a token that IS close to expiring (3 minutes from now)
+   boost::posix_time::ptime nearExpiry = boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::minutes(3);
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer2", "scope2",
+                                    "expiring_token_11111",
+                                    nearExpiry,
+                                    "refresh_token_22222",
+                                    connection));
+
+   // Test 4: With forceRefresh=false and a token that IS close to expiring,
+   // it should attempt to refresh (same behavior as forceRefresh=true)
+   scope = "scope2";
+   CHECK_FALSE(oauthToken("nobody", "issuer2", &scope, &token,
+                          &refreshToken, &expiryOut, &exists,
+                          true /* allowRefresh */,
+                          false /* forceRefresh */,
+                          connection));
+   REQUIRE(exists);
+   // Without a registered OAuth client, refresh attempt fails and returns original token
+   CHECK(token == "expiring_token_11111");
+   CHECK(refreshToken == "refresh_token_22222");
+   CHECK(expiryOut == nearExpiry);
+
+   // Test 5: With allowRefresh=false, no refresh should be attempted regardless of forceRefresh
+   REQUIRE_FALSE(registerOAuthToken("nobody", "issuer3", "scope3",
+                                    "no_refresh_token_99999",
+                                    futureExpiry,
+                                    "refresh_token_88888",
+                                    connection));
+
+   scope = "scope3";
+   CHECK_FALSE(oauthToken("nobody", "issuer3", &scope, &token,
+                          &refreshToken, &expiryOut, &exists,
+                          false /* allowRefresh */,
+                          true /* forceRefresh */,
+                          connection));
+   REQUIRE(exists);
+   // allowRefresh=false should prevent any refresh attempt
+   CHECK(token == "no_refresh_token_99999");
+   CHECK(refreshToken == "refresh_token_88888");
+   CHECK(expiryOut == futureExpiry);
+
+   REQUIRE_FALSE(dbPath.removeIfExists());
 }
 
 TEST_CASE("Token Store (RPC Handlers)", "[rpc]")

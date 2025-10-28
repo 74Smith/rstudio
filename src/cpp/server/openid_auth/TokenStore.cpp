@@ -113,8 +113,11 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
 
    json::Object result;
    std::string idToken;
-   Error error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
-                                     clientSecret().secret, refreshToken,
+   Error error = requestUpdatedToken(tokenEndpoint,
+                                     clientSecret().id,
+                                     clientSecret().secret,
+                                     TokenEndpointAuthMethod::ClientSecretBasic,
+                                     refreshToken,
                                      &result);
 
    // It might be a valid response but have no expiry or updated ID token, in
@@ -683,6 +686,7 @@ Error oauthToken(const std::string& username,
                  boost::posix_time::ptime* expiry,
                  bool* pExists,
                  bool allowRefresh,
+                 bool forceRefresh,
                  boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
@@ -735,9 +739,9 @@ Error oauthToken(const std::string& username,
    if (!*pExists || !allowRefresh || refreshToken->empty())
       return Success();
 
-   // Only refresh tokens when they are close to expiring.
+   // Only refresh tokens when they are close to expiring, unless forceRefresh is set.
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   if (*expiry - now > boost::posix_time::minutes(6))
+   if (!forceRefresh && *expiry - now > boost::posix_time::minutes(6))
    {
       return Success();
    }
@@ -745,7 +749,8 @@ Error oauthToken(const std::string& username,
    // Attempt to refresh the token with the upstream OAuth provider.
    bool exists = false;
    std::string tokenEndpoint, clientId, clientSecret;
-   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret,
+   TokenEndpointAuthMethod tokenEndpointAuthMethod;
+   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret, &tokenEndpointAuthMethod,
                        &exists, connection);
    if (error)
    {
@@ -760,7 +765,7 @@ Error oauthToken(const std::string& username,
    }
 
    json::Object result;
-   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret,
+   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret, tokenEndpointAuthMethod,
                                *refreshToken, &result);
    if (error)
    {
@@ -893,6 +898,7 @@ Error registerOAuthClient(const std::string& issuer,
                           const std::string& tokenUrl,
                           const std::string& clientId,
                           const std::string& clientSecret,
+                          const TokenEndpointAuthMethod tokenEndpointAuthMethod,
                           boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
@@ -903,6 +909,17 @@ Error registerOAuthClient(const std::string& issuer,
    }
 
    Error error;
+
+   std::string tokenEndpointAuthMethodStr = "client-secret-basic";
+   switch(tokenEndpointAuthMethod)
+   {
+      case TokenEndpointAuthMethod::ClientSecretPost:
+         tokenEndpointAuthMethodStr = "client-secret-post";
+         break;
+      case TokenEndpointAuthMethod::ClientSecretBasic:
+         tokenEndpointAuthMethodStr = "client-secret-basic";
+         break;
+   }
 
    // SQLite's PostgreSQL-compatible "UPSERT" syntax (see:
    // https://www.sqlite.org/lang_upsert.html) was not added until 3.24.0, so we
@@ -923,43 +940,48 @@ Error registerOAuthClient(const std::string& issuer,
       }
 
       query = connection->query(
-         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
-         "VALUES (:issuer, :token_url, :client_id, :client_secret)")
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method)")
          .withInput(issuer)
          .withInput(tokenUrl)
          .withInput(clientId)
-         .withInput(clientSecret);
+         .withInput(clientSecret)
+         .withInput(tokenEndpointAuthMethodStr);
       error = connection->execute(query);
    }
    else
    {
       database::Query query = connection->query(
-         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
-         "VALUES (:issuer, :token_url, :client_id, :client_secret) "
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method) "
          "ON CONFLICT (issuer) "
          "DO UPDATE SET "
            "token_url = EXCLUDED.token_url, "
            "client_id = EXCLUDED.client_id, "
-           "client_secret = EXCLUDED.client_secret")
+           "client_secret = EXCLUDED.client_secret, "
+           "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method")
          .withInput(issuer)
          .withInput(tokenUrl)
          .withInput(clientId)
-         .withInput(clientSecret);
+         .withInput(clientSecret)
+         .withInput(tokenEndpointAuthMethodStr);
       error = connection->execute(query);
    }
 #else
    database::Query query = connection->query(
-      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
-      "VALUES (:issuer, :token_url, :client_id, :client_secret) "
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+      "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method) "
       "ON CONFLICT (issuer) "
       "DO UPDATE SET "
         "token_url = EXCLUDED.token_url, "
         "client_id = EXCLUDED.client_id, "
-        "client_secret = EXCLUDED.client_secret")
+        "client_secret = EXCLUDED.client_secret, "
+        "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method")
       .withInput(issuer)
       .withInput(tokenUrl)
       .withInput(clientId)
-      .withInput(clientSecret);
+      .withInput(clientSecret)
+      .withInput(tokenEndpointAuthMethodStr);
    error = connection->execute(query);
 #endif
 
@@ -977,6 +999,7 @@ Error oauthClient(const std::string& issuer,
                   std::string* tokenUrl,
                   std::string* clientId,
                   std::string* clientSecret,
+                  TokenEndpointAuthMethod* tokenEndpointAuthMethod,
                   bool* pExists,
                   boost::shared_ptr<database::IConnection> connection)
 {
@@ -989,7 +1012,7 @@ Error oauthClient(const std::string& issuer,
 
    database::Rowset rows;
    database::Query query = connection->query(
-      "SELECT token_url, client_id, client_secret FROM oauth2_clients "
+      "SELECT token_url, client_id, client_secret, token_endpoint_auth_method FROM oauth2_clients "
       "WHERE issuer = :issuer")
       .withInput(issuer);
    Error error = connection->execute(query, rows);
@@ -999,13 +1022,23 @@ Error oauthClient(const std::string& issuer,
                         "Could not query an OAuth client from the database");
       return error;
    }
-
+   std::string tokenEndpointAuthMethodStr;
    for (const auto& row : rows)
    {
       *tokenUrl = row.get<std::string>(0);
       *clientId = row.get<std::string>(1);
       *clientSecret = row.get<std::string>(2);
+      tokenEndpointAuthMethodStr = row.get<std::string>(3);
       *pExists = true;
+
+      if (tokenEndpointAuthMethodStr == "client-secret-post") //pragma: allowlist secret
+      {
+         *tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretPost;
+      }
+      else
+      {
+         *tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic;
+      }
 
       return Success();
    }
@@ -1335,9 +1368,13 @@ void handleGetDelegatedAzureToken(const std::string& username,
    }
 
    json::Object result;
-   error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
-                               clientSecret().secret, refreshToken,
-                               &result, scope);
+   error = requestUpdatedToken(tokenEndpoint,
+                               clientSecret().id,
+                               clientSecret().secret,
+                               TokenEndpointAuthMethod::ClientSecretBasic,
+                               refreshToken,
+                               &result,
+                               scope);
    if (error)
    {
       // Treat OAuth2-level errors differently: allow them to be passed down to
@@ -1427,8 +1464,14 @@ void handleExchangeOAuthCode(const std::string& username,
 
    // Look up the internal OAuth2 client credentials for this issuer.
    std::string endpoint, clientId, clientSecret;
+   TokenEndpointAuthMethod tokenEndpointAuthMethod;
    bool exists;
-   error = oauthClient(issuer, &endpoint, &clientId, &clientSecret, &exists,
+   error = oauthClient(issuer,
+                       &endpoint,
+                       &clientId,
+                       &clientSecret,
+                       &tokenEndpointAuthMethod,
+                       &exists,
                        connection);
    if (error)
    {
@@ -1448,8 +1491,14 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    json::Object result;
-   error = exchangeCodeForToken(endpoint, clientId, clientSecret, redirectUri,
-                                code, codeVerifier, &result);
+   error = exchangeCodeForToken(endpoint,
+                                clientId,
+                                clientSecret,
+                                tokenEndpointAuthMethod,
+                                redirectUri,
+                                code,
+                                codeVerifier,
+                                &result);
    if (error)
    {
       error.addProperty("user", username);
@@ -1506,8 +1555,8 @@ void handleGetOAuthToken(const std::string& username,
       return;
    }
 
-   if (rpcRequest.params.getSize() != 2 || !rpcRequest.params[0].isString() ||
-       !rpcRequest.params[1].isString())
+   if (rpcRequest.params.getSize() < 2 || rpcRequest.params.getSize() > 3 ||
+       !rpcRequest.params[0].isString() || !rpcRequest.params[1].isString())
    {
       error = systemError(boost::system::errc::protocol_error,
                           "Missing or invalid RPC parameters", ERROR_LOCATION);
@@ -1517,14 +1566,27 @@ void handleGetOAuthToken(const std::string& username,
       return;
    }
 
+   // Validate optional force_refresh parameter
+   if (rpcRequest.params.getSize() == 3 && !rpcRequest.params[2].isBool())
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Invalid force_refresh parameter: must be boolean",
+                          ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
    const std::string issuer = rpcRequest.params[0].getString();
    std::string scope = rpcRequest.params[1].getString();
+   bool forceRefresh = rpcRequest.params.getSize() == 3 ? rpcRequest.params[2].getBool() : false;
 
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    bool exists;
    error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
-                      &exists, true /* allowRefresh */, connection);
+                      &exists, true /* allowRefresh */, forceRefresh, connection);
    if (error)
    {
       error.addProperty("user", username);
