@@ -263,7 +263,7 @@ function mapDraftFieldToRequestBody(field: DraftField): Field | undefined {
   }
 
   let value = field.value
-  if (field.schema.type === "string-list") {
+  if (!field.remove && field.schema.type === "string-list") {
     value = (field.value as string[]).filter((x) => x !== "")
   }
 

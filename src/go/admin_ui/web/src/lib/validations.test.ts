@@ -508,7 +508,6 @@ describe("pattern", () => {
     const field = buildField({ key: "foo", value: "", schema })
 
     test.each([
-      { value: null },
       { value: ["Hello World"] }, // Includes a space
       { value: ["a", "b,c"] }, // Includes a comma in the second entry
       { value: ["A", "B", " "] } // Patterns are not applied to empty strings
@@ -519,6 +518,7 @@ describe("pattern", () => {
     })
 
     test.each([
+      { value: null }, // this is valid - null (coerced to undefined) means not required / implies removal
       { value: ["A", "B"] }, // 1 character
       { value: ["HappyPath"] }, // More than 1 character
       { value: ["A", "B", ""] } // Patterns are not applied to empty strings

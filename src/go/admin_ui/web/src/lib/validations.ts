@@ -73,18 +73,17 @@ export const validators: Record<FieldSchemaType, Record<string, (value?: any) =>
       return z.array(z.enum(allowedValues as [string, ...string[]])).optional()
     },
     pattern: (pattern: PatternConstraint) =>
-      z.array(
-        z
-          .string()
-          .refine(
+      z
+        .array(
+          z.string().refine(
             (value) =>
               value === ""
                 ? true // Ignore empty strings
                 : RegExp(pattern.regexp).test(value),
             { message: pattern.error }
           )
-          .optional()
-      )
+        )
+        .optional()
   },
   complex: {},
   dict: {}

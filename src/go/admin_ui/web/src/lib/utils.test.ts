@@ -464,7 +464,12 @@ describe("map draft config to request body", () => {
     const schema: SectionSchema = {
       key: "foo",
       name: "Foo Section",
-      fields: [buildFieldSchema("bar"), buildFieldSchema("baz"), buildFieldSchema("buz")],
+      fields: [
+        buildFieldSchema("bar"),
+        buildFieldSchema("baz"),
+        buildFieldSchema("buz"),
+        buildFieldSchema("list", { type: "string-list" })
+      ],
       sections: [{ key: "ping", name: "Ping Section", fields: [buildFieldSchema("pong")] }]
     }
 
@@ -486,6 +491,12 @@ describe("map draft config to request body", () => {
           key: "buz",
           // Deleting a field (version present, no value)
           value: null,
+          version: "1234"
+        },
+        {
+          key: "list",
+          // Field with a value
+          value: ["one", "two", "three"],
           version: "1234"
         }
       ],
@@ -521,6 +532,7 @@ describe("map draft config to request body", () => {
     change(["foo", "bar"], x, { value: "new bar" }) // change the value
     change(["foo", "baz"], x, { rename: "baz", key: "", source: undefined }) // this is what a new field looks like
     change(["foo", "buz"], x, { remove: true }) // remove an existing field
+    change(["foo", "list"], x, { remove: true, value: null }) // remove a list field
 
     expect(mapDraftConfigToRequestBody(x)).toMatchObject({
       key: "foo",
@@ -541,6 +553,12 @@ describe("map draft config to request body", () => {
           key: "buz",
           remove: true,
           // Deleting a field (version present, no value)
+          value: null,
+          version: "1234"
+        },
+        {
+          key: "list",
+          remove: true,
           value: null,
           version: "1234"
         }
