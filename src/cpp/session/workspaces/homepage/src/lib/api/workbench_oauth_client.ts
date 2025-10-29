@@ -45,7 +45,9 @@ export class WorkbenchOAuthClient {
   // Satisfies the OAuthClient interface required by the launcher.js client.
   async startAuthCodeFlow(): Promise<string> {
     const { state, codeVerifier, params } = await generateOAuthParamsWithPKCE()
-    params.set("scope", this.scopes.join(" "))
+    if (this.scopes.length > 0) {
+      params.set("scope", this.scopes.join(" "))
+    }
     params.set("client_id", this.clientId)
     params.set("redirect_uri", this.serverUrl + "/oauth_redirect_callback")
 

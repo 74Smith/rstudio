@@ -255,7 +255,11 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       json::Array integrations = result["integrations"].getArray();
       json::Object integration = integrations[0].getObject();
 
-      CHECK_FALSE(integration.hasMember("scopes"));
+      REQUIRE(integration.hasMember("scopes"));
+      json::Value scopesVal = integration["scopes"];
+      REQUIRE(scopesVal.isArray());
+      json::Array scopes = integration["scopes"].getArray();
+      CHECK(scopes.getSize() == 0);
    }
 
    SECTION("Marks integration as authenticated when token exists")

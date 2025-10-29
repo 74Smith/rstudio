@@ -137,13 +137,13 @@ json::Object customOauthToJson(const std::string& username,
       integrationOut["client_id"] = integration.clientId;
       integrationOut["auth_url"] = integration.authorizeUrl;
       integrationOut["token_url"] = integration.tokenUrl;
+      json::Array scopesOut;
       if (!integration.scopes.empty())
       {
-         json::Array scopesOut;
          for (const auto& scope : integration.scopes)
             scopesOut.push_back(json::Value(scope));
-         integrationOut["scopes"] = scopesOut;
       }
+      integrationOut["scopes"] = scopesOut;
 
       const auto issuer =
           calculateIssuerFromEndpoints(integration.authorizeUrl, integration.tokenUrl);
