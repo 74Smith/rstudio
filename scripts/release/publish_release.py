@@ -103,11 +103,9 @@ JENKINS_PROMOTE_DOCS_JOB_TEMPLATE="IDE/docs-pipeline/{release_branch}"
 
 # rstudio/docs/news/index.qmd
 RELEASE_NOTES_TEMPLATE = """
-## RStudio {short_release}
+## {short_release} {{#rstudio-{short_release}}}
 
-**"{flower_name}"**
-
->Date: {release_date}
+| **"{flower_name}"** | Date: {release_date}
 
 {news}"""
 
