@@ -300,8 +300,13 @@ CREATE TABLE oauth2_tokens(
 
    /* An optional refresh token, for offline access */
    refresh_token TEXT,
+   
+   /* The UUID of the OAuth2 client this token belongs to */
+   client_uuid VARCHAR(36),
 
-   UNIQUE (user_name, issuer, token_scope)
+   UNIQUE (user_name, issuer, token_scope),
+
+   FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE
 );
 
 /* Stores arbitrary OAuth2 clients */
@@ -322,8 +327,15 @@ CREATE TABLE oauth2_clients(
       Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
    token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
 
+   /* Unique identifier for this OAuth2 client */
+   uuid VARCHAR(36) UNIQUE DEFAULT NULL,
+
    UNIQUE (issuer)
 );
+
+/* Index linking oauth2_tokens to oauth2_clients */
+CREATE INDEX oauth2_tokens_client_uuid_index ON oauth2_tokens(client_uuid);
+
 
 /* Stores user roles for external applications */
 CREATE TABLE external_app_roles (
@@ -576,4 +588,4 @@ BEGIN
       updated_time = strftime('%Y-%m-%dT%H:%M:%fZ')
    WHERE ROWID = new.ROWID; END;
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251013141719171651304', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251016210737930677325', 'Apple Blossom');

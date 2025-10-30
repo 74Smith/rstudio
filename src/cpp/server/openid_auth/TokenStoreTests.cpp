@@ -35,9 +35,6 @@ namespace {
 void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
-   std::string token, refreshToken, tokenUrl, clientId, clientSecret, scope;
-   TokenEndpointAuthMethod tokenEndpointAuthMethod;
-   boost::posix_time::ptime expiryOut;
    bool exists;
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
@@ -108,11 +105,9 @@ void run(boost::shared_ptr<IConnection> connection)
 
       THEN("Database queries for OAuth2 tokens should not error")
       {
-         scope = "scope";
-         CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                &refreshToken, &expiryOut, &exists,
-                                false, false, connection));
-         CHECK_FALSE(exists);
+         auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope", false, false, connection);
+         REQUIRE(tokenResult);
+         CHECK_FALSE(tokenResult.value().exists);
       }
 
       WHEN("An OAuth token is registered for a user")
@@ -125,36 +120,32 @@ void run(boost::shared_ptr<IConnection> connection)
 
          THEN("It will be available for that user and a given scope")
          {
-            scope = "scope";
-            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                   &refreshToken, &expiryOut, &exists,
-                                   false, false, connection));
-            REQUIRE(exists);
-            CHECK(token == "cf9075bca107d70217d97caa344c8db1");
-            CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
-            CHECK(expiryOut == expiry);
+            auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope", false, false, connection);
+            REQUIRE(tokenResult);
+            const OauthToken& tokenData = tokenResult.value();
+            REQUIRE(tokenData.exists);
+            CHECK(tokenData.token == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(tokenData.refreshToken == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(tokenData.expiry == expiry);
          }
 
          THEN("It will be available for that user under that scope")
          {
-            scope = "";
-            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                   &refreshToken, &expiryOut, &exists,
-                                   false, false, connection));
-            REQUIRE(exists);
-            CHECK(scope == "scope");
-            CHECK(token == "cf9075bca107d70217d97caa344c8db1");
-            CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
-            CHECK(expiryOut == expiry);
+            auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "", false, false, connection);
+            REQUIRE(tokenResult);
+            const OauthToken& tokenData = tokenResult.value();
+            REQUIRE(tokenData.exists);
+            CHECK(tokenData.scope == "scope");
+            CHECK(tokenData.token == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(tokenData.refreshToken == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(tokenData.expiry == expiry);
          }
 
          THEN("But not under another scope")
          {
-            scope = "scope2";
-            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                   &refreshToken, &expiryOut, &exists,
-                                   false, false, connection));
-            REQUIRE_FALSE(exists);
+            auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope2", false, false, connection);
+            REQUIRE(tokenResult);
+            REQUIRE_FALSE(tokenResult.value().exists);
          }
 
          THEN("It can be replaced for that user")
@@ -164,30 +155,27 @@ void run(boost::shared_ptr<IConnection> connection)
                                            expiry,
                                            "d78f7c0635c66b4564d13278e5a38480",
                                            connection));
-            scope = "scope";
-            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                   &refreshToken, &expiryOut, &exists,
-                                   false, false, connection));
-            REQUIRE(exists);
-            CHECK(token == "872efb02407248b048718f952d9e9f55");
+            auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope", false, false, connection);
+            REQUIRE(tokenResult);
+            const OauthToken& tokenData = tokenResult.value();
+            REQUIRE(tokenData.exists);
+            CHECK(tokenData.token == "872efb02407248b048718f952d9e9f55");
          }
 
          THEN("It can be cleared for that user")
          {
             CHECK_FALSE(clearOAuthTokens("nobody", "issuer", connection));
-            scope = "";
-            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                                   &refreshToken, &expiryOut, &exists,
-                                   false, false, connection));
-            CHECK_FALSE(exists);
+            auto tokenResult = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "", false, false, connection);
+            REQUIRE(tokenResult);
+            CHECK_FALSE(tokenResult.value().exists);
          }
       }
 
       THEN("Database queries for OAuth2 clients should not error")
       {
-         CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod,
-                                 &exists, connection));
-         CHECK_FALSE(exists);
+         auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer("issuer"), connection);
+         REQUIRE(clientResult);
+         CHECK_FALSE(clientResult.value().exists);
       }
 
       WHEN("An OAuth client is registered for a user")
@@ -201,13 +189,14 @@ void run(boost::shared_ptr<IConnection> connection)
 
          THEN("It will be available for that user")
          {
-            CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
-                                    &clientSecret, &tokenEndpointAuthMethod, &exists, connection));
-            REQUIRE(exists);
-            CHECK(tokenUrl == "token_url");
-            CHECK(clientId == "cf9075bca107d70217d97caa344c8db1");
-            CHECK(clientSecret == "d78f7c0635c66b4564d13278e5a38480");
-            CHECK(tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretPost);
+            auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer("issuer"), connection);
+            REQUIRE(clientResult);
+            const OauthClient& client = clientResult.value();
+            REQUIRE(client.exists);
+            CHECK(client.tokenUrl == "token_url");
+            CHECK(client.clientId == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(client.clientSecret == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(client.tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretPost);
          }
 
          THEN("It can be replaced for that user")
@@ -218,13 +207,14 @@ void run(boost::shared_ptr<IConnection> connection)
                                               "cf9075bca107d70217d97caa344c8db1",
                                               TokenEndpointAuthMethod::ClientSecretBasic,
                                               connection));
-            CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
-                                    &clientSecret, &tokenEndpointAuthMethod, &exists, connection));
-            REQUIRE(exists);
-            CHECK(tokenUrl == "token_url2");
-            CHECK(clientId == "872efb02407248b048718f952d9e9f55");
-            CHECK(clientSecret == "cf9075bca107d70217d97caa344c8db1");
-            CHECK(tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretBasic);
+            auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer("issuer"), connection);
+            REQUIRE(clientResult);
+            const OauthClient& client = clientResult.value();
+            REQUIRE(client.exists);
+            CHECK(client.tokenUrl == "token_url2");
+            CHECK(client.clientId == "872efb02407248b048718f952d9e9f55");
+            CHECK(client.clientSecret == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(client.tokenEndpointAuthMethod == TokenEndpointAuthMethod::ClientSecretBasic);
          }
       }
    
@@ -492,37 +482,33 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
                                     "refresh_token_67890",
                                     connection));
 
-   std::string scope, token, refreshToken;
-   boost::posix_time::ptime expiryOut;
-   bool exists;
-
    // Test 1: With forceRefresh=false and a token that's NOT close to expiring,
    // the token should be returned as-is without attempting refresh
-   scope = "scope";
-   CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                          &refreshToken, &expiryOut, &exists,
-                          true /* allowRefresh */,
-                          false /* forceRefresh */,
-                          connection));
-   REQUIRE(exists);
-   CHECK(token == "original_token_12345");
-   CHECK(refreshToken == "refresh_token_67890");
-   CHECK(expiryOut == futureExpiry);
+   auto tokenResult1 = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope",
+                                   true /* allowRefresh */,
+                                   false /* forceRefresh */,
+                                   connection);
+   REQUIRE(tokenResult1);
+   const OauthToken& tokenData1 = tokenResult1.value();
+   REQUIRE(tokenData1.exists);
+   CHECK(tokenData1.token == "original_token_12345");
+   CHECK(tokenData1.refreshToken == "refresh_token_67890");
+   CHECK(tokenData1.expiry == futureExpiry);
 
    // Test 2: With forceRefresh=true and a token that's NOT close to expiring,
    // it should attempt to refresh. Since we don't have an OAuth client registered,
    // the refresh attempt will fail gracefully and return the original token
-   scope = "scope";
-   CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
-                          &refreshToken, &expiryOut, &exists,
-                          true /* allowRefresh */,
-                          true /* forceRefresh */,
-                          connection));
-   REQUIRE(exists);
+   auto tokenResult2 = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer"), "scope",
+                                   true /* allowRefresh */,
+                                   true /* forceRefresh */,
+                                   connection);
+   REQUIRE(tokenResult2);
+   const OauthToken& tokenData2 = tokenResult2.value();
+   REQUIRE(tokenData2.exists);
    // Without a registered OAuth client, the refresh attempt fails and returns original token
-   CHECK(token == "original_token_12345");
-   CHECK(refreshToken == "refresh_token_67890");
-   CHECK(expiryOut == futureExpiry);
+   CHECK(tokenData2.token == "original_token_12345");
+   CHECK(tokenData2.refreshToken == "refresh_token_67890");
+   CHECK(tokenData2.expiry == futureExpiry);
 
    // Test 3: Register a token that IS close to expiring (3 minutes from now)
    boost::posix_time::ptime nearExpiry = boost::posix_time::second_clock::universal_time() +
@@ -535,17 +521,17 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
 
    // Test 4: With forceRefresh=false and a token that IS close to expiring,
    // it should attempt to refresh (same behavior as forceRefresh=true)
-   scope = "scope2";
-   CHECK_FALSE(oauthToken("nobody", "issuer2", &scope, &token,
-                          &refreshToken, &expiryOut, &exists,
-                          true /* allowRefresh */,
-                          false /* forceRefresh */,
-                          connection));
-   REQUIRE(exists);
+   auto tokenResult3 = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer2"), "scope2",
+                                   true /* allowRefresh */,
+                                   false /* forceRefresh */,
+                                   connection);
+   REQUIRE(tokenResult3);
+   const OauthToken& tokenData3 = tokenResult3.value();
+   REQUIRE(tokenData3.exists);
    // Without a registered OAuth client, refresh attempt fails and returns original token
-   CHECK(token == "expiring_token_11111");
-   CHECK(refreshToken == "refresh_token_22222");
-   CHECK(expiryOut == nearExpiry);
+   CHECK(tokenData3.token == "expiring_token_11111");
+   CHECK(tokenData3.refreshToken == "refresh_token_22222");
+   CHECK(tokenData3.expiry == nearExpiry);
 
    // Test 5: With allowRefresh=false, no refresh should be attempted regardless of forceRefresh
    REQUIRE_FALSE(registerOAuthToken("nobody", "issuer3", "scope3",
@@ -554,17 +540,17 @@ TEST_CASE("Token Store (Force Refresh)", "[auth]")
                                     "refresh_token_88888",
                                     connection));
 
-   scope = "scope3";
-   CHECK_FALSE(oauthToken("nobody", "issuer3", &scope, &token,
-                          &refreshToken, &expiryOut, &exists,
-                          false /* allowRefresh */,
-                          true /* forceRefresh */,
-                          connection));
-   REQUIRE(exists);
+   auto tokenResult4 = oauthToken("nobody", OauthClientIdentifier::fromIssuer("issuer3"), "scope3",
+                                   false /* allowRefresh */,
+                                   true /* forceRefresh */,
+                                   connection);
+   REQUIRE(tokenResult4);
+   const OauthToken& tokenData4 = tokenResult4.value();
+   REQUIRE(tokenData4.exists);
    // allowRefresh=false should prevent any refresh attempt
-   CHECK(token == "no_refresh_token_99999");
-   CHECK(refreshToken == "refresh_token_88888");
-   CHECK(expiryOut == futureExpiry);
+   CHECK(tokenData4.token == "no_refresh_token_99999");
+   CHECK(tokenData4.refreshToken == "refresh_token_88888");
+   CHECK(tokenData4.expiry == futureExpiry);
 
    REQUIRE_FALSE(dbPath.removeIfExists());
 }
@@ -1189,4 +1175,406 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
+
+   SECTION("OAuth tokens can be retrieved with object-based params using issuer")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      // Test with object-based params: {"issuer": "...", "scope": "..."}
+      rpcRequest.params = json::Array();
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["issuer"] = "issuer";
+      rpcRequest.kwparams["scope"] = "scope";
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      // Initially, there should be no token
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      // Register a token
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+                                       "token123",
+                                       expiry,
+                                       "refresh456",
+                                       connection));
+
+      // Now it should be available
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token;
+      CHECK_FALSE(rpcResponse.getField("access_token", &token));
+      CHECK(token == "token123");
+
+      // Test with force_refresh parameter
+      rpcRequest.kwparams["force_refresh"] = true;
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // Test with empty scope
+      rpcRequest.kwparams["scope"] = "";
+      rpcRequest.kwparams.erase("force_refresh");
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // Test with mismatched scope
+      rpcRequest.kwparams["scope"] = "wrong";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("OAuth tokens can be retrieved with object-based params using UUID")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      // Register an OAuth client with a UUID
+      REQUIRE_FALSE(registerOAuthClient("https://example.com",
+                                        "https://example.com/token",
+                                        "client_id_123",
+                                        "client_secret_456",
+                                        TokenEndpointAuthMethod::ClientSecretBasic,
+                                        connection));
+
+      // Get the UUID that was generated for this client
+      auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer("https://example.com"), connection);
+      REQUIRE(clientResult);
+      REQUIRE(clientResult.value().exists);
+      std::string clientUuid = clientResult.value().integrationUuid;
+      CHECK_FALSE(clientUuid.empty());
+
+      // Test with object-based params using UUID: {"uuid": "...", "scope": "..."}
+      rpcRequest.params = json::Array();
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["uuid"] = clientUuid;
+      rpcRequest.kwparams["scope"] = "read";
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      // Initially, there should be no token
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      // Register a token for this issuer
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerOAuthToken("nobody", "https://example.com", "read",
+                                       "uuid_token_789",
+                                       expiry,
+                                       "uuid_refresh_012",
+                                       connection));
+
+      // Now it should be available via UUID
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token;
+      CHECK_FALSE(rpcResponse.getField("access_token", &token));
+      CHECK(token == "uuid_token_789");
+
+      // Test with force_refresh parameter
+      rpcRequest.kwparams["force_refresh"] = false;
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // Test with invalid UUID
+      rpcRequest.kwparams["uuid"] = "00000000-0000-0000-0000-000000000000";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("OAuth token RPC validates object-based parameters correctly")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      // Missing issuer and uuid parameters
+      rpcRequest.params = json::Array();
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["scope"] = "read";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString().find("Must specify either 'issuer' or 'uuid'") != std::string::npos);
+
+      // Scope is optional - should work without it
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["issuer"] = "issuer";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool()); // No token exists, but request is valid
+
+      // Both issuer and uuid specified
+      rpcRequest.kwparams["issuer"] = "issuer";
+      rpcRequest.kwparams["uuid"] = "12345678-1234-1234-1234-123456789012";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString().find("Cannot specify both") != std::string::npos);
+
+      // Invalid force_refresh type
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["issuer"] = "issuer";
+      rpcRequest.kwparams["scope"] = "read";
+      rpcRequest.kwparams["force_refresh"] = "true"; // Should be boolean
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+
+      // Invalid issuer type
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["issuer"] = 123; // Should be string
+      rpcRequest.kwparams["scope"] = "read";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+
+      // Invalid uuid type
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["uuid"] = 123; // Should be string
+      rpcRequest.kwparams["scope"] = "read";
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+
+      // Invalid scope type (when provided)
+      rpcRequest.kwparams = json::Object();
+      rpcRequest.kwparams["issuer"] = "issuer";
+      rpcRequest.kwparams["scope"] = 123; // Should be string
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString().find("Invalid 'scope' parameter") != std::string::npos);
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+}
+
+TEST_CASE("Token Store (UUID Upgrade)", "[database][integration][sqlite]")
+{
+   FilePath dbPath;
+   REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+   const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::minutes(60);
+   std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+
+   connection->executeStr(
+      "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+      "VALUES ('alice@test.com', 'alice', '2023-02-14T19:10:20.030951Z')");
+
+   connection->executeStr(
+      "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+      "VALUES ('bob@test.com', 'bob', '2023-02-14T19:10:20.030951Z')");
+
+   connection->executeStr(
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+      "VALUES ('https://provider1.com', 'https://provider1.com/token', 'client1', 'secret1', 'client-secret-basic')");
+
+   connection->executeStr(
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+      "VALUES ('https://provider2.com', 'https://provider2.com/token', 'client2', 'secret2', 'client-secret-post')");
+
+   connection->executeStr(
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
+      "VALUES ('https://provider3.com', 'https://provider3.com/token', 'client3', 'secret3', 'client-secret-basic')");
+
+   database::Query insertToken1 = connection->query(
+      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+      "VALUES ('alice@test.com', 'https://provider1.com', 'token_alice_p1', 'read', :token_expiry, 'refresh_alice_p1')")
+      .withInput(expiryStr);
+   REQUIRE_FALSE(connection->execute(insertToken1));
+
+   database::Query insertToken2 = connection->query(
+      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+      "VALUES ('alice@test.com', 'https://provider2.com', 'token_alice_p2', 'write', :token_expiry, 'refresh_alice_p2')")
+      .withInput(expiryStr);
+   REQUIRE_FALSE(connection->execute(insertToken2));
+
+   database::Query insertToken3 = connection->query(
+      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+      "VALUES ('bob@test.com', 'https://provider1.com', 'token_bob_p1', 'read', :token_expiry, 'refresh_bob_p1')")
+      .withInput(expiryStr);
+   REQUIRE_FALSE(connection->execute(insertToken3));
+
+   SECTION("Clients and tokens initially have no UUIDs")
+   {
+      database::Rowset clientRows;
+      database::Query clientQuery = connection->query(
+         "SELECT issuer, uuid FROM oauth2_clients WHERE uuid IS NULL ORDER BY issuer");
+      REQUIRE_FALSE(connection->execute(clientQuery, clientRows));
+
+      int nullUuidCount = 0;
+      for ([[maybe_unused]] const auto& row : clientRows)
+      {
+         nullUuidCount++;
+      }
+      CHECK(nullUuidCount == 3);
+
+      database::Rowset tokenRows;
+      database::Query tokenQuery = connection->query(
+         "SELECT user_name, issuer, client_uuid FROM oauth2_tokens WHERE client_uuid IS NULL ORDER BY user_name, issuer");
+      REQUIRE_FALSE(connection->execute(tokenQuery, tokenRows));
+
+      int nullClientUuidCount = 0;
+      for ([[maybe_unused]] const auto& row : tokenRows)
+      {
+         nullClientUuidCount++;
+      }
+      CHECK(nullClientUuidCount == 3);
+   }
+
+   SECTION("ensureOAuthClientUuids backfills UUIDs for clients and tokens")
+   {
+      REQUIRE_FALSE(ensureOAuthClientUuids(connection));
+
+      database::Rowset clientRows;
+      database::Query clientQuery = connection->query(
+         "SELECT issuer, uuid FROM oauth2_clients ORDER BY issuer");
+      REQUIRE_FALSE(connection->execute(clientQuery, clientRows));
+
+      std::map<std::string, std::string> issuerToUuid;
+      for (const auto& row : clientRows)
+      {
+         std::string issuer = row.get<std::string>(0);
+         std::string uuid = row.get<std::string>(1);
+
+         CHECK_FALSE(uuid.empty());
+         CHECK(uuid.length() == 36);
+         issuerToUuid[issuer] = uuid;
+      }
+
+      CHECK(issuerToUuid.size() == 3);
+      CHECK(issuerToUuid.count("https://provider1.com") == 1);
+      CHECK(issuerToUuid.count("https://provider2.com") == 1);
+      CHECK(issuerToUuid.count("https://provider3.com") == 1);
+
+      CHECK(issuerToUuid["https://provider1.com"] != issuerToUuid["https://provider2.com"]);
+      CHECK(issuerToUuid["https://provider1.com"] != issuerToUuid["https://provider3.com"]);
+      CHECK(issuerToUuid["https://provider2.com"] != issuerToUuid["https://provider3.com"]);
+
+      database::Rowset tokenRows;
+      database::Query tokenQuery = connection->query(
+         "SELECT t.user_name, t.issuer, t.client_uuid, c.uuid "
+         "FROM oauth2_tokens t "
+         "JOIN oauth2_clients c ON t.issuer = c.issuer "
+         "ORDER BY t.user_name, t.issuer");
+      REQUIRE_FALSE(connection->execute(tokenQuery, tokenRows));
+
+      int matchingUuidCount = 0;
+      for (const auto& row : tokenRows)
+      {
+         std::string tokenClientUuid = row.get<std::string>(2);
+         std::string clientUuid = row.get<std::string>(3);
+
+         CHECK_FALSE(tokenClientUuid.empty());
+         CHECK(tokenClientUuid == clientUuid);
+         matchingUuidCount++;
+      }
+
+      CHECK(matchingUuidCount == 3);
+
+      auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer("https://provider1.com"), connection);
+      REQUIRE(clientResult);
+      REQUIRE(clientResult.value().exists);
+      std::string uuid = clientResult.value().integrationUuid;
+      CHECK_FALSE(uuid.empty());
+
+      auto tokenResult = oauthToken("alice@test.com",
+                                    OauthClientIdentifier::fromUuid(uuid),
+                                    "read",
+                                    false,
+                                    false,
+                                    connection);
+      REQUIRE(tokenResult);
+      const OauthToken& token = tokenResult.value();
+      REQUIRE(token.exists);
+      CHECK(token.token == "token_alice_p1");
+      CHECK(token.scope == "read");
+      CHECK(token.integrationUuid == uuid);
+   }
+
+   SECTION("Running ensureOAuthClientUuids again is a no-op")
+   {
+      REQUIRE_FALSE(ensureOAuthClientUuids(connection));
+
+      database::Rowset rowsBefore;
+      database::Query queryBefore = connection->query(
+         "SELECT issuer, uuid FROM oauth2_clients ORDER BY issuer");
+      REQUIRE_FALSE(connection->execute(queryBefore, rowsBefore));
+
+      std::map<std::string, std::string> uuidsBefore;
+      for (const auto& row : rowsBefore)
+      {
+         uuidsBefore[row.get<std::string>(0)] = row.get<std::string>(1);
+      }
+
+      REQUIRE_FALSE(ensureOAuthClientUuids(connection));
+
+      database::Rowset rowsAfter;
+      database::Query queryAfter = connection->query(
+         "SELECT issuer, uuid FROM oauth2_clients ORDER BY issuer");
+      REQUIRE_FALSE(connection->execute(queryAfter, rowsAfter));
+
+      std::map<std::string, std::string> uuidsAfter;
+      for (const auto& row : rowsAfter)
+      {
+         uuidsAfter[row.get<std::string>(0)] = row.get<std::string>(1);
+      }
+
+      CHECK(uuidsBefore == uuidsAfter);
+   }
+
+   REQUIRE_FALSE(dbPath.removeIfExists());
 }

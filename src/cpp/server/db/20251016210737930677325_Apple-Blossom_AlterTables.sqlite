@@ -67,6 +67,9 @@ CREATE TABLE oauth2_clients(
       Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
    token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
 
+   /* Unique identifier for this OAuth2 client */
+   uuid VARCHAR(36) UNIQUE DEFAULT NULL,
+
    UNIQUE (issuer)
 );
 
@@ -76,5 +79,45 @@ INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret)
 
 DROP TABLE IF EXISTS oauth2_clients_copy;
 
+/* Alter oauth2_tokens table to add client_uuid column */
+CREATE TABLE oauth2_tokens_copy AS SELECT * FROM oauth2_tokens;
+DROP TABLE IF EXISTS oauth2_tokens;
+
+/* Stores arbitrary OAuth2 tokens on behalf of users */
+CREATE TABLE oauth2_tokens(
+   /* The user this token belongs to */
+   user_name TEXT NOT NULL,
+
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   access_token TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   token_scope TEXT NOT NULL,
+
+   /* The time after which the access token expires */
+   token_expiry TEXT NOT NULL,
+
+   /* An optional refresh token, for offline access */
+   refresh_token TEXT,
+   
+   /* The UUID of the OAuth2 client this token belongs to */
+   client_uuid VARCHAR(36),
+
+   UNIQUE (user_name, issuer, token_scope),
+
+   FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE
+);
+
+/* Migrate data back from the copy table */
+INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token)
+   SELECT user_name, issuer, access_token, token_scope, token_expiry, refresh_token FROM oauth2_tokens_copy;
+DROP TABLE IF EXISTS oauth2_tokens_copy;
+
+/* Index linking oauth2_tokens to oauth2_clients */
+CREATE INDEX IF NOT EXISTS oauth2_tokens_client_uuid_index ON oauth2_tokens(client_uuid);
+
 -- Update schema version
-UPDATE schema_version SET current_version = '20251013141719171651304', release_name = 'Apple Blossom';
+UPDATE schema_version SET current_version = '20251016210737930677325', release_name = 'Apple Blossom';

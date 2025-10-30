@@ -229,6 +229,13 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       custom_oauth::Section section =
           createTestSection("test-key", "", "client-id", "client-secret");
       CustomOauth customOauth = createTestCustomOauth({section});
+      openid_auth::registerOAuthClient(
+          calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+          section.tokenUrl,
+          section.clientId,
+          section.clientSecret,
+          TokenEndpointAuthMethod::ClientSecretPost,
+          connection);
 
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
@@ -249,10 +256,18 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
                                                         "https://example.com/token",
                                                         {});
       CustomOauth customOauth = createTestCustomOauth({section});
+      openid_auth::registerOAuthClient(
+          calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+          section.tokenUrl,
+          section.clientId,
+          section.clientSecret,
+          TokenEndpointAuthMethod::ClientSecretPost,
+          connection);
 
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
       json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
       json::Object integration = integrations[0].getObject();
 
       REQUIRE(integration.hasMember("scopes"));
@@ -266,6 +281,13 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
    {
       custom_oauth::Section section = createTestSection();
       CustomOauth customOauth = createTestCustomOauth({section});
+      openid_auth::registerOAuthClient(
+          calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+          section.tokenUrl,
+          section.clientId,
+          section.clientSecret,
+          TokenEndpointAuthMethod::ClientSecretPost,
+          connection);
 
       // Register an OAuth token for this issuer
       boost::posix_time::ptime expiry =
@@ -283,6 +305,7 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
       json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
       json::Object integration = integrations[0].getObject();
 
       CHECK(integration["authenticated"].getBool() == true);
@@ -302,6 +325,7 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
       json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
       json::Object integration = integrations[0].getObject();
 
       REQUIRE(integration.hasMember("error"));
@@ -317,6 +341,13 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
    SECTION("Does not set error for integration with non-critical validation errors")
    {
       custom_oauth::Section section = createTestSection();
+      openid_auth::registerOAuthClient(
+          calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+          section.tokenUrl,
+          section.clientId,
+          section.clientSecret,
+          TokenEndpointAuthMethod::ClientSecretPost,
+          connection);
       Error warningError(
           rstudio::server::admin_ui::validation::errc::Any, "Warning message", ERROR_LOCATION);
       validation::ValidationError warningValidationError{
@@ -334,6 +365,7 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
       json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
       json::Object integration = integrations[0].getObject();
 
       // Should NOT have an error attached for Warning/Info level errors
@@ -352,6 +384,7 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
       json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
       json::Object integration = integrations[0].getObject();
 
       CHECK(integration["issuer"].getString() == "");
@@ -365,6 +398,16 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
           createTestSection("provider2", "Provider 2", "client2", "secret2")};
 
       CustomOauth customOauth = createTestCustomOauth(sections);
+      for (const auto& section : sections)
+      {
+         openid_auth::registerOAuthClient(
+             calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+             section.tokenUrl,
+             section.clientId,
+             section.clientSecret,
+             TokenEndpointAuthMethod::ClientSecretPost,
+             connection);
+      }
 
       json::Object result = customOauthToJson("testuser", customOauth, connection);
 
@@ -376,6 +419,56 @@ TEST_CASE("customOauthToJson", "[oauth][json]")
 
       CHECK(integration1["name"].getString() == "provider1");
       CHECK(integration2["name"].getString() == "provider2");
+   }
+
+   SECTION("Sets error when client integration not found in database")
+   {
+      custom_oauth::Section section = createTestSection();
+      CustomOauth customOauth = createTestCustomOauth({section});
+
+      json::Object result = customOauthToJson("testuser", customOauth, connection);
+
+      json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
+      json::Object integration = integrations[0].getObject();
+
+      REQUIRE(integration.hasMember("error"));
+      json::Object error = integration["error"].getObject();
+      REQUIRE(error.hasMember("code"));
+      CHECK(error["code"].getInt() == 1); // ValidationErrorsCategory error
+      REQUIRE(error.hasMember("category"));
+      CHECK(error["category"].getString() == "ValidationErrorsCategory");
+      REQUIRE(error.hasMember("message"));
+      CHECK(error["message"].getString().find("has validation errors") != std::string::npos);
+   }
+
+   SECTION("Sets error when client integration found in database has mismatched client ID")
+   {
+      custom_oauth::Section section = createTestSection();
+      CustomOauth customOauth = createTestCustomOauth({section});
+      // Register client with different client ID
+      openid_auth::registerOAuthClient(
+          calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl),
+          section.tokenUrl,
+          "different-client-id",
+          section.clientSecret,
+          TokenEndpointAuthMethod::ClientSecretPost,
+          connection);
+
+      json::Object result = customOauthToJson("testuser", customOauth, connection);
+
+      json::Array integrations = result["integrations"].getArray();
+      REQUIRE(integrations.getSize() == 1);
+      json::Object integration = integrations[0].getObject();
+
+      REQUIRE(integration.hasMember("error"));
+      json::Object error = integration["error"].getObject();
+      REQUIRE(error.hasMember("code"));
+      CHECK(error["code"].getInt() == 1); // ValidationErrorsCategory error
+      REQUIRE(error.hasMember("category"));
+      CHECK(error["category"].getString() == "ValidationErrorsCategory");
+      REQUIRE(error.hasMember("message"));
+      CHECK(error["message"].getString().find("has validation errors") != std::string::npos);
    }
 
    cleanupTestDatabase(dbPath);
@@ -396,14 +489,11 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       setCustomOAuthIntegrations({section}, conn);
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
-      std::string tokenUrl, clientId, clientSecret;
-      TokenEndpointAuthMethod tokenEndpointAuthMethod;
-      bool exists = false;
 
-      Error error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      CHECK_FALSE(error);
-      CHECK_FALSE(exists);
+      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client = clientResult.value();
+      CHECK_FALSE(client.exists);
 
       cleanupTestDatabase(dbPath);
    }
@@ -434,30 +524,26 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       setCustomOAuthIntegrations({section, sectionInfoError}, conn);
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
-      std::string tokenUrl, clientId, clientSecret;
-      TokenEndpointAuthMethod tokenEndpointAuthMethod;
-      bool exists = false;
 
-      Error error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      CHECK_FALSE(error);
-      CHECK(exists);
+      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client = clientResult.value();
+      CHECK(client.exists);
 
-      CHECK(clientId == section.clientId);
-      CHECK(tokenUrl == section.tokenUrl);
-      CHECK(clientSecret == section.clientSecret);
+      CHECK(client.clientId == section.clientId);
+      CHECK(client.tokenUrl == section.tokenUrl);
+      CHECK(client.clientSecret == section.clientSecret);
 
       issuer =
           calculateIssuerFromEndpoints(sectionInfoError.authorizeUrl, sectionInfoError.tokenUrl);
-      exists = false;
-      error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      CHECK_FALSE(error);
-      CHECK(exists);
+      clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client2 = clientResult.value();
+      CHECK(client2.exists);
 
-      CHECK(clientId == sectionInfoError.clientId);
-      CHECK(tokenUrl == sectionInfoError.tokenUrl);
-      CHECK(clientSecret == sectionInfoError.clientSecret);
+      CHECK(client2.clientId == sectionInfoError.clientId);
+      CHECK(client2.tokenUrl == sectionInfoError.tokenUrl);
+      CHECK(client2.clientSecret == sectionInfoError.clientSecret);
 
       cleanupTestDatabase(dbPath);
    }
@@ -489,25 +575,21 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
 
       std::string issuer =
           calculateIssuerFromEndpoints(validSection.authorizeUrl, validSection.tokenUrl);
-      std::string tokenUrl, clientId, clientSecret;
-      TokenEndpointAuthMethod tokenEndpointAuthMethod;
-      bool exists = false;
 
-      Error error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      CHECK_FALSE(error);
-      CHECK(exists);
+      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client = clientResult.value();
+      CHECK(client.exists);
 
-      CHECK(clientId == validSection.clientId);
-      CHECK(tokenUrl == validSection.tokenUrl);
-      CHECK(clientSecret == validSection.clientSecret);
+      CHECK(client.clientId == validSection.clientId);
+      CHECK(client.tokenUrl == validSection.tokenUrl);
+      CHECK(client.clientSecret == validSection.clientSecret);
 
       issuer = calculateIssuerFromEndpoints(invalidSection.authorizeUrl, invalidSection.tokenUrl);
-      exists = false;
-      error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      CHECK_FALSE(error);
-      CHECK_FALSE(exists);
+      clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client2 = clientResult.value();
+      CHECK_FALSE(client2.exists);
 
       cleanupTestDatabase(dbPath);
    }
@@ -520,18 +602,15 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       setCustomOAuthIntegrations({section}, conn);
 
       std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
-      std::string tokenUrl, clientId, clientSecret;
-      TokenEndpointAuthMethod tokenEndpointAuthMethod;
-      bool exists = false;
 
-      Error error = oauthClient(
-          issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-      REQUIRE_FALSE(error);
-      REQUIRE(exists);
+      Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+      REQUIRE(clientResult);
+      const OauthClient& client = clientResult.value();
+      REQUIRE(client.exists);
 
-      CHECK(clientId == section.clientId);
-      CHECK(tokenUrl == section.tokenUrl);
-      CHECK(clientSecret == section.clientSecret);
+      CHECK(client.clientId == section.clientId);
+      CHECK(client.tokenUrl == section.tokenUrl);
+      CHECK(client.clientSecret == section.clientSecret);
 
       CHECK(issuer == "https://example.com/oauth");
 
@@ -560,18 +639,15 @@ TEST_CASE("setCustomOAuthIntegrations", "[oauth][registration]")
       for (const auto& section : sections)
       {
          std::string issuer = calculateIssuerFromEndpoints(section.authorizeUrl, section.tokenUrl);
-         std::string tokenUrl, clientId, clientSecret;
-         TokenEndpointAuthMethod tokenEndpointAuthMethod;
-         bool exists = false;
 
-         Error error = oauthClient(
-             issuer, &tokenUrl, &clientId, &clientSecret, &tokenEndpointAuthMethod, &exists, conn);
-         REQUIRE_FALSE(error);
-         REQUIRE(exists);
+         Result<OauthClient> clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), conn);
+         REQUIRE(clientResult);
+         const OauthClient& client = clientResult.value();
+         REQUIRE(client.exists);
 
-         CHECK(clientId == section.clientId);
-         CHECK(tokenUrl == section.tokenUrl);
-         CHECK(clientSecret == section.clientSecret);
+         CHECK(client.clientId == section.clientId);
+         CHECK(client.tokenUrl == section.tokenUrl);
+         CHECK(client.clientSecret == section.clientSecret);
       }
 
       cleanupTestDatabase(dbPath);

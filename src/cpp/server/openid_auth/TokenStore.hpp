@@ -31,6 +31,54 @@ namespace rstudio {
 namespace server {
 namespace openid_auth {
 
+struct OauthToken
+{
+   std::string scope;
+   std::string token;
+   std::string refreshToken;
+   boost::posix_time::ptime expiry;
+   bool exists = false;
+   std::string integrationUuid;
+
+   OauthToken() : expiry(boost::posix_time::from_time_t(0)), exists(false) {}
+};
+
+struct OauthClient
+{
+   std::string issuer;
+   std::string tokenUrl;
+   std::string clientId;
+   std::string clientSecret;
+   TokenEndpointAuthMethod tokenEndpointAuthMethod;
+   std::string integrationUuid;
+   bool exists = false;
+
+   OauthClient() : tokenEndpointAuthMethod(TokenEndpointAuthMethod::ClientSecretBasic), exists(false) {}
+};
+
+struct OauthClientIdentifier
+{
+   boost::optional<std::string> issuer;
+   boost::optional<std::string> uuid;
+
+   static OauthClientIdentifier fromIssuer(const std::string& issuer)
+   {
+      OauthClientIdentifier id;
+      id.issuer = issuer;
+      return id;
+   }
+
+   static OauthClientIdentifier fromUuid(const std::string& uuid)
+   {
+      OauthClientIdentifier id;
+      id.uuid = uuid;
+      return id;
+   }
+
+   bool hasIssuer() const { return issuer.has_value(); }
+   bool hasUuid() const { return uuid.has_value(); }
+};
+
 core::Error registerAwsWebIdentity(const std::string& username,
                                    const std::string& idToken,
                                    const std::vector<std::string>& roleArns,
@@ -73,16 +121,12 @@ core::Error registerOAuthToken(const std::string& username,
                                const std::string& refreshToken,
                                boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
-core::Error oauthToken(const std::string& username,
-                       const std::string& issuer,
-                       std::string* scope,
-                       std::string* token,
-                       std::string* refreshToken,
-                       boost::posix_time::ptime* expiry,
-                       bool* pExists,
-                       bool allowRefresh = false,
-                       bool forceRefresh = false,
-                       boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+core::Result<OauthToken> oauthToken(const std::string& username,
+                                    const OauthClientIdentifier& identifier,
+                                    const std::string& scope = std::string(),
+                                    bool allowRefresh = false,
+                                    bool forceRefresh = false,
+                                    boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error clearOAuthTokens(const std::string& username,
                              const std::string& issuer,
@@ -92,6 +136,8 @@ core::Result<core::json::Array> oauthTokens(const std::string& username,
                                             const std::string& issuer,
                                             boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+core::Error ensureOAuthClientUuids(boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 core::Error registerOAuthClient(const std::string& issuer,
                                 const std::string& tokenUrl,
                                 const std::string& clientId,
@@ -99,13 +145,8 @@ core::Error registerOAuthClient(const std::string& issuer,
                                 const TokenEndpointAuthMethod tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic,
                                 boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
-core::Error oauthClient(const std::string& issuer,
-                        std::string* tokenUrl,
-                        std::string* clientId,
-                        std::string* clientSecret,
-                        TokenEndpointAuthMethod* tokenEndpointAuthMethod,
-                        bool* pExists,
-                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+core::Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
+                                      boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 // Queries the database for a valid token for the given user and issuer.
 core::Error validTokenForIssuer(const std::string& username,

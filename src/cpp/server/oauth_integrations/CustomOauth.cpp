@@ -123,11 +123,6 @@ json::Object customOauthToJson(const std::string& username,
    for (const auto& integration : customOauth.sections)
    {
       json::Object integrationOut;
-
-      // TODO get and set uid from database entry
-      // https://github.com/rstudio/rstudio-pro/issues/9077
-      // integrationOut["uid"] =
-
       integrationOut["type"] = "custom";
 
       integrationOut["name"] = integration.key;
@@ -155,22 +150,53 @@ json::Object customOauthToJson(const std::string& username,
       }
       integrationOut["issuer"] = issuer;
 
+      auto clientResult =
+          openid_auth::oauthClient(OauthClientIdentifier::fromIssuer(issuer), connection);
+      Error clientError;
+      Error token_error;
       integrationOut["authenticated"] = false;
-
-      // TODO: Lookup via integration id instead for better accuracy
-      // https://github.com/rstudio/rstudio-pro/issues/9077
-      std::string scopes;
-      std::string token, refreshToken;
-      boost::posix_time::ptime expiry;
-      bool exists = false;
-      Error token_error = oauthToken(
-          username, issuer, &scopes, &token, &refreshToken, &expiry, &exists, true, false, connection);
-      if (token_error)
-         LOG_ERROR(token_error);
+      if (!clientResult)
+      {
+         clientError = clientResult.error();
+         LOG_ERROR(clientResult.error());
+      }
       else
-         integrationOut["authenticated"] = exists && expiry > boost::posix_time::second_clock::universal_time();
+      {
+         const openid_auth::OauthClient& client = clientResult.value();
+         if (client.exists && client.clientId == integration.clientId)
+         {
+            integrationOut["uid"] = client.integrationUuid;
 
-      if (integration.hasCriticalValidationErrors() || issuer.empty() || token_error)
+            auto tokenResult = oauthToken(username,
+                                          OauthClientIdentifier::fromUuid(client.integrationUuid),
+                                          "",
+                                          true,
+                                          false,
+                                          connection);
+            if (!tokenResult)
+            {
+               token_error = tokenResult.error();
+               LOG_ERROR(token_error);
+            }
+            else
+            {
+               const OauthToken& token = tokenResult.value();
+               integrationOut["authenticated"] =
+                   token.exists && token.expiry > boost::posix_time::second_clock::universal_time();
+            }
+         }
+         else
+         {
+            clientError = Error(admin_ui::validation::errc::Any,
+                                "OAuth client not found or client ID mismatch for Custom OAuth "
+                                "integration '" +
+                                    integration.key + "'.",
+                                ERROR_LOCATION);
+            LOG_ERROR(clientError);
+         }
+      }
+
+      if (integration.hasCriticalValidationErrors() || issuer.empty() || token_error || clientError)
       {
          Error error = Error(admin_ui::validation::errc::Any,
                              "Custom OAuth integration '" + integration.key +

@@ -217,6 +217,116 @@ boost::posix_time::ptime getTokenExpiry(json::Object& result)
             boost::posix_time::seconds(expiresIn);
 }
 
+struct OauthTokenRequestParams
+{
+   OauthClientIdentifier identifier;
+   std::string scope;
+   bool forceRefresh;
+};
+
+Result<OauthTokenRequestParams> parseTokenRequestParams(
+   json::JsonRpcRequest& rpcRequest)
+{
+   OauthTokenRequestParams params;
+   if (rpcRequest.kwparams.getSize() > 0)
+   {
+      // Object-based format: {"issuer": "...", "scope": "...", "force_refresh": false}
+      // or {"uuid": "...", "scope": "...", "force_refresh": false}
+
+      if (rpcRequest.kwparams.hasMember("scope"))
+      {
+         if (!rpcRequest.kwparams["scope"].isString())
+         {
+            const auto error = systemError(boost::system::errc::protocol_error,
+                                "Invalid 'scope' parameter: must be string", ERROR_LOCATION);
+            return Unexpected(error);
+         }
+         params.scope = rpcRequest.kwparams["scope"].getString();
+      }
+
+      if (rpcRequest.kwparams.hasMember("force_refresh"))
+      {
+         if (!rpcRequest.kwparams["force_refresh"].isBool())
+         {
+            const auto error = systemError(boost::system::errc::protocol_error,
+                                "Invalid 'force_refresh' parameter: must be boolean",
+                                ERROR_LOCATION);
+            return Unexpected(error);
+         }
+         params.forceRefresh = rpcRequest.kwparams["force_refresh"].getBool();
+      }
+
+      bool hasIssuer = rpcRequest.kwparams.hasMember("issuer");
+      bool hasUuid = rpcRequest.kwparams.hasMember("uuid");
+
+      if (hasIssuer && hasUuid)
+      {
+         const auto error = systemError(boost::system::errc::protocol_error,
+                             "Cannot specify both 'issuer' and 'uuid' parameters",
+                             ERROR_LOCATION);
+         return Unexpected(error);
+      }
+
+      if (!hasIssuer && !hasUuid)
+      {
+         const auto error = systemError(boost::system::errc::protocol_error,
+                             "Must specify either 'issuer' or 'uuid' parameter",
+                             ERROR_LOCATION);
+         return Unexpected(error);
+      }
+
+      OauthClientIdentifier identifier;
+      if (hasIssuer)
+      {
+         if (!rpcRequest.kwparams["issuer"].isString())
+         {
+            const auto error = systemError(boost::system::errc::protocol_error,
+                                "Invalid 'issuer' parameter: must be string",
+                                ERROR_LOCATION);
+            return Unexpected(error);
+         }
+         identifier = OauthClientIdentifier::fromIssuer(rpcRequest.kwparams["issuer"].getString());
+      }
+      else // hasUuid
+      {
+         if (!rpcRequest.kwparams["uuid"].isString())
+         {
+            const auto error = systemError(boost::system::errc::protocol_error,
+                                "Invalid 'uuid' parameter: must be string",
+                                ERROR_LOCATION);
+            return Unexpected(error);
+         }
+         identifier = OauthClientIdentifier::fromUuid(rpcRequest.kwparams["uuid"].getString());
+      }
+      params.identifier = identifier;
+   }
+   else
+   {
+      // Array-based format (backward compatibility): ["issuer", "scope", force_refresh]
+      if (rpcRequest.params.getSize() < 2 || rpcRequest.params.getSize() > 3 ||
+          !rpcRequest.params[0].isString() || !rpcRequest.params[1].isString())
+      {
+         const auto error = systemError(boost::system::errc::protocol_error,
+                             "Missing or invalid RPC parameters", ERROR_LOCATION);
+         return Unexpected(error);
+      }
+
+      // Validate optional force_refresh parameter
+      if (rpcRequest.params.getSize() == 3 && !rpcRequest.params[2].isBool())
+      {
+         const auto error = systemError(boost::system::errc::protocol_error,
+                             "Invalid force_refresh parameter: must be boolean",
+                             ERROR_LOCATION);
+         return Unexpected(error);
+      }
+      params.identifier = OauthClientIdentifier::fromIssuer(rpcRequest.params[0].getString());
+      params.scope = rpcRequest.params[1].getString();
+      params.forceRefresh = rpcRequest.params.getSize() == 3 ? rpcRequest.params[2].getBool() : false;
+   }
+
+   return params;
+}
+
 } // anonymous namespace
 
 Error registerAwsRoles(const std::string& username,
@@ -622,49 +732,57 @@ Error registerOAuthToken(const std::string& username,
       }
 
       query = connection->query(
-         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
-         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token)")
+         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+         "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer))")
          .withInput(username)
          .withInput(issuer)
          .withInput(accessToken)
          .withInput(scope)
          .withInput(expiryStr)
-         .withInput(refreshToken);
+         .withInput(refreshToken)
+         .withInput(issuer);
       error = connection->execute(query);
    }
    else
    {
       database::Query query = connection->query(
-         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
-         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
+         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+         "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer)) "
          "ON CONFLICT (user_name, issuer, token_scope) "
          "DO UPDATE SET "
            "access_token = EXCLUDED.access_token, "
            "token_expiry = EXCLUDED.token_expiry, "
-           "refresh_token = EXCLUDED.refresh_token")
+           "refresh_token = EXCLUDED.refresh_token, "
+           "client_uuid = EXCLUDED.client_uuid")
          .withInput(username)
          .withInput(issuer)
          .withInput(accessToken)
          .withInput(scope)
          .withInput(expiryStr)
-         .withInput(refreshToken);
+         .withInput(refreshToken)
+         .withInput(issuer);
       error = connection->execute(query);
    }
 #else
    database::Query query = connection->query(
-      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
-      "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
+      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token, client_uuid) "
+      "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token, "
+      "(SELECT uuid FROM oauth2_clients WHERE issuer = :client_issuer)) "
       "ON CONFLICT (user_name, issuer, token_scope) "
       "DO UPDATE SET "
         "access_token = EXCLUDED.access_token, "
         "token_expiry = EXCLUDED.token_expiry, "
-        "refresh_token = EXCLUDED.refresh_token")
+        "refresh_token = EXCLUDED.refresh_token, "
+        "client_uuid = EXCLUDED.client_uuid")
       .withInput(username)
       .withInput(issuer)
       .withInput(accessToken)
       .withInput(scope)
       .withInput(expiryStr)
-      .withInput(refreshToken);
+      .withInput(refreshToken)
+      .withInput(issuer);
    error = connection->execute(query);
 #endif
 
@@ -678,111 +796,143 @@ Error registerOAuthToken(const std::string& username,
    return Success();
 }
 
-Error oauthToken(const std::string& username,
-                 const std::string& issuer,
-                 std::string* scope,
-                 std::string* token,
-                 std::string* refreshToken,
-                 boost::posix_time::ptime* expiry,
-                 bool* pExists,
-                 bool allowRefresh,
-                 bool forceRefresh,
-                 boost::shared_ptr<database::IConnection> connection)
+Result<OauthToken> oauthToken(const std::string& username,
+                               const OauthClientIdentifier& identifier,
+                               const std::string& scope,
+                               bool allowRefresh,
+                               bool forceRefresh,
+                               boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
    {
-      return systemError(boost::system::errc::timed_out,
-                         "Failed to get OAuth token: timed out",
-                         ERROR_LOCATION);
+      return Unexpected(systemError(boost::system::errc::timed_out,
+                                    "Failed to get OAuth token: timed out",
+                                    ERROR_LOCATION));
+   }
+
+   std::string queryStr;
+   std::string identifierStr;
+
+   if (identifier.hasUuid())
+   {
+      if (!scope.empty())
+      {
+         queryStr = "SELECT access_token, token_expiry, refresh_token, token_scope, client_uuid "
+                    "FROM oauth2_tokens "
+                    "WHERE user_name = :user_name AND client_uuid = :uuid AND token_scope = :scope";
+      }
+      else
+      {
+         queryStr = "SELECT access_token, token_expiry, refresh_token, token_scope, client_uuid "
+                    "FROM oauth2_tokens "
+                    "WHERE user_name = :user_name AND client_uuid = :uuid";
+      }
+      identifierStr = *identifier.uuid;
+   }
+   else if (identifier.hasIssuer())
+   {
+      if (!scope.empty())
+      {
+         queryStr = "SELECT access_token, token_expiry, refresh_token, token_scope, client_uuid "
+                    "FROM oauth2_tokens "
+                    "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope";
+      }
+      else
+      {
+         queryStr = "SELECT access_token, token_expiry, refresh_token, token_scope, client_uuid "
+                    "FROM oauth2_tokens "
+                    "WHERE user_name = :user_name AND issuer = :issuer";
+      }
+      identifierStr = *identifier.issuer;
+   }
+   else
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument,
+                                    "OAuth token identifier must specify either issuer or uuid",
+                                    ERROR_LOCATION));
    }
 
    database::Rowset rows;
-   database::Query query = connection->query(
-      "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
-      "WHERE user_name = :user_name AND issuer = :issuer")
-      .withInput(username)
-      .withInput(issuer);
-
-   if (!scope->empty())
+   database::Query query = connection->query(queryStr).withInput(username).withInput(identifierStr);
+   if (!scope.empty())
    {
-      query = connection->query(
-         "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
-         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
-         .withInput(username)
-         .withInput(issuer)
-         .withInput(*scope);
+      query = query.withInput(scope);
    }
-
-   Error error = connection->execute(query, rows);
+   auto error = connection->execute(query, rows);
    if (error)
    {
       error.addProperty("description",
                         "Could not query an OAuth token from the database");
-      return error;
+      return Unexpected(error);
    }
 
-   *pExists = false;
+   OauthToken result;
+   result.exists = false;
    for (const auto& row : rows)
    {
       const std::string& expiryStr = row.get<std::string>(1);
-      date_time::parseUtcTimeFromIso8601String(expiryStr, expiry);
-
-      *token = row.get<std::string>(0);
-      *refreshToken = row.get<std::string>(2);
-      *scope = row.get<std::string>(3);
-      *pExists = true;
+      if (!date_time::parseUtcTimeFromIso8601String(expiryStr, &result.expiry))
+      {
+         LOG_ERROR_MESSAGE("Failed to parse expiry time from string: " + expiryStr);
+      }
+      result.token = row.get<std::string>(0);
+      result.refreshToken = row.get<std::string>(2);
+      result.scope = row.get<std::string>(3);
+      result.integrationUuid = row.get<std::string>(4, "");
+      result.exists = true;
       break;
    }
 
    // If there's no refresh token, we can't even attempt to refresh and the
    // token might be expired.
-   if (!*pExists || !allowRefresh || refreshToken->empty())
-      return Success();
+   if (!result.exists || !allowRefresh || result.refreshToken.empty())
+      return result;
 
    // Only refresh tokens when they are close to expiring, unless forceRefresh is set.
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   if (!forceRefresh && *expiry - now > boost::posix_time::minutes(6))
+   if (!result.expiry.is_not_a_date_time() && !forceRefresh &&
+       result.expiry - now > boost::posix_time::minutes(6))
    {
-      return Success();
+      return result;
    }
 
    // Attempt to refresh the token with the upstream OAuth provider.
-   bool exists = false;
-   std::string tokenEndpoint, clientId, clientSecret;
-   TokenEndpointAuthMethod tokenEndpointAuthMethod;
-   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret, &tokenEndpointAuthMethod,
-                       &exists, connection);
+   auto clientResult = oauthClient(identifier, connection);
+   if (!clientResult)
+   {
+      error = clientResult.error();
+      error.addProperty("description", "Could not refresh OAuth token");
+      LOG_ERROR(error);
+      return result;
+   }
+
+   const OauthClient& client = clientResult.value();
+   if (!client.exists)
+   {
+      std::string idStr = identifier.hasUuid() ? *identifier.uuid : *identifier.issuer;
+      LOG_ERROR_MESSAGE("No matching OAuth2 client for " + idStr);
+      return result;
+   }
+
+   json::Object refreshResult;
+   error = requestUpdatedToken(client.tokenUrl, client.clientId, client.clientSecret,
+                               client.tokenEndpointAuthMethod, result.refreshToken, &refreshResult);
    if (error)
    {
       error.addProperty("description", "Could not refresh OAuth token");
       LOG_ERROR(error);
-      return Success();
-   }
-   if (!exists)
-   {
-      LOG_ERROR_MESSAGE("No matching OAuth2 client for issuer " + issuer);
-      return Success();
+      return result;
    }
 
-   json::Object result;
-   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret, tokenEndpointAuthMethod,
-                               *refreshToken, &result);
-   if (error)
-   {
-      error.addProperty("description", "Could not refresh OAuth token");
-      LOG_ERROR(error);
-      return Success();
-   }
-
-   const boost::posix_time::ptime newExpiry = getTokenExpiry(result);
+   const boost::posix_time::ptime newExpiry = getTokenExpiry(refreshResult);
    std::string newToken;
-   json::readObject(result, "access_token", newToken);
+   json::readObject(refreshResult, "access_token", newToken);
 
    // Some providers will send us a new refresh token, some will not.
-   std::string newRefreshToken = *refreshToken;
-   if (result.hasMember("refresh_token"))
+   std::string newRefreshToken = result.refreshToken;
+   if (refreshResult.hasMember("refresh_token"))
    {
-      json::readObject(result, "refresh_token", newRefreshToken);
+      json::readObject(refreshResult, "refresh_token", newRefreshToken);
    }
 
    // If we don't get a scope back, we defensively assume the original scope.
@@ -800,14 +950,14 @@ Error oauthToken(const std::string& username,
    //    request.
    // Since we do not provide a scope when refreshing, a well-behaved OAuth2
    // provider should return the original scope.
-   std::string refreshScope = *scope;
-   if (result.hasMember("scope"))
+   std::string refreshScope = result.scope;
+   if (refreshResult.hasMember("scope"))
    {
-      refreshScope = result["scope"].getString();
+      refreshScope = refreshResult["scope"].getString();
    }
 
    // Write the updated token into the database.
-   error = registerOAuthToken(username, issuer, refreshScope, newToken,
+   error = registerOAuthToken(username, client.issuer, refreshScope, newToken,
                               newExpiry, newRefreshToken, connection);
    if (error)
    {
@@ -816,17 +966,17 @@ Error oauthToken(const std::string& username,
 
       // If we fail to persist the new token, prefer sending an expired token to
       // the user so we don't end up with inconsistent state.
-      return Success();
+      return result;
    }
 
    LOG_DEBUG_MESSAGE("Refreshed OAuth token for user '" + username +
                      "', next expiry is " + to_simple_string(newExpiry));
 
-   *token = newToken;
-   *refreshToken = newRefreshToken;
-   *scope = refreshScope;
-   *expiry = newExpiry;
-   return Success();
+   result.token = newToken;
+   result.refreshToken = newRefreshToken;
+   result.scope = refreshScope;
+   result.expiry = newExpiry;
+   return result;
 }
 
 Error clearOAuthTokens(const std::string& username,
@@ -894,6 +1044,91 @@ Result<json::Array> oauthTokens(const std::string& username,
    return tokens;
 }
 
+Error ensureOAuthClientUuids(boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to ensure OAuth client UUIDs: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Transaction transaction(connection);
+
+   // Query all clients without UUIDs
+   database::Rowset rows;
+   database::Query selectQuery = connection->query(
+      "SELECT issuer FROM oauth2_clients WHERE uuid IS NULL");
+   Error error = connection->execute(selectQuery, rows);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not query OAuth clients from the database");
+      return error;
+   }
+
+   // Generate and update UUIDs for all clients that don't have one
+   int updatedCount = 0;
+   for (const auto& row : rows)
+   {
+      const std::string issuer = row.get<std::string>(0);
+      std::string uuid = core::system::generateUuid();
+
+      database::Query updateQuery = connection->query(
+         "UPDATE oauth2_clients SET uuid = :uuid WHERE issuer = :issuer AND uuid IS NULL")
+         .withInput(uuid)
+         .withInput(issuer);
+      error = connection->execute(updateQuery);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Could not update UUID for OAuth client: " + issuer);
+         LOG_ERROR(error);
+         // Continue to try updating other clients rather than failing completely
+         continue;
+      }
+
+      if (updateQuery.getAffectedRows() > 0)
+      {
+         updatedCount++;
+         LOG_DEBUG_MESSAGE("Generated UUID for OAuth client: " + issuer);
+      }
+   }
+
+   if (updatedCount > 0)
+   {
+      LOG_INFO_MESSAGE("Generated UUIDs for " + std::to_string(updatedCount) +
+                       " OAuth client(s) that were missing");
+   }
+
+   // Now backfill client_uuid in oauth2_tokens table for any tokens that don't have it set
+   database::Query updateTokensQuery = connection->query(
+      "UPDATE oauth2_tokens "
+      "SET client_uuid = (SELECT uuid FROM oauth2_clients WHERE oauth2_clients.issuer = oauth2_tokens.issuer) "
+      "WHERE client_uuid IS NULL AND issuer IN (SELECT issuer FROM oauth2_clients WHERE uuid IS NOT NULL)");
+   error = connection->execute(updateTokensQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not backfill client_uuid in oauth2_tokens table");
+      LOG_ERROR(error);
+      // Don't fail completely, just log the error
+   }
+   else
+   {
+      int tokensUpdated = updateTokensQuery.getAffectedRows();
+      if (tokensUpdated > 0)
+      {
+         LOG_INFO_MESSAGE("Backfilled client_uuid for " + std::to_string(tokensUpdated) +
+                          " OAuth token(s)");
+      }
+   }
+
+   transaction.commit();
+
+   return Success();
+}
+
 Error registerOAuthClient(const std::string& issuer,
                           const std::string& tokenUrl,
                           const std::string& clientId,
@@ -921,6 +1156,8 @@ Error registerOAuthClient(const std::string& issuer,
          break;
    }
 
+   std::string uuid = core::system::generateUuid();
+
    // SQLite's PostgreSQL-compatible "UPSERT" syntax (see:
    // https://www.sqlite.org/lang_upsert.html) was not added until 3.24.0, so we
    // have to delete conflicting entries beforehand on older versions. At the
@@ -940,48 +1177,53 @@ Error registerOAuthClient(const std::string& issuer,
       }
 
       query = connection->query(
-         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
-         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method)")
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method, uuid) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method, :uuid)")
          .withInput(issuer)
          .withInput(tokenUrl)
          .withInput(clientId)
          .withInput(clientSecret)
-         .withInput(tokenEndpointAuthMethodStr);
+         .withInput(tokenEndpointAuthMethodStr)
+         .withInput(uuid);
       error = connection->execute(query);
    }
    else
    {
       database::Query query = connection->query(
-         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
-         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method) "
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method, uuid) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method, :uuid) "
          "ON CONFLICT (issuer) "
          "DO UPDATE SET "
            "token_url = EXCLUDED.token_url, "
            "client_id = EXCLUDED.client_id, "
            "client_secret = EXCLUDED.client_secret, "
-           "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method")
+           "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method, "
+           "uuid = COALESCE(oauth2_clients.uuid, EXCLUDED.uuid)")
          .withInput(issuer)
          .withInput(tokenUrl)
          .withInput(clientId)
          .withInput(clientSecret)
-         .withInput(tokenEndpointAuthMethodStr);
+         .withInput(tokenEndpointAuthMethodStr)
+         .withInput(uuid);
       error = connection->execute(query);
    }
 #else
    database::Query query = connection->query(
-      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method) "
-      "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method) "
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret, token_endpoint_auth_method, uuid) "
+      "VALUES (:issuer, :token_url, :client_id, :client_secret, :token_endpoint_auth_method, :uuid) "
       "ON CONFLICT (issuer) "
       "DO UPDATE SET "
         "token_url = EXCLUDED.token_url, "
         "client_id = EXCLUDED.client_id, "
         "client_secret = EXCLUDED.client_secret, "
-        "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method")
+        "token_endpoint_auth_method = EXCLUDED.token_endpoint_auth_method, "
+        "uuid = COALESCE(oauth2_clients.uuid, EXCLUDED.uuid)")
       .withInput(issuer)
       .withInput(tokenUrl)
       .withInput(clientId)
       .withInput(clientSecret)
-      .withInput(tokenEndpointAuthMethodStr);
+      .withInput(tokenEndpointAuthMethodStr)
+      .withInput(uuid);
    error = connection->execute(query);
 #endif
 
@@ -995,56 +1237,73 @@ Error registerOAuthClient(const std::string& issuer,
    return Success();
 }
 
-Error oauthClient(const std::string& issuer,
-                  std::string* tokenUrl,
-                  std::string* clientId,
-                  std::string* clientSecret,
-                  TokenEndpointAuthMethod* tokenEndpointAuthMethod,
-                  bool* pExists,
-                  boost::shared_ptr<database::IConnection> connection)
+Result<OauthClient> oauthClient(const OauthClientIdentifier& identifier,
+                                boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
    {
-      return systemError(boost::system::errc::timed_out,
-                         "Failed to get OAuth client: timed out",
-                         ERROR_LOCATION);
+      return Unexpected(systemError(boost::system::errc::timed_out,
+                                    "Failed to get OAuth client: timed out",
+                                    ERROR_LOCATION));
    }
-
+   std::string queryStr;
+   std::string identifierStr;
+   if (identifier.hasUuid())
+   {
+      queryStr = "SELECT issuer, token_url, client_id, client_secret, token_endpoint_auth_method, "
+                 "uuid FROM oauth2_clients "
+                 "WHERE uuid = :uuid";
+      identifierStr = *identifier.uuid;
+   }
+   else if (identifier.hasIssuer())
+   {
+      queryStr = "SELECT issuer, token_url, client_id, client_secret, token_endpoint_auth_method, "
+                 "uuid FROM oauth2_clients "
+                 "WHERE issuer = :issuer";
+      identifierStr = *identifier.issuer;
+   }
+   else
+   {
+      return Unexpected(systemError(boost::system::errc::invalid_argument,
+                                    "OAuth client identifier must specify either issuer or uuid",
+                                    ERROR_LOCATION));
+   }
    database::Rowset rows;
-   database::Query query = connection->query(
-      "SELECT token_url, client_id, client_secret, token_endpoint_auth_method FROM oauth2_clients "
-      "WHERE issuer = :issuer")
-      .withInput(issuer);
-   Error error = connection->execute(query, rows);
+   database::Query query = connection->query(queryStr).withInput(identifierStr);
+   auto error = connection->execute(query, rows);
    if (error)
    {
       error.addProperty("description",
                         "Could not query an OAuth client from the database");
-      return error;
+      return Unexpected(error);
    }
-   std::string tokenEndpointAuthMethodStr;
+
+   OauthClient result;
+   result.exists = false;
+
    for (const auto& row : rows)
    {
-      *tokenUrl = row.get<std::string>(0);
-      *clientId = row.get<std::string>(1);
-      *clientSecret = row.get<std::string>(2);
-      tokenEndpointAuthMethodStr = row.get<std::string>(3);
-      *pExists = true;
+      result.issuer = row.get<std::string>(0);
+      result.tokenUrl = row.get<std::string>(1);
+      result.clientId = row.get<std::string>(2);
+      result.clientSecret = row.get<std::string>(3);
+      std::string tokenEndpointAuthMethodStr = row.get<std::string>(4);
+      result.integrationUuid = row.get<std::string>(5);
+      result.exists = true;
 
       if (tokenEndpointAuthMethodStr == "client-secret-post") //pragma: allowlist secret
       {
-         *tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretPost;
+         result.tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretPost;
       }
       else
       {
-         *tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic;
+         result.tokenEndpointAuthMethod = TokenEndpointAuthMethod::ClientSecretBasic;
       }
 
-      return Success();
+      return result;
    }
 
-   *pExists = false;
-   return Success();
+   return result;
 }
 
 Error validTokenForIssuer(const std::string& username,
@@ -1463,24 +1722,18 @@ void handleExchangeOAuthCode(const std::string& username,
    const std::string issuer = rpcRequest.kwparams["issuer"].getString();
 
    // Look up the internal OAuth2 client credentials for this issuer.
-   std::string endpoint, clientId, clientSecret;
-   TokenEndpointAuthMethod tokenEndpointAuthMethod;
-   bool exists;
-   error = oauthClient(issuer,
-                       &endpoint,
-                       &clientId,
-                       &clientSecret,
-                       &tokenEndpointAuthMethod,
-                       &exists,
-                       connection);
-   if (error)
+   auto clientResult = oauthClient(OauthClientIdentifier::fromIssuer(issuer), connection);
+   if (!clientResult)
    {
+      error = clientResult.error();
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
-   if (!exists)
+
+   const OauthClient& client = clientResult.value();
+   if (!client.exists)
    {
       error = systemError(boost::system::errc::protocol_error,
                           "No OAuth2 client for issuer " + issuer,
@@ -1491,10 +1744,10 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    json::Object result;
-   error = exchangeCodeForToken(endpoint,
-                                clientId,
-                                clientSecret,
-                                tokenEndpointAuthMethod,
+   error = exchangeCodeForToken(client.tokenUrl,
+                                client.clientId,
+                                client.clientSecret,
+                                client.tokenEndpointAuthMethod,
                                 redirectUri,
                                 code,
                                 codeVerifier,
@@ -1555,58 +1808,40 @@ void handleGetOAuthToken(const std::string& username,
       return;
    }
 
-   if (rpcRequest.params.getSize() < 2 || rpcRequest.params.getSize() > 3 ||
-       !rpcRequest.params[0].isString() || !rpcRequest.params[1].isString())
+   const auto paramsResult = parseTokenRequestParams(rpcRequest);
+   if (!paramsResult)
    {
-      error = systemError(boost::system::errc::protocol_error,
-                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error = paramsResult.error();
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+   const OauthTokenRequestParams& params = paramsResult.value();
+
+   auto tokenResult = oauthToken(username, params.identifier, params.scope, true /* allowRefresh */, params.forceRefresh, connection);
+   if (!tokenResult)
+   {
+      error = tokenResult.error();
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
-   // Validate optional force_refresh parameter
-   if (rpcRequest.params.getSize() == 3 && !rpcRequest.params[2].isBool())
-   {
-      error = systemError(boost::system::errc::protocol_error,
-                          "Invalid force_refresh parameter: must be boolean",
-                          ERROR_LOCATION);
-      error.addProperty("user", username);
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
-   }
-
-   const std::string issuer = rpcRequest.params[0].getString();
-   std::string scope = rpcRequest.params[1].getString();
-   bool forceRefresh = rpcRequest.params.getSize() == 3 ? rpcRequest.params[2].getBool() : false;
-
-   std::string token, refreshToken;
-   boost::posix_time::ptime expiry;
-   bool exists;
-   error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
-                      &exists, true /* allowRefresh */, forceRefresh, connection);
-   if (error)
-   {
-      error.addProperty("user", username);
-      json::setJsonRpcError(error, pResponse, true);
-      LOG_ERROR(error);
-      return;
-   }
-
+   const OauthToken& token = tokenResult.value();
    // If there is no OAuth token for this issuer/scope, inform the client via
    // the 'false' result.
    json::JsonRpcResponse response;
-   response.setResult(exists);
-   if (!exists)
+   response.setResult(token.exists);
+   if (!token.exists)
    {
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
 
-   response.setField("access_token", token);
-   response.setField("expiry", date_time::format(expiry, date_time::kIso8601Format));
+   response.setField("access_token", token.token);
+   response.setField("expiry", date_time::format(token.expiry, date_time::kIso8601Format));
    json::setJsonRpcResponse(response, pResponse);
 }
 

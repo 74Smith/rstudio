@@ -234,30 +234,24 @@ void handleListDatabricksInstances(const std::string& username,
        [&username, &connection](const DatabricksInstance& instance)
    {
       const std::string issuer = instance.url + "/oidc";
-      std::string scope; // Accept any scope.
-      std::string token, refreshToken;
-      boost::posix_time::ptime expiry;
-      bool exists = false;
-      Error error = oauthToken(username,
-                               issuer,
-                               &scope,
-                               &token,
-                               &refreshToken,
-                               &expiry,
-                               &exists,
-                               true /* allowRefresh */,
-                               false /* forceRefresh */,
-                               connection);
-      if (error)
+      auto tokenResult = oauthToken(username,
+                                    OauthClientIdentifier::fromIssuer(issuer),
+                                    "", // Accept any scope
+                                    true /* allowRefresh */,
+                                    false /* forceRefresh */,
+                                    connection);
+      if (!tokenResult)
       {
-         LOG_ERROR(error);
+         LOG_ERROR(tokenResult.error());
          return false;
       }
-      else if (!exists)
+
+      const OauthToken& token = tokenResult.value();
+      if (!token.exists)
       {
          return false;
       }
-      return expiry > boost::posix_time::second_clock::universal_time();
+      return token.expiry > boost::posix_time::second_clock::universal_time();
    };
 
    response.setField("instances", config().toJson(isInstanceAuthenticated));

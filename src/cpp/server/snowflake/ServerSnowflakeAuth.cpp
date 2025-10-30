@@ -134,25 +134,23 @@ std::vector<SnowflakeRole> getRoles(const std::string& username,
              boost::posix_time::second_clock::universal_time() -
              boost::posix_time::minutes(5);
          std::string expectedScope = "refresh_token session:role:" + role.name;
-         std::string token, refreshToken;
-         boost::posix_time::ptime expiry;
-         Error error = oauthToken(username,
-                                  account.client.issuer,
-                                  &expectedScope,
-                                  &token,
-                                  &refreshToken,
-                                  &expiry,
-                                  &exists,
-                                  true /* allowRefresh */,
-                                  false /* forceRefresh */,
-                                  connection);
-         if (error)
+         auto tokenResult = oauthToken(username,
+                                       OauthClientIdentifier::fromIssuer(account.client.issuer),
+                                       expectedScope,
+                                       true /* allowRefresh */,
+                                       false /* forceRefresh */,
+                                       connection);
+         if (!tokenResult)
          {
-            LOG_ERROR(error);
+            LOG_ERROR(tokenResult.error());
          }
-         else if (exists && expiry > deadline)
+         else
          {
-            authenticated = true;
+            const OauthToken& token = tokenResult.value();
+            if (token.exists && token.expiry > deadline)
+            {
+               authenticated = true;
+            }
          }
 
          roles.push_back(SnowflakeRole(role.instanceId, role.name, authenticated));
@@ -227,30 +225,27 @@ bool isRoleAuthenticated(const std::string& roleName,
                          boost::shared_ptr<database::IConnection> connection)
 {
    bool authenticated = false;
-   bool exists = false;
    std::string expectedScope = expectedScopeForSnowflakeRole(roleName);
    const boost::posix_time::ptime deadline =
          boost::posix_time::second_clock::universal_time() -
          boost::posix_time::minutes(5);
-   std::string token, refreshToken;
-   boost::posix_time::ptime expiry;
-   Error error = oauthToken(username,
-                           account.client.issuer,
-                           &expectedScope,
-                           &token,
-                           &refreshToken,
-                           &expiry,
-                           &exists,
-                           true /* allowRefresh */,
-                           false /* forceRefresh */,
-                           connection);
-   if (error)
+   auto tokenResult = oauthToken(username,
+                                 OauthClientIdentifier::fromIssuer(account.client.issuer),
+                                 expectedScope,
+                                 true /* allowRefresh */,
+                                 false /* forceRefresh */,
+                                 connection);
+   if (!tokenResult)
    {
-      LOG_ERROR(error);
+      LOG_ERROR(tokenResult.error());
    }
-   else if (exists && expiry > deadline)
+   else
    {
-      authenticated = true;
+      const OauthToken& tokenData = tokenResult.value();
+      if (tokenData.exists && tokenData.expiry > deadline)
+      {
+         authenticated = true;
+      }
    }
 
    return authenticated;

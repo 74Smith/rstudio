@@ -46,7 +46,23 @@ EXECUTE PROCEDURE update_cluster_runtime_timestamps();
 ALTER TABLE oauth2_clients
     /* The auth method for sending the client secret to the token endpoint, either "client-secret-post" or "client-secret-basic".
        Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
-    ADD COLUMN IF NOT EXISTS token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic';
+    ADD COLUMN IF NOT EXISTS token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
+    /* Unique identifier for this OAuth2 client */
+    ADD COLUMN IF NOT EXISTS uuid VARCHAR(36) UNIQUE DEFAULT NULL;
+
+ALTER TABLE oauth2_tokens
+   ADD COLUMN IF NOT EXISTS client_uuid VARCHAR(36);
+
+-- Add foreign key constraint linking oauth2_tokens to oauth2_clients
+ALTER TABLE oauth2_tokens
+   DROP CONSTRAINT IF EXISTS oauth2_tokens_client_uuid_fkey;
+
+ALTER TABLE oauth2_tokens
+   ADD CONSTRAINT oauth2_tokens_client_uuid_fkey
+   FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE;
+
+-- Create index for quickly looking up tokens by client UUID
+CREATE INDEX IF NOT EXISTS oauth2_tokens_client_uuid_index ON oauth2_tokens(client_uuid);
 
 -- Update schema version
-UPDATE schema_version SET current_version = '20251013141719171651304', release_name = 'Apple Blossom';
+UPDATE schema_version SET current_version = '20251016210737930677325', release_name = 'Apple Blossom';

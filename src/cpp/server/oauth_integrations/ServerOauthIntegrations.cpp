@@ -118,6 +118,12 @@ void handleLoadOAuthIntegrationsConfig(const Result<admin_ui::Config>& config,
 
 Error initialize()
 {
+   Error error = ensureOAuthClientUuids();
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+
    if (gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
    {
       LOG_DEBUG_MESSAGE("Initializing OAuth Integrations module");

@@ -320,6 +320,12 @@ CREATE TABLE oauth2_tokens(
    /* An optional refresh token, for offline access */
    refresh_token TEXT,
 
+   /* The UUID of the OAuth2 client this token belongs to */
+   client_uuid VARCHAR(36),
+
+   /* Foreign key constraint linking oauth2_tokens to oauth2_clients */
+   FOREIGN KEY (client_uuid) REFERENCES oauth2_clients(uuid) ON DELETE CASCADE,
+
    UNIQUE (user_name, issuer, token_scope)
 );
 
@@ -341,8 +347,14 @@ CREATE TABLE oauth2_clients(
       Default is 'client-secret-basic' to maintain backward compatibility with existing Snowflake and Databricks integrations. */
    token_endpoint_auth_method TEXT NOT NULL DEFAULT 'client-secret-basic',
 
+   /* Unique identifier for this OAuth2 client */
+   uuid VARCHAR(36) UNIQUE DEFAULT NULL,
+
    UNIQUE (issuer)
 );
+
+/* Index for quickly looking up tokens by client UUID */
+CREATE INDEX oauth2_tokens_client_uuid_index ON oauth2_tokens(client_uuid);
 
 /* Stores user roles for external applications */
 CREATE TABLE external_app_roles (
@@ -665,4 +677,4 @@ CREATE TRIGGER update_cluster_runtime_timestamp
 FOR EACH ROW
 EXECUTE PROCEDURE update_cluster_runtime_timestamps();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20251013141719171651304', 'Apple Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20251016210737930677325', 'Apple Blossom');
