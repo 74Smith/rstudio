@@ -102,6 +102,11 @@ During package upgrade, the following files will be backed up if they exist:
 After completing the package upgrade, carefully review the backed up files and the new default configuration files and merge any customizations as needed.
 :::
 
+::: {.callout-note collapse="true" appearance="simple"}
+## 2025.09.2
+<!--# Add upgrade steps here -->
+:::
+
 <!--# Do not delete this comment: Automatic Release Scripts add upgrade steps here -->
 
 ## Upgrade planning {#upgrade-planning}
