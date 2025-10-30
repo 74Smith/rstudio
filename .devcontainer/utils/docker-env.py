@@ -50,6 +50,7 @@ env["POSTGRES_SERVICE"] = "../docker-compose.yml"
 env["PROMETHEUS_SERVICE"] = "../docker-compose.yml"
 env["EXTERNAL_PROXY_SERVICE"] = "../docker-compose.yml"
 env['PACKAGE_MANAGER_SERVICE'] = "../docker-compose.yml"
+env["AUTH_SERVICE"] = "../docker-compose.yml"
 env["NAMED_VOLUMES"] = "../docker-compose.yml"
 auth = config.get("auth")
 if auth:
